@@ -1,0 +1,32 @@
+{
+  "name": "groot-mcp",
+  "version": "0.0.0",
+  "description": "A low-token LSP-over-MCP server for CLI coding agents.",
+  "type": "module",
+  "bin": {
+    "groot-mcp": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "bun build src/cli.ts --target node --outdir dist --packages external",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "test": "bun test",
+    "check": "bun run build && bun run typecheck && bun run lint && bun run test",
+    "prepack": "bun run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  }
+}
