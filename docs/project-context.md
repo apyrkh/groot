@@ -311,9 +311,7 @@ Agents edit files with their own tools, outside groot. So disk is the source of 
 - The state lives in OpenSpec and git, not here:
   - an item is **in progress** while its branch exists;
   - it is **done** when its change is archived on `main`.
-- `./scripts/dev-status.sh` prints the state and the next item.
-- A change needs its `needs` to be done first.
-- **Keep the line format.** The status script parses it: a number, the name in backticks, then the `(needs: …)` part.
+- An item can start only when its `needs` are done.
 
 ### Items
 
@@ -395,6 +393,6 @@ Order is a proposal. Re-plan after the v0.1 token benchmark.
 
 ## How this file changes
 
-- Use the BMAD skills to think about vision, scope or architecture: `bmad-brainstorming`, `bmad-architecture`, `bmad-review`. Write the outcome here.
+- Use the BMAD skills (e.g. `bmad-brainstorming`) to think about vision, scope or architecture. Write the outcome here.
 - Implementation details do not go here. They live in OpenSpec: the open changes, and `openspec/specs/` after they ship.
 - After v0.1 ships, pick the next slice from Part B and add its build order here, in the same format as A8.

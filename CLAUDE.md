@@ -12,17 +12,14 @@ A low-token LSP-over-MCP server for CLI coding agents. TypeScript strict, Bun-fi
   - Each build-order item is one change, on a branch with the same name.
   - An archived change is a done item.
   - `openspec/specs/` describes what shipped.
-- **`./scripts/dev-status.sh`: the status.** It prints the state of each item and the next one. It is read-only.
 
 ## Skills
 
-- `/dev-orchestrate`: runs the loop over the build order and raises blockers.
-- `/dev-help`: status, next step, "how do I …". It is read-only.
-- `/dev-start`: propose or continue one item, or make a small fix.
-- `/dev-review`: review and small fixes. It gives a verdict.
-- `/dev-ship`: archive the change, open the pull request, and merge when CI is green.
+- `/dev`: status, what's next, and the loop over the build order.
+- `/dev-build`: propose, build or continue one item, or make a small fix.
+- `/dev-ship`: review the work, archive the change, open the pull request, and merge when CI is green.
 
-BMAD skills are for thinking work (brainstorm, architecture, review). Do not use `bmad-build`, `bmad-build-auto` or `bmad-sprint-planning`.
+BMAD is only for the project context and brainstorming (`docs/project-context.md`). Implementation, review and ship go through OpenSpec and the dev-* skills.
 
 ## Commands
 

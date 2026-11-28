@@ -5,13 +5,4 @@ context: |
   A change implements exactly one item of its build order (A8). Its "Done when" is the change's goal.
   Follow the locked decisions (section 1). Never build anything from Part B.
   Follow the rules in CLAUDE.md, especially: stdout only for MCP, runtime APIs only in the adapter, no language names in core code.
-  Write all artifacts in clear, simple English.
-
-rules:
-  proposal:
-    - Keep it under 400 words. Always state what is out of scope.
-  design:
-    - End with a section "Decisions without the user" listing choices made inside the locked decisions, or "none".
-  tasks:
-    - Group tasks so each group can be built, checked and committed alone.
-    - End each group with a "Verify ..." task that names the test or check.
+  Write all artifacts in clear, simple English. Keep them short.
