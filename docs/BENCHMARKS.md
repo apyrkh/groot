@@ -23,15 +23,26 @@ Question: how many tokens does an agent spend on one navigation task with groot,
 | 15  | symbol_brief of class `HTTPException` vs definition + hover + references | hono | 122 | 509 | 4.17x |
 | 16  | find class `HTTPException` by name, no file known (`lsp_workspace_symbol` vs one declaration `rg`) | hono | 87 | 45 | 0.52x |
 | 17  | find function `mergePath` by name, no file known (same) | hono | 73 | 74 | 1.01x |
+| 18  | definition of `augment_usage_errors` from a call site | click | 42 | 60 | 1.43x |
+| 19  | type and docs of `augment_usage_errors` at a call site | click | 66 | 385 | 5.83x |
+| 20  | references, class `ClickException` (9 refs) | click | 181 | 158 | 0.87x |
+| 21  | references, class `Context` (3 pages) | click | 995 | 4164 | 4.18x |
+| 22  | outline of a 534-line file (`parser.py`) vs Read of the whole file | click | 412 | 6100 | 14.81x |
+| 23  | outline of a 1409-line file (`types.py`) vs Read of the whole file | click | 1534 | 15927 | 10.38x |
+| 24  | symbol_brief of class `ClickException` vs definition + hover + references | click | 69 | 265 | 3.84x |
+| 25  | find class `BadParameter` by name, no file known (`lsp_workspace_symbol` vs one declaration `rg`) | click | 23 | 32 | 1.39x |
+| 26  | rename across 3 files (Python fixture) | python | 83 | 457 | 5.51x |
 
 Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3198, baseline 20593 (6.4x fewer). With the two `symbol_brief` tasks (14-15), which compare with three groot calls: groot 3457, baseline 21488 (6.2x fewer). With the two `lsp_workspace_symbol` tasks (16-17), which are about a tie: groot 3617, baseline 21607 (6.0x fewer). groot also costs a one-time tool schema of 1236 tokens (nine tools, with `outline`, `symbol_brief`, `lsp_workspace_symbol` and `groot_status`) per session (budget: 1800 for all tools, checked by a test and by the benchmark). With it, tasks 1-11 cost 3406 tokens (1.74x fewer), and all 17 tasks cost 4853 (4.5x fewer). `symbol_brief` added 180 tokens to the schema (after shorter `file` and `rename` descriptions); `lsp_workspace_symbol` added 76 (after a shorter `groot_status` description), so the tasks 1-11 ratio went from 1.78x to 1.74x; the C7 overall ratio (at least 1.8x) is re-checked at `release-v0-2`. The schema pays off after a few tasks, not on one.
+
+Python tasks (18-26, `python-provider`; basedpyright 1.40.2, `pallets/click` at a pinned commit, and the Python fixture for the rename): groot 3405 tokens, baseline 27548 (8.1x fewer, no schema; the schema is the same 1236 tokens, because a provider adds no tool). Without the two `outline` tasks and the rename task (22, 23, 26), the six lookups cost 1376 against 5064 (3.7x). The tasks 1-17 numbers did not change (3617 against 21607), so the tasks 1-11 ratio is still 1.74x. Task 20 loses to `rg` for the same reason as task 3: the name is unique and short.
 
 v0.1 for comparison: tasks 1-10 cost 2968 tokens against 5309 (1.8x), with a 948-token schema. The `token-tweaks` change moved task 8 from 1547 to 637 and task 9 from 665 to 166 (compact references), and task 4 from 63 to 61.
 
 Method:
 
-- 17 fixed tasks, run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`.
-- Tasks 1-5 and 11 run on the test fixtures (a single package, a monorepo, and a copy of the single package with extra files). Tasks 6-10 and 12-17 run on `honojs/hono` at a pinned commit (see `spikes/README.md`). The script checks the commit.
+- 26 fixed tasks, run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`.
+- Tasks 1-5 and 11 run on the test fixtures (a single package, a monorepo, and a copy of the single package with extra files). Tasks 6-10 and 12-17 run on `honojs/hono` at a pinned commit (see `spikes/README.md`). Tasks 18-25 run on `pallets/click` at a pinned commit, task 26 on the Python fixture. The script checks the commits, and starts the Python server from `GROOT_PY_SERVER_PATH` (default: the repo's `basedpyright` dev dependency). Click is read as source and not installed. The script checks each clone only when it exists, so a missing clone skips its tasks.
 - Count = the call text plus the output text, for every step, on both sides. For groot, the call text is the tool name and its JSON arguments.
 - The tokenizer is `gpt-tokenizer` (o200k_base). It is a proxy: Claude's tokenizer is different, so the absolute numbers are not Claude tokens. Use the ratios.
 - The baseline is a scripted, careful agent that gets the same answer as groot with as little reading as it can:
@@ -62,7 +73,7 @@ Caveats:
 
 ## Latency
 
-Warm p50 per tool is 1-2 ms on the fixtures, and at most 32 ms on hono (references and rename dry run), on Node 24. Raw numbers: `bench/results/latency.json` (`bun bench/latency.ts`). The first call in a project is cold: expect about 1.5 s on hono and up to 8 s on a large monorepo. The tool says "server warming up" and asks you to retry when it takes longer than 15 s.
+Warm p50 per tool is 1-3 ms on the fixtures, and at most 33 ms on hono (references and rename dry run), on Node 24. On Python (`pallets/click`, basedpyright 1.40.2) it is 1-5 ms for every tool, with `outline`, `symbol_brief`, `lsp_workspace_symbol` and `lsp_definition` with `kind: implementation` (the second `lsp_definition` row) included. These were 515 ms at first: basedpyright reports each references or implementation request as a progress, which made the next call wait a quiet period. The Python engine now tells readiness to ignore that progress (`ignoreProgress`). Raw numbers: `bench/results/latency.json` (`bun bench/latency.ts`). The first call in a project is cold: expect about 1.5 s on hono and up to 8 s on a large monorepo. The tool says "server warming up" and asks you to retry when it takes longer than 15 s.
 
 ## Duplicate servers (S5)
 

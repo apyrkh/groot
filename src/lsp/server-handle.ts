@@ -636,10 +636,22 @@ export class ServerHandle {
       const items = (params as { items?: { section?: string }[] } | null)?.items ?? [];
       return items.map((i) => setup.configuration(i.section));
     });
+    const requestTokens = new Set<string>();
     client.onNotification("$/progress", (params) => {
-      const p = params as { token?: string | number; value?: { kind?: string } } | null;
+      const p = params as {
+        token?: string | number;
+        value?: { kind?: string; title?: string };
+      } | null;
       const kind = p?.value?.kind;
-      if (p?.token !== undefined && (kind === "begin" || kind === "report" || kind === "end")) {
+      if (p?.token === undefined) return;
+      // Progress of one request (an engine can name it by its title) says nothing about loading.
+      const key = String(p.token);
+      if (kind === "begin" && setup.ignoreProgress?.(p.value?.title)) requestTokens.add(key);
+      if (requestTokens.has(key)) {
+        if (kind === "end") requestTokens.delete(key);
+        return;
+      }
+      if (kind === "begin" || kind === "report" || kind === "end") {
         this.readiness.onProgress(p.token, kind);
       }
     });

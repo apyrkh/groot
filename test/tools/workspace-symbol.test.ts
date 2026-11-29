@@ -7,6 +7,7 @@ import { createLogger } from "../../src/logger";
 import { MAX_OPEN_DOCS } from "../../src/lsp/document-store";
 import { createTsProvider } from "../../src/providers/ts";
 import { vtslsWorkspaceSymbols } from "../../src/providers/ts/navto";
+import type { LanguageProvider } from "../../src/providers/types";
 import { detectRuntime } from "../../src/runtime";
 import {
   formatWorkspaceSymbol,
@@ -255,6 +256,44 @@ describe("lsp_workspace_symbol with the fake server", () => {
     const { ask, open } = make({ workspaceSymbol: [] }, { projects: 5 });
     await ask();
     expect(await open()).toHaveLength(1);
+  });
+
+  test("stray files of another language start no server when one language has a project", async () => {
+    env = makeEnv({ diagnosticsMs: 0, workspaceSymbol: [] }, { quietMs: 50 });
+    env.file("fake.root", "");
+    env.file("scripts/tool.stray");
+    let starts = 0;
+    const stray: LanguageProvider = {
+      ...env.provider,
+      id: "stray",
+      extensions: [".stray"],
+      projectMarkers: ["stray.toml"],
+      languageIdFor: (p) => (p.endsWith(".stray") ? "stray" : undefined),
+      engines: async () => {
+        starts++;
+        throw new Error("no stray server");
+      },
+    };
+    const core = createToolCore({
+      runtime: env.runtime,
+      logger: env.logger,
+      providers: [env.provider, stray],
+      tools: [workspaceSymbolTool],
+    });
+    cleanups.push(() => core.dispose());
+    const ask = () => core.run("lsp_workspace_symbol", { query: "Thing" }, { root: env.root });
+    // Only stray files: that language is searched.
+    expect((await ask()).isError).toBe(true);
+    expect(starts).toBe(1);
+    // A project of the other language: the stray files are left out.
+    env.file("pkg/proj.json", "{}");
+    env.file("pkg/src/a.fake");
+    expect((await ask()).text).toBe('no symbol matches "Thing"');
+    expect(starts).toBe(1);
+    // A project of its own: both are searched.
+    env.file("scripts/stray.toml", "");
+    expect((await ask()).text).toBe('no symbol matches "Thing"');
+    expect(starts).toBe(2);
   });
 
   test("a per-project server gets one file per project", async () => {

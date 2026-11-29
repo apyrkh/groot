@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 export const repoRoot = resolve(import.meta.dir, "..");
 export const cliPath = join(repoRoot, "dist/cli.js");
 
-export function copyFixture(name: "single" | "monorepo"): string {
+export function copyFixture(name: "single" | "monorepo" | "python"): string {
   const base = realpathSync(mkdtempSync(join(tmpdir(), `groot-bench-${name}-`)));
   cpSync(join(repoRoot, "test/fixtures", name), join(base, name), { recursive: true });
   return join(base, name);
@@ -20,11 +20,15 @@ export interface Client {
   close(): void;
 }
 
-export async function startClient(cwd: string, runtime = "node"): Promise<Client> {
+export async function startClient(
+  cwd: string,
+  runtime = "node",
+  env: Record<string, string> = {},
+): Promise<Client> {
   const proc: ChildProcess = spawn(runtime, [cliPath], {
     cwd,
     stdio: ["pipe", "pipe", "pipe"],
-    env: { ...process.env, GROOT_LOG: "error" },
+    env: { ...process.env, GROOT_LOG: "error", ...env },
   });
   let buf = "";
   const pending = new Map<number, (m: Record<string, unknown>) => void>();

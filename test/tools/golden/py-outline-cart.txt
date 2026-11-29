@@ -1,0 +1,3 @@
+shop/cart.py — 2 symbols
+  5  function total
+  9  function footprint

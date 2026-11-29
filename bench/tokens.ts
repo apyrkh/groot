@@ -8,6 +8,12 @@ import { encode } from "gpt-tokenizer";
 import { copyFixture, repoRoot, startClient } from "./client";
 
 const honoDir = join(repoRoot, "spikes/.cache/hono");
+const clickDir = join(repoRoot, "spikes/.cache/click");
+// Python tasks need a language server: the repo's dev dependency, unless GROOT_PY_SERVER_PATH is set.
+const pyEnv = {
+  GROOT_PY_SERVER_PATH:
+    process.env.GROOT_PY_SERVER_PATH ?? join(repoRoot, "node_modules/.bin/basedpyright-langserver"),
+};
 const tok = (s: string) => encode(s).length;
 const WHOLE_FILE_MAX = 200;
 const WINDOW = 30;
@@ -406,7 +412,126 @@ async function hono() {
   }
 }
 
+// Python tasks on the click repo (src/click, 17 files, 12.8k lines). Not installed: the server
+// reads the source tree, and the baseline is rg and Read on the same tree.
+async function click() {
+  const c = await startClient(clickDir, "node", pyEnv);
+  try {
+    const core = "src/click/core.py";
+    const useLine = lineOf(clickDir, core, /with augment_usage_errors\(self\)/);
+    record(
+      18,
+      "definition of `augment_usage_errors` from a call site",
+      "click",
+      [
+        await gcall(c, "lsp_definition", {
+          file: core,
+          line: useLine,
+          symbol: "augment_usage_errors",
+        }),
+      ],
+      [step(rg(clickDir, "augment_usage_errors", "src"))],
+    );
+    record(
+      19,
+      "type and docs of `augment_usage_errors` at a call site",
+      "click",
+      [await gcall(c, "lsp_hover", { file: core, line: useLine, symbol: "augment_usage_errors" })],
+      [
+        step(rg(clickDir, "augment_usage_errors", "src")),
+        step(read(clickDir, core, lineOf(clickDir, core, /^def augment_usage_errors/))),
+      ],
+    );
+    const exFile = "src/click/exceptions.py";
+    const exLine = lineOf(clickDir, exFile, /^class ClickException/);
+    record(
+      20,
+      "all references of class `ClickException`",
+      "click",
+      await refsAll(c, { file: exFile, line: exLine, symbol: "ClickException" }),
+      [step(rg(clickDir, "ClickException", "src"))],
+    );
+    const ctxLine = lineOf(clickDir, core, /^class Context/);
+    record(
+      21,
+      "all references of class `Context`",
+      "click",
+      await refsAll(c, { file: core, line: ctxLine, symbol: "Context" }),
+      [step(rg(clickDir, "Context", "src"))],
+    );
+    for (const [id, file] of [
+      [22, "src/click/parser.py"],
+      [23, "src/click/types.py"],
+    ] as const) {
+      const lines = readFileSync(join(clickDir, file), "utf8").split("\n").length;
+      record(
+        id,
+        `outline of a ${lines}-line file (\`${file.split("/").pop()}\`) vs Read of the whole file`,
+        "click",
+        [await gcall(c, "outline", { file })],
+        [step(readAll(clickDir, file))],
+      );
+    }
+    const threeCalls = async (args: { file: string; line: number; symbol: string }) => [
+      await gcall(c, "lsp_definition", args),
+      await gcall(c, "lsp_hover", args),
+      await gcall(c, "lsp_references", args),
+    ];
+    const brief = { file: exFile, line: exLine, symbol: "ClickException" };
+    record(
+      24,
+      "symbol_brief of class `ClickException` vs definition + hover + references",
+      "click",
+      [await gcall(c, "symbol_brief", brief)],
+      await threeCalls(brief),
+    );
+    record(
+      25,
+      "find class `BadParameter` by name (no file known)",
+      "click",
+      [await gcall(c, "lsp_workspace_symbol", { query: "BadParameter" })],
+      [step(rg(clickDir, "(class|def) BadParameter", "src"))],
+    );
+  } finally {
+    c.close();
+  }
+}
+
+/** Python rename on the small fixture; the baseline is the same rg + Read + Edit flow as task 5. */
+async function pythonFixture() {
+  const dir = copyFixture("python");
+  const c = await startClient(dir, "node", pyEnv);
+  try {
+    const [rgCall, rgOut] = rg(dir, "apply_discount", ".", ["--glob", "*.py"]);
+    const files = [...new Set(rgOut.split("\n").map((l) => l.split(":")[0] as string))];
+    const base: Step[] = [{ call: rgCall, output: rgOut }];
+    for (const f of files) base.push(step(read(dir, f, 1)));
+    for (const f of files)
+      base.push({
+        call: editCall(f, "apply_discount", "discounted"),
+        output: "The file has been updated.",
+      });
+    record(
+      26,
+      "rename `apply_discount` to `discounted` across 3 files",
+      "python",
+      [
+        await gcall(c, "lsp_rename", {
+          file: "shop/pricing.py",
+          line: lineOf(dir, "shop/pricing.py", /^def apply_discount/),
+          symbol: "apply_discount",
+          newName: "discounted",
+        }),
+      ],
+      base,
+    );
+  } finally {
+    c.close();
+  }
+}
+
 const HONO_SHA = "717dc17cb80bff270ddc557614fe3c3e1b916a1f";
+const CLICK_SHA = "08b803cf32ceb2ae6a772c62d5da42757a897d44";
 await fixtures();
 if (existsSync(join(honoDir, "node_modules"))) {
   const head = execFileSync("git", ["-C", honoDir, "rev-parse", "HEAD"], {
@@ -416,10 +541,20 @@ if (existsSync(join(honoDir, "node_modules"))) {
   await hono();
 } else console.error("hono clone missing: tasks 6-10 and 12-13 skipped (see spikes/README.md)");
 
+if (existsSync(join(clickDir, "pyproject.toml"))) {
+  const head = execFileSync("git", ["-C", clickDir, "rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
+  if (head !== CLICK_SHA) throw new Error(`click clone is at ${head}, expected ${CLICK_SHA}`);
+  await click();
+} else console.error("click clone missing: tasks 18-25 skipped (see spikes/README.md)");
+await pythonFixture();
+
 results.sort((a, b) => a.id - b.id);
 const out = {
   tokenizer: "gpt-tokenizer o200k_base (proxy, not Claude's tokenizer)",
   honoSha: HONO_SHA,
+  clickSha: CLICK_SHA,
   // Paid once per session by groot, not per task. Not in the per-task counts.
   schemaTokens,
   schemaBudget: SCHEMA_BUDGET,

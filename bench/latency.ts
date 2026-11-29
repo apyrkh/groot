@@ -7,6 +7,11 @@ import { copyFixture, repoRoot, startClient } from "./client";
 
 const runs = Number(process.argv[2] ?? 20);
 const honoDir = join(repoRoot, "spikes/.cache/hono");
+const clickDir = join(repoRoot, "spikes/.cache/click");
+const pyEnv = {
+  GROOT_PY_SERVER_PATH:
+    process.env.GROOT_PY_SERVER_PATH ?? join(repoRoot, "node_modules/.bin/basedpyright-langserver"),
+};
 
 interface Case {
   tool: string;
@@ -26,8 +31,8 @@ const pct = (xs: number[], p: number) => {
   return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))] as number;
 };
 
-async function measure(repo: string, cwd: string, cases: Case[]) {
-  const c = await startClient(cwd);
+async function measure(repo: string, cwd: string, cases: Case[], env: Record<string, string> = {}) {
+  const c = await startClient(cwd, "node", env);
   try {
     for (const k of cases) {
       await c.call(k.tool, k.args); // warm-up call (cold start + readiness); throws on failure
@@ -89,6 +94,40 @@ if (existsSync(join(honoDir, "node_modules"))) {
       args: { ...common("src/utils/url.ts", 187, "mergePath"), newName: "joinPath", dryRun: true },
     },
   ]);
+}
+
+// Same pinned commit as bench/tokens.ts: the positions below are lines of that commit.
+const CLICK_SHA = "08b803cf32ceb2ae6a772c62d5da42757a897d44";
+if (existsSync(join(clickDir, "pyproject.toml"))) {
+  const head = execFileSync("git", ["-C", clickDir, "rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
+  if (head !== CLICK_SHA) throw new Error(`click clone is at ${head}, expected ${CLICK_SHA}`);
+  const exc = "src/click/exceptions.py";
+  const core = "src/click/core.py";
+  const use = common(core, 933, "augment_usage_errors");
+  await measure(
+    "click",
+    clickDir,
+    [
+      { tool: "lsp_definition", args: use },
+      {
+        tool: "lsp_definition",
+        args: { ...common(exc, 35, "ClickException"), kind: "implementation" },
+      },
+      { tool: "lsp_hover", args: use },
+      { tool: "lsp_references", args: common(exc, 35, "ClickException") },
+      { tool: "lsp_diagnostics", args: { files: [exc, "src/click/parser.py"] } },
+      {
+        tool: "lsp_rename",
+        args: { ...common(exc, 35, "ClickException"), newName: "ClickError", dryRun: true },
+      },
+      { tool: "outline", args: { file: core } },
+      { tool: "symbol_brief", args: common(exc, 35, "ClickException") },
+      { tool: "lsp_workspace_symbol", args: { query: "BadParameter" } },
+    ],
+    pyEnv,
+  );
 }
 
 // The server runs on the `node` binary that startClient spawns, not on this script's runtime.

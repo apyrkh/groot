@@ -45,3 +45,14 @@ bun spikes/s4-tsgo.ts all 5                  # S4: tsgo (TS 7) vs ts-ls: bakeoff
   It does not count JSDoc `{@link}` mentions; the servers do. Those are reported as `DocExtra`, not errors.
 - Timing runs are not isolated from the OS file cache. "Cold" means a new server process.
 - Run spikes one at a time. They compete for CPU.
+
+## S6 (Python servers) and the Python benchmark
+
+`pallets/click` at `08b803cf32ceb2ae6a772c62d5da42757a897d44` (pure Python, not installed) is the Python repo of `bench/tokens.ts` and `bench/latency.ts`:
+
+```sh
+git clone https://github.com/pallets/click spikes/.cache/click && git -C spikes/.cache/click checkout 08b803cf32ceb2ae6a772c62d5da42757a897d44
+bun spikes/s6-python.ts <dir with pyright-langserver or basedpyright-langserver> <pyright|basedpyright>   # S6 on the Python fixture
+```
+
+The benchmarks use the repo's `basedpyright` dev dependency, or `GROOT_PY_SERVER_PATH`.

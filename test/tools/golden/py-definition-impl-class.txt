@@ -1,0 +1,7 @@
+Shape: 3 implementations
+Shape → shop/shapes.py:1:7
+  class Shape:
+Shape → shop/shapes.py:8:7
+  class Square(Shape):
+Shape → shop/shapes.py:16:7
+  class Circle(Shape):

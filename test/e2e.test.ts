@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { copyFixture } from "./fixture-helpers";
+import { copyFixture, repoPyServer } from "./fixture-helpers";
 import { buildCli, initialize, runtimesUnderTest, type Session, startServer } from "./helpers";
 
 beforeAll(buildCli);
@@ -185,6 +185,62 @@ for (const runtime of runtimesUnderTest()) {
         fx.cleanup();
       }
     }, 60_000);
+
+    test("Python fixture: the tools answer through basedpyright", async () => {
+      const fx = copyFixture("python");
+      try {
+        session = startServer(runtime, { GROOT_PY_SERVER_PATH: repoPyServer }, fx.dir);
+        await initialize(session);
+        const call = async (id: number, name: string, args: object) => {
+          const res = await session?.request(id, "tools/call", { name, arguments: args }, 60_000);
+          const r = res?.result as { isError?: boolean; content: { text: string }[] };
+          expect(r.isError).toBeUndefined();
+          return r.content[0]?.text ?? "";
+        };
+        const use = { file: "shop/cart.py", line: 6, symbol: "apply_discount" };
+        expect(await call(10, "lsp_definition", use)).toBe(
+          "apply_discount → shop/pricing.py:4:5\n  def apply_discount(price: float, rate: float) -> float:",
+        );
+        expect(await call(11, "lsp_hover", use)).toContain("Return the price after a discount.");
+        expect(
+          await call(12, "lsp_references", {
+            file: "shop/pricing.py",
+            line: 4,
+            symbol: "apply_discount",
+          }),
+        ).toContain("apply_discount: 4 refs in 2 files\n");
+        expect(await call(13, "lsp_diagnostics", { files: ["shop/broken.py"] })).toContain(
+          "reportAssignmentType",
+        );
+        expect(await call(14, "outline", { file: "shop/shapes.py" })).toContain("class Square");
+        expect(
+          await call(15, "lsp_definition", {
+            file: "shop/shapes.py",
+            line: 4,
+            symbol: "area",
+            kind: "implementation",
+          }),
+        ).toContain("area: 3 implementations");
+        expect(
+          await call(16, "lsp_rename", {
+            file: "shop/pricing.py",
+            line: 4,
+            symbol: "apply_discount",
+            newName: "discounted",
+            dryRun: true,
+          }),
+        ).toContain("Would rename apply_discount → discounted: 5 edits in 3 files");
+        expect(await call(17, "lsp_workspace_symbol", { query: "Circle" })).toContain(
+          "Circle  class  shop/shapes.py:16",
+        );
+        const status = (await call(18, "groot_status", {})).split("\n");
+        expect(status[1]).toMatch(/^py {2}\S+ {2}basedpyright · \d+\.\d+\.\d+ \(override\) · /);
+        for (const line of session.stdoutLines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
+        expect(session.stderr()).not.toMatch(/\] (warn|error):/);
+      } finally {
+        fx.cleanup();
+      }
+    }, 90_000);
 
     test("tools/call with an unknown tool gives isError and names the tool", async () => {
       session = startServer(runtime);

@@ -5,6 +5,7 @@ import { createToolCore } from "./core/tool-core";
 import { createLogger, parseLogLevel } from "./logger";
 import { createRootResolver } from "./mcp/roots";
 import { createServer } from "./mcp/server";
+import { createPyProvider } from "./providers/py";
 import { createTsProvider } from "./providers/ts";
 import { detectRuntime } from "./runtime";
 import { redirectConsoleToStderr } from "./stdio-guard";
@@ -23,10 +24,15 @@ async function main(): Promise<void> {
     serverPath: runtime.getEnv("GROOT_TS_SERVER_PATH"),
     logger,
   });
+  const pyProvider = createPyProvider({
+    engine: runtime.getEnv("GROOT_PY_ENGINE"),
+    serverPath: runtime.getEnv("GROOT_PY_SERVER_PATH"),
+    logger,
+  });
   const core = createToolCore({
     runtime,
     logger,
-    providers: [provider],
+    providers: [provider, pyProvider],
     tools: allTools,
     version: pkg.version,
   });

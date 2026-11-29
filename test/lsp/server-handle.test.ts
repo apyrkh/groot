@@ -407,6 +407,41 @@ describe("document sync", () => {
   });
 });
 
+describe("request progress", () => {
+  test("a progress the engine ignores does not make the server busy", async () => {
+    // t0 is the load; t1 begins later, never ends, and is one request's progress.
+    const h = await start(
+      {
+        progress: [
+          { beginMs: 0, endMs: 50 },
+          { beginMs: 300, endMs: null },
+        ],
+      },
+      { quietMs: 50, ignoreProgressTitles: ["t1"] },
+    );
+    await h.open(env.file("a.fake"));
+    expect((await h.waitReady()).ready).toBe(true);
+    await sleep(500);
+    expect(h.statusInfo().ready).toBe(true);
+  });
+
+  test("without the hook the same progress makes it busy", async () => {
+    const h = await start(
+      {
+        progress: [
+          { beginMs: 0, endMs: 50 },
+          { beginMs: 300, endMs: null },
+        ],
+      },
+      { quietMs: 50 },
+    );
+    await h.open(env.file("a.fake"));
+    await waitFor(() => h.statusInfo().ready === true, 3000, "ready");
+    await sleep(500);
+    expect(h.statusInfo().ready).toBe(false);
+  });
+});
+
 describe("statusInfo", () => {
   test("running and ready, then a progress begin makes it not ready", async () => {
     const h = await start({ progress: [{ beginMs: 0, endMs: 50 }] }, { quietMs: 50 });

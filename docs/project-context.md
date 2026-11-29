@@ -483,6 +483,19 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
 - **For C2: tsgo halves RSS vs ts-ls: no.** hono 300 MB vs 1574 MB (19%, yes); typescript-eslint 851 MB vs 1269 MB (67%, no). The aid "tsgo at 50% or less on both repos" fails on typescript-eslint. Per the S5 result the daemon stays in v0.5 whatever this says.
 - **Recommendation for the user (not applied).** The aids ask for "default for all workspaces" and "halves RSS" together before suggesting that the engine moves into v0.2, and the second fails. So I do not recommend a move on these numbers. Cold start is 10x faster and the memory is 19-67%, so you may still want it earlier; that is your call. C2, C6, C8 and §1 are unchanged.
 
+### Spike S6 result (2026-11-29): basedpyright is the default Python server, pyright the fallback
+
+- **Setup.** `pyright` 1.1.414 and `basedpyright` 1.40.2 (npm; the pip packages ship the same code), started as `<name>-langserver --stdio`. Script `spikes/s6-python.ts`. The Python fixture (`test/fixtures/python`, 5 modules) and `pallets/click` at `08b803cf` (17 files, 12.8k lines). macOS arm64, Apple M3 Pro, Node 24, Bun 1.4.4. Python 3.9 on the host; no venv was needed for these checks.
+- **Capabilities** (both answer): definition, typeDefinition, references, rename with prepare, hover, documentSymbol, workspaceSymbol, callHierarchy, and `textDocument/diagnostic` (pull) and push diagnostics. **Difference: only basedpyright has `textDocument/implementation`** (pyright answers `-32601`). Without it, `lsp_definition` with `kind: implementation` would fail on Python.
+- **Cold start** (spawn to first correct definition, 3 runs each): fixture 282 ms (pyright) vs 262 ms (basedpyright); click 700-770 ms vs 330 ms. Whole-workspace load on click (last progress end, plus 500 ms quiet): about 1.8 s on both. RSS: 158-164 MB on the fixture, 370-396 MB on click after the load, the same on both and unchanged after references.
+- **Correctness.** Same answers on the fixture and on click for definition, references (10 for `ClickException`), rename edits and call hierarchy. basedpyright's `recommended` mode, its default, adds many warnings (`reportImplicitOverride`, `reportUnannotatedClassAttribute`) to the fixture. The language-server setting `typeCheckingMode` did not change this when a `[tool.pyright]` section exists; the project config decides. groot sends `standard` as the setting, for projects without a config.
+- **What both servers need (found here).**
+  - By default (`openFilesOnly`) they know only open files for rename and `workspace/symbol`, and references find uses only in files they have parsed (`ClickException`: one file instead of three). `diagnosticMode: "workspace"` fixes all three, once the load has ended (the A5 readiness rule waits for that). The Python engine sets it, so Python has no "open the dependents" step (one project per workspace).
+  - A references or implementation request is reported as its own progress (`Finding references`). It made every next call wait the 500 ms quiet period (p50 515 ms). The engine marks such progress with `ignoreProgress`; p50 is then 1-5 ms.
+  - `documentSymbol` is hierarchical when the client says so. Import bindings and class attributes set through `self` are listed as variables, so the provider hides the first and labels the second `field`.
+  - Imports of installed packages resolve through the interpreter: the engine sends `python.pythonPath` of the project venv (`.venv/bin/python`, `venv/bin/python`) when there is one.
+- **Result.** Default `basedpyright`, then `pyright` when only that is installed (it lacks `kind: implementation`, which then reports "no implementation support"). `GROOT_PY_ENGINE=pyright|basedpyright` and `GROOT_PY_SERVER_PATH` override. The server is never bundled (C2): groot looks in `.venv/bin`, `venv/bin`, `node_modules/.bin`, then PATH.
+
 ## C4. Contract changes to v0.1 tools
 
 - **`lsp_references`:** `snippets` is auto (C2): on for 10 refs or fewer in total. The compact form puts one file per line:
@@ -535,7 +548,7 @@ ts  /repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB
 - No daemon, no CLI, no second bin, no `skill install` subcommand.
 - The TS 7 engine is the bounded `tsgo-engine` item (C8): default only for `typescript@>=7` workspaces. TS 6 workspaces keep ts-ls as the default.
 - No code actions, file rename or diagnostics delta (v0.3).
-- No Go or Rust, no polyglot auto-detect (v0.3). No tree-sitter. No config file; new env vars only for the Python engine.
+- No Go or Rust, no polyglot auto-detect (v0.3). No tree-sitter. No config file; new env vars only for the Python engine (`GROOT_PY_ENGINE`, `GROOT_PY_SERVER_PATH`).
 
 ## C7. Exit criteria
 
