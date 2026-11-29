@@ -12,7 +12,8 @@ export function pyImportLine(lines: readonly string[], index: number): boolean {
   if (line === undefined) return false;
   if (IMPORT_START.test(line)) return true;
   for (let i = index - 1; i >= 0 && i >= index - IMPORT_LOOKBACK; i--) {
-    const text = lines[i] as string;
+    // A `)` in a comment does not close the list.
+    const text = (lines[i] as string).replace(/#.*/, "");
     if (IMPORT_OPEN.test(text)) return true;
     if (text.includes(")") || /^\S/.test(text)) return false;
   }

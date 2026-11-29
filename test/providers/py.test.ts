@@ -98,6 +98,7 @@ describe("Python outline hooks", () => {
     expect(pyImportLine(lines, 5)).toBe(false);
     expect(pyImportLine(lines, 6)).toBe(false);
     expect(pyImportLine(["from . import x"], 0)).toBe(true);
+    expect(pyImportLine(["from a import (", "    b,  # see f(x)", "    c,", ")"], 2)).toBe(true);
     expect(pyImportLine(["imported = 1"], 0)).toBe(false);
   });
 
@@ -124,10 +125,27 @@ describe("Python engines: finding the server", () => {
     put(onPath);
     const which = async (bin: string) => (bin === "basedpyright-langserver" ? onPath : undefined);
     expect((await prepared(p, root, { which })).setup.command).toBe(onPath);
-    put(join(root, "node_modules/.bin/basedpyright-langserver"));
-    expect((await prepared(p, root, { which })).setup.command).toBe(
-      join(root, "node_modules/.bin/basedpyright-langserver"),
+    // A shell shim (pnpm) is not started itself: the package's script runs under groot's runtime.
+    put(join(root, "node_modules/.bin/basedpyright-langserver"), "#!/bin/sh\n");
+    put(join(root, "node_modules/.bin/pyright-langserver"), "#!/bin/sh\n");
+    expect((await prepared(p, root, { which })).setup.command).toBe(onPath);
+    const pkg = join(root, "node_modules/basedpyright");
+    put(
+      join(pkg, "package.json"),
+      JSON.stringify({
+        name: "basedpyright",
+        bin: {
+          "basedpyright-langserver": "./langserver.index.js",
+          "pyright-langserver": "./langserver.index.js",
+        },
+      }),
     );
+    put(join(pkg, "langserver.index.js"));
+    const fromShim = (await prepared(p, root, { which })).setup;
+    expect(fromShim.command).toBe(detectRuntime().execPath);
+    expect(fromShim.args).toEqual([join(pkg, "langserver.index.js"), "--stdio"]);
+    // The pyright shim of the basedpyright package is not pyright.
+    expect((await engines(p, root, { which })).map((e) => e.id)).toEqual(["basedpyright"]);
     put(join(root, "venv/bin/basedpyright-langserver"));
     expect((await prepared(p, root, { which })).setup.command).toBe(
       join(root, "venv/bin/basedpyright-langserver"),
@@ -202,6 +220,17 @@ describe("Python engines: finding the server", () => {
     const first = await prepared(o, root);
     expect(first.id).toBe("pyright");
     expect(first.setup.command).toBe(bin);
+    // The pyright alias script of the basedpyright npm package is basedpyright.
+    const pkg = join(base, "custom/npm/basedpyright");
+    put(join(pkg, "package.json"), JSON.stringify({ name: "basedpyright", version: "1.2.3" }));
+    put(join(pkg, "langserver.index.js"));
+    const alias = createPyProvider({ logger: quiet, serverPath: join(pkg, "langserver.index.js") });
+    const owned = await prepared(alias, root);
+    expect(owned.id).toBe("basedpyright");
+    expect(owned.setup.configuration("basedpyright.analysis")).toEqual({
+      diagnosticMode: "workspace",
+      typeCheckingMode: "standard",
+    });
     const gone = createPyProvider({ logger: quiet, serverPath: join(base, "nope") });
     const [engine] = await engines(gone, root);
     await expect(engine?.prepare(ctxFor(root))).rejects.toThrow(

@@ -185,10 +185,16 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           const realRoot = await deps.runtime.realpath(opts.root);
           const found: WorkspaceAccess[] = [];
           let failure: unknown;
+          const scans = [];
           for (const provider of deps.providers) {
             const scan = await scanTree(deps.runtime, provider, realRoot);
             const anchor = anchorFile(provider, scan);
-            if (anchor === undefined) continue;
+            if (anchor !== undefined) scans.push({ provider, scan, anchor });
+          }
+          // Stray files of a language (a script in another language's repo) start no server
+          // when another language has a project marker.
+          const withProject = scans.filter((s) => s.scan.projectDirs.size > 0);
+          for (const { provider, scan, anchor } of withProject.length > 0 ? withProject : scans) {
             try {
               const lease = await registry.acquire(opts.root, join(realRoot, anchor));
               leases.push(lease);

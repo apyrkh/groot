@@ -96,7 +96,13 @@ if (existsSync(join(honoDir, "node_modules"))) {
   ]);
 }
 
+// Same pinned commit as bench/tokens.ts: the positions below are lines of that commit.
+const CLICK_SHA = "08b803cf32ceb2ae6a772c62d5da42757a897d44";
 if (existsSync(join(clickDir, "pyproject.toml"))) {
+  const head = execFileSync("git", ["-C", clickDir, "rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
+  if (head !== CLICK_SHA) throw new Error(`click clone is at ${head}, expected ${CLICK_SHA}`);
   const exc = "src/click/exceptions.py";
   const core = "src/click/core.py";
   const use = common(core, 933, "augment_usage_errors");

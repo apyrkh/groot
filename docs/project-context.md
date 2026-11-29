@@ -42,7 +42,7 @@ It gives any MCP client one small, language-agnostic set of code-intelligence to
 | Target | groot does not try to beat `rg`/`tsc` on tiny repos: there, built-in CLI tools are faster and cheaper. It pays off on medium and large repos with path aliases, barrel re-exports, overloaded names and multi-file refactors. Keep formatting and heuristics simple and tune them for those cases; never add tricks to save a few tokens on tiny outputs |
 | Symbol addressing | `file + line + symbol`, optional `column` / `occurrence` |
 | `lsp_rename` | Applies edits to disk and returns a compact summary. `dryRun: true` previews |
-| LSP binary | Project's server first (`node_modules/.bin`, PATH), then the bundled default. Python has no bundled default (C2): project venv (`.venv/bin`, `venv/bin`), `node_modules/.bin`, then PATH. Default Python server: `basedpyright` (S6) |
+| LSP binary | Project's server first (`node_modules/.bin`, PATH), then the bundled default. Python has no bundled default (C2) |
 | Default TS engine | `typescript-language-server` (proposed, confirmed by spike S1). From v0.2, `tsgo` for workspaces with `typescript@>=7` (S4, C8 `tsgo-engine`) |
 | Language | TypeScript strict, Bun-first, Node fallback via a runtime adapter |
 | Distribution | npm package with `bin`. Runs via `bunx` and `npx` |
@@ -71,7 +71,7 @@ Languages: TypeScript and JavaScript (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`).
 - No codeAction, auto-import, file rename, outline, workspace symbol search, or call hierarchy.
 - No tree-sitter.
 - No file watcher. Sync uses stat checks on each call; see A5.
-- No config file. Only env vars: `GROOT_LOG`, `GROOT_TS_ENGINE`, `GROOT_TS_SERVER_PATH`, and from v0.2 `GROOT_PY_ENGINE`, `GROOT_PY_SERVER_PATH`.
+- No config file. Only env vars: `GROOT_LOG`, `GROOT_TS_ENGINE`, `GROOT_TS_SERVER_PATH`.
 - No Vue, Svelte, Astro, or MDX.
 - No daemon and no state shared across agent sessions.
 
@@ -548,7 +548,7 @@ ts  /repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB
 - No daemon, no CLI, no second bin, no `skill install` subcommand.
 - The TS 7 engine is the bounded `tsgo-engine` item (C8): default only for `typescript@>=7` workspaces. TS 6 workspaces keep ts-ls as the default.
 - No code actions, file rename or diagnostics delta (v0.3).
-- No Go or Rust, no polyglot auto-detect (v0.3). No tree-sitter. No config file; new env vars only for the Python engine.
+- No Go or Rust, no polyglot auto-detect (v0.3). No tree-sitter. No config file; new env vars only for the Python engine (`GROOT_PY_ENGINE`, `GROOT_PY_SERVER_PATH`).
 
 ## C7. Exit criteria
 

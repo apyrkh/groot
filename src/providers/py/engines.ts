@@ -24,13 +24,21 @@ async function find(
   const { runtime, root } = ctx;
   if (override) return { bin: override, source: "override" };
   const name = `${id}-langserver`;
-  const candidates: Found[] = VENV_BIN.map((dir) => ({
-    bin: `${root}/${dir}/${name}`,
-    source: "venv" as const,
-  }));
-  candidates.push({ bin: `${root}/node_modules/.bin/${name}`, source: "node_modules" });
-  for (const c of candidates) {
-    if ((await runtime.exists(c.bin)) && (await ownedBy(ctx, id, c.bin))) return c;
+  for (const dir of VENV_BIN) {
+    const bin = `${root}/${dir}/${name}`;
+    if ((await runtime.exists(bin)) && (await ownedBy(ctx, id, bin)))
+      return { bin, source: "venv" };
+  }
+  const link = `${root}/node_modules/.bin/${name}`;
+  if (await runtime.exists(link)) {
+    const real = await runtime.realpath(link).catch(() => link);
+    if (real.endsWith(".js")) {
+      if (await ownedBy(ctx, id, link)) return { bin: link, source: "node_modules" };
+    } else {
+      // A shell shim (pnpm, cmd-shim) needs `node` on PATH: start the package's script instead.
+      const script = await packageScript(ctx, id, name);
+      if (script) return { bin: script, source: "node_modules" };
+    }
   }
   const onPath = await runtime.which(name);
   return onPath && (await ownedBy(ctx, id, onPath)) ? { bin: onPath, source: "PATH" } : undefined;
@@ -50,6 +58,26 @@ async function ownedBy(ctx: EngineContext, id: PyEngineId, bin: string): Promise
     return pkg.name === id;
   } catch {
     return true;
+  }
+}
+
+/** The `bin` script `name` of the npm package `id` in the root's `node_modules`. */
+async function packageScript(
+  ctx: EngineContext,
+  id: PyEngineId,
+  name: string,
+): Promise<string | undefined> {
+  const dir = `${ctx.root}/node_modules/${id}`;
+  try {
+    const pkg = JSON.parse(await ctx.runtime.readFile(`${dir}/package.json`)) as {
+      bin?: unknown;
+    };
+    const rel = (pkg.bin as Record<string, unknown> | undefined)?.[name];
+    if (typeof rel !== "string") return undefined;
+    const script = `${dir}/${rel.replace(/^\.\//, "")}`;
+    return (await ctx.runtime.exists(script)) ? script : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -92,7 +120,22 @@ async function versionOf(
   return undefined;
 }
 
-function idFromPath(path: string): PyEngineId {
+/**
+ * Engine of an override path: the npm package that owns the script (the `basedpyright` package
+ * also has a `pyright-langserver` link), else a guess from the file name.
+ */
+async function idFromPath(ctx: EngineContext, path: string): Promise<PyEngineId> {
+  const real = await ctx.runtime.realpath(path).catch(() => path);
+  if (real.endsWith(".js")) {
+    try {
+      const pkg = JSON.parse(await ctx.runtime.readFile(`${dirname(real)}/package.json`)) as {
+        name?: unknown;
+      };
+      if (pkg.name === "basedpyright" || pkg.name === "pyright") return pkg.name;
+    } catch {
+      // fall back to the file name
+    }
+  }
   const base = path.slice(path.lastIndexOf("/") + 1);
   return base.startsWith("based") ? "basedpyright" : "pyright";
 }
@@ -165,7 +208,7 @@ export async function createPyEngines(
   override: string | undefined,
 ): Promise<Engine[]> {
   if (override) {
-    const id = asked ?? idFromPath(override);
+    const id = asked ?? (await idFromPath(ctx, override));
     const found = await find(ctx, id, override);
     return found ? [engineFor(id, found)] : [missing(asked)];
   }

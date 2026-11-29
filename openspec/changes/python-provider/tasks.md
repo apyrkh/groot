@@ -1,9 +1,7 @@
 ## Handover
 
-- **Status:** all tasks done on branch `python-provider`; `bun run check` green (526+ tests); not archived, not pushed (a review agent ships it). CI: Python setup plus an explicit Python test step in `e2e-node`; the Python e2e case is in `test/e2e.test.ts` (runs on Node 22 and 24).
-- **Results:** S6: basedpyright default (implementation support, cold start 262 vs 282 ms on the fixture, 330 vs 740 ms on click, RSS equal). Bench tasks 18-26 total groot 3405 vs baseline 27548 tokens; tasks 1-17 unchanged (1.74x for 1-11); schema 1236 tokens. Latency p50 1-5 ms on click after `ignoreProgress`.
-- **Resume:** `bun install && bun run check`; `bun test test/tools/python.test.ts test/providers/py.test.ts`; `UPDATE_GOLDEN=1` rewrites goldens. Click clone: see `spikes/README.md`.
-- **Open questions:** none blocking.
+- **Status:** review in progress (dev-ship). Review fixes done: stray-files rule in `tool-core.workspaces()`, override engine id from its package, pnpm shim resolved to the package script, `build`/`dist` no longer ignored, `)` in a comment of an import list, click SHA check in the latency bench, §1 and Part A edits of `docs/project-context.md` reverted (env var names recorded in C6).
+- **Next:** full `bun run check`, archive, push, PR, watch the first CI run (setup-python and the Python step in `e2e-node` never ran before).
 
 ## 1. Provider
 
@@ -26,3 +24,7 @@
 
 - [x] 4.1 CI runs the Python fixture on Node 22 and 24 (e2e jobs stay green)
 - [x] 4.2 `bun run check` passes; `npm pack` has no `basedpyright`; `dependencies` unchanged
+
+## 5. Review fixes
+
+- [x] 5.1 Stray files of a language start no server in a workspace-wide search; override and shim resolution through the npm package; `build`/`dist` not ignored; comments in import lists; click SHA check in `bench/latency.ts`

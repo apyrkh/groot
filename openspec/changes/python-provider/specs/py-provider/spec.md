@@ -14,6 +14,10 @@ The provider SHALL find the server in this order: `GROOT_PY_SERVER_PATH`, `.venv
 - **WHEN** a server exists in `.venv/bin`, `node_modules/.bin` and PATH
 - **THEN** the `.venv/bin` one is started
 
+#### Scenario: Alias script of the other package
+- **WHEN** `GROOT_PY_SERVER_PATH` or a `node_modules/.bin` shell shim points at a script of the `basedpyright` npm package (also its `pyright-langserver` alias)
+- **THEN** the engine is basedpyright, and a shim is started as the package's script under groot's runtime
+
 #### Scenario: Missing
 - **WHEN** no server is found
 - **THEN** the tool error is one line with the install hint

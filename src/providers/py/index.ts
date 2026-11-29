@@ -54,8 +54,6 @@ export function createPyProvider(opts: PyProviderOptions): LanguageProvider {
       ".mypy_cache",
       ".pytest_cache",
       ".ruff_cache",
-      "build",
-      "dist",
     ],
     readiness: { quietMs: 500, capMs: 15_000 },
     languageIdFor: (path) => LANGUAGE_IDS[extensionOf(path)],

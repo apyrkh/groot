@@ -34,6 +34,9 @@ Measured (S6 in C3 of `docs/project-context.md`; basedpyright 1.40.2, pyright 1.
 - **Version and source** are read from the install (npm `package.json`, pip `dist-info`) instead of running `--version`, which costs a process start.
 - **Routing**: no change. `ProviderRegistry.providerFor` picks by extension, and workspace-wide tools ask every provider that has files, so TS and Python in one repo work without a detector (v0.3).
 
+- **Stray files** (review): a workspace-wide search skips a language with no project marker when another language has one (generic, in `tool-core`). A TS repo with a few `.py` scripts then starts no Python server on every `lsp_workspace_symbol` call.
+- **npm installs** (review): a `.bin` shell shim (pnpm, cmd-shim) is resolved to the package's `bin` script, which runs under groot's runtime; an override script gets its engine from the owning `package.json`.
+
 ## Decisions without the user
 
 - Default server: basedpyright (S6). Pyright is the fallback, not an opt-in.
@@ -45,6 +48,8 @@ Measured (S6 in C3 of `docs/project-context.md`; basedpyright 1.40.2, pyright 1.
 - Benchmark repo: `pallets/click` at a pinned commit, not installed (the server reads the source tree). Rename is benchmarked on the fixture.
 - Base-class declarations are listed in `kind: implementation` results (basedpyright returns them; TS servers do not). Kept raw: filtering would need a core change for one server.
 - Outline labels: `constructor` for `__init__`, `field` for class variables and `self` attributes, `constant` for `UPPER_CASE`.
+- A workspace-wide search skips a language with no project marker when another language has one (stray scripts). A language without markers in a repo of another is then not searched by `lsp_workspace_symbol`.
+- `build` and `dist` are not ignored for Python (real packages have such directories, for example `pip/_internal/operations/build`).
 - Warm-up for `lsp_workspace_symbol` is the standard one-file step; no `workspaceSymbolPerProject` flag, because workspace mode loads every file.
 
 ## Risks / Trade-offs

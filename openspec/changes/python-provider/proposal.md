@@ -9,6 +9,7 @@ C8 item 10: the second `LanguageProvider`, to prove the interface with another l
 - The engine sends `diagnosticMode: workspace` (without it rename, workspace symbol and cross-file references miss unopened files), `typeCheckingMode: standard` and the project venv's `python`.
 - New optional engine hook `EngineSetup.ignoreProgress(title)`: the Python servers report each references or implementation request as a progress, which made the next call wait the quiet period (515 ms). Readiness now ignores such progress.
 - Provider hooks: `outlineLabel` (constructor, field, constant; import bindings left out), `importLine`, `validateNewName` (identifier, keywords), one project per workspace (`projectKey` is constant).
+- Workspace-wide search skips a language that has only stray files (no project marker) when another language has a project.
 - `cli` registers both providers. A file goes to the provider of its extension; a workspace with TS and Python files works with no auto-detect (workspace-wide tools ask every provider that has files).
 - Python fixture `test/fixtures/python`, golden tests for every tool, fake-server test for `ignoreProgress`, provider unit tests.
 - `basedpyright` is a dev dependency only (tests, benchmark, CI). It is not in `dependencies` and not in the package.
@@ -28,7 +29,7 @@ C8 item 10: the second `LanguageProvider`, to prove the interface with another l
 
 ## Impact
 
-- Code: `src/providers/py/*` (new), `src/providers/types.ts`, `src/lsp/server-handle.ts`, `src/cli.ts`, `src/guide.ts` (skill description), `skills/groot/SKILL.md` (generated).
+- Code: `src/providers/py/*` (new), `src/providers/types.ts`, `src/lsp/server-handle.ts`, `src/core/tool-core.ts` (stray files), `src/cli.ts`, `src/guide.ts` (skill description), `skills/groot/SKILL.md` (generated).
 - Tests: `test/tools/python.test.ts` and goldens `py-*`, `test/providers/py.test.ts`, `test/lsp/server-handle.test.ts`, `test/fake-lsp/provider.ts`, `test/fixtures/python`.
 - Bench and docs: `bench/*`, `docs/BENCHMARKS.md`, `docs/project-context.md` (S6), `spikes/s6-python.ts`, `spikes/README.md`, `README.md`.
 - Dependencies: dev only (`basedpyright`). No change to a locked decision; tool schemas are unchanged (1236 tokens).
