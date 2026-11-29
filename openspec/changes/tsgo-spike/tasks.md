@@ -16,13 +16,13 @@
 
 ## 3. Run
 
-- [ ] 3.1 Run `bun spikes/s4-tsgo.ts all 5` with nothing else heavy running; verify `spikes/results/s4-bakeoff.json`, `s4-readiness.json`, `s4-config.json` and `s4-ts7.json` exist and each has ts-ls and tsgo data for every repo
-- [ ] 3.2 Check by hand every missing or extra reference that tsgo reports and ts-ls does not (open the file at that line); note in the result whether it is a tsgo bug, a ground-truth gap, or a doc-comment extra
-- [ ] 3.3 Verify the results hold no private data: `rg -i "/Users/|/home/|gmail|@[a-z0-9-]+\.(com|org|net)" spikes/results/s4-*.json` finds nothing
+- [x] 3.1 Run `bun spikes/s4-tsgo.ts all 5` with nothing else heavy running; verify `spikes/results/s4-bakeoff.json`, `s4-readiness.json`, `s4-config.json` and `s4-ts7.json` exist and each has ts-ls and tsgo data for every repo
+- [x] 3.2 Check by hand every missing or extra reference that tsgo reports and ts-ls does not (open the file at that line); note in the result whether it is a tsgo bug, a ground-truth gap, or a doc-comment extra
+- [x] 3.3 Verify the results hold no private data: `rg -i "/Users/|/home/|gmail|@[a-z0-9-]+\.(com|org|net)" spikes/results/s4-*.json` finds nothing
 
 ## 4. Record
 
-- [ ] 4.1 Write a "Spike S4 result (<date>)" block into C3 of `docs/project-context.md`, in the shape of A4's S1 result: setup and versions, cold start, RSS, correctness with and without dependents, readiness signals and the "A5 rule unchanged" verdict, TS 6 and TS 7 workspace behaviour, UTF-16 and capability quirks; verify every number matches the JSON
-- [ ] 4.2 In the same block, write the proposed rule for the v0.3 `tsgo` engine (from the design's decision aids) and one line against the C2 daemon reopen trigger ("tsgo halves RSS vs ts-ls: yes/no, X vs Y"); if the numbers suggest moving the engine into v0.2, write it only as a recommendation for the user and do not change C2, C6, C8, A4, A5 or §1
-- [ ] 4.3 Run `bun run check` and confirm it passes; run `npm pack --dry-run --json --ignore-scripts` and confirm it matches the baseline; confirm `git diff --stat main -- src` is empty
-- [ ] 4.4 Before the first push, scan the whole diff except this change's own plan files (they hold the scan pattern): `git diff main -- . ':!openspec/changes/tsgo-spike' | rg -i "/Users/|/home/|gmail|@[a-z0-9-]+\.(com|org|net)"` finds nothing; fix and re-scan if it does
+- [x] 4.1 Write a "Spike S4 result (<date>)" block into C3 of `docs/project-context.md`, in the shape of A4's S1 result: setup and versions, cold start, RSS, correctness with and without dependents, readiness signals and the "A5 rule unchanged" verdict, TS 6 and TS 7 workspace behaviour, UTF-16 and capability quirks; verify every number matches the JSON
+- [x] 4.2 In the same block, write the proposed rule for the v0.3 `tsgo` engine (from the design's decision aids) and one line against the C2 daemon reopen trigger ("tsgo halves RSS vs ts-ls: yes/no, X vs Y"); if the numbers suggest moving the engine into v0.2, write it only as a recommendation for the user and do not change C2, C6, C8, A4, A5 or §1
+- [x] 4.3 Run `bun run check` and confirm it passes; run `npm pack --dry-run --json --ignore-scripts` and confirm it matches the baseline; confirm `git diff --stat main -- src` is empty
+- [x] 4.4 Before the first push, scan the whole diff except this change's own plan files (they hold the scan pattern): `git diff main -- . ':!openspec/changes/tsgo-spike' | rg -i "/Users/|/home/|gmail|@[a-z0-9-]+\.(com|org|net)"` finds nothing; fix and re-scan if it does

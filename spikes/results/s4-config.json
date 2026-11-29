@@ -1,5 +1,5 @@
 {
- "date": "2026-11-29T12:23:51.917Z",
+ "date": "2026-11-29T12:45:58.093Z",
  "machine": {
   "platform": "darwin",
   "arch": "arm64",
@@ -25,7 +25,7 @@
      "tsconfig": "tsconfig.build.json",
      "ts6": {
       "version": "6.0.3",
-      "wallMs": 1351,
+      "wallMs": 1227,
       "totalErrors": 0,
       "ts5Codes": {},
       "otherCodes": {},
@@ -34,7 +34,7 @@
      },
      "ts7": {
       "version": "7.0.2",
-      "wallMs": 282,
+      "wallMs": 250,
       "totalErrors": 0,
       "ts5Codes": {},
       "otherCodes": {},
@@ -46,7 +46,7 @@
      "tsconfig": "tsconfig.spec.json",
      "ts6": {
       "version": "6.0.3",
-      "wallMs": 4236,
+      "wallMs": 3770,
       "totalErrors": 0,
       "ts5Codes": {},
       "otherCodes": {},
@@ -55,7 +55,7 @@
      },
      "ts7": {
       "version": "7.0.2",
-      "wallMs": 708,
+      "wallMs": 630,
       "totalErrors": 4,
       "ts5Codes": {},
       "otherCodes": {
@@ -67,6 +67,264 @@
        "src/hono.test.ts(3525,5): error TS2769: No overload matches this call.",
        "src/hono.test.ts(3653,3): error TS2578: Unused '@ts-expect-error' directive.",
        "src/hono.test.ts(3656,5): error TS2769: No overload matches this call."
+      ],
+      "ts5Messages": []
+     }
+    }
+   ]
+  },
+  "tse": {
+   "sha": "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
+   "tsconfigs": [
+    {
+     "tsconfig": "packages/utils/tsconfig.build.json",
+     "ts6": {
+      "version": "6.0.3",
+      "wallMs": 371,
+      "totalErrors": 5,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS2307": 5
+      },
+      "otherSamples": [
+       "packages/utils/src/ts-eslint/ParserOptions.ts(6,8): error TS2307: Cannot find module '@typescript-eslint/types' or its corresponding type declarations.",
+       "packages/utils/src/ts-eslint/Scope.ts(3,31): error TS2307: Cannot find module '@typescript-eslint/scope-manager' or its corresponding type declarations.",
+       "packages/utils/src/ts-estree.ts(7,8): error TS2307: Cannot find module '@typescript-eslint/types' or its corresponding type declarations.",
+       "packages/utils/src/ts-estree.ts(8,37): error TS2307: Cannot find module '@typescript-eslint/types' or its corresponding type declarations."
+      ],
+      "ts5Messages": []
+     },
+     "ts7": {
+      "version": "7.0.2",
+      "wallMs": 66,
+      "totalErrors": 5,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS2307": 5
+      },
+      "otherSamples": [
+       "packages/utils/src/ts-eslint/ParserOptions.ts(6,8): error TS2307: Cannot find module '@typescript-eslint/types' or its corresponding type declarations.",
+       "packages/utils/src/ts-eslint/Scope.ts(3,31): error TS2307: Cannot find module '@typescript-eslint/scope-manager' or its corresponding type declarations.",
+       "packages/utils/src/ts-estree.ts(7,8): error TS2307: Cannot find module '@typescript-eslint/types' or its corresponding type declarations.",
+       "packages/utils/src/ts-estree.ts(8,37): error TS2307: Cannot find module '@typescript-eslint/types' or its corresponding type declarations."
+      ],
+      "ts5Messages": []
+     }
+    },
+    {
+     "tsconfig": "packages/utils/tsconfig.spec.json",
+     "ts6": {
+      "version": "6.0.3",
+      "wallMs": 409,
+      "totalErrors": 16,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS6305": 12,
+       "TS7006": 1,
+       "TS2307": 1,
+       "TS2349": 2
+      },
+      "otherSamples": [
+       "packages/utils/tests/ast-utils/misc.test.ts(1,35): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/utils/dist/ast-utils/misc.d.ts' has not been built from source ",
+       "packages/utils/tests/eslint-utils/applyDefault.test.ts(1,29): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/utils/dist/index.d.ts' has not been built from sourc",
+       "packages/utils/tests/eslint-utils/deepMerge.test.ts(1,29): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/utils/dist/index.d.ts' has not been built from source f",
+       "packages/utils/tests/eslint-utils/getParserServices.test.ts(3,57): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/utils/dist/index.d.ts' has not been built from "
+      ],
+      "ts5Messages": []
+     },
+     "ts7": {
+      "version": "7.0.2",
+      "wallMs": 73,
+      "totalErrors": 16,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS6305": 12,
+       "TS7006": 1,
+       "TS2307": 1,
+       "TS2349": 2
+      },
+      "otherSamples": [
+       "packages/utils/tests/ast-utils/misc.test.ts(1,35): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/utils/dist/ast-utils/misc.d.ts' has not been built from source ",
+       "packages/utils/tests/eslint-utils/RuleCreator.test.ts(1,29): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/utils/dist/index.d.ts' has not been built from source",
+       "packages/utils/tests/eslint-utils/RuleCreator.test.ts(8,56): error TS7006: Parameter 'name' implicitly has an 'any' type.",
+       "packages/utils/tests/eslint-utils/applyDefault.test.ts(1,29): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/utils/dist/index.d.ts' has not been built from sourc"
+      ],
+      "ts5Messages": []
+     }
+    },
+    {
+     "tsconfig": "packages/type-utils/tsconfig.build.json",
+     "ts6": {
+      "version": "6.0.3",
+      "wallMs": 396,
+      "totalErrors": 11,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS2307": 11
+      },
+      "otherSamples": [
+       "packages/type-utils/src/getConstrainedTypeAtLocation.ts(4,8): error TS2307: Cannot find module '@typescript-eslint/typescript-estree' or its corresponding type declarations.",
+       "packages/type-utils/src/getDeclaration.ts(4,8): error TS2307: Cannot find module '@typescript-eslint/typescript-estree' or its corresponding type declarations.",
+       "packages/type-utils/src/index.ts(22,8): error TS2307: Cannot find module '@typescript-eslint/typescript-estree' or its corresponding type declarations.",
+       "packages/type-utils/src/isTypeReadonly.ts(1,34): error TS2307: Cannot find module '@typescript-eslint/utils/json-schema' or its corresponding type declarations."
+      ],
+      "ts5Messages": []
+     },
+     "ts7": {
+      "version": "7.0.2",
+      "wallMs": 67,
+      "totalErrors": 11,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS2307": 11
+      },
+      "otherSamples": [
+       "packages/type-utils/src/TypeOrValueSpecifier.ts(1,31): error TS2307: Cannot find module '@typescript-eslint/types' or its corresponding type declarations.",
+       "packages/type-utils/src/TypeOrValueSpecifier.ts(2,34): error TS2307: Cannot find module '@typescript-eslint/utils/json-schema' or its corresponding type declarations.",
+       "packages/type-utils/src/TypeOrValueSpecifier.ts(5,32): error TS2307: Cannot find module '@typescript-eslint/types' or its corresponding type declarations.",
+       "packages/type-utils/src/getConstrainedTypeAtLocation.ts(4,8): error TS2307: Cannot find module '@typescript-eslint/typescript-estree' or its corresponding type declarations."
+      ],
+      "ts5Messages": []
+     }
+    },
+    {
+     "tsconfig": "packages/type-utils/tsconfig.spec.json",
+     "ts6": {
+      "version": "6.0.3",
+      "wallMs": 508,
+      "totalErrors": 34,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS2307": 16,
+       "TS6305": 18
+      },
+      "otherSamples": [
+       "packages/type-utils/tests/builtinSymbolLikes.test.ts(1,31): error TS2307: Cannot find module '@typescript-eslint/typescript-estree' or its corresponding type declarations.",
+       "packages/type-utils/tests/builtinSymbolLikes.test.ts(4,37): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/type-utils/dist/index.d.ts' has not been built from so",
+       "packages/type-utils/tests/containsAllTypesByName.test.ts(1,40): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/type-utils/dist/index.d.ts' has not been built fro",
+       "packages/type-utils/tests/discriminateAnyType.test.ts(1,31): error TS2307: Cannot find module '@typescript-eslint/typescript-estree' or its corresponding type declarations."
+      ],
+      "ts5Messages": []
+     },
+     "ts7": {
+      "version": "7.0.2",
+      "wallMs": 86,
+      "totalErrors": 34,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS2307": 16,
+       "TS6305": 18
+      },
+      "otherSamples": [
+       "packages/type-utils/tests/TypeOrValueSpecifier.test.ts(1,31): error TS2307: Cannot find module '@typescript-eslint/utils' or its corresponding type declarations.",
+       "packages/type-utils/tests/TypeOrValueSpecifier.test.ts(3,32): error TS2307: Cannot find module '@typescript-eslint/parser' or its corresponding type declarations.",
+       "packages/type-utils/tests/TypeOrValueSpecifier.test.ts(4,32): error TS2307: Cannot find module '@typescript-eslint/utils' or its corresponding type declarations.",
+       "packages/type-utils/tests/TypeOrValueSpecifier.test.ts(7,43): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/type-utils/dist/index.d.ts' has not been built from "
+      ],
+      "ts5Messages": []
+     }
+    },
+    {
+     "tsconfig": "packages/eslint-plugin/tsconfig.build.json",
+     "ts6": {
+      "version": "6.0.3",
+      "wallMs": 460,
+      "totalErrors": 1424,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS2307": 432,
+       "TS2578": 4,
+       "TS7006": 582,
+       "TS2366": 5,
+       "TS2305": 202,
+       "TS7031": 144,
+       "TS18046": 1,
+       "TS2345": 19,
+       "TS2741": 2,
+       "TS2339": 27,
+       "TS2322": 1,
+       "TS7030": 1,
+       "TS2722": 1,
+       "TS18048": 3
+      },
+      "otherSamples": [
+       "packages/eslint-plugin/src/configs/eslintrc/all.ts(8,36): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations.",
+       "packages/eslint-plugin/src/configs/eslintrc/base.ts(1,36): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations.",
+       "packages/eslint-plugin/src/configs/eslintrc/disable-type-checked.ts(8,36): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations.",
+       "packages/eslint-plugin/src/configs/eslintrc/eslint-recommended.ts(7,36): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations."
+      ],
+      "ts5Messages": []
+     },
+     "ts7": {
+      "version": "7.0.2",
+      "wallMs": 128,
+      "totalErrors": 1424,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS2307": 432,
+       "TS2578": 4,
+       "TS7006": 582,
+       "TS2366": 5,
+       "TS2305": 202,
+       "TS7031": 144,
+       "TS18046": 1,
+       "TS2345": 15,
+       "TS2739": 4,
+       "TS2741": 2,
+       "TS2339": 27,
+       "TS2322": 1,
+       "TS7030": 1,
+       "TS2722": 1,
+       "TS18048": 3
+      },
+      "otherSamples": [
+       "packages/eslint-plugin/src/configs/eslintrc/all.ts(8,36): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations.",
+       "packages/eslint-plugin/src/configs/eslintrc/base.ts(1,36): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations.",
+       "packages/eslint-plugin/src/configs/eslintrc/disable-type-checked.ts(8,36): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations.",
+       "packages/eslint-plugin/src/configs/eslintrc/eslint-recommended.ts(7,36): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations."
+      ],
+      "ts5Messages": []
+     }
+    },
+    {
+     "tsconfig": "packages/eslint-plugin/tsconfig.spec.json",
+     "ts6": {
+      "version": "6.0.3",
+      "wallMs": 1662,
+      "totalErrors": 377,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS6305": 195,
+       "TS2307": 148,
+       "TS18046": 22,
+       "TS7006": 10,
+       "TS2578": 2
+      },
+      "otherSamples": [
+       "packages/eslint-plugin/tests/areOptionsValid.test.ts(1,28): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/eslint-plugin/dist/util/index.d.ts' has not been built",
+       "packages/eslint-plugin/tests/areOptionsValid.ts(1,33): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations.",
+       "packages/eslint-plugin/tests/areOptionsValid.ts(4,25): error TS2307: Cannot find module '@typescript-eslint/utils' or its corresponding type declarations.",
+       "packages/eslint-plugin/tests/configs.test.ts(1,41): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations."
+      ],
+      "ts5Messages": []
+     },
+     "ts7": {
+      "version": "7.0.2",
+      "wallMs": 264,
+      "totalErrors": 377,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS2307": 148,
+       "TS6305": 195,
+       "TS18046": 22,
+       "TS7006": 10,
+       "TS2578": 2
+      },
+      "otherSamples": [
+       "packages/eslint-plugin/tests/RuleTester.ts(1,36): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations.",
+       "packages/eslint-plugin/tests/RuleTester.ts(3,28): error TS2307: Cannot find module '@typescript-eslint/rule-tester' or its corresponding type declarations.",
+       "packages/eslint-plugin/tests/areOptionsValid.test.ts(1,28): error TS6305: Output file '<repo>/spikes/.cache/tse/packages/eslint-plugin/dist/util/index.d.ts' has not been built",
+       "packages/eslint-plugin/tests/areOptionsValid.ts(1,33): error TS2307: Cannot find module '@typescript-eslint/utils/ts-eslint' or its corresponding type declarations."
       ],
       "ts5Messages": []
      }

@@ -1,5 +1,5 @@
 {
- "date": "2026-11-29T12:23:24.590Z",
+ "date": "2026-11-29T12:45:19.267Z",
  "machine": {
   "platform": "darwin",
   "arch": "arm64",
@@ -14,7 +14,7 @@
   "node": "v26.12.1",
   "bun": "1.4.4"
  },
- "runsPerEngine": 1,
+ "runsPerEngine": 5,
  "phase": "ts7",
  "engines": {
   "ts-ls": {
@@ -358,7 +358,6 @@
    },
    "tsVersionMsg": null,
    "versionLogs": [
-    "Resolved client capabilities: {\n\t\"workspace\": {\n\t\t\"applyEdit\": true,\n\t\t\"workspaceFolders\": true,\n\t\t\"configuration\": true\n\t},\n\t\"textDocument\": {\n\t\t\"hover\": {\n\t\t\t\"contentFormat\": [\n\t\t\t\t\"plaintext\",\n\t\t\t\t",
     "file watching: using builtin in-process watcher (client lacks dynamic watch registration)"
    ]
   }

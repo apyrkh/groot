@@ -265,7 +265,7 @@ function tscRun(bin: string, cwd: string, tsconfig: string) {
   const t = performance.now();
   let text = "";
   try {
-    text = execFileSync("node", [bin, "--noEmit", "-p", tsconfig], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28, timeout: 600_000 });
+    text = execFileSync("node", [bin, "--noEmit", "--pretty", "false", "-p", tsconfig], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28, timeout: 600_000 });
   } catch (e: any) {
     text = `${e.stdout ?? ""}${e.stderr ?? ""}`;
   }

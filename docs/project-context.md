@@ -446,6 +446,41 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
 - **Not checked:** other clients (Codex CLI, Cursor, Gemini CLI), Claude Code agent teams, and two different clients open on one repo.
 - **For C2.** The S5 half of the daemon reopen trigger is not met, so the daemon stays in v0.5 whatever S4 shows. The real memory cost for this workflow is one server per worktree, which a daemon cannot share. A lighter engine (S4) is what helps there.
 
+### Spike S4 result (2026-11-29): tsgo is fast and correct, but does not halve RSS on both repos
+
+- **Setup.** TS 7.0.2 native server (`tsc --lsp --stdio`, started through `typescript7/bin/tsc`, one native process) against typescript-language-server 6.1.0 (TS 6.0.3). macOS arm64, Apple M3 Pro, 18 GB, Node 24.18, Bun 1.4. hono and typescript-eslint at the S1 pinned SHAs, the S1 ground truth (3 symbols per repo). 5 cold runs per engine per repo, engines alternated, medians. Scripts and raw results: `spikes/s4-tsgo.ts`, `spikes/results/s4-*.json` (paths redacted). One platform only; v0.3 must check Linux in CI.
+- **Cold start** (spawn to first correct definition):
+  - hono: tsgo 131 ms, ts-ls 1294 ms.
+  - typescript-eslint: tsgo 101 ms, ts-ls 983 ms.
+- **RSS** (whole process tree, MB):
+  - hono: after first answer 201 vs 951; after all symbols with dependents open 300 vs 1574 (tsgo is 19%).
+  - typescript-eslint: after first answer 120 vs 810; after all symbols 851 vs 1269 (tsgo is 67%; the 5 runs were 1219, 819, 846, 851, 916). The growth comes after dependents are opened (120 MB after the first answer).
+- **Correctness** (15 symbol queries per engine per repo):
+  - Missing references and missing rename edits: 0 for both engines on both repos, with dependents open. `prepareRename` answered 15/15 for both.
+  - Without dependents (decl file and one usage file open): hono 0 missing for both. typescript-eslint: tsgo 0 missing, ts-ls 43 missing per run (`isTypeAnyType` gets 7 of 49 refs, `getParserServices` 17 of 18). So tsgo does not need A5 step 3 on typescript-eslint. On hono the readiness phase, which opens only the declaration file, shows both engines missing the spec-project references until a test file is opened, so step 3 stays useful for tsgo.
+  - Extras: hono, 3 doc-comment `{@link}` mentions per run, same for both engines (as S1). typescript-eslint: 134 extra references per run for `getParserServices`, identical on both engines. I opened two of them: both are real call sites that reach the symbol through a barrel re-export (`../util`). It is a gap in the ground truth, not an engine bug. No tsgo bug found.
+  - Rename edits equal the references in every run. tsgo's `prepareRename` answers `{range, placeholder}`; ts-ls answers a plain range.
+- **Readiness: the A5 rule does not work unchanged for tsgo.** The shipped `Readiness` (quiet 500 ms, cap 15 s) fed from the client:
+  - ts-ls: ready after 1214 ms (hono) and 1360 ms (typescript-eslint), 0 caps. Works unchanged.
+  - tsgo: 0 `$/progress`, 0 `workDoneProgress/create`, and 0 `publishDiagnostics` for opened source files (it only pushes empty diagnostics for tsconfig files). The rule never becomes ready and waits the full 15 s cap, every time (5/5 runs, both repos). Answers were still complete after dependents (5/5), so the cap is wasted time, not wrong data.
+  - Declaring the pull-diagnostics client capability (`tsgo+pullcap`) changes nothing: tsgo still pushes nothing for sources.
+  - Pull diagnostics work without the client capability: `textDocument/diagnostic` for the opened file answered in 72 ms (hono) and 36 ms (typescript-eslint); for the dependents 118 and 109 ms. With "ready = the pull answer" (`tsgo+pullrule`) the references after dependents were complete 5/5 on both repos. The smallest change is therefore: when the server has `diagnosticProvider` and sends no progress, ready = the answers to `textDocument/diagnostic` for the files groot just opened.
+- **TS 6 workspaces.** `tsc --noEmit -p` with TS 6.0.3 and TS 7.0.2 on hono (build, spec) and on build and spec of 3 typescript-eslint packages: no `TS5xxx` option or config errors from either, and tsgo sent no config warnings over LSP. The error codes and counts are equal on 6 of 8 configs. The other 2: hono spec has 4 TS 7-only errors (2 unused `@ts-expect-error`, 2 overload mismatches, all in tests), and eslint-plugin build has the same total (1424) but 4 `TS2345` turned into 4 `TS2739`. The typescript-eslint packages were not built, so both versions report many `TS2307`/`TS6305` for missing project outputs; they do match. TS 7 is 5-6x faster on these configs.
+- **TS 7 workspace and encoding** (`ts7-ws` copy with a line holding an astral character and an accented letter before the call):
+  - Definition, references, `prepareRename`, rename and hover are correct on both engines. Columns are UTF-16 (38, not the UTF-8 offset 41). tsgo reports `positionEncoding: "utf-16"` and honours the client's `general.positionEncodings`.
+  - ts-ls still falls back to its bundled TS 6 here, as in S1.
+  - Capability shape differences: `textDocumentSync` is an object on tsgo (`{openClose, change: 2, save}`) and a number on ts-ls; tsgo adds `positionEncoding` and `diagnosticProvider`; ts-ls has `executeCommandProvider`. `parseCapabilities` handles all of them; the only parsed difference is `pullDiagnostics` (tsgo true, ts-ls false).
+  - Hover is plaintext on tsgo (it takes the first format the client lists) and markdown on ts-ls.
+  - tsgo answers `shutdown` and `exit` with `InvalidParams` if they carry `params: null`; send no params (groot's client already does).
+  - Install size: tsgo 30 MB (4 MB package + 26 MB platform binary) vs ts-ls with TS 6 about 26 MB. Not decisive.
+  - Clean exit: the process tree was gone 3 s after `shutdown` in 10/10 runs per engine.
+- **Proposed v0.3 `tsgo` engine rule** (proposal, not decided; the user decides):
+  - Use tsgo when the workspace has `typescript@>=7`. Keep ts-ls otherwise, and offer `GROOT_TS_ENGINE=tsgo` as the opt-in for TS 6 workspaces. By the S4 aids, all conditions for "default for all workspaces" hold on macOS (0 missing, cold start 0.1x, no config errors, readiness works with one small change), so the default for TS 6 workspaces too can be decided after Linux CI.
+  - Readiness for tsgo: the pull-diagnostics rule above. Keep opening dependents (A5 step 3); it is cheap with tsgo and needed on hono.
+  - Add a fallback to ts-ls when tsgo fails to start.
+- **For C2: tsgo halves RSS vs ts-ls: no.** hono 300 MB vs 1574 MB (19%, yes); typescript-eslint 851 MB vs 1269 MB (67%, no). The aid "tsgo at 50% or less on both repos" fails on typescript-eslint. Per the S5 result the daemon stays in v0.5 whatever this says.
+- **Recommendation for the user (not applied).** The aids ask for "default for all workspaces" and "halves RSS" together before suggesting that the engine moves into v0.2, and the second fails. So I do not recommend a move on these numbers. Cold start is 10x faster and the memory is 19-67%, so you may still want it earlier; that is your call. C2, C6, C8 and §1 are unchanged.
+
 ## C4. Contract changes to v0.1 tools
 
 - **`lsp_references`:** `snippets` is auto (C2): on for 10 refs or fewer in total. The compact form puts one file per line:
