@@ -11,6 +11,28 @@ for (const runtime of runtimesUnderTest()) {
     let session: Session | undefined;
     afterEach(() => session?.kill());
 
+    test("the guide is on initialize, as a prompt and as a resource", async () => {
+      session = startServer(runtime);
+      const init = await initialize(session);
+      const { instructions } = init.result as { instructions?: string };
+      expect(instructions).toContain("lsp_rename");
+      const prompts = await session.request(2, "prompts/list");
+      expect((prompts.result as { prompts: { name: string }[] }).prompts[0]?.name).toBe(
+        "groot_guide",
+      );
+      const prompt = await session.request(3, "prompts/get", { name: "groot_guide" });
+      const messages = (prompt.result as { messages: { content: { text: string } }[] }).messages;
+      expect(messages[0]?.content.text).toBe(instructions as string);
+      const list = await session.request(4, "resources/list");
+      expect((list.result as { resources: { uri: string }[] }).resources[0]?.uri).toBe(
+        "groot://guide",
+      );
+      const read = await session.request(5, "resources/read", { uri: "groot://guide" });
+      expect((read.result as { contents: { text: string }[] }).contents[0]?.text).toBe(
+        instructions as string,
+      );
+    });
+
     test("initialize and tools/list return the six tools", async () => {
       session = startServer(runtime);
       const init = await initialize(session);

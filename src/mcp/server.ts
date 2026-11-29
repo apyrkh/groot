@@ -1,8 +1,16 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import {
+  CallToolRequestSchema,
+  GetPromptRequestSchema,
+  ListPromptsRequestSchema,
+  ListResourcesRequestSchema,
+  ListToolsRequestSchema,
+  ReadResourceRequestSchema,
+} from "@modelcontextprotocol/sdk/types.js";
 import pkg from "../../package.json" with { type: "json" };
 import { toJsonSchema } from "../core/args";
 import type { ToolCore } from "../core/tool-core";
+import { GUIDE, PROMPT_NAME, RESOURCE_URI } from "../guide";
 import type { RootResolver } from "./roots";
 
 /** The `tools/list` payload. Exported so the schema budget test counts exactly what clients get. */
@@ -23,11 +31,39 @@ export type McpCore = Pick<ToolCore, "tools" | "run">;
 export function createServer(core: McpCore, makeRoots: (server: Server) => RootResolver): Server {
   const server = new Server(
     { name: "groot-mcp", version: pkg.version },
-    { capabilities: { tools: {} } },
+    { capabilities: { tools: {}, prompts: {}, resources: {} }, instructions: GUIDE },
   );
   const roots = makeRoots(server);
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolList(core.tools) }));
+
+  server.setRequestHandler(ListPromptsRequestSchema, async () => ({
+    prompts: [{ name: PROMPT_NAME, description: "When and how to use groot tools" }],
+  }));
+  server.setRequestHandler(GetPromptRequestSchema, async (request) => {
+    if (request.params.name !== PROMPT_NAME) {
+      throw new Error(`unknown prompt "${request.params.name}"`);
+    }
+    return {
+      messages: [{ role: "user" as const, content: { type: "text" as const, text: GUIDE } }],
+    };
+  });
+  server.setRequestHandler(ListResourcesRequestSchema, async () => ({
+    resources: [
+      {
+        uri: RESOURCE_URI,
+        name: "groot guide",
+        description: "When and how to use groot tools",
+        mimeType: "text/markdown",
+      },
+    ],
+  }));
+  server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
+    if (request.params.uri !== RESOURCE_URI) {
+      throw new Error(`unknown resource "${request.params.uri}"`);
+    }
+    return { contents: [{ uri: RESOURCE_URI, mimeType: "text/markdown", text: GUIDE }] };
+  });
 
   server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     const root = await roots.resolve();
