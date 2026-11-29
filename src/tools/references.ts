@@ -16,31 +16,31 @@ const referenceArgs: readonly ArgSpec[] = [
     min: 1,
     max: 200,
     default: DEFAULT_LIMIT,
-    description: "Max refs per page",
+    description: "Max refs",
   },
   {
     name: "offset",
     type: "integer",
     min: 0,
     default: 0,
-    description: "Refs to skip (paging)",
+    description: "Refs to skip",
   },
   {
     name: "includeDeclaration",
     type: "boolean",
     default: false,
-    description: "Also list the declaration",
+    description: "Include declaration",
   },
   {
     name: "snippets",
     type: "boolean",
-    description: `Source line per ref. Omit for auto: on for ${AUTO_SNIPPETS_MAX} refs or fewer in total`,
+    description: `Source line per ref. Omit: on for ${AUTO_SNIPPETS_MAX} or fewer`,
   },
 ];
 
 export const referencesTool: ToolSpec = {
   name: "lsp_references",
-  description: "All uses of a symbol, grouped by file, paged.",
+  description: "All uses of a symbol, by file, paged.",
   args: [...positionArgs, ...referenceArgs],
   async run(ctx, args) {
     const found = await locate(ctx, args);

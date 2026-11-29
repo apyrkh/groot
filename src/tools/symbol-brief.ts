@@ -42,7 +42,7 @@ function flatten(nodes: readonly OutlineNode[]): OutlineNode[] {
 
 export const symbolBriefTool: ToolSpec = {
   name: "symbol_brief",
-  description: "Signature, doc line, ref count and callers of a symbol.",
+  description: "Signature, doc line, ref count, callers of a symbol.",
   args: [...positionArgs],
   async run(ctx, args) {
     const found = await locate(ctx, args);

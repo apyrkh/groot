@@ -3,7 +3,7 @@ import { formatStatus } from "./format/status";
 
 export const statusTool: ToolSpec = {
   name: "groot_status",
-  description: "Running language servers: root, readiness, memory, open files.",
+  description: "Running language servers: root, state, memory.",
   args: [],
   async run(ctx) {
     return { text: formatStatus(await ctx.status()) };
