@@ -1,7 +1,3 @@
-## Handover
-
-Status: in review (dev-ship). Review fixes committed: like-for-like counts outputs only, `file`/`symbol`/`groot_status` meaning restored (schema 1116), numbers updated. Next: archive, PR, merge.
-
 ## 1. Evidence
 - [x] 1.1 Rerun smoke-install, e2e, latency, tokens; read results
 

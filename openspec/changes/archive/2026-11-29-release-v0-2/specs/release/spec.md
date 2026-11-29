@@ -20,3 +20,12 @@ The README SHALL document all nine tools, Python setup, the tsgo engine, the ben
 #### Scenario: Tool list
 - **WHEN** a user reads the README
 - **THEN** each of the nine tools is listed
+
+## MODIFIED Requirements
+
+### Requirement: Clean package
+`npm pack` SHALL contain only `dist`, `package.json`, the README, the license file and `skills/groot/SKILL.md`. `package.json` SHALL have complete metadata and the version of the current release (see "Version 0.2.0").
+
+#### Scenario: Pack contents
+- **WHEN** `npm pack --dry-run --json` runs after the build
+- **THEN** no `bench`, `test`, `spikes`, `openspec` or `docs` path is listed
