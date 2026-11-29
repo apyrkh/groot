@@ -3,7 +3,7 @@ import type { LspDiagnostic } from "../../lsp/diagnostics";
 import type { Runtime } from "../../runtime";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
 import { diskChangeNotifier } from "./disk-changes";
-import { tsserverWorkspaceSymbols } from "./navto";
+import { tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
 import { majorOf, pickTypeScript, readPackage, workspaceTypeScript } from "./typescript";
 
 export type TsEngineId = "ts-ls" | "vtsls" | "tsgo";
@@ -232,8 +232,10 @@ function vtsls(override: string | undefined): Engine {
         diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime),
         implementationFromUseSites: true,
         callHierarchyPerProject: true,
-        // navto searches the loaded projects only.
+        // navto searches the loaded projects only; vtsls asks it for all of them (checked
+        // with vtsls 0.3.0), so the standard request is enough once they are loaded.
         workspaceSymbolPerProject: true,
+        workspaceSymbols: vtslsWorkspaceSymbols,
       };
     },
   };

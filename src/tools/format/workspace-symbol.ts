@@ -26,9 +26,12 @@ export interface WorkspaceSymbolInput {
 /** Says how much of the workspace was searched, when the warm-up could not cover it. */
 export function warmupNote(warm: WarmResult): string | undefined {
   if (!warm.capped) return undefined;
-  return warm.loaded < warm.projects
-    ? `(searched ${warm.loaded} of ${warm.projects} projects; repeat the call to load more)`
-    : "(workspace too large to scan fully; some projects may not be searched)";
+  if (warm.loaded >= warm.projects)
+    return "(workspace too large to scan fully; some projects may not be searched)";
+  const searched = `searched ${warm.loaded} of ${warm.projects} projects`;
+  return warm.full
+    ? `(${searched}; the open-file limit is reached, use rg for the rest)`
+    : `(${searched}; repeat the call to load more)`;
 }
 
 export function formatWorkspaceSymbol(input: WorkspaceSymbolInput): string {

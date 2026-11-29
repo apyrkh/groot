@@ -41,7 +41,7 @@ Method:
   - diagnostics: `tsc --noEmit` for the project. Its call text is counted as plain text, as before.
   - outline: a Read of the whole file (numbered lines), which is what an agent does to learn what a file holds.
   - symbol_brief: not `rg`. The baseline is what an agent does without it: `lsp_definition`, `lsp_hover` and the first page of `lsp_references` (30 refs, with the count), all at the same position. Both sides use groot output, so the ratio shows the gain of one call over three, not of groot over `rg`.
-  - lsp_workspace_symbol: one `rg` for the declaration, `(class|interface|type|enum|function|const|let|var|namespace) <name>`. This is a strong baseline: the script already knows the name is a declaration and which keywords start one. It does not cover `export { x as y }`, class members, or a symbol that is declared in a way the regex lacks.
+  - lsp_workspace_symbol: one `rg` for the declaration, `(class|interface|type|enum|function|const|let|var|namespace) <name>`. This is a strong but fair baseline: the script already knows the name is a declaration and which keywords start one. Its output line already shows the kind and the location, so no Read is needed after it, and the same `rg` over the whole repo (no `src` given) returns the same lines on hono. It does not cover `export { x as y }`, class members, or a symbol that is declared in a way the regex lacks.
   - rename: `rg`, a read of every file (an edit tool needs it), and one `replace_all` edit per file.
 - Not counted: the edit that causes the diagnostics, model reasoning, and the tool schema (reported above, once per session).
 

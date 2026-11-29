@@ -187,18 +187,19 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           let failure: unknown;
           for (const provider of deps.providers) {
             const scan = await scanTree(deps.runtime, provider, realRoot);
-            const anchor = anchorFile(scan);
+            const anchor = anchorFile(provider, scan);
             if (anchor === undefined) continue;
             try {
               const lease = await registry.acquire(opts.root, join(realRoot, anchor));
               leases.push(lease);
               const warm = await warmProjects(lease.handle, scan, signal);
-              const ready = await lease.handle.waitReady(signal);
+              // The warm-up waited already when it opened files; one wait per call is enough.
+              const ready = warm.opened > 0 ? warm : await lease.handle.waitReady(signal);
               found.push({
                 handle: lease.handle,
                 provider: lease.provider,
                 warm,
-                ...(warm.ready && ready.ready ? {} : { warmingMs: warm.ms + ready.ms }),
+                ...(ready.ready ? {} : { warmingMs: ready.ms }),
               });
             } catch (e) {
               if (e instanceof CancelledError || signal.aborted) throw e;

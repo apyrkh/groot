@@ -4,11 +4,12 @@ import type { Runtime } from "../../runtime";
 const KINDS: Record<string, number> = {
   module: 2,
   class: 5,
+  "local class": 5,
   method: 6,
   getter: 7,
   setter: 7,
   property: 7,
-  "member variable": 7,
+  accessor: 7,
   constructor: 9,
   enum: 10,
   interface: 11,
@@ -60,4 +61,19 @@ export async function tsserverWorkspaceSymbols(
       },
     },
   }));
+}
+
+/**
+ * `workspace/symbol` of vtsls, which (like VS Code) adds `()` to the names of functions and
+ * methods. The suffix is dropped so the name matches the source and the outline labels.
+ */
+export async function vtslsWorkspaceSymbols(
+  query: string,
+  request: (method: string, params: unknown) => Promise<unknown>,
+): Promise<unknown[]> {
+  const res = await request("workspace/symbol", { query });
+  if (!Array.isArray(res)) return [];
+  return res.map((s: { name?: unknown }) =>
+    typeof s.name === "string" && s.name.endsWith("()") ? { ...s, name: s.name.slice(0, -2) } : s,
+  );
 }

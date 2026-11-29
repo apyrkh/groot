@@ -21,3 +21,11 @@
 
 - [x] 4.1 `bun run check` passes
 - [x] 4.2 Done-when check: a symbol of a monorepo package with no open file is found (ts-ls and tsgo goldens)
+
+## 5. Review fixes
+
+- [x] 5.1 Auxiliary files (tool configs, dotfiles, `.d.ts`) last in the warm-up order (`LanguageProvider.auxiliaryFile`); verify with a fixture test on ts-ls and tsgo (`vitest.config.ts` at a package root)
+- [x] 5.2 Warm-up never opens past the open-file limit, with its own note; verify with a fake-server test
+- [x] 5.3 One readiness wait per call; a warm file deleted since the scan is skipped
+- [x] 5.4 vtsls checked by hand (0.3.0): flag kept, `()` dropped from names; verify with a unit test
+- [x] 5.5 `navto` kinds: `local class`, `accessor`; `bun run check` passes

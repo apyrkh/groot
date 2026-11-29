@@ -129,6 +129,12 @@ export interface LanguageProvider {
    */
   projectKey(relPath: string, isProjectDir: (relDir: string) => boolean): string;
   /**
+   * True for a file that a project config often leaves out (a tool config, a declaration
+   * file). Opening it may load no project, so the workspace warm-up opens it only when its
+   * project has no other file.
+   */
+  auxiliaryFile?(relPath: string): boolean;
+  /**
    * Why `name` is not a legal new name for the symbol now called `oldName`, or undefined. Servers
    * often accept any text, so a bad name would be written to disk.
    */

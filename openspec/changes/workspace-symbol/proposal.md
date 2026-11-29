@@ -28,7 +28,7 @@ An agent that knows a name but no file has to `rg` for the declaration and guess
 
 ## Impact
 
-- Code: `src/tools/workspace-symbol.ts`, `src/tools/format/workspace-symbol.ts`, `src/core/workspace.ts`, `src/providers/ts/navto.ts` (new); `src/core/dependents.ts` (`scanTree` extracted), `src/core/tool-core.ts`, `src/tools/index.ts`, `src/tools/outline.ts` (kind names exported), `src/providers/types.ts`, `src/providers/ts/engines.ts`, `src/lsp/caps.ts`, `src/lsp/server-handle.ts`, `src/guide.ts`, `skills/groot/SKILL.md` (generated).
+- Code: `src/tools/workspace-symbol.ts`, `src/tools/format/workspace-symbol.ts`, `src/core/workspace.ts`, `src/providers/ts/navto.ts` (new); `src/core/dependents.ts` (`scanTree` extracted), `src/core/tool-core.ts`, `src/tools/index.ts`, `src/tools/outline.ts` (kind names exported), `src/providers/types.ts` (`auxiliaryFile`, added at review), `src/providers/ts/index.ts`, `src/providers/ts/engines.ts`, `src/lsp/caps.ts`, `src/lsp/server-handle.ts`, `src/guide.ts`, `skills/groot/SKILL.md` (generated).
 - Tests: formatter goldens, goldens on both fixtures with ts-ls and on the TS 7 fixtures with tsgo, fake-server tests (no capability, cap hit, repeat call), e2e tool list, schema budget (1236 tokens after).
 - Fixtures: new files only (`monorepo/packages/core/src/lookup.ts`, `single/src/catalog.ts`).
 - Bench: `bench/tokens.ts`, `bench/results/tokens.json`, `docs/BENCHMARKS.md`, `bench/smoke-client.mjs`, `README.md`.

@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { MAX_WARM_PROJECTS } from "../../src/core/workspace";
 import { createLogger } from "../../src/logger";
+import { MAX_OPEN_DOCS } from "../../src/lsp/document-store";
 import { createTsProvider } from "../../src/providers/ts";
+import { vtslsWorkspaceSymbols } from "../../src/providers/ts/navto";
 import { detectRuntime } from "../../src/runtime";
 import {
   formatWorkspaceSymbol,
@@ -64,10 +68,21 @@ describe("formatWorkspaceSymbol", () => {
     ).toBe("a  const  a.ts\n(note)");
   });
   test("warm-up note", () => {
-    const warm = { projects: 40, loaded: 16, opened: 16, capped: true, ready: true, ms: 0 };
+    const warm = {
+      projects: 40,
+      loaded: 16,
+      opened: 16,
+      capped: true,
+      full: false,
+      ready: true,
+      ms: 0,
+    };
     expectGolden("fmt-wsym-capped", warmupNote(warm) as string);
     expect(warmupNote({ ...warm, capped: false })).toBeUndefined();
     expect(warmupNote({ ...warm, loaded: 40 })).toContain("too large");
+    expect(warmupNote({ ...warm, projects: 60, loaded: 50, full: true })).toBe(
+      "(searched 50 of 60 projects; the open-file limit is reached, use rg for the rest)",
+    );
   });
 });
 
@@ -113,6 +128,15 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
         expect((await outline("packages/app-a/src/index.ts")).isError).toBeUndefined();
         expect((await call({ query: "lookupToken" })).text).toBe(first.text);
         expect(first.text).toContain("packages/core/src/lookup.ts:4");
+      }, 60_000);
+
+      test("monorepo: a tool config at a package root is not the warm file", async () => {
+        const { fx, call } = setup("monorepo", ts7);
+        // Outside the package tsconfig (include: src): opening it loads no project.
+        writeFileSync(join(fx.dir, "packages/core/vitest.config.ts"), "export default {};\n");
+        expect((await call({ query: "lookupToken" })).text).toBe(
+          "lookupToken  function  packages/core/src/lookup.ts:4",
+        );
       }, 60_000);
 
       test("single package", async () => {
@@ -254,5 +278,37 @@ describe("lsp_workspace_symbol with the fake server", () => {
     const second = await ask();
     expect(second.text).toBe('no symbol matches "Thing"');
     expect(await open()).toHaveLength(total);
+  });
+
+  test("the warm-up stops at the open-file limit and closes nothing", async () => {
+    const total = MAX_OPEN_DOCS + 10;
+    const { ask, open } = make({ workspaceSymbol: [] }, { perProject: true, projects: total });
+    let last = "";
+    for (let i = 0; i < Math.ceil(total / MAX_WARM_PROJECTS); i++) last = (await ask()).text;
+    expect(last).toBe(
+      `no symbol matches "Thing"\n(searched ${MAX_OPEN_DOCS} of ${total} projects; the open-file limit is reached, use rg for the rest)`,
+    );
+    const files = await open();
+    expect(files).toHaveLength(MAX_OPEN_DOCS);
+    expect(files.some((f) => f.includes("/pkg00/"))).toBe(true);
+  });
+});
+
+describe("vtslsWorkspaceSymbols", () => {
+  test("drops the () that vtsls adds to function names", async () => {
+    const answer = [
+      { name: "lookupToken()", kind: 12 },
+      { name: "TokenCache", kind: 5 },
+    ];
+    const res = await vtslsWorkspaceSymbols("Token", async (method, params) => {
+      expect(method).toBe("workspace/symbol");
+      expect(params).toEqual({ query: "Token" });
+      return answer;
+    });
+    expect(res).toEqual([
+      { name: "lookupToken", kind: 12 },
+      { name: "TokenCache", kind: 5 },
+    ]);
+    expect(await vtslsWorkspaceSymbols("x", async () => null)).toEqual([]);
   });
 });
