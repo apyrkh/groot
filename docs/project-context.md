@@ -181,9 +181,19 @@ MCP stdio server (tools/*)  ──►  ToolCore (resolve → sync → request �
 - **`Formatter`:** each tool's formatting is a pure function from LSP result to text. This makes golden tests and token tuning easy.
 - **Tool names:** `lsp_*` names mean "pure LSP". Future compound or hybrid tools use plain names (`symbol_brief`, `outline`), so v0.1 names never change meaning.
 
+### Transport-agnostic core (keeps the Part B daemon + CLI option open)
+
+**Required in v0.1** (built in `lsp-core`). The MCP stdio server is only one front-end. A later CLI or daemon front-end must reuse the core unchanged. v0.1 ships no CLI and no daemon.
+
+- **`ToolCore.run(name, args, { root, signal }) → { text, isError }`:** no MCP SDK types inside the core. Only the MCP front-end maps this to `tools/call`.
+- **Neutral argument spec:** each tool declares its arguments once, in one table. The MCP JSON schema is derived from it now, and CLI argv parsing can be derived from it later.
+- **Explicit `root`:** it is passed in on every call. The core never reads `process.cwd()` or MCP `roots`. The front-end resolves the root (see "Workspace root").
+- **Registry-owned lifecycle:** `ProviderRegistry` owns idle timers and `dispose()`, and can count clients later. Only the front-end reacts to stdin close or signals.
+- **Injected dependencies:** logger and runtime adapter are passed in. No module-level singletons.
+
 ### Workspace root
 
-- The root comes from MCP `roots` if the client sends them. Otherwise it is `process.cwd()`.
+- The MCP front-end resolves the root: from MCP `roots` if the client sends them, otherwise `process.cwd()`. It passes the root to `ToolCore`.
 - There is **one TS server per root (repo or monorepo root), not one per package.** tsserver already finds the nearest `tsconfig.json` for each file.
 - A file outside every known root gets its own key: its git toplevel, or else its nearest `package.json` dir. The registry key uses `realpath`, so worktrees and symlinks get clean, separate keys.
 
@@ -317,7 +327,7 @@ Agents edit files with their own tools, outside groot. So disk is the source of 
 
 1. `scaffold` (needs: —) — package with `bin`, strict tsconfig, lint, `bun run check`, runtime adapter, stderr logger, MCP stdio server with no tools, stdout purity test, CI on Bun and Node. Done when: `bunx` and `npx` start it and an MCP client lists zero tools.
 2. `engine-spikes` (needs: scaffold) — spikes S1–S3 (A7). Scripts go in `spikes/`, not in `src/`. Done when: results are written into A4/A7. A change of the default engine goes to the user.
-3. `lsp-core` (needs: engine-spikes) — A3 architecture, the TS provider, the lifecycle part of A5, and a fake LSP server for tests. Done when: start, readiness, restart and exit are tested against the fake server and the real engine.
+3. `lsp-core` (needs: engine-spikes) — A3 architecture (including the transport-agnostic core), the TS provider, the lifecycle part of A5, and a fake LSP server for tests. Done when: start, readiness, restart and exit are tested against the fake server and the real engine, and `ToolCore` has no MCP SDK imports and never reads `process.cwd()`.
 4. `document-sync` (needs: lsp-core) — the A2 resolution rules and the sync part of A5. Done when: tests cover outside edits, drifted lines, several matches on a line, and non-ASCII lines.
 5. `read-tools` (needs: document-sync) — `lsp_definition`, `lsp_hover`, `lsp_references`, with formatters and golden tests. Done when: golden tests pass on the single-package and monorepo fixtures.
 6. `lsp-diagnostics` (needs: document-sync) — the diagnostics part of A5. Done when: a file edited on disk gets fresh diagnostics in the same call.
@@ -370,7 +380,25 @@ Order is a proposal. Re-plan after the v0.1 token benchmark.
 
 - **Multi-worktree isolation** [H/M]: parallel agents on `git worktree`s get separate servers keyed by realpath. Add a memory budget and LRU eviction of whole servers.
 - **File watcher** [M/M]: `didChangeWatchedFiles` for created and deleted files. It removes the stat cost on big open sets.
-- **Optional shared daemon** [M/H]: one warm server pool for many agent sessions over a local socket. It needs clear ownership and security rules.
+- **Optional shared daemon** [M/H]: one warm server pool for many agent sessions over a local socket. It needs clear ownership and security rules. See the gated note below; it may move to v0.3.
+
+### Gated note: shared daemon + CLI (research 2026-11-29)
+
+Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS over ~500 MB per server instance, or duplicate servers seen in real parallel-agent use. Otherwise it stays here.
+
+- **Why:** a warm LSP shared by parallel sessions and subagents. Schema tokens are not the reason: the 5 v0.1 schemas cost ~1.0–1.3k tokens once per session, and Claude Code, Codex and Cursor already defer MCP schemas.
+- **If the gate opens (b):** move "Shared daemon + CLI" to v0.3.
+  - gopls `-remote=auto` model: one daemon per user, with roots keyed by realpath inside it.
+  - A short socket path, mode 0700 (`$XDG_RUNTIME_DIR` or `$TMPDIR/groot-$UID/`; macOS allows at most 104 bytes), or a named pipe on Windows.
+  - Version handshake: on a mismatch, start a version-suffixed daemon.
+  - Liveness check by connecting, not by PID file. Exit after an idle time with no clients.
+  - `groot status | stop`, and `GROOT_DAEMON=off|auto` (opt-in first).
+  - Fall back to in-process when the socket is blocked. Codex and Claude Code Linux sandboxes block Unix sockets from Bash.
+  - MCP stays the primary path. A CLI + bundled `SKILL.md` is the Bash-first option. Measured on macOS: a CLI call over a socket costs ~19 ms on Bun and ~32 ms on Node. `npx` per call is too slow.
+- **Needs the user (c):**
+  - moving the daemon earlier than v0.5;
+  - a second bin or CLI front-end, which changes §1 Positioning, Distribution, and "stdout is MCP only";
+  - any daemon in v0.1 (not recommended).
 
 ## v1.0 — "Stable contract"
 
