@@ -1,7 +1,7 @@
 // Runtime-parity harness. Bundled with `bun build --target node` and run under bun and node.
 // It prints one JSON line per case on stdout: { runtime, case, ok, ms, detail? }.
 // Env: GROOT_HARNESS_FAKE_SERVER (fake server script), GROOT_HARNESS_FIXTURE (a copy of the
-// single-package fixture).
+// single-package fixture), GROOT_HARNESS_FIXTURE_TS7 (a copy with TypeScript 7, for tsgo).
 import { execFileSync } from "node:child_process";
 import { appendFileSync, utimesSync } from "node:fs";
 import { ProviderRegistry } from "../../src/core/registry";
@@ -16,6 +16,7 @@ const quietRuntime = { ...runtime, writeStderr: () => {} };
 const logger = createLogger(quietRuntime, "error");
 const fakeServer = process.env.GROOT_HARNESS_FAKE_SERVER as string;
 const fixture = process.env.GROOT_HARNESS_FIXTURE as string;
+const fixture7 = process.env.GROOT_HARNESS_FIXTURE_TS7 as string;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -47,13 +48,23 @@ function descendants(pid: number): number[] {
   return out;
 }
 
+const definitionProbe = (dir: string) => async (h: Handle) => {
+  const defs = await h.request<{ uri: string }[]>("textDocument/definition", {
+    textDocument: { uri: runtime.toFileUri(`${dir}/src/index.ts`) },
+    position: { line: 2, character: 22 },
+  });
+  return defs.length === 1 && runtime.fromFileUri(defs[0]?.uri ?? "").endsWith("src/math.ts");
+};
+
+type Handle = Awaited<ReturnType<ProviderRegistry["acquire"]>>["handle"];
+
 interface Target {
   name: string;
   provider: LanguageProvider;
   root: string;
   file: string;
   /** A request that must succeed after readiness. */
-  probe(handle: Awaited<ReturnType<ProviderRegistry["acquire"]>>["handle"]): Promise<boolean>;
+  probe(handle: Handle): Promise<boolean>;
 }
 
 const targets: Target[] = [
@@ -75,13 +86,14 @@ const targets: Target[] = [
     provider: createTsProvider({ logger }),
     root: fixture,
     file: `${fixture}/src/index.ts`,
-    probe: async (h) => {
-      const defs = await h.request<{ uri: string }[]>("textDocument/definition", {
-        textDocument: { uri: runtime.toFileUri(`${fixture}/src/index.ts`) },
-        position: { line: 2, character: 22 },
-      });
-      return defs.length === 1 && runtime.fromFileUri(defs[0]?.uri ?? "").endsWith("src/math.ts");
-    },
+    probe: definitionProbe(fixture),
+  },
+  {
+    name: "tsgo",
+    provider: createTsProvider({ logger }),
+    root: fixture7,
+    file: `${fixture7}/src/index.ts`,
+    probe: async (h) => h.statusInfo().engine === "tsgo" && (await definitionProbe(fixture7)(h)),
   },
 ];
 

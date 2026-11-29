@@ -1,0 +1,1 @@
+(alias) function computeTotal(items: number[]): number

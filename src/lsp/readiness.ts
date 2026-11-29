@@ -20,6 +20,17 @@ export interface ReadinessResult {
   ms: number;
 }
 
+/** What the server handle needs from a readiness strategy. */
+export interface ReadinessTracker {
+  busySince(): number;
+  reset(): void;
+  onProgress(token: string | number, kind: "begin" | "report" | "end"): void;
+  onDiagnostics(): void;
+  noteOpen(): void;
+  isReady(): boolean;
+  waitReady(capMs: number): Promise<ReadinessResult>;
+}
+
 interface Waiter {
   start: number;
   capMs: number;
@@ -36,7 +47,7 @@ interface Waiter {
  * first diagnostics for an opened document. A new begin makes it not ready again.
  * Pure: time comes from the injected clock.
  */
-export class Readiness {
+export class Readiness implements ReadinessTracker {
   private active = new Set<string>();
   private began = 0;
   private lastProgress = 0;

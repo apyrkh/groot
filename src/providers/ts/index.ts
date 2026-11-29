@@ -1,6 +1,7 @@
 import type { Logger } from "../../logger";
-import type { Engine, LanguageProvider } from "../types";
+import type { Engine, EngineContext, LanguageProvider } from "../types";
 import { createEngine, type TsEngineId } from "./engines";
+import { majorOf, workspaceTypeScript } from "./typescript";
 
 const LANGUAGE_IDS: Record<string, string> = {
   ".ts": "typescript",
@@ -37,13 +38,28 @@ export function extensionOf(path: string): string {
   return dot <= 0 ? "" : base.slice(dot).toLowerCase();
 }
 
+const ENGINE_IDS: readonly string[] = ["ts-ls", "vtsls", "tsgo"];
+
 export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
-  let id: TsEngineId = "ts-ls";
+  let id: TsEngineId | undefined;
   if (opts.engine !== undefined && opts.engine !== "") {
-    if (opts.engine === "vtsls" || opts.engine === "ts-ls") id = opts.engine;
-    else opts.logger.warn(`unknown GROOT_TS_ENGINE "${opts.engine}", using ts-ls`);
+    if (ENGINE_IDS.includes(opts.engine)) id = opts.engine as TsEngineId;
+    else opts.logger.warn(`unknown GROOT_TS_ENGINE "${opts.engine}", using the default`);
   }
-  const engine: Engine = createEngine(id, opts.serverPath);
+  const chosen: Engine | undefined = id ? createEngine(id, opts.serverPath) : undefined;
+  const tsLs = createEngine("ts-ls", opts.serverPath);
+  const tsgo = createEngine("tsgo", undefined);
+  // The fallback of tsgo never gets the override: that path is a TypeScript 7 tsc.
+  const tsLsFallback = createEngine("ts-ls", undefined);
+
+  async function engines(ctx: EngineContext): Promise<Engine[]> {
+    if (id === "tsgo" && chosen) return [chosen, tsLsFallback];
+    if (chosen) return [chosen];
+    // Default: tsgo on a TypeScript 7 workspace. The override has meant the ts-ls binary.
+    if (opts.serverPath) return [tsLs];
+    const ws = await workspaceTypeScript(ctx);
+    return majorOf(ws?.version) >= 7 ? [tsgo, tsLsFallback] : [tsLs];
+  }
 
   return {
     id: "ts",
@@ -73,6 +89,6 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
       if (RESERVED.has(name)) return `"${name}" is a reserved word`;
       return undefined;
     },
-    engine: () => engine,
+    engines,
   };
 }

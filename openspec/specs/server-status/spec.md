@@ -74,3 +74,14 @@ A test with the real TS engine SHALL call a tool on the single fixture, then `gr
 #### Scenario: After a definition call
 - **WHEN** `lsp_definition` ran once on the single fixture and then `groot_status` is called
 - **THEN** the output has exactly one `ts` line, and it matches the shape above with `ready` and `1 open`
+
+### Requirement: Engine that runs
+The `engine` and `detail` in a server line SHALL be those of the engine that runs for that root, so after a fallback they name the fallback engine. While a server is still starting, the line SHALL name the engine groot is trying.
+
+#### Scenario: tsgo on a TS 7 workspace
+- **WHEN** tsgo serves `/Users/me/repo` with workspace TypeScript 7.0.2 and `lsp_definition` ran once
+- **THEN** the line starts with `ts  ~/repo  tsgo · TS 7.0.2 (workspace) · ready`
+
+#### Scenario: After a fallback
+- **WHEN** tsgo failed to start and ts-ls serves the root
+- **THEN** the line names `typescript-language-server`

@@ -13,18 +13,31 @@ The TS provider SHALL claim `.ts .tsx .mts .cts .js .jsx .mjs .cjs` and give eac
 - **THEN** both use one server, and the `.jsx` file is opened as `javascriptreact`
 
 ### Requirement: Engine choice
-The default engine SHALL be `typescript-language-server`. `GROOT_TS_ENGINE=vtsls` SHALL select `vtsls`. Any other value SHALL log a one-line warning and use the default.
+The TS provider SHALL choose the engines for each root, in order; the first one that starts serves the root:
+
+- `GROOT_TS_ENGINE` unset or empty: `tsgo`, then `typescript-language-server`, when the root's `node_modules/typescript` has version 7 or later and `GROOT_TS_SERVER_PATH` is unset; otherwise `typescript-language-server` only.
+- `GROOT_TS_ENGINE=tsgo`: `tsgo`, then `typescript-language-server`.
+- `GROOT_TS_ENGINE=ts-ls`: `typescript-language-server` only. `GROOT_TS_ENGINE=vtsls`: `vtsls` only.
+- Any other value SHALL log a one-line warning and be treated as unset.
 
 #### Scenario: Default
-- **WHEN** `GROOT_TS_ENGINE` is unset
+- **WHEN** `GROOT_TS_ENGINE` is unset and the root has `typescript@6`
 - **THEN** the server is `typescript-language-server --stdio`
+
+#### Scenario: Default on a TS 7 workspace
+- **WHEN** `GROOT_TS_ENGINE` is unset and the root has `typescript@7`
+- **THEN** the server is `tsc --lsp --stdio` from that TypeScript, with ts-ls as the fallback
+
+#### Scenario: Opt-in on a TS 6 workspace
+- **WHEN** `GROOT_TS_ENGINE=tsgo` and a TypeScript 7 `tsc` is on `PATH`
+- **THEN** that `tsc` runs with `--lsp --stdio`
 
 #### Scenario: Unknown engine
 - **WHEN** `GROOT_TS_ENGINE=foo`
-- **THEN** a warning is logged and `typescript-language-server` is used
+- **THEN** a warning is logged and the default choice is used
 
 ### Requirement: Binary resolution
-The engine binary SHALL be found in this order: `GROOT_TS_SERVER_PATH`, the root's `node_modules/.bin`, `PATH`, then the bundled copy (`typescript-language-server` only). If no binary is found, the call SHALL return one error line that names the engine and the places checked.
+The ts-ls and vtsls binary SHALL be found in this order: `GROOT_TS_SERVER_PATH`, the root's `node_modules/.bin`, `PATH`, then the bundled copy (`typescript-language-server` only). The `tsgo` binary SHALL be found in this order: `GROOT_TS_SERVER_PATH` (only with `GROOT_TS_ENGINE=tsgo`), the root's `node_modules/typescript` when its version is 7 or later, then a `tsc` on `PATH` whose package is TypeScript 7 or later. For a `tsc` of a TypeScript package, groot SHALL start the native binary of its platform package (`@typescript/typescript-<os>-<cpu>`, resolved from the package as Node does) directly, so the server is one process; when that is not found, it SHALL start the package's `bin/tsc` script through the runtime that runs groot. There is no bundled TypeScript 7. If no binary is found, the error SHALL be one line that names the engine and the places checked. When ts-ls runs as the fallback of `tsgo`, it SHALL NOT use `GROOT_TS_SERVER_PATH`.
 
 #### Scenario: Project binary wins
 - **WHEN** the root has `node_modules/.bin/typescript-language-server`
@@ -34,16 +47,20 @@ The engine binary SHALL be found in this order: `GROOT_TS_SERVER_PATH`, the root
 - **WHEN** `GROOT_TS_ENGINE=vtsls` and no `vtsls` binary is found
 - **THEN** the call returns an error that names `vtsls` and how to install it
 
+#### Scenario: tsc on PATH is TypeScript 6
+- **WHEN** `GROOT_TS_ENGINE=tsgo`, the root has `typescript@6` and the `tsc` on `PATH` belongs to TypeScript 6
+- **THEN** no tsgo binary is found, and ts-ls starts as the fallback
+
 ### Requirement: TypeScript resolution
-The provider SHALL use the root's own `typescript` when its version is below 7 and it ships `lib/tsserver.js`. Otherwise it SHALL use the bundled TypeScript 6. When the root has `typescript` 7 or later, it SHALL log one warning line. The chosen TypeScript and its source (`workspace` or `bundled`) SHALL be logged at info level.
+For ts-ls and vtsls, the provider SHALL use the root's own `typescript` when its version is below 7 and it ships `lib/tsserver.js`. Otherwise it SHALL use the bundled TypeScript 6. When the root has `typescript` 7 or later, this choice SHALL be logged as one info line (it happens only when ts-ls or vtsls was asked for, or as the fallback of `tsgo`). The chosen TypeScript and its source (`workspace` or `bundled`) SHALL be logged at info level.
 
 #### Scenario: Workspace TS 6
 - **WHEN** the root has `typescript@6` with `lib/tsserver.js`
 - **THEN** the engine is pointed at it and the log says `workspace`
 
 #### Scenario: Workspace TS 7
-- **WHEN** the root has `typescript@7`
-- **THEN** the engine is pointed at the bundled TypeScript 6 and one warning line is logged
+- **WHEN** `GROOT_TS_ENGINE=ts-ls` and the root has `typescript@7`
+- **THEN** the engine is pointed at the bundled TypeScript 6, and no warning line is logged
 
 ### Requirement: Engine settings and signals
 For `typescript-language-server`, the provider SHALL pass `hostInfo: "groot-mcp"` and the chosen `tsserver.path` in `initializationOptions`. For `vtsls`, it SHALL answer `workspace/configuration` with the chosen TypeScript and `autoUseWorkspaceTsdk: false`. `$/typescriptVersion` SHALL be logged when it arrives and SHALL NOT be used for readiness.
@@ -60,12 +77,35 @@ For the "open dependent projects" step, the TS provider SHALL group files by the
 - **THEN** they are two groups, and one file of each is opened
 
 ### Requirement: Status name and detail
-Each TS engine SHALL give a display name for `groot_status`: `typescript-language-server` or `vtsls`. After it is prepared, it SHALL give a status detail `TS <version> (<source>)`, with the TypeScript it chose and where it came from: `workspace` or `bundled`. The detail SHALL come from groot's own TypeScript choice, not from `$/typescriptVersion`: groot always passes the TypeScript path, so the engine's own notice would name it as a user setting.
+Each TS engine SHALL give a display name for `groot_status`: `typescript-language-server`, `vtsls` or `tsgo`. After it is prepared, it SHALL give a status detail `TS <version> (<source>)`. For ts-ls and vtsls it is the TypeScript groot chose, with source `workspace` or `bundled`; it SHALL come from groot's own choice, not from `$/typescriptVersion`. For `tsgo` it is the version of the TypeScript package that owns the `tsc`, with source `workspace`, `PATH` or `override` (`GROOT_TS_SERVER_PATH`), and `?` when the version cannot be read.
 
 #### Scenario: Workspace TypeScript
 - **WHEN** the workspace has `typescript` 6.0.3 with `tsserver.js`
 - **THEN** the engine's status detail is `TS 6.0.3 (workspace)`
 
 #### Scenario: Bundled fallback
-- **WHEN** the workspace has `typescript` 7 or no `typescript`
+- **WHEN** ts-ls runs and the workspace has `typescript` 7 or no `typescript`
 - **THEN** the status detail names the bundled version with source `bundled`
+
+#### Scenario: tsgo
+- **WHEN** tsgo runs from the workspace `typescript` 7.0.2
+- **THEN** the name is `tsgo` and the status detail is `TS 7.0.2 (workspace)`
+
+### Requirement: tsgo engine
+The `tsgo` engine SHALL run `tsc --lsp --stdio`, answer `workspace/configuration` with no settings, and ask for the pull-diagnostics readiness strategy. Its diagnostics SHALL come from standard pull diagnostics. tsgo learns of disk edits to files groot has not opened from its own watcher, which can be late, so before each pull groot SHALL scan the root (skipping `node_modules`, `dist`, `build`, `coverage` and dot dirs, at most 5000 files) and send the files created, changed or deleted since the last scan (on the first scan: changed in the last 2 s), except open documents, as `workspace/didChangeWatchedFiles`. When the scan hits the cap, groot SHALL instead pull again after 250 ms until two answers match. It SHALL NOT use `typescript.tsserverRequest`. All TS tools SHALL give correct answers with it; their text may differ from ts-ls (for example, hover is plain text) and is locked by its own golden files.
+
+#### Scenario: Tools on a TS 7 fixture
+- **WHEN** definition, hover, references, diagnostics and rename are called on the TS 7 copies of the single and monorepo fixtures
+- **THEN** every call succeeds and matches its tsgo golden file, on Bun and on Node
+
+#### Scenario: Dependency edited just before the call
+- **WHEN** a file groot never opened, imported by a requested file, is edited on disk and `lsp_diagnostics` is called at once
+- **THEN** the result of that call lists the new error, and after the edit is undone the next call is clean
+
+#### Scenario: Disk changes sent before the pull
+- **WHEN** since the last scan one file changed, one was created and one was deleted, and none is open
+- **THEN** one `workspace/didChangeWatchedFiles` with those three files (types 2, 1, 3) is sent before the pull, and the pull is not repeated
+
+#### Scenario: Root over the scan cap
+- **WHEN** the root has more than 5000 watched files
+- **THEN** nothing is sent and the pull is repeated after 250 ms until two answers match

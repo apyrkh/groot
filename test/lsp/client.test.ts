@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { CancelledError, LspClient, LspError } from "../../src/lsp/client";
+import { FrameDecoder } from "../../src/lsp/framing";
 import { createPipe } from "./pipe";
 
 function pair() {
@@ -99,6 +100,22 @@ describe("LspClient", () => {
     const p = client.request("hang");
     client.failPending(new Error("crashed"));
     expect(((await p.catch((e) => e)) as Error).message).toBe("crashed");
+  });
+
+  test("shutdown and exit carry no params member on the wire (tsgo rejects params: null)", async () => {
+    const written: Uint8Array[] = [];
+    const client = new LspClient({
+      write: async (b) => void written.push(b.slice()),
+      onData: () => {},
+    });
+    void client.request("shutdown").catch(() => {});
+    client.notify("exit");
+    await Bun.sleep(5);
+    const decoder = new FrameDecoder();
+    const msgs = written.flatMap((b) => decoder.push(b) as Record<string, unknown>[]);
+    expect(msgs.map((m) => m.method)).toEqual(["shutdown", "exit"]);
+    for (const m of msgs) expect("params" in m).toBe(false);
+    client.close();
   });
 
   test("requests after close fail", async () => {

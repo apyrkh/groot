@@ -26,7 +26,9 @@ function showState(s: ServerStatus): string {
 }
 
 function serverLine(s: ServerStatus, home: string | undefined): string {
-  const head = `${s.language}  ${showRoot(s.root, home)}  ${s.engine}`;
+  const root = `${s.language}  ${showRoot(s.root, home)}`;
+  // The engine is unknown for a moment at the start of a server.
+  const head = s.engine ? `${root}  ${s.engine}` : root;
   if (s.state === "starting") return `${head} · starting`;
   const parts = [s.detail ? `${head} · ${s.detail}` : head, showState(s), showRss(s.rssBytes)];
   parts.push(`${s.openDocs} open`, showIdle(s.idleMs));

@@ -182,12 +182,14 @@ describe("registry", () => {
 
   test("a failed start is not remembered", async () => {
     const s = setup();
-    env.provider.engine = () => ({
-      id: "bad",
-      prepare: async () => {
-        throw new Error("no binary");
+    env.provider.engines = async () => [
+      {
+        id: "bad",
+        prepare: async () => {
+          throw new Error("no binary");
+        },
       },
-    });
+    ];
     await expect(s.reg.acquire(env.root, env.file("a.fake"))).rejects.toThrow("no binary");
     expect(s.reg.size).toBe(0);
   });
@@ -196,16 +198,19 @@ describe("registry", () => {
 describe("registry snapshot", () => {
   test("a starting entry has no handle; a started one has", async () => {
     const s = setup();
-    const engine = env.provider.engine();
+    const [engine] = await env.provider.engines({} as never);
+    if (!engine) throw new Error("no engine");
     const slowProvider = {
       ...env.provider,
-      engine: () => ({
-        ...engine,
-        prepare: async (c: Parameters<typeof engine.prepare>[0]) => {
-          await sleep(300);
-          return engine.prepare(c);
+      engines: async () => [
+        {
+          ...engine,
+          prepare: async (c: Parameters<typeof engine.prepare>[0]) => {
+            await sleep(300);
+            return engine.prepare(c);
+          },
         },
-      }),
+      ],
     };
     reg = new ProviderRegistry({
       runtime: env.runtime,
@@ -217,6 +222,8 @@ describe("registry snapshot", () => {
     const early = reg.snapshot()[0];
     expect(early?.handle).toBeUndefined();
     expect(early?.inFlight).toBe(1);
+    // The engine being tried is known while starting.
+    expect(early?.engine).toBe("fake-engine");
     const lease = await p;
     const late = reg.snapshot()[0];
     expect(late?.handle).toBe(lease.handle);

@@ -22,8 +22,8 @@ afterEach(async () => {
   for (const c of cleanups.splice(0).reverse()) await c();
 });
 
-function setup(name: "single" | "monorepo") {
-  const fx = copyFixture(name);
+function setup(name: "single" | "monorepo", opts: { ts7?: boolean } = {}) {
+  const fx = copyFixture(name, opts);
   const registry = new ProviderRegistry({
     runtime,
     logger,
@@ -183,6 +183,96 @@ describe("real engine: typescript-language-server", () => {
     const pid = lease.handle.pid as number;
     const kids = descendants(pid);
     expect(kids.length).toBeGreaterThan(0); // tsserver is running
+    lease.release();
+    const t = Date.now();
+    await registry.dispose();
+    expect(Date.now() - t).toBeLessThan(4000);
+    await new Promise((r) => setTimeout(r, 300));
+    for (const p of [pid, ...kids]) expect(alive(p)).toBe(false);
+  }, 30_000);
+});
+
+describe("real engine: tsgo on a TS 7 workspace", () => {
+  const defParams = (file: string) => ({
+    textDocument: { uri: runtime.toFileUri(file) },
+    position: { line: 2, character: 22 },
+  });
+
+  test("single package: tsgo by default, ready on the pull answer, a correct definition", async () => {
+    const { fx, registry } = setup("single", { ts7: true });
+    const file = `${fx.dir}/src/index.ts`;
+    const t = Date.now();
+    const lease = await registry.acquire(fx.dir, file);
+    await lease.handle.open(file);
+    const ready = await lease.handle.waitReady();
+    expect(ready.ready).toBe(true);
+    expect(Date.now() - t).toBeLessThan(5000);
+    const info = lease.handle.statusInfo();
+    expect(info.engine).toBe("tsgo");
+    expect(info.detail).toMatch(/^TS 7\.\d+\.\d+ \(workspace\)$/);
+    expect(lease.handle.caps.pullDiagnostics).toBe(true);
+    const defs = await lease.handle.request<Loc[]>("textDocument/definition", defParams(file));
+    expect(sorted(fx.dir, defs)).toEqual(["src/math.ts:0"]);
+    lease.release();
+  }, 30_000);
+
+  test("monorepo: dependents are opened, then references are complete", async () => {
+    const { fx, registry } = setup("monorepo", { ts7: true });
+    const file = `${fx.dir}/packages/core/src/index.ts`;
+    const lease = await registry.acquire(fx.dir, file);
+    await lease.handle.open(file);
+    expect((await lease.handle.waitReady()).ready).toBe(true);
+    const dep = await openDependents(runtime, lease.handle, "computeTotal");
+    expect(dep.opened).toBe(3);
+    expect(dep.ready).toBe(true);
+    const refs = await lease.handle.request<Loc[]>("textDocument/references", {
+      textDocument: { uri: runtime.toFileUri(file) },
+      position: { line: 0, character: 20 },
+      context: { includeDeclaration: true },
+    });
+    expect(sorted(fx.dir, refs)).toEqual([
+      "packages/app-a/src/index.ts:0",
+      "packages/app-a/src/index.ts:2",
+      "packages/app-b/src/index.test.ts:0",
+      "packages/app-b/src/index.test.ts:2",
+      "packages/app-b/src/index.ts:0",
+      "packages/app-b/src/index.ts:2",
+      "packages/core/src/index.ts:0",
+    ]);
+    lease.release();
+  }, 30_000);
+
+  test("SIGKILL of tsgo: restart and the next call answers", async () => {
+    const { fx, registry } = setup("single", { ts7: true });
+    const file = `${fx.dir}/src/index.ts`;
+    const lease = await registry.acquire(fx.dir, file);
+    await lease.handle.open(file);
+    expect((await lease.handle.waitReady()).ready).toBe(true);
+    const oldPid = lease.handle.pid as number;
+    process.kill(oldPid, "SIGKILL");
+    let defs: Loc[] | undefined;
+    for (let i = 0; i < 20 && !defs; i++) {
+      defs = await lease.handle
+        .request<Loc[]>("textDocument/definition", defParams(file))
+        .catch(() => undefined);
+      if (!defs) await new Promise((r) => setTimeout(r, 250));
+    }
+    expect(lease.handle.pid).not.toBe(oldPid);
+    expect((await lease.handle.waitReady()).ready).toBe(true);
+    defs = await lease.handle.request<Loc[]>("textDocument/definition", defParams(file));
+    expect(sorted(fx.dir, defs)).toEqual(["src/math.ts:0"]);
+    expect(lease.handle.statusInfo().engine).toBe("tsgo");
+    lease.release();
+  }, 30_000);
+
+  test("dispose: tsgo is gone, with no child left", async () => {
+    const { fx, registry } = setup("single", { ts7: true });
+    const file = `${fx.dir}/src/index.ts`;
+    const lease = await registry.acquire(fx.dir, file);
+    await lease.handle.open(file);
+    expect((await lease.handle.waitReady()).ready).toBe(true);
+    const pid = lease.handle.pid as number;
+    const kids = descendants(pid);
     lease.release();
     const t = Date.now();
     await registry.dispose();

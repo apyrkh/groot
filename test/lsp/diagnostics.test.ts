@@ -226,6 +226,103 @@ describe("ServerHandle.diagnostics with the fake server", () => {
   });
 });
 
+describe("ServerHandle.diagnostics: standard pull and the engine's lag check", () => {
+  async function start(
+    mayLag: boolean | undefined,
+    check?: (input: DiagnosticsPullInput) => Promise<boolean>,
+  ) {
+    const env = makeEnv({ diag: { mode: "pull" } });
+    const [base] = await env.provider.engines({} as never);
+    if (!base) throw new Error("no engine");
+    const provider: LanguageProvider = {
+      ...env.provider,
+      engines: async () => [
+        {
+          id: "fake-lag",
+          prepare: async (ctx) => ({
+            ...(await base.prepare(ctx)),
+            ...(mayLag === undefined ? {} : { diagnosticsMayLag: async () => mayLag }),
+            ...(check ? { diagnosticsMayLag: check } : {}),
+          }),
+        },
+      ],
+    };
+    const h = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider,
+      root: env.root,
+      timeouts: { diagQuietMs: 50, diagCapMs: 1500, diagSettleMs: 40 },
+    });
+    const path = env.file("a.fake", "ok\nERR\n");
+    await h.sync(path);
+    const pulls = async () =>
+      (await h.request<{ received: string[] }>("fake/state")).received.filter(
+        (m) => m === "textDocument/diagnostic",
+      ).length;
+    return {
+      h,
+      path,
+      pulls,
+      stop: async () => {
+        await h.shutdown();
+        env.cleanup();
+      },
+    };
+  }
+
+  test("no lag check from the engine: one standard pull, as before", async () => {
+    const t = await start(undefined);
+    try {
+      const r = await t.h.diagnostics(t.path);
+      expect(r.items.map((i) => i.range.start.line)).toEqual([1]);
+      expect(r.fresh).toBe(true);
+      expect(await t.pulls()).toBe(1);
+    } finally {
+      await t.stop();
+    }
+  });
+
+  test("the engine says it may lag: pulls again until two answers match", async () => {
+    const t = await start(true);
+    try {
+      const r = await t.h.diagnostics(t.path);
+      expect(r.items.map((i) => i.range.start.line)).toEqual([1]);
+      expect(r.fresh).toBe(true);
+      expect(await t.pulls()).toBe(2);
+    } finally {
+      await t.stop();
+    }
+  });
+
+  test("the lag check runs before the pull and can notify the server first", async () => {
+    const t = await start(undefined, async (input) => {
+      input.notify("workspace/didChangeWatchedFiles", { changes: [] });
+      return false;
+    });
+    try {
+      await t.h.diagnostics(t.path);
+      const got = (await t.h.request<{ received: string[] }>("fake/state")).received;
+      const notified = got.indexOf("workspace/didChangeWatchedFiles");
+      expect(notified).toBeGreaterThanOrEqual(0);
+      expect(notified).toBeLessThan(got.indexOf("textDocument/diagnostic"));
+      expect(await t.pulls()).toBe(1);
+    } finally {
+      await t.stop();
+    }
+  });
+
+  test("the engine says no lag: one pull", async () => {
+    const t = await start(false);
+    try {
+      await t.h.diagnostics(t.path);
+      expect(await t.pulls()).toBe(1);
+    } finally {
+      await t.stop();
+    }
+  });
+});
+
 describe("ServerHandle.diagnostics with an engine pull", () => {
   /** The fake provider with an engine pull (through `textDocument/diagnostic`) that counts calls. */
   type Pull = (input: DiagnosticsPullInput, n: number) => Promise<LspDiagnostic[]>;
@@ -241,26 +338,29 @@ describe("ServerHandle.diagnostics with an engine pull", () => {
     pullFn: Pull = standardPull,
   ) {
     const env = makeEnv({ diag: { mode: "push" } });
-    const base = env.provider.engine();
+    const [base] = await env.provider.engines({} as never);
+    if (!base) throw new Error("no engine");
     let pulls = 0;
     const lagChecks: string[] = [];
     const provider: LanguageProvider = {
       ...env.provider,
-      engine: () => ({
-        id: "fake-pull",
-        prepare: async (ctx) => ({
-          ...(await base.prepare(ctx)),
-          pullDiagnostics: (input) => pullFn(input, ++pulls),
-          ...(mayLag
-            ? {
-                diagnosticsMayLag(input: DiagnosticsPullInput) {
-                  lagChecks.push(input.isOpen(input.path) ? "open" : "closed");
-                  return mayLag(input);
-                },
-              }
-            : {}),
-        }),
-      }),
+      engines: async () => [
+        {
+          id: "fake-pull",
+          prepare: async (ctx) => ({
+            ...(await base.prepare(ctx)),
+            pullDiagnostics: (input) => pullFn(input, ++pulls),
+            ...(mayLag
+              ? {
+                  diagnosticsMayLag(input: DiagnosticsPullInput) {
+                    lagChecks.push(input.isOpen(input.path) ? "open" : "closed");
+                    return mayLag(input);
+                  },
+                }
+              : {}),
+          }),
+        },
+      ],
     };
     const h = await ServerHandle.start({
       runtime: env.runtime,

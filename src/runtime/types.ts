@@ -88,6 +88,9 @@ export interface Runtime {
   cwd(): string;
   /** Path of the running runtime binary (node or bun), to start a JS file with it. */
   readonly execPath: string;
+  /** OS and CPU names as Node gives them (`darwin`, `linux`; `arm64`, `x64`). */
+  readonly platform: string;
+  readonly arch: string;
   /** Id of this process, sent to language servers so they can exit with us. */
   readonly pid: number;
   /** Always escapes "@" as "%40", whatever the runtime does. */

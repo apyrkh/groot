@@ -40,6 +40,12 @@ export interface Scenario {
   chunkBytes?: number;
   /** Delay before initialize result. */
   initDelayMs?: number;
+  /** Answer `textDocument/diagnostic` after this many ms. */
+  pullDelayMs?: number;
+  /** Answer the first this many `textDocument/diagnostic` with ServerCancelled (-32802). */
+  pullBusyFirst?: number;
+  /** Like tsgo: `shutdown` and `exit` with a `params` member are rejected and logged. */
+  strictParams?: boolean;
 }
 
 interface Params {
@@ -65,6 +71,10 @@ let configReply: unknown;
 let firstOpen = true;
 const cancelled = new Set<number | string>();
 const decoder = new FrameDecoder();
+/** Request ids whose message had a `params` member. */
+const hadParams = new Set<number | string>();
+let exitHadParams = false;
+let busyLeft = scenario.pullBusyFirst ?? 0;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -153,6 +163,11 @@ async function onRequest(id: number | string, method: string, params: Params): P
     return;
   }
   if (method === "shutdown") {
+    if (scenario.strictParams && hadParams.has(id)) {
+      process.stderr.write("shutdown had params\n");
+      await send({ id, error: { code: -32602, message: "expected no params" } });
+      return;
+    }
     if (!scenario.ignoreShutdown) await send({ id, result: null });
     return;
   }
@@ -169,6 +184,15 @@ async function onRequest(id: number | string, method: string, params: Params): P
       });
       break;
     case "textDocument/diagnostic":
+      if (scenario.pullDelayMs) await sleep(scenario.pullDelayMs);
+      if (busyLeft > 0) {
+        busyLeft--;
+        await send({
+          id,
+          error: { code: -32802, message: "busy", data: { retriggerRequest: true } },
+        });
+        break;
+      }
       await send({
         id,
         result: {
@@ -208,6 +232,7 @@ function onNotification(method: string, params: Params): void {
   received.push(method);
   if (method === "initialized") afterInitialized();
   else if (method === "exit") {
+    if (scenario.strictParams && exitHadParams) process.stderr.write("exit had params\n");
     if (!scenario.ignoreExit) process.exit(0);
   } else if (method === "$/cancelRequest") cancelled.add(params.id);
   else if (method === "textDocument/didChange") {
@@ -273,6 +298,10 @@ function afterInitialized(): void {
 
 process.stdin.on("data", (chunk: Uint8Array) => {
   for (const msg of decoder.push(chunk) as Msg[]) {
+    if (msg.method !== undefined && "params" in msg) {
+      if (msg.id !== undefined) hadParams.add(msg.id);
+      else if (msg.method === "exit") exitHadParams = true;
+    }
     if (msg.method !== undefined) {
       if (msg.id !== undefined) void onRequest(msg.id, msg.method, msg.params as Params);
       else onNotification(msg.method, msg.params as Params);

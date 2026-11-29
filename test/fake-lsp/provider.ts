@@ -9,6 +9,10 @@ export interface FakeOptions {
   serverPath?: string;
   quietMs?: number;
   capMs?: number;
+  /** Readiness strategy of the fake engine. */
+  readiness?: "pull-diagnostics";
+  /** Engines tried before the fake engine (for fallback tests). */
+  before?: Engine[];
 }
 
 /** Test-only provider for `.fake` files. It proves the provider interface has no TS in it. */
@@ -23,6 +27,7 @@ export function createFakeProvider(
       args: [opts.serverPath ?? defaultServerPath()],
       env: { FAKE_LSP: JSON.stringify(scenario) },
       configuration: (section) => ({ section }),
+      ...(opts.readiness ? { readiness: opts.readiness } : {}),
     }),
   };
   return {
@@ -40,6 +45,6 @@ export function createFakeProvider(
       }
       return `${dir}:build`;
     },
-    engine: () => engine,
+    engines: async () => [...(opts.before ?? []), engine],
   };
 }

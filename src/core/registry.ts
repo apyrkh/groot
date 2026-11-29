@@ -35,6 +35,8 @@ interface Entry {
   handle: ServerHandle | undefined;
   /** Clock time of the creation or the last release. */
   lastUsedAt: number;
+  /** Display name of the engine that runs or is being tried; "" before the first try. */
+  engine: string;
 }
 
 /** A read-only view of one entry, for `groot_status`. */
@@ -45,6 +47,8 @@ export interface EntrySnapshot {
   lastUsedAt: number;
   /** Missing while the server is still starting. */
   handle: ServerHandle | undefined;
+  /** Display name of the engine being tried while starting; "" before the first try. */
+  engine: string;
 }
 
 export class ProviderRegistry {
@@ -81,6 +85,7 @@ export class ProviderRegistry {
       inFlight: e.inFlight,
       lastUsedAt: e.lastUsedAt,
       handle: e.handle,
+      engine: e.engine,
     }));
   }
 
@@ -100,21 +105,29 @@ export class ProviderRegistry {
 
     let entry = this.entries.get(key);
     if (!entry) {
-      entry = {
+      let made: Entry | undefined;
+      const start = ServerHandle.start({
+        ...this.deps,
+        provider,
+        root: keyRoot,
+        signal: this.disposing.signal,
+        // Called after an await inside start, so `made` is set by then.
+        onEngine: (name) => {
+          if (made) made.engine = name;
+        },
+      });
+      made = {
         key,
         provider,
         keyRoot,
-        start: ServerHandle.start({
-          ...this.deps,
-          provider,
-          root: keyRoot,
-          signal: this.disposing.signal,
-        }),
+        start,
         inFlight: 0,
         idleTimer: undefined,
         handle: undefined,
         lastUsedAt: this.clock.now(),
+        engine: "",
       };
+      entry = made;
       this.entries.set(key, entry);
       const created = entry;
       created.start.then(

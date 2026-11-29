@@ -110,10 +110,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     const servers = entries.map((e, n): ServerStatus => {
       const info = infos[n];
       const base = { language: e.provider.id, root: e.keyRoot };
-      if (!info) {
-        const engine = e.provider.engine();
-        return { ...base, engine: engine.name ?? engine.id, state: "starting", openDocs: 0 };
-      }
+      if (!info) return { ...base, engine: e.engine, state: "starting", openDocs: 0 };
       const warmingMs = Math.max(0, Math.round(now - info.busySince));
       const state =
         info.state === "restarting"

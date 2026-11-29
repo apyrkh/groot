@@ -18,6 +18,8 @@ export interface EngineContext {
 /** What an engine gets to pull the diagnostics of one open document. */
 export interface DiagnosticsPullInput {
   request(method: string, params: unknown): Promise<unknown>;
+  /** Sends a notification to the server (for example disk edits it may not have seen). */
+  notify(method: string, params: unknown): void;
   path: string;
   uri: string;
   /** True when groot has this path open and synced (so the server got its text from us). */
@@ -40,11 +42,21 @@ export interface EngineSetup {
   /**
    * True when a `pullDiagnostics` answer may still change soon: the server may not know yet
    * of a recent disk edit to a file groot does not have open (it learns of those through its
-   * own file watcher). The handle then pulls again until two answers match. Missing: always.
+   * own file watcher). The handle then pulls again until two answers match. Missing: always
+   * for `pullDiagnostics`, never for standard pull diagnostics. With standard pull it runs
+   * before the pull, so the engine may first tell the server of such edits (`input.notify`).
    */
   diagnosticsMayLag?(input: DiagnosticsPullInput): Promise<boolean>;
+  /** Wait between those pulls when the server's file watcher is slower than the default. */
+  diagnosticsSettleMs?: number;
   /** Short detail for `groot_status` (for example the TypeScript version and source). */
   statusDetail?: string;
+  /**
+   * Readiness strategy. Missing: the A5 rule (progress, else first push). `pull-diagnostics`:
+   * ready when the server answered `textDocument/diagnostic` for every document groot opened
+   * (used only when the server has the pull capability).
+   */
+  readiness?: "pull-diagnostics";
   /** Engine-specific notifications (for example a version notice). */
   onNotification?(method: string, params: unknown): void;
 }
@@ -80,6 +92,9 @@ export interface LanguageProvider {
    * often accept any text, so a bad name would be written to disk.
    */
   validateNewName?(name: string, oldName: string): string | undefined;
-  /** The engine to start for this provider. */
-  engine(): Engine;
+  /**
+   * The engines to try for this root, in order: the first that starts serves the root, the
+   * rest are fallbacks. Must not be empty.
+   */
+  engines(ctx: EngineContext): Promise<Engine[]>;
 }
