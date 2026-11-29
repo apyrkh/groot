@@ -77,5 +77,5 @@ Rename checks every file again right before writing. If a file changed meanwhile
 - The text scan that opens dependent projects (before references and rename) stops at 50 000 files and skips files over 1 MB.
 - `vtsls` is not bundled. Install it yourself to use `GROOT_TS_ENGINE=vtsls`.
 - A workspace TypeScript 6 without `tsserver.js` makes the server fall back to the bundled TypeScript 6. A TypeScript 7 workspace uses the `tsgo` engine; these benchmarks were measured with `ts-ls`.
-- `tsgo`: with `includeDeclaration: false`, references leave out the import lines (`add: 2 refs` where `ts-ls` gives 4). This is the raw tsgo answer; rename edits are the same as on `ts-ls`.
+- `ts-ls` with an overloaded function: references without the declaration still list the overload signatures that the server's definition answer does not name (one of three is left out). tsgo leaves out all of them.
 - `tsgo`: tsgo sees disk edits through its own file watcher, about 150 ms late. Before each `lsp_diagnostics` pull groot scans the root (up to 5000 source and `.json` files, no `node_modules` or dot dirs) and sends the edits to tsgo. Over 5000 files it pulls again after 250 ms instead, and a later watcher can still give the old answer.

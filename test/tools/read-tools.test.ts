@@ -62,6 +62,13 @@ describe("read tools on the single-package fixture", () => {
       line: 1,
       symbol: "add",
     });
+    // The declaration stays out whether asked from it, a use site or an import line.
+    const fromDecl = (await call("lsp_references", { file: "src/math.ts", line: 1, symbol: "add" }))
+      .text;
+    for (const line of [3, 1])
+      expect(
+        (await call("lsp_references", { file: "src/index.ts", line, symbol: "add" })).text,
+      ).toBe(fromDecl);
     await golden(call, "single-references-decl", "lsp_references", {
       file: "src/math.ts",
       line: 1,
@@ -192,6 +199,12 @@ describe("read tools on the monorepo fixture", () => {
     for (const f of ["app-a/src/index.ts", "app-b/src/index.ts", "app-b/src/index.test.ts"]) {
       expect(res.text).toContain(`packages/${f}`);
     }
+    const fromUse = await call("lsp_references", {
+      file: "packages/app-a/src/index.ts",
+      line: 3,
+      symbol: "computeTotal",
+    });
+    expect(fromUse.text).toBe(res.text);
   }, 60_000);
 
   test("truncation with counts, then paging", async () => {
@@ -201,6 +214,28 @@ describe("read tools on the monorepo fixture", () => {
     await golden(call, "mono-references-page2", "lsp_references", { ...args, limit: 2, offset: 2 });
     await golden(call, "mono-references-page4", "lsp_references", { ...args, limit: 2, offset: 6 });
   }, 60_000);
+});
+
+describe("references with a failing definition request", () => {
+  test("falls back to the unfiltered list", async () => {
+    const env: TestEnv = makeEnv({ definitionError: true });
+    cleanups.push(() => env.cleanup());
+    const core: ToolCore = createToolCore({
+      runtime: env.runtime,
+      logger: env.logger,
+      providers: [env.provider],
+      tools: readTools,
+    });
+    cleanups.push(() => core.dispose());
+    env.file("a.fake", "alpha\nbeta\n");
+    const res = await core.run(
+      "lsp_references",
+      { file: "a.fake", line: 1, symbol: "alpha" },
+      { root: env.root },
+    );
+    expect(res.isError).toBeUndefined();
+    expect(res.text).toContain("alpha: 2 refs in 1 file");
+  }, 20_000);
 });
 
 describe("warming note", () => {

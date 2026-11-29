@@ -66,8 +66,10 @@ describe("tsgo: read tools", () => {
       line: 1,
       symbol: "add",
     });
-    // Unlike ts-ls, tsgo leaves the import specifiers out when the declaration is left out.
-    expect(refs).toContain("add: 2 refs in 2 files\n");
+    // Same set from the declaration, a use site and an import line, and the same as ts-ls.
+    expect(refs).toContain("add: 4 refs in 2 files\n");
+    for (const at of [add, { file: "src/index.ts", line: 1, symbol: "add" }])
+      expect((await call("lsp_references", at)).text).toBe(refs);
     await golden(call, "tsgo-single-references-decl", "lsp_references", {
       file: "src/math.ts",
       line: 1,
@@ -96,6 +98,7 @@ describe("tsgo: read tools", () => {
     for (const f of ["app-a/src/index.ts", "app-b/src/index.ts", "app-b/src/index.test.ts"]) {
       expect(refs).toContain(`packages/${f}`);
     }
+    expect((await call("lsp_references", use)).text).toBe(refs);
   }, 60_000);
 });
 

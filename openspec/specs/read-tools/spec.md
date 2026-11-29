@@ -47,7 +47,7 @@ The three read-only code intelligence tools: where a symbol is defined, what it 
 - **THEN** the output is cut and ends with `(… N more chars cut)`
 
 ### Requirement: lsp_references output
-`lsp_references` SHALL print `<symbol>: <N> refs in <M> files`, plus ` (showing a-b)` when the page is not the whole list, then the references of the page grouped by file (sorted by path, then position). `limit` (integer, default 30) and `offset` (integer, default 0) page the list. `includeDeclaration` defaults to false. No result SHALL print `no references found for <symbol> at <line>:<col>`. An `offset` past the end SHALL say how many refs exist.
+`lsp_references` SHALL print `<symbol>: <N> refs in <M> files`, plus ` (showing a-b)` when the page is not the whole list, then the references of the page grouped by file (sorted by path, then position). `limit` (integer, default 30) and `offset` (integer, default 0) page the list. `includeDeclaration` defaults to false. groot SHALL ask the server with the declaration included and, when `includeDeclaration` is false, drop the locations that `textDocument/definition` returns for the same position, so the list is the same whether it is asked from the declaration, a use site or an import line. No result SHALL print `no references found for <symbol> at <line>:<col>`. An `offset` past the end SHALL say how many refs exist.
 
 `snippets` is a boolean with no default value. When it is not given, it is auto: snippets are on when the total reference count is 10 or fewer, and off when it is more. The total is used, not the page size, so every page of a long result has the same form. The JSON schema SHALL show no `default` for `snippets`, and its description SHALL say that it is auto.
 
@@ -59,6 +59,10 @@ When refs remain, a line SHALL say `+K more → offset=<next>`. When auto turned
 #### Scenario: Cross-package references
 - **WHEN** the symbol is used in two other packages, including a spec project
 - **THEN** all uses are listed and none is missing
+
+#### Scenario: Same list from any position
+- **WHEN** `lsp_references` is called with default options from the declaration, from a use site, and from an import line of the same symbol
+- **THEN** all three answers are equal, and none lists the declaration
 
 #### Scenario: Truncation
 - **WHEN** there are more refs than `limit`

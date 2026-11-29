@@ -152,7 +152,7 @@ for (const runtime of runtimesUnderTest()) {
         expect(await call(11, "lsp_hover", add)).toContain("add(a: number, b: number): number");
         expect(
           await call(12, "lsp_references", { file: "src/math.ts", line: 1, symbol: "add" }),
-        ).toContain("add: 2 refs in 2 files\n");
+        ).toContain("add: 4 refs in 2 files\n");
         expect(await call(13, "lsp_diagnostics", { files: ["src/index.ts"] })).toBe(
           "clean: src/index.ts",
         );
