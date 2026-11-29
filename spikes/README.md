@@ -1,6 +1,6 @@
 # Spikes (engine-spikes)
 
-Throwaway scripts that answer S1-S3 from `docs/project-context.md` A7. Not shipped:
+Throwaway scripts that answer S1-S4 from `docs/project-context.md` A7. Not shipped:
 the root `files` list is `["dist"]`, and nothing here is a root dependency.
 Results are raw JSON in `results/`; the summary is in A4 and A7.
 
@@ -33,6 +33,7 @@ bun spikes/s1-engine-bakeoff.ts 5            # S1: 5 cold runs per engine per re
 bun spikes/s1-crosspackage.ts 3              # S1 extra: cross-package references and the "open a dependent file" fix
 bun spikes/s2-readiness.ts 10                # S2: 10 cold poll runs + 10 cold algorithm runs per engine per repo
 bun spikes/s3-runtime-parity.ts all 20       # S3: bun/bun-spawn, node/node-cp, bun/node-cp, then compare
+bun spikes/s4-tsgo.ts all 5                  # S4: tsgo (TS 7) vs ts-ls: bakeoff, readiness, config, ts7 (phases can run alone)
 ```
 
 `npm-pack-baseline.json` is the `npm pack --dry-run` file list from `main`. Compare it with

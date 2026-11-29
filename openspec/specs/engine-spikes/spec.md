@@ -24,7 +24,7 @@ Each spike SHALL be runnable with one documented command. Real repos SHALL be pi
 - **THEN** it uses the same repo commits and tool versions and writes a new result file
 
 ### Requirement: Results are recorded in the project context
-The outcome of S1, S2 and S3 SHALL be written into `docs/project-context.md` A4 (engine) and A7 (all spikes), each with its measured numbers, its decision, and the date.
+The outcome of S1, S2 and S3 SHALL be written into `docs/project-context.md` A4 (engine) and A7 (all spikes), and the outcome of S4 SHALL be written into C3, each with its measured numbers, its decision or proposed rule, and the date. A spike SHALL NOT change a locked decision, the default engine or the current version's scope; it only records a recommendation.
 
 #### Scenario: Engine confirmed
 - **WHEN** S1 meets the criteria for `typescript-language-server`
@@ -33,3 +33,29 @@ The outcome of S1, S2 and S3 SHALL be written into `docs/project-context.md` A4 
 #### Scenario: Different default suggested
 - **WHEN** S1 suggests a different default engine
 - **THEN** work stops and the user is asked, and A4 and §1 are not changed without their answer
+
+#### Scenario: S4 recorded
+- **WHEN** S4 finishes
+- **THEN** C3 has a "Spike S4 result" block with the numbers, a proposed rule for the v0.3 `tsgo` engine, and a note on whether the TS 7 engine halves RSS against ts-ls (the C2 daemon reopen trigger)
+
+#### Scenario: Engine move into the current version suggested
+- **WHEN** S4 suggests moving the `tsgo` engine into v0.2
+- **THEN** C3 records it as a recommendation for the user, and no engine work is planned in `src/` and no build order is changed
+
+### Requirement: New engines are compared with the default in the same run
+A spike that measures a new engine SHALL run the default engine (`typescript-language-server`) as a baseline in the same session, on the same machine, repos and ground truth, with the same number of cold runs.
+
+#### Scenario: S4 baseline
+- **WHEN** S4 measures `tsgo` on a repo
+- **THEN** the same result file has ts-ls numbers for that repo from the same session
+
+### Requirement: Committed results hold no private data
+Result files in `spikes/results/` and spike text in `docs/` SHALL NOT contain local absolute paths, user names, email addresses or names of other local projects. Paths inside the repo checkout SHALL be written as `<repo>/...`.
+
+#### Scenario: Path in a server message
+- **WHEN** a server log or error that is saved to a result file holds the absolute path of the checkout
+- **THEN** the saved file shows `<repo>/` instead of that path
+
+#### Scenario: Diff scan before push
+- **WHEN** the change is pushed for the first time
+- **THEN** a scan of the diff for `/Users/` and email patterns finds nothing

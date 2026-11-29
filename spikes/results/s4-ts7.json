@@ -1,0 +1,444 @@
+{
+ "date": "2026-11-29T12:45:19.267Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "tsls": "6.1.0",
+  "typescript6": "6.0.3",
+  "typescript7": "7.0.2",
+  "node": "v26.12.1",
+  "bun": "1.4.4"
+ },
+ "runsPerEngine": 5,
+ "phase": "ts7",
+ "engines": {
+  "ts-ls": {
+   "engine": "ts-ls",
+   "rawCapabilities": {
+    "textDocumentSync": 2,
+    "completionProvider": {
+     "triggerCharacters": [
+      ".",
+      "\"",
+      "'",
+      "/",
+      "@",
+      "<"
+     ],
+     "resolveProvider": true
+    },
+    "codeActionProvider": true,
+    "codeLensProvider": {
+     "resolveProvider": true
+    },
+    "definitionProvider": true,
+    "documentFormattingProvider": true,
+    "documentRangeFormattingProvider": true,
+    "documentHighlightProvider": true,
+    "documentSymbolProvider": true,
+    "executeCommandProvider": {
+     "commands": [
+      "_typescript.applyRefactoring",
+      "_typescript.configurePlugin",
+      "_typescript.organizeImports",
+      "_typescript.applyRenameFile",
+      "_typescript.goToSourceDefinition",
+      "_typescript.applyCodeActionCommand",
+      "_typescript.applyFixAllCodeAction",
+      "typescript.tsserverRequest"
+     ]
+    },
+    "hoverProvider": true,
+    "inlayHintProvider": true,
+    "linkedEditingRangeProvider": false,
+    "renameProvider": {
+     "prepareProvider": true
+    },
+    "referencesProvider": true,
+    "selectionRangeProvider": true,
+    "signatureHelpProvider": {
+     "triggerCharacters": [
+      "(",
+      ",",
+      "<"
+     ],
+     "retriggerCharacters": [
+      ")"
+     ]
+    },
+    "workspaceSymbolProvider": true,
+    "implementationProvider": true,
+    "typeDefinitionProvider": true,
+    "foldingRangeProvider": true,
+    "semanticTokensProvider": {
+     "documentSelector": null,
+     "legend": {
+      "tokenTypes": [
+       "class",
+       "enum",
+       "interface",
+       "namespace",
+       "typeParameter",
+       "type",
+       "parameter",
+       "variable",
+       "enumMember",
+       "property",
+       "function",
+       "member"
+      ],
+      "tokenModifiers": [
+       "declaration",
+       "static",
+       "async",
+       "readonly",
+       "defaultLibrary",
+       "local"
+      ]
+     },
+     "full": true,
+     "range": true
+    },
+    "workspace": {
+     "fileOperations": {
+      "willRename": {
+       "filters": [
+        {
+         "scheme": "file",
+         "pattern": {
+          "glob": "**/*.{ts,js,jsx,tsx,mjs,mts,cjs,cts}",
+          "matches": "file"
+         }
+        },
+        {
+         "scheme": "file",
+         "pattern": {
+          "glob": "**",
+          "matches": "folder"
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   "serverInfo": null,
+   "parsedCapabilities": {
+    "syncKind": 2,
+    "openClose": true,
+    "positionEncoding": "utf-16",
+    "definition": true,
+    "references": true,
+    "hover": true,
+    "rename": true,
+    "prepareRename": true,
+    "pullDiagnostics": false
+   },
+   "definitionFromUtf16Col": true,
+   "definitionFromB": [
+    "src/a.ts:0:16"
+   ],
+   "references": [
+    "src/a.ts:0:16",
+    "src/b.ts:0:9",
+    "src/b.ts:1:17",
+    "src/u.ts:0:9",
+    "src/u.ts:1:38"
+   ],
+   "referencesIncludeU": true,
+   "referencesUColumn": [
+    9,
+    38
+   ],
+   "prepareRename": {
+    "start": {
+     "line": 0,
+     "character": 16
+    },
+    "end": {
+     "line": 0,
+     "character": 21
+    }
+   },
+   "renameEdits": [
+    "src/a.ts:0:16",
+    "src/b.ts:0:9",
+    "src/b.ts:1:17",
+    "src/u.ts:0:9",
+    "src/u.ts:1:38"
+   ],
+   "renameUColumnIsUtf16": true,
+   "renameUColumnIsUtf8": false,
+   "hover": {
+    "ok": true,
+    "kind": "markdown",
+    "text": "\n```typescript\nfunction hello(n: number): number\n```\n"
+   },
+   "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"bundled\"}",
+   "versionLogs": [
+    "Using Typescript version (bundled) 6.0.3 from path \"<repo>/spikes/node_modules/typescript/lib/tsserver.js\"",
+    "The TypeScript of the workspace (TypeScript 7.0.2 at \"<repo>/spikes/.cache/s4-ts7-ws/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled)"
+   ]
+  },
+  "tsgo": {
+   "engine": "tsgo",
+   "rawCapabilities": {
+    "positionEncoding": "utf-16",
+    "textDocumentSync": {
+     "openClose": true,
+     "change": 2,
+     "save": true
+    },
+    "completionProvider": {
+     "triggerCharacters": [
+      ".",
+      "\"",
+      "'",
+      "`",
+      "/",
+      "@",
+      "<",
+      "#",
+      " ",
+      "*"
+     ],
+     "resolveProvider": true,
+     "completionItem": {
+      "labelDetailsSupport": true
+     }
+    },
+    "hoverProvider": true,
+    "signatureHelpProvider": {
+     "triggerCharacters": [
+      "(",
+      ",",
+      "<"
+     ],
+     "retriggerCharacters": [
+      ")"
+     ]
+    },
+    "definitionProvider": true,
+    "typeDefinitionProvider": true,
+    "implementationProvider": true,
+    "referencesProvider": true,
+    "documentHighlightProvider": true,
+    "documentSymbolProvider": true,
+    "codeActionProvider": {
+     "codeActionKinds": [
+      "quickfix",
+      "source.organizeImports",
+      "source.removeUnusedImports",
+      "source.sortImports",
+      "source.fixAll"
+     ]
+    },
+    "codeLensProvider": {
+     "resolveProvider": true
+    },
+    "workspaceSymbolProvider": true,
+    "documentFormattingProvider": true,
+    "documentRangeFormattingProvider": true,
+    "documentOnTypeFormattingProvider": {
+     "firstTriggerCharacter": "{",
+     "moreTriggerCharacter": [
+      "}",
+      ";",
+      "\n"
+     ]
+    },
+    "renameProvider": {
+     "prepareProvider": true
+    },
+    "foldingRangeProvider": true,
+    "selectionRangeProvider": true,
+    "callHierarchyProvider": true,
+    "linkedEditingRangeProvider": true,
+    "semanticTokensProvider": {
+     "legend": {
+      "tokenTypes": [],
+      "tokenModifiers": []
+     },
+     "range": true,
+     "full": true
+    },
+    "inlayHintProvider": true,
+    "diagnosticProvider": {
+     "identifier": "typescript",
+     "interFileDependencies": true,
+     "workspaceDiagnostics": false
+    },
+    "workspace": {
+     "fileOperations": {
+      "willRename": {
+       "filters": [
+        {
+         "scheme": "file",
+         "pattern": {
+          "glob": "**/*.{ts,tsx,js,jsx,cts,cjs,mts,mjs,json}"
+         }
+        }
+       ]
+      }
+     }
+    },
+    "experimental": {
+     "customSourceDefinitionProvider": true,
+     "customMultiDocumentHighlightProvider": true
+    },
+    "_vs_onAutoInsertProvider": {
+     "_vs_triggerCharacters": [
+      ">"
+     ]
+    },
+    "_vs_referencesProvider": true
+   },
+   "serverInfo": {
+    "name": "typescript-go",
+    "version": "7.0.2"
+   },
+   "parsedCapabilities": {
+    "syncKind": 2,
+    "openClose": true,
+    "positionEncoding": "utf-16",
+    "definition": true,
+    "references": true,
+    "hover": true,
+    "rename": true,
+    "prepareRename": true,
+    "pullDiagnostics": true
+   },
+   "definitionFromUtf16Col": true,
+   "definitionFromB": [
+    "src/a.ts:0:16"
+   ],
+   "references": [
+    "src/a.ts:0:16",
+    "src/b.ts:0:9",
+    "src/b.ts:1:17",
+    "src/u.ts:0:9",
+    "src/u.ts:1:38"
+   ],
+   "referencesIncludeU": true,
+   "referencesUColumn": [
+    9,
+    38
+   ],
+   "prepareRename": {
+    "range": {
+     "start": {
+      "line": 0,
+      "character": 16
+     },
+     "end": {
+      "line": 0,
+      "character": 21
+     }
+    },
+    "placeholder": "hello"
+   },
+   "renameEdits": [
+    "src/a.ts:0:16",
+    "src/b.ts:0:9",
+    "src/b.ts:1:17",
+    "src/u.ts:0:9",
+    "src/u.ts:1:38"
+   ],
+   "renameUColumnIsUtf16": true,
+   "renameUColumnIsUtf8": false,
+   "hover": {
+    "ok": true,
+    "kind": "plaintext",
+    "text": "function hello(n: number): number"
+   },
+   "tsVersionMsg": null,
+   "versionLogs": [
+    "file watching: using builtin in-process watcher (client lacks dynamic watch registration)"
+   ]
+  }
+ },
+ "utf16Test": {
+  "uLine": 1,
+  "utf16Col": 38,
+  "utf8Col": 41,
+  "note": "line has an astral character and a non-ASCII letter before the call"
+ },
+ "capabilityDiff": {
+  "parsedDifferences": [
+   {
+    "key": "pullDiagnostics",
+    "ts-ls": false,
+    "tsgo": true
+   }
+  ],
+  "rawKeysOnlyInTsgo": [
+   "positionEncoding",
+   "documentOnTypeFormattingProvider",
+   "callHierarchyProvider",
+   "diagnosticProvider",
+   "experimental",
+   "_vs_onAutoInsertProvider",
+   "_vs_referencesProvider"
+  ],
+  "rawKeysOnlyInTsls": [
+   "executeCommandProvider"
+  ],
+  "shape": {
+   "textDocumentSync": {
+    "ts-ls": 2,
+    "tsgo": {
+     "openClose": true,
+     "change": 2,
+     "save": true
+    }
+   },
+   "positionEncoding": {
+    "ts-ls": null,
+    "tsgo": "utf-16"
+   },
+   "diagnosticProvider": {
+    "ts-ls": null,
+    "tsgo": {
+     "identifier": "typescript",
+     "interFileDependencies": true,
+     "workspaceDiagnostics": false
+    }
+   },
+   "renameProvider": {
+    "ts-ls": {
+     "prepareProvider": true
+    },
+    "tsgo": {
+     "prepareProvider": true
+    }
+   },
+   "definitionProvider": {
+    "ts-ls": true,
+    "tsgo": true
+   },
+   "referencesProvider": {
+    "ts-ls": true,
+    "tsgo": true
+   },
+   "hoverProvider": {
+    "ts-ls": true,
+    "tsgo": true
+   }
+  }
+ },
+ "sizesMB": {
+  "tsgo": {
+   "typescript7Pkg": 4,
+   "platformPkg": 26,
+   "total": 30
+  },
+  "note": "ts-ls figures are the S1 installs (npm, prod deps): see ts-ls+typescript6 below",
+  "size-ts-ls-with-ts": 26,
+  "size-ts-ls-without-ts": 2
+ }
+}

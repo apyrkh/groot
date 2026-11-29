@@ -21,9 +21,12 @@ export interface ClientOptions {
   // Answers for workspace/configuration, by section name.
   configuration?: Record<string, Json>;
   env?: Record<string, string>;
+  /** Declare textDocument.diagnostic (pull diagnostics) in the client capabilities. */
+  pullDiagnostics?: boolean;
 }
 
-export const CAPABILITIES = {
+export const CAPABILITIES: Json = {
+  general: { positionEncodings: ["utf-16"] },
   workspace: { workspaceFolders: true, configuration: true, applyEdit: true, didChangeConfiguration: {} },
   window: { workDoneProgress: true },
   textDocument: {
@@ -46,6 +49,9 @@ export class LspClient {
   private nextId = 1;
   private pending = new Map<number, (r: Json) => void>();
   private waiters: ((m: Json) => void)[] = [];
+  private listeners: ((m: Json, t: number) => void)[] = [];
+  /** Raw `initialize` result (server capabilities and serverInfo). */
+  initializeResult: Json = null;
   exited: Promise<number | null>;
 
   constructor(private opts: ClientOptions) {
@@ -100,6 +106,7 @@ export class LspClient {
     }
     this.log.push(entry);
     if (msg.id !== undefined) this.reply(msg);
+    for (const l of this.listeners) l(msg, t);
     for (const w of this.waiters.splice(0)) w(msg);
   }
 
@@ -133,6 +140,11 @@ export class LspClient {
     this.send({ jsonrpc: "2.0", method, params });
   }
 
+  /** Persistent listener for every server request or notification. */
+  onNotification(fn: (m: Json, t: number) => void) {
+    this.listeners.push(fn);
+  }
+
   /** Resolve on the next server notification matching the predicate. */
   onceMessage(pred: (m: Json) => boolean): Promise<Json> {
     return new Promise((res) => {
@@ -147,9 +159,12 @@ export class LspClient {
       processId: process.pid,
       rootUri,
       workspaceFolders: [{ uri: rootUri, name: "root" }],
-      capabilities: CAPABILITIES,
+      capabilities: this.opts.pullDiagnostics
+        ? { ...CAPABILITIES, textDocument: { ...CAPABILITIES.textDocument, diagnostic: { dynamicRegistration: false } } }
+        : CAPABILITIES,
       initializationOptions: this.opts.initializationOptions,
     });
+    this.initializeResult = r.result ?? null;
     this.notify("initialized", {});
     if (this.opts.configuration) {
       this.notify("workspace/didChangeConfiguration", { settings: this.opts.configuration });
@@ -186,14 +201,26 @@ export class LspClient {
     });
   }
 
+  prepareRename(uri: string, line: number, character: number) {
+    return this.request("textDocument/prepareRename", { textDocument: { uri }, position: { line, character } });
+  }
+
+  hover(uri: string, line: number, character: number) {
+    return this.request("textDocument/hover", { textDocument: { uri }, position: { line, character } });
+  }
+
+  pullDiagnostics(uri: string) {
+    return this.request("textDocument/diagnostic", { textDocument: { uri } });
+  }
+
   rssKb(): number {
     return processTreeRssKb(this.proc.pid!);
   }
 
   async shutdown() {
     try {
-      await Promise.race([this.request("shutdown", null), new Promise((r) => setTimeout(r, 3000))]);
-      this.notify("exit", null);
+      await Promise.race([this.request("shutdown", undefined), new Promise((r) => setTimeout(r, 3000))]);
+      this.notify("exit", undefined);
     } catch {}
     const code = await Promise.race([this.exited, new Promise((r) => setTimeout(() => r("timeout"), 3000))]);
     if (code === "timeout") this.proc.kill("SIGKILL");
