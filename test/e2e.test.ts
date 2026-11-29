@@ -134,6 +134,49 @@ for (const runtime of runtimesUnderTest()) {
       }
     }, 60_000);
 
+    test("TS 7 workspace: tsgo serves every TS tool and groot_status names it", async () => {
+      const fx = copyFixture("single", { ts7: true });
+      try {
+        session = startServer(runtime, {}, fx.dir);
+        await initialize(session);
+        const call = async (id: number, name: string, args: object) => {
+          const res = await session?.request(id, "tools/call", { name, arguments: args }, 30_000);
+          const r = res?.result as { isError?: boolean; content: { text: string }[] };
+          expect(r.isError).toBeUndefined();
+          return r.content[0]?.text ?? "";
+        };
+        const add = { file: "src/index.ts", line: 3, symbol: "add" };
+        expect(await call(10, "lsp_definition", add)).toBe(
+          "add → src/math.ts:1:17\n  export function add(a: number, b: number): number {",
+        );
+        expect(await call(11, "lsp_hover", add)).toContain("add(a: number, b: number): number");
+        expect(
+          await call(12, "lsp_references", { file: "src/math.ts", line: 1, symbol: "add" }),
+        ).toContain("add: 2 refs in 2 files\n");
+        expect(await call(13, "lsp_diagnostics", { files: ["src/index.ts"] })).toBe(
+          "clean: src/index.ts",
+        );
+        expect(
+          await call(14, "lsp_rename", {
+            file: "src/math.ts",
+            line: 1,
+            symbol: "add",
+            newName: "plus",
+            dryRun: true,
+          }),
+        ).toContain("Would rename add → plus: 5 edits in 3 files");
+        const status = (await call(15, "groot_status", {})).split("\n");
+        // A file opened by the last call may still have its readiness pull in flight.
+        expect(status[1]).toMatch(
+          / {2}tsgo · TS 7\.\d+\.\d+ \(workspace\) · (ready|warming 0s) · /,
+        );
+        for (const line of session.stdoutLines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
+        expect(session.stderr()).not.toMatch(/\] (warn|error):/);
+      } finally {
+        fx.cleanup();
+      }
+    }, 60_000);
+
     test("tools/call with an unknown tool gives isError and names the tool", async () => {
       session = startServer(runtime);
       await initialize(session);
