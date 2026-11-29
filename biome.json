@@ -1,20 +1,39 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "files": { "includes": ["src/**", "test/**", "scripts/**", "*.json"] },
-  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "files": {
+    "includes": ["src/**", "test/**", "scripts/**", "*.json", "!test/fixtures"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 100
+  },
   "linter": {
     "rules": {
       "preset": "recommended",
-      "correctness": { "noNodejsModules": "error" },
+      "correctness": {
+        "noNodejsModules": "error"
+      },
       "suspicious": {
-        "noConsole": { "level": "error", "options": { "allow": ["error", "warn"] } }
+        "noConsole": {
+          "level": "error",
+          "options": {
+            "allow": ["error", "warn"]
+          }
+        }
       },
       "style": {
         "noRestrictedImports": {
           "level": "error",
           "options": {
             "patterns": [
-              { "group": ["node:*"], "message": "Use the runtime adapter in src/runtime/." }
+              {
+                "group": ["node:*"],
+                "message": "Use the runtime adapter in src/runtime/."
+              },
+              {
+                "group": ["@modelcontextprotocol/**"],
+                "message": "Only src/mcp/ and src/cli.ts may import the MCP SDK."
+              }
             ]
           }
         },
@@ -35,8 +54,33 @@
       "includes": ["src/runtime/**", "test/**", "scripts/**"],
       "linter": {
         "rules": {
-          "correctness": { "noNodejsModules": "off" },
-          "style": { "noRestrictedImports": "off", "noRestrictedGlobals": "off" }
+          "correctness": {
+            "noNodejsModules": "off"
+          },
+          "style": {
+            "noRestrictedImports": "off",
+            "noRestrictedGlobals": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/mcp/**", "src/cli.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["node:*"],
+                    "message": "Use the runtime adapter in src/runtime/."
+                  }
+                ]
+              }
+            }
+          }
         }
       }
     }

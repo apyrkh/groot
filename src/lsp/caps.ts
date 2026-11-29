@@ -1,0 +1,48 @@
+export type SyncKind = 0 | 1 | 2; // none, full, incremental
+export type PositionEncoding = "utf-16" | "utf-8" | "utf-32";
+
+/** Server capabilities as plain values. Never assert one exact shape. */
+export interface ServerCaps {
+  syncKind: SyncKind;
+  openClose: boolean;
+  positionEncoding: PositionEncoding;
+  definition: boolean;
+  references: boolean;
+  hover: boolean;
+  rename: boolean;
+  prepareRename: boolean;
+  pullDiagnostics: boolean;
+}
+
+type Obj = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null;
+/** LSP allows `boolean | Options` for most providers. */
+const flag = (v: unknown): boolean => v === true || isObj(v);
+
+function syncKind(v: unknown): SyncKind {
+  const n = typeof v === "number" ? v : isObj(v) && typeof v.change === "number" ? v.change : 0;
+  return n === 1 || n === 2 ? n : 0;
+}
+
+export function parseCapabilities(initializeResult: unknown): ServerCaps {
+  const caps: Obj =
+    isObj(initializeResult) && isObj(initializeResult.capabilities)
+      ? initializeResult.capabilities
+      : {};
+  const sync = caps.textDocumentSync;
+  const enc = caps.positionEncoding;
+  const rename = caps.renameProvider;
+  return {
+    syncKind: syncKind(sync),
+    // A bare number means open/close is supported (the pre-3.0 meaning).
+    openClose: typeof sync === "number" ? true : isObj(sync) && sync.openClose === true,
+    positionEncoding: enc === "utf-8" || enc === "utf-32" ? enc : "utf-16",
+    definition: flag(caps.definitionProvider),
+    references: flag(caps.referencesProvider),
+    hover: flag(caps.hoverProvider),
+    rename: flag(rename),
+    prepareRename: isObj(rename) && rename.prepareProvider === true,
+    pullDiagnostics: flag(caps.diagnosticProvider),
+  };
+}

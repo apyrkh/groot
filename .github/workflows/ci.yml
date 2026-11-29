@@ -31,3 +31,7 @@ jobs:
         run: bun test test/e2e.test.ts
         env:
           GROOT_E2E_RUNTIMES: node
+      - name: Core lifecycle harness with Node as the runtime
+        run: bun test test/integration/harness.test.ts
+        env:
+          GROOT_E2E_RUNTIMES: node

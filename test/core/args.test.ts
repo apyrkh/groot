@@ -1,0 +1,80 @@
+import { describe, expect, test } from "bun:test";
+import { type ArgSpec, toJsonSchema, validateArgs } from "../../src/core/args";
+
+const args: ArgSpec[] = [
+  { name: "file", type: "string", required: true, description: "File path" },
+  { name: "limit", type: "number", default: 30, min: 1, max: 100, description: "Max items" },
+  { name: "all", type: "boolean", description: "Everything" },
+  { name: "names", type: "string[]", description: "Names" },
+  { name: "mode", type: "string", enum: ["a", "b"], description: "Mode" },
+];
+
+describe("toJsonSchema", () => {
+  test("types, required, defaults and limits", () => {
+    expect(toJsonSchema(args)).toEqual({
+      type: "object",
+      properties: {
+        file: { type: "string", description: "File path" },
+        limit: { type: "number", description: "Max items", default: 30, minimum: 1, maximum: 100 },
+        all: { type: "boolean", description: "Everything" },
+        names: { type: "array", items: { type: "string" }, description: "Names" },
+        mode: { type: "string", description: "Mode", enum: ["a", "b"] },
+      },
+      required: ["file"],
+      additionalProperties: false,
+    });
+  });
+
+  test("no required key when nothing is required", () => {
+    expect(toJsonSchema([args[1] as ArgSpec])).not.toHaveProperty("required");
+  });
+});
+
+describe("validateArgs", () => {
+  test("fills defaults", () => {
+    expect(validateArgs(args, { file: "a.ts" })).toEqual({
+      ok: true,
+      value: { file: "a.ts", limit: 30 },
+    });
+  });
+
+  test("missing required argument", () => {
+    expect(validateArgs(args, {})).toEqual({
+      ok: false,
+      error: 'bad argument "file": expected string',
+    });
+    expect(validateArgs(args, undefined)).toMatchObject({ ok: false });
+  });
+
+  test("wrong types", () => {
+    const e = (v: object) => (validateArgs(args, { file: "a", ...v }) as { error: string }).error;
+    expect(e({ limit: "5" })).toBe('bad argument "limit": expected number');
+    expect(e({ all: "yes" })).toBe('bad argument "all": expected boolean');
+    expect(e({ names: [1] })).toBe('bad argument "names": expected string[]');
+    expect(e({ limit: Number.NaN })).toBe('bad argument "limit": expected number');
+  });
+
+  test("range and enum", () => {
+    const e = (v: object) => (validateArgs(args, { file: "a", ...v }) as { error: string }).error;
+    expect(e({ limit: 0 })).toContain("at least 1");
+    expect(e({ limit: 101 })).toContain("at most 100");
+    expect(e({ mode: "c" })).toContain("one of a, b");
+  });
+
+  test("unknown argument and non-object input", () => {
+    expect(validateArgs(args, { file: "a", nope: 1 })).toEqual({
+      ok: false,
+      error: 'unknown argument "nope"',
+    });
+    expect(validateArgs(args, [])).toMatchObject({ ok: false });
+    expect(validateArgs(args, "x")).toMatchObject({ ok: false });
+  });
+
+  test("a valid full input passes", () => {
+    const r = validateArgs(args, { file: "a", limit: 5, all: true, names: ["x"], mode: "b" });
+    expect(r).toEqual({
+      ok: true,
+      value: { file: "a", limit: 5, all: true, names: ["x"], mode: "b" },
+    });
+  });
+});

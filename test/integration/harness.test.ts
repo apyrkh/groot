@@ -1,0 +1,51 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { copyFixture } from "../fixture-helpers";
+import { root, runtimesUnderTest } from "../helpers";
+
+const out = join(root, ".test-build", "harness.mjs");
+const fx = copyFixture("single");
+
+beforeAll(() => {
+  const res = spawnSync(
+    "bun",
+    ["build", "test/integration/harness.ts", "--target", "node", "--outfile", out],
+    { cwd: root, encoding: "utf8" },
+  );
+  if (res.status !== 0) throw new Error(`harness build failed: ${res.stderr}`);
+  writeFileSync(join(fx.dir, "harness.fake"), "fake file\n");
+});
+afterAll(() => fx.cleanup());
+
+const CASES = ["start", "readiness", "restart", "exit"].flatMap((c) => [`fake:${c}`, `ts-ls:${c}`]);
+
+for (const runtime of runtimesUnderTest()) {
+  describe(`lifecycle harness on ${runtime}`, () => {
+    test("start, readiness, restart and exit pass against the fake server and ts-ls", () => {
+      const res = spawnSync(runtime, [out], {
+        cwd: root,
+        encoding: "utf8",
+        timeout: 90_000,
+        env: {
+          ...process.env,
+          GROOT_HARNESS_FAKE_SERVER: join(root, "test/fake-lsp/server.ts"),
+          GROOT_HARNESS_FIXTURE: fx.dir,
+        },
+      });
+      const lines = res.stdout
+        .trim()
+        .split("\n")
+        .filter(Boolean)
+        .map(
+          (l) => JSON.parse(l) as { runtime: string; case: string; ok: boolean; detail?: string },
+        );
+      const failed = lines.filter((l) => !l.ok);
+      expect(failed).toEqual([]);
+      expect(lines.map((l) => l.case).sort()).toEqual([...CASES].sort());
+      expect(lines.every((l) => l.runtime === runtime)).toBe(true);
+      expect(res.status).toBe(0);
+    }, 100_000);
+  });
+}

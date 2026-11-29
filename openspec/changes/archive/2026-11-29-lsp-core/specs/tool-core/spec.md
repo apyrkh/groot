@@ -1,0 +1,63 @@
+## Purpose
+
+The tool core is the one entry point for every groot tool. It knows nothing about MCP, so the MCP server today and a CLI or daemon later can share it unchanged.
+
+## ADDED Requirements
+
+### Requirement: Transport-agnostic run contract
+The core SHALL expose `run(name, args, { root, signal })` that resolves to `{ text, isError }`. It SHALL NOT throw or reject for tool, argument, server or cancel errors; it SHALL return them as `isError: true` with a one- or two-line text. Core, LSP and provider code SHALL NOT import the MCP SDK.
+
+#### Scenario: Unknown tool
+- **WHEN** `run` is called with a name that is not in the tool table
+- **THEN** it resolves to `isError: true` with a text that names the tool and lists the known tools (or says there are none)
+
+#### Scenario: Tool throws
+- **WHEN** a tool implementation throws an error
+- **THEN** `run` resolves to `isError: true` with the error message and the error is logged on stderr
+
+#### Scenario: No MCP types in the core
+- **WHEN** the repo check runs
+- **THEN** it fails if any file outside the MCP front-end imports `@modelcontextprotocol/*`
+
+### Requirement: Neutral argument spec
+Each tool SHALL declare its arguments once, in one table: name, type (`string`, `number`, `boolean`, `string[]`), required flag, default, limits and a short description. A JSON schema for each tool SHALL be derived from that table, and arguments SHALL be validated against it before the tool runs.
+
+#### Scenario: Schema derived from the table
+- **WHEN** a tool declares a required `file: string` and an optional `limit: number` with default 30
+- **THEN** the derived JSON schema has both properties with their types, `required: ["file"]`, and the default
+
+#### Scenario: Invalid arguments
+- **WHEN** `run` gets a missing required argument or a value of the wrong type
+- **THEN** it resolves to `isError: true` with a text that names the argument and the expected type, and the tool does not run
+
+### Requirement: Explicit workspace root
+The workspace root SHALL be passed on every `run` call. The core SHALL NOT read the process working directory, environment-based roots, or MCP `roots`.
+
+#### Scenario: Root comes from the caller
+- **WHEN** two calls pass different roots
+- **THEN** each call uses the root it was given, and the process working directory is not read
+
+#### Scenario: Scan guard
+- **WHEN** the test suite runs
+- **THEN** a test fails if core, LSP or provider source reads the working directory
+
+### Requirement: Cancellation
+When the caller's `signal` aborts, the core SHALL stop waiting, send `$/cancelRequest` for any LSP request in flight, and resolve to `isError: true` with a short "cancelled" text.
+
+#### Scenario: Abort during a request
+- **WHEN** the signal aborts while an LSP request is pending
+- **THEN** the server receives `$/cancelRequest` for that request id and `run` resolves with a "cancelled" error
+
+### Requirement: Injected dependencies
+The core SHALL get its logger, runtime adapter, providers and timing settings as arguments when it is created. It SHALL NOT use module-level state, so two core instances in one process are independent.
+
+#### Scenario: Two instances
+- **WHEN** two core instances are created with different loggers and the same root
+- **THEN** each one starts its own servers and logs only to its own logger
+
+### Requirement: Warming-up note
+When a tool's request runs before the server is ready (the readiness cap was hit), the core SHALL give the tool a note in the form `(server warming up, 8.2s — retry)` with the real elapsed seconds, so no answer is silently empty.
+
+#### Scenario: Cap hit
+- **WHEN** readiness hits its cap after 15.0 s and the tool still answers
+- **THEN** the tool can append `(server warming up, 15.0s — retry)` to its text

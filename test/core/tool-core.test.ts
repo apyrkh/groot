@@ -1,0 +1,236 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { symlinkSync, unlinkSync } from "node:fs";
+import { warmingNote } from "../../src/core/notes";
+import { createToolCore, type ToolCore, type ToolSpec } from "../../src/core/tool-core";
+import { createLogger } from "../../src/logger";
+import { detectRuntime, type Runtime } from "../../src/runtime";
+import { makeEnv, sleep, type TestEnv } from "../fake-lsp/helpers";
+import type { Scenario } from "../fake-lsp/server";
+
+let env: TestEnv;
+const cores: ToolCore[] = [];
+afterEach(async () => {
+  await Promise.all(cores.splice(0).map((c) => c.dispose()));
+  env?.cleanup();
+});
+
+const echo: ToolSpec = {
+  name: "echo",
+  description: "Echo",
+  args: [{ name: "text", type: "string", required: true, description: "Text" }],
+  run: async (_ctx, a) => ({ text: String(a.text) }),
+};
+
+const boom: ToolSpec = {
+  name: "boom",
+  description: "Throws",
+  args: [],
+  run: async () => {
+    throw new Error("kaput");
+  },
+};
+
+const probe: ToolSpec = {
+  name: "probe",
+  description: "Uses a server",
+  args: [{ name: "file", type: "string", required: true, description: "File" }],
+  run: async (ctx, a) => {
+    const s = await ctx.server(String(a.file));
+    const state = await s.handle.request<{ openDocs: string[] }>("fake/state");
+    const note = s.warmingMs === undefined ? "" : ` ${warmingNote(s.warmingMs)}`;
+    return { text: `docs=${state.openDocs.length}${note}` };
+  },
+};
+
+const slow: ToolSpec = {
+  name: "slow",
+  description: "Slow request",
+  args: [{ name: "file", type: "string", required: true, description: "File" }],
+  run: async (ctx, a) => {
+    const s = await ctx.server(String(a.file));
+    await s.handle.request("fake/slow", { ms: 10_000 }, ctx.signal);
+    return { text: "done" };
+  },
+};
+
+const sawCancel: ToolSpec = {
+  name: "sawCancel",
+  description: "Did the server get $/cancelRequest",
+  args: [{ name: "file", type: "string", required: true, description: "File" }],
+  run: async (ctx, a) => {
+    const s = await ctx.server(String(a.file));
+    const st = await s.handle.request<{ received: string[] }>("fake/state");
+    return { text: st.received.includes("$/cancelRequest") ? "yes" : "no" };
+  },
+};
+
+function make(tools: ToolSpec[], scenario: Scenario = {}, opts: { capMs?: number } = {}) {
+  env = makeEnv(scenario, { quietMs: 50, ...opts });
+  const core = createToolCore({
+    runtime: env.runtime,
+    logger: env.logger,
+    providers: [env.provider],
+    tools,
+  });
+  cores.push(core);
+  return core;
+}
+
+describe("ToolCore.run", () => {
+  test("runs a tool", async () => {
+    const core = make([echo]);
+    expect(await core.run("echo", { text: "hi" }, { root: env.root })).toEqual({ text: "hi" });
+  });
+
+  test("unknown tool names it and lists the known ones", async () => {
+    const core = make([echo, boom]);
+    const r = await core.run("nope", {}, { root: env.root });
+    expect(r.isError).toBe(true);
+    expect(r.text).toBe('unknown tool "nope" (known: echo, boom)');
+    const empty = make([]);
+    const r2 = await empty.run("nope", {}, { root: env.root });
+    expect(r2.isError).toBe(true);
+    expect(r2.text).toContain("no tools are available");
+  });
+
+  test("invalid arguments: the tool does not run", async () => {
+    let ran = false;
+    const t: ToolSpec = {
+      ...echo,
+      run: async () => {
+        ran = true;
+        return { text: "x" };
+      },
+    };
+    const core = make([t]);
+    const r = await core.run("echo", { text: 5 }, { root: env.root });
+    expect(r).toEqual({ text: 'bad argument "text": expected string', isError: true });
+    expect(ran).toBe(false);
+  });
+
+  test("a throwing tool becomes an error result and is logged", async () => {
+    const core = make([boom]);
+    const r = await core.run("boom", {}, { root: env.root });
+    expect(r).toEqual({ text: "kaput", isError: true });
+    expect(env.logs.join("")).toContain("tool boom failed: kaput");
+  });
+
+  test("no server starts without a server call", async () => {
+    const core = make([echo]);
+    await core.run("echo", { text: "x" }, { root: env.root });
+    await core.dispose();
+    expect(env.logs.join("")).not.toContain("[lsp:");
+  });
+
+  test("a tool can use a server through ctx.server", async () => {
+    const core = make([probe], { progress: [{ beginMs: 10, endMs: 50 }] });
+    const f = env.file("a.fake");
+    const r = await core.run("probe", { file: f }, { root: env.root });
+    expect(r).toEqual({ text: "docs=1" });
+  });
+
+  test("a symlinked root: the real path is opened once, whichever root is used", async () => {
+    const where: ToolSpec = {
+      name: "where",
+      description: "Path and open docs",
+      args: [{ name: "file", type: "string", required: true, description: "File" }],
+      run: async (ctx, a) => {
+        const s = await ctx.server(String(a.file));
+        const st = await s.handle.request<{ openDocs: string[] }>("fake/state");
+        return { text: `${s.path} ${st.openDocs.length}` };
+      },
+    };
+    const core = make([where], { progress: [{ beginMs: 10, endMs: 30 }] });
+    const real = env.file("a.fake");
+    const link = `${env.root}-link`;
+    symlinkSync(env.root, link);
+    try {
+      expect(await core.run("where", { file: "a.fake" }, { root: link })).toEqual({
+        text: `${real} 1`,
+      });
+      expect(await core.run("where", { file: real }, { root: env.root })).toEqual({
+        text: `${real} 1`,
+      });
+    } finally {
+      unlinkSync(link);
+    }
+  });
+
+  test("unsupported file gives the provider error", async () => {
+    const core = make([probe]);
+    const r = await core.run("probe", { file: "x.py" }, { root: env.root });
+    expect(r.isError).toBe(true);
+    expect(r.text).toBe("no provider for .py (supported: .fake)");
+  });
+
+  test("warming note when readiness hits the cap", async () => {
+    const core = make([probe], { progress: [{ beginMs: 10, endMs: null }] }, { capMs: 300 });
+    const r = await core.run("probe", { file: env.file("a.fake") }, { root: env.root });
+    expect(r.isError).toBeUndefined();
+    expect(r.text).toBe("docs=1 (server warming up, 0.3s — retry)");
+  });
+
+  test("cancel: $/cancelRequest is sent and run resolves cancelled", async () => {
+    const core = make([slow, sawCancel], { progress: [{ beginMs: 10, endMs: 30 }] });
+    const f = env.file("a.fake");
+    const ac = new AbortController();
+    const p = core.run("slow", { file: f }, { root: env.root, signal: ac.signal });
+    await sleep(600);
+    ac.abort();
+    expect(await p).toEqual({ text: "cancelled", isError: true });
+    let seen = "no";
+    for (let i = 0; i < 50 && seen !== "yes"; i++) {
+      seen = (await core.run("sawCancel", { file: f }, { root: env.root })).text;
+      await sleep(20);
+    }
+    expect(seen).toBe("yes");
+  });
+
+  test("an already aborted signal resolves cancelled without running", async () => {
+    const core = make([echo]);
+    const ac = new AbortController();
+    ac.abort();
+    const r = await core.run("echo", { text: "x" }, { root: env.root, signal: ac.signal });
+    expect(r).toEqual({ text: "cancelled", isError: true });
+  });
+
+  test("calls after dispose return an error and never throw", async () => {
+    const core = make([probe]);
+    await core.dispose();
+    const r = await core.run("probe", { file: env.file("a.fake") }, { root: env.root });
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("shutting down");
+  });
+});
+
+describe("two independent instances", () => {
+  test("each has its own servers and logger", async () => {
+    env = makeEnv({ diagnosticsMs: 20 }, { quietMs: 50 });
+    const mk = (lines: string[]) => {
+      const rt: Runtime = { ...detectRuntime(), writeStderr: (t) => void lines.push(t) };
+      return createToolCore({
+        runtime: rt,
+        logger: createLogger(rt, "debug"),
+        providers: [env.provider],
+        tools: [probe, boom],
+      });
+    };
+    const aLogs: string[] = [];
+    const bLogs: string[] = [];
+    const a = mk(aLogs);
+    const b = mk(bLogs);
+    cores.push(a, b);
+    const f = env.file("a.fake");
+    await Promise.all([
+      a.run("probe", { file: f }, { root: env.root }),
+      b.run("probe", { file: f }, { root: env.root }),
+    ]);
+    await a.run("boom", {}, { root: env.root });
+    expect(aLogs.join("")).toContain("tool boom failed");
+    expect(bLogs.join("")).not.toContain("tool boom failed");
+    await a.dispose();
+    // b's server is unaffected by a's dispose
+    const r = await b.run("probe", { file: f }, { root: env.root });
+    expect(r.text).toBe("docs=1");
+  });
+});

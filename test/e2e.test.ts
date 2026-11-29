@@ -23,6 +23,16 @@ for (const runtime of runtimesUnderTest()) {
       expect(list.result).toEqual({ tools: [] });
     });
 
+    test("tools/call with an unknown tool gives isError and names the tool", async () => {
+      session = startServer(runtime);
+      await initialize(session);
+      const res = await session.request(4, "tools/call", { name: "lsp_nope", arguments: {} });
+      expect(res.error).toBeUndefined();
+      const result = res.result as { isError?: boolean; content: { type: string; text: string }[] };
+      expect(result.isError).toBe(true);
+      expect(result.content[0]?.text).toContain("lsp_nope");
+    });
+
     test("ping gets an empty result", async () => {
       session = startServer(runtime);
       await initialize(session);

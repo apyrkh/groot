@@ -245,16 +245,14 @@ Setup: Apple M3 Pro, Bun 1.4.4, `typescript-language-server` 6.1.0, `@vtsls/lang
 ### Lifecycle
 
 - **Lazy start.** Spawn on the first call for a `(root, lang)` key. Nothing starts at MCP init.
-- **Cold-start readiness.** This is the most important part to get right; cclsp's "not found while indexing" bug shows why.
+- **Cold-start readiness.** This is the most important part to get right; cclsp's "not found while indexing" bug shows why. Tuned by spike S2 (A7).
   1. `initialize` → `initialized` → `didOpen` the target file.
-  2. Wait for the first of these, with a 15 s cap:
-     - `publishDiagnostics` for that URI,
-     - `$/progress` end,
-     - the timeout.
-  3. If a query returns empty during warm-up, retry with backoff until the deadline.
-  4. If it is still empty, return the empty result plus `(server warming up, 8.2s — retry)`. Never return a silent empty answer.
+  2. Ready means every `$/progress` token that began has ended, plus 500 ms with no progress. Cap: 15 s. A server that sends no progress is ready 500 ms after its first diagnostics for an opened file (built in `lsp-core`). The first `$/progress` end is too early. `$/typescriptVersion` is a log signal only (vtsls does not send it).
+  3. Before `references` or `rename`, scan for the identifier and `didOpen` one file per referencing or dependent project (package and spec/build), with a cap. Then wait for readiness again and query. Without this, cross-package results are silently incomplete.
+  4. Retry on empty stays as a guard, with a "stable count" check for `references`. It is not the main fix.
+  5. If the cap is hit, return the result plus `(server warming up, 8.2s — retry)`. Never return a silent empty answer. Expect about 1.5–2 s on a single package and about 8 s on a large monorepo.
 - **Idle shutdown.** Close a server after 10 min without calls.
-- **Shutdown.** On MCP stdin close or SIGTERM/SIGINT, send `shutdown`/`exit` to every child, then kill. No zombie processes.
+- **Shutdown.** On MCP stdin close or SIGTERM/SIGINT, send `shutdown`/`exit` to every child, then kill (`shutdown` reply 2 s, SIGKILL 3 s after shutdown started, whole exit capped at 5 s). No zombie processes.
 - **Crash.** Restart once automatically and re-open tracked documents. On a second crash, return an error with the last stderr lines.
 
 ### Sync (`DocumentStore`)
@@ -435,6 +433,8 @@ Order is a proposal. Re-plan after the v0.1 token benchmark.
 ### Gated note: shared daemon + CLI (research 2026-11-29)
 
 Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS over ~500 MB per server instance, or duplicate servers seen in real parallel-agent use. Otherwise it stays here.
+
+**Gate open:** RSS (S1: 0.8–1.4 GB per server, cold start ~1.1–1.3 s). Decide at the post-v0.1 re-plan, after the token benchmark.
 
 - **Why:** a warm LSP shared by parallel sessions and subagents. Schema tokens are not the reason: the 5 v0.1 schemas cost ~1.0–1.3k tokens once per session, and Claude Code, Codex and Cursor already defer MCP schemas.
 - **If the gate opens (b):** move "Shared daemon + CLI" to v0.3.

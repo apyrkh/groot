@@ -1,0 +1,55 @@
+import { describe, expect, test } from "bun:test";
+import { parseCapabilities } from "../../src/lsp/caps";
+
+describe("parseCapabilities", () => {
+  test("number form of textDocumentSync", () => {
+    const c = parseCapabilities({ capabilities: { textDocumentSync: 2 } });
+    expect(c.syncKind).toBe(2);
+    expect(c.openClose).toBe(true);
+  });
+
+  test("object form of textDocumentSync", () => {
+    const c = parseCapabilities({
+      capabilities: { textDocumentSync: { openClose: true, change: 1 } },
+    });
+    expect(c.syncKind).toBe(1);
+    expect(c.openClose).toBe(true);
+    expect(parseCapabilities({ capabilities: { textDocumentSync: { change: 2 } } }).openClose).toBe(
+      false,
+    );
+  });
+
+  test("providers as boolean or options object", () => {
+    const c = parseCapabilities({
+      capabilities: {
+        definitionProvider: true,
+        referencesProvider: {},
+        hoverProvider: { workDoneProgress: true },
+        renameProvider: { prepareProvider: true },
+        diagnosticProvider: { interFileDependencies: true },
+      },
+    });
+    expect(c).toMatchObject({
+      definition: true,
+      references: true,
+      hover: true,
+      rename: true,
+      prepareRename: true,
+      pullDiagnostics: true,
+    });
+    expect(parseCapabilities({ capabilities: { renameProvider: true } }).prepareRename).toBe(false);
+  });
+
+  test("position encoding defaults to utf-16", () => {
+    expect(parseCapabilities({ capabilities: {} }).positionEncoding).toBe("utf-16");
+    expect(
+      parseCapabilities({ capabilities: { positionEncoding: "utf-8" } }).positionEncoding,
+    ).toBe("utf-8");
+  });
+
+  test("garbage gives safe defaults", () => {
+    const c = parseCapabilities(null);
+    expect(c.syncKind).toBe(0);
+    expect(c.definition).toBe(false);
+  });
+});

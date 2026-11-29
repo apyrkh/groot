@@ -21,7 +21,9 @@
     "prepack": "bun run build"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "typescript-6": "npm:typescript@6.0.3",
+    "typescript-language-server": "6.1.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

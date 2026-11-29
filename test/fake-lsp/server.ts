@@ -1,0 +1,195 @@
+// Fake LSP server for tests. Always started with `bun`. Behaviour comes from the
+// FAKE_LSP env var (JSON, see `Scenario`). Speaks real Content-Length framing on stdio.
+import { encodeMessage, FrameDecoder } from "../../src/lsp/framing";
+
+export interface Scenario {
+  /** Shape of textDocumentSync in the initialize result. Default "number". */
+  sync?: "number" | "object";
+  /** Progress tokens, times in ms after `initialized`. endMs null = never ends. */
+  progress?: { beginMs: number; endMs: number | null }[];
+  /** Publish diagnostics this many ms after the first didOpen. */
+  diagnosticsMs?: number;
+  /** Ask the client for workspace/configuration after `initialized`. */
+  configRequest?: { section: string }[];
+  /** Exit(1) this many ms after `initialized`. */
+  crashAfterInitMs?: number;
+  /** Exit(1) when the Nth request (not initialize/shutdown) arrives. */
+  crashOnRequest?: number;
+  /** Never answer `shutdown`. */
+  ignoreShutdown?: boolean;
+  /** Ignore `exit` as well (needs SIGKILL). */
+  ignoreExit?: boolean;
+  stderrLines?: string[];
+  /** Write this many bytes of 100-byte lines to stderr at start. */
+  stderrFloodBytes?: number;
+  /** Write replies in chunks of this many bytes. */
+  chunkBytes?: number;
+  /** Delay before initialize result. */
+  initDelayMs?: number;
+}
+
+interface Params {
+  textDocument: { uri: string; languageId: string };
+  ms?: number;
+  id: number | string;
+}
+interface Msg {
+  id?: number | string;
+  method?: string;
+  params?: Params;
+  result?: unknown;
+}
+
+const scenario: Scenario = JSON.parse(process.env.FAKE_LSP ?? "{}");
+const received: string[] = [];
+const openDocs = new Map<string, string>();
+let requestCount = 0;
+let configReply: unknown;
+let firstOpen = true;
+const cancelled = new Set<number | string>();
+const decoder = new FrameDecoder();
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+async function send(msg: object): Promise<void> {
+  const bytes = encodeMessage({ jsonrpc: "2.0", ...msg });
+  const n = scenario.chunkBytes;
+  if (!n) {
+    process.stdout.write(bytes);
+    return;
+  }
+  for (let i = 0; i < bytes.length; i += n) {
+    process.stdout.write(bytes.subarray(i, i + n));
+    await sleep(0);
+  }
+}
+
+if (scenario.stderrFloodBytes) {
+  const line = `${"x".repeat(99)}\n`;
+  for (let i = 0; i < scenario.stderrFloodBytes; i += 100) process.stderr.write(line);
+}
+for (const l of scenario.stderrLines ?? []) process.stderr.write(`${l}\n`);
+
+function location(uri: string, line: number) {
+  return { uri, range: { start: { line, character: 0 }, end: { line, character: 3 } } };
+}
+
+async function onRequest(id: number | string, method: string, params: Params): Promise<void> {
+  received.push(method);
+  if (method === "initialize") {
+    if (scenario.initDelayMs) await sleep(scenario.initDelayMs);
+    const sync = scenario.sync === "object" ? { openClose: true, change: 2 } : 1;
+    await send({
+      id,
+      result: {
+        capabilities: {
+          textDocumentSync: sync,
+          definitionProvider: true,
+          referencesProvider: true,
+          hoverProvider: true,
+          renameProvider: { prepareProvider: true },
+        },
+      },
+    });
+    return;
+  }
+  if (method === "shutdown") {
+    if (!scenario.ignoreShutdown) await send({ id, result: null });
+    return;
+  }
+  requestCount++;
+  if (scenario.crashOnRequest && requestCount === scenario.crashOnRequest) process.exit(1);
+  switch (method) {
+    case "textDocument/definition":
+      await send({ id, result: [location(params.textDocument.uri, 0)] });
+      break;
+    case "textDocument/references":
+      await send({
+        id,
+        result: [location(params.textDocument.uri, 0), location(params.textDocument.uri, 1)],
+      });
+      break;
+    case "fake/slow": {
+      const until = Date.now() + (params.ms ?? 5000);
+      while (Date.now() < until && !cancelled.has(id)) await sleep(10);
+      if (cancelled.has(id)) await send({ id, error: { code: -32800, message: "cancelled" } });
+      else await send({ id, result: "done" });
+      break;
+    }
+    case "fake/crash":
+      process.exit(1);
+      break;
+    case "fake/state":
+      await send({
+        id,
+        result: { received, openDocs: [...openDocs.keys()], configReply, pid: process.pid },
+      });
+      break;
+    default:
+      await send({ id, error: { code: -32601, message: `Method not found: ${method}` } });
+  }
+}
+
+function onNotification(method: string, params: Params): void {
+  received.push(method);
+  if (method === "initialized") afterInitialized();
+  else if (method === "exit") {
+    if (!scenario.ignoreExit) process.exit(0);
+  } else if (method === "$/cancelRequest") cancelled.add(params.id);
+  else if (method === "textDocument/didOpen") {
+    const uri = params.textDocument.uri as string;
+    openDocs.set(uri, params.textDocument.languageId);
+    if (firstOpen && scenario.diagnosticsMs !== undefined) {
+      firstOpen = false;
+      setTimeout(
+        () =>
+          void send({
+            method: "textDocument/publishDiagnostics",
+            params: { uri, diagnostics: [] },
+          }),
+        scenario.diagnosticsMs,
+      );
+    }
+  }
+}
+
+function afterInitialized(): void {
+  (scenario.progress ?? []).forEach((p, i) => {
+    const token = `tok${i}`;
+    setTimeout(() => {
+      void send({ id: `create${i}`, method: "window/workDoneProgress/create", params: { token } });
+      void send({
+        method: "$/progress",
+        params: { token, value: { kind: "begin", title: `t${i}` } },
+      });
+    }, p.beginMs);
+    if (p.endMs !== null) {
+      setTimeout(
+        () => void send({ method: "$/progress", params: { token, value: { kind: "end" } } }),
+        p.endMs,
+      );
+    }
+  });
+  if (scenario.configRequest) {
+    void send({
+      id: "cfg",
+      method: "workspace/configuration",
+      params: { items: scenario.configRequest },
+    });
+  }
+  if (scenario.crashAfterInitMs !== undefined) {
+    setTimeout(() => process.exit(1), scenario.crashAfterInitMs);
+  }
+}
+
+process.stdin.on("data", (chunk: Uint8Array) => {
+  for (const msg of decoder.push(chunk) as Msg[]) {
+    if (msg.method !== undefined) {
+      if (msg.id !== undefined) void onRequest(msg.id, msg.method, msg.params as Params);
+      else onNotification(msg.method, msg.params as Params);
+    } else if (msg.id === "cfg") {
+      configReply = msg.result;
+    }
+  }
+});
+process.stdin.on("end", () => process.exit(0));

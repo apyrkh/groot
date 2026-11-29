@@ -19,6 +19,37 @@ export type StdoutConsoleMethod =
 
 export type StderrConsole = Pick<Console, StdoutConsoleMethod>;
 
+export interface SpawnOptions {
+  cwd?: string;
+  /** Added to the parent environment. */
+  env?: Record<string, string>;
+}
+
+export interface SpawnedProcess {
+  readonly pid: number | undefined;
+  /** Writes one buffer; resolves when the pipe accepted it (waits for drain). */
+  write(bytes: Uint8Array): Promise<void>;
+  onStdout(cb: (chunk: Uint8Array) => void): void;
+  /** Stderr is always read, even when nobody listens. */
+  onStderr(cb: (chunk: Uint8Array) => void): void;
+  /** Called once, after the process ended (or failed to start, with code null). */
+  onExit(cb: (code: number | null, signal: string | null) => void): void;
+  kill(signal?: "SIGTERM" | "SIGKILL" | "SIGINT"): void;
+}
+
+export interface DirEntry {
+  name: string;
+  isDirectory: boolean;
+  isFile: boolean;
+}
+
+export interface FileStat {
+  mtimeMs: number;
+  size: number;
+  isDirectory: boolean;
+  isFile: boolean;
+}
+
 /** The only place where runtime-specific APIs are allowed. */
 export interface Runtime {
   readonly name: RuntimeName;
@@ -31,4 +62,25 @@ export interface Runtime {
   /** Calls `cb` on SIGINT or SIGTERM. */
   onSignal(cb: () => void): void;
   exit(code: number): never;
+
+  spawn(cmd: string, args: string[], opts?: SpawnOptions): SpawnedProcess;
+  /** Reads a UTF-8 text file. */
+  readFile(path: string): Promise<string>;
+  /** Returns null when the path does not exist. */
+  stat(path: string): Promise<FileStat | null>;
+  readdir(path: string): Promise<DirEntry[]>;
+  realpath(path: string): Promise<string>;
+  exists(path: string): Promise<boolean>;
+  /** Finds an executable on PATH (or on the given PATH string). */
+  which(bin: string, pathEnv?: string): Promise<string | undefined>;
+  cwd(): string;
+  /** Path of the running runtime binary (node or bun), to start a JS file with it. */
+  readonly execPath: string;
+  /** Id of this process, sent to language servers so they can exit with us. */
+  readonly pid: number;
+  /** Always escapes "@" as "%40", whatever the runtime does. */
+  toFileUri(path: string): string;
+  fromFileUri(uri: string): string;
+  /** Directory of an installed dependency of groot, or undefined. */
+  resolvePackageDir(name: string): string | undefined;
 }

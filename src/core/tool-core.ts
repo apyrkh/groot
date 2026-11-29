@@ -1,0 +1,129 @@
+import type { Logger } from "../logger";
+import { CancelledError } from "../lsp/client";
+import type { Clock } from "../lsp/readiness";
+import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
+import type { LanguageProvider } from "../providers/types";
+import type { Runtime } from "../runtime";
+import { type ArgSpec, validateArgs } from "./args";
+import { CANCELLED_TEXT, unknownToolText } from "./notes";
+import { resolve } from "./paths";
+import { type Lease, ProviderRegistry } from "./registry";
+import { realFilePath } from "./root-key";
+
+export interface ToolResult {
+  text: string;
+  isError?: boolean;
+}
+
+/** What a tool gets after `ctx.server(file)`. */
+export interface ServerAccess {
+  handle: ServerHandle;
+  provider: LanguageProvider;
+  /** Real absolute path of the file (symlinks resolved), now open in the server. */
+  path: string;
+  /** Set when readiness hit its cap: elapsed ms. Use `warmingNote(ms)`. */
+  warmingMs?: number;
+}
+
+export interface ToolContext {
+  root: string;
+  signal: AbortSignal;
+  logger: Logger;
+  server(file: string): Promise<ServerAccess>;
+}
+
+export interface ToolSpec {
+  name: string;
+  description: string;
+  args: readonly ArgSpec[];
+  run(ctx: ToolContext, args: Record<string, unknown>): Promise<ToolResult>;
+}
+
+export interface RunOptions {
+  root: string;
+  signal?: AbortSignal;
+}
+
+export interface ToolCoreDeps {
+  runtime: Runtime;
+  logger: Logger;
+  providers: readonly LanguageProvider[];
+  /** The tool table. Empty in this change. */
+  tools: readonly ToolSpec[];
+  idleMs?: number;
+  clock?: Clock;
+  timeouts?: Partial<HandleTimeouts>;
+}
+
+export interface ToolCore {
+  readonly tools: readonly ToolSpec[];
+  /** Never throws: every failure comes back as `isError: true`. */
+  run(name: string, args: unknown, opts: RunOptions): Promise<ToolResult>;
+  dispose(): Promise<void>;
+}
+
+const never = new AbortController().signal;
+
+export function createToolCore(deps: ToolCoreDeps): ToolCore {
+  const { logger, tools } = deps;
+  const registry = new ProviderRegistry({
+    runtime: deps.runtime,
+    logger,
+    providers: deps.providers,
+    ...(deps.idleMs !== undefined ? { idleMs: deps.idleMs } : {}),
+    ...(deps.clock ? { clock: deps.clock } : {}),
+    ...(deps.timeouts ? { timeouts: deps.timeouts } : {}),
+  });
+  const table = new Map(tools.map((t) => [t.name, t]));
+
+  async function run(name: string, rawArgs: unknown, opts: RunOptions): Promise<ToolResult> {
+    const signal = opts.signal ?? never;
+    const leases: Lease[] = [];
+    let onAbort: (() => void) | undefined;
+    try {
+      const tool = table.get(name);
+      if (!tool) return { text: unknownToolText(name, [...table.keys()]), isError: true };
+      const checked = validateArgs(tool.args, rawArgs);
+      if (!checked.ok) return { text: checked.error, isError: true };
+      if (signal.aborted) return { text: CANCELLED_TEXT, isError: true };
+
+      const ctx: ToolContext = {
+        root: opts.root,
+        signal,
+        logger,
+        async server(file) {
+          const lease = await registry.acquire(opts.root, file);
+          leases.push(lease);
+          // The server is rooted at a realpath, so documents are keyed by realpath too.
+          const path = await realFilePath(deps.runtime, resolve(opts.root, file));
+          await lease.handle.open(path);
+          const ready = await lease.handle.waitReady(signal);
+          return {
+            handle: lease.handle,
+            provider: lease.provider,
+            path,
+            ...(ready.ready ? {} : { warmingMs: ready.ms }),
+          };
+        },
+      };
+
+      const work = tool.run(ctx, checked.value);
+      work.catch(() => {}); // an aborted run may still fail later; that is not unhandled
+      const aborted = new Promise<ToolResult>((res) => {
+        onAbort = () => res({ text: CANCELLED_TEXT, isError: true });
+        signal.addEventListener("abort", onAbort, { once: true });
+      });
+      return await Promise.race([work, aborted]);
+    } catch (e) {
+      if (e instanceof CancelledError) return { text: CANCELLED_TEXT, isError: true };
+      const message = e instanceof Error ? e.message : String(e);
+      logger.error(`tool ${name} failed: ${message}`);
+      return { text: message, isError: true };
+    } finally {
+      if (onAbort) signal.removeEventListener("abort", onAbort);
+      for (const l of leases) l.release();
+    }
+  }
+
+  return { tools, run, dispose: () => registry.dispose() };
+}

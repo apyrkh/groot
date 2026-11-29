@@ -1,9 +1,100 @@
+import { spawn as cpSpawn } from "node:child_process";
 import { Console } from "node:console";
-import type { Runtime, StderrConsole } from "./types";
+import { constants, statSync } from "node:fs";
+import { access, readdir, readFile, realpath, stat } from "node:fs/promises";
+import { delimiter, dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import type { Runtime, SpawnedProcess, StderrConsole } from "./types";
+
+const STREAM_DRAIN_MS = 200;
+
+function spawnProcess(
+  cmd: string,
+  args: string[],
+  opts: { cwd?: string; env?: Record<string, string> } = {},
+): SpawnedProcess {
+  const child = cpSpawn(cmd, args, {
+    ...(opts.cwd ? { cwd: opts.cwd } : {}),
+    env: { ...process.env, ...opts.env },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  const stdoutCbs: ((c: Uint8Array) => void)[] = [];
+  const stderrCbs: ((c: Uint8Array) => void)[] = [];
+  const exitCbs: ((code: number | null, signal: string | null) => void)[] = [];
+  let exited = false;
+  const done = (code: number | null, signal: string | null) => {
+    if (exited) return;
+    exited = true;
+    for (const cb of exitCbs) cb(code, signal);
+  };
+  // Reading is always on, so a chatty child can never block on a full pipe.
+  child.stdout.on("data", (c: Buffer) => {
+    for (const cb of stdoutCbs) cb(c);
+  });
+  child.stderr.on("data", (c: Buffer) => {
+    for (const cb of stderrCbs) cb(c);
+  });
+  child.stdin.on("error", () => {});
+  child.on("error", () => done(null, null));
+  // "exit" can fire before the pipes are drained, so the last stderr lines would be lost.
+  // Wait for both streams to end, but not for long: a grandchild may hold them open.
+  const ended = (s: NodeJS.ReadableStream) =>
+    new Promise<void>((r) => {
+      s.once("end", r);
+      s.once("close", r);
+    });
+  const drained = Promise.all([ended(child.stdout), ended(child.stderr)]);
+  child.on("exit", (code, signal) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const cap = new Promise<void>((r) => {
+      timer = setTimeout(r, STREAM_DRAIN_MS);
+    });
+    void Promise.race([drained, cap]).then(() => {
+      clearTimeout(timer);
+      done(code, signal);
+    });
+  });
+
+  return {
+    pid: child.pid,
+    write: (bytes) =>
+      new Promise<void>((resolve, reject) => {
+        if (exited || child.stdin.destroyed) return reject(new Error("process is not writable"));
+        const ok = child.stdin.write(bytes, (err) => {
+          if (err) reject(err);
+        });
+        if (ok) resolve();
+        else child.stdin.once("drain", () => resolve());
+      }),
+    onStdout: (cb) => void stdoutCbs.push(cb),
+    onStderr: (cb) => void stderrCbs.push(cb),
+    onExit: (cb) => {
+      if (exited) queueMicrotask(() => cb(child.exitCode, child.signalCode));
+      else exitCbs.push(cb);
+    },
+    kill: (signal = "SIGTERM") => {
+      child.kill(signal);
+    },
+  };
+}
+
+async function isExecutable(path: string): Promise<boolean> {
+  try {
+    await access(path, constants.X_OK);
+    return (await stat(path)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+let stderrGuarded = false;
 
 export function createNodeRuntime(): Runtime {
   // A closed stderr pipe (EPIPE) must not crash the server.
-  process.stderr.on("error", () => {});
+  if (!stderrGuarded) {
+    stderrGuarded = true;
+    process.stderr.on("error", () => {});
+  }
   return {
     name: "node",
     writeStderr: (text) => {
@@ -26,5 +117,71 @@ export function createNodeRuntime(): Runtime {
       process.once("SIGTERM", cb);
     },
     exit: (code) => process.exit(code),
+
+    spawn: spawnProcess,
+    readFile: (path) => readFile(path, "utf8"),
+    stat: async (path) => {
+      try {
+        const s = await stat(path);
+        return {
+          mtimeMs: s.mtimeMs,
+          size: s.size,
+          isDirectory: s.isDirectory(),
+          isFile: s.isFile(),
+        };
+      } catch {
+        return null;
+      }
+    },
+    readdir: async (path) => {
+      const entries = await readdir(path, { withFileTypes: true });
+      return entries.map((e) => ({
+        name: e.name,
+        isDirectory: e.isDirectory(),
+        isFile: e.isFile(),
+      }));
+    },
+    realpath: (path) => realpath(path),
+    exists: async (path) => {
+      try {
+        await access(path);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    which: async (bin, pathEnv = process.env.PATH ?? "") => {
+      for (const dir of pathEnv.split(delimiter)) {
+        if (!dir) continue;
+        const candidate = join(dir, bin);
+        if (await isExecutable(candidate)) return candidate;
+      }
+      return undefined;
+    },
+    cwd: () => process.cwd(),
+    execPath: process.execPath,
+    pid: process.pid,
+    // Bun leaves "@" raw, Node escapes it, servers answer with %40.
+    toFileUri: (path) => pathToFileURL(path).href.replaceAll("@", "%40"),
+    fromFileUri: (uri) => fileURLToPath(uri),
+    resolvePackageDir: (name) => {
+      // Walk up from this file: works in src/ (dev), dist/ and under npx.
+      let dir = dirname(fileURLToPath(import.meta.url));
+      for (;;) {
+        const candidate = join(dir, "node_modules", name);
+        if (existsSyncDir(candidate)) return candidate;
+        const parent = dirname(dir);
+        if (parent === dir) return undefined;
+        dir = parent;
+      }
+    },
   };
+}
+
+function existsSyncDir(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
 }
