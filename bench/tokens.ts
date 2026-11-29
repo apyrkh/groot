@@ -75,6 +75,8 @@ interface Result {
   groot: Step[];
   baseline: Step[];
   grootTokens: number;
+  /** groot tokens with references in the v0.1 form (snippets on); equal to grootTokens when no references step. */
+  grootSnippetsTokens: number;
   baselineTokens: number;
   ratio: number;
 }
@@ -91,13 +93,22 @@ async function refsAll(c: Awaited<ReturnType<typeof startClient>>, args: object)
   const total = Number(/: (\d+) refs? in/.exec(steps[0]?.output ?? "")?.[1] ?? 0);
   for (let offset = 30; offset < total; offset += 30)
     steps.push(await gcall(c, "lsp_references", { ...args, offset }));
+  // Like for like with the v0.1 form: the same pages with snippets forced on.
+  const snip: Step[] = [await gcall(c, "lsp_references", { ...args, snippets: true })];
+  for (let offset = 30; offset < total; offset += 30)
+    snip.push(await gcall(c, "lsp_references", { ...args, snippets: true, offset }));
+  pendingSnippets = sum(snip) - sum(steps);
   return steps;
 }
 
 const results: Result[] = [];
+// Extra tokens of the snippets form for the references step of the task being recorded.
+let pendingSnippets = 0;
 function record(id: number, task: string, repo: string, groot: Step[], baseline: Step[]) {
   const grootTokens = sum(groot);
   const baselineTokens = sum(baseline);
+  const extra = pendingSnippets;
+  pendingSnippets = 0;
   results.push({
     id,
     task,
@@ -105,6 +116,7 @@ function record(id: number, task: string, repo: string, groot: Step[], baseline:
     groot,
     baseline,
     grootTokens,
+    grootSnippetsTokens: grootTokens + extra,
     baselineTokens,
     ratio: Number((baselineTokens / grootTokens).toFixed(2)),
   });
@@ -551,6 +563,21 @@ if (existsSync(join(clickDir, "pyproject.toml"))) {
 await pythonFixture();
 
 results.sort((a, b) => a.id - b.id);
+function summarize() {
+  const pick = (max: number) => results.filter((r) => r.id <= max);
+  const f = (rs: Result[], key: "grootTokens" | "grootSnippetsTokens") => {
+    const g = rs.reduce((n, r) => n + r[key], 0) + schemaTokens;
+    const b = rs.reduce((n, r) => n + r.baselineTokens, 0);
+    return { groot: g, baseline: b, ratio: Number((b / g).toFixed(2)) };
+  };
+  return {
+    tasks1to11: f(pick(11), "grootTokens"),
+    tasks1to11LikeForLike: f(pick(11), "grootSnippetsTokens"),
+    all: f(results, "grootTokens"),
+    allLikeForLike: f(results, "grootSnippetsTokens"),
+  };
+}
+
 const out = {
   tokenizer: "gpt-tokenizer o200k_base (proxy, not Claude's tokenizer)",
   honoSha: HONO_SHA,
@@ -561,7 +588,10 @@ const out = {
   totals: {
     groot: results.reduce((n, r) => n + r.grootTokens, 0),
     baseline: results.reduce((n, r) => n + r.baselineTokens, 0),
+    grootSnippets: results.reduce((n, r) => n + r.grootSnippetsTokens, 0),
   },
+  // C7 "overall ratio", with the schema paid once, in the current form and like for like (snippets form).
+  summary: summarize(),
   results,
 };
 writeFileSync(join(repoRoot, "bench/results/tokens.json"), `${JSON.stringify(out, null, 2)}\n`);
@@ -573,6 +603,7 @@ for (const r of results)
 console.log(
   `totals: groot ${out.totals.groot}, baseline ${out.totals.baseline}; tool schema once per session: ${schemaTokens}`,
 );
+console.log("with the schema once (groot, baseline, ratio):", JSON.stringify(out.summary));
 console.log(`tool schema: ${schemaTokens} / ${SCHEMA_BUDGET} tokens`);
 if (schemaTokens > SCHEMA_BUDGET) {
   console.error("tool schema is over the budget");
