@@ -1,4 +1,5 @@
 import type { Logger } from "../logger";
+import type { LspDiagnostic } from "../lsp/diagnostics";
 import type { Runtime } from "../runtime";
 
 /** Provider-owned readiness numbers; the rule itself lives in `lsp/readiness`. */
@@ -14,6 +15,15 @@ export interface EngineContext {
   logger: Logger;
 }
 
+/** What an engine gets to pull the diagnostics of one open document. */
+export interface DiagnosticsPullInput {
+  request(method: string, params: unknown): Promise<unknown>;
+  path: string;
+  uri: string;
+  /** True when groot has this path open and synced (so the server got its text from us). */
+  isOpen(path: string): boolean;
+}
+
 /** Everything the lifecycle code needs to start one server. */
 export interface EngineSetup {
   command: string;
@@ -22,6 +32,17 @@ export interface EngineSetup {
   initializationOptions?: unknown;
   /** Answer for one `workspace/configuration` item. */
   configuration(section: string | undefined): unknown;
+  /**
+   * Diagnostics of an open document for the state the server has now, for engines whose
+   * push diagnostics cannot say "done" (no version, no message for a clean file).
+   */
+  pullDiagnostics?(input: DiagnosticsPullInput): Promise<LspDiagnostic[]>;
+  /**
+   * True when a `pullDiagnostics` answer may still change soon: the server may not know yet
+   * of a recent disk edit to a file groot does not have open (it learns of those through its
+   * own file watcher). The handle then pulls again until two answers match. Missing: always.
+   */
+  diagnosticsMayLag?(input: DiagnosticsPullInput): Promise<boolean>;
   /** Engine-specific notifications (for example a version notice). */
   onNotification?(method: string, params: unknown): void;
 }

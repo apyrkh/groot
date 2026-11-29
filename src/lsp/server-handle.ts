@@ -1,8 +1,15 @@
 import type { Logger } from "../logger";
-import type { EngineSetup, LanguageProvider } from "../providers/types";
+import type { DiagnosticsPullInput, EngineSetup, LanguageProvider } from "../providers/types";
 import type { Runtime, SpawnedProcess } from "../runtime";
 import { parseCapabilities, type ServerCaps } from "./caps";
 import { CancelledError, LspClient } from "./client";
+import {
+  DIAGNOSTICS_CAP_MS,
+  DIAGNOSTICS_QUIET_MS,
+  DiagnosticsCache,
+  type DiagnosticsResult,
+  type LspDiagnostic,
+} from "./diagnostics";
 import { DocumentStore, type SyncedDoc } from "./document-store";
 import { type Clock, Readiness, type ReadinessResult, systemClock } from "./readiness";
 
@@ -13,9 +20,25 @@ export interface HandleTimeouts {
   exitMs: number;
   /** Wait for the `initialize` reply. */
   initMs: number;
+  /** Diagnostics: quiet time after the first fresh publish, and the wait cap. */
+  diagQuietMs: number;
+  diagCapMs: number;
+  /**
+   * Engine pull: when the engine says the answer may still change (`diagnosticsMayLag`),
+   * wait this long and pull again until two answers match. 0 turns the re-pull off.
+   */
+  diagSettleMs: number;
 }
 
-export const DEFAULT_TIMEOUTS: HandleTimeouts = { shutdownMs: 2000, exitMs: 3000, initMs: 30_000 };
+export const DEFAULT_TIMEOUTS: HandleTimeouts = {
+  shutdownMs: 2000,
+  exitMs: 3000,
+  initMs: 30_000,
+  diagQuietMs: DIAGNOSTICS_QUIET_MS,
+  diagCapMs: DIAGNOSTICS_CAP_MS,
+  diagSettleMs: 120,
+};
+const SETTLE_ROUNDS = 3;
 
 export interface ServerHandleDeps {
   runtime: Runtime;
@@ -76,6 +99,7 @@ export class ServerHandle {
   private stopping = false;
   private stopPromise: Promise<void> | undefined;
   private readonly docs: DocumentStore;
+  private readonly diag: DiagnosticsCache;
   private readonly stderrTail: string[] = [];
 
   private constructor(deps: ServerHandleDeps) {
@@ -86,6 +110,11 @@ export class ServerHandle {
     this.clock = deps.clock ?? systemClock;
     this.timeouts = { ...DEFAULT_TIMEOUTS, ...deps.timeouts };
     this.readiness = new Readiness(deps.provider.readiness.quietMs, this.clock);
+    this.diag = new DiagnosticsCache(
+      this.clock,
+      this.timeouts.diagQuietMs,
+      this.timeouts.diagCapMs,
+    );
     this.docs = new DocumentStore(
       this.runtime,
       {
@@ -166,6 +195,77 @@ export class ServerHandle {
     await this.sync(path);
   }
 
+  /**
+   * Diagnostics of an open document for its current version or newer. Pulls when the
+   * server or engine supports it, else waits for the matching push (see `DiagnosticsCache`).
+   */
+  async diagnostics(path: string, signal?: AbortSignal): Promise<DiagnosticsResult> {
+    await this.usable();
+    const version = this.docs.version(path);
+    if (version === undefined) throw new Error("document is not open");
+    const client = this.client;
+    // Fall back to push only when the server answered; a crash or a shutdown is the error.
+    const fallBack = (e: unknown, what: string): void => {
+      if (e instanceof CancelledError || client !== this.client || this.state !== "running") {
+        throw e;
+      }
+      this.logger.debug(`[lsp:${this.provider.id}] ${what} failed, using push: ${e}`);
+    };
+    if (this.caps.pullDiagnostics) {
+      const start = this.clock.now();
+      try {
+        const r = await this.request<{ kind?: string; items?: LspDiagnostic[] } | null>(
+          "textDocument/diagnostic",
+          { textDocument: { uri: this.runtime.toFileUri(path) } },
+          signal,
+        );
+        if (r?.kind === "full" && Array.isArray(r.items)) {
+          return { items: r.items, fresh: true, ms: this.clock.now() - start };
+        }
+      } catch (e) {
+        fallBack(e, "pull diagnostics");
+      }
+    }
+    const setup = this.setup;
+    const pull = setup?.pullDiagnostics;
+    if (setup && pull) {
+      const start = this.clock.now();
+      const input: DiagnosticsPullInput = {
+        request: (m, p) => this.request(m, p, signal),
+        path,
+        uri: this.runtime.toFileUri(path),
+        isOpen: (p) => this.docs.has(p),
+      };
+      const mayLag = async (): Promise<boolean> => {
+        if (this.timeouts.diagSettleMs <= 0) return false;
+        if (!setup.diagnosticsMayLag) return true;
+        try {
+          return await setup.diagnosticsMayLag(input);
+        } catch (e) {
+          if (e instanceof CancelledError) throw e;
+          return true;
+        }
+      };
+      try {
+        const once = () => pull(input);
+        const [first, lag] = await Promise.all([once(), mayLag()]);
+        let items = first;
+        let settled = !lag;
+        for (let i = 0; !settled && i < SETTLE_ROUNDS; i++) {
+          await this.sleep(this.timeouts.diagSettleMs, signal);
+          const next = await once();
+          settled = JSON.stringify(next) === JSON.stringify(items);
+          items = next;
+        }
+        // Still moving after the last round: show it, but with the stale note.
+        return { items, fresh: settled, ms: this.clock.now() - start };
+      } catch (e) {
+        fallBack(e, "engine pull");
+      }
+    }
+    return this.diag.wait(path, version, signal);
+  }
+
   /** Waits for readiness up to the provider's cap. Rejects with CancelledError on abort. */
   async waitReady(signal?: AbortSignal): Promise<ReadinessResult> {
     await this.usable();
@@ -228,6 +328,7 @@ export class ServerHandle {
   }
 
   private sendDidOpen(path: string, doc: SyncedDoc): void {
+    this.diag.noteChange(path);
     this.client?.notify("textDocument/didOpen", {
       textDocument: {
         uri: this.runtime.toFileUri(path),
@@ -239,6 +340,7 @@ export class ServerHandle {
   }
 
   private sendDidChange(path: string, doc: SyncedDoc): void {
+    this.diag.noteChange(path);
     this.client?.notify("textDocument/didChange", {
       textDocument: { uri: this.runtime.toFileUri(path), version: doc.version },
       contentChanges: [{ text: doc.text }],
@@ -246,6 +348,7 @@ export class ServerHandle {
   }
 
   private sendDidClose(path: string): void {
+    this.diag.drop(path);
     this.client?.notify("textDocument/didClose", {
       textDocument: { uri: this.runtime.toFileUri(path) },
     });
@@ -325,7 +428,17 @@ export class ServerHandle {
         return;
       }
       // Compare by decoded path: servers escape "@" and friends their own way.
-      if (this.docs.has(path)) this.readiness.onDiagnostics();
+      if (!this.docs.has(path)) return;
+      this.readiness.onDiagnostics();
+      const p = params as { version?: unknown; diagnostics?: unknown };
+      const v = typeof p.version === "number" ? p.version : undefined;
+      // Newer than what we sent: a late publish from before a close and reopen.
+      if (v !== undefined && v > (this.docs.version(path) ?? 0)) return;
+      this.diag.publish(
+        path,
+        v,
+        Array.isArray(p.diagnostics) ? (p.diagnostics as LspDiagnostic[]) : [],
+      );
     });
     client.onNotification("window/logMessage", (params) => {
       const m = (params as { message?: string } | null)?.message;
@@ -383,6 +496,7 @@ export class ServerHandle {
   private async restart(): Promise<void> {
     this.logger.info(`[lsp:${this.provider.id}] restarting`);
     this.readiness.reset();
+    this.diag.clear();
     try {
       await this.launch();
       for (const [path, doc] of this.docs.entries()) this.sendDidOpen(path, doc);
@@ -410,6 +524,21 @@ export class ServerHandle {
     const msg = e instanceof Error ? e.message : String(e);
     const lines = this.lastStderr();
     return new Error(lines.length > 0 ? `${msg}\n${lines.join("\n")}` : msg);
+  }
+
+  private sleep(ms: number, signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) return reject(new CancelledError());
+      const onAbort = () => {
+        this.clock.clearTimeout(timer);
+        reject(new CancelledError());
+      };
+      const timer = this.clock.setTimeout(() => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve();
+      }, ms);
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
   }
 
   /** Resolves with the value, or with `onTimeout()`/false after `ms`. */

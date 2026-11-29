@@ -1,0 +1,1 @@
+README.md — no provider for .md (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx)

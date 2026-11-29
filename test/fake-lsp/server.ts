@@ -9,6 +9,20 @@ export interface Scenario {
   progress?: { beginMs: number; endMs: number | null }[];
   /** Publish diagnostics this many ms after the first didOpen. */
   diagnosticsMs?: number;
+  /**
+   * Diagnostics for every line that holds "ERR" (one error per line, message "bad ERR"),
+   * sent after each didOpen/didChange. `pull` answers textDocument/diagnostic instead.
+   */
+  diag?: {
+    mode: "push" | "pull";
+    delayMs?: number;
+    /** Leave `version` out of publishes. */
+    noVersion?: boolean;
+    /** Also send this many ms later a publish with an older version and old items. */
+    staleLateMs?: number;
+    /** Add this to the version of every publish (a late publish from before a reopen). */
+    versionOffset?: number;
+  };
   /** Ask the client for workspace/configuration after `initialized`. */
   configRequest?: { section: string }[];
   /** Exit(1) this many ms after `initialized`. */
@@ -73,6 +87,47 @@ if (scenario.stderrFloodBytes) {
 }
 for (const l of scenario.stderrLines ?? []) process.stderr.write(`${l}\n`);
 
+function diagFor(text: string) {
+  return text.split("\n").flatMap((l, line) =>
+    l.includes("ERR")
+      ? [
+          {
+            range: { start: { line, character: 0 }, end: { line, character: 3 } },
+            severity: 1,
+            code: 1000 + line,
+            source: "fake",
+            message: "bad ERR",
+          },
+        ]
+      : [],
+  );
+}
+
+function publishFor(uri: string): void {
+  const d = scenario.diag;
+  const st = docState.get(uri);
+  if (d?.mode !== "push" || !st) return;
+  const { version, text } = st;
+  setTimeout(() => {
+    void send({
+      method: "textDocument/publishDiagnostics",
+      params: {
+        uri,
+        ...(d.noVersion ? {} : { version: version + (d.versionOffset ?? 0) }),
+        diagnostics: docState.get(uri)?.version === version ? diagFor(text) : [],
+      },
+    });
+  }, d.delayMs ?? 0);
+  if (d.staleLateMs !== undefined && version > 1) {
+    setTimeout(() => {
+      void send({
+        method: "textDocument/publishDiagnostics",
+        params: { uri, version: version - 1, diagnostics: diagFor("ERR\n") },
+      });
+    }, d.staleLateMs);
+  }
+}
+
 function location(uri: string, line: number) {
   return { uri, range: { start: { line, character: 0 }, end: { line, character: 3 } } };
 }
@@ -91,6 +146,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
           referencesProvider: true,
           hoverProvider: true,
           renameProvider: { prepareProvider: true },
+          ...(scenario.diag?.mode === "pull" ? { diagnosticProvider: {} } : {}),
         },
       },
     });
@@ -110,6 +166,15 @@ async function onRequest(id: number | string, method: string, params: Params): P
       await send({
         id,
         result: [location(params.textDocument.uri, 0), location(params.textDocument.uri, 1)],
+      });
+      break;
+    case "textDocument/diagnostic":
+      await send({
+        id,
+        result: {
+          kind: "full",
+          items: diagFor(docState.get(params.textDocument.uri)?.text ?? ""),
+        },
       });
       break;
     case "fake/slow": {
@@ -151,6 +216,7 @@ function onNotification(method: string, params: Params): void {
       version: params.textDocument.version ?? 0,
       text: params.contentChanges?.[0]?.text ?? "",
     });
+    publishFor(uri);
   } else if (method === "textDocument/didClose") {
     openDocs.delete(params.textDocument.uri as string);
     docState.delete(params.textDocument.uri as string);
@@ -161,6 +227,7 @@ function onNotification(method: string, params: Params): void {
       version: params.textDocument.version ?? 0,
       text: params.textDocument.text ?? "",
     });
+    publishFor(uri);
     if (firstOpen && scenario.diagnosticsMs !== undefined) {
       firstOpen = false;
       setTimeout(

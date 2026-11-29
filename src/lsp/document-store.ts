@@ -86,6 +86,11 @@ export class DocumentStore {
     return this.docs.has(path);
   }
 
+  /** Current LSP version of an open document. */
+  version(path: string): number | undefined {
+    return this.docs.get(path)?.version;
+  }
+
   paths(): string[] {
     return [...this.docs.keys()];
   }

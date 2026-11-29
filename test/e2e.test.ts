@@ -22,8 +22,20 @@ for (const runtime of runtimesUnderTest()) {
       const list = await session.request(2, "tools/list");
       expect(list.error).toBeUndefined();
       const tools = (list.result as { tools: { name: string; inputSchema: object }[] }).tools;
-      expect(tools.map((t) => t.name)).toEqual(["lsp_definition", "lsp_hover", "lsp_references"]);
-      for (const t of tools) {
+      expect(tools.map((t) => t.name)).toEqual([
+        "lsp_definition",
+        "lsp_hover",
+        "lsp_references",
+        "lsp_diagnostics",
+      ]);
+      const diagSchema = tools[3]?.inputSchema as {
+        required?: string[];
+        properties: Record<string, { maxItems?: number; default?: unknown }>;
+      };
+      expect(diagSchema.required).toEqual(["files"]);
+      expect(diagSchema.properties.files?.maxItems).toBe(20);
+      expect(diagSchema.properties.severity?.default).toBe("warning");
+      for (const t of tools.slice(0, 3)) {
         const schema = t.inputSchema as {
           required?: string[];
           properties: Record<string, unknown>;
@@ -37,7 +49,7 @@ for (const runtime of runtimesUnderTest()) {
       expect(refs.properties.limit?.default).toBe(30);
     });
 
-    test("each read tool answers on the single fixture", async () => {
+    test("each tool answers on the single fixture", async () => {
       const fx = copyFixture("single");
       try {
         session = startServer(runtime, {}, fx.dir);
@@ -65,6 +77,9 @@ for (const runtime of runtimesUnderTest()) {
           symbol: "add",
         });
         expect(refs).toContain("add: 4 refs in 2 files\n");
+        expect(await call(13, "lsp_diagnostics", { files: ["src/index.ts", "src/nope.ts"] })).toBe(
+          "src/index.ts — clean\nsrc/nope.ts — file not found",
+        );
         for (const line of session.stdoutLines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
       } finally {
         fx.cleanup();

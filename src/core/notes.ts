@@ -18,3 +18,7 @@ export function resolvedAtNote(line: number): string {
 export function moreOnLineNote(cols: readonly number[]): string {
   return `(${cols.length} more on line: cols ${cols.join(", ")})`;
 }
+
+export function staleDiagnosticsNote(elapsedMs: number): string {
+  return `(no fresh diagnostics in ${(elapsedMs / 1000).toFixed(1)}s — may be stale, retry)`;
+}

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { formatDefinition } from "../../src/tools/format/definition";
+import { formatDiagnostics, toDiagItem } from "../../src/tools/format/diagnostics";
 import { formatHover, stripMarkdownFences } from "../../src/tools/format/hover";
 import { formatReferences, type RefItem } from "../../src/tools/format/references";
 import { clip, identifierAt } from "../../src/tools/format/shared";
@@ -176,5 +177,80 @@ describe("edge cases", () => {
   test("hover with no contents", () => {
     expect(hoverText({} as never)).toBe("");
     expect(hoverText({ contents: null })).toBe("");
+  });
+});
+
+describe("formatDiagnostics", () => {
+  const d = (
+    severity: number,
+    line: number,
+    character: number,
+    message: string,
+    code?: number | string,
+    source?: string,
+  ) =>
+    toDiagItem({
+      range: { start: { line, character }, end: { line, character: character + 1 } },
+      severity,
+      message,
+      ...(code !== undefined ? { code } : {}),
+      ...(source ? { source } : {}),
+    });
+
+  const mixed = [
+    d(2, 29, 0, "'x' is declared but its value is never read.", 6133, "ts"),
+    d(
+      1,
+      11,
+      8,
+      "Argument of type 'number' is not assignable to\n  parameter of type 'string'.",
+      2345,
+      "ts",
+    ),
+    d(3, 1, 1, "info text", "custom-rule", "lint"),
+    d(4, 2, 1, "hint text"),
+  ];
+
+  test("errors and warnings, clean file, errors per file", () => {
+    expectGolden(
+      "fmt-diag-default",
+      formatDiagnostics(
+        [
+          { path: "src/cli.ts", items: mixed },
+          { path: "src/server/boot.ts", items: [] },
+          { path: "src/gone.ts", error: "file not found" },
+        ],
+        "warning",
+      ),
+    );
+  });
+
+  test("severity all and error", () => {
+    expectGolden("fmt-diag-all", formatDiagnostics([{ path: "a.ts", items: mixed }], "all"));
+    expectGolden("fmt-diag-error", formatDiagnostics([{ path: "a.ts", items: mixed }], "error"));
+  });
+
+  test("only filtered-out items means clean", () => {
+    expect(formatDiagnostics([{ path: "a.ts", items: [d(4, 0, 0, "h")] }], "warning")).toBe(
+      "a.ts — clean",
+    );
+  });
+
+  test("cap of 50 per file with counts, stale note, trailing notes", () => {
+    const many = Array.from({ length: 52 }, (_, i) => d(1, i, 0, `e${i}`, 1, "ts"));
+    expectGolden(
+      "fmt-diag-truncated",
+      formatDiagnostics(
+        [
+          {
+            path: "a.ts",
+            items: many,
+            notes: ["(no fresh diagnostics in 5.0s — may be stale, retry)"],
+          },
+        ],
+        "warning",
+        ["(server warming up, 8.2s — retry)"],
+      ),
+    );
   });
 });

@@ -1,4 +1,7 @@
-import type { Engine, EngineContext, EngineSetup } from "../types";
+import { dirname } from "../../core/paths";
+import type { LspDiagnostic } from "../../lsp/diagnostics";
+import type { Runtime } from "../../runtime";
+import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
 import { pickTypeScript } from "./typescript";
 
 export type TsEngineId = "ts-ls" | "vtsls";
@@ -76,6 +79,86 @@ function getSection(settings: Record<string, unknown>, section: string | undefin
   return cur;
 }
 
+interface TsDiagnostic {
+  start: { line: number; offset: number };
+  end: { line: number; offset: number };
+  text: string;
+  code?: number;
+  category?: string;
+}
+
+const TS_CATEGORY_SEVERITY: Record<string, number> = {
+  error: 1,
+  warning: 2,
+  message: 3,
+  suggestion: 4,
+};
+
+/**
+ * Diagnostics straight from tsserver (`typescript.tsserverRequest`). They answer for the
+ * document state the server has now, so a clean file and an unchanged file need no wait.
+ * The pushed ones carry no version and are skipped when a file stays clean.
+ */
+async function tsserverDiagnostics(input: DiagnosticsPullInput): Promise<LspDiagnostic[]> {
+  const out: LspDiagnostic[] = [];
+  for (const command of [
+    "syntacticDiagnosticsSync",
+    "semanticDiagnosticsSync",
+    "suggestionDiagnosticsSync",
+  ]) {
+    const res = (await input.request("workspace/executeCommand", {
+      command: "typescript.tsserverRequest",
+      arguments: [command, { file: input.path }],
+    })) as { success?: boolean; body?: TsDiagnostic[]; message?: string } | null;
+    if (!res || res.success === false || !Array.isArray(res.body)) {
+      throw new Error(res?.message ?? `${command} gave no result`);
+    }
+    for (const d of res.body) {
+      out.push({
+        range: {
+          start: { line: d.start.line - 1, character: d.start.offset - 1 },
+          end: { line: d.end.line - 1, character: d.end.offset - 1 },
+        },
+        severity: TS_CATEGORY_SEVERITY[d.category ?? "error"] ?? 1,
+        ...(d.code !== undefined ? { code: d.code } : {}),
+        source: "ts",
+        message: d.text,
+      });
+    }
+  }
+  return out;
+}
+
+/** A program file changed this recently may not have reached tsserver's watcher yet. */
+export const RECENT_EDIT_MS = 2000;
+/** Beyond this many paths to stat, just re-pull. */
+const MAX_LAG_STATS = 2000;
+
+/**
+ * tsserver learns of a disk edit to a file that is not open from its own watcher, about
+ * 50-100 ms late. So the answer may lag only when a program file outside the open documents
+ * (or a directory of a program file: a file created or deleted) changed just now. Files under
+ * node_modules are not checked.
+ */
+async function tsserverMayLag(input: DiagnosticsPullInput, runtime: Runtime): Promise<boolean> {
+  const res = (await input.request("workspace/executeCommand", {
+    command: "typescript.tsserverRequest",
+    arguments: ["projectInfo", { file: input.path, needFileNameList: true }],
+  })) as { success?: boolean; body?: { fileNames?: unknown } } | null;
+  const names = res?.success === false ? undefined : res?.body?.fileNames;
+  if (!Array.isArray(names)) return true;
+  const paths = new Set<string>();
+  for (const name of names) {
+    if (typeof name !== "string" || name.includes("/node_modules/")) continue;
+    paths.add(dirname(name));
+    if (!input.isOpen(name)) paths.add(name);
+  }
+  if (paths.size > MAX_LAG_STATS) return true;
+  const since = Date.now() - RECENT_EDIT_MS;
+  const stats = await Promise.all([...paths].map((p) => runtime.stat(p).catch(() => null)));
+  return stats.some((st) => !st || st.mtimeMs >= since);
+}
+
 function tsLs(override: string | undefined): Engine {
   const def: EngineDef = {
     id: "ts-ls",
@@ -93,6 +176,8 @@ function tsLs(override: string | undefined): Engine {
         args: [...bin.prefix, "--stdio"],
         initializationOptions: { hostInfo: "groot-mcp", tsserver: { path: ts.tsserverPath } },
         configuration: () => null,
+        pullDiagnostics: tsserverDiagnostics,
+        diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime),
         onNotification(method, params) {
           if (method !== "$/typescriptVersion") return;
           const p = (params ?? {}) as { version?: string; source?: string };
@@ -124,6 +209,8 @@ function vtsls(override: string | undefined): Engine {
         command: bin.command,
         args: [...bin.prefix, "--stdio"],
         configuration: (section) => getSection(settings, section),
+        pullDiagnostics: tsserverDiagnostics,
+        diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime),
       };
     },
   };

@@ -7,7 +7,7 @@ import { createServer } from "./mcp/server";
 import { createTsProvider } from "./providers/ts";
 import { detectRuntime } from "./runtime";
 import { redirectConsoleToStderr } from "./stdio-guard";
-import { readTools } from "./tools";
+import { allTools } from "./tools";
 
 const SHUTDOWN_CAP_MS = 5000;
 
@@ -22,7 +22,7 @@ async function main(): Promise<void> {
     serverPath: runtime.getEnv("GROOT_TS_SERVER_PATH"),
     logger,
   });
-  const core = createToolCore({ runtime, logger, providers: [provider], tools: readTools });
+  const core = createToolCore({ runtime, logger, providers: [provider], tools: allTools });
   const server = createServer(core, (s) => createRootResolver(s, runtime, logger));
 
   let closing = false;

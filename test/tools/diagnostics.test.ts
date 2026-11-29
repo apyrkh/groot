@@ -1,0 +1,154 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { createToolCore } from "../../src/core/tool-core";
+import { createLogger } from "../../src/logger";
+import { createTsProvider } from "../../src/providers/ts";
+import { detectRuntime } from "../../src/runtime";
+import { allTools } from "../../src/tools";
+import { copyFixture } from "../fixture-helpers";
+import { expectGolden } from "./golden";
+
+const runtime = { ...detectRuntime(), writeStderr: () => {} };
+const logger = createLogger(runtime, "error");
+
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => {
+  for (const c of cleanups.splice(0).reverse()) await c();
+});
+
+function setup(name: "single" | "monorepo") {
+  const fx = copyFixture(name);
+  const core = createToolCore({
+    runtime,
+    logger,
+    providers: [createTsProvider({ logger })],
+    tools: allTools,
+  });
+  cleanups.push(() => fx.cleanup());
+  cleanups.push(() => core.dispose());
+  const call = (args: Record<string, unknown>) =>
+    core.run("lsp_diagnostics", args, { root: fx.dir });
+  const path = (rel: string) => `${fx.dir}/${rel}`;
+  return { fx, call, path };
+}
+
+type Call = ReturnType<typeof setup>["call"];
+
+async function golden(call: Call, name: string, args: Record<string, unknown>, isError = false) {
+  const res = await call(args);
+  expect(Boolean(res.isError)).toBe(isError);
+  expectGolden(name, res.text);
+}
+
+describe("diagnostics on the single-package fixture", () => {
+  test("clean, errors, hints, several files, not found", async () => {
+    const { call, path } = setup("single");
+    await golden(call, "diag-single-clean", { files: ["src/math.ts"] });
+    writeFileSync(
+      path("src/bad.ts"),
+      `export const n: number = "x";\nexport function f() {\n  const unused = 1;\n  return missing;\n}\n`,
+    );
+    await golden(call, "diag-single-errors", { files: ["src/bad.ts"] });
+    await golden(call, "diag-single-all", { files: ["src/bad.ts"], severity: "all" });
+    await golden(call, "diag-single-error-only", { files: ["src/bad.ts"], severity: "error" });
+    await golden(call, "diag-single-several", {
+      files: ["src/math.ts", "src/bad.ts", "src/nope.ts", "./src/math.ts", "src/other.ts"],
+    });
+    await golden(call, "diag-single-notfound", { files: ["src/nope.ts"] }, true);
+    await golden(call, "diag-single-noprovider", { files: ["README.md"] }, true);
+  }, 60_000);
+
+  test("truncation with counts", async () => {
+    const { call, path } = setup("single");
+    const lines = Array.from({ length: 60 }, (_, i) => `export const e${i}: number = "x";`);
+    writeFileSync(path("src/many.ts"), `${lines.join("\n")}\n`);
+    await golden(call, "diag-single-truncated", { files: ["src/many.ts"] });
+  }, 60_000);
+
+  test("edit on disk gives fresh diagnostics in the same call, then fix clears them", async () => {
+    const { call, path } = setup("single");
+    const file = path("src/index.ts");
+    const original = readFileSync(file, "utf8");
+    await golden(call, "diag-single-before-edit", { files: ["src/index.ts"] });
+    appendFileSync(file, `export const bad: string = 1;\n`);
+    await golden(call, "diag-single-after-edit", { files: ["src/index.ts"] });
+    writeFileSync(file, original);
+    await golden(call, "diag-single-after-fix", { files: ["src/index.ts"] });
+  }, 60_000);
+
+  test("a burst of edit and call never returns an older result", async () => {
+    const { call, path } = setup("single");
+    const file = path("src/index.ts");
+    const original = readFileSync(file, "utf8");
+    for (let i = 0; i < 8; i++) {
+      writeFileSync(file, `${original}export const b${i}: string = ${i};\n`);
+      const res = await call({ files: ["src/index.ts"] });
+      expect(res.text).toContain(`src/index.ts — 1 error\nE 4:14  TS2322`);
+      writeFileSync(file, original);
+      expect((await call({ files: ["src/index.ts"] })).text).toBe("src/index.ts — clean");
+    }
+  }, 60_000);
+
+  test("an edit of a dependency changes the result of an unchanged open file", async () => {
+    const { call, path } = setup("single");
+    expect((await call({ files: ["src/index.ts", "src/math.ts"] })).text).toBe(
+      "src/index.ts — clean\nsrc/math.ts — clean",
+    );
+    const math = path("src/math.ts");
+    writeFileSync(math, readFileSync(math, "utf8").replace("a: number, b", "a: string, b"));
+    const res = await call({ files: ["src/index.ts"] });
+    expect(res.text).toContain("src/index.ts — 1 error");
+    expect(res.text).toContain("TS2345");
+    writeFileSync(math, readFileSync(math, "utf8").replace("a: string, b", "a: number, b"));
+    expect((await call({ files: ["src/index.ts"] })).text).toBe("src/index.ts — clean");
+  }, 60_000);
+
+  test("an edit of a dependency groot never opened, then an immediate call", async () => {
+    const { call, path } = setup("single");
+    expect((await call({ files: ["src/index.ts"] })).text).toBe("src/index.ts — clean");
+    const math = path("src/math.ts");
+    const original = readFileSync(math, "utf8");
+    writeFileSync(math, original.replace("a: number, b", "a: string, b"));
+    const res = await call({ files: ["src/index.ts"] });
+    expect(res.text).toContain("src/index.ts — 1 error");
+    expect(res.text).toContain("TS2345");
+    writeFileSync(math, original);
+    expect((await call({ files: ["src/index.ts"] })).text).toBe("src/index.ts — clean");
+  }, 60_000);
+
+  test("a file never opened by groot but edited on disk", async () => {
+    const { call, path } = setup("single");
+    expect((await call({ files: ["src/index.ts"] })).text).toBe("src/index.ts — clean");
+    writeFileSync(path("src/other.ts"), `export const x: number = "s";\n`);
+    const res = await call({ files: ["src/other.ts"] });
+    expect(res.text).toContain("src/other.ts — 1 error");
+  }, 60_000);
+});
+
+describe("diagnostics on the monorepo fixture", () => {
+  test("clean, errors, several files", async () => {
+    const { call, path } = setup("monorepo");
+    await golden(call, "diag-mono-clean", { files: ["packages/core/src/index.ts"] });
+    writeFileSync(
+      path("packages/app-a/src/index.ts"),
+      `import { computeTotal } from "../../core/src/index";\n\nexport const totalA = computeTotal("x");\n`,
+    );
+    await golden(call, "diag-mono-errors", {
+      files: ["packages/app-a/src/index.ts", "packages/app-b/src/index.ts"],
+    });
+  }, 60_000);
+
+  test("edit on disk then fix, across packages", async () => {
+    const { call, path } = setup("monorepo");
+    const core = path("packages/core/src/index.ts");
+    const original = readFileSync(core, "utf8");
+    expect((await call({ files: ["packages/app-a/src/index.ts"] })).text).toBe(
+      "packages/app-a/src/index.ts — clean",
+    );
+    writeFileSync(core, original.replace("computeTotal(", "computeTotal2("));
+    const broken = await call({ files: ["packages/app-a/src/index.ts"] });
+    expect(broken.text).toContain("packages/app-a/src/index.ts — 1 error");
+    writeFileSync(core, original);
+    await golden(call, "diag-mono-after-fix", { files: ["packages/app-a/src/index.ts"] });
+  }, 60_000);
+});

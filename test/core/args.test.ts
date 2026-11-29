@@ -105,3 +105,23 @@ describe("positionArgs", () => {
     expect(bad).toEqual({ ok: false, error: 'bad argument "line": must be at least 1' });
   });
 });
+
+describe("array length limits", () => {
+  const files: ArgSpec[] = [
+    { name: "files", type: "string[]", required: true, min: 1, max: 2, description: "f" },
+  ];
+  test("schema uses minItems and maxItems", () => {
+    expect(toJsonSchema(files).properties.files).toMatchObject({ minItems: 1, maxItems: 2 });
+  });
+  test("validation counts items", () => {
+    expect(validateArgs(files, { files: [] })).toEqual({
+      ok: false,
+      error: 'bad argument "files": needs at least 1 item(s)',
+    });
+    expect(validateArgs(files, { files: ["a", "b", "c"] })).toEqual({
+      ok: false,
+      error: 'bad argument "files": at most 2 items',
+    });
+    expect(validateArgs(files, { files: ["a"] })).toMatchObject({ ok: true });
+  });
+});

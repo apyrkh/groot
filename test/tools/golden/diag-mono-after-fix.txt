@@ -1,0 +1,1 @@
+packages/app-a/src/index.ts — clean

@@ -27,8 +27,9 @@ export function toJsonSchema(args: readonly ArgSpec[]): JsonSchema {
       a.type === "string[]" ? { type: "array", items: { type: "string" } } : { type: a.type };
     p.description = a.description;
     if (a.default !== undefined) p.default = a.default;
-    if (a.min !== undefined) p.minimum = a.min;
-    if (a.max !== undefined) p.maximum = a.max;
+    // For arrays, min/max count items.
+    if (a.min !== undefined) p[a.type === "string[]" ? "minItems" : "minimum"] = a.min;
+    if (a.max !== undefined) p[a.type === "string[]" ? "maxItems" : "maximum"] = a.max;
     if (a.enum) p.enum = [...a.enum];
     properties[a.name] = p;
     if (a.required) required.push(a.name);
@@ -91,6 +92,14 @@ export function validateArgs(args: readonly ArgSpec[], raw: unknown): Validation
         return { ok: false, error: `bad argument "${a.name}": must be at most ${a.max}` };
       }
     }
+    if (Array.isArray(v)) {
+      if (a.min !== undefined && v.length < a.min) {
+        return { ok: false, error: `bad argument "${a.name}": needs at least ${a.min} item(s)` };
+      }
+      if (a.max !== undefined && v.length > a.max) {
+        return { ok: false, error: `bad argument "${a.name}": at most ${a.max} items` };
+      }
+    }
     if (a.enum && typeof v === "string" && !a.enum.includes(v)) {
       return { ok: false, error: `bad argument "${a.name}": must be one of ${a.enum.join(", ")}` };
     }
@@ -99,14 +108,17 @@ export function validateArgs(args: readonly ArgSpec[], raw: unknown): Validation
   return { ok: true, value };
 }
 
+/** The `file` input shared by the position tools. */
+export const fileArg: ArgSpec = {
+  name: "file",
+  type: "string",
+  required: true,
+  description: "File path, absolute or relative to the workspace root",
+};
+
 /** The common input of the position tools (A2). Tools spread it into their own table. */
 export const positionArgs: readonly ArgSpec[] = [
-  {
-    name: "file",
-    type: "string",
-    required: true,
-    description: "File path, absolute or relative to the workspace root",
-  },
+  fileArg,
   { name: "line", type: "number", required: true, min: 1, description: "1-based line number" },
   {
     name: "symbol",

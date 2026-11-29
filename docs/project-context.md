@@ -272,6 +272,7 @@ Agents edit files with their own tools, outside groot. So disk is the source of 
 - Diagnostics are push-based. Cache the latest set per URI with the document version it belongs to.
 - `lsp_diagnostics` syncs each file. Then it waits until the diagnostics version is at least the synced version, plus a 300 ms quiet period, with a 5 s cap.
 - If the server supports pull diagnostics (`textDocument/diagnostic`), use them; this is checked from capabilities.
+- ts-ls has no pull and its push has no version and skips clean files, so the TS engines pull through `typescript.tsserverRequest` (`*DiagnosticsSync`) first; the push flow above is the fallback (change `lsp-diagnostics`).
 
 ### Rename safety
 
