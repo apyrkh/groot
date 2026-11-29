@@ -1,0 +1,442 @@
+{
+ "date": "2026-11-29T01:08:03.942Z",
+ "combos": [
+  "bun/bun-spawn",
+  "node/node-cp",
+  "bun/node-cp"
+ ],
+ "cases": {
+  "echo:echo/didChange-1KB": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 29.2,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 46.9,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 29.5,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.61
+  },
+  "echo:echo/didChange-64KB": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 23.5,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 35.6,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 24.9,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.51
+  },
+  "echo:echo/didChange-1MB": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 24.7,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 37.8,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 25.2,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.53
+  },
+  "echo:echo/didChange-10MB": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 118,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 196.7,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 125.9,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.67
+  },
+  "echo:echo/200-in-flight": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 18.7,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 31.8,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 18.8,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.7
+  },
+  "echo:echo/split-header-and-utf8": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 17.3,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 29.2,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 17.3,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.69
+  },
+  "echo:echo/split-reply-1-13-byte-chunks": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 19.3,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 54.4,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 19.3,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 2.82
+  },
+  "echo:echo/heavy-stderr-5MB-x20": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 101.6,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 82.1,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 98,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.24
+  },
+  "echo:echo/shutdown-exit-clean": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 22.3,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 33.9,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 22.1,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.53
+  },
+  "echo:echo/kill-SIGTERM": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 41.1,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 53.1,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 41.2,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.29
+  },
+  "echo:echo/kill-SIGKILL": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 41.3,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 53.3,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 42.1,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.29
+  },
+  "tsls:tsls/first-definition": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 466.4,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 465.2,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 472.1,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.01
+  },
+  "tsls:tsls/didChange-1KB-then-definition": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 6.9,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 6.8,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 11.1,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.63
+  },
+  "tsls:tsls/didChange-64KB-then-definition": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 9,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 9,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 9.3,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.03
+  },
+  "tsls:tsls/didChange-1MB-then-definition": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 34.5,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 33.7,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 35.1,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.04
+  },
+  "tsls:tsls/didChange-10MB-then-definition": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 307.8,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 304.4,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 311.7,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.02
+  },
+  "tsls:tsls/200-in-flight-definitions": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 24.6,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 40.9,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 26,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.66
+  },
+  "tsls:tsls/shutdown-exit-no-zombies": {
+   "combos": {
+    "bun/bun-spawn": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 345,
+     "errors": []
+    },
+    "node/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 354,
+     "errors": []
+    },
+    "bun/node-cp": {
+     "runs": 20,
+     "ok": 20,
+     "medianMs": 349.4,
+     "errors": []
+    }
+   },
+   "digestsIdentical": true,
+   "latencyRatioMaxOverMin": 1.03
+  }
+ }
+}

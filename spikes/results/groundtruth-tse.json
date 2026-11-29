@@ -1,0 +1,134 @@
+{
+ "repo": "tse",
+ "sha": "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
+ "typescript": "6.0.3",
+ "symbols": [
+  {
+   "name": "getParserServices",
+   "decl": {
+    "file": "packages/utils/src/eslint-utils/getParserServices.ts",
+    "line": 19,
+    "col": 16
+   },
+   "usage": {
+    "file": "packages/eslint-plugin-internal/src/rules/no-poorly-typed-ts-props.ts",
+    "line": 49,
+    "col": 33
+   },
+   "refs": [
+    "packages/eslint-plugin-internal/src/rules/no-poorly-typed-ts-props.ts:49:33",
+    "packages/eslint-plugin-internal/src/rules/plugin-test-formatting.ts:153:33",
+    "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33",
+    "packages/utils/src/eslint-utils/getParserServices.ts:19:16",
+    "packages/utils/src/eslint-utils/getParserServices.ts:29:16",
+    "packages/utils/src/eslint-utils/getParserServices.ts:40:16",
+    "packages/utils/src/eslint-utils/getParserServices.ts:51:16",
+    "packages/utils/src/eslint-utils/getParserServices.ts:59:16",
+    "packages/utils/tests/eslint-utils/getParserServices.test.ts:117:29",
+    "packages/utils/tests/eslint-utils/getParserServices.test.ts:134:29",
+    "packages/utils/tests/eslint-utils/getParserServices.test.ts:150:29",
+    "packages/utils/tests/eslint-utils/getParserServices.test.ts:166:29",
+    "packages/utils/tests/eslint-utils/getParserServices.test.ts:182:23",
+    "packages/utils/tests/eslint-utils/getParserServices.test.ts:190:23",
+    "packages/utils/tests/eslint-utils/getParserServices.test.ts:38:21",
+    "packages/utils/tests/eslint-utils/getParserServices.test.ts:50:29",
+    "packages/utils/tests/eslint-utils/getParserServices.test.ts:76:29",
+    "packages/utils/tests/eslint-utils/getParserServices.test.ts:95:29"
+   ],
+   "refPackages": 3
+  },
+  {
+   "name": "isTypeAnyType",
+   "decl": {
+    "file": "packages/type-utils/src/predicates.ts",
+    "line": 74,
+    "col": 16
+   },
+   "usage": {
+    "file": "packages/eslint-plugin/src/rules/no-unsafe-assignment.ts",
+    "line": 130,
+    "col": 12
+   },
+   "refs": [
+    "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+    "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+    "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+    "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+    "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2",
+    "packages/eslint-plugin/src/rules/no-unnecessary-condition.ts:19:2",
+    "packages/eslint-plugin/src/rules/no-unnecessary-condition.ts:350:12",
+    "packages/eslint-plugin/src/rules/no-unnecessary-condition.ts:790:12",
+    "packages/eslint-plugin/src/rules/no-unsafe-argument.ts:101:16",
+    "packages/eslint-plugin/src/rules/no-unsafe-argument.ts:11:2",
+    "packages/eslint-plugin/src/rules/no-unsafe-argument.ts:83:10",
+    "packages/eslint-plugin/src/rules/no-unsafe-assignment.ts:130:12",
+    "packages/eslint-plugin/src/rules/no-unsafe-assignment.ts:13:2",
+    "packages/eslint-plugin/src/rules/no-unsafe-assignment.ts:221:12",
+    "packages/eslint-plugin/src/rules/no-unsafe-assignment.ts:265:10",
+    "packages/eslint-plugin/src/rules/no-unsafe-assignment.ts:278:12",
+    "packages/eslint-plugin/src/rules/no-unsafe-assignment.ts:358:12",
+    "packages/eslint-plugin/src/rules/no-unsafe-call.ts:10:2",
+    "packages/eslint-plugin/src/rules/no-unsafe-call.ts:66:10",
+    "packages/eslint-plugin/src/rules/no-unsafe-call.ts:72:12",
+    "packages/eslint-plugin/src/rules/no-unsafe-member-access.ts:10:2",
+    "packages/eslint-plugin/src/rules/no-unsafe-member-access.ts:120:20",
+    "packages/eslint-plugin/src/rules/no-unsafe-member-access.ts:136:16",
+    "packages/eslint-plugin/src/rules/no-unsafe-member-access.ts:190:12",
+    "packages/eslint-plugin/src/rules/no-unsafe-return.ts:13:2",
+    "packages/eslint-plugin/src/rules/no-unsafe-return.ts:166:12",
+    "packages/eslint-plugin/src/rules/no-unsafe-type-assertion.ts:63:10",
+    "packages/eslint-plugin/src/rules/no-unsafe-type-assertion.ts:8:2",
+    "packages/eslint-plugin/src/rules/no-useless-default-assignment.ts:101:10",
+    "packages/eslint-plugin/src/rules/no-useless-default-assignment.ts:11:2",
+    "packages/eslint-plugin/src/rules/only-throw-error.ts:14:2",
+    "packages/eslint-plugin/src/rules/only-throw-error.ts:162:38",
+    "packages/eslint-plugin/src/rules/prefer-destructuring.ts:12:40",
+    "packages/eslint-plugin/src/rules/prefer-destructuring.ts:223:6",
+    "packages/eslint-plugin/src/rules/prefer-promise-reject-errors.ts:10:2",
+    "packages/eslint-plugin/src/rules/prefer-promise-reject-errors.ts:97:40",
+    "packages/eslint-plugin/src/rules/restrict-plus-operands.ts:10:2",
+    "packages/eslint-plugin/src/rules/restrict-plus-operands.ts:193:30",
+    "packages/eslint-plugin/src/rules/restrict-template-expressions.ts:17:2",
+    "packages/eslint-plugin/src/rules/restrict-template-expressions.ts:36:12",
+    "packages/eslint-plugin/src/util/needsToBeAwaited.ts:29:6",
+    "packages/eslint-plugin/src/util/needsToBeAwaited.ts:3:2",
+    "packages/type-utils/src/discriminateAnyType.ts:37:6",
+    "packages/type-utils/src/discriminateAnyType.ts:5:9",
+    "packages/type-utils/src/isUnsafeAssignment.ts:40:6",
+    "packages/type-utils/src/isUnsafeAssignment.ts:46:9",
+    "packages/type-utils/src/isUnsafeAssignment.ts:6:9",
+    "packages/type-utils/src/predicates.ts:74:16",
+    "packages/type-utils/src/predicates.ts:93:4"
+   ],
+   "refPackages": 2
+  },
+  {
+   "name": "getStaticStringValue",
+   "decl": {
+    "file": "packages/eslint-plugin/src/util/getStaticStringValue.ts",
+    "line": 17,
+    "col": 16
+   },
+   "usage": {
+    "file": "packages/eslint-plugin/src/rules/member-ordering.ts",
+    "line": 508,
+    "col": 6
+   },
+   "refs": [
+    "packages/eslint-plugin/src/rules/member-ordering.ts:13:2",
+    "packages/eslint-plugin/src/rules/member-ordering.ts:508:6",
+    "packages/eslint-plugin/src/rules/no-require-imports.ts:66:32",
+    "packages/eslint-plugin/src/rules/no-require-imports.ts:86:32",
+    "packages/eslint-plugin/src/rules/no-unnecessary-parameter-property-assignment.ts:53:15",
+    "packages/eslint-plugin/src/rules/no-unnecessary-parameter-property-assignment.ts:5:21",
+    "packages/eslint-plugin/src/rules/no-var-requires.ts:4:21",
+    "packages/eslint-plugin/src/rules/no-var-requires.ts:74:27",
+    "packages/eslint-plugin/src/rules/prefer-literal-enum-member.ts:4:21",
+    "packages/eslint-plugin/src/rules/prefer-literal-enum-member.ts:52:12",
+    "packages/eslint-plugin/src/rules/prefer-literal-enum-member.ts:73:31",
+    "packages/eslint-plugin/src/util/getStaticStringValue.ts:17:16"
+   ],
+   "refPackages": 1
+  }
+ ]
+}

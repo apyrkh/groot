@@ -1,0 +1,2626 @@
+{
+ "date": "2026-11-29T00:34:33.668Z",
+ "runsPerCase": 10,
+ "repos": {
+  "hono": {
+   "sha": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+   "runs": [
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 379,
+     "firstCompleteReferencesMs": 2914,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 26
+     },
+     "secondFileDefinitionMs": 5,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 77,
+     "firstProgressMs": 207,
+     "progressBegin": 7,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2890,
+     "firstDiagnosticsMs": 1822,
+     "diagnosticsCount": 2,
+     "workDoneProgressCreate": 207,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1250,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 586,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "cap",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 11,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 775
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 438,
+     "firstCompleteReferencesMs": 2803,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 24
+     },
+     "secondFileDefinitionMs": 6,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 261,
+     "progressBegin": 8,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2780,
+     "firstDiagnosticsMs": 1382,
+     "diagnosticsCount": 6,
+     "workDoneProgressCreate": 260,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1292,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 615,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 54,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1104
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 344,
+     "firstCompleteReferencesMs": 2751,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 25
+     },
+     "secondFileDefinitionMs": 5,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 68,
+     "firstProgressMs": 176,
+     "progressBegin": 7,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2727,
+     "firstDiagnosticsMs": 1708,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 175,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1266,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 551,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "cap",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 6,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 779
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 408,
+     "firstCompleteReferencesMs": 2730,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 24
+     },
+     "secondFileDefinitionMs": 36,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 228,
+     "progressBegin": 8,
+     "progressEnd": 8,
+     "lastProgressEndMs": 2811,
+     "firstDiagnosticsMs": 1358,
+     "diagnosticsCount": 7,
+     "workDoneProgressCreate": 228,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1298,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 595,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 61,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1074
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 342,
+     "firstCompleteReferencesMs": 2726,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 24
+     },
+     "secondFileDefinitionMs": 7,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 66,
+     "firstProgressMs": 174,
+     "progressBegin": 7,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2703,
+     "firstDiagnosticsMs": 1693,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 174,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1256,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 585,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "cap",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 10,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 768
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 412,
+     "firstCompleteReferencesMs": 2778,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 24
+     },
+     "secondFileDefinitionMs": 10,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 229,
+     "progressBegin": 8,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2756,
+     "firstDiagnosticsMs": 1358,
+     "diagnosticsCount": 6,
+     "workDoneProgressCreate": 229,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1267,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 594,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 49,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1071
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 337,
+     "firstCompleteReferencesMs": 2728,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 25
+     },
+     "secondFileDefinitionMs": 5,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 64,
+     "firstProgressMs": 173,
+     "progressBegin": 7,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2705,
+     "firstDiagnosticsMs": 1695,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 172,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1252,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 550,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "cap",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 11,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 777
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 393,
+     "firstCompleteReferencesMs": 2816,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 25
+     },
+     "secondFileDefinitionMs": 6,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 224,
+     "progressBegin": 8,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2789,
+     "firstDiagnosticsMs": 1360,
+     "diagnosticsCount": 6,
+     "workDoneProgressCreate": 223,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1284,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 560,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 74,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1084
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 356,
+     "firstCompleteReferencesMs": 2822,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 25
+     },
+     "secondFileDefinitionMs": 4,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 67,
+     "firstProgressMs": 185,
+     "progressBegin": 7,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2799,
+     "firstDiagnosticsMs": 1751,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 184,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1263,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 589,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "cap",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 8,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 818
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 445,
+     "firstCompleteReferencesMs": 2845,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 25
+     },
+     "secondFileDefinitionMs": 6,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 261,
+     "progressBegin": 8,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2822,
+     "firstDiagnosticsMs": 1417,
+     "diagnosticsCount": 6,
+     "workDoneProgressCreate": 260,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1270,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 582,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 55,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1083
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 344,
+     "firstCompleteReferencesMs": 2719,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 24
+     },
+     "secondFileDefinitionMs": 4,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 67,
+     "firstProgressMs": 175,
+     "progressBegin": 7,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2696,
+     "firstDiagnosticsMs": 1684,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 175,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1262,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 586,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "cap",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 10,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 784
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 441,
+     "firstCompleteReferencesMs": 2908,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 25
+     },
+     "secondFileDefinitionMs": 9,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 256,
+     "progressBegin": 8,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2883,
+     "firstDiagnosticsMs": 1431,
+     "diagnosticsCount": 6,
+     "workDoneProgressCreate": 256,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1262,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 561,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 72,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1087
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 342,
+     "firstCompleteReferencesMs": 2713,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 24
+     },
+     "secondFileDefinitionMs": 5,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 68,
+     "firstProgressMs": 176,
+     "progressBegin": 7,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2692,
+     "firstDiagnosticsMs": 1686,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 175,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1262,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 589,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "cap",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 8,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 771
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 393,
+     "firstCompleteReferencesMs": 2706,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 24
+     },
+     "secondFileDefinitionMs": 71,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 214,
+     "progressBegin": 8,
+     "progressEnd": 8,
+     "lastProgressEndMs": 2825,
+     "firstDiagnosticsMs": 1353,
+     "diagnosticsCount": 7,
+     "workDoneProgressCreate": 213,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1263,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 555,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 63,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1069
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 339,
+     "firstCompleteReferencesMs": 2725,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 24
+     },
+     "secondFileDefinitionMs": 5,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 64,
+     "firstProgressMs": 171,
+     "progressBegin": 7,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2703,
+     "firstDiagnosticsMs": 1687,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 171,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1267,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 588,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "cap",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 3,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 788
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 443,
+     "firstCompleteReferencesMs": 2990,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 26
+     },
+     "secondFileDefinitionMs": 8,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 264,
+     "progressBegin": 8,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2967,
+     "firstDiagnosticsMs": 1491,
+     "diagnosticsCount": 6,
+     "workDoneProgressCreate": 264,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1262,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 557,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 60,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1064
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 348,
+     "firstCompleteReferencesMs": 2750,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 25
+     },
+     "secondFileDefinitionMs": 8,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 70,
+     "firstProgressMs": 182,
+     "progressBegin": 7,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2728,
+     "firstDiagnosticsMs": 1706,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 182,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1271,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 602,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "cap",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 6,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 769
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 399,
+     "firstCompleteReferencesMs": 2832,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 25
+     },
+     "secondFileDefinitionMs": 6,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 225,
+     "progressBegin": 8,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2809,
+     "firstDiagnosticsMs": 1395,
+     "diagnosticsCount": 6,
+     "workDoneProgressCreate": 225,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1280,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 590,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 57,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1062
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 351,
+     "firstCompleteReferencesMs": 2764,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 25
+     },
+     "secondFileDefinitionMs": 7,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 70,
+     "firstProgressMs": 181,
+     "progressBegin": 7,
+     "progressEnd": 7,
+     "lastProgressEndMs": 2741,
+     "firstDiagnosticsMs": 1718,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 181,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1271,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 586,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "cap",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 3,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 783
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": null,
+     "refsFinalClass": "correct",
+     "firstCorrectDefinitionMs": 437,
+     "firstCompleteReferencesMs": 3074,
+     "wrongBeforeCorrect": {
+      "defEmpty": 0,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 28
+     },
+     "secondFileDefinitionMs": 6,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 243,
+     "progressBegin": 8,
+     "progressEnd": 7,
+     "lastProgressEndMs": 3051,
+     "firstDiagnosticsMs": 1593,
+     "diagnosticsCount": 6,
+     "workDoneProgressCreate": 243,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 1248,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 605,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 55,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1040
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "firstCorrectDefinitionMsMedian": 344,
+     "firstCompleteReferencesMsMedian": 2739,
+     "refsPlateauMsMedian": null,
+     "refsFinalClasses": {
+      "correct": 10
+     },
+     "firstDiagnosticsMsMedian": 1700.5,
+     "lastProgressEndMsMedian": 2716,
+     "runsWithProgress": 10,
+     "runsWithDiagnostics": 10,
+     "runsWithTypescriptVersion": 10,
+     "pollEmptyOrWrongBeforeCorrect": 247,
+     "secondFileDefinitionMsMedian": 5,
+     "secondFileWrongBeforeTotal": 0,
+     "algoRuns": 10,
+     "algoSilentWrongAnswers": 10,
+     "algoWarmingNotes": 0,
+     "algoSignalCounts": {
+      "progressEnd": 10
+     },
+     "algoWaitMsMedian": 778,
+     "algoRetryExtraMsMedian": 586
+    },
+    "vtsls": {
+     "firstCorrectDefinitionMsMedian": 424.5,
+     "firstCompleteReferencesMsMedian": 2824,
+     "refsPlateauMsMedian": null,
+     "refsFinalClasses": {
+      "correct": 10
+     },
+     "firstDiagnosticsMsMedian": 1388.5,
+     "lastProgressEndMsMedian": 2816.5,
+     "runsWithProgress": 10,
+     "runsWithDiagnostics": 10,
+     "runsWithTypescriptVersion": 0,
+     "pollEmptyOrWrongBeforeCorrect": 250,
+     "secondFileDefinitionMsMedian": 7,
+     "secondFileWrongBeforeTotal": 0,
+     "algoRuns": 10,
+     "algoSilentWrongAnswers": 10,
+     "algoWarmingNotes": 0,
+     "algoSignalCounts": {
+      "progressEnd": 10
+     },
+     "algoWaitMsMedian": 1072.5,
+     "algoRetryExtraMsMedian": 586
+    }
+   }
+  },
+  "tse": {
+   "sha": "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
+   "runs": [
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": 2189,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1476,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 20,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 81
+     },
+     "secondFileDefinitionMs": 417,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 70,
+     "firstProgressMs": 159,
+     "progressBegin": 9,
+     "progressEnd": 9,
+     "lastProgressEndMs": 7701,
+     "firstDiagnosticsMs": 1527,
+     "diagnosticsCount": 2,
+     "workDoneProgressCreate": 159,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "window/showMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 247,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 324,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 7,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 944
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": 2247,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1352,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 19,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 83
+     },
+     "secondFileDefinitionMs": 413,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 164,
+     "progressBegin": 10,
+     "progressEnd": 10,
+     "lastProgressEndMs": 7728,
+     "firstDiagnosticsMs": 1154,
+     "diagnosticsCount": 9,
+     "workDoneProgressCreate": 163,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 301,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 367,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 4,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1163
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": 2061,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1357,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 19,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 82
+     },
+     "secondFileDefinitionMs": 391,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 66,
+     "firstProgressMs": 139,
+     "progressBegin": 9,
+     "progressEnd": 9,
+     "lastProgressEndMs": 7506,
+     "firstDiagnosticsMs": 1408,
+     "diagnosticsCount": 2,
+     "workDoneProgressCreate": 138,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "window/showMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 268,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 336,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 7,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 968
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": 2396,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1468,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 21,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 82
+     },
+     "secondFileDefinitionMs": 408,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 167,
+     "progressBegin": 10,
+     "progressEnd": 10,
+     "lastProgressEndMs": 7906,
+     "firstDiagnosticsMs": 1259,
+     "diagnosticsCount": 9,
+     "workDoneProgressCreate": 166,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 297,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 362,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 4,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1144
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": 2058,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1354,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 19,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 79
+     },
+     "secondFileDefinitionMs": 364,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 66,
+     "firstProgressMs": 139,
+     "progressBegin": 9,
+     "progressEnd": 9,
+     "lastProgressEndMs": 7474,
+     "firstDiagnosticsMs": 1347,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 139,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "window/showMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 254,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 295,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 5,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 864
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": 2202,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1263,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 17,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 81
+     },
+     "secondFileDefinitionMs": 397,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 161,
+     "progressBegin": 10,
+     "progressEnd": 10,
+     "lastProgressEndMs": 7730,
+     "firstDiagnosticsMs": 1066,
+     "diagnosticsCount": 9,
+     "workDoneProgressCreate": 161,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 304,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 333,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 5,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1047
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": 1957,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1244,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 16,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 77
+     },
+     "secondFileDefinitionMs": 366,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 69,
+     "firstProgressMs": 153,
+     "progressBegin": 9,
+     "progressEnd": 9,
+     "lastProgressEndMs": 7415,
+     "firstDiagnosticsMs": 1313,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 153,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "window/showMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 240,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 276,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 5,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 818
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": 2059,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1175,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 16,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 76
+     },
+     "secondFileDefinitionMs": 521,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 154,
+     "progressBegin": 10,
+     "progressEnd": 10,
+     "lastProgressEndMs": 7679,
+     "firstDiagnosticsMs": 993,
+     "diagnosticsCount": 9,
+     "workDoneProgressCreate": 153,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 306,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 368,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 4,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1122
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": 2023,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1338,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 18,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 79
+     },
+     "secondFileDefinitionMs": 391,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 67,
+     "firstProgressMs": 139,
+     "progressBegin": 9,
+     "progressEnd": 9,
+     "lastProgressEndMs": 7515,
+     "firstDiagnosticsMs": 1389,
+     "diagnosticsCount": 2,
+     "workDoneProgressCreate": 139,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "window/showMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 243,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 315,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 7,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 922
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": 2188,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1290,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 18,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 79
+     },
+     "secondFileDefinitionMs": 413,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 153,
+     "progressBegin": 10,
+     "progressEnd": 10,
+     "lastProgressEndMs": 7701,
+     "firstDiagnosticsMs": 1116,
+     "diagnosticsCount": 9,
+     "workDoneProgressCreate": 153,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 307,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 367,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 4,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1119
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": 2024,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1320,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 12,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 73
+     },
+     "secondFileDefinitionMs": 391,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 64,
+     "firstProgressMs": 136,
+     "progressBegin": 9,
+     "progressEnd": 9,
+     "lastProgressEndMs": 7472,
+     "firstDiagnosticsMs": 1389,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 136,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "window/showMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 245,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 316,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 7,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 925
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": 2211,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1292,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 18,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 79
+     },
+     "secondFileDefinitionMs": 452,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 157,
+     "progressBegin": 10,
+     "progressEnd": 10,
+     "lastProgressEndMs": 7725,
+     "firstDiagnosticsMs": 1116,
+     "diagnosticsCount": 9,
+     "workDoneProgressCreate": 157,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 314,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 367,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 5,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1116
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": 2021,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1334,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 18,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 79
+     },
+     "secondFileDefinitionMs": 390,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 65,
+     "firstProgressMs": 137,
+     "progressBegin": 9,
+     "progressEnd": 9,
+     "lastProgressEndMs": 7521,
+     "firstDiagnosticsMs": 1385,
+     "diagnosticsCount": 2,
+     "workDoneProgressCreate": 137,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "window/showMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 246,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 319,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 7,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 924
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": 2203,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1321,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 19,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 81
+     },
+     "secondFileDefinitionMs": 412,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 151,
+     "progressBegin": 10,
+     "progressEnd": 10,
+     "lastProgressEndMs": 7733,
+     "firstDiagnosticsMs": 1128,
+     "diagnosticsCount": 9,
+     "workDoneProgressCreate": 151,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 316,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 386,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 4,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1147
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": 2114,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1393,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 19,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 80
+     },
+     "secondFileDefinitionMs": 384,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 60,
+     "firstProgressMs": 128,
+     "progressBegin": 9,
+     "progressEnd": 9,
+     "lastProgressEndMs": 7546,
+     "firstDiagnosticsMs": 1388,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 128,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "window/showMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 243,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 317,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 6,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 917
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": 2189,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1293,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 18,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 79
+     },
+     "secondFileDefinitionMs": 418,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 157,
+     "progressBegin": 10,
+     "progressEnd": 10,
+     "lastProgressEndMs": 7717,
+     "firstDiagnosticsMs": 1119,
+     "diagnosticsCount": 9,
+     "workDoneProgressCreate": 157,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 306,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 366,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 4,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1134
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": 2026,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1321,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 12,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 73
+     },
+     "secondFileDefinitionMs": 391,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 64,
+     "firstProgressMs": 134,
+     "progressBegin": 9,
+     "progressEnd": 9,
+     "lastProgressEndMs": 7546,
+     "firstDiagnosticsMs": 1389,
+     "diagnosticsCount": 3,
+     "workDoneProgressCreate": 134,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "window/showMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 246,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 318,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 6,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 920
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": 2184,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1309,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 18,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 79
+     },
+     "secondFileDefinitionMs": 414,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 157,
+     "progressBegin": 10,
+     "progressEnd": 10,
+     "lastProgressEndMs": 7711,
+     "firstDiagnosticsMs": 1117,
+     "diagnosticsCount": 9,
+     "workDoneProgressCreate": 157,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 296,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 367,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 5,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1124
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "poll",
+     "refsPlateauMs": 2044,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1362,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 19,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 80
+     },
+     "secondFileDefinitionMs": 389,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": 63,
+     "firstProgressMs": 135,
+     "progressBegin": 9,
+     "progressEnd": 9,
+     "lastProgressEndMs": 7548,
+     "firstDiagnosticsMs": 1413,
+     "diagnosticsCount": 2,
+     "workDoneProgressCreate": 135,
+     "logMessages": 1,
+     "methods": [
+      "window/logMessage",
+      "window/showMessage",
+      "$/typescriptVersion",
+      "workspace/configuration",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 242,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 311,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 5,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 916
+    },
+    {
+     "engine": "vtsls",
+     "kind": "poll",
+     "refsPlateauMs": 2188,
+     "refsFinalClass": "incomplete",
+     "firstCorrectDefinitionMs": 1306,
+     "firstCompleteReferencesMs": null,
+     "wrongBeforeCorrect": {
+      "defEmpty": 18,
+      "defWrong": 0,
+      "refsEmpty": 0,
+      "refsIncomplete": 79
+     },
+     "secondFileDefinitionMs": 404,
+     "secondFileWrongBefore": 0,
+     "typescriptVersionMs": null,
+     "firstProgressMs": 155,
+     "progressBegin": 10,
+     "progressEnd": 10,
+     "lastProgressEndMs": 7704,
+     "firstDiagnosticsMs": 1114,
+     "diagnosticsCount": 9,
+     "workDoneProgressCreate": 155,
+     "logMessages": 8,
+     "methods": [
+      "workspace/configuration",
+      "window/logMessage",
+      "window/workDoneProgress/create",
+      "$/progress",
+      "textDocument/publishDiagnostics"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "kind": "algo",
+     "queries": [
+      {
+       "kind": "refs",
+       "class": "incomplete",
+       "attempts": 1,
+       "afterWaitMs": 313,
+       "silentWrong": true
+      },
+      {
+       "kind": "def",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 364,
+       "silentWrong": false
+      },
+      {
+       "kind": "def-second-file",
+       "signal": "progressEnd",
+       "class": "correct",
+       "attempts": 1,
+       "afterWaitMs": 4,
+       "silentWrong": false
+      }
+     ],
+     "signal": "progressEnd",
+     "waitMs": 1121
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "firstCorrectDefinitionMsMedian": 1346,
+     "firstCompleteReferencesMsMedian": null,
+     "refsPlateauMsMedian": 2035,
+     "refsFinalClasses": {
+      "incomplete": 10
+     },
+     "firstDiagnosticsMsMedian": 1389,
+     "lastProgressEndMsMedian": 7518,
+     "runsWithProgress": 10,
+     "runsWithDiagnostics": 10,
+     "runsWithTypescriptVersion": 10,
+     "pollEmptyOrWrongBeforeCorrect": 955,
+     "secondFileDefinitionMsMedian": 390.5,
+     "secondFileWrongBeforeTotal": 0,
+     "algoRuns": 10,
+     "algoSilentWrongAnswers": 10,
+     "algoWarmingNotes": 0,
+     "algoSignalCounts": {
+      "progressEnd": 10
+     },
+     "algoWaitMsMedian": 921,
+     "algoRetryExtraMsMedian": 245.5
+    },
+    "vtsls": {
+     "firstCorrectDefinitionMsMedian": 1299.5,
+     "firstCompleteReferencesMsMedian": null,
+     "refsPlateauMsMedian": 2195.5,
+     "refsFinalClasses": {
+      "incomplete": 10
+     },
+     "firstDiagnosticsMsMedian": 1116.5,
+     "lastProgressEndMsMedian": 7721,
+     "runsWithProgress": 10,
+     "runsWithDiagnostics": 10,
+     "runsWithTypescriptVersion": 0,
+     "pollEmptyOrWrongBeforeCorrect": 980,
+     "secondFileDefinitionMsMedian": 413,
+     "secondFileWrongBeforeTotal": 0,
+     "algoRuns": 10,
+     "algoSilentWrongAnswers": 10,
+     "algoWarmingNotes": 0,
+     "algoSignalCounts": {
+      "progressEnd": 10
+     },
+     "algoWaitMsMedian": 1123,
+     "algoRetryExtraMsMedian": 306
+    }
+   }
+  }
+ }
+}

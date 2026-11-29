@@ -1,0 +1,2409 @@
+{
+ "date": "2026-11-29T01:03:52.307Z",
+ "runtime": "bun",
+ "version": "1.4.4",
+ "backend": "bun-spawn",
+ "runs": 20,
+ "results": [
+  {
+   "run": 0,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 20.6
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 20
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 20.5
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 118
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 18.4
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 17.4
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 18.5
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 101.4
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 28.7
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.8
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.1
+    }
+   ]
+  },
+  {
+   "run": 0,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 562.7
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 6.9
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9.3
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 38.3
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 347.3
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 28.7
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 334
+    }
+   ]
+  },
+  {
+   "run": 1,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 19.3
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 19.8
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 21.8
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 108.2
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 17.6
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 17.2
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 18.1
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 101.2
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 21.2
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.1
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 42.4
+    }
+   ]
+  },
+  {
+   "run": 1,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 461.8
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 11.2
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 7.7
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 34.7
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 309.4
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 24.6
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 343.8
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 28.1
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 22.4
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 24.7
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 127.2
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 18.8
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 17.1
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 20.7
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 100.2
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 21.3
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.1
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 42.3
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 469.8
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 6.7
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 7
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 35.5
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 307.5
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 24.3
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 345
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 28.2
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 24.7
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 26.7
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 118.7
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 19
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 18.1
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.3
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 105.5
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 36.8
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 39.1
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.2
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 459.5
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 11.2
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 23.9
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 40.6
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 310.9
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 23.7
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 348
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 28.9
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 25
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 27
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 128.8
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 19.1
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 18.4
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.3
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 103.1
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 22
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.2
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.3
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 468
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 6.7
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 7.1
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 34.1
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 308.8
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 24.3
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 349.5
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 30.8
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 25.8
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 27.6
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 125.3
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 17.6
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 17.1
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.4
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 102.8
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 22.7
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 42.2
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 42
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 455.3
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 12.3
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 32.5
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 307
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 25.3
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 347.4
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 29.5
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 23.5
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 23.8
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 124.9
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 19
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 17
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 18
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 102.8
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 22.8
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 45.6
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.1
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 467.4
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 11.1
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9.8
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 33.8
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 303.8
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 24.3
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 346
+    }
+   ]
+  },
+  {
+   "run": 7,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 30.5
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 23.7
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 24.2
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 116.2
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 18.5
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 17
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 18.4
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 100.5
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 22.9
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 42.2
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 42
+    }
+   ]
+  },
+  {
+   "run": 7,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 467.7
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 6.7
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9.2
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 33.5
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 306.6
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 23.6
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 344
+    }
+   ]
+  },
+  {
+   "run": 8,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 29.2
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 22.3
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 24.1
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 114.9
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 18.9
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 18.3
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.6
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 101.9
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 21.4
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 40.8
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41
+    }
+   ]
+  },
+  {
+   "run": 8,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 463.8
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 6.6
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9.3
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 35.1
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 315.6
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 26.1
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 342.6
+    }
+   ]
+  },
+  {
+   "run": 9,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 30.1
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 22.6
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 24.1
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 116.6
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 17.8
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 17.1
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.3
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 99.4
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 22.6
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.2
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.3
+    }
+   ]
+  },
+  {
+   "run": 9,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 468
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 6.7
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 34.3
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 307.8
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 24.3
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 349.8
+    }
+   ]
+  },
+  {
+   "run": 10,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 30.8
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 23.6
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 25.4
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 124.3
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 17.5
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 17.3
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.2
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 100.5
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 22
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.2
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.1
+    }
+   ]
+  },
+  {
+   "run": 10,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 464.5
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 5.2
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 6.8
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 33.7
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 309.3
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 23.8
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 351.6
+    }
+   ]
+  },
+  {
+   "run": 11,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 30.4
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 22.4
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 23.9
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 112.6
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 19.2
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 17.4
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.3
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 98.3
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 22
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.4
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 42.4
+    }
+   ]
+  },
+  {
+   "run": 11,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 459.3
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 11.1
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9.4
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 35.7
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 300.3
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 24.6
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 343
+    }
+   ]
+  },
+  {
+   "run": 12,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 28.8
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 23.4
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 22.7
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 112.1
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 18.7
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 18.3
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.5
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 101.6
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 21.2
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 40.2
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.1
+    }
+   ]
+  },
+  {
+   "run": 12,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 469.9
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9.9
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9.2
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 34.9
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 313.7
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 25.6
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 340.3
+    }
+   ]
+  },
+  {
+   "run": 13,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 28.6
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 22.5
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 24.8
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 113.7
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 18.7
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 17.1
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 18
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 101.6
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 22.6
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 39.5
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41
+    }
+   ]
+  },
+  {
+   "run": 13,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 461.2
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 6.9
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9.3
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 32.7
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 307.7
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 26.2
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 350.6
+    }
+   ]
+  },
+  {
+   "run": 14,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 31.3
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 22.8
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 24.4
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 116.1
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 18.7
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 17.1
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.2
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 100.1
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 22.6
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 40.6
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.4
+    }
+   ]
+  },
+  {
+   "run": 14,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 463.1
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 8
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 32
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 305.7
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 26.2
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 350.7
+    }
+   ]
+  },
+  {
+   "run": 15,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 29.1
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 23.8
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 25.5
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 121.4
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 19.1
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 18.3
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.3
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 99.8
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 21.4
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.7
+    }
+   ]
+  },
+  {
+   "run": 15,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 470
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 6.6
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 7.5
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 34.8
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 305.8
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 26.4
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 338.3
+    }
+   ]
+  },
+  {
+   "run": 16,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 25.1
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 29.1
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 25
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 119
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 18.8
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 18
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.4
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 103.2
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 20.7
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 39.8
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.6
+    }
+   ]
+  },
+  {
+   "run": 16,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 466.2
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 6.5
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 7.1
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 33.5
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 304.1
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 24.9
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 340.3
+    }
+   ]
+  },
+  {
+   "run": 17,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 29.2
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 22.3
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 22.6
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 113.2
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 17.5
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 18.2
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 18.6
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 101.8
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 22.3
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.1
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 42.3
+    }
+   ]
+  },
+  {
+   "run": 17,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 466.4
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 11.2
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 7.4
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 34.3
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 310.9
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 24.2
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 340.4
+    }
+   ]
+  },
+  {
+   "run": 18,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 31.9
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 24.6
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 25.6
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 129.1
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 18.6
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 16.9
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.3
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 103.4
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 22.3
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41.3
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 40.3
+    }
+   ]
+  },
+  {
+   "run": 18,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 465.1
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9.1
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 34.5
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 310.4
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 24.1
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 344.7
+    }
+   ]
+  },
+  {
+   "run": 19,
+   "target": "echo",
+   "cases": [
+    {
+     "name": "echo/didChange-1KB",
+     "ok": true,
+     "digest": "21e706e52ab77dd4",
+     "ms": 29.5
+    },
+    {
+     "name": "echo/didChange-64KB",
+     "ok": true,
+     "digest": "e7193680c272ae0a",
+     "ms": 23.8
+    },
+    {
+     "name": "echo/didChange-1MB",
+     "ok": true,
+     "digest": "1d5792d0264b4322",
+     "ms": 24.9
+    },
+    {
+     "name": "echo/didChange-10MB",
+     "ok": true,
+     "digest": "85a46bae700a6ef3",
+     "ms": 115.6
+    },
+    {
+     "name": "echo/200-in-flight",
+     "ok": true,
+     "digest": "16268c71bd2ab337",
+     "ms": 20
+    },
+    {
+     "name": "echo/split-header-and-utf8",
+     "ok": true,
+     "digest": "69d3d245efafa8ba",
+     "ms": 16.9
+    },
+    {
+     "name": "echo/split-reply-1-13-byte-chunks",
+     "ok": true,
+     "digest": "3a8b09019e03ae16",
+     "ms": 19.2
+    },
+    {
+     "name": "echo/heavy-stderr-5MB-x20",
+     "ok": true,
+     "digest": "4151b1cc3d8bd9da",
+     "ms": 102.7
+    },
+    {
+     "name": "echo/shutdown-exit-clean",
+     "ok": true,
+     "digest": "1b9f3e593e733547",
+     "ms": 21.4
+    },
+    {
+     "name": "echo/kill-SIGTERM",
+     "ok": true,
+     "digest": "killed",
+     "ms": 39.9
+    },
+    {
+     "name": "echo/kill-SIGKILL",
+     "ok": true,
+     "digest": "killed",
+     "ms": 41
+    }
+   ]
+  },
+  {
+   "run": 19,
+   "target": "tsls",
+   "cases": [
+    {
+     "name": "tsls/first-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 467.7
+    },
+    {
+     "name": "tsls/didChange-1KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 6.6
+    },
+    {
+     "name": "tsls/didChange-64KB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 9.1
+    },
+    {
+     "name": "tsls/didChange-1MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 34.7
+    },
+    {
+     "name": "tsls/didChange-10MB-then-definition",
+     "ok": true,
+     "digest": "ebf0bcc1e958122d",
+     "ms": 307.3
+    },
+    {
+     "name": "tsls/200-in-flight-definitions",
+     "ok": true,
+     "digest": "61b6ab678897b43f",
+     "ms": 25.5
+    },
+    {
+     "name": "tsls/shutdown-exit-no-zombies",
+     "ok": true,
+     "digest": "exit=0,children=true",
+     "ms": 350.1
+    }
+   ]
+  }
+ ]
+}

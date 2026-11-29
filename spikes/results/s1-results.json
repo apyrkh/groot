@@ -1,0 +1,1679 @@
+{
+ "date": "2026-11-29T00:20:39.514Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "tsls": "6.1.0",
+  "vtsls": "0.3.0",
+  "typescript6": "6.0.3",
+  "typescript7": "7.0.2",
+  "node": "v24.18.1"
+ },
+ "bun": "1.4.4",
+ "clientCapabilities": "see spikes/lib/lsp.ts CAPABILITIES; progress+configuration+workspaceFolders enabled",
+ "runsPerEngine": 5,
+ "vtstlsConfig": {
+  "vtsls": {
+   "autoUseWorkspaceTsdk": true
+  }
+ },
+ "repos": {
+  "hono": {
+   "sha": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+   "runs": [
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "firstRefs": 41,
+       "firstRefsMs": 1535,
+       "refs": 41,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 41,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "firstRefs": 57,
+       "firstRefsMs": 73,
+       "refs": 57,
+       "refsDocExtra": 3,
+       "renameDocExtra": 3,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 57,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "firstRefs": 44,
+       "firstRefsMs": 28,
+       "refs": 44,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 44,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 88,
+     "coldStartMs": 1519,
+     "rssAfterFirstMB": 933,
+     "rssAfterAllMB": 1401,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"workspace\"}",
+     "versionLogs": [
+      "Using Typescript version (workspace) 6.0.3 from path \"<repo>/spikes/.cache/hono/node_modules/typescript/lib/tsserver.js\""
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "firstRefs": 41,
+       "firstRefsMs": 1447,
+       "refs": 41,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 41,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "firstRefs": 57,
+       "firstRefsMs": 78,
+       "refs": 57,
+       "refsDocExtra": 3,
+       "renameDocExtra": 3,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 57,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "firstRefs": 44,
+       "firstRefsMs": 30,
+       "refs": 44,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 44,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 88,
+     "coldStartMs": 1320,
+     "rssAfterFirstMB": 940,
+     "rssAfterAllMB": 1410,
+     "tsVersionMsg": null,
+     "versionLogs": [
+      "Using tsserver from: <repo>/spikes/.cache/hono/node_modules/typescript/lib/tsserver.js"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "firstRefs": 41,
+       "firstRefsMs": 1441,
+       "refs": 41,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 41,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "firstRefs": 57,
+       "firstRefsMs": 75,
+       "refs": 57,
+       "refsDocExtra": 3,
+       "renameDocExtra": 3,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 57,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "firstRefs": 44,
+       "firstRefsMs": 28,
+       "refs": 44,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 44,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 64,
+     "coldStartMs": 1276,
+     "rssAfterFirstMB": 934,
+     "rssAfterAllMB": 1402,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"workspace\"}",
+     "versionLogs": [
+      "Using Typescript version (workspace) 6.0.3 from path \"<repo>/spikes/.cache/hono/node_modules/typescript/lib/tsserver.js\""
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "firstRefs": 41,
+       "firstRefsMs": 1459,
+       "refs": 41,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 41,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "firstRefs": 57,
+       "firstRefsMs": 73,
+       "refs": 57,
+       "refsDocExtra": 3,
+       "renameDocExtra": 3,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 57,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "firstRefs": 44,
+       "firstRefsMs": 27,
+       "refs": 44,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 44,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 71,
+     "coldStartMs": 1310,
+     "rssAfterFirstMB": 937,
+     "rssAfterAllMB": 1408,
+     "tsVersionMsg": null,
+     "versionLogs": [
+      "Using tsserver from: <repo>/spikes/.cache/hono/node_modules/typescript/lib/tsserver.js"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "firstRefs": 41,
+       "firstRefsMs": 1461,
+       "refs": 41,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 41,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "firstRefs": 57,
+       "firstRefsMs": 76,
+       "refs": 57,
+       "refsDocExtra": 3,
+       "renameDocExtra": 3,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 57,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "firstRefs": 44,
+       "firstRefsMs": 28,
+       "refs": 44,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 44,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 68,
+     "coldStartMs": 1296,
+     "rssAfterFirstMB": 932,
+     "rssAfterAllMB": 1403,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"workspace\"}",
+     "versionLogs": [
+      "Using Typescript version (workspace) 6.0.3 from path \"<repo>/spikes/.cache/hono/node_modules/typescript/lib/tsserver.js\""
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "firstRefs": 41,
+       "firstRefsMs": 1443,
+       "refs": 41,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 41,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "firstRefs": 57,
+       "firstRefsMs": 75,
+       "refs": 57,
+       "refsDocExtra": 3,
+       "renameDocExtra": 3,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 57,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "firstRefs": 44,
+       "firstRefsMs": 30,
+       "refs": 44,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 44,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 68,
+     "coldStartMs": 1310,
+     "rssAfterFirstMB": 939,
+     "rssAfterAllMB": 1411,
+     "tsVersionMsg": null,
+     "versionLogs": [
+      "Using tsserver from: <repo>/spikes/.cache/hono/node_modules/typescript/lib/tsserver.js"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "firstRefs": 41,
+       "firstRefsMs": 1447,
+       "refs": 41,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 41,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "firstRefs": 57,
+       "firstRefsMs": 78,
+       "refs": 57,
+       "refsDocExtra": 3,
+       "renameDocExtra": 3,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 57,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "firstRefs": 44,
+       "firstRefsMs": 27,
+       "refs": 44,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 44,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 63,
+     "coldStartMs": 1270,
+     "rssAfterFirstMB": 930,
+     "rssAfterAllMB": 1401,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"workspace\"}",
+     "versionLogs": [
+      "Using Typescript version (workspace) 6.0.3 from path \"<repo>/spikes/.cache/hono/node_modules/typescript/lib/tsserver.js\""
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "firstRefs": 41,
+       "firstRefsMs": 1466,
+       "refs": 41,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 41,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "firstRefs": 57,
+       "firstRefsMs": 74,
+       "refs": 57,
+       "refsDocExtra": 3,
+       "renameDocExtra": 3,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 57,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "firstRefs": 44,
+       "firstRefsMs": 31,
+       "refs": 44,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 44,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 69,
+     "coldStartMs": 1310,
+     "rssAfterFirstMB": 936,
+     "rssAfterAllMB": 1407,
+     "tsVersionMsg": null,
+     "versionLogs": [
+      "Using tsserver from: <repo>/spikes/.cache/hono/node_modules/typescript/lib/tsserver.js"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "firstRefs": 41,
+       "firstRefsMs": 1709,
+       "refs": 41,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 41,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "firstRefs": 57,
+       "firstRefsMs": 75,
+       "refs": 57,
+       "refsDocExtra": 3,
+       "renameDocExtra": 3,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 57,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "firstRefs": 44,
+       "firstRefsMs": 27,
+       "refs": 44,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 44,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 63,
+     "coldStartMs": 1270,
+     "rssAfterFirstMB": 930,
+     "rssAfterAllMB": 1399,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"workspace\"}",
+     "versionLogs": [
+      "Using Typescript version (workspace) 6.0.3 from path \"<repo>/spikes/.cache/hono/node_modules/typescript/lib/tsserver.js\""
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "firstRefs": 41,
+       "firstRefsMs": 1454,
+       "refs": 41,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 41,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "firstRefs": 57,
+       "firstRefsMs": 78,
+       "refs": 57,
+       "refsDocExtra": 3,
+       "renameDocExtra": 3,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 57,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "firstRefs": 44,
+       "firstRefsMs": 29,
+       "refs": 44,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 44,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 81,
+     "coldStartMs": 1316,
+     "rssAfterFirstMB": 939,
+     "rssAfterAllMB": 1409,
+     "tsVersionMsg": null,
+     "versionLogs": [
+      "Using tsserver from: <repo>/spikes/.cache/hono/node_modules/typescript/lib/tsserver.js"
+     ]
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "coldStartMsMedian": 1276,
+     "coldStartMs": [
+      1519,
+      1276,
+      1296,
+      1270,
+      1270
+     ],
+     "rssAfterFirstMBMedian": 932,
+     "rssAfterAllMBMedian": 1401,
+     "refsMissingTotal": 0,
+     "refsExtraTotal": 0,
+     "renameMissingTotal": 0,
+     "renameExtraTotal": 0,
+     "failedColdStarts": 0
+    },
+    "vtsls": {
+     "coldStartMsMedian": 1310,
+     "coldStartMs": [
+      1320,
+      1310,
+      1310,
+      1310,
+      1316
+     ],
+     "rssAfterFirstMBMedian": 939,
+     "rssAfterAllMBMedian": 1409,
+     "refsMissingTotal": 0,
+     "refsExtraTotal": 0,
+     "renameMissingTotal": 0,
+     "renameExtraTotal": 0,
+     "failedColdStarts": 0
+    }
+   }
+  },
+  "tse": {
+   "sha": "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
+   "runs": [
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "firstRefs": 17,
+       "firstRefsMs": 1068,
+       "refs": 17,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 1,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 17,
+       "renameMissing": 1,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "firstRefs": 7,
+       "firstRefsMs": 211,
+       "refs": 7,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 42,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 7,
+       "renameMissing": 42,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "firstRefs": 12,
+       "firstRefsMs": 1029,
+       "refs": 12,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 12,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 69,
+     "coldStartMs": 1155,
+     "rssAfterFirstMB": 799,
+     "rssAfterAllMB": 1185,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"bundled\"}",
+     "versionLogs": [
+      "Using Typescript version (bundled) 6.0.3 from path \"<repo>/spikes/node_modules/typescript/lib/tsserver.js\"",
+      "The TypeScript of the workspace (TypeScript 6.0.2 at \"<repo>/spikes/.cache/tse/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled) TypeS"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "firstRefs": 17,
+       "firstRefsMs": 1155,
+       "refs": 17,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 1,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 17,
+       "renameMissing": 1,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "firstRefs": 7,
+       "firstRefsMs": 247,
+       "refs": 7,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 42,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 7,
+       "renameMissing": 42,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "firstRefs": 12,
+       "firstRefsMs": 1087,
+       "refs": 12,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 12,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 72,
+     "coldStartMs": 1125,
+     "rssAfterFirstMB": 803,
+     "rssAfterAllMB": 1162,
+     "tsVersionMsg": null,
+     "versionLogs": [
+      "Using tsserver from: <repo>/spikes/node_modules/@vtsls/language-service/node_modules/typescript/lib/tsserver.js"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "firstRefs": 17,
+       "firstRefsMs": 1037,
+       "refs": 17,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 1,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 17,
+       "renameMissing": 1,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "firstRefs": 7,
+       "firstRefsMs": 208,
+       "refs": 7,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 42,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 7,
+       "renameMissing": 42,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "firstRefs": 12,
+       "firstRefsMs": 994,
+       "refs": 12,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 12,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 70,
+     "coldStartMs": 1059,
+     "rssAfterFirstMB": 802,
+     "rssAfterAllMB": 1188,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"bundled\"}",
+     "versionLogs": [
+      "Using Typescript version (bundled) 6.0.3 from path \"<repo>/spikes/node_modules/typescript/lib/tsserver.js\"",
+      "The TypeScript of the workspace (TypeScript 6.0.2 at \"<repo>/spikes/.cache/tse/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled) TypeS"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "firstRefs": 17,
+       "firstRefsMs": 1168,
+       "refs": 17,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 1,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 17,
+       "renameMissing": 1,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "firstRefs": 7,
+       "firstRefsMs": 254,
+       "refs": 7,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 42,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 7,
+       "renameMissing": 42,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "firstRefs": 12,
+       "firstRefsMs": 1115,
+       "refs": 12,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 12,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 71,
+     "coldStartMs": 1121,
+     "rssAfterFirstMB": 800,
+     "rssAfterAllMB": 1159,
+     "tsVersionMsg": null,
+     "versionLogs": [
+      "Using tsserver from: <repo>/spikes/node_modules/@vtsls/language-service/node_modules/typescript/lib/tsserver.js"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "firstRefs": 17,
+       "firstRefsMs": 1048,
+       "refs": 17,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 1,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 17,
+       "renameMissing": 1,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "firstRefs": 7,
+       "firstRefsMs": 215,
+       "refs": 7,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 42,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 7,
+       "renameMissing": 42,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "firstRefs": 12,
+       "firstRefsMs": 988,
+       "refs": 12,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 12,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 69,
+     "coldStartMs": 1067,
+     "rssAfterFirstMB": 801,
+     "rssAfterAllMB": 1186,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"bundled\"}",
+     "versionLogs": [
+      "Using Typescript version (bundled) 6.0.3 from path \"<repo>/spikes/node_modules/typescript/lib/tsserver.js\"",
+      "The TypeScript of the workspace (TypeScript 6.0.2 at \"<repo>/spikes/.cache/tse/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled) TypeS"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "firstRefs": 17,
+       "firstRefsMs": 1161,
+       "refs": 17,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 1,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 17,
+       "renameMissing": 1,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "firstRefs": 7,
+       "firstRefsMs": 261,
+       "refs": 7,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 42,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 7,
+       "renameMissing": 42,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "firstRefs": 12,
+       "firstRefsMs": 1102,
+       "refs": 12,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 12,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 84,
+     "coldStartMs": 1168,
+     "rssAfterFirstMB": 805,
+     "rssAfterAllMB": 1164,
+     "tsVersionMsg": null,
+     "versionLogs": [
+      "Using tsserver from: <repo>/spikes/node_modules/@vtsls/language-service/node_modules/typescript/lib/tsserver.js"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "firstRefs": 17,
+       "firstRefsMs": 1042,
+       "refs": 17,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 1,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 17,
+       "renameMissing": 1,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "firstRefs": 7,
+       "firstRefsMs": 201,
+       "refs": 7,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 42,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 7,
+       "renameMissing": 42,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "firstRefs": 12,
+       "firstRefsMs": 980,
+       "refs": 12,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 12,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 71,
+     "coldStartMs": 1100,
+     "rssAfterFirstMB": 803,
+     "rssAfterAllMB": 1188,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"bundled\"}",
+     "versionLogs": [
+      "Using Typescript version (bundled) 6.0.3 from path \"<repo>/spikes/node_modules/typescript/lib/tsserver.js\"",
+      "The TypeScript of the workspace (TypeScript 6.0.2 at \"<repo>/spikes/.cache/tse/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled) TypeS"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "firstRefs": 17,
+       "firstRefsMs": 1206,
+       "refs": 17,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 1,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 17,
+       "renameMissing": 1,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "firstRefs": 7,
+       "firstRefsMs": 257,
+       "refs": 7,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 42,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 7,
+       "renameMissing": 42,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "firstRefs": 12,
+       "firstRefsMs": 1097,
+       "refs": 12,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 12,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 78,
+     "coldStartMs": 1175,
+     "rssAfterFirstMB": 806,
+     "rssAfterAllMB": 1165,
+     "tsVersionMsg": null,
+     "versionLogs": [
+      "Using tsserver from: <repo>/spikes/node_modules/@vtsls/language-service/node_modules/typescript/lib/tsserver.js"
+     ]
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "firstRefs": 17,
+       "firstRefsMs": 1020,
+       "refs": 17,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 1,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 17,
+       "renameMissing": 1,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "firstRefs": 7,
+       "firstRefsMs": 205,
+       "refs": 7,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 42,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 7,
+       "renameMissing": 42,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "firstRefs": 12,
+       "firstRefsMs": 970,
+       "refs": 12,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 12,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 74,
+     "coldStartMs": 1061,
+     "rssAfterFirstMB": 802,
+     "rssAfterAllMB": 1187,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"bundled\"}",
+     "versionLogs": [
+      "Using Typescript version (bundled) 6.0.3 from path \"<repo>/spikes/node_modules/typescript/lib/tsserver.js\"",
+      "The TypeScript of the workspace (TypeScript 6.0.2 at \"<repo>/spikes/.cache/tse/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled) TypeS"
+     ]
+    },
+    {
+     "engine": "vtsls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "firstRefs": 17,
+       "firstRefsMs": 1170,
+       "refs": 17,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 1,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 17,
+       "renameMissing": 1,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "firstRefs": 7,
+       "firstRefsMs": 258,
+       "refs": 7,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 42,
+       "refsExtra": 0,
+       "refsMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "refsExtraSample": [],
+       "renameEdits": 7,
+       "renameMissing": 42,
+       "renameExtra": 0,
+       "renameMissingSample": [
+        "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+        "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+        "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+       ],
+       "renameExtraSample": []
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "firstRefs": 12,
+       "firstRefsMs": 1084,
+       "refs": 12,
+       "refsDocExtra": 0,
+       "renameDocExtra": 0,
+       "refsMissing": 0,
+       "refsExtra": 0,
+       "refsMissingSample": [],
+       "refsExtraSample": [],
+       "renameEdits": 12,
+       "renameMissing": 0,
+       "renameExtra": 0,
+       "renameMissingSample": [],
+       "renameExtraSample": []
+      }
+     ],
+     "initializedMs": 81,
+     "coldStartMs": 1162,
+     "rssAfterFirstMB": 789,
+     "rssAfterAllMB": 1163,
+     "tsVersionMsg": null,
+     "versionLogs": [
+      "Using tsserver from: <repo>/spikes/node_modules/@vtsls/language-service/node_modules/typescript/lib/tsserver.js"
+     ]
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "coldStartMsMedian": 1067,
+     "coldStartMs": [
+      1155,
+      1059,
+      1067,
+      1100,
+      1061
+     ],
+     "rssAfterFirstMBMedian": 802,
+     "rssAfterAllMBMedian": 1187,
+     "refsMissingTotal": 215,
+     "refsExtraTotal": 0,
+     "renameMissingTotal": 215,
+     "renameExtraTotal": 0,
+     "failedColdStarts": 0
+    },
+    "vtsls": {
+     "coldStartMsMedian": 1162,
+     "coldStartMs": [
+      1125,
+      1121,
+      1168,
+      1175,
+      1162
+     ],
+     "rssAfterFirstMBMedian": 803,
+     "rssAfterAllMBMedian": 1163,
+     "refsMissingTotal": 215,
+     "refsExtraTotal": 0,
+     "renameMissingTotal": 215,
+     "renameExtraTotal": 0,
+     "failedColdStarts": 0
+    }
+   }
+  }
+ },
+ "size": {
+  "ts-ls-only": {
+   "unpackedMB": 2,
+   "typescriptInstalled": false
+  },
+  "ts-ls+typescript6": {
+   "unpackedMB": 26,
+   "typescriptInstalled": true
+  },
+  "vtsls-only": {
+   "unpackedMB": 29,
+   "typescriptInstalled": true
+  },
+  "vtsls+typescript6": {
+   "unpackedMB": 52,
+   "typescriptInstalled": true
+  }
+ },
+ "ts7": {
+  "ts-ls:workspaceTs7": {
+   "engine": "ts-ls",
+   "mode": "workspaceTs7",
+   "definitionWorks": true,
+   "ms": 545,
+   "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"bundled\"}",
+   "versionLogs": [
+    "Using Typescript version (bundled) 6.0.3 from path \"<repo>/spikes/node_modules/typescript/lib/tsserver.js\"",
+    "The TypeScript of the workspace (TypeScript 7.0.2 at \"<repo>/spikes/.cache/ts7-ws/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled) Ty"
+   ],
+   "stderrBytes": 0
+  },
+  "vtsls:workspaceTs7": {
+   "engine": "vtsls",
+   "mode": "workspaceTs7",
+   "definitionWorks": true,
+   "ms": 803,
+   "tsVersionMsg": null,
+   "versionLogs": [
+    "Using tsserver from: <repo>/spikes/node_modules/@vtsls/language-service/node_modules/typescript/lib/tsserver.js"
+   ],
+   "stderrBytes": 0
+  },
+  "ts-ls:tsserverPathTs6": {
+   "engine": "ts-ls",
+   "mode": "tsserverPathTs6",
+   "definitionWorks": true,
+   "ms": 517,
+   "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"user-setting\"}",
+   "versionLogs": [
+    "Using Typescript version (user-setting) 6.0.3 from path \"<repo>/spikes/node_modules/typescript/lib/tsserver.js\""
+   ],
+   "stderrBytes": 0
+  },
+  "vtsls:tsserverPathTs6": {
+   "engine": "vtsls",
+   "mode": "tsserverPathTs6",
+   "definitionWorks": true,
+   "ms": 534,
+   "tsVersionMsg": null,
+   "versionLogs": [
+    "Using tsserver from: <repo>/spikes/node_modules/typescript/lib/tsserver.js"
+   ],
+   "stderrBytes": 0
+  }
+ }
+}

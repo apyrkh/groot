@@ -1,0 +1,2868 @@
+{
+ "date": "2026-11-29T00:43:13.724Z",
+ "runsPerCase": 10,
+ "repos": {
+  "hono": {
+   "sha": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+   "runs": [
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1683
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 401
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 356
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1449
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2613
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 427
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 439
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1351
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1603
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 397
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 346
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1667
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2539
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 432
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 680
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1660
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1606
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 399
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 356
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1338
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2526
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 433
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 380
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1398
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1608
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 395
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 339
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1671
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2196
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 596
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 785
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1651
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1647
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 399
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 356
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1334
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2326
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 423
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 410
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1350
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1606
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 398
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 354
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1655
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2431
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 446
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 368
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1657
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1639
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 390
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 356
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1340
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2163
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 599
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 381
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1349
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1616
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 397
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 355
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1657
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2337
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 419
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 399
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1651
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1582
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 393
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 355
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1334
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2312
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 436
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 374
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1344
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1590
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 393
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 354
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1645
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2186
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 1199
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 377
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1654
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1615
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 399
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 348
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1348
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2182
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 612
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 402
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1347
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1611
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 395
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 358
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1653
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2554
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 426
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 396
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1658
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1613
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 398
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 356
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1354
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2174
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 596
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 381
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1353
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1614
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 398
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 358
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1657
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2203
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 610
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 383
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1654
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1603
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 393
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 348
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1401
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2189
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 584
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 811
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1399
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1642
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 406
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 351
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1648
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2319
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 1164
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 368
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1702
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1716
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 382
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 352
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1452
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2401
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 974
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 378
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1444
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1643
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 398
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 351
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1672
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2237
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 1096
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 678
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1650
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1650
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 395
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 350
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1394
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2429
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 980
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 378
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1393
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 6,
+       "missing": 35,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1652
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 16,
+       "missing": 41,
+       "opened": 0,
+       "polls": 2,
+       "ms": 389
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 5,
+       "missing": 39,
+       "opened": 0,
+       "polls": 2,
+       "ms": 362
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1668
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "compose",
+       "truth": 41,
+       "got": 41,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 2225
+      },
+      {
+       "name": "HonoRequest",
+       "truth": 54,
+       "got": 57,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 1091
+      },
+      {
+       "name": "parseBody",
+       "truth": 44,
+       "got": 44,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 376
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1708
+    }
+   ],
+   "summary": {
+    "ts-ls:quiet": {
+     "quietAtMsMedian": 1351,
+     "runsWithMissingRefs": 10,
+     "missingTotal": 1150,
+     "msPerSymbolMedian": 396.5
+    },
+    "ts-ls:quiet+dependents": {
+     "quietAtMsMedian": 1352,
+     "runsWithMissingRefs": 0,
+     "missingTotal": 0,
+     "msPerSymbolMedian": 597.5
+    },
+    "vtsls:quiet": {
+     "quietAtMsMedian": 1657,
+     "runsWithMissingRefs": 10,
+     "missingTotal": 1150,
+     "msPerSymbolMedian": 397
+    },
+    "vtsls:quiet+dependents": {
+     "quietAtMsMedian": 1655.5,
+     "runsWithMissingRefs": 0,
+     "missingTotal": 0,
+     "msPerSymbolMedian": 732.5
+    }
+   }
+  },
+  "tse": {
+   "sha": "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
+   "runs": [
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 627
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 850
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1461
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1657
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3387
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 674
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 529
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1552
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 684
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 868
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1508
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1757
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3520
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 747
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 479
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1755
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 645
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 850
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1392
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1551
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3371
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 691
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 467
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1552
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 676
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 865
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1505
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1797
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3507
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 740
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 474
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1752
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 616
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 842
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1373
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1547
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3366
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 686
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 471
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1551
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 648
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 846
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1501
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1752
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3486
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 733
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 470
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1755
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 623
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 849
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1378
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1541
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3346
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 676
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 528
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1550
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 653
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 853
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1526
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1751
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3467
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 783
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 473
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1752
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 610
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 831
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1360
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1546
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3361
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 694
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 469
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1546
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 658
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 876
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1544
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1753
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3591
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 747
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 463
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1755
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 593
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 816
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1363
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1598
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3349
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 674
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 467
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1597
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 634
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 845
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1482
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1764
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3494
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 727
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 471
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1752
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 593
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 827
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1365
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1544
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3351
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 726
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 522
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1551
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 638
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 855
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1509
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1756
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3534
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 719
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 524
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1795
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 594
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 850
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1375
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1603
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3415
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 666
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 533
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1604
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 667
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 870
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1517
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1769
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3523
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 772
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 520
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1799
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 628
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 866
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1367
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1602
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3340
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 662
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 522
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1546
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 672
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 852
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1499
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1754
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3519
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 736
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 518
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1806
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 608
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 837
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1363
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1648
+    },
+    {
+     "engine": "ts-ls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3341
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 679
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 464
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1549
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 15,
+       "missing": 3,
+       "opened": 0,
+       "polls": 2,
+       "ms": 651
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 7,
+       "missing": 42,
+       "opened": 0,
+       "polls": 2,
+       "ms": 858
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 0,
+       "polls": 2,
+       "ms": 1522
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1766
+    },
+    {
+     "engine": "vtsls",
+     "variant": "quiet+dependents",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truth": 18,
+       "got": 152,
+       "missing": 0,
+       "opened": 5,
+       "polls": 2,
+       "ms": 3505
+      },
+      {
+       "name": "isTypeAnyType",
+       "truth": 49,
+       "got": 49,
+       "missing": 0,
+       "opened": 2,
+       "polls": 2,
+       "ms": 714
+      },
+      {
+       "name": "getStaticStringValue",
+       "truth": 12,
+       "got": 12,
+       "missing": 0,
+       "opened": 1,
+       "polls": 2,
+       "ms": 530
+      }
+     ],
+     "signal": "quiet",
+     "quietAtMs": 1753
+    }
+   ],
+   "summary": {
+    "ts-ls:quiet": {
+     "quietAtMsMedian": 1574.5,
+     "runsWithMissingRefs": 10,
+     "missingTotal": 450,
+     "msPerSymbolMedian": 845.5
+    },
+    "ts-ls:quiet+dependents": {
+     "quietAtMsMedian": 1551,
+     "runsWithMissingRefs": 0,
+     "missingTotal": 0,
+     "msPerSymbolMedian": 677.5
+    },
+    "vtsls:quiet": {
+     "quietAtMsMedian": 1756.5,
+     "runsWithMissingRefs": 10,
+     "missingTotal": 450,
+     "msPerSymbolMedian": 856.5
+    },
+    "vtsls:quiet+dependents": {
+     "quietAtMsMedian": 1755,
+     "runsWithMissingRefs": 0,
+     "missingTotal": 0,
+     "msPerSymbolMedian": 738
+    }
+   }
+  }
+ }
+}

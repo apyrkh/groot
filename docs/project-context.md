@@ -228,6 +228,18 @@ The default is **`typescript-language-server`**. `vtsls` is opt-in via `GROOT_TS
 - `typescript-language-server` and `typescript@6`.
 - Check the package size budget in S1. `typescript` is the large part.
 
+### Spike S1 result (2026-11-29): default confirmed
+
+Setup: Apple M3 Pro, Bun 1.4.4, `typescript-language-server` 6.1.0, `@vtsls/language-server` 0.3.0. Repos: `honojs/hono` (single package, 293 files) and `typescript-eslint` (monorepo with project references), pinned in `spikes/README.md`. Median of 5 cold runs per engine. Raw data: `spikes/results/s1-*.json`.
+
+- **Cold start to first correct definition.** hono: ts-ls 1276 ms, vtsls 1310 ms. typescript-eslint: ts-ls 1067 ms, vtsls 1162 ms. vtsls is not faster, so the 30% flip rule is not met.
+- **RSS (process tree).** After the first answer: about 930 MB on hono and 800 MB on typescript-eslint, for both engines. After references and rename: 1.4 GB (hono) and 1.2 GB (typescript-eslint), for both. No engine is 2x the other.
+- **Correctness.** Both engines give the same references and rename edits as ground truth on hono (0 missing, 0 extra). On typescript-eslint both engines miss the same references (1 of 18 and 42 of 49 on the two cross-package symbols) until a dependent project is loaded (see S2). ts-ls misses nothing that vtsls gets right.
+- **Workspace TypeScript.** ts-ls reports `$/typescriptVersion` with source `workspace` (hono, 6.0.3). vtsls with `autoUseWorkspaceTsdk` also uses the workspace `tsserver.js` (logged only, no notification). typescript-eslint's workspace `typescript` 6.0.2 ships no `tsserver.js`; both engines fell back to a bundled TS (ts-ls bundled 6.0.3 with a log line, vtsls its own bundled 5.9.3).
+- **Package size (unpacked, prod deps).** ts-ls alone 2 MB, with `typescript@6` 26 MB. vtsls 29 MB (it bundles its own TS), with `typescript@6` 52 MB. No risk against the 100 MB flag for `release-v0-1`.
+- **TS 7 caveat (checked).** With `typescript@7.0.2` in the workspace, ts-ls logs "provides no tsserver.js" and uses its bundled TS 6; vtsls does the same. Both still answer definitions. Pointing at TS 6 explicitly works: ts-ls `initializationOptions.tsserver.path` (source `user-setting`), vtsls `vtsls.typescript.globalTsdk` with `autoUseWorkspaceTsdk: false`. The v0.1 rule holds, and the fallback is automatic. groot only has to detect workspace TS 7 itself to print the warning.
+- **Decision.** Keep `typescript-language-server` as default. No flip criterion is met. This confirms the "proposed" default in §1; the wording there is unchanged.
+
 ## A5. Lifecycle and sync edge cases
 
 ### Lifecycle
@@ -312,6 +324,44 @@ Agents edit files with their own tools, outside groot. So disk is the source of 
   The outcome confirms or flips A4.
 - **S2. Readiness signals.** Check which signals each engine really emits (`$/progress`, diagnostics timing) and tune the A5 algorithm.
 - **S3. Runtime parity.** Check that `Bun.spawn` and `node:child_process` stdio framing behave the same under load, including large `didChange` payloads.
+
+### Spike results (2026-11-29)
+
+Raw data in `spikes/results/`. Scripts and pinned repos in `spikes/README.md`.
+
+**S1 (engine).** See A4 "Spike S1 result". Default confirmed.
+
+**S2 (readiness).** 10 cold runs per engine per repo, plus 10 runs of the A5 algorithm, plus 10 runs of the changed algorithm.
+
+- **Signals, both engines:**
+  - `window/workDoneProgress/create` + `$/progress` begin/end arrive in every run. First begin at about 160-200 ms.
+  - There are many progress tokens, not one: 7 (hono) to 9-10 (typescript-eslint). Each begin has an end.
+  - `publishDiagnostics` for the opened file arrives in every run, at about 1.1-1.8 s.
+  - `$/typescriptVersion`: only ts-ls (10 of 10 runs). vtsls never sends it.
+  - First correct definition: hono 344 ms (ts-ls) and 425 ms (vtsls); typescript-eslint 1.35 s and 1.30 s.
+  - Last progress end (project fully loaded): hono about 2.7-2.8 s; typescript-eslint about 7.5-7.7 s.
+- **The A5 algorithm fails.** The first `$/progress` end comes at about 0.8-1.1 s, before the project is loaded. All 40 first `references` answers (10 runs x 2 engines x 2 repos) were silently incomplete, none was empty. 0 "warming up" notes were shown. Retry on empty never fires because the answer is not empty. Definition after the first progress end was right in all runs.
+- **Second package opened later.** Its definition is right in 5-7 ms (hono) and about 400 ms (typescript-eslint) with no wrong answer.
+- **Cross-package references.** `tsserver` only searches projects it has loaded. In typescript-eslint, `references` on a symbol in `type-utils` stays incomplete forever (42 of 49 missing) until one file of each dependent project is opened. In hono, the test project (`tsconfig.spec.json`) is not loaded until a test file is opened. This is the same for both engines.
+- **Tested change (`spikes/s2-variants.ts`):** wait until every progress token has ended plus 500 ms quiet (about 1.4-1.8 s), then query. This alone is not enough (0 of 10 runs fully correct on both repos). Adding "open one file per referencing project" (found by a text scan for the identifier, grouped by package and spec/build) gave 0 missing references in 10 of 10 runs per engine per repo, at 0.6-0.75 s per symbol.
+- **Recommended A5 changes for `lsp-core`/`document-sync`:**
+  1. Readiness is "all progress tokens ended and 500 ms quiet", not "first `$/progress` end". Keep the 15 s cap. Expect 1.5-2 s on hono, 8 s on typescript-eslint. Use the real numbers for the "warming up" message.
+  2. Before `references` and `rename`, scan for the identifier and `didOpen` one file per referencing project (package and spec/build), with a cap. Then query. Without this, results are silently incomplete.
+  3. Retry on empty stays as the guard, but it is not the main fix. Add "stable count" as a second check for `references`.
+  4. Do not rely on `$/typescriptVersion` for readiness; vtsls does not send it. It is a log signal for ts-ls only.
+  5. Compare URIs by decoded path (see S3 notes).
+
+**S3 (runtime parity).** 20 runs per case, 3 combos: Bun.spawn on Bun, node:child_process on Node 24, node:child_process on Bun 1.4.4. Targets: an echo server and the real ts-ls.
+
+- **Parity: yes.** All 18 cases passed 20 of 20 in all 3 combos, with the same message digests. Cases: `didChange` of 1 KB, 64 KB, 1 MB, 10 MB; 200 requests in flight; header and UTF-8 character split across writes; replies written in 1-13 byte chunks; 5 MB of stderr per message; clean shutdown; SIGTERM and SIGKILL with no zombie; ts-ls first definition, `didChange` of the same sizes, 200 definitions in flight, and shutdown with no leftover tsserver processes. No hang, loss or reordering. No workaround was needed.
+- **Latency.** Bun.spawn on Bun and node:child_process on Bun are within 1.0-1.1x of each other. node:child_process on Node 24 is about 1.5-1.7x slower on small echo messages (about 30-47 ms against 17-29 ms; ts-ls requests are not affected, 1.0x on cold definition and 10 MB `didChange`). One case is above 2x: replies in many tiny chunks, 54 ms on Node against 19 ms on Bun (2.8x). This is an echo artefact; ts-ls replies are not chunked like that.
+- **Adapter notes for `lsp-core`:**
+  1. One `node:child_process` backend is enough for both runtimes. Bun.spawn is optional, not needed.
+  2. Write framing with one buffer per message. With `node:child_process`, respect `write()` returning false (wait for `drain`). With `Bun.spawn`, call `stdin.flush()`.
+  3. Read with a chunk list, not repeated `Buffer.concat` per chunk, for 10 MB messages.
+  4. Always drain stderr (even if you ignore it), or a chatty server blocks.
+  5. `pathToFileURL` differs: Bun leaves `@` unescaped, Node writes `%40`. Servers answer with `%40`. Compare URIs by decoded path (`fileURLToPath`), never as strings.
+  6. Shutdown: `shutdown`, `exit`, then wait up to 3 s, then SIGKILL. ts-ls left no tsserver child behind in 20 of 20 runs.
 
 ## A8. Build order
 

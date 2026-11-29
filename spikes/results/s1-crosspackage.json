@@ -1,0 +1,168 @@
+{
+ "date": "2026-11-29T00:27:25.293Z",
+ "repo": "tse",
+ "runs": [
+  {
+   "engine": "ts-ls",
+   "symbol": "getParserServices",
+   "truth": 18,
+   "missingBefore": 3,
+   "missingAfterOpeningUsageFile": 1,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 134
+  },
+  {
+   "engine": "ts-ls",
+   "symbol": "isTypeAnyType",
+   "truth": 49,
+   "missingBefore": 42,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  },
+  {
+   "engine": "ts-ls",
+   "symbol": "getStaticStringValue",
+   "truth": 12,
+   "missingBefore": 0,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  },
+  {
+   "engine": "vtsls",
+   "symbol": "getParserServices",
+   "truth": 18,
+   "missingBefore": 3,
+   "missingAfterOpeningUsageFile": 1,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 134
+  },
+  {
+   "engine": "vtsls",
+   "symbol": "isTypeAnyType",
+   "truth": 49,
+   "missingBefore": 42,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  },
+  {
+   "engine": "vtsls",
+   "symbol": "getStaticStringValue",
+   "truth": 12,
+   "missingBefore": 0,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  },
+  {
+   "engine": "ts-ls",
+   "symbol": "getParserServices",
+   "truth": 18,
+   "missingBefore": 3,
+   "missingAfterOpeningUsageFile": 1,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 134
+  },
+  {
+   "engine": "ts-ls",
+   "symbol": "isTypeAnyType",
+   "truth": 49,
+   "missingBefore": 42,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  },
+  {
+   "engine": "ts-ls",
+   "symbol": "getStaticStringValue",
+   "truth": 12,
+   "missingBefore": 0,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  },
+  {
+   "engine": "vtsls",
+   "symbol": "getParserServices",
+   "truth": 18,
+   "missingBefore": 3,
+   "missingAfterOpeningUsageFile": 1,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 134
+  },
+  {
+   "engine": "vtsls",
+   "symbol": "isTypeAnyType",
+   "truth": 49,
+   "missingBefore": 42,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  },
+  {
+   "engine": "vtsls",
+   "symbol": "getStaticStringValue",
+   "truth": 12,
+   "missingBefore": 0,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  },
+  {
+   "engine": "ts-ls",
+   "symbol": "getParserServices",
+   "truth": 18,
+   "missingBefore": 3,
+   "missingAfterOpeningUsageFile": 1,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 134
+  },
+  {
+   "engine": "ts-ls",
+   "symbol": "isTypeAnyType",
+   "truth": 49,
+   "missingBefore": 42,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  },
+  {
+   "engine": "ts-ls",
+   "symbol": "getStaticStringValue",
+   "truth": 12,
+   "missingBefore": 0,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  },
+  {
+   "engine": "vtsls",
+   "symbol": "getParserServices",
+   "truth": 18,
+   "missingBefore": 3,
+   "missingAfterOpeningUsageFile": 1,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 134
+  },
+  {
+   "engine": "vtsls",
+   "symbol": "isTypeAnyType",
+   "truth": 49,
+   "missingBefore": 42,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  },
+  {
+   "engine": "vtsls",
+   "symbol": "getStaticStringValue",
+   "truth": 12,
+   "missingBefore": 0,
+   "missingAfterOpeningUsageFile": 0,
+   "missingAfterOpeningOneFilePerMissingPackage": 0,
+   "extraAfter": 0
+  }
+ ]
+}
