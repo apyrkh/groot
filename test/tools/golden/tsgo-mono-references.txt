@@ -1,0 +1,7 @@
+computeTotal: 3 refs in 3 files
+packages/app-a/src/index.ts
+  3:23  export const totalA = computeTotal([1, 2, 3]);
+packages/app-b/src/index.test.ts
+  3:23  export const checkB = computeTotal([]) === 0;
+packages/app-b/src/index.ts
+  3:23  export const totalB = computeTotal([4, 5]);

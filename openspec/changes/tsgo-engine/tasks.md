@@ -10,13 +10,13 @@
 ## 2. TS provider
 
 - [x] 2.1 tsgo engine in `src/providers/ts/engines.ts` (binary resolution, status detail, readiness, settle, no settings); provider choice per root in `index.ts`; TS 7 line at info in `typescript.ts`; provider unit tests for the choice, resolution and detail pass
-- [ ] 2.2 `copyFixture(name, { ts7: true })` links the repo's `typescript@7`; a fixture test checks it
+- [x] 2.2 `copyFixture(name, { ts7: true })` links the repo's `typescript@7`; a fixture test checks it
 
 ## 3. Real tsgo
 
-- [ ] 3.1 Real-engine tests on the TS 7 fixtures: readiness under 5 s, definition, monorepo dependents + references, restart after SIGKILL, dispose leaves no process
-- [ ] 3.2 Tool tests with `tsgo-*` goldens: definition, hover, references (single and monorepo), diagnostics (clean, errors, edit, never-opened dependency), rename (dry run and applied, single and monorepo); ts-ls goldens unchanged
-- [ ] 3.3 Status line with tsgo (`tsgo · TS 7.x.y (workspace) · ready`) and a broken tsgo → ts-ls with exactly one warning line
+- [x] 3.1 Real-engine tests on the TS 7 fixtures: readiness under 5 s, definition, monorepo dependents + references, restart after SIGKILL, dispose leaves no process
+- [x] 3.2 Tool tests with `tsgo-*` goldens: definition, hover, references (single and monorepo), diagnostics (clean, errors, edit, never-opened dependency), rename (dry run and applied, single and monorepo); ts-ls goldens unchanged
+- [x] 3.3 Status line with tsgo (`tsgo · TS 7.x.y (workspace) · ready`) and a broken tsgo → ts-ls with exactly one warning line
 - [ ] 3.4 e2e on Bun and Node: tools on the TS 7 single fixture and `groot_status` shows `tsgo`
 
 ## 4. Docs and checks

@@ -1,13 +1,28 @@
-import { cpSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { root } from "./helpers";
 
 export const bundledTsc = join(root, "node_modules/typescript-6/bin/tsc");
+/** The repo's own TypeScript 7 (a dev dependency), linked into TS 7 fixtures. */
+export const repoTs7 = join(root, "node_modules/typescript");
+
+export interface FixtureOptions {
+  /** Link the repo's TypeScript 7 as the copy's `node_modules/typescript` (a TS 7 workspace). */
+  ts7?: boolean;
+}
 
 /** Copies a fixture to a fresh temp dir (so builds and servers leave no files in the repo). */
-export function copyFixture(name: "single" | "monorepo"): { dir: string; cleanup(): void } {
+export function copyFixture(
+  name: "single" | "monorepo",
+  opts: FixtureOptions = {},
+): { dir: string; cleanup(): void } {
   const base = realpathSync(mkdtempSync(join(tmpdir(), `groot-fx-${name}-`)));
-  cpSync(join(root, "test/fixtures", name), join(base, name), { recursive: true });
-  return { dir: join(base, name), cleanup: () => rmSync(base, { recursive: true, force: true }) };
+  const dir = join(base, name);
+  cpSync(join(root, "test/fixtures", name), dir, { recursive: true });
+  if (opts.ts7) {
+    mkdirSync(join(dir, "node_modules"));
+    symlinkSync(repoTs7, join(dir, "node_modules/typescript"), "dir");
+  }
+  return { dir, cleanup: () => rmSync(base, { recursive: true, force: true }) };
 }

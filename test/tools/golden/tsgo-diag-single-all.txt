@@ -1,0 +1,4 @@
+src/bad.ts — 2 errors, 1 hint
+E 1:14  TS2322 Type 'string' is not assignable to type 'number'.
+E 4:10  TS2304 Cannot find name 'missing'.
+H 3:9  TS6133 'unused' is declared but its value is never read.

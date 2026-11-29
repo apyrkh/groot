@@ -44,6 +44,8 @@ export interface EngineSetup {
    * for `pullDiagnostics`, never for standard pull diagnostics.
    */
   diagnosticsMayLag?(input: DiagnosticsPullInput): Promise<boolean>;
+  /** Wait between those pulls when the server's file watcher is slower than the default. */
+  diagnosticsSettleMs?: number;
   /** Short detail for `groot_status` (for example the TypeScript version and source). */
   statusDetail?: string;
   /**

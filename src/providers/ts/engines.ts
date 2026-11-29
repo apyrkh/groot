@@ -272,10 +272,14 @@ async function findTsgo(ctx: EngineContext, override: string | undefined): Promi
   );
 }
 
+/** Wait between tsgo diagnostics pulls; above its file watcher delay. */
+export const TSGO_SETTLE_MS = 250;
+
 /**
  * TypeScript 7 native server. It sends no progress and no push diagnostics for source files,
  * so readiness is the pull answer. Its own file watcher sees a disk edit about 100 ms late,
- * and groot cannot list its program files, so diagnostics always settle once more.
+ * and groot cannot list its program files (no `projectInfo` file list), so diagnostics always
+ * settle once more.
  */
 function tsgo(override: string | undefined): Engine {
   return {
@@ -291,6 +295,8 @@ function tsgo(override: string | undefined): Engine {
         configuration: () => null,
         readiness: "pull-diagnostics",
         diagnosticsMayLag: async () => true,
+        // Its watcher saw back-to-back disk edits about 145 ms late on macOS.
+        diagnosticsSettleMs: TSGO_SETTLE_MS,
       };
     },
   };

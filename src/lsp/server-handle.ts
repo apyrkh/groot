@@ -340,7 +340,7 @@ export class ServerHandle {
     return this.diag.wait(path, version, signal);
   }
 
-  /** Pulls again every `diagSettleMs` while it may lag, until two answers match. */
+  /** Pulls again every `diagSettleMs` (or the engine's longer wait) while it may lag, until two answers match. */
   private async settle(
     first: LspDiagnostic[],
     lag: boolean,
@@ -350,7 +350,9 @@ export class ServerHandle {
     let items = first;
     let settled = !lag;
     for (let i = 0; !settled && i < SETTLE_ROUNDS; i++) {
-      await this.sleep(this.timeouts.diagSettleMs, signal);
+      // An engine with a slower file watcher may ask for a longer wait.
+      const ms = Math.max(this.timeouts.diagSettleMs, this.setup?.diagnosticsSettleMs ?? 0);
+      await this.sleep(ms, signal);
       const next = await once();
       settled = JSON.stringify(next) === JSON.stringify(items);
       items = next;

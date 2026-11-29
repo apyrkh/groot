@@ -1,0 +1,246 @@
+// All TS tools on the TS 7 copies of the fixtures, served by tsgo (the default there).
+// Output text may differ from ts-ls (hover is plain text), so the goldens are `tsgo-*`.
+import { afterEach, describe, expect, test } from "bun:test";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createToolCore } from "../../src/core/tool-core";
+import { createLogger } from "../../src/logger";
+import { createTsProvider, type TsProviderOptions } from "../../src/providers/ts";
+import { detectRuntime, type Runtime } from "../../src/runtime";
+import { allTools } from "../../src/tools";
+import { copyFixture } from "../fixture-helpers";
+import { expectGolden } from "./golden";
+
+const quiet: Runtime = { ...detectRuntime(), writeStderr: () => {} };
+
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => {
+  for (const c of cleanups.splice(0).reverse()) await c();
+});
+
+function setup(
+  name: "single" | "monorepo",
+  opts: Partial<Omit<TsProviderOptions, "logger">> = {},
+  logs?: string[],
+) {
+  const fx = copyFixture(name, { ts7: true });
+  const runtime: Runtime = logs ? { ...quiet, writeStderr: (t) => void logs.push(t) } : quiet;
+  const logger = createLogger(runtime, logs ? "info" : "error");
+  const core = createToolCore({
+    runtime,
+    logger,
+    providers: [createTsProvider({ logger, ...opts })],
+    tools: allTools,
+    version: "0.2.0-test",
+  });
+  cleanups.push(() => fx.cleanup());
+  cleanups.push(() => core.dispose());
+  const call = (tool: string, args: Record<string, unknown>) =>
+    core.run(tool, args, { root: fx.dir });
+  const path = (rel: string) => join(fx.dir, rel);
+  const read = (rel: string) => readFileSync(path(rel), "utf8");
+  return { fx, call, path, read };
+}
+
+type Call = ReturnType<typeof setup>["call"];
+
+async function golden(call: Call, name: string, tool: string, args: Record<string, unknown>) {
+  const res = await call(tool, args);
+  expect(res.isError).toBeUndefined();
+  expectGolden(name, res.text);
+  return res.text;
+}
+
+const diag = (call: Call, name: string, files: string[], extra = {}) =>
+  golden(call, name, "lsp_diagnostics", { files, ...extra });
+
+describe("tsgo: read tools", () => {
+  test("single: definition, hover, references, drift after an outside edit", async () => {
+    const { call, path } = setup("single");
+    const add = { file: "src/index.ts", line: 3, symbol: "add" };
+    await golden(call, "tsgo-single-definition", "lsp_definition", add);
+    const hover = await golden(call, "tsgo-single-hover", "lsp_hover", add);
+    expect(hover).toContain("add(a: number, b: number): number");
+    const refs = await golden(call, "tsgo-single-references", "lsp_references", {
+      file: "src/math.ts",
+      line: 1,
+      symbol: "add",
+    });
+    // Unlike ts-ls, tsgo leaves the import specifiers out when the declaration is left out.
+    expect(refs).toContain("add: 2 refs in 2 files\n");
+    await golden(call, "tsgo-single-references-decl", "lsp_references", {
+      file: "src/math.ts",
+      line: 1,
+      symbol: "add",
+      includeDeclaration: true,
+      snippets: false,
+    });
+    // An edit of a file groot never opened: the stale-range check asks again.
+    const math = path("src/math.ts");
+    writeFileSync(math, `// one\n// two\n${readFileSync(math, "utf8")}`);
+    expect((await call("lsp_definition", add)).text).toBe(
+      "add → src/math.ts:3:17\n  export function add(a: number, b: number): number {",
+    );
+  }, 60_000);
+
+  test("monorepo: definition, hover, cross-package references on a cold server", async () => {
+    const { call } = setup("monorepo");
+    const use = { file: "packages/app-a/src/index.ts", line: 3, symbol: "computeTotal" };
+    await golden(call, "tsgo-mono-definition", "lsp_definition", use);
+    await golden(call, "tsgo-mono-hover", "lsp_hover", use);
+    const refs = await golden(call, "tsgo-mono-references", "lsp_references", {
+      file: "packages/core/src/index.ts",
+      line: 1,
+      symbol: "computeTotal",
+    });
+    for (const f of ["app-a/src/index.ts", "app-b/src/index.ts", "app-b/src/index.test.ts"]) {
+      expect(refs).toContain(`packages/${f}`);
+    }
+  }, 60_000);
+});
+
+describe("tsgo: diagnostics", () => {
+  test("clean, errors, all severities, several files", async () => {
+    const { call, path } = setup("single");
+    await diag(call, "tsgo-diag-single-clean", ["src/math.ts"]);
+    writeFileSync(
+      path("src/bad.ts"),
+      `export const n: number = "x";\nexport function f() {\n  const unused = 1;\n  return missing;\n}\n`,
+    );
+    await diag(call, "tsgo-diag-single-errors", ["src/bad.ts"]);
+    await diag(call, "tsgo-diag-single-all", ["src/bad.ts"], { severity: "all" });
+    await diag(call, "tsgo-diag-single-several", ["src/math.ts", "src/bad.ts", "src/other.ts"]);
+  }, 60_000);
+
+  test("edit on disk, then fix, in the same call", async () => {
+    const { call, path } = setup("single");
+    const file = path("src/index.ts");
+    const original = readFileSync(file, "utf8");
+    expect((await call("lsp_diagnostics", { files: ["src/index.ts"] })).text).toBe(
+      "clean: src/index.ts",
+    );
+    appendFileSync(file, "export const bad: string = 1;\n");
+    await diag(call, "tsgo-diag-single-after-edit", ["src/index.ts"]);
+    writeFileSync(file, original);
+    expect((await call("lsp_diagnostics", { files: ["src/index.ts"] })).text).toBe(
+      "clean: src/index.ts",
+    );
+  }, 60_000);
+
+  test("a dependency groot never opened, edited just before the call", async () => {
+    const { call, path } = setup("single");
+    const files = { files: ["src/index.ts"] };
+    expect((await call("lsp_diagnostics", files)).text).toBe("clean: src/index.ts");
+    const math = path("src/math.ts");
+    const original = readFileSync(math, "utf8");
+    for (let i = 0; i < 3; i++) {
+      writeFileSync(math, original.replace("a: number, b", "a: string, b"));
+      const res = await call("lsp_diagnostics", files);
+      expect(res.text).toContain("src/index.ts — 1 error");
+      expect(res.text).toContain("TS2345");
+      writeFileSync(math, original);
+      expect((await call("lsp_diagnostics", files)).text).toBe("clean: src/index.ts");
+    }
+  }, 60_000);
+
+  test("monorepo: an error across packages", async () => {
+    const { call, path } = setup("monorepo");
+    writeFileSync(
+      path("packages/app-a/src/index.ts"),
+      `import { computeTotal } from "../../core/src/index";\n\nexport const totalA = computeTotal("x");\n`,
+    );
+    await diag(call, "tsgo-diag-mono-errors", [
+      "packages/app-a/src/index.ts",
+      "packages/app-b/src/index.ts",
+    ]);
+  }, 60_000);
+});
+
+describe("tsgo: rename", () => {
+  test("single: dry run, then applied; shorthand stays valid", async () => {
+    const { call, read } = setup("single");
+    const args = { file: "src/math.ts", line: 1, symbol: "add", newName: "plus" };
+    await golden(call, "tsgo-rename-single-dry", "lsp_rename", { ...args, dryRun: true });
+    expect(read("src/math.ts")).toContain("function add(");
+    await golden(call, "tsgo-rename-single-applied", "lsp_rename", args);
+    expect(read("src/index.ts")).toBe(
+      'import { plus } from "./math";\n\nexport const total = plus(1, 2);\n',
+    );
+    expect(read("src/other.ts")).toContain("import { plus, ZERO }");
+    expect((await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] })).text).toBe(
+      "clean: src/index.ts, src/other.ts",
+    );
+  }, 60_000);
+
+  test("shorthand property: the rename keeps the object key", async () => {
+    const { call, path, read } = setup("single");
+    writeFileSync(
+      path("src/obj.ts"),
+      "export function make() {\n  const label = 1;\n  return { label };\n}\nexport const v = make().label;\n",
+    );
+    const r = await call("lsp_rename", {
+      file: "src/obj.ts",
+      line: 2,
+      symbol: "label",
+      newName: "title",
+    });
+    expect(r.isError).toBeUndefined();
+    expect(read("src/obj.ts")).toContain("return { label: title };");
+    expect((await call("lsp_diagnostics", { files: ["src/obj.ts"] })).text).toBe(
+      "clean: src/obj.ts",
+    );
+  }, 60_000);
+
+  test("monorepo: every package and the spec project", async () => {
+    const { call, read } = setup("monorepo");
+    const args = {
+      file: "packages/core/src/index.ts",
+      line: 1,
+      symbol: "computeTotal",
+      newName: "sumAll",
+    };
+    await golden(call, "tsgo-rename-mono-dry", "lsp_rename", { ...args, dryRun: true });
+    await golden(call, "tsgo-rename-mono-applied", "lsp_rename", args);
+    for (const [p, n] of [
+      ["packages/core/src/index.ts", 1],
+      ["packages/app-a/src/index.ts", 2],
+      ["packages/app-b/src/index.ts", 2],
+      ["packages/app-b/src/index.test.ts", 2],
+    ] as const) {
+      expect(read(p).match(/sumAll/g)?.length).toBe(n);
+    }
+  }, 60_000);
+});
+
+describe("tsgo: status and fallback", () => {
+  test("groot_status names tsgo and the workspace TypeScript 7", async () => {
+    const { call } = setup("single");
+    expect(
+      (await call("lsp_definition", { file: "src/index.ts", line: 3, symbol: "add" })).isError,
+    ).toBeUndefined();
+    const lines = (await call("groot_status", {})).text.split("\n");
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toMatch(
+      /^ts {2}\S+ {2}tsgo · TS 7\.\d+\.\d+ \(workspace\) · ready · \d+(\.\d)? (MB|GB) · 1 open · idle \d+s$/,
+    );
+  }, 60_000);
+
+  test("a broken tsgo binary: ts-ls answers, exactly one warning line", async () => {
+    const logs: string[] = [];
+    const scratch = copyFixture("single");
+    cleanups.push(() => scratch.cleanup());
+    const broken = join(scratch.dir, "broken-tsc");
+    writeFileSync(broken, "#!/bin/sh\necho 'tsc: cannot start' >&2\nexit 1\n", { mode: 0o755 });
+    const { call } = setup("single", { engine: "tsgo", serverPath: broken }, logs);
+    const def = await call("lsp_definition", { file: "src/index.ts", line: 3, symbol: "add" });
+    expect(def.isError).toBeUndefined();
+    expect(def.text).toContain("add → src/math.ts:1:17");
+    const loud = logs.filter((l) => l.includes("] warn:") || l.includes("] error:"));
+    expect(loud).toHaveLength(1);
+    expect(loud[0]).toContain("tsgo could not start");
+    expect(loud[0]).toContain("using typescript-language-server");
+    const status = (await call("groot_status", {})).text.split("\n")[1] ?? "";
+    expect(status).toContain("  typescript-language-server · TS ");
+    expect(status).toContain("(bundled)");
+  }, 60_000);
+});
