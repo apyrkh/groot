@@ -2,6 +2,7 @@
   "name": "groot-mcp",
   "version": "0.1.0",
   "description": "A low-token LSP-over-MCP server for CLI coding agents.",
+  "license": "MIT",
   "keywords": [
     "mcp",
     "model-context-protocol",

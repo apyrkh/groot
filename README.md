@@ -153,3 +153,7 @@ You can also run the steps by hand: `/dev-build`, `/dev-ship`.
 
 - [Project context](docs/project-context.md): what we build, why, and in what order.
 - [CLAUDE.md](CLAUDE.md): rules for agents working in this repo.
+
+## License
+
+[MIT](LICENSE)
