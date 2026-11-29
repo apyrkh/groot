@@ -1,0 +1,519 @@
+{
+ "date": "2026-11-29T23:20:45.339Z",
+ "phase": "timeline",
+ "servers": {
+  "jdtls": {
+   "timelineCold": {
+    "server": "jdtls",
+    "warmDataDir": false,
+    "readyBy300sCap": true,
+    "readyAtMs": 33033,
+    "serviceReadyMs": 13514,
+    "readinessFiredBeforeServiceReady": false,
+    "gapFromReadyToServiceReadyMs": -19519,
+    "referencesWhenRuleSaidReady": {
+     "ms": 628,
+     "files": 55,
+     "missingVsLoose": 2
+    },
+    "referencesAfter8sMore": {
+     "ms": 350,
+     "files": 55,
+     "missingVsLoose": 2
+    },
+    "referencesAfterOpeningDependents": {
+     "ms": 300,
+     "files": 55,
+     "missingVsLoose": 2
+    },
+    "openedDependents": 9,
+    "dataDirMB": 254,
+    "dataDirTopLevel": [
+     ".metadata"
+    ],
+    "rssMB": 1716,
+    "registerCapability": [
+     "workspace/didChangeWatchedFiles[51 watchers]"
+    ],
+    "firstEvents": [
+     {
+      "t": 1550,
+      "k": "begin:Synchronizing projects"
+     },
+     {
+      "t": 1551,
+      "k": "end"
+     },
+     {
+      "t": 1551,
+      "k": "begin:Detect installed JVMs"
+     },
+     {
+      "t": 1583,
+      "k": "begin:Building"
+     },
+     {
+      "t": 1583,
+      "k": "end"
+     },
+     {
+      "t": 1584,
+      "k": "begin:Initialize Workspace"
+     },
+     {
+      "t": 1593,
+      "k": "begin:Repository registry initialization"
+     },
+     {
+      "t": 1593,
+      "k": "end"
+     },
+     {
+      "t": 1609,
+      "k": "end"
+     },
+     {
+      "t": 2120,
+      "k": "begin:LookupJDKToolchainsJob"
+     },
+     {
+      "t": 2120,
+      "k": "end"
+     },
+     {
+      "t": 13494,
+      "k": "status:ProjectStatus"
+     },
+     {
+      "t": 13494,
+      "k": "end"
+     },
+     {
+      "t": 13495,
+      "k": "status:Started"
+     },
+     {
+      "t": 13505,
+      "k": "begin:Reporting encoding changes."
+     },
+     {
+      "t": 13514,
+      "k": "status:ServiceReady"
+     },
+     {
+      "t": 13699,
+      "k": "end"
+     },
+     {
+      "t": 13858,
+      "k": "begin:Building"
+     },
+     {
+      "t": 13971,
+      "k": "begin:Validate documents"
+     },
+     {
+      "t": 13973,
+      "k": "end"
+     },
+     {
+      "t": 14578,
+      "k": "begin:Publish Diagnostics"
+     },
+     {
+      "t": 14625,
+      "k": "end"
+     },
+     {
+      "t": 26862,
+      "k": "end"
+     },
+     {
+      "t": 26887,
+      "k": "begin:Searching..."
+     },
+     {
+      "t": 32531,
+      "k": "end"
+     },
+     {
+      "t": 42190,
+      "k": "begin:Validate documents"
+     },
+     {
+      "t": 42190,
+      "k": "end"
+     },
+     {
+      "t": 42197,
+      "k": "begin:Validate documents"
+     },
+     {
+      "t": 42197,
+      "k": "end"
+     },
+     {
+      "t": 42603,
+      "k": "begin:Publish Diagnostics"
+     },
+     {
+      "t": 42987,
+      "k": "end"
+     }
+    ],
+    "eventCounts": {
+     "begin": 14,
+     "end": 14,
+     "status": 3
+    },
+    "longestQuietGapBeforeServiceReadyMs": 11374,
+    "wallMsTotal": 44515
+   },
+   "timelineWarm": {
+    "server": "jdtls",
+    "warmDataDir": true,
+    "readyBy300sCap": true,
+    "readyAtMs": 7635,
+    "serviceReadyMs": 1646,
+    "readinessFiredBeforeServiceReady": false,
+    "gapFromReadyToServiceReadyMs": -5989,
+    "referencesWhenRuleSaidReady": {
+     "ms": 1721,
+     "files": 55,
+     "missingVsLoose": 2
+    },
+    "referencesAfter8sMore": {
+     "ms": 432,
+     "files": 55,
+     "missingVsLoose": 2
+    },
+    "referencesAfterOpeningDependents": {
+     "ms": 403,
+     "files": 55,
+     "missingVsLoose": 2
+    },
+    "openedDependents": 9,
+    "dataDirMB": 256,
+    "dataDirTopLevel": [
+     ".metadata"
+    ],
+    "rssMB": 1112,
+    "registerCapability": [
+     "workspace/didChangeWatchedFiles[51 watchers]"
+    ],
+    "firstEvents": [
+     {
+      "t": 1504,
+      "k": "begin:Building"
+     },
+     {
+      "t": 1505,
+      "k": "end"
+     },
+     {
+      "t": 1508,
+      "k": "begin:Initialize Workspace"
+     },
+     {
+      "t": 1554,
+      "k": "begin:Repository registry initialization"
+     },
+     {
+      "t": 1554,
+      "k": "end"
+     },
+     {
+      "t": 1643,
+      "k": "status:ProjectStatus"
+     },
+     {
+      "t": 1643,
+      "k": "end"
+     },
+     {
+      "t": 1644,
+      "k": "status:Started"
+     },
+     {
+      "t": 1646,
+      "k": "status:ServiceReady"
+     },
+     {
+      "t": 1647,
+      "k": "begin:Building"
+     },
+     {
+      "t": 1647,
+      "k": "end"
+     },
+     {
+      "t": 1666,
+      "k": "begin:Searching..."
+     },
+     {
+      "t": 2294,
+      "k": "begin:Validate documents"
+     },
+     {
+      "t": 2295,
+      "k": "end"
+     },
+     {
+      "t": 2896,
+      "k": "begin:Publish Diagnostics"
+     },
+     {
+      "t": 2978,
+      "k": "end"
+     },
+     {
+      "t": 7134,
+      "k": "end"
+     },
+     {
+      "t": 17956,
+      "k": "begin:Validate documents"
+     },
+     {
+      "t": 17956,
+      "k": "end"
+     },
+     {
+      "t": 17957,
+      "k": "begin:Validate documents"
+     },
+     {
+      "t": 17957,
+      "k": "end"
+     },
+     {
+      "t": 18017,
+      "k": "begin:Validate documents"
+     },
+     {
+      "t": 18017,
+      "k": "end"
+     },
+     {
+      "t": 18419,
+      "k": "begin:Publish Diagnostics"
+     },
+     {
+      "t": 19154,
+      "k": "end"
+     }
+    ],
+    "eventCounts": {
+     "begin": 11,
+     "end": 11,
+     "status": 3
+    },
+    "longestQuietGapBeforeServiceReadyMs": 89,
+    "wallMsTotal": 20385
+   }
+  },
+  "oracle": {
+   "timelineCold": {
+    "server": "oracle",
+    "warmDataDir": false,
+    "readyBy300sCap": true,
+    "readyAtMs": 3795,
+    "serviceReadyMs": -1,
+    "readinessFiredBeforeServiceReady": null,
+    "gapFromReadyToServiceReadyMs": null,
+    "referencesWhenRuleSaidReady": {
+     "ms": 3,
+     "files": 0,
+     "missingVsLoose": 57
+    },
+    "referencesAfter8sMore": {
+     "ms": 0,
+     "files": 0,
+     "missingVsLoose": 57
+    },
+    "referencesAfterOpeningDependents": {
+     "ms": 0,
+     "files": 0,
+     "missingVsLoose": 57
+    },
+    "openedDependents": 9,
+    "dataDirMB": 1,
+    "dataDirTopLevel": [
+     "build.properties",
+     "config",
+     "lock",
+     "var"
+    ],
+    "rssMB": 607,
+    "registerCapability": [],
+    "firstEvents": [
+     {
+      "t": 2986,
+      "k": "begin:Collecting workspace projects..."
+     },
+     {
+      "t": 3294,
+      "k": "end"
+     },
+     {
+      "t": 5747,
+      "k": "begin:Priming log4j-to-slf4j"
+     },
+     {
+      "t": 6978,
+      "k": "end"
+     },
+     {
+      "t": 7220,
+      "k": "begin:Priming log4j-cassandra"
+     },
+     {
+      "t": 8212,
+      "k": "end"
+     },
+     {
+      "t": 8420,
+      "k": "begin:Priming log4j-mongodb4"
+     },
+     {
+      "t": 8968,
+      "k": "end"
+     },
+     {
+      "t": 9489,
+      "k": "begin:Priming log4j-taglib"
+     },
+     {
+      "t": 10486,
+      "k": "end"
+     },
+     {
+      "t": 10640,
+      "k": "begin:Priming log4j-appserver"
+     },
+     {
+      "t": 11218,
+      "k": "end"
+     },
+     {
+      "t": 11778,
+      "k": "begin:Priming log4j-core-its"
+     },
+     {
+      "t": 12406,
+      "k": "end"
+     },
+     {
+      "t": 12955,
+      "k": "begin:Priming log4j-jpl"
+     },
+     {
+      "t": 13506,
+      "k": "end"
+     }
+    ],
+    "eventCounts": {
+     "begin": 8,
+     "end": 8
+    },
+    "longestQuietGapBeforeServiceReadyMs": 2453,
+    "wallMsTotal": 13991
+   },
+   "timelineWarm": {
+    "server": "oracle",
+    "warmDataDir": true,
+    "readyBy300sCap": true,
+    "readyAtMs": 4458,
+    "serviceReadyMs": -1,
+    "readinessFiredBeforeServiceReady": null,
+    "gapFromReadyToServiceReadyMs": null,
+    "referencesWhenRuleSaidReady": {
+     "ms": 2,
+     "files": 0,
+     "missingVsLoose": 57
+    },
+    "referencesAfter8sMore": {
+     "ms": 1,
+     "files": 0,
+     "missingVsLoose": 57
+    },
+    "referencesAfterOpeningDependents": {
+     "ms": 1,
+     "files": 0,
+     "missingVsLoose": 57
+    },
+    "openedDependents": 9,
+    "dataDirMB": 4,
+    "dataDirTopLevel": [
+     ".lastModified",
+     "build.properties",
+     "config",
+     "lock",
+     "var"
+    ],
+    "rssMB": 629,
+    "registerCapability": [],
+    "firstEvents": [
+     {
+      "t": 3652,
+      "k": "begin:Collecting workspace projects..."
+     },
+     {
+      "t": 3958,
+      "k": "end"
+     },
+     {
+      "t": 6803,
+      "k": "begin:Priming log4j-to-slf4j"
+     },
+     {
+      "t": 7859,
+      "k": "end"
+     },
+     {
+      "t": 8140,
+      "k": "begin:Priming log4j-cassandra"
+     },
+     {
+      "t": 9303,
+      "k": "end"
+     },
+     {
+      "t": 9563,
+      "k": "begin:Priming log4j-mongodb4"
+     },
+     {
+      "t": 10674,
+      "k": "end"
+     },
+     {
+      "t": 10845,
+      "k": "begin:Priming log4j-taglib"
+     },
+     {
+      "t": 11920,
+      "k": "end"
+     },
+     {
+      "t": 12215,
+      "k": "begin:Priming log4j-appserver"
+     },
+     {
+      "t": 13291,
+      "k": "end"
+     },
+     {
+      "t": 13484,
+      "k": "begin:Priming log4j-core-its"
+     }
+    ],
+    "eventCounts": {
+     "begin": 7,
+     "end": 6
+    },
+    "longestQuietGapBeforeServiceReadyMs": 2845,
+    "wallMsTotal": 14643
+   }
+  }
+ }
+}

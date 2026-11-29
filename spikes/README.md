@@ -56,3 +56,34 @@ bun spikes/s6-python.ts <dir with pyright-langserver or basedpyright-langserver>
 ```
 
 The benchmarks use the repo's `basedpyright` dev dependency, or `GROOT_PY_SERVER_PATH`.
+
+## S7 (Java language servers)
+
+Servers: `jdtls` (`brew install jdtls`), Oracle's NetBeans-based server (the "Java Platform Support" extension, `Oracle.oracle-java` 27.0.1; its GitHub releases have no files, so the vsix comes from Open VSX), and JDK 25 (`brew install openjdk@25`, used through `S7_JAVA_HOME`, no symlink).
+
+```sh
+mkdir -p spikes/.cache/oracle-java/x && cd spikes/.cache/oracle-java
+curl -sLO https://open-vsx.org/api/Oracle/oracle-java/27.0.1/file/Oracle.oracle-java-27.0.1.vsix
+(cd x && unzip -q ../Oracle.oracle-java-27.0.1.vsix) && chmod +x x/extension/nbcode/bin/nbcode.sh && cd ../../..
+git clone --depth 1 --branch rel/2.26.1 https://github.com/apache/logging-log4j2 spikes/.cache/log4j   # commit dd0f9d255e24e6bcc13bd2641407a409c0524803
+```
+
+Run (the work repo: any Maven or Gradle repo, JDK 21+ for the servers):
+
+```sh
+export S7_JAVA_HOME=/path/to/jdk   # default: the brew openjdk@25 path; jdtls and the Oracle server both run on it
+bun spikes/s7-java.ts all --repo /path/to/repo --anon --runs 3     # numbers only: paste results/s7-anon-<date>.json
+bun spikes/s7-java.ts jdtls --repo /path/to/repo --anon --runs 3   # one server only
+bun spikes/s7-java.ts all --fixture                                # Java 25 checks on spikes/fixtures/java25
+```
+
+- `--anon` prints and saves only counts, times and MB. No paths, symbol names, module or package names, or server text. Symbols are picked automatically (an interface with implementors in several modules, one method, one widely used class); pass `--sym kind:file:line:col` (0-based, repeatable) to choose.
+- Other env: `S7_JDTLS` (the `jdtls` command), `S7_NBCODE` (`nbcode.sh`), `S7_LONG_MS` (cap for the first answer, default 10 min).
+- Each run starts with a new data folder under `spikes/.cache/s7-data/`, so the Maven or Gradle import is part of "cold". The first ever run on a repo may also download dependencies; run it once before the measured runs. jdtls writes `.project`, `.classpath` and `.settings/` into the repo; delete them after (`git clean -n` first).
+- It needs `rg`. Run it with nothing else heavy running. The first symbol takes the longest to answer on a big repo.
+
+Extras (provider-interface checks: readiness timeline, file watching, server requests, `jdt://`, rename file operations, roots):
+
+```sh
+bun spikes/s7-extras.ts all all        # phases: timeline (log4j), edit, rename, roots; writes results/s7-extras-<phase>.json
+```

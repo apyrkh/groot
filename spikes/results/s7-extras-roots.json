@@ -1,0 +1,74 @@
+{
+ "date": "2026-11-29T23:29:38.869Z",
+ "phase": "roots",
+ "servers": {
+  "jdtls": {
+   "roots": {
+    "server": "jdtls",
+    "pomFolder": {
+     "svc-a": {
+      "definitionOk": true,
+      "msToFirstOk": 2650,
+      "implementations": 2
+     },
+     "totalMs": 3993
+    },
+    "parentWithTwoMavenRoots": {
+     "svc-a": {
+      "definitionOk": true,
+      "msToFirstOk": 2832,
+      "implementations": 2
+     },
+     "svc-b": {
+      "definitionOk": true,
+      "msToFirstOk": 26,
+      "implementations": 2
+     },
+     "totalMs": 4202
+    },
+    "sourceFolderBelowPom": {
+     "svc-a": {
+      "definitionOk": false,
+      "msToFirstOk": -1,
+      "implementations": null
+     },
+     "totalMs": 91551
+    }
+   }
+  },
+  "oracle": {
+   "roots": {
+    "server": "oracle",
+    "pomFolder": {
+     "svc-a": {
+      "definitionOk": true,
+      "msToFirstOk": 4818,
+      "implementations": 2
+     },
+     "totalMs": 6717
+    },
+    "parentWithTwoMavenRoots": {
+     "svc-a": {
+      "definitionOk": true,
+      "msToFirstOk": 4741,
+      "implementations": 2
+     },
+     "svc-b": {
+      "definitionOk": true,
+      "msToFirstOk": 134,
+      "implementations": 2
+     },
+     "totalMs": 6700
+    },
+    "sourceFolderBelowPom": {
+     "svc-a": {
+      "definitionOk": true,
+      "msToFirstOk": 4781,
+      "implementations": 2
+     },
+     "totalMs": 6626
+    }
+   }
+  }
+ }
+}

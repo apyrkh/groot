@@ -1,0 +1,208 @@
+{
+ "date": "2026-11-29T23:32:08.462Z",
+ "phase": "edit",
+ "servers": {
+  "jdtls": {
+   "edit": {
+    "server": "jdtls",
+    "watch": {
+     "registerCapability": [
+      "workspace/didChangeWatchedFiles[10 watchers]"
+     ],
+     "referencesToCircle": {
+      "before": 3,
+      "afterDiskCreateNoNotify": 3,
+      "afterDidChangeWatchedFiles": 4
+     },
+     "newFileSeenWithoutNotify": false,
+     "newFileSeenAfterNotify": true,
+     "workspaceSymbolExtra": {
+      "withoutNotify": 0,
+      "afterNotify": 1
+     }
+    },
+    "serverRequests": {
+     "duringRename": [],
+     "renameShape": {
+      "status": "ok",
+      "hasChanges": true,
+      "hasDocumentChanges": false
+     },
+     "duringCodeActionRequests": [
+      "workspace/configuration",
+      "workspace/configuration"
+     ],
+     "codeActions": [
+      {
+       "kind": "quickfix",
+       "hasEdit": true,
+       "command": null
+      },
+      {
+       "kind": "source.organizeImports",
+       "hasEdit": true,
+       "command": null
+      },
+      {
+       "kind": "source.generate.accessors",
+       "hasEdit": true,
+       "command": null
+      },
+      {
+       "kind": "source.generate.accessors",
+       "hasEdit": true,
+       "command": null
+      },
+      {
+       "kind": "source.generate.accessors",
+       "hasEdit": true,
+       "command": null
+      },
+      {
+       "kind": "source.organizeImports",
+       "hasEdit": true,
+       "command": null
+      }
+     ],
+     "resolvedWithEdit": 0,
+     "executedCommands": [],
+     "allServerRequestMethods": [
+      "window/workDoneProgress/create",
+      "client/registerCapability",
+      "workspace/configuration"
+     ]
+    },
+    "jdtUri": {
+     "withoutClassFileContentsCap": {
+      "definitionStatus": "empty",
+      "definitionMs": 6,
+      "uriScheme": "",
+      "uriLooksLike": "",
+      "classFileContents": null,
+      "readableFromJarUri": null,
+      "fileExistsOnDisk": null,
+      "hoverStatus": "ok"
+     },
+     "withClassFileContentsCap": {
+      "definitionStatus": "ok",
+      "definitionMs": 59,
+      "uriScheme": "jdt",
+      "uriLooksLike": "jdt://x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/ht",
+      "classFileContents": {
+       "status": "ok",
+       "chars": 142973,
+       "looksLikeSource": true
+      },
+      "readableFromJarUri": null,
+      "fileExistsOnDisk": null,
+      "hoverStatus": "ok"
+     }
+    }
+   }
+  },
+  "oracle": {
+   "edit": {
+    "server": "oracle",
+    "watch": {
+     "registerCapability": [],
+     "referencesToCircle": {
+      "before": 3,
+      "afterDiskCreateNoNotify": 4,
+      "afterDidChangeWatchedFiles": 4
+     },
+     "newFileSeenWithoutNotify": true,
+     "newFileSeenAfterNotify": true,
+     "workspaceSymbolExtra": {
+      "withoutNotify": 7,
+      "afterNotify": 7
+     }
+    },
+    "serverRequests": {
+     "duringRename": [],
+     "renameShape": {
+      "status": "ok",
+      "hasChanges": false,
+      "hasDocumentChanges": true
+     },
+     "duringCodeActionRequests": [],
+     "codeActions": [
+      {
+       "kind": "quickfix",
+       "hasEdit": false,
+       "command": null
+      },
+      {
+       "kind": "quickfix",
+       "hasEdit": false,
+       "command": null
+      },
+      {
+       "kind": "quickfix",
+       "hasEdit": false,
+       "command": "nbls.generate.code"
+      },
+      {
+       "kind": "quickfix",
+       "hasEdit": false,
+       "command": "nbls.generate.code"
+      },
+      {
+       "kind": "quickfix",
+       "hasEdit": false,
+       "command": "nbls.generate.code"
+      },
+      {
+       "kind": "source.organizeImports",
+       "hasEdit": false,
+       "command": null
+      }
+     ],
+     "resolvedWithEdit": 0,
+     "executedCommands": [
+      {
+       "command": "nbls.generate.code",
+       "status": "error",
+       "resultHasEdit": false,
+       "serverRequests": []
+      },
+      {
+       "command": "nbls.generate.code",
+       "status": "error",
+       "resultHasEdit": false,
+       "serverRequests": []
+      },
+      {
+       "command": "nbls.generate.code",
+       "status": "error",
+       "resultHasEdit": false,
+       "serverRequests": []
+      }
+     ],
+     "allServerRequestMethods": [
+      "workspace/configuration",
+      "window/workDoneProgress/create"
+     ]
+    },
+    "jdtUri": {
+     "withoutClassFileContentsCap": {
+      "definitionStatus": "ok",
+      "definitionMs": 129,
+      "uriScheme": "jar",
+      "uriLooksLike": "jar:file:/x/x/x/x/x/x/x/x/x/x/x/x/x/x",
+      "classFileContents": {
+       "status": "error",
+       "chars": 0,
+       "looksLikeSource": false
+      },
+      "readableFromJarUri": {
+       "chars": 142973,
+       "looksLikeSource": true
+      },
+      "fileExistsOnDisk": null,
+      "hoverStatus": "ok"
+     }
+    }
+   }
+  }
+ }
+}
