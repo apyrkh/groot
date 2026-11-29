@@ -439,6 +439,13 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
   The outcome is a proposed rule for the v0.3 `tsgo` engine (for example: default when the workspace has `typescript@>=7`). Moving the engine into v0.2 goes to the user.
 - **S5. Duplicate servers in real use.** A script (`bench/procs.ts`) lists running groot processes, their roots and their process-tree RSS. The user runs it during normal multi-session work for about a week. Record: the most groot processes at one time, how many share a root, total RSS, and whether subagents reuse the parent's process.
 
+### Spike S5 result (2026-11-29): no duplicates, week of sampling dropped
+
+- **Workflow.** The user runs one Claude session per repo, or separate worktrees. Each root then has one session, so one groot server. Same-root duplicates cannot happen by design, and a week of samples would only confirm that.
+- **Subagents share the parent's process.** Test: Claude Code 2.1.332, headless (`claude -p`), groot as a stdio MCP server, on a copy of the single fixture. The parent and two parallel subagents each called `groot_status`, and the subagents also called `lsp_hover`. All three reported the same groot pid and the same single TS server (581 MB). `bench/procs.ts`, sampled every 2 s during the run (7 samples), never saw more than 1 groot process or 1 server for that root, and marked 0 roots `DUPLICATE`.
+- **Not checked:** other clients (Codex CLI, Cursor, Gemini CLI), Claude Code agent teams, and two different clients open on one repo.
+- **For C2.** The S5 half of the daemon reopen trigger is not met, so the daemon stays in v0.5 whatever S4 shows. The real memory cost for this workflow is one server per worktree, which a daemon cannot share. A lighter engine (S4) is what helps there.
+
 ## C4. Contract changes to v0.1 tools
 
 - **`lsp_references`:** `snippets` is auto (C2): on for 10 refs or fewer in total. The compact form puts one file per line:
@@ -575,7 +582,7 @@ Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS 
 
 **Gate open:** RSS (S1: 0.8–1.4 GB per server, cold start ~1.1–1.3 s). The token benchmark is in (A6 results): 1.8x fewer tokens overall, the largest wins on definition and rename in big files, ties or small losses on references and diagnostics in small projects.
 
-**Decided at the post-v0.1 re-plan (C2): measure first.** No daemon and no CLI in v0.2. Spikes S4 and S5 (C3) give the data. The daemon moves to v0.3 (opt-in, MCP only) only on the C2 reopen trigger. The CLI is not planned.
+**Decided at the post-v0.1 re-plan (C2): measure first.** No daemon and no CLI in v0.2. Spikes S4 and S5 (C3) give the data. The daemon moves to v0.3 (opt-in, MCP only) only on the C2 reopen trigger. The CLI is not planned. S5 is done (C3): Claude Code subagents share one groot process and no same-root duplicates were seen, so the trigger is not met.
 
 - **Why:** a warm LSP shared by parallel sessions and subagents. Schema tokens are not the reason: the 5 v0.1 schemas cost ~1.0–1.3k tokens once per session, and Claude Code, Codex and Cursor already defer MCP schemas.
 - **If the gate opens (b):** move "Shared daemon + CLI" to v0.3.
