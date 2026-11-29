@@ -51,7 +51,7 @@ A new optional `ServerHandleDeps.onEngine(name)` tells the registry which engine
 
 ### 4. Diagnostics on tsgo
 
-The standard pull path in `handle.diagnostics()` uses the same settle loop as the engine-pull path when the engine gives `diagnosticsMayLag`. tsgo gives `diagnosticsMayLag: () => true`: groot has no cheap way to list tsgo's program files (no `projectInfo`), and its watcher is about 100 ms late, so every call pulls once more after `diagSettleMs` (120 ms) and stops when two answers match. Engines that give no `diagnosticsMayLag` keep today's single standard pull. ts-ls and vtsls do not have the pull capability, so their path does not change; the `tsserverRequest` code stays in their engines.
+The standard pull path in `handle.diagnostics()` uses the same settle loop as the engine-pull path when the engine gives `diagnosticsMayLag`. tsgo gives `diagnosticsMayLag: () => true`: groot has no cheap way to list tsgo's program files (its `custom/projectInfo` gives only the tsconfig path), so every call pulls once more and stops when two answers match. Its watcher saw one edit about 95 ms late, but back-to-back edits about 145 ms late (macOS), more than the 120 ms default wait, and a test caught a stale "clean" answer. So the engine also gives `EngineSetup.diagnosticsSettleMs: 250`, which the handle uses when it is longer than `diagSettleMs`. Engines that give no `diagnosticsMayLag` keep today's single standard pull. ts-ls and vtsls do not have the pull capability, so their path does not change; the `tsserverRequest` code stays in their engines.
 
 ### 5. Binary and start command
 
@@ -75,7 +75,10 @@ The standard pull path in `handle.diagnostics()` uses the same settle loop as th
 - **Unknown `GROOT_TS_ENGINE` means "default choice"** (auto), not "ts-ls", since the default is now per root.
 - **Start through the runtime.** The workspace `tsc` script runs under `runtime.execPath`, not through its `#!/usr/bin/env node` line, so `bunx` users need no Node. A `PATH` or override binary is spawned directly.
 - **Only `tsc` from TypeScript 7 counts on `PATH`.** A `tsc` whose package version cannot be read, or is below 7, is skipped.
-- **tsgo diagnostics always settle once more** (about 120 ms extra per call) instead of guessing which files changed; warm calls stay well under 300 ms.
+- **tsgo diagnostics always settle once more, with a 250 ms wait** instead of guessing which files changed. Measured warm p50 of `lsp_diagnostics` on the TS 7 single fixture: 253 ms (ts-ls: 1 ms, it can stat its program files). The files of one call are pulled in parallel, so it is per call, not per file. A cheaper lag check (a capped walk of the root) is possible later if this matters.
+- **tsgo references differ from ts-ls and are kept as they are.** With `includeDeclaration: false`, tsgo leaves out the import specifiers (`add: 2 refs in 2 files`, ts-ls: 4); with the declaration it includes them. Rename edits are equal. groot does not normalise engines; the tsgo goldens lock it.
+- **The lifecycle harness also runs tsgo** (start, readiness, sync, restart, exit on Bun and Node), next to ts-ls and the fake server.
+- **`docs/BENCHMARKS.md`: one limit line fixed.** It said "TypeScript 7 is not an engine yet"; it now says TS 7 workspaces use tsgo and the numbers are from ts-ls. Nothing was re-run.
 - **The child's stderr stays at info level** as for every server (A5 hygiene); "one log line" counts warning and error lines.
 - **Starting status line** names the engine being tried; before the list is known it shows no engine.
 

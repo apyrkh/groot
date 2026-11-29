@@ -76,4 +76,4 @@ Rename checks every file again right before writing. If a file changed meanwhile
 - After an outside edit to a file groot never opened, groot checks the shown result lines against the disk and asks again. Not caught: references on other pages, and a shift that still lands on a whole identifier.
 - The text scan that opens dependent projects (before references and rename) stops at 50 000 files and skips files over 1 MB.
 - `vtsls` is not bundled. Install it yourself to use `GROOT_TS_ENGINE=vtsls`.
-- A workspace TypeScript without `tsserver.js` makes the server fall back to the bundled TypeScript 6. TypeScript 7 is not an engine yet.
+- A workspace TypeScript 6 without `tsserver.js` makes the server fall back to the bundled TypeScript 6. A TypeScript 7 workspace uses the `tsgo` engine; these benchmarks were measured with `ts-ls`.
