@@ -17,11 +17,11 @@ The package SHALL expose a `groot-mcp` bin that starts the MCP stdio server unde
 - **THEN** the server runs and answers MCP `initialize`
 
 ### Requirement: Tool list comes from the core
-The server SHALL declare the tools capability and build the `tools/list` result from the core's tool table, with each input schema derived from the tool's argument spec. In this build the table holds `lsp_definition`, `lsp_hover`, `lsp_references`, `lsp_diagnostics`, `lsp_rename`, `outline` and `groot_status`.
+The server SHALL declare the tools capability and build the `tools/list` result from the core's tool table, with each input schema derived from the tool's argument spec. In this build the table holds `lsp_definition`, `lsp_hover`, `lsp_references`, `symbol_brief`, `lsp_diagnostics`, `lsp_rename`, `outline` and `groot_status`.
 
 #### Scenario: Client lists tools
 - **WHEN** an MCP client initializes and calls `tools/list`
-- **THEN** the result lists the seven tools; the three read tools and `lsp_rename` have `file` and `line` as required properties, `lsp_definition` also has optional `kind` (enum, default `definition`) and `offset`, `lsp_rename` also `newName`, `lsp_diagnostics` has `files`, `outline` has `file` and `depth`, and `groot_status` has no properties
+- **THEN** the result lists the eight tools; the three read tools, `symbol_brief` and `lsp_rename` have `file` and `line` as required properties, `lsp_definition` also has optional `kind` (enum, default `definition`) and `offset`, `lsp_rename` also `newName`, `lsp_diagnostics` has `files`, `outline` has `file` and `depth`, and `groot_status` has no properties
 
 #### Scenario: Table drives the list
 - **WHEN** the core's tool table holds a tool with an argument spec
