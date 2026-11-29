@@ -57,6 +57,12 @@ export interface EngineSetup {
    * (used only when the server has the pull capability).
    */
   readiness?: "pull-diagnostics";
+  /**
+   * True when the server finds implementations in other projects only when asked from a file
+   * that uses the symbol. `lsp_definition` with `kind: implementation` then also asks from the
+   * first use in other files (bounded).
+   */
+  implementationFromUseSites?: boolean;
   /** Engine-specific notifications (for example a version notice). */
   onNotification?(method: string, params: unknown): void;
 }

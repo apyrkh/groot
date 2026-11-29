@@ -55,6 +55,14 @@ const NO_SUPPORT: Record<DefinitionKind, string | undefined> = {
 
 const placeKey = (p: Place) => `${p.path}:${p.line}:${p.column}`;
 
+const byPlace = (a: Place, b: Place) =>
+  a.path === b.path ? a.line - b.line || a.column - b.column : a.path < b.path ? -1 : 1;
+
+const byPosition = (
+  a: { line: number; character: number },
+  b: { line: number; character: number },
+) => a.line - b.line || a.character - b.character;
+
 export const definitionTool: ToolSpec = {
   name: "lsp_definition",
   description:
@@ -74,51 +82,57 @@ export const definitionTool: ToolSpec = {
       const raw = await handle.request<unknown>(METHODS[kind], params, ctx.signal);
       return toLocations(raw as LspLocation | LspLocationLink | null).map((l) => toPlace(ctx, l));
     };
+    // Use sites to ask from as well, for engines that need it (set below, once per call).
+    let sites: (typeof found.params)[] = [];
     const ask = async () => {
-      const all = await askAt(found.params);
-      if (kind === "implementation") all.push(...(await fromUseSites()));
+      const lists = await Promise.all([
+        askAt(found.params),
+        ...sites.map((p) =>
+          askAt(p).catch((e: unknown) => {
+            if (ctx.signal?.aborted) throw e;
+            return [];
+          }),
+        ),
+      ]);
       const seen = new Set<string>();
-      const places = all.filter((p) => {
+      const places = lists.flat().filter((p) => {
         const k = placeKey(p);
         if (seen.has(k)) return false;
         seen.add(k);
         return true;
       });
       // Servers answer implementations in no stable order.
-      return kind === "implementation"
-        ? places.sort((a, b) =>
-            a.path === b.path ? a.line - b.line || a.column - b.column : a.path < b.path ? -1 : 1,
-          )
-        : places;
+      return kind === "implementation" ? places.sort(byPlace) : places;
     };
-    // Some servers find implementations in other projects only when asked from a project that
-    // uses the symbol. So also ask from the first use in each other file (bounded).
-    const fromUseSites = async (): Promise<Place[]> => {
+    // The first use in each other file, sorted so that the same files are picked on every call
+    // (paging). includeDeclaration: true, because the server's false depends on where it is
+    // asked (see lsp_references).
+    const useSites = async (): Promise<(typeof found.params)[]> => {
       if (!handle.caps.references) return [];
       const refs = await handle
         .request<LspLocation[] | null>(
           "textDocument/references",
-          { ...found.params, context: { includeDeclaration: false } },
+          { ...found.params, context: { includeDeclaration: true } },
           ctx.signal,
         )
         .catch((e: unknown) => {
           if (ctx.signal?.aborted) throw e;
           return null;
         });
-      const here = found.params.textDocument.uri;
-      const firstPerFile = new Map<string, LspLocation>();
-      for (const r of toLocations(refs) as LspLocation[])
-        if (r.uri !== here && !firstPerFile.has(r.uri)) firstPerFile.set(r.uri, r);
-      const sites = [...firstPerFile.values()].slice(0, MAX_USE_SITES);
-      const lists = await Promise.all(
-        sites.map((r) =>
-          askAt({ textDocument: { uri: r.uri }, position: r.range.start }).catch((e: unknown) => {
-            if (ctx.signal?.aborted) throw e;
-            return [];
-          }),
-        ),
-      );
-      return lists.flat();
+      const here = ctx.fromFileUri(found.params.textDocument.uri);
+      const firstPerFile = new Map<string, { path: string; site: typeof found.params }>();
+      for (const r of toLocations(refs) as LspLocation[]) {
+        const path = ctx.fromFileUri(r.uri);
+        const site = { textDocument: { uri: r.uri }, position: r.range.start };
+        const old = firstPerFile.get(path);
+        if (path === here) continue;
+        if (!old || byPosition(site.position, old.site.position) < 0)
+          firstPerFile.set(path, { path, site });
+      }
+      return [...firstPerFile.values()]
+        .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+        .slice(0, MAX_USE_SITES)
+        .map((s) => s.site);
     };
     // Implementations in other projects need those projects loaded first (A5 step 3), like
     // references. Skipped when the server already hit its readiness cap.
@@ -129,6 +143,7 @@ export const definitionTool: ToolSpec = {
       opened = deps.opened;
       if (!deps.ready) warmingMs = deps.ms;
     }
+    if (kind === "implementation" && handle.implementationFromUseSites) sites = await useSites();
     let places = await ask();
     if (opened > 0 || (kind === "implementation" && places.length === 0)) {
       for (let i = 0; i < MAX_STABLE_TRIES; i++) {

@@ -224,6 +224,11 @@ export class ServerHandle {
     };
   }
 
+  /** See `EngineSetup.implementationFromUseSites`. */
+  get implementationFromUseSites(): boolean {
+    return this.setup?.implementationFromUseSites === true;
+  }
+
   openPaths(): string[] {
     return this.docs.paths();
   }
