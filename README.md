@@ -20,18 +20,18 @@ Any MCP client:
 { "mcpServers": { "groot": { "command": "npx", "args": ["-y", "groot-mcp"] } } }
 ```
 
-Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses the client's workspace root, or the current directory.
+Works on TypeScript, JavaScript and Python projects. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses the client's workspace root, or the current directory.
 
 ## Why groot
 
-- **Up to 40x fewer tokens on renames.** One rename across 13 files in a real repo, compared with Read + Edit. 2.7x fewer over an 11-task benchmark, partly because long reference lists return positions only ([details](docs/BENCHMARKS.md#tokens)).
+- **Up to 40x fewer tokens on renames.** One rename across 13 files in a real repo, compared with Read + Edit. 6x fewer over a 26-task benchmark that includes the tool schemas, and 1.8x on the first 11 tasks, which are small and favour `rg` ([details](docs/BENCHMARKS.md#tokens)).
 - **No grep false positives.** Follows barrel re-exports (`export *`) and TS path aliases. Skips shadowed locals and string literals with the same name.
-- **Fast.** Warm calls take under 35 ms. A cold start takes about 1.5 s, and up to 8 s on a big monorepo.
+- **Fast.** Warm calls take under 35 ms (p50). A cold start takes about 1.5 s, and up to 8 s on a big monorepo.
 - **Easy to call, any client.** Agents pass `file + line + symbol`, with no exact columns. Works in Claude Code, Codex CLI, Gemini CLI and Cursor.
 
 ## Teach your agent
 
-groot sends a short routing guide (about 140 tokens) to every MCP client as server `instructions`. In Claude Code you can also install it as a skill:
+groot sends a short routing guide (about 235 tokens) to every MCP client as server `instructions`. In Claude Code you can also install it as a skill:
 
 ```sh
 mkdir -p .claude/skills/groot
@@ -63,6 +63,24 @@ add → src/math.ts:1:17
 
 Tip: `lsp_references` shows source lines for 10 refs or fewer, and a compact list of positions for more. Pass `snippets: true` to always get source lines, or `false` to always get positions.
 
+## Benchmark
+
+groot output against a scripted `grep + read` baseline, tokens per task (`bun bench/tokens.ts`; gpt-tokenizer o200k_base, a proxy). Ratio = baseline / groot.
+
+| Task | Repo | groot | Baseline | Ratio |
+|---|---|---|---|---|
+| definition from a call site | hono | 43 | 211 | 4.9x |
+| type of an imported function | hono | 43 | 682 | 15.9x |
+| all references of a class (69 refs) | hono | 637 | 2052 | 3.2x |
+| rename across 3 packages | monorepo | 109 | 487 | 4.5x |
+| outline of a 564-line file vs Read | hono | 313 | 6238 | 19.9x |
+| `symbol_brief` vs definition + hover + references | hono | 137 | 386 | 2.8x |
+| rename across 3 files | Python | 83 | 457 | 5.5x |
+| find a class by name vs one `rg` | hono | 87 | 45 | 0.5x |
+| diagnostics after an edit | small project | 61 | 34 | 0.6x |
+
+Totals: 26 tasks, 8153 tokens with groot (including the 1131-token tool schema, paid once per session) against 49155 (6.0x fewer). Counted like for like with source lines on in long reference lists, 11922 (4.1x). Tasks 1-11 alone: 1.8x. groot loses or ties when `rg` or `tsc` already gives a short answer in a small project. It targets medium and large repos. Method, caveats and all 26 tasks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+
 ## Configuration & limits
 
 - `GROOT_LOG`: `error` | `info` (default) | `debug`. Logs go to stderr only.
@@ -79,7 +97,7 @@ Tip: `lsp_references` shows source lines for 10 refs or fewer, and a compact lis
 - Rename writes nothing if a file changed since groot read it. It refuses file renames and edits outside the workspace or in `node_modules`.
 - groot runs the language server from your project's `node_modules`. That is as trusted as running your project.
 
-Benchmarks, method and the full list of limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+The full list of limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Develop
 

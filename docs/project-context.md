@@ -1,9 +1,9 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.1.0 built, 2026-11-29. v0.2 re-planned, 2026-11-29.
+> Status: v0.2.0 built, 2026-11-29 (all of C8 done; npm publish and the real-world smoke test are the user's steps). v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part B is vision only — nothing in Part B is committed.**
-> **Current build order: C8.**
+> **Current build order: C8 (done; item 11 `release-v0-2` is waiting for the user's step, see C7 results).**
 
 ---
 
@@ -561,6 +561,34 @@ ts  /repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB
 - The user runs a real-world smoke test on one TS repo and one Python repo.
 - S4 and S5 results are written here, and the daemon gate in Part B is updated with the data.
 
+### C7 results (v0.2.0, `release-v0-2`)
+
+Run on 2026-11-29: macOS arm64, Apple M3 Pro, Bun 1.4.4, Node 24.18.1, tokenizer `gpt-tokenizer` o200k_base (a proxy). Raw: `bench/results/tokens.json`, `bench/results/latency.json`.
+
+- **All A6 criteria on Bun and Node:** met.
+  - `bun run check`: 529 tests pass on Bun. The e2e test and the lifecycle harness pass with `GROOT_E2E_RUNTIMES=node` (stdout purity included).
+  - `bench/smoke-install.sh`: the packed tarball starts through `npx` and `bunx` with an empty HOME and empty caches, reports `groot-mcp 0.2.0`, lists 9 tools and answers a definition call. It runs in CI on Linux (Node 22 and 24) too.
+  - Warm p50 is 1-33 ms (below, "Warm p50").
+- **Token benchmark, overall ratio at least 1.8x:** met on the overall measure, with one caveat. The 26 tasks cost 7022 tokens with groot against 49155 for the baselines. With the 1131-token schema paid once: 8153 vs 49155 (6.0x). Counted like for like (the reference tasks 3, 8, 9, 20, 21 in the v0.1 form, snippets on): 11922 vs 49155 (4.1x).
+  - Tasks 1-11 (the v0.1-style set, the narrow slice): 3301 vs 5943 with the schema (1.80x, margin 0.3%). The schemas were trimmed to get there: 1236 to 1131 tokens, descriptions only (shared position arguments, paging and severity texts, tool summaries). No task or baseline changed. In the v0.1 form of the reference tasks this slice is 4735 vs 5943 with the schema (1.26x) and 3604 vs 5943 without it (1.65x, v0.1 did not count the schema). **This slice is below 1.8x like for like. I record the criterion as met on the overall measure; whether the narrow slice should hold is the user's call.** The extra tokens of the v0.1 form are all in tasks 8 and 9 (and 21), where the baseline `rg` returns lines and groot returns only positions.
+  - Task 4 (small-fixture diagnostics): 0.56x, no worse than v0.1 (0.54x): met. Task 11 (noisier diagnostics): 1.03x: met.
+- **Each new tool beats its baseline:** not met, exception pending the user. `outline` wins on 4 of 4 tasks (10.4x to 19.9x), `symbol_brief` on 3 of 3 (2.8x to 4.2x). `lsp_workspace_symbol` loses to one declaration `rg` on hono: task 16 0.52x, task 17 1.01x (task 25 on click wins, 1.39x). I did not change the tasks or the baseline. Reasons to keep the tool anyway: it needs no regex and no guess of the declaration keyword, it has no tree walk, it gives the exact kind, it finds cross-package symbols with no open file, and it covers class members and re-exported names that the `rg` regex misses. The criterion text is unchanged. The user decides on an exception.
+- **All tool schemas at or under 1,800 tokens:** met. 1131 tokens (nine tools), checked by `test/mcp/schema-budget.test.ts` and by the benchmark.
+- **tsgo:** met. `test/tools/tsgo.test.ts` and `test/providers/ts.test.ts` run the TS tools on a TS 7 workspace with the `tsgo` engine, and a broken tsgo binary falls back to ts-ls with one log line. The e2e check on Node passes. Linux CI for tsgo is the v0.3 gate (S4).
+- **Python:** met. `test/tools/python.test.ts` (goldens) and `test/providers/py.test.ts` run `lsp_*` and `outline` on `test/fixtures/python` with basedpyright; CI runs them. The architecture test keeps language names out of tool and core code.
+- **Warm p50 under 300 ms for every new tool:** met. `bun bench/latency.ts 30` on click: `outline` 2 ms, `symbol_brief` 5 ms, `lsp_workspace_symbol` 5 ms, `lsp_definition` with `kind` 4 ms (p95 at most 8 ms). On hono, `lsp_workspace_symbol` costs 10-20 ms after the first call, which loads one file per project (about 3.7 s for 16 projects, see BENCHMARKS.md). Older tools: p50 1-33 ms (hono rename dry run 33 ms, references 24 ms). Worst p95 132 ms (diagnostics on the single fixture). Single outliers up to 567 ms (the first call after a rename or references on a fresh project state).
+- **S4 and S5 results written in C3, and the Part B daemon gate updated:** met. S4 and S5 are in C3. The gate in Part B now has the data: S4 shows tsgo does not halve RSS on both repos, S5 shows no same-root duplicates, so the C2 trigger (both must hold) is not met and the daemon stays in v0.5. S5 did not run for a week by the user's choice (C3). Nothing to run.
+- **The user runs a real-world smoke test on one TS repo and one Python repo:** pending the user. Short steps:
+  1. `bun run build` here, then in a TS repo: `claude mcp add groot -- node <path to this checkout>/dist/cli.js`. In a Python repo: `pip install basedpyright` into its venv first, and add the same MCP server.
+  2. Ask the agent to: find a symbol by name (`lsp_workspace_symbol`), `outline` a large file, `symbol_brief` on a class, `lsp_references` on it, `lsp_definition` with `kind: implementation`, a `lsp_rename` with `dryRun`, and `lsp_diagnostics` after an edit. Then call `groot_status`.
+  3. Check: no wrong or missing answers against `rg`; first call under about 10 s; the guide is used instead of grep.
+  4. On the TS repo, try both a TS 6 and (if available) a TS 7 workspace.
+  5. Note what the agent got wrong or avoided.
+- **Open points from the `python-provider` ship, pending the user:**
+  - C2 says the Python server is found in the venv (`.venv/bin`, `venv/bin`), then PATH. The code also looks in `node_modules/.bin` (npm `basedpyright`), which the README documents. Keep it, or remove it to match C2?
+  - A Python repo with no marker file (`pyproject.toml`, `pyrightconfig.json`, `setup.py`) but with a `package.json` is skipped by the project warm-up of `lsp_workspace_symbol`. Add a rule, or accept it?
+- **Packaging:** version 0.2.0 in `package.json` (the server reports it in `initialize`); no `CHANGELOG` file exists (the README and this section are the notes). `npm publish`, a git tag and a GitHub release are not done: they are the user's step.
+
 ## C8. Build order
 
 Rules: the same as A8.
@@ -632,7 +660,9 @@ Order is a proposal. Re-plan after the v0.1 token benchmark (done: see A6 result
 
 Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS over ~500 MB per server instance, or duplicate servers seen in real parallel-agent use. Otherwise it stays here.
 
-**Gate open:** RSS (S1: 0.8–1.4 GB per server, cold start ~1.1–1.3 s). The token benchmark is in (A6 results): 1.8x fewer tokens overall, the largest wins on definition and rename in big files, ties or small losses on references and diagnostics in small projects.
+**Gate open:** RSS (S1: 0.8–1.4 GB per server, cold start ~1.1–1.3 s). The token benchmark is in (A6 and C7 results): the largest wins on definition, rename, outline and symbol_brief in big files, ties or small losses on references and diagnostics in small projects.
+
+**Data from S4 and S5 (C7 results, v0.2.0):** tsgo cuts cold start 10x but RSS only to 19% (hono) and 67% (typescript-eslint) of ts-ls, so "halves RSS" fails on one repo. S5 saw no same-root duplicates and subagents share the parent's process. The C2 trigger needs both, so it is not met and the daemon stays in v0.5.
 
 **Decided at the post-v0.1 re-plan (C2): measure first.** No daemon and no CLI in v0.2. Spikes S4 and S5 (C3) give the data. The daemon moves to v0.3 (opt-in, MCP only) only on the C2 reopen trigger. The CLI is not planned. S5 is done (C3): Claude Code subagents share one groot process and no same-root duplicates were seen, so the trigger is not met.
 
