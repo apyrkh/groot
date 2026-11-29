@@ -189,6 +189,7 @@ function tsLs(override: string | undefined): Engine {
         diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime),
         // tsserver answers implementations from the declaring project only.
         implementationFromUseSites: true,
+        callHierarchyPerProject: true,
         onNotification(method, params) {
           if (method !== "$/typescriptVersion") return;
           const p = (params ?? {}) as { version?: string; source?: string };
@@ -225,6 +226,7 @@ function vtsls(override: string | undefined): Engine {
         pullDiagnostics: tsserverDiagnostics,
         diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime),
         implementationFromUseSites: true,
+        callHierarchyPerProject: true,
       };
     },
   };

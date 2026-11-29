@@ -1,0 +1,4 @@
+sumAll — function, packages/core/src/stats.ts:2:17
+  function sumAll(values: number[]): number
+  Sums the values of a list. Returns 0 for an empty list.
+7 refs in 2 files · callers: packages/app-a/src/stats.ts:4 reportA, packages/app-a/src/stats.ts:7 (top level), packages/app-b/src/stats.ts:4 reportB, packages/app-b/src/stats.ts:8 totalB2

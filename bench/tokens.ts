@@ -321,6 +321,29 @@ async function hono() {
       [await gcall(c, "outline", { file: "src/context.ts" })],
       [step(readAll(honoDir, "src/context.ts"))],
     );
+    // 14-15. symbol_brief vs the three calls an agent makes to learn a symbol: definition, hover and
+    // the first page of references (the count and some users).
+    const threeCalls = async (args: { file: string; line: number; symbol: string }) => [
+      await gcall(c, "lsp_definition", args),
+      await gcall(c, "lsp_hover", args),
+      await gcall(c, "lsp_references", args),
+    ];
+    const briefOf = async (
+      id: number,
+      task: string,
+      args: { file: string; line: number; symbol: string },
+    ) => record(id, task, "hono", [await gcall(c, "symbol_brief", args)], await threeCalls(args));
+    // `compose` at its call site: the brief hovers at the declaration, the baseline at the call site.
+    await briefOf(14, "symbol_brief of `compose` vs definition + hover + references", {
+      file: base,
+      line: composeLine,
+      symbol: "compose",
+    });
+    await briefOf(15, "symbol_brief of class `HTTPException` vs definition + hover + references", {
+      file: "src/http-exception.ts",
+      line: exLine,
+      symbol: "HTTPException",
+    });
     // 10. diagnostics after an edit; the edit is reverted in finally.
     const urlPath = join(honoDir, "src/utils/url.ts");
     const orig = readFileSync(urlPath, "utf8");

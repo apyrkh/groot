@@ -1,0 +1,4 @@
+parseConfig — function, src/config/parse.ts:42:17
+  function parseConfig(raw: string, opts?: ParseOptions): Config
+  Parses raw config text. Throws ConfigError on invalid input.
+23 refs in 7 files · callers: src/cli.ts:12 main, src/server/boot.ts:31 boot, src/a.ts:1 a, src/b.ts:2 b, src/c.ts:3 c (+3)

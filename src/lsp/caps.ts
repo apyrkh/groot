@@ -9,6 +9,7 @@ export interface ServerCaps {
   definition: boolean;
   typeDefinition: boolean;
   implementation: boolean;
+  callHierarchy: boolean;
   references: boolean;
   hover: boolean;
   documentSymbol: boolean;
@@ -44,6 +45,7 @@ export function parseCapabilities(initializeResult: unknown): ServerCaps {
     definition: flag(caps.definitionProvider),
     typeDefinition: flag(caps.typeDefinitionProvider),
     implementation: flag(caps.implementationProvider),
+    callHierarchy: flag(caps.callHierarchyProvider),
     references: flag(caps.referencesProvider),
     hover: flag(caps.hoverProvider),
     documentSymbol: flag(caps.documentSymbolProvider),

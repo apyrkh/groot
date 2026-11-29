@@ -6,13 +6,13 @@ import type { LspRange } from "./common";
 import { formatOutline, OUTLINE_MAX_DEPTH, type OutlineNode } from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
 
-interface DocumentSymbol {
+export interface DocumentSymbol {
   name: string;
   kind: number;
   selectionRange: LspRange;
   children?: DocumentSymbol[];
 }
-interface SymbolInformation {
+export interface SymbolInformation {
   name: string;
   kind: number;
   containerName?: string;
@@ -54,7 +54,7 @@ const HAS_LOCALS = new Set(["function", "method", "constructor"]);
 
 type Labeler = NonNullable<LanguageProvider["outlineLabel"]>;
 
-function toNodes(
+export function toNodes(
   raw: readonly (DocumentSymbol | SymbolInformation)[],
   lines: readonly string[],
   label: Labeler | undefined,

@@ -19,15 +19,17 @@ Question: how many tokens does an agent spend on one navigation task with groot,
 | 11  | diagnostics, noisier small project (21 old errors, 9 clean files) | single+ | 613 | 634 | 1.03x |
 | 12  | outline of a 564-line file vs Read of the whole file | hono | 313 | 6238 | 19.93x |
 | 13  | outline of a 798-line file vs Read of the whole file | hono | 715 | 8412 | 11.77x |
+| 14  | symbol_brief of `compose` vs definition + hover + references | hono | 137 | 386 | 2.82x |
+| 15  | symbol_brief of class `HTTPException` vs definition + hover + references | hono | 122 | 509 | 4.17x |
 
-Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3198, baseline 20593 (6.4x fewer). groot also costs a one-time tool schema of 980 tokens (seven tools, with `outline` and `groot_status`) per session (budget: 1800 for all tools, checked by a test and by the benchmark). With it, tasks 1-11 cost 3150 tokens (1.89x fewer), and all 13 tasks cost 4178 (4.9x fewer). The schema pays off after a few tasks, not on one.
+Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3198, baseline 20593 (6.4x fewer). With the two `symbol_brief` tasks (14-15), which compare with three groot calls: groot 3457, baseline 21488 (6.2x fewer). groot also costs a one-time tool schema of 1160 tokens (eight tools, with `outline`, `symbol_brief` and `groot_status`) per session (budget: 1800 for all tools, checked by a test and by the benchmark). With it, tasks 1-11 cost 3330 tokens (1.78x fewer), and all 15 tasks cost 4617 (4.7x fewer). `symbol_brief` added 180 tokens to the schema (after shorter `file` and `rename` descriptions); the C7 overall ratio (at least 1.8x) is re-checked at `release-v0-2`. The schema pays off after a few tasks, not on one.
 
 v0.1 for comparison: tasks 1-10 cost 2968 tokens against 5309 (1.8x), with a 948-token schema. The `token-tweaks` change moved task 8 from 1547 to 637 and task 9 from 665 to 166 (compact references), and task 4 from 63 to 61.
 
 Method:
 
-- 13 fixed tasks, run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`.
-- Tasks 1-5 and 11 run on the test fixtures (a single package, a monorepo, and a copy of the single package with extra files). Tasks 6-10 and 12-13 run on `honojs/hono` at a pinned commit (see `spikes/README.md`). The script checks the commit.
+- 15 fixed tasks, run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`.
+- Tasks 1-5 and 11 run on the test fixtures (a single package, a monorepo, and a copy of the single package with extra files). Tasks 6-10 and 12-15 run on `honojs/hono` at a pinned commit (see `spikes/README.md`). The script checks the commit.
 - Count = the call text plus the output text, for every step, on both sides. For groot, the call text is the tool name and its JSON arguments.
 - The tokenizer is `gpt-tokenizer` (o200k_base). It is a proxy: Claude's tokenizer is different, so the absolute numbers are not Claude tokens. Use the ratios.
 - The baseline is a scripted, careful agent that gets the same answer as groot with as little reading as it can:
@@ -36,6 +38,7 @@ Method:
   - references: `rg` only. groot pages through all results (`offset`), and every page is counted. With snippets on, groot gives the same lines as `rg`. With auto snippets off (more than 10 refs in total), groot gives only positions, and `rg` gives the source lines too, so the ratio there is not like for like.
   - diagnostics: `tsc --noEmit` for the project. Its call text is counted as plain text, as before.
   - outline: a Read of the whole file (numbered lines), which is what an agent does to learn what a file holds.
+  - symbol_brief: not `rg`. The baseline is what an agent does without it: `lsp_definition`, `lsp_hover` and the first page of `lsp_references` (30 refs, with the count), all at the same position. Both sides use groot output, so the ratio shows the gain of one call over three, not of groot over `rg`.
   - rename: `rg`, a read of every file (an edit tool needs it), and one `replace_all` edit per file.
 - Not counted: the edit that causes the diagnostics, model reasoning, and the tool schema (reported above, once per session).
 
@@ -47,6 +50,7 @@ Caveats:
 - Task 11 has errors only, so it does not test the warning cap (10 warnings per file, then `+N more warnings`). The TS fixtures give hints, not warnings, and `tsc` prints neither, so there is no baseline to compare. Formatter goldens lock the cap (`fmt-diag-warnings`, `fmt-diag-warnings-all`).
 - Tasks 8 and 9 are not like for like. With more than 10 refs, auto snippets are off: groot returns only positions, while `rg` also returns the source lines. Part of the gain (task 8 from 1.33x to 3.22x, task 9 from 1.75x to 6.99x) comes from returning less text. With the v0.1 form for these two tasks (snippets on, the same lines as `rg`), the 11-task total would be 3579 against 5943 tokens (1.66x), not 2.7x. Each page still repeats the header.
 - groot wins most on types in big files (task 7), on `outline` of big files (tasks 12-13), and on rename (task 5).
+- `symbol_brief` gives a count and at most 5 callers or users, not the full list; for all uses the agent still calls `lsp_references`. It is not for tiny files either: three short calls cost about the same. On ts-ls, callers by call hierarchy show up only when every use lies in the declaring project (tsserver does not see other projects, and hono's test files count as another project), so tasks 14-15 print `uses:` (the first use in each file that is not an import line) instead of `callers:`. On tsgo the callers are listed across packages (see the `tsgo-mono-brief-sumall` golden).
 - `outline` has no gain on tiny files, where a Read is as cheap. It is for files of about 100 lines or more, and the guide says "large file". It does not list locals of functions, so a Read is still needed for bodies. The baseline Read is the whole file; an agent that already knows where to look reads a window instead, which `outline` then helps to find (its line numbers).
 - In task 9 the baseline also lists a second, unrelated `mergePath` and is wrong. groot returns only the right symbol. A real agent would read more to tell them apart; the script does not.
 - Small fixtures understate the gain. The baseline cost grows with file size; groot's output does not.

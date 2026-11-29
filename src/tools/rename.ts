@@ -64,8 +64,7 @@ function nameFromPrepare(prep: PrepareResult, text: string): string | undefined 
 
 export const renameTool: ToolSpec = {
   name: "lsp_rename",
-  description:
-    "Rename a symbol in the whole workspace and write it to disk. dryRun=true only lists the edits.",
+  description: "Rename a symbol across the workspace and write it to disk.",
   args: [...positionArgs, ...renameArgs],
   async run(ctx, args) {
     const newName = args.newName as string;

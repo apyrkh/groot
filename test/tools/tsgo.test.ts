@@ -1,5 +1,5 @@
 // All TS tools on the TS 7 copies of the fixtures, served by tsgo (the default there).
-// Output text may differ from ts-ls (hover is plain text), so the goldens are `tsgo-*`.
+// Output text may differ from ts-ls, so the goldens are `tsgo-*`.
 import { afterEach, describe, expect, test } from "bun:test";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -121,6 +121,29 @@ describe("tsgo: definition kinds", () => {
     expect(impl).toContain("packages/app-a/src/shape.ts");
     expect(impl).toContain("packages/app-b/src/shape.ts");
   }, 60_000);
+});
+
+describe("tsgo: symbol_brief", () => {
+  test("single and monorepo: callers by call hierarchy, across packages", async () => {
+    const single = setup("single").call;
+    await golden(single, "tsgo-single-brief-add", "symbol_brief", {
+      file: "src/index.ts",
+      line: 3,
+      symbol: "add",
+    });
+    const { call } = setup("monorepo");
+    const brief = await golden(call, "tsgo-mono-brief-sumall", "symbol_brief", {
+      file: "packages/core/src/stats.ts",
+      line: 2,
+      symbol: "sumAll",
+    });
+    expect(brief).toContain("callers: packages/app-a/src/stats.ts:");
+    await golden(call, "tsgo-mono-brief-shape", "symbol_brief", {
+      file: "packages/core/src/shape.ts",
+      line: 1,
+      symbol: "Shape",
+    });
+  });
 });
 
 describe("tsgo: outline", () => {

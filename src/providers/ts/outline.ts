@@ -34,6 +34,12 @@ function inImportList(lines: readonly string[], index: number): boolean {
   return false;
 }
 
+/** True when the 0-based line is an import line or a line of a multi-line import list. */
+export function tsImportLine(lines: readonly string[], index: number): boolean {
+  const line = lines[index];
+  return line !== undefined && (IMPORT_LINE.test(line) || inImportList(lines, index));
+}
+
 /**
  * Outline label from the declaration line. ts-ls reports a type alias as a variable, tsgo as
  * a class; ts-ls reports an enum member as a constant; tsgo also lists import bindings. Only a
@@ -43,11 +49,7 @@ function inImportList(lines: readonly string[], index: number): boolean {
  */
 export function tsOutlineLabel(sym: OutlineSymbol): string | null | undefined {
   if (sym.parent === "enum") return "member";
-  if (
-    sym.parent === undefined &&
-    (IMPORT_LINE.test(sym.line) || inImportList(sym.lines, sym.index))
-  )
-    return null;
+  if (sym.parent === undefined && tsImportLine(sym.lines, sym.index)) return null;
   const name = escapeRegExp(sym.name);
   if (sym.kind === PROPERTY || sym.kind === FIELD) {
     // tsgo says property for an accessor (ts-ls: method); an arrow-valued member is callable.

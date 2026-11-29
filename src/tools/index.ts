@@ -6,6 +6,7 @@ import { outlineTool } from "./outline";
 import { referencesTool } from "./references";
 import { renameTool } from "./rename";
 import { statusTool } from "./status";
+import { symbolBriefTool } from "./symbol-brief";
 
 export const readTools: readonly ToolSpec[] = [definitionTool, hoverTool, referencesTool];
 
@@ -14,5 +15,6 @@ export const allTools: readonly ToolSpec[] = [
   diagnosticsTool,
   renameTool,
   outlineTool,
+  symbolBriefTool,
   statusTool,
 ];

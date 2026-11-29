@@ -63,6 +63,12 @@ export interface EngineSetup {
    * first use in other files (bounded).
    */
   implementationFromUseSites?: boolean;
+  /**
+   * True when `callHierarchy/incomingCalls` sees only callers in the project of the declaration.
+   * `symbol_brief` then lists the first reference sites (`uses`) when a reference lies in
+   * another project, instead of an incomplete caller list.
+   */
+  callHierarchyPerProject?: boolean;
   /** Engine-specific notifications (for example a version notice). */
   onNotification?(method: string, params: unknown): void;
 }
@@ -119,6 +125,11 @@ export interface LanguageProvider {
    * or undefined to use the label of the LSP kind.
    */
   outlineLabel?(symbol: OutlineSymbol): string | null | undefined;
+  /**
+   * True when the 0-based line `index` is part of an import statement. `symbol_brief` then
+   * shows a later use of the file instead of its import.
+   */
+  importLine?(lines: readonly string[], index: number): boolean;
   /**
    * The engines to try for this root, in order: the first that starts serves the root, the
    * rest are fallbacks. Must not be empty.

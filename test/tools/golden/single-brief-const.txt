@@ -1,0 +1,3 @@
+ZERO — const, src/math.ts:5:14
+  const ZERO: 0
+2 refs in 1 file · uses: src/other.ts:3
