@@ -13,14 +13,14 @@ The repo SHALL hold repeatable scripts for warm latency and for the token benchm
 - **THEN** it prints a per-task table and writes the results JSON, and the same input gives the same token counts
 
 ### Requirement: Clean package
-`npm pack` SHALL contain only `dist`, `package.json`, the README and the license file when one exists. `package.json` SHALL have version 0.1.0 and complete metadata.
+`npm pack` SHALL contain only `dist`, `package.json`, the README and the license file. `package.json` SHALL have version 0.1.0 and complete metadata.
 
 #### Scenario: Pack contents
 - **WHEN** `npm pack --dry-run --json` runs after the build
 - **THEN** no `bench`, `test`, `spikes`, `openspec` or `docs` path is listed
 
 ### Requirement: README for users
-The README SHALL show install lines for Claude Code, a generic MCP config and bunx, the env vars, the tool list with example output, the benchmark table with method and caveats, and the known limits.
+The README SHALL show install lines for Claude Code, a generic MCP config and bunx, the env vars, the tool list with example output, a short benchmark table with the method, a link to the raw data and the main caveat, and the main known limits. Full method, caveats and limits live in `docs/BENCHMARKS.md`.
 
 #### Scenario: Install lines
 - **WHEN** a user reads the README
