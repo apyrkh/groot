@@ -230,6 +230,25 @@ export class ServerHandle {
     return this.setup?.callHierarchyPerProject === true;
   }
 
+  /** `workspace/symbol`, through the engine's own search when it has one (see `EngineSetup`). */
+  async workspaceSymbols(query: string, signal?: AbortSignal): Promise<unknown> {
+    const own = this.setup?.workspaceSymbols;
+    if (own) {
+      try {
+        return await own(query, (m, p) => this.request(m, p, signal));
+      } catch (e) {
+        if (e instanceof CancelledError || signal?.aborted) throw e;
+        this.logger.debug(`[lsp:${this.provider.id}] engine workspace search failed: ${e}`);
+      }
+    }
+    return this.request("workspace/symbol", { query }, signal);
+  }
+
+  /** See `EngineSetup.workspaceSymbolPerProject`. */
+  get workspaceSymbolPerProject(): boolean {
+    return this.setup?.workspaceSymbolPerProject === true;
+  }
+
   /** See `EngineSetup.implementationFromUseSites`. */
   get implementationFromUseSites(): boolean {
     return this.setup?.implementationFromUseSites === true;

@@ -1,4 +1,5 @@
 import type { ServerHandle } from "../lsp/server-handle";
+import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { join, relative } from "./paths";
 
@@ -20,19 +21,21 @@ export interface DependentsResult {
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/**
- * Cross-project queries need every project that uses a symbol to be loaded. This scans the
- * server root for the identifier, opens one file per project that has no open document yet,
- * then waits for readiness again.
- */
-export async function openDependents(
+export interface TreeScan {
+  /** Relative directories ("" is the root) that hold a project marker. */
+  projectDirs: ReadonlySet<string>;
+  /** Relative paths of the files the provider claims, in walk order. */
+  candidates: readonly string[];
+  /** True when the walk limit cut the scan. */
+  walkCapped: boolean;
+}
+
+/** Walks `root` once for the provider's source files and project markers. */
+export async function scanTree(
   runtime: Runtime,
-  handle: ServerHandle,
-  identifier: string,
-  signal?: AbortSignal,
-): Promise<DependentsResult> {
-  const { provider, root } = handle;
-  const word = new RegExp(`(?<![\\w$])${escapeRegExp(identifier)}(?![\\w$])`);
+  provider: LanguageProvider,
+  root: string,
+): Promise<TreeScan> {
   const ignored = new Set(provider.ignoredDirs);
   const markers = new Set(provider.projectMarkers);
 
@@ -74,6 +77,24 @@ export async function openDependents(
     }
     level = next;
   }
+
+  return { projectDirs, candidates, walkCapped };
+}
+
+/**
+ * Cross-project queries need every project that uses a symbol to be loaded. This scans the
+ * server root for the identifier, opens one file per project that has no open document yet,
+ * then waits for readiness again.
+ */
+export async function openDependents(
+  runtime: Runtime,
+  handle: ServerHandle,
+  identifier: string,
+  signal?: AbortSignal,
+): Promise<DependentsResult> {
+  const { provider, root } = handle;
+  const word = new RegExp(`(?<![\\w$])${escapeRegExp(identifier)}(?![\\w$])`);
+  const { projectDirs, candidates, walkCapped } = await scanTree(runtime, provider, root);
 
   const isProjectDir = (dir: string) => projectDirs.has(dir);
   const openGroups = new Set<string>();

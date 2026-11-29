@@ -11,6 +11,8 @@ export interface FakeOptions {
   capMs?: number;
   /** Readiness strategy of the fake engine. */
   readiness?: "pull-diagnostics";
+  /** Like ts-ls: `workspace/symbol` searches only projects that have an open file. */
+  workspaceSymbolPerProject?: boolean;
   /** Engines tried before the fake engine (for fallback tests). */
   before?: Engine[];
 }
@@ -28,6 +30,7 @@ export function createFakeProvider(
       env: { FAKE_LSP: JSON.stringify(scenario) },
       configuration: (section) => ({ section }),
       ...(opts.readiness ? { readiness: opts.readiness } : {}),
+      ...(opts.workspaceSymbolPerProject ? { workspaceSymbolPerProject: true } : {}),
     }),
   };
   return {

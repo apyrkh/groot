@@ -1,0 +1,12 @@
+## ADDED Requirements
+
+### Requirement: Workspace symbol search
+The ts-ls and vtsls engines SHALL set `workspaceSymbolPerProject`, because tsserver searches only loaded projects. The tsgo engine SHALL NOT, because it searches the whole workspace once one file is open. The ts-ls engine SHALL answer a workspace search itself with `navto` of tsserver for all loaded projects (`workspace/executeCommand` `typescript.tsserverRequest`, no file), mapped to `SymbolInformation` with LSP kinds, because ts-ls passes its most recently used file to `navto` and so searches only that file's projects. When that request fails, the standard `workspace/symbol` SHALL be used.
+
+#### Scenario: Last used file does not narrow the search
+- **WHEN** the files of all fixture packages are open and the last file used is in `app-a`
+- **THEN** a search for a symbol of `core` finds it on ts-ls, as on tsgo
+
+#### Scenario: tsgo
+- **WHEN** the TS 7 fixture is served by tsgo and the call has no open document
+- **THEN** one file is opened and the symbols of all packages are found

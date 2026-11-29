@@ -1,0 +1,258 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
+import { MAX_WARM_PROJECTS } from "../../src/core/workspace";
+import { createLogger } from "../../src/logger";
+import { createTsProvider } from "../../src/providers/ts";
+import { detectRuntime } from "../../src/runtime";
+import {
+  formatWorkspaceSymbol,
+  type WorkspaceSymbolEntry,
+  warmupNote,
+} from "../../src/tools/format/workspace-symbol";
+import { outlineTool } from "../../src/tools/outline";
+import { workspaceSymbolTool } from "../../src/tools/workspace-symbol";
+import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
+import type { Scenario } from "../fake-lsp/server";
+import { copyFixture } from "../fixture-helpers";
+import { expectGolden } from "./golden";
+
+const runtime = { ...detectRuntime(), writeStderr: () => {} };
+const logger = createLogger(runtime, "error");
+
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => {
+  for (const c of cleanups.splice(0).reverse()) await c();
+});
+
+const e = (name: string, label: string, path: string, line?: number): WorkspaceSymbolEntry => ({
+  name,
+  label,
+  path,
+  ...(line ? { line } : {}),
+});
+
+describe("formatWorkspaceSymbol", () => {
+  const entries = [
+    e("parseConfig", "function", "src/config/parse.ts", 42),
+    e("ParseOptions", "interface", "src/config/parse.ts", 12),
+    e("ConfigError.format", "method", "src/config/parse.ts", 90),
+  ];
+  test("one line per match", () => {
+    expectGolden("fmt-wsym-shape", formatWorkspaceSymbol({ query: "parse", entries, total: 3 }));
+  });
+  test("a cut says how to get more", () => {
+    expectGolden(
+      "fmt-wsym-more",
+      formatWorkspaceSymbol({ query: "parse", entries: entries.slice(0, 2), total: 30 }),
+    );
+    const max = Array.from({ length: 100 }, (_, i) => e(`s${i}`, "const", "a.ts", i + 1));
+    expect(formatWorkspaceSymbol({ query: "s", entries: max, total: 140 }).split("\n").at(-1)).toBe(
+      "+40 more → a longer query",
+    );
+  });
+  test("no match, no line, notes", () => {
+    expect(formatWorkspaceSymbol({ query: "zzz", entries: [], total: 0 })).toBe(
+      'no symbol matches "zzz"',
+    );
+    expect(
+      formatWorkspaceSymbol({
+        query: "a",
+        entries: [e("a", "const", "a.ts")],
+        total: 1,
+        notes: ["(note)"],
+      }),
+    ).toBe("a  const  a.ts\n(note)");
+  });
+  test("warm-up note", () => {
+    const warm = { projects: 40, loaded: 16, opened: 16, capped: true, ready: true, ms: 0 };
+    expectGolden("fmt-wsym-capped", warmupNote(warm) as string);
+    expect(warmupNote({ ...warm, capped: false })).toBeUndefined();
+    expect(warmupNote({ ...warm, loaded: 40 })).toContain("too large");
+  });
+});
+
+describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
+  function setup(name: "single" | "monorepo", ts7 = false) {
+    const fx = copyFixture(name, ts7 ? { ts7: true } : {});
+    const core = createToolCore({
+      runtime,
+      logger,
+      providers: [createTsProvider({ logger })],
+      tools: [workspaceSymbolTool, outlineTool],
+    });
+    cleanups.push(() => fx.cleanup());
+    cleanups.push(() => core.dispose());
+    return {
+      fx,
+      call: (args: Record<string, unknown>) =>
+        core.run("lsp_workspace_symbol", args, { root: fx.dir }),
+      outline: (file: string) => core.run("outline", { file }, { root: fx.dir }),
+    };
+  }
+  const prefix = (ts7: boolean) => (ts7 ? "tsgo" : "ts-ls");
+
+  for (const ts7 of [false, true]) {
+    describe(prefix(ts7), () => {
+      test("monorepo: a symbol of a package with no open file", async () => {
+        const { call } = setup("monorepo", ts7);
+        for (const [name, query] of [
+          ["token", "Token"],
+          ["lookup", "lookupToken"],
+          ["sum", "sumAll"],
+        ] as const) {
+          const res = await call({ query });
+          expect(res.isError).toBeUndefined();
+          expectGolden(`${prefix(ts7)}-mono-wsym-${name}`, res.text);
+        }
+      }, 60_000);
+
+      test("monorepo: the last file used does not narrow the search", async () => {
+        const { call, outline } = setup("monorepo", ts7);
+        const first = await call({ query: "lookupToken" });
+        // ts-ls itself searches only the projects of the file it used last.
+        expect((await outline("packages/app-a/src/index.ts")).isError).toBeUndefined();
+        expect((await call({ query: "lookupToken" })).text).toBe(first.text);
+        expect(first.text).toContain("packages/core/src/lookup.ts:4");
+      }, 60_000);
+
+      test("single package", async () => {
+        const { call } = setup("single", ts7);
+        const res = await call({ query: "findCatalog" });
+        expect(res.isError).toBeUndefined();
+        expectGolden(`${prefix(ts7)}-single-wsym-catalog`, res.text);
+      }, 60_000);
+
+      test("limit, no match and bad input", async () => {
+        const { call } = setup("monorepo", ts7);
+        const one = await call({ query: "Token", limit: 1 });
+        expect(one.text.split("\n")).toHaveLength(2);
+        expect(one.text).toMatch(/\n\+\d+ more → limit=\d+ or a longer query$/);
+        const none = await call({ query: "qqqNoSuchSymbol" });
+        expect(none).toEqual({ text: 'no symbol matches "qqqNoSuchSymbol"' });
+        expect(await call({ query: "  " })).toEqual({
+          text: 'bad argument "query": must not be empty',
+          isError: true,
+        });
+        expect((await call({ query: "a", limit: 101 })).isError).toBe(true);
+      }, 60_000);
+    });
+  }
+});
+
+describe("lsp_workspace_symbol with the fake server", () => {
+  let env: TestEnv;
+  afterEach(() => env?.cleanup());
+
+  /** Lists the documents the fake server has open, to see what the warm-up opened. */
+  const stateTool: ToolSpec = {
+    name: "state",
+    description: "",
+    args: [],
+    async run(ctx) {
+      // pkg00/src/f0.fake is the anchor, so this opens nothing new.
+      const { handle } = await ctx.server("pkg00/src/f0.fake");
+      const s = await handle.request<{ openDocs: string[] }>("fake/state");
+      return { text: JSON.stringify(s.openDocs.map((u) => ctx.fromFileUri(u))) };
+    },
+  };
+
+  function make(
+    scenario: Scenario,
+    opts: { perProject?: boolean; projects?: number; files?: number } = {},
+  ) {
+    env = makeEnv(
+      { diagnosticsMs: 0, ...scenario },
+      { quietMs: 50, workspaceSymbolPerProject: opts.perProject === true },
+    );
+    for (let i = 0; i < (opts.projects ?? 0); i++) {
+      const dir = `pkg${String(i).padStart(2, "0")}`;
+      env.file(`${dir}/proj.json`, "{}");
+      for (let k = 0; k < (opts.files ?? 1); k++) env.file(`${dir}/src/f${k}.fake`);
+    }
+    env.file("fake.root", "");
+    const core = createToolCore({
+      runtime: env.runtime,
+      logger: env.logger,
+      providers: [env.provider],
+      tools: [workspaceSymbolTool, stateTool],
+    });
+    cleanups.push(() => core.dispose());
+    const root = env.root;
+    return {
+      root,
+      ask: (query = "Thing", limit?: number) =>
+        core.run("lsp_workspace_symbol", { query, ...(limit ? { limit } : {}) }, { root }),
+      open: async () => JSON.parse((await core.run("state", {}, { root })).text) as string[],
+    };
+  }
+
+  test("no capability: a one-line error", async () => {
+    const { ask } = make({}, { projects: 1 });
+    expect(await ask()).toEqual({
+      text: "this language server has no workspace symbol support; use rg",
+      isError: true,
+    });
+  });
+
+  test("no source files: a one-line error", async () => {
+    const { ask } = make({ workspaceSymbol: [] });
+    expect((await ask()).text).toBe("no source files of a supported language in the workspace");
+  });
+
+  test("lists matches with kinds and containers, skips ignored dirs, dedupes", async () => {
+    const { ask, root } = make(
+      {
+        workspaceSymbol: [
+          { name: "Thing", kind: 5, line: 0 },
+          { name: "size", kind: 7, line: 2, containerName: "Thing" },
+          { name: "Thing", kind: 5, line: 0 },
+          { name: "Dep", kind: 5, line: 0, uri: "file:///elsewhere/node_modules/x/a.fake" },
+          { name: "NoRange", kind: 12 },
+        ],
+      },
+      { projects: 1 },
+    );
+    const res = await ask();
+    expect(res.text).toBe(
+      "Thing  class  pkg00/src/f0.fake:1\nThing.size  property  pkg00/src/f0.fake:3\nNoRange  function  pkg00/src/f0.fake",
+    );
+    expect(root).toBeTruthy();
+  });
+
+  test("limit cuts and says how to get more", async () => {
+    const many = Array.from({ length: 5 }, (_, i) => ({ name: `T${i}`, kind: 12, line: i }));
+    const { ask } = make({ workspaceSymbol: many }, { projects: 1 });
+    const res = await ask("T", 2);
+    expect(res.text.split("\n")).toHaveLength(3);
+    expect(res.text.split("\n").at(-1)).toBe("+3 more → limit=5 or a longer query");
+  });
+
+  test("a server that needs no warm-up gets one file", async () => {
+    const { ask, open } = make({ workspaceSymbol: [] }, { projects: 5 });
+    await ask();
+    expect(await open()).toHaveLength(1);
+  });
+
+  test("a per-project server gets one file per project", async () => {
+    const { ask, open, root } = make(
+      { workspaceSymbol: [] },
+      { perProject: true, projects: 4, files: 2 },
+    );
+    const res = await ask();
+    expect(res.text).toBe('no symbol matches "Thing"');
+    expect((await open()).sort()).toEqual([0, 1, 2, 3].map((i) => `${root}/pkg0${i}/src/f0.fake`));
+  });
+
+  test("the cap is said, and a repeat call goes on", async () => {
+    const total = MAX_WARM_PROJECTS + 4;
+    const { ask, open } = make({ workspaceSymbol: [] }, { perProject: true, projects: total });
+    const first = await ask();
+    expect(first.text).toBe(
+      `no symbol matches "Thing"\n(searched ${MAX_WARM_PROJECTS} of ${total} projects; repeat the call to load more)`,
+    );
+    expect(await open()).toHaveLength(MAX_WARM_PROJECTS);
+    const second = await ask();
+    expect(second.text).toBe('no symbol matches "Thing"');
+    expect(await open()).toHaveLength(total);
+  });
+});

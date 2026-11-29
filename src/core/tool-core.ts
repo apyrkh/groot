@@ -6,13 +6,14 @@ import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
-import { type DependentsResult, openDependents } from "./dependents";
+import { type DependentsResult, openDependents, scanTree } from "./dependents";
 import { CANCELLED_TEXT, unknownToolText } from "./notes";
-import { resolve } from "./paths";
+import { join, resolve } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry } from "./registry";
 import { realFilePath } from "./root-key";
 import type { ServerStatus, StatusSnapshot } from "./status";
+import { anchorFile, type WarmResult, warmProjects } from "./workspace";
 import { type FileWrite, type WriteResult, writeAll } from "./write-files";
 
 export interface ToolResult {
@@ -35,6 +36,15 @@ export interface ServerAccess {
   locate(input: PositionInput): Resolution;
 }
 
+/** A server for a whole workspace (no file given), with its projects warmed up. */
+export interface WorkspaceAccess {
+  handle: ServerHandle;
+  provider: LanguageProvider;
+  warm: WarmResult;
+  /** Set when readiness hit its cap: elapsed ms. Use `warmingNote(ms)`. */
+  warmingMs?: number;
+}
+
 export interface ToolContext {
   root: string;
   signal: AbortSignal;
@@ -51,6 +61,11 @@ export interface ToolContext {
   writeFiles(files: readonly FileWrite[]): Promise<WriteResult>;
   /** Read-only view of this process and its servers. Starts nothing and is not a use. */
   status(): Promise<StatusSnapshot>;
+  /**
+   * One server per language that has source files in the root. Each has the files open that
+   * a workspace-wide query needs (see `warmProjects`) and is ready, or warming at the cap.
+   */
+  workspaces(): Promise<WorkspaceAccess[]>;
   /** Opens one file per dependent project of `identifier`, then waits for readiness (A5). */
   openDependents(handle: ServerHandle, identifier: string): Promise<DependentsResult>;
 }
@@ -166,6 +181,34 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         writeFiles: (files) => writeAll(deps.runtime, files),
         openDependents: (handle, identifier) =>
           openDependents(deps.runtime, handle, identifier, signal),
+        async workspaces() {
+          const realRoot = await deps.runtime.realpath(opts.root);
+          const found: WorkspaceAccess[] = [];
+          let failure: unknown;
+          for (const provider of deps.providers) {
+            const scan = await scanTree(deps.runtime, provider, realRoot);
+            const anchor = anchorFile(scan);
+            if (anchor === undefined) continue;
+            try {
+              const lease = await registry.acquire(opts.root, join(realRoot, anchor));
+              leases.push(lease);
+              const warm = await warmProjects(lease.handle, scan, signal);
+              const ready = await lease.handle.waitReady(signal);
+              found.push({
+                handle: lease.handle,
+                provider: lease.provider,
+                warm,
+                ...(warm.ready && ready.ready ? {} : { warmingMs: warm.ms + ready.ms }),
+              });
+            } catch (e) {
+              if (e instanceof CancelledError || signal.aborted) throw e;
+              logger.warn(`workspace search: ${provider.id} failed: ${e}`);
+              failure ??= e;
+            }
+          }
+          if (found.length === 0 && failure !== undefined) throw failure;
+          return found;
+        },
         async server(file) {
           const lease = await registry.acquire(opts.root, file);
           leases.push(lease);

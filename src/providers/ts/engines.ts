@@ -3,6 +3,7 @@ import type { LspDiagnostic } from "../../lsp/diagnostics";
 import type { Runtime } from "../../runtime";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
 import { diskChangeNotifier } from "./disk-changes";
+import { tsserverWorkspaceSymbols } from "./navto";
 import { majorOf, pickTypeScript, readPackage, workspaceTypeScript } from "./typescript";
 
 export type TsEngineId = "ts-ls" | "vtsls" | "tsgo";
@@ -190,6 +191,10 @@ function tsLs(override: string | undefined): Engine {
         // tsserver answers implementations from the declaring project only.
         implementationFromUseSites: true,
         callHierarchyPerProject: true,
+        // navto searches the loaded projects only, and ts-ls asks it for the projects of its
+        // most recently used file, so groot asks tsserver for all loaded projects instead.
+        workspaceSymbolPerProject: true,
+        workspaceSymbols: (query, request) => tsserverWorkspaceSymbols(ctx.runtime, query, request),
         onNotification(method, params) {
           if (method !== "$/typescriptVersion") return;
           const p = (params ?? {}) as { version?: string; source?: string };
@@ -227,6 +232,8 @@ function vtsls(override: string | undefined): Engine {
         diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime),
         implementationFromUseSites: true,
         callHierarchyPerProject: true,
+        // navto searches the loaded projects only.
+        workspaceSymbolPerProject: true,
       };
     },
   };

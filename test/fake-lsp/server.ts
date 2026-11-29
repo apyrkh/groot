@@ -46,6 +46,18 @@ export interface Scenario {
   pullBusyFirst?: number;
   /** Answer `textDocument/documentSymbol` with this result; the capability is only set with it. */
   documentSymbol?: unknown;
+  /**
+   * Answer `workspace/symbol` with these symbols (`{name, kind, uri?, line?, containerName?}`;
+   * a missing `uri` means the first open document, a missing `line` means no range); the
+   * capability is only set with it.
+   */
+  workspaceSymbol?: {
+    name: string;
+    kind: number;
+    uri?: string;
+    line?: number;
+    containerName?: string;
+  }[];
   /** Announce typeDefinition and implementation; both answer 7 locations on lines 0-6. */
   kinds?: boolean;
   /**
@@ -175,6 +187,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
           ...(scenario.callers ? { callHierarchyProvider: true } : {}),
           ...(scenario.kinds ? { typeDefinitionProvider: true, implementationProvider: true } : {}),
           ...(scenario.documentSymbol !== undefined ? { documentSymbolProvider: true } : {}),
+          ...(scenario.workspaceSymbol ? { workspaceSymbolProvider: true } : {}),
           renameProvider: { prepareProvider: true },
           ...(scenario.diag?.mode === "pull" ? { diagnosticProvider: {} } : {}),
         },
@@ -222,6 +235,20 @@ async function onRequest(id: number | string, method: string, params: Params): P
       break;
     case "textDocument/documentSymbol":
       await send({ id, result: scenario.documentSymbol });
+      break;
+    case "workspace/symbol":
+      await send({
+        id,
+        result: (scenario.workspaceSymbol ?? []).map((s) => ({
+          name: s.name,
+          kind: s.kind,
+          ...(s.containerName ? { containerName: s.containerName } : {}),
+          location: {
+            uri: s.uri ?? [...openDocs.keys()][0],
+            ...(s.line !== undefined ? { range: location("", s.line).range } : {}),
+          },
+        })),
+      });
       break;
     case "textDocument/references":
       await send({

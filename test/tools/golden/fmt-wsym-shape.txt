@@ -1,0 +1,3 @@
+parseConfig  function  src/config/parse.ts:42
+ParseOptions  interface  src/config/parse.ts:12
+ConfigError.format  method  src/config/parse.ts:90

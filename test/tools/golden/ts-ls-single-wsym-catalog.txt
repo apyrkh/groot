@@ -1,0 +1,1 @@
+findCatalogEntry  function  src/catalog.ts:4
