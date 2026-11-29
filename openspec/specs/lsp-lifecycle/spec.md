@@ -171,3 +171,14 @@ When the provider gives more than one engine for a root, a start that fails with
 #### Scenario: Strict server
 - **WHEN** groot shuts down a server
 - **THEN** the `shutdown` and `exit` messages on the wire have no `params` key
+
+### Requirement: Request progress is not loading
+An engine MAY name the progress of a single request by its title (`EngineSetup.ignoreProgress`). Readiness SHALL ignore every message of such a progress token.
+
+#### Scenario: Progress of a request
+- **WHEN** a server begins an ignored progress after it was ready
+- **THEN** it stays ready
+
+#### Scenario: Other progress
+- **WHEN** the engine names no progress
+- **THEN** every progress counts, as before

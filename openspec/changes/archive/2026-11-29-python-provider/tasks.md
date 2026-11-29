@@ -1,8 +1,3 @@
-## Handover
-
-- **Status:** review in progress (dev-ship). Review fixes done: stray-files rule in `tool-core.workspaces()`, override engine id from its package, pnpm shim resolved to the package script, `build`/`dist` no longer ignored, `)` in a comment of an import list, click SHA check in the latency bench, §1 and Part A edits of `docs/project-context.md` reverted (env var names recorded in C6).
-- **Next:** full `bun run check`, archive, push, PR, watch the first CI run (setup-python and the Python step in `e2e-node` never ran before).
-
 ## 1. Provider
 
 - [x] 1.1 `src/providers/py` (index, engines, outline); `cli` registers both providers
