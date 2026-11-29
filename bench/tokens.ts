@@ -43,6 +43,13 @@ function read(cwd: string, file: string, line: number): [string, string] {
   return [`Read ${file} (lines ${from}-${to})`, body];
 }
 
+/** Read tool output for the whole file, as an agent does to learn what a file holds. */
+function readAll(cwd: string, file: string): [string, string] {
+  const lines = readFileSync(join(cwd, file), "utf8").split("\n");
+  const body = lines.map((l, i) => `${String(1 + i).padStart(6)}\t${l}`).join("\n");
+  return [`Read ${file} (lines 1-${lines.length})`, body];
+}
+
 function lineOf(cwd: string, file: string, re: RegExp): number {
   const i = readFileSync(join(cwd, file), "utf8")
     .split("\n")
@@ -299,6 +306,21 @@ async function hono() {
       await refsAll(c, { file: "src/utils/url.ts", line: mpLine, symbol: "mergePath" }),
       [step(rg(honoDir, "mergePath", "src"))],
     );
+    // 12-13. outline vs a Read of the whole file (what an agent does to learn the file's shape).
+    record(
+      12,
+      "outline of a 564-line file (`hono-base.ts`) vs Read of the whole file",
+      "hono",
+      [await gcall(c, "outline", { file: base })],
+      [step(readAll(honoDir, base))],
+    );
+    record(
+      13,
+      "outline of a 798-line file (`context.ts`) vs Read of the whole file",
+      "hono",
+      [await gcall(c, "outline", { file: "src/context.ts" })],
+      [step(readAll(honoDir, "src/context.ts"))],
+    );
     // 10. diagnostics after an edit; the edit is reverted in finally.
     const urlPath = join(honoDir, "src/utils/url.ts");
     const orig = readFileSync(urlPath, "utf8");
@@ -356,7 +378,7 @@ if (existsSync(join(honoDir, "node_modules"))) {
   }).trim();
   if (head !== HONO_SHA) throw new Error(`hono clone is at ${head}, expected ${HONO_SHA}`);
   await hono();
-} else console.error("hono clone missing: tasks 6-10 skipped (see spikes/README.md)");
+} else console.error("hono clone missing: tasks 6-10 and 12-13 skipped (see spikes/README.md)");
 
 results.sort((a, b) => a.id - b.id);
 const out = {

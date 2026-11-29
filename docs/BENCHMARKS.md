@@ -17,15 +17,17 @@ Question: how many tokens does an agent spend on one navigation task with groot,
 | 9   | references, name shared by 2 functions | hono     | 166   | 1161     | 6.99x            |
 | 10  | diagnostics after an edit              | hono     | 257   | 273      | 1.06x            |
 | 11  | diagnostics, noisier small project (21 old errors, 9 clean files) | single+ | 613 | 634 | 1.03x |
+| 12  | outline of a 564-line file vs Read of the whole file | hono | 313 | 6238 | 19.93x |
+| 13  | outline of a 798-line file vs Read of the whole file | hono | 715 | 8412 | 11.77x |
 
-Total over the 11 tasks: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). groot also costs a one-time tool schema of 888 tokens (six tools, with `groot_status`) per session (budget: 1800 for all tools, checked by a test and by the benchmark). With it, the 11 tasks cost 3058 tokens (1.94x fewer). The schema pays off after a few tasks, not on one.
+Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3198, baseline 20593 (6.4x fewer). groot also costs a one-time tool schema of 980 tokens (seven tools, with `outline` and `groot_status`) per session (budget: 1800 for all tools, checked by a test and by the benchmark). With it, tasks 1-11 cost 3150 tokens (1.89x fewer), and all 13 tasks cost 4178 (4.9x fewer). The schema pays off after a few tasks, not on one.
 
 v0.1 for comparison: tasks 1-10 cost 2968 tokens against 5309 (1.8x), with a 948-token schema. The `token-tweaks` change moved task 8 from 1547 to 637 and task 9 from 665 to 166 (compact references), and task 4 from 63 to 61.
 
 Method:
 
-- 11 fixed tasks, run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`.
-- Tasks 1-5 and 11 run on the test fixtures (a single package, a monorepo, and a copy of the single package with extra files). Tasks 6-10 run on `honojs/hono` at a pinned commit (see `spikes/README.md`). The script checks the commit.
+- 13 fixed tasks, run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`.
+- Tasks 1-5 and 11 run on the test fixtures (a single package, a monorepo, and a copy of the single package with extra files). Tasks 6-10 and 12-13 run on `honojs/hono` at a pinned commit (see `spikes/README.md`). The script checks the commit.
 - Count = the call text plus the output text, for every step, on both sides. For groot, the call text is the tool name and its JSON arguments.
 - The tokenizer is `gpt-tokenizer` (o200k_base). It is a proxy: Claude's tokenizer is different, so the absolute numbers are not Claude tokens. Use the ratios.
 - The baseline is a scripted, careful agent that gets the same answer as groot with as little reading as it can:
@@ -33,6 +35,7 @@ Method:
   - type: `rg`, then a read of the declaration (the whole file when it has 200 lines or fewer, else 30 lines from the doc comment).
   - references: `rg` only. groot pages through all results (`offset`), and every page is counted. With snippets on, groot gives the same lines as `rg`. With auto snippets off (more than 10 refs in total), groot gives only positions, and `rg` gives the source lines too, so the ratio there is not like for like.
   - diagnostics: `tsc --noEmit` for the project. Its call text is counted as plain text, as before.
+  - outline: a Read of the whole file (numbered lines), which is what an agent does to learn what a file holds.
   - rename: `rg`, a read of every file (an edit tool needs it), and one `replace_all` edit per file.
 - Not counted: the edit that causes the diagnostics, model reasoning, and the tool schema (reported above, once per session).
 
@@ -43,7 +46,8 @@ Caveats:
 - Task 11 was sized to show the break-even. It is a copy of the single fixture with 3 old files (7 type errors each) and 7 extra clean files, and the call names all 13 files. groot wins there only because each error line is shorter than a `tsc` line (no repeated path, no `error` word), about 6 tokens per error. The clean files do not help groot: `tsc` prints nothing for them, but groot's call must name them. The `clean:` line only keeps their cost to one line. Estimated from the recorded output, by dropping old error lines on both sides: 6 old errors give about 0.75x, 12 about 0.92x, and groot breaks even at about 18. With fewer old errors, `tsc` is cheaper on a small project.
 - Task 11 has errors only, so it does not test the warning cap (10 warnings per file, then `+N more warnings`). The TS fixtures give hints, not warnings, and `tsc` prints neither, so there is no baseline to compare. Formatter goldens lock the cap (`fmt-diag-warnings`, `fmt-diag-warnings-all`).
 - Tasks 8 and 9 are not like for like. With more than 10 refs, auto snippets are off: groot returns only positions, while `rg` also returns the source lines. Part of the gain (task 8 from 1.33x to 3.22x, task 9 from 1.75x to 6.99x) comes from returning less text. With the v0.1 form for these two tasks (snippets on, the same lines as `rg`), the 11-task total would be 3579 against 5943 tokens (1.66x), not 2.7x. Each page still repeats the header.
-- groot wins most on types in big files (task 7) and on rename (task 5).
+- groot wins most on types in big files (task 7), on `outline` of big files (tasks 12-13), and on rename (task 5).
+- `outline` has no gain on tiny files, where a Read is as cheap. It is for files of about 100 lines or more, and the guide says "large file". It does not list locals of functions, so a Read is still needed for bodies. The baseline Read is the whole file; an agent that already knows where to look reads a window instead, which `outline` then helps to find (its line numbers).
 - In task 9 the baseline also lists a second, unrelated `mergePath` and is wrong. groot returns only the right symbol. A real agent would read more to tell them apart; the script does not.
 - Small fixtures understate the gain. The baseline cost grows with file size; groot's output does not.
 - The baseline is optimistic for grep. A real agent often reads whole files and more files than the script does.

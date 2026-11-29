@@ -69,6 +69,20 @@ export interface Engine {
   prepare(ctx: EngineContext): Promise<EngineSetup>;
 }
 
+/** One symbol of an `outline`, as the provider's `outlineLabel` sees it. */
+export interface OutlineSymbol {
+  /** LSP SymbolKind. */
+  kind: number;
+  name: string;
+  /** Source text of the line of the name (`lines[index]`). */
+  line: string;
+  /** All source lines and the 0-based index of the name's line, for statements split over lines. */
+  lines: readonly string[];
+  index: number;
+  /** Final label of the enclosing symbol; undefined at the top level. */
+  parent?: string | undefined;
+}
+
 export interface LanguageProvider {
   /** Short id, used in the registry key and in the `[lsp:<id>]` log prefix. */
   readonly id: string;
@@ -92,6 +106,13 @@ export interface LanguageProvider {
    * often accept any text, so a bad name would be written to disk.
    */
   validateNewName?(name: string, oldName: string): string | undefined;
+  /**
+   * Label of one `outline` symbol, from its LSP kind and the source line of its name. Servers
+   * differ on what a type alias, a function-valued constant or an enum member is. Returns the
+   * label (`type`, `function`), `null` to leave the symbol out (for example an import binding),
+   * or undefined to use the label of the LSP kind.
+   */
+  outlineLabel?(symbol: OutlineSymbol): string | null | undefined;
   /**
    * The engines to try for this root, in order: the first that starts serves the root, the
    * rest are fallbacks. Must not be empty.

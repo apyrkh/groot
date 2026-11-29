@@ -1,0 +1,3 @@
+src/math.ts — 2 symbols
+  1  function add
+  5  const ZERO

@@ -44,6 +44,8 @@ export interface Scenario {
   pullDelayMs?: number;
   /** Answer the first this many `textDocument/diagnostic` with ServerCancelled (-32802). */
   pullBusyFirst?: number;
+  /** Answer `textDocument/documentSymbol` with this result; the capability is only set with it. */
+  documentSymbol?: unknown;
   /** Answer `textDocument/definition` with an error. */
   definitionError?: boolean;
   /** Like tsgo: `shutdown` and `exit` with a `params` member are rejected and logged. */
@@ -157,6 +159,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
           definitionProvider: true,
           referencesProvider: true,
           hoverProvider: true,
+          ...(scenario.documentSymbol !== undefined ? { documentSymbolProvider: true } : {}),
           renameProvider: { prepareProvider: true },
           ...(scenario.diag?.mode === "pull" ? { diagnosticProvider: {} } : {}),
         },
@@ -182,6 +185,9 @@ async function onRequest(id: number | string, method: string, params: Params): P
         break;
       }
       await send({ id, result: [location(params.textDocument.uri, 0)] });
+      break;
+    case "textDocument/documentSymbol":
+      await send({ id, result: scenario.documentSymbol });
       break;
     case "textDocument/references":
       await send({

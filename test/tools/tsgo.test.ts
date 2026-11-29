@@ -10,6 +10,7 @@ import { detectRuntime, type Runtime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
 import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
+import { SHAPES } from "./outline-shapes";
 
 const quiet: Runtime = { ...detectRuntime(), writeStderr: () => {} };
 
@@ -99,6 +100,21 @@ describe("tsgo: read tools", () => {
       expect(refs).toContain(`packages/${f}`);
     }
     expect((await call("lsp_references", use)).text).toBe(refs);
+  }, 60_000);
+});
+
+describe("tsgo: outline", () => {
+  test("labels match ts-ls, and import bindings are left out (also split over lines)", async () => {
+    const { call, path } = setup("single");
+    writeFileSync(path("src/shapes.ts"), SHAPES);
+    const shapes = await golden(call, "tsgo-single-outline-shapes", "outline", {
+      file: "src/shapes.ts",
+    });
+    const tsLs = readFileSync(join(import.meta.dir, "golden/single-outline-shapes.txt"), "utf8");
+    // The kinds differ (type alias, enum member, accessor); the TS provider evens them out.
+    expect(`${shapes}\n`).toBe(tsLs);
+    expect(shapes).not.toContain("add");
+    expect(shapes).not.toContain("plus");
   }, 60_000);
 });
 

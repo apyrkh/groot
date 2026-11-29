@@ -1,0 +1,2 @@
+packages/app-a/src/index.ts — 1 symbol
+  3  const totalA
