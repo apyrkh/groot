@@ -1,0 +1,1 @@
+computeTotal: 6 refs, offset=6 is past the end (use offset=0)

@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { copyFixture } from "./fixture-helpers";
 import { buildCli, initialize, runtimesUnderTest, type Session, startServer } from "./helpers";
 
 beforeAll(buildCli);
@@ -8,7 +9,7 @@ for (const runtime of runtimesUnderTest()) {
     let session: Session | undefined;
     afterEach(() => session?.kill());
 
-    test("initialize and tools/list return zero tools", async () => {
+    test("initialize and tools/list return the three read tools", async () => {
       session = startServer(runtime);
       const init = await initialize(session);
       const result = init.result as {
@@ -20,8 +21,55 @@ for (const runtime of runtimesUnderTest()) {
 
       const list = await session.request(2, "tools/list");
       expect(list.error).toBeUndefined();
-      expect(list.result).toEqual({ tools: [] });
+      const tools = (list.result as { tools: { name: string; inputSchema: object }[] }).tools;
+      expect(tools.map((t) => t.name)).toEqual(["lsp_definition", "lsp_hover", "lsp_references"]);
+      for (const t of tools) {
+        const schema = t.inputSchema as {
+          required?: string[];
+          properties: Record<string, unknown>;
+        };
+        expect(schema.required).toEqual(["file", "line"]);
+        expect(Object.keys(schema.properties)).toEqual(
+          expect.arrayContaining(["symbol", "column", "occurrence"]),
+        );
+      }
+      const refs = tools[2]?.inputSchema as { properties: Record<string, { default?: unknown }> };
+      expect(refs.properties.limit?.default).toBe(30);
     });
+
+    test("each read tool answers on the single fixture", async () => {
+      const fx = copyFixture("single");
+      try {
+        session = startServer(runtime, {}, fx.dir);
+        await initialize(session);
+        const call = async (id: number, name: string, args: object) => {
+          const res = await session?.request(id, "tools/call", { name, arguments: args }, 30_000);
+          const r = res?.result as { isError?: boolean; content: { text: string }[] };
+          expect(r.isError).toBeUndefined();
+          return r.content[0]?.text ?? "";
+        };
+        const def = await call(10, "lsp_definition", {
+          file: "src/index.ts",
+          line: 3,
+          symbol: "add",
+        });
+        expect(def).toBe(
+          "add → src/math.ts:1:17\n  export function add(a: number, b: number): number {",
+        );
+        expect(
+          await call(11, "lsp_hover", { file: "src/index.ts", line: 3, symbol: "add" }),
+        ).toContain("add(a: number, b: number): number");
+        const refs = await call(12, "lsp_references", {
+          file: "src/math.ts",
+          line: 1,
+          symbol: "add",
+        });
+        expect(refs).toContain("add: 4 refs in 2 files\n");
+        for (const line of session.stdoutLines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
+      } finally {
+        fx.cleanup();
+      }
+    }, 60_000);
 
     test("tools/call with an unknown tool gives isError and names the tool", async () => {
       session = startServer(runtime);

@@ -1,0 +1,1 @@
+symbol "nope" not found on line 3 (searched ±3 lines). Line 3: export const total = add(1, 2);

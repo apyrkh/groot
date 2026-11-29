@@ -1,0 +1,9 @@
+add: 5 refs in 3 files
+src/index.ts
+  1:10
+  3:22
+src/math.ts
+  1:17
+src/other.ts
+  1:10
+  3:21

@@ -1,0 +1,180 @@
+import { describe, expect, test } from "bun:test";
+import { formatDefinition } from "../../src/tools/format/definition";
+import { formatHover, stripMarkdownFences } from "../../src/tools/format/hover";
+import { formatReferences, type RefItem } from "../../src/tools/format/references";
+import { clip, identifierAt } from "../../src/tools/format/shared";
+import { hoverText } from "../../src/tools/hover";
+import { expectGolden } from "./golden";
+
+const root = "/w";
+
+describe("formatDefinition", () => {
+  const t = (path: string, line: number, column: number, lineText: string) => ({
+    path,
+    line,
+    column,
+    lineText,
+  });
+  test("single", () => {
+    expectGolden(
+      "fmt-definition-single",
+      formatDefinition({
+        root,
+        symbol: "parseConfig",
+        at: { line: 3, column: 5 },
+        targets: [
+          t("/w/src/config/parse.ts", 42, 17, "export function parseConfig(raw: string): Config {"),
+        ],
+      }),
+    );
+  });
+  test("many, outside root, notes", () => {
+    const targets = Array.from({ length: 7 }, (_, i) =>
+      t(`/w/src/f${i}.ts`, i + 1, 1, `  decl${i}  `),
+    );
+    targets[0] = t("/lib/lib.d.ts", 9, 4, "declare const x: number;");
+    expectGolden(
+      "fmt-definition-many",
+      formatDefinition({
+        root,
+        symbol: "x",
+        at: { line: 1, column: 1 },
+        targets,
+        notes: ["(resolved at line 2)", "(server warming up, 15.0s — retry)"],
+      }),
+    );
+  });
+  test("none", () => {
+    expectGolden(
+      "fmt-definition-none",
+      formatDefinition({ root, symbol: "x", at: { line: 4, column: 9 }, targets: [] }),
+    );
+  });
+  test("long signature is clipped", () => {
+    const out = formatDefinition({
+      root,
+      symbol: "x",
+      at: { line: 1, column: 1 },
+      targets: [t("/w/a.ts", 1, 1, `const x = ${"y".repeat(300)}`)],
+    });
+    expect(out.split("\n")[1]?.length).toBe(2 + 120 + 1);
+  });
+});
+
+describe("formatHover", () => {
+  test("fences stripped, docs kept", () => {
+    expectGolden(
+      "fmt-hover-docs",
+      formatHover({
+        symbol: "parseConfig",
+        at: { line: 1, column: 1 },
+        text: "```typescript\nfunction parseConfig(raw: string): Config\n```\n\n\n\nParses raw config text.\nThrows ConfigError on invalid input.",
+      }),
+    );
+  });
+  test("long text is cut with a count", () => {
+    const text = `\`\`\`ts\nfunction f(): void\n\`\`\`\n${Array.from({ length: 80 }, (_, i) => `Doc line number ${i} with some words`).join("\n")}`;
+    const out = formatHover({ symbol: "f", at: { line: 1, column: 1 }, text });
+    expectGolden("fmt-hover-long", out);
+    expect(out.length).toBeLessThan(1600);
+  });
+  test("empty", () => {
+    expectGolden(
+      "fmt-hover-empty",
+      formatHover({
+        symbol: "x",
+        at: { line: 2, column: 3 },
+        text: "  \n",
+        notes: ["(resolved at line 3)"],
+      }),
+    );
+  });
+  test("strip keeps inline backticks", () => {
+    expect(stripMarkdownFences("a `b` c\n~~~\ncode\n~~~")).toBe("a `b` c\ncode");
+  });
+  test("hover content shapes", () => {
+    expect(hoverText({ contents: { kind: "markdown", value: "m" } })).toBe("m");
+    expect(hoverText({ contents: "s" })).toBe("s");
+    expect(hoverText({ contents: [{ language: "ts", value: "a" }, "b"] })).toBe("a\n\nb");
+    expect(hoverText(null)).toBe("");
+  });
+});
+
+describe("formatReferences", () => {
+  const refs: RefItem[] = [
+    { path: "/w/src/cli.ts", line: 12, column: 9, lineText: "  const cfg = parseConfig(raw)" },
+    { path: "/w/src/cli.ts", line: 48, column: 3, lineText: "parseConfig(text, { strict: true })" },
+    {
+      path: "/w/src/server/boot.ts",
+      line: 7,
+      column: 10,
+      lineText: "import { parseConfig } from '../config'",
+    },
+    { path: "/w/src/server/boot.ts", line: 120, column: 1, lineText: `x${"y".repeat(200)}` },
+    { path: "/w/src/z.ts", line: 1, column: 1, lineText: "parseConfig()" },
+  ];
+  const base = { root, symbol: "parseConfig", at: { line: 1, column: 1 }, refs, snippets: true };
+  test("all on one page", () => {
+    expectGolden("fmt-refs-all", formatReferences({ ...base, limit: 30, offset: 0 }));
+  });
+  test("first page is truncated with a next offset", () => {
+    expectGolden("fmt-refs-page1", formatReferences({ ...base, limit: 2, offset: 0 }));
+  });
+  test("last page", () => {
+    expectGolden("fmt-refs-page3", formatReferences({ ...base, limit: 2, offset: 4 }));
+  });
+  test("snippets off", () => {
+    expectGolden(
+      "fmt-refs-nosnip",
+      formatReferences({ ...base, limit: 30, offset: 0, snippets: false }),
+    );
+  });
+  test("none and past the end", () => {
+    expectGolden("fmt-refs-none", formatReferences({ ...base, refs: [], limit: 30, offset: 0 }));
+    expectGolden(
+      "fmt-refs-past",
+      formatReferences({
+        ...base,
+        limit: 30,
+        offset: 9,
+        notes: ["(server warming up, 2.0s — retry)"],
+      }),
+    );
+  });
+});
+
+describe("identifierAt", () => {
+  test("finds the word and falls back", () => {
+    expect(identifierAt("const a = parseConfig(x)", 12, "?")).toBe("parseConfig");
+    expect(identifierAt("const a = parseConfig(x)", 11, "?")).toBe("parseConfig");
+    expect(identifierAt("  ", 1, "fb")).toBe("fb");
+    expect(identifierAt("const 😀x = 1", 9, "?")).toBe("x");
+    expect(identifierAt("export const x = add", 20, "?")).toBe("add");
+    expect(identifierAt("", 0, "fb")).toBe("fb");
+  });
+});
+
+describe("edge cases", () => {
+  test("no symbol name: answer lines have no empty label", () => {
+    const at = { line: 1, column: 1 };
+    const target = { path: "/w/a.ts", line: 1, column: 1, lineText: "x" };
+    expect(formatDefinition({ root, symbol: "", at, targets: [target] })).toBe("→ a.ts:1:1\n  x");
+    const refs = [{ path: "/w/a.ts", line: 1, column: 1 }];
+    const r = { root, symbol: "", at, refs, limit: 30, snippets: false };
+    expect(formatReferences({ ...r, offset: 0 })).toBe("1 ref in 1 file\na.ts\n  1:1");
+    expect(formatReferences({ ...r, offset: 3 })).toStartWith("1 ref, offset=3");
+  });
+  test("cuts never split a surrogate pair", () => {
+    expect(clip(`${"a".repeat(99)}😀b`, 100)).toBe(`${"a".repeat(99)}…`);
+    const hover = formatHover({
+      symbol: "x",
+      at: { line: 1, column: 1 },
+      text: `${"a".repeat(1499)}😀z`,
+    });
+    expect(hover).toStartWith(`${"a".repeat(1499)}\n(… 3 more chars cut)`);
+  });
+  test("hover with no contents", () => {
+    expect(hoverText({} as never)).toBe("");
+    expect(hoverText({ contents: null })).toBe("");
+  });
+});

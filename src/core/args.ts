@@ -1,4 +1,4 @@
-export type ArgType = "string" | "number" | "boolean" | "string[]";
+export type ArgType = "string" | "number" | "integer" | "boolean" | "string[]";
 
 /** One argument of a tool. The JSON schema and validation both come from this. */
 export interface ArgSpec {
@@ -51,6 +51,8 @@ function typeMatches(type: ArgType, v: unknown): boolean {
       return typeof v === "string";
     case "number":
       return typeof v === "number" && Number.isFinite(v);
+    case "integer":
+      return typeof v === "number" && Number.isInteger(v);
     case "boolean":
       return typeof v === "boolean";
     case "string[]":

@@ -1,0 +1,5 @@
+computeTotal: 6 refs in 3 files (showing 3-4)
+packages/app-b/src/index.test.ts
+  1:10  import { computeTotal } from "../../core/src/index";
+  3:23  export const checkB = computeTotal([]) === 0;
++2 more → offset=4

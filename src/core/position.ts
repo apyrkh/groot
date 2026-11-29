@@ -34,7 +34,8 @@ const SHOWN_LINE = 120;
 // ID_Continue plus `$`, ZWNJ and ZWJ: letters, marks, digits and connector punctuation.
 const IDENT = /^[\p{L}\p{M}\p{N}\p{Pc}$\u200c\u200d]$/u;
 
-function isIdent(ch: string): boolean {
+/** One identifier character (a whole code point). */
+export function isIdent(ch: string): boolean {
   return IDENT.test(ch);
 }
 

@@ -1,0 +1,3 @@
+add → src/math.ts:1:17
+  export function add(a: number, b: number): number {
+(resolved at line 5)

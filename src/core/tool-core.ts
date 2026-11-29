@@ -6,6 +6,7 @@ import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
+import { type DependentsResult, openDependents } from "./dependents";
 import { CANCELLED_TEXT, unknownToolText } from "./notes";
 import { resolve } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
@@ -37,6 +38,13 @@ export interface ToolContext {
   signal: AbortSignal;
   logger: Logger;
   server(file: string): Promise<ServerAccess>;
+  /** Reads a UTF-8 file from disk without opening it in a server. Undefined if unreadable. */
+  readText(path: string): Promise<string | undefined>;
+  /** Decoded absolute path of a `file://` URI (compare paths, never URI strings). */
+  fromFileUri(uri: string): string;
+  toFileUri(path: string): string;
+  /** Opens one file per dependent project of `identifier`, then waits for readiness (A5). */
+  openDependents(handle: ServerHandle, identifier: string): Promise<DependentsResult>;
 }
 
 export interface ToolSpec {
@@ -55,7 +63,7 @@ export interface ToolCoreDeps {
   runtime: Runtime;
   logger: Logger;
   providers: readonly LanguageProvider[];
-  /** The tool table. Empty in this change. */
+  /** The tool table. */
   tools: readonly ToolSpec[];
   idleMs?: number;
   clock?: Clock;
@@ -98,6 +106,11 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         root: opts.root,
         signal,
         logger,
+        readText: (path) => deps.runtime.readFile(path).catch(() => undefined),
+        fromFileUri: (uri) => deps.runtime.fromFileUri(uri),
+        toFileUri: (path) => deps.runtime.toFileUri(path),
+        openDependents: (handle, identifier) =>
+          openDependents(deps.runtime, handle, identifier, signal),
         async server(file) {
           const lease = await registry.acquire(opts.root, file);
           leases.push(lease);

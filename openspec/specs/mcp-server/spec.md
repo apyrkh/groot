@@ -16,15 +16,15 @@ The package SHALL expose a `groot-mcp` bin that starts the MCP stdio server unde
 - **WHEN** the built package is started with `bunx groot-mcp` (Bun)
 - **THEN** the server runs and answers MCP `initialize`
 
-### Requirement: Zero tools
-The server SHALL declare the tools capability and build the `tools/list` result from the core's tool table, with each input schema derived from the tool's argument spec. In this change the table is empty, so `tools/list` SHALL return an empty list.
+### Requirement: Tool list comes from the core
+The server SHALL declare the tools capability and build the `tools/list` result from the core's tool table, with each input schema derived from the tool's argument spec. In this build the table holds `lsp_definition`, `lsp_hover` and `lsp_references`.
 
 #### Scenario: Client lists tools
 - **WHEN** an MCP client initializes and calls `tools/list`
-- **THEN** the result is a successful response with an empty `tools` array
+- **THEN** the result lists the three read tools, each with a schema that has `file` and `line` as required properties
 
 #### Scenario: Table drives the list
-- **WHEN** the front-end is built in a test with a one-tool table
+- **WHEN** the core's tool table holds a tool with an argument spec
 - **THEN** `tools/list` returns that tool with the JSON schema derived from its argument spec
 
 ### Requirement: Stdout is reserved for MCP

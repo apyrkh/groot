@@ -52,6 +52,13 @@ describe("validateArgs", () => {
     expect(e({ all: "yes" })).toBe('bad argument "all": expected boolean');
     expect(e({ names: [1] })).toBe('bad argument "names": expected string[]');
     expect(e({ limit: Number.NaN })).toBe('bad argument "limit": expected number');
+    const ints: ArgSpec[] = [{ name: "offset", type: "integer", description: "o" }];
+    expect(validateArgs(ints, { offset: 1.5 })).toEqual({
+      ok: false,
+      error: 'bad argument "offset": expected integer',
+    });
+    expect(validateArgs(ints, { offset: 2 })).toEqual({ ok: true, value: { offset: 2 } });
+    expect(toJsonSchema(ints).properties.offset?.type).toBe("integer");
   });
 
   test("range and enum", () => {

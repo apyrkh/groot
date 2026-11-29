@@ -77,7 +77,7 @@ describe("openDependents", () => {
     await h.open(`${env.root}/packages/p1/a.fake`);
     await h.open(`${env.root}/packages/p2/a.fake`);
     const r = await openDependents(env.runtime, h, "Widget");
-    expect(r).toEqual({ opened: 0, capped: false, ms: 0 });
+    expect(r).toEqual({ opened: 0, capped: false, ms: 0, ready: true });
   });
 
   test("an open file in a project covers all of its files", async () => {

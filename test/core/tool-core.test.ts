@@ -293,3 +293,29 @@ describe("ToolCore position and sync", () => {
     expect(r).toEqual({ text: "file not found: gone.fake", isError: true });
   });
 });
+
+describe("tool context helpers", () => {
+  test("readText, fromFileUri and toFileUri", async () => {
+    env = makeEnv();
+    const file = env.file("a.fake", "one\ntwo\n");
+    const helper: ToolSpec = {
+      name: "helper",
+      description: "Uses the helpers",
+      args: [],
+      run: async (ctx) => {
+        const text = await ctx.readText(file);
+        const missing = await ctx.readText(`${env.root}/nope.fake`);
+        const uri = ctx.toFileUri(file);
+        return { text: `${text?.length}|${missing}|${ctx.fromFileUri(uri) === file}` };
+      },
+    };
+    const core = createToolCore({
+      runtime: env.runtime,
+      logger: env.logger,
+      providers: [env.provider],
+      tools: [helper],
+    });
+    cores.push(core);
+    expect(await core.run("helper", {}, { root: env.root })).toEqual({ text: "8|undefined|true" });
+  });
+});

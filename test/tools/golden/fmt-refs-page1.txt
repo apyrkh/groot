@@ -1,0 +1,5 @@
+parseConfig: 5 refs in 3 files (showing 1-2)
+src/cli.ts
+  12:9  const cfg = parseConfig(raw)
+  48:3  parseConfig(text, { strict: true })
++3 more → offset=2

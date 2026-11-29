@@ -1,0 +1,2 @@
+(alias) computeTotal(items: number[]): number
+import computeTotal

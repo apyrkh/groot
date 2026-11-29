@@ -1,0 +1,2 @@
+no hover info for x at 2:3
+(resolved at line 3)

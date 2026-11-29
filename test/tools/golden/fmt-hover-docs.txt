@@ -1,0 +1,3 @@
+function parseConfig(raw: string): Config
+Parses raw config text.
+Throws ConfigError on invalid input.

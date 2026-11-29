@@ -24,13 +24,23 @@ export interface Session {
   stderr: () => string;
   send(msg: object): void;
   /** Resolves with the response that has this id. */
-  request(id: number, method: string, params?: object): Promise<Record<string, unknown>>;
+  request(
+    id: number,
+    method: string,
+    params?: object,
+    timeoutMs?: number,
+  ): Promise<Record<string, unknown>>;
   closeStdin(): Promise<number | null>;
   kill(): void;
 }
 
-export function startServer(runtime: RuntimeCmd, env: Record<string, string> = {}): Session {
+export function startServer(
+  runtime: RuntimeCmd,
+  env: Record<string, string> = {},
+  cwd?: string,
+): Session {
   const proc = spawn(runtime, [cliPath], {
+    ...(cwd ? { cwd } : {}),
     stdio: ["pipe", "pipe", "pipe"],
     env: { ...process.env, ...env },
   });
@@ -66,10 +76,10 @@ export function startServer(runtime: RuntimeCmd, env: Record<string, string> = {
     stdoutLines,
     stderr: () => errText,
     send,
-    async request(id, method, params) {
+    async request(id, method, params, timeoutMs = 4_000) {
       send({ id, method, params });
       // Below the 5 s bun test timeout, so this clear error wins.
-      const deadline = Date.now() + 4_000;
+      const deadline = Date.now() + timeoutMs;
       for (;;) {
         const hit = find(id);
         if (hit) return hit;

@@ -1,0 +1,9 @@
+parseConfig: 5 refs in 3 files
+src/cli.ts
+  12:9   const cfg = parseConfig(raw)
+  48:3   parseConfig(text, { strict: true })
+src/server/boot.ts
+  7:10   import { parseConfig } from '../config'
+  120:1  xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…
+src/z.ts
+  1:1    parseConfig()
