@@ -17,10 +17,10 @@ Question: how many tokens does an agent spend on one navigation task with groot,
 | 9   | references, name shared by 2 functions | hono     | 166   | 1161     | 6.99x            |
 | 10  | diagnostics after an edit              | hono     | 257   | 273      | 1.06x            |
 | 11  | diagnostics, noisier small project (21 old errors, 9 clean files) | single+ | 613 | 634 | 1.03x |
-| 12  | outline of a 564-line file vs Read of the whole file | hono | 321 | 6238 | 19.43x |
+| 12  | outline of a 564-line file vs Read of the whole file | hono | 313 | 6238 | 19.93x |
 | 13  | outline of a 798-line file vs Read of the whole file | hono | 715 | 8412 | 11.77x |
 
-Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3206, baseline 20593 (6.4x fewer). groot also costs a one-time tool schema of 980 tokens (seven tools, with `outline` and `groot_status`) per session (budget: 1800 for all tools, checked by a test and by the benchmark). With it, tasks 1-11 cost 3150 tokens (1.89x fewer), and all 13 tasks cost 4186 (4.9x fewer). The schema pays off after a few tasks, not on one.
+Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3198, baseline 20593 (6.4x fewer). groot also costs a one-time tool schema of 980 tokens (seven tools, with `outline` and `groot_status`) per session (budget: 1800 for all tools, checked by a test and by the benchmark). With it, tasks 1-11 cost 3150 tokens (1.89x fewer), and all 13 tasks cost 4178 (4.9x fewer). The schema pays off after a few tasks, not on one.
 
 v0.1 for comparison: tasks 1-10 cost 2968 tokens against 5309 (1.8x), with a 948-token schema. The `token-tweaks` change moved task 8 from 1547 to 637 and task 9 from 665 to 166 (compact references), and task 4 from 63 to 61.
 

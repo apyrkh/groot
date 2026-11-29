@@ -29,4 +29,17 @@ export class ConfigError extends Error {
 export namespace NS {
   export const z = 1;
 }
+export const doubled = [1, 2].map((x) => plus(x, x));
+import {
+  add as plus,
+} from "./math";
+export class Handlers {
+  onClick = (e: number) => {
+    const target = e;
+    return target;
+  };
+  get size(): number {
+    return 1;
+  }
+}
 `;

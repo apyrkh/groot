@@ -1,4 +1,4 @@
-src/shapes.ts — 9 symbols
+src/shapes.ts — 11 symbols
   3  interface ParseOptions
   6  type Config
   7  enum Color
@@ -8,4 +8,6 @@ src/shapes.ts — 9 symbols
   18  function arrow
   19  class ConfigError
   28  namespace NS
-+8 nested → depth=2
+  31  const doubled
+  35  class Handlers
++11 nested → depth=2

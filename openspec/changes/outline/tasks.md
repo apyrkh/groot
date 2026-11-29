@@ -18,7 +18,7 @@
 
 ## 4. Benchmark
 
-- [x] 4.1 `bench/tokens.ts`: tasks 12 and 13 (`outline` vs a numbered Read of the whole file, on `hono-base.ts` and `context.ts`); run `bun run build && bun bench/tokens.ts`; both beat the baseline (19.43x and 11.77x)
+- [x] 4.1 `bench/tokens.ts`: tasks 12 and 13 (`outline` vs a numbered Read of the whole file, on `hono-base.ts` and `context.ts`); run `bun run build && bun bench/tokens.ts`; both beat the baseline (19.93x and 11.77x)
 - [x] 4.2 `docs/BENCHMARKS.md` and `bench/results/tokens.json`: rows, totals (with and without the new tasks), schema size 980, method line and caveat
 
 ## 5. Wrap-up

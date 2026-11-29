@@ -3,7 +3,7 @@ import { splitLines } from "../core/position";
 import type { ToolSpec } from "../core/tool-core";
 import type { LanguageProvider } from "../providers/types";
 import type { LspRange } from "./common";
-import { formatOutline, type OutlineNode } from "./format/outline";
+import { formatOutline, OUTLINE_MAX_DEPTH, type OutlineNode } from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
 
 interface DocumentSymbol {
@@ -61,34 +61,32 @@ function toNodes(
 ): OutlineNode[] {
   const make = (
     name: string,
+    shown: string,
     kind: number,
-    line0: number,
+    index: number,
     children: readonly DocumentSymbol[],
+    parent: string | undefined,
   ): OutlineNode | undefined => {
-    const text = lines[line0] ?? "";
-    const custom = label?.({ kind, name, line: text });
+    const line = lines[index] ?? "";
+    const custom = label?.({ kind, name, line, lines, index, parent });
     if (custom === null) return undefined;
     const kindLabel = custom ?? KINDS[kind] ?? "symbol";
     return {
-      line: line0 + 1,
+      line: index + 1,
       label: kindLabel,
-      name,
-      children: HAS_LOCALS.has(kindLabel)
-        ? []
-        : children.flatMap((c) => one(c, kindLabel === "enum")),
+      name: shown,
+      children: HAS_LOCALS.has(kindLabel) ? [] : children.flatMap((c) => one(c, kindLabel)),
     };
   };
-  const one = (s: DocumentSymbol, inEnum = false): OutlineNode[] => {
-    const n = make(s.name, s.kind, s.selectionRange.start.line, s.children ?? []);
-    // Servers give enum members the kind of a constant.
-    if (n && inEnum && (n.label === "const" || n.label === "var")) n.label = "member";
+  const one = (s: DocumentSymbol, parent?: string): OutlineNode[] => {
+    const n = make(s.name, s.name, s.kind, s.selectionRange.start.line, s.children ?? [], parent);
     return n ? [n] : [];
   };
   // A flat answer (SymbolInformation) has no tree: every symbol is top level.
   const nodes = raw.flatMap((s) => {
     if ("location" in s) {
-      const name = s.containerName ? `${s.containerName}.${s.name}` : s.name;
-      const n = make(name, s.kind, s.location.range.start.line, []);
+      const shown = s.containerName ? `${s.containerName}.${s.name}` : s.name;
+      const n = make(s.name, shown, s.kind, s.location.range.start.line, [], undefined);
       return n ? [n] : [];
     }
     return one(s);
@@ -108,7 +106,7 @@ export const outlineTool: ToolSpec = {
       type: "integer",
       default: 2,
       min: 1,
-      max: 6,
+      max: OUTLINE_MAX_DEPTH,
       description: "Nesting levels (1 = top level only)",
     },
   ],

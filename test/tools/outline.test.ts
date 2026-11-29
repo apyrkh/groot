@@ -5,7 +5,12 @@ import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
 import { tsOutlineLabel } from "../../src/providers/ts/outline";
 import { detectRuntime } from "../../src/runtime";
-import { formatOutline, OUTLINE_MAX_LINES, type OutlineNode } from "../../src/tools/format/outline";
+import {
+  formatOutline,
+  OUTLINE_MAX_DEPTH,
+  OUTLINE_MAX_LINES,
+  type OutlineNode,
+} from "../../src/tools/format/outline";
 import { outlineTool } from "../../src/tools/outline";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
@@ -60,6 +65,20 @@ describe("formatOutline", () => {
     const text = formatOutline({ file: "big.ts", nodes: many, depth: 2 });
     expect(text.split("\n")).toHaveLength(OUTLINE_MAX_LINES + 2);
     expectGolden("fmt-outline-cap", text.split("\n").slice(-3).join("\n"));
+    expect(formatOutline({ file: "big.ts", nodes: many, depth: 1 }).split("\n").at(-1)).toBe(
+      "+20 more symbols from line 301 → Read from there",
+    );
+  });
+  test("no depth hint past the largest depth", () => {
+    let deep = n(7, "property", "g");
+    for (const name of ["f", "e", "d", "c", "b", "a"]) deep = n(1, "property", name, [deep]);
+    const text = formatOutline({ file: "a.ts", nodes: [deep], depth: OUTLINE_MAX_DEPTH });
+    expect(text.split("\n").at(-1)).toBe("+1 nested below depth=6 → Read for them");
+    expect(
+      formatOutline({ file: "a.ts", nodes: [deep], depth: 5 })
+        .split("\n")
+        .at(-1),
+    ).toBe("+2 nested → depth=6");
   });
   test("notes follow", () => {
     expect(
@@ -69,7 +88,17 @@ describe("formatOutline", () => {
 });
 
 describe("tsOutlineLabel", () => {
-  const label = (line: string, name: string, kind = 13) => tsOutlineLabel({ kind, name, line });
+  const label = (line: string, name: string, kind = 13, parent?: string) =>
+    tsOutlineLabel({ kind, name, line, lines: [line], index: 0, parent });
+  /** Label of the symbol on the last of these lines. */
+  const labelIn = (lines: string[], name: string) =>
+    tsOutlineLabel({
+      kind: 13,
+      name,
+      line: lines.at(-1) as string,
+      lines,
+      index: lines.length - 1,
+    });
   test("declarations", () => {
     expect(label("export type Config = { a: number };", "Config")).toBe("type");
     expect(label("export declare const enum Color { Red }", "Color")).toBe("enum");
@@ -81,6 +110,45 @@ describe("tsOutlineLabel", () => {
     expect(label("export const f = async (x: number) => x;", "f", 14)).toBe("function");
     expect(label("export const g = function () {};", "g")).toBe("function");
     expect(label("const $a = 1;", "$a")).toBe("const");
+    expect(label("export const h: Handler = (c) => c;", "h")).toBe("function");
+    expect(label("const k = <T,>(x: T): T => x;", "k")).toBe("function");
+    expect(label("const m = x => x;", "m")).toBe("function");
+    expect(label("const w = async ({ a }: { a: (n: number) => void }) => a;", "w")).toBe(
+      "function",
+    );
+  });
+  test("a value that only holds an arrow is not a function", () => {
+    expect(label("export const doubled = [1, 2].map((x) => x * 2);", "doubled", 14)).toBe("const");
+    expect(label("const on = { click: () => 1 };", "on", 14)).toBe("const");
+    expect(label("const n: (a: number) => number = 5;", "n", 14)).toBe("const");
+    expect(label("const o: (a: number) => number = (a) => a;", "o", 14)).toBe("function");
+  });
+  test("accessors and function-valued members are methods", () => {
+    expect(label("  get size(): number {", "size", 7)).toBe("method");
+    expect(label("  set size(v: number) {", "size", 7)).toBe("method");
+    expect(label("  onClick = (e: number) => {", "onClick", 7)).toBe("method");
+    expect(label("  private handle?: Fn = async () => {", "handle", 8)).toBe("method");
+    expect(label("  static count = 0;", "count", 7)).toBeUndefined();
+    expect(label("  onKey: (e: Event) => void;", "onKey", 7)).toBeUndefined();
+    expect(label("  constructor(public msg: string) {", "msg", 7)).toBeUndefined();
+  });
+  test("a property named like a label keeps its name", () => {
+    expect(formatOutline({ file: "a.ts", nodes: [n(1, "property", "property")], depth: 2 })).toBe(
+      "a.ts — 1 symbol\n  1  property property",
+    );
+  });
+  test("enum members", () => {
+    expect(label("  Red,", "Red", 14, "enum")).toBe("member");
+    expect(label("enum Color { Red, Green }", "Green", 14, "enum")).toBe("member");
+  });
+  test("import bindings, also from an import split over lines", () => {
+    const head = ["import {", "  add,"];
+    expect(labelIn(head, "add")).toBeNull();
+    expect(labelIn([...head, "  type Foo as Bar,"], "Bar")).toBeNull();
+    expect(labelIn(["import Def, {", "  a, b"], "b")).toBeNull();
+    // Not in an import list.
+    expect(labelIn(["export {", "  a,"], "a")).toBeUndefined();
+    expect(labelIn(['import { x } from "y";', "a"], "a")).toBeUndefined();
   });
   test("left to the LSP kind or dropped", () => {
     expect(label("enum Color { Red, Green }", "Green", 14)).toBeUndefined();

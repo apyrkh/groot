@@ -104,18 +104,17 @@ describe("tsgo: read tools", () => {
 });
 
 describe("tsgo: outline", () => {
-  test("labels match ts-ls, and import bindings are left out", async () => {
+  test("labels match ts-ls, and import bindings are left out (also split over lines)", async () => {
     const { call, path } = setup("single");
     writeFileSync(path("src/shapes.ts"), SHAPES);
     const shapes = await golden(call, "tsgo-single-outline-shapes", "outline", {
       file: "src/shapes.ts",
     });
     const tsLs = readFileSync(join(import.meta.dir, "golden/single-outline-shapes.txt"), "utf8");
-    // Same shape; tsgo kinds differ only for a few members (properties, constructor params).
-    expect(shapes.split("\n").filter((l) => /^ {2}\d+ /.test(l))).toEqual(
-      tsLs.split("\n").filter((l) => /^ {2}\d+ /.test(l)),
-    );
+    // The kinds differ (type alias, enum member, accessor); the TS provider evens them out.
+    expect(`${shapes}\n`).toBe(tsLs);
     expect(shapes).not.toContain("add");
+    expect(shapes).not.toContain("plus");
   }, 60_000);
 });
 

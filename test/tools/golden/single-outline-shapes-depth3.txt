@@ -1,4 +1,4 @@
-src/shapes.ts — 17 symbols
+src/shapes.ts — 22 symbols
   3  interface ParseOptions
     4  property strict
   6  type Config
@@ -16,3 +16,8 @@ src/shapes.ts — 17 symbols
     24  method format
   28  namespace NS
     29  const z
+  31  const doubled
+    31  function map() callback
+  35  class Handlers
+    36  method onClick
+    40  method size
