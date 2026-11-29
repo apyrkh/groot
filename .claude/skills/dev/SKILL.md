@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Drive groot-mcp development over the build order in docs/project-context.md A8. Reports status and what is next, and runs items through proposal, build, review and ship with subagents. Use for "status", "what is next", or to hand over work.
+description: Drive groot-mcp development over the current build order in docs/project-context.md (named at the top). Reports status and what is next, and runs items through proposal, build, review and ship with subagents. Use for "status", "what is next", or to hand over work.
 ---
 
 Drive the build order. Invoking this skill is the user's request to use subagents.
@@ -12,7 +12,7 @@ Derive it from git and OpenSpec each time, not from memory:
 - **In progress:** a branch named like the item exists.
 - **Done:** its change is archived in `openspec/changes/archive/` on `main`.
 - **Blocked:** its `tasks.md` has a `BLOCKED:` line.
-- **Next:** the first A8 item whose `needs` are all done.
+- **Next:** the first item of the current build order whose `needs` are all done.
 
 ## Gates
 

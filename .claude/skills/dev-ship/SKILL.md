@@ -17,7 +17,7 @@ Check the work against its OpenSpec change:
 - `openspec validate <change> --strict` passes;
 - all tasks are ticked, and there is no `BLOCKED:` line;
 - every spec scenario has proof in the code or tests;
-- the item's "Done when" in `docs/project-context.md` A8 holds;
+- the item's "Done when" in the current build order in `docs/project-context.md` holds;
 - the A5 edge cases that the change touches are handled;
 - the `CLAUDE.md` rules hold;
 - the diff stays in scope: nothing from Part B, and no locked decision changed.

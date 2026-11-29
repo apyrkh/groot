@@ -6,7 +6,9 @@ A low-token LSP-over-MCP server for CLI coding agents. TypeScript strict, Bun-fi
 
 - **`docs/project-context.md` (BMAD): what and why.**
   - §1 has the locked decisions.
-  - Part A has the v0.1 scope, and A8 the build order.
+  - The top names the current build order (C8 for v0.2).
+  - Part A has the v0.1 scope (done), with its build order in A8.
+  - Part C has the locked v0.2 scope.
   - Part B has the future vision, which is not committed.
 - **`openspec/` (OpenSpec): how, and the state.**
   - Each build-order item is one change, on a branch with the same name.

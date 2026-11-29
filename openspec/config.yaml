@@ -2,7 +2,7 @@ schema: spec-driven
 
 context: |
   Project context, decisions and scope live in docs/project-context.md. Read it before writing any artifact.
-  A change implements exactly one item of its build order (A8). Its "Done when" is the change's goal.
-  Follow the locked decisions (section 1). Never build anything from Part B.
+  A change implements exactly one item of the current build order (named at the top of docs/project-context.md; C8 for v0.2). Its "Done when" is the change's goal.
+  Follow the locked decisions (section 1) and the locked part of the current version. Never build anything from Part B.
   Follow the rules in CLAUDE.md, especially: stdout only for MCP, runtime APIs only in the adapter, no language names in core code.
   Write all artifacts in clear, simple English. Keep them short.

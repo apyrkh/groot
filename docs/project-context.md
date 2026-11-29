@@ -1,8 +1,9 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: discovery done, 2026-11-28. No source code yet.
+> Status: v0.1.0 built, 2026-11-29. v0.2 re-planned, 2026-11-29.
 > This file is the single source of project context for humans and agents.
-> **Part A is the locked v0.1 scope. Part B is vision only — nothing in Part B is committed.**
+> **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part B is vision only — nothing in Part B is committed.**
+> **Current build order: C8.**
 
 ---
 
@@ -40,7 +41,7 @@ It gives any MCP client one small, language-agnostic set of code-intelligence to
 | Positioning | Client-agnostic MCP. The main KPI is fewest tokens per answer |
 | Symbol addressing | `file + line + symbol`, optional `column` / `occurrence` |
 | `lsp_rename` | Applies edits to disk and returns a compact summary. `dryRun: true` previews |
-| LSP binary | Project's server first (`node_modules/.bin`, PATH), then the bundled default |
+| LSP binary | Project's server first (`node_modules/.bin`, PATH), then the bundled default. Python has no bundled default (C2) |
 | Default TS engine | `typescript-language-server` (proposed, confirmed by spike S1) |
 | Language | TypeScript strict, Bun-first, Node fallback via a runtime adapter |
 | Distribution | npm package with `bin`. Runs via `bunx` and `npx` |
@@ -393,12 +394,139 @@ Raw data in `spikes/results/`. Scripts and pinned repos in `spikes/README.md`.
 
 ---
 
+# PART C — v0.2 "Agent-native" (locked)
+
+Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A rules (A2 resolution, A3 architecture, A5 lifecycle and sync) still apply unless this part changes them.
+
+## C1. Inputs
+
+- **Token benchmark (A6):** 1.8x fewer tokens overall. Losses: diagnostics on the small fixture (0.54x, the `— clean` lines) and references on the small monorepo (0.96x, a tie).
+- **Real-world smoke test** on a private TypeScript repo with barrel re-exports (`export *`) and path aliases:
+  - All 5 tools were right, with 0 misses.
+  - `lsp_references` and `lsp_rename` skipped shadowed local functions and string literals that `rg` matched.
+  - A rename across 13 files used about 40x fewer tokens than Read + Edit.
+  - `lsp_references` with `snippets: false` used about 200 tokens instead of 1.2k (85% less).
+- **TS 7 native server:** `tsc --lsp --stdio` (7.0.2) lists every provider groot needs: definition, typeDefinition, implementation, references, rename with prepare, hover, pull diagnostics, documentSymbol, workspaceSymbol, callHierarchy and codeAction. RSS and correctness are not measured yet (S4).
+
+## C2. Decisions at this re-plan (taken with the user)
+
+- **Shared daemon + CLI: measure first.** Neither is in v0.2. The daemon stays in v0.5.
+  - A daemon only removes *duplicate* servers on the same root. It does not make one server smaller.
+  - Worktrees are separate roots (keys use `realpath`), so parallel agents on worktrees share nothing.
+  - Claude Code subagents use the parent session's MCP servers, so one session runs one groot process. S5 checks this.
+  - The TS 7 native engine may cut RSS in every session, which a daemon cannot do.
+  - **Reopen the daemon** (opt-in, MCP only, in v0.3) only if both are true: S4 shows the TS 7 engine does not halve RSS or cannot become the default, and S5 shows 2 or more groot servers on the same root in normal use.
+  - **No CLI front-end.** Without a warm daemon each call costs 1–8 s, and the Codex and Claude Code Linux sandboxes block Unix sockets from Bash. §1 does not change.
+- **`lsp_references` snippets: auto.** `snippets` stays a boolean. When it is not given, snippets are on for a page of 10 refs or fewer and off above that. When they are off, the output uses a compact form (C4) and one hint line.
+- **Python provider stays in v0.2**, as the last item before the release. It is not bundled: groot finds it in the project venv (`.venv/bin`, `venv/bin`), then PATH. If none is found, the error says how to install it.
+
+### Plan choices (no locked decision changes)
+
+- Type definition and implementations are a `kind` argument on `lsp_definition`, not two new tools. The default keeps the v0.1 meaning. This keeps the tool surface small.
+- New compound tools use plain names (A3): `outline`, `symbol_brief`, `groot_status`. `lsp_workspace_symbol` is pure LSP.
+- The routing guide ships as MCP server `instructions`, an MCP prompt and resource, and a `SKILL.md` file in the package. There is no `groot-mcp skill install` subcommand: the bin only runs the MCP server.
+- Output shapes change on purpose in v0.2 (pre-1.0). Golden tests are updated; the v0.1 shapes are not kept.
+
+## C3. Spikes
+
+- **S4. TS 7 native engine.** Same method as S1, on hono and typescript-eslint:
+  - cold start to first correct answer;
+  - process-tree RSS after the first answer and after references and rename;
+  - correctness against ground truth, including cross-package references with and without opening dependents (A5 step 3);
+  - readiness signals (`$/progress`, pull diagnostics);
+  - behaviour on a TS 6 workspace.
+  The outcome is a proposed rule for the v0.3 `tsgo` engine (for example: default when the workspace has `typescript@>=7`). Moving the engine into v0.2 goes to the user.
+- **S5. Duplicate servers in real use.** A script (`bench/procs.ts`) lists running groot processes, their roots and their process-tree RSS. The user runs it during normal multi-session work for about a week. Record: the most groot processes at one time, how many share a root, total RSS, and whether subagents reuse the parent's process.
+
+## C4. Contract changes to v0.1 tools
+
+- **`lsp_references`:** `snippets` is auto (C2). The compact form puts one file per line:
+
+  ````
+  parseConfig: 23 refs in 7 files (showing 1-20)
+  src/cli.ts  12:9 48:3
+  src/server/boot.ts  7:10
+  …
+  +3 more → offset=20 · snippets=true for source lines
+  ````
+
+- **`lsp_diagnostics`:** files with errors or warnings always come first, so clean files never crowd them out. Clean files go into one last line. Up to 5 clean files are named (`clean: src/index.ts, src/other.ts`). Above 5, the line is only a count (`clean: 14 files`).
+  - Noisy files: errors are listed in full and first (the 50-per-file cap stays). At most 10 warnings per file are listed; the rest become one count line, e.g. `+138 more warnings`. `severity` keeps its v0.1 meaning. This count line is the one cut with no "how to get more" hint (an exception to the A2 output rule). No new arguments; `files` stays explicit.
+- **`lsp_definition`:** new optional `kind`: `definition` (default) | `type` | `implementation`. For `implementation`, open dependents first, like references.
+- **Tool descriptions:** shorter. All tool schemas together stay at or under 1,800 tokens (o200k proxy).
+
+## C5. New tools (target shapes; golden tests lock them)
+
+````
+# outline {file, depth? = 2}
+src/config/parse.ts — 6 symbols
+  12  interface ParseOptions
+  20  type Config
+  42  function parseConfig
+  80  class ConfigError
+    82  constructor
+    90  method format
+
+# symbol_brief {common input}
+parseConfig — function, src/config/parse.ts:42:17
+  function parseConfig(raw: string, opts?: ParseOptions): Config
+  Parses raw config text. Throws ConfigError on invalid input.
+23 refs in 7 files · callers: src/cli.ts:12 main, src/server/boot.ts:31 boot (+3)
+
+# lsp_workspace_symbol {query, limit? = 20}
+parseConfig  function  src/config/parse.ts:42
+ParseOptions  interface  src/config/parse.ts:12
+
+# groot_status {}
+groot-mcp 0.2.0 · pid 4121 · node 24
+ts  /repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB · 14 open · idle 2m
+````
+
+- `symbol_brief` uses call hierarchy for callers and falls back to references.
+- `lsp_workspace_symbol`: tsserver only searches loaded projects (S2). Open one file per project first, with a cap, and say so when the cap is hit.
+
+## C6. Non-goals for v0.2
+
+- No daemon, no CLI, no second bin, no `skill install` subcommand.
+- No TS 7 engine (only spike S4).
+- No code actions, file rename or diagnostics delta (v0.3).
+- No Go or Rust, no polyglot auto-detect (v0.3). No tree-sitter. No config file; new env vars only for the Python engine.
+
+## C7. Exit criteria
+
+- All A6 criteria still hold, on Bun and Node.
+- Token benchmark re-run and extended with: `outline` vs Read of the whole file, `symbol_brief` vs definition + hover + references, references with auto snippets on a large list, and Python tasks. Overall ratio at least 1.8x. Small-fixture diagnostics at least 1.0x. Each new tool beats its baseline.
+- All tool schemas together are at or under 1,800 tokens.
+- Python: the `lsp_*` tools and `outline` pass on a Python fixture, with golden tests. No language names in tool or core code.
+- Warm p50 under 300 ms for every new tool.
+- The user runs a real-world smoke test on one TS repo and one Python repo.
+- S4 and S5 results are written here, and the daemon gate in Part B is updated with the data.
+
+## C8. Build order
+
+Rules: the same as A8.
+
+1. `token-tweaks` (needs: —) — C4 changes to references, diagnostics and tool descriptions; benchmark re-run. Done when: golden tests lock the new shapes (including a diagnostics call with more than 5 clean files, and a file with more than 10 warnings), small-fixture diagnostics is at least 1.0x, and the large hono references task uses fewer tokens than in v0.1.
+2. `groot-status` (needs: —) — the `groot_status` tool and the S5 script. Done when: status shows each server's root, engine, TS version and source, readiness, RSS, open documents and idle time, and the script lists groot processes per root with RSS. Then S5 runs during normal work.
+3. `tsgo-spike` (needs: —) — spike S4. Scripts in `spikes/`. Done when: the results are in C3. Moving the engine into v0.2 goes to the user.
+4. `agent-guide` (needs: token-tweaks) — server `instructions` (a routing guide, at most 250 tokens: when to use groot instead of grep or Read, how to address symbols, how to page, when to skip snippets), the same text as an MCP prompt and resource, and `SKILL.md` in the package with README install steps. Done when: a client sees the instructions on `initialize`, the prompt and resource are listed, and `npm pack` includes `SKILL.md`. Each later tool item adds its line to the guide.
+5. `outline` (needs: token-tweaks) — the `outline` tool. Done when: golden tests pass on both fixtures, and its benchmark task beats Read of the whole file.
+6. `definition-kinds` (needs: token-tweaks) — `kind` on `lsp_definition`. Done when: golden tests pass for each kind, including an interface with implementations in two packages.
+7. `symbol-brief` (needs: token-tweaks) — the `symbol_brief` tool. Done when: golden tests pass, and its benchmark task beats definition + hover + references.
+8. `workspace-symbol` (needs: token-tweaks) — `lsp_workspace_symbol` with project warm-up. Done when: it finds a symbol in a monorepo package that has no open files.
+9. `python-provider` (needs: outline, definition-kinds, symbol-brief, workspace-symbol) — the second `LanguageProvider` (basedpyright or pyright; a short check picks the default). Done when: the C7 Python criteria hold, and CI runs the Python fixture.
+10. `release-v0-2` (needs: all above) — the C7 exit criteria, README, version 0.2.0. Done when: C7 holds. Publishing to npm is the user's step.
+
+---
+
 # PART B — Future Vision (v0.2 → v1.0+, not committed)
 
 Each item shows its value and effort for agents: H = high, M = medium, L = low.
 Order is a proposal. Re-plan after the v0.1 token benchmark (done: see A6 results).
 
 ## v0.2 — "Agent-native" (compound tools + proof of polyglot)
+
+> Planned and locked in Part C. The list below is the original idea, kept for history.
 
 - **`symbol_brief`** [H/M]: one call returns:
   - the definition location and signature,
@@ -443,7 +571,9 @@ Order is a proposal. Re-plan after the v0.1 token benchmark (done: see A6 result
 
 Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS over ~500 MB per server instance, or duplicate servers seen in real parallel-agent use. Otherwise it stays here.
 
-**Gate open:** RSS (S1: 0.8–1.4 GB per server, cold start ~1.1–1.3 s). Decide at the post-v0.1 re-plan. The token benchmark is in (A6 results): about 3x fewer tokens overall, the largest wins on definition and rename in big files, ties or small losses on references and diagnostics in small projects.
+**Gate open:** RSS (S1: 0.8–1.4 GB per server, cold start ~1.1–1.3 s). The token benchmark is in (A6 results): 1.8x fewer tokens overall, the largest wins on definition and rename in big files, ties or small losses on references and diagnostics in small projects.
+
+**Decided at the post-v0.1 re-plan (C2): measure first.** No daemon and no CLI in v0.2. Spikes S4 and S5 (C3) give the data. The daemon moves to v0.3 (opt-in, MCP only) only on the C2 reopen trigger. The CLI is not planned.
 
 - **Why:** a warm LSP shared by parallel sessions and subagents. Schema tokens are not the reason: the 5 v0.1 schemas cost ~1.0–1.3k tokens once per session, and Claude Code, Codex and Cursor already defer MCP schemas.
 - **If the gate opens (b):** move "Shared daemon + CLI" to v0.3.
@@ -482,4 +612,4 @@ Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS 
 
 - Use the BMAD skills (e.g. `bmad-brainstorming`) to think about vision, scope or architecture. Write the outcome here.
 - Implementation details do not go here. They live in OpenSpec: the open changes, and `openspec/specs/` after they ship.
-- After v0.1 ships, pick the next slice from Part B and add its build order here, in the same format as A8.
+- After a version ships, pick the next slice from Part B and add it as a new part with its own build order, in the same format as A8. Update "Current build order" at the top.
