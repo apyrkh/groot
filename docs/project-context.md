@@ -313,6 +313,14 @@ Agents edit files with their own tools, outside groot. So disk is the source of 
   - Warm p50 latency is under 300 ms.
   - A token benchmark exists. It compares tokens per task against a `grep + read` baseline on 10 fixed tasks, and the result is published in the README.
 
+### A6 results (v0.1.0, `release-v0-1`)
+
+- **Five tools on both fixtures:** met. Real-engine tests and the e2e test run all five tools on the single and monorepo fixtures. Rename across packages (including the spec project) is covered by `lsp-rename` tests.
+- **Stdout purity:** met. The e2e test checks every stdout line is JSON-RPC, on Bun and Node, in CI.
+- **`npx` and `bunx` start on a clean machine:** met. `bench/smoke-install.sh` packs the tarball and runs `npx -y -p <tgz> groot-mcp` and `bunx --package <tgz> groot-mcp` with an empty HOME and empty npm and bun caches. Both start, list 5 tools, and answer a definition call. It runs locally (macOS, Node 24) and in the CI `e2e-node` job (Linux, Node 22 and 24).
+- **Warm p50 under 300 ms:** met. Warm p50 is 1-2 ms per tool on the fixtures. On hono it is 1 ms for definition and hover, 3 ms for diagnostics, 25 ms for references and 32 ms for a rename dry run. Worst p95 is 130 ms (diagnostics on the single fixture); single outliers up to about 570 ms (first call after a rename or references on a fresh project state). Raw: `bench/results/latency.json` (`bun bench/latency.ts`, 30 runs, Apple M3 Pro class, Node 24).
+- **Token benchmark:** met. 10 tasks, `bench/tokens.ts`, tokenizer `gpt-tokenizer` o200k_base (a proxy). Total groot 2968 tokens vs baseline 5309 (1.8x fewer); plus a one-time tool schema of 948 tokens per session. Per task: definition 2.3x (fixture) and 4.9x (hono), hover 4.7x and 15.9x, references 0.96x (small monorepo, a tie), 1.3x and 1.8x (hono), diagnostics 0.54x (small fixture, groot loses) and 1.06x (hono), rename 4.5x. Raw: `bench/results/tokens.json`. Table, method and caveats are in the README.
+
 ## A7. Spikes before or early in implementation
 
 - **S1. Engine bake-off.** Compare ts-ls and vtsls on two real repos, one of them a monorepo with project references. Measure:
@@ -388,7 +396,7 @@ Raw data in `spikes/results/`. Scripts and pinned repos in `spikes/README.md`.
 # PART B — Future Vision (v0.2 → v1.0+, not committed)
 
 Each item shows its value and effort for agents: H = high, M = medium, L = low.
-Order is a proposal. Re-plan after the v0.1 token benchmark.
+Order is a proposal. Re-plan after the v0.1 token benchmark (done: see A6 results).
 
 ## v0.2 — "Agent-native" (compound tools + proof of polyglot)
 
@@ -435,7 +443,7 @@ Order is a proposal. Re-plan after the v0.1 token benchmark.
 
 Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS over ~500 MB per server instance, or duplicate servers seen in real parallel-agent use. Otherwise it stays here.
 
-**Gate open:** RSS (S1: 0.8–1.4 GB per server, cold start ~1.1–1.3 s). Decide at the post-v0.1 re-plan, after the token benchmark.
+**Gate open:** RSS (S1: 0.8–1.4 GB per server, cold start ~1.1–1.3 s). Decide at the post-v0.1 re-plan. The token benchmark is in (A6 results): about 3x fewer tokens overall, the largest wins on definition and rename in big files, ties or small losses on references and diagnostics in small projects.
 
 - **Why:** a warm LSP shared by parallel sessions and subagents. Schema tokens are not the reason: the 5 v0.1 schemas cost ~1.0–1.3k tokens once per session, and Claude Code, Codex and Cursor already defer MCP schemas.
 - **If the gate opens (b):** move "Shared daemon + CLI" to v0.3.

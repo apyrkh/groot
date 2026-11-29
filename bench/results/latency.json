@@ -1,0 +1,111 @@
+{
+  "runs": 30,
+  "node": "v24.18.1",
+  "rows": [
+    {
+      "repo": "single",
+      "tool": "lsp_definition",
+      "p50": 1,
+      "p95": 3,
+      "max": 6
+    },
+    {
+      "repo": "single",
+      "tool": "lsp_hover",
+      "p50": 1,
+      "p95": 2,
+      "max": 6
+    },
+    {
+      "repo": "single",
+      "tool": "lsp_references",
+      "p50": 1,
+      "p95": 3,
+      "max": 5
+    },
+    {
+      "repo": "single",
+      "tool": "lsp_diagnostics",
+      "p50": 1,
+      "p95": 130,
+      "max": 133
+    },
+    {
+      "repo": "single",
+      "tool": "lsp_rename",
+      "p50": 2,
+      "p95": 8,
+      "max": 511
+    },
+    {
+      "repo": "monorepo",
+      "tool": "lsp_definition",
+      "p50": 1,
+      "p95": 3,
+      "max": 3
+    },
+    {
+      "repo": "monorepo",
+      "tool": "lsp_hover",
+      "p50": 1,
+      "p95": 1,
+      "max": 6
+    },
+    {
+      "repo": "monorepo",
+      "tool": "lsp_references",
+      "p50": 2,
+      "p95": 8,
+      "max": 508
+    },
+    {
+      "repo": "monorepo",
+      "tool": "lsp_diagnostics",
+      "p50": 1,
+      "p95": 1,
+      "max": 1
+    },
+    {
+      "repo": "monorepo",
+      "tool": "lsp_rename",
+      "p50": 2,
+      "p95": 2,
+      "max": 2
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_definition",
+      "p50": 1,
+      "p95": 2,
+      "max": 6
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_hover",
+      "p50": 1,
+      "p95": 1,
+      "max": 1
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_references",
+      "p50": 25,
+      "p95": 32,
+      "max": 512
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_diagnostics",
+      "p50": 3,
+      "p95": 7,
+      "max": 10
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_rename",
+      "p50": 32,
+      "p95": 37,
+      "max": 571
+    }
+  ]
+}

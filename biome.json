@@ -1,7 +1,15 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["src/**", "test/**", "scripts/**", "*.json", "!test/fixtures"]
+    "includes": [
+      "src/**",
+      "test/**",
+      "scripts/**",
+      "bench/**",
+      "*.json",
+      "!test/fixtures",
+      "!bench/results"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
@@ -56,6 +64,23 @@
         "rules": {
           "correctness": {
             "noNodejsModules": "off"
+          },
+          "style": {
+            "noRestrictedImports": "off",
+            "noRestrictedGlobals": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["bench/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "off"
+          },
+          "suspicious": {
+            "noConsole": "off"
           },
           "style": {
             "noRestrictedImports": "off",
