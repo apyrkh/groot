@@ -1,0 +1,77 @@
+{
+ "date": "2026-11-29T12:23:51.917Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "tsls": "6.1.0",
+  "typescript6": "6.0.3",
+  "typescript7": "7.0.2",
+  "node": "v26.12.1",
+  "bun": "1.4.4"
+ },
+ "runsPerEngine": 1,
+ "phase": "config",
+ "note": "TS5xxx = option and config errors only; wall time is one run",
+ "repos": {
+  "hono": {
+   "sha": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+   "tsconfigs": [
+    {
+     "tsconfig": "tsconfig.build.json",
+     "ts6": {
+      "version": "6.0.3",
+      "wallMs": 1351,
+      "totalErrors": 0,
+      "ts5Codes": {},
+      "otherCodes": {},
+      "otherSamples": [],
+      "ts5Messages": []
+     },
+     "ts7": {
+      "version": "7.0.2",
+      "wallMs": 282,
+      "totalErrors": 0,
+      "ts5Codes": {},
+      "otherCodes": {},
+      "otherSamples": [],
+      "ts5Messages": []
+     }
+    },
+    {
+     "tsconfig": "tsconfig.spec.json",
+     "ts6": {
+      "version": "6.0.3",
+      "wallMs": 4236,
+      "totalErrors": 0,
+      "ts5Codes": {},
+      "otherCodes": {},
+      "otherSamples": [],
+      "ts5Messages": []
+     },
+     "ts7": {
+      "version": "7.0.2",
+      "wallMs": 708,
+      "totalErrors": 4,
+      "ts5Codes": {},
+      "otherCodes": {
+       "TS2578": 2,
+       "TS2769": 2
+      },
+      "otherSamples": [
+       "src/hono.test.ts(3522,3): error TS2578: Unused '@ts-expect-error' directive.",
+       "src/hono.test.ts(3525,5): error TS2769: No overload matches this call.",
+       "src/hono.test.ts(3653,3): error TS2578: Unused '@ts-expect-error' directive.",
+       "src/hono.test.ts(3656,5): error TS2769: No overload matches this call."
+      ],
+      "ts5Messages": []
+     }
+    }
+   ]
+  }
+ }
+}

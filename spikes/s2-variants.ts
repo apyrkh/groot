@@ -1,11 +1,10 @@
 // S2 follow-up: test the recommended A5 changes. Usage: bun s2-variants.ts [runs=10] [repo,repo]
 //   quiet:             wait until all progress tokens ended + 500 ms quiet; refs repeated until stable
 //   quiet+dependents:  same, plus open one file per referencing project (found by a text scan)
-import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { REPOS, repoDir } from "./repos.ts";
-import { ENGINES, type EngineId, diff, locKeys, makeClient, sleep, textOf, uriOf } from "./lib/engines.ts";
+import { ENGINES, type EngineId, dependents, diff, makeClient, sleep, stableRefs, textOf, uriOf } from "./lib/engines.ts";
 import { median, type LspClient } from "./lib/lsp.ts";
 import type { SymbolTruth } from "./lib/groundtruth.ts";
 
@@ -25,30 +24,6 @@ async function waitQuiet(c: LspClient, from: number) {
     await sleep(50);
   }
   return "cap";
-}
-
-async function stableRefs(c: LspClient, root: string, uri: string, s: SymbolTruth) {
-  let prev = -1;
-  let keys: string[] = [];
-  for (let i = 0; i < 40; i++) {
-    keys = locKeys(root, (await c.refs(uri, s.decl.line, s.decl.col)).result);
-    if (keys.length > 0 && keys.length === prev) return { keys, polls: i + 1 };
-    prev = keys.length;
-    await sleep(300);
-  }
-  return { keys, polls: 40 };
-}
-
-/** One file per referencing project: package dir + (test|build). */
-function dependents(root: string, name: string): string[] {
-  const files = execFileSync("rg", ["-l", "-w", "--glob", "*.ts", "--glob", "!node_modules", "--glob", "!dist", name], { cwd: root, encoding: "utf8" }).trim().split("\n");
-  const groups = new Map<string, string>();
-  for (const f of files) {
-    const pkg = f.startsWith("packages/") ? f.split("/").slice(0, 2).join("/") : "(root)";
-    const kind = /\.test\.|\/tests?\//.test(f) ? "spec" : "build";
-    if (!groups.has(`${pkg}:${kind}`)) groups.set(`${pkg}:${kind}`, f);
-  }
-  return [...groups.values()].slice(0, 12);
 }
 
 async function run(engine: EngineId, repo: string, truth: SymbolTruth[], withDeps: boolean) {

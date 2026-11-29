@@ -1,18 +1,18 @@
 ## 1. Harness
 
-- [ ] 1.1 Check that `spikes/.cache/hono` and `spikes/.cache/tse` are at the pinned SHAs (`git -C <dir> rev-parse HEAD`) and that `spikes/node_modules/typescript7/bin/tsc --version` prints 7.0.2; if not, re-run the setup in `spikes/README.md`
-- [ ] 1.2 Save `npm pack --dry-run --json --ignore-scripts` (after `bun run build`) and verify it matches `spikes/results/npm-pack-baseline.json` file for file; this is the "before" proof
-- [ ] 1.3 In `spikes/lib/lsp.ts`, add `general.positionEncodings: ["utf-16"]` to `CAPABILITIES`, keep the `initialize` result, and add a persistent notification listener plus `prepareRename`, `hover` and `pullDiagnostics` requests; verify with `bunx tsc -p spikes --noEmit`
-- [ ] 1.4 In `spikes/lib/engines.ts`, add the `tsgo` engine (`node_modules/typescript7/bin/tsc --lsp --stdio`), `S4_ENGINES`, the `saveResult` writer that redacts the checkout path to `<repo>/` and the home dir to `~`, and move `dependents()` and `stableRefs()` here from `s2-variants.ts`; verify with `bunx tsc -p spikes --noEmit` and a one-off `initialize` + `definition` on `tse` for each engine
-- [ ] 1.5 Wire the shipped `Readiness` (`src/lsp/readiness.ts`) and `parseCapabilities` (`src/lsp/caps.ts`) into a small spike helper by import, with no change to `src/`; verify `git diff --stat src` is empty
+- [x] 1.1 Check that `spikes/.cache/hono` and `spikes/.cache/tse` are at the pinned SHAs (`git -C <dir> rev-parse HEAD`) and that `spikes/node_modules/typescript7/bin/tsc --version` prints 7.0.2; if not, re-run the setup in `spikes/README.md`
+- [x] 1.2 Save `npm pack --dry-run --json --ignore-scripts` (after `bun run build`) and verify it matches `spikes/results/npm-pack-baseline.json` file for file; this is the "before" proof
+- [x] 1.3 In `spikes/lib/lsp.ts`, add `general.positionEncodings: ["utf-16"]` to `CAPABILITIES`, keep the `initialize` result, and add a persistent notification listener plus `prepareRename`, `hover` and `pullDiagnostics` requests; verify with `bunx tsc -p spikes --noEmit`
+- [x] 1.4 In `spikes/lib/engines.ts`, add the `tsgo` engine (`node_modules/typescript7/bin/tsc --lsp --stdio`), `S4_ENGINES`, the `saveResult` writer that redacts the checkout path to `<repo>/` and the home dir to `~`, and move `dependents()` and `stableRefs()` here from `s2-variants.ts`; verify with `bunx tsc -p spikes --noEmit` and a one-off `initialize` + `definition` on `tse` for each engine
+- [x] 1.5 Wire the shipped `Readiness` (`src/lsp/readiness.ts`) and `parseCapabilities` (`src/lsp/caps.ts`) into a small spike helper by import, with no change to `src/`; verify `git diff --stat src` is empty
 
 ## 2. S4 script
 
-- [ ] 2.1 Write `spikes/s4-tsgo.ts` phase `bakeoff`: cold start, RSS after first and after all, references without and with dependents, `prepareRename` and `rename` vs ground truth, `serverInfo`, process-tree names, clean exit; verify with a 1-run smoke on hono for both engines
-- [ ] 2.2 Add phase `readiness`: the shipped rule fed from client messages, signal log, references classified before and after dependents, pull diagnostics timing, and the `tsgo+pullcap` variant; verify with a 1-run smoke on hono
-- [ ] 2.3 Add phase `config`: TS 6 and TS 7 `tsc --noEmit -p` on the chosen hono and tse tsconfigs, keeping only `TS5xxx` codes and wall time; verify the output names each tsconfig and both TS versions
-- [ ] 2.4 Add phase `ts7`: build `spikes/.cache/s4-ts7-ws` with the UTF-16 file, run definition, references, prepareRename, rename and hover on both engines, check UTF-16 columns, save raw and parsed capabilities and their differences, and the `du` sizes; verify with one full run of the phase
-- [ ] 2.5 Add phase `all` and a summary per phase (medians, totals, the "works unchanged" verdict); add the run lines to `spikes/README.md`
+- [x] 2.1 Write `spikes/s4-tsgo.ts` phase `bakeoff`: cold start, RSS after first and after all, references without and with dependents, `prepareRename` and `rename` vs ground truth, `serverInfo`, process-tree names, clean exit; verify with a 1-run smoke on hono for both engines
+- [x] 2.2 Add phase `readiness`: the shipped rule fed from client messages, signal log, references classified before and after dependents, pull diagnostics timing, and the `tsgo+pullcap` variant; verify with a 1-run smoke on hono
+- [x] 2.3 Add phase `config`: TS 6 and TS 7 `tsc --noEmit -p` on the chosen hono and tse tsconfigs, keeping only `TS5xxx` codes and wall time; verify the output names each tsconfig and both TS versions
+- [x] 2.4 Add phase `ts7`: build `spikes/.cache/s4-ts7-ws` with the UTF-16 file, run definition, references, prepareRename, rename and hover on both engines, check UTF-16 columns, save raw and parsed capabilities and their differences, and the `du` sizes; verify with one full run of the phase
+- [x] 2.5 Add phase `all` and a summary per phase (medians, totals, the "works unchanged" verdict); add the run lines to `spikes/README.md`
 
 ## 3. Run
 

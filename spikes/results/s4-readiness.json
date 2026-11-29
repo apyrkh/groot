@@ -1,0 +1,248 @@
+{
+ "date": "2026-11-29T12:21:31.972Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "tsls": "6.1.0",
+  "typescript6": "6.0.3",
+  "typescript7": "7.0.2",
+  "node": "v26.12.1",
+  "bun": "1.4.4"
+ },
+ "runsPerEngine": 1,
+ "phase": "readiness",
+ "rule": "src/lsp/readiness.ts, quiet 500 ms, cap 15 s",
+ "repos": {
+  "hono": {
+   "sha": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+   "runs": [
+    {
+     "variant": "ts-ls",
+     "pullDiagnosticsAdvertised": false,
+     "openedAtMs": 58,
+     "readyAfterOpenMs": 1277,
+     "refsAfterReady": "incomplete",
+     "readyAfterDependentsMs": 1055,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 7,
+      "progressBegin": 7,
+      "progressEnd": 7,
+      "firstProgressMs": 149,
+      "lastProgressMs": 3157,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "3": 1
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 0,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 61,
+     "pullAfterOpen": {
+      "ms": 82,
+      "items": 0
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": "cap",
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 0,
+      "progressBegin": 0,
+      "progressEnd": 0,
+      "firstProgressMs": null,
+      "lastProgressMs": null,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 3,
+       "3": 108
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullcap",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 68,
+     "pullAfterOpen": {
+      "ms": 94,
+      "items": 0
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": "cap",
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 0,
+      "progressBegin": 0,
+      "progressEnd": 0,
+      "firstProgressMs": null,
+      "lastProgressMs": null,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 3,
+       "3": 106
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullrule",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 50,
+     "pullAfterOpen": {
+      "ms": 82,
+      "items": 0
+     },
+     "readyAfterOpenMs": 82,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 164,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 0,
+      "progressBegin": 0,
+      "progressEnd": 0,
+      "firstProgressMs": null,
+      "lastProgressMs": null,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 3,
+       "3": 108
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "readyAfterOpenMsMedian": 1277,
+     "readyAfterOpenCaps": 0,
+     "readyAfterDependentsMsMedian": 1055,
+     "readyAfterDependentsCaps": 0,
+     "refsAfterReadyClasses": {
+      "incomplete": 1
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 1
+     },
+     "runsWithProgress": 1,
+     "runsWithPushDiagnostics": 0,
+     "pullAfterOpenMsMedian": null,
+     "pullAfterOpenItems": [
+      null
+     ],
+     "worksUnchanged": true
+    },
+    "tsgo": {
+     "readyAfterOpenMsMedian": null,
+     "readyAfterOpenCaps": 1,
+     "readyAfterDependentsMsMedian": null,
+     "readyAfterDependentsCaps": 1,
+     "refsAfterReadyClasses": {
+      "incomplete": 1
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 1
+     },
+     "runsWithProgress": 0,
+     "runsWithPushDiagnostics": 0,
+     "pullAfterOpenMsMedian": 82,
+     "pullAfterOpenItems": [
+      0
+     ],
+     "worksUnchanged": false
+    },
+    "tsgo+pullcap": {
+     "readyAfterOpenMsMedian": null,
+     "readyAfterOpenCaps": 1,
+     "readyAfterDependentsMsMedian": null,
+     "readyAfterDependentsCaps": 1,
+     "refsAfterReadyClasses": {
+      "incomplete": 1
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 1
+     },
+     "runsWithProgress": 0,
+     "runsWithPushDiagnostics": 0,
+     "pullAfterOpenMsMedian": 94,
+     "pullAfterOpenItems": [
+      0
+     ],
+     "worksUnchanged": false
+    },
+    "tsgo+pullrule": {
+     "readyAfterOpenMsMedian": 82,
+     "readyAfterOpenCaps": 0,
+     "readyAfterDependentsMsMedian": 164,
+     "readyAfterDependentsCaps": 0,
+     "refsAfterReadyClasses": {
+      "incomplete": 1
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 1
+     },
+     "runsWithProgress": 0,
+     "runsWithPushDiagnostics": 0,
+     "pullAfterOpenMsMedian": 82,
+     "pullAfterOpenItems": [
+      0
+     ],
+     "worksUnchanged": true
+    }
+   }
+  }
+ }
+}

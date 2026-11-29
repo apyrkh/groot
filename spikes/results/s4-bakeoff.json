@@ -1,0 +1,300 @@
+{
+ "date": "2026-11-29T12:17:33.964Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "tsls": "6.1.0",
+  "typescript6": "6.0.3",
+  "typescript7": "7.0.2",
+  "node": "v26.12.1",
+  "bun": "1.4.4"
+ },
+ "runsPerEngine": 1,
+ "phase": "bakeoff",
+ "repos": {
+  "hono": {
+   "sha": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+   "runs": [
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "dependentsOpened": 2,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 41,
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "dependentsOpened": 2,
+       "readyMs": 500,
+       "noDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 57,
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "dependentsOpened": 2,
+       "readyMs": 500,
+       "noDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 44,
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 77,
+     "coldStartMs": 1499,
+     "rssAfterFirstMB": 954,
+     "processTree": [
+      "node",
+      "node",
+      "node",
+      "node"
+     ],
+     "serverInfo": null,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"workspace\"}",
+     "rssAfterAllMB": 1629,
+     "processesGone3sAfterShutdown": true
+    },
+    {
+     "engine": "tsgo",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 41,
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 57,
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 44,
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 98,
+     "coldStartMs": 190,
+     "rssAfterFirstMB": 220,
+     "processTree": [
+      "tsc"
+     ],
+     "serverInfo": {
+      "name": "typescript-go",
+      "version": "7.0.2"
+     },
+     "tsVersionMsg": null,
+     "rssAfterAllMB": 311,
+     "processesGone3sAfterShutdown": true
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "runs": 1,
+     "coldStartMsMedian": 1499,
+     "coldStartMs": [
+      1499
+     ],
+     "rssAfterFirstMBMedian": 954,
+     "rssAfterAllMBMedian": 1629,
+     "refsMissingNoDeps": 0,
+     "refsExtraNoDeps": 0,
+     "docExtraNoDeps": 3,
+     "refsMissingWithDeps": 0,
+     "refsExtraWithDeps": 0,
+     "docExtraWithDeps": 3,
+     "prepareRenameOk": "3/3",
+     "renameMissing": 0,
+     "renameExtra": 0,
+     "renameDocExtra": 3,
+     "renameErrors": 0,
+     "readyCaps": 0,
+     "cleanExits": 1
+    },
+    "tsgo": {
+     "runs": 1,
+     "coldStartMsMedian": 190,
+     "coldStartMs": [
+      190
+     ],
+     "rssAfterFirstMBMedian": 220,
+     "rssAfterAllMBMedian": 311,
+     "refsMissingNoDeps": 0,
+     "refsExtraNoDeps": 0,
+     "docExtraNoDeps": 3,
+     "refsMissingWithDeps": 0,
+     "refsExtraWithDeps": 0,
+     "docExtraWithDeps": 3,
+     "prepareRenameOk": "3/3",
+     "renameMissing": 0,
+     "renameExtra": 0,
+     "renameDocExtra": 3,
+     "renameErrors": 0,
+     "readyCaps": 3,
+     "cleanExits": 1
+    }
+   }
+  }
+ }
+}
