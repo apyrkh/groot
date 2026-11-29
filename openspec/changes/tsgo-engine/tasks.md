@@ -21,5 +21,5 @@
 
 ## 4. Docs and checks
 
-- [ ] 4.1 README: one Configuration line for `tsgo` (stays about 60–80 lines); guide unchanged (no tool behaviour change)
-- [ ] 4.2 `bun run check` and `bash bench/smoke-install.sh` pass; privacy scan of the diff is clean
+- [x] 4.1 README: one Configuration line for `tsgo` (stays about 60–80 lines); guide unchanged (no tool behaviour change)
+- [x] 4.2 `bun run check` and `bash bench/smoke-install.sh` pass; privacy scan of the diff is clean
