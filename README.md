@@ -79,7 +79,7 @@ groot output against a scripted `grep + read` baseline, tokens per task (`bun be
 | find a class by name vs one `rg` | hono | 87 | 45 | 0.5x |
 | diagnostics after an edit | small project | 61 | 34 | 0.6x |
 
-Totals: 26 tasks, 8153 tokens with groot (including the 1131-token tool schema, paid once per session) against 49155 (6.0x fewer). Counted like for like with source lines on in long reference lists, 11922 (4.1x). Tasks 1-11 alone: 1.8x. groot loses or ties when `rg` or `tsc` already gives a short answer in a small project. It targets medium and large repos. Method, caveats and all 26 tasks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Totals: 26 tasks, 8153 tokens with groot (including the 1131-token tool schema, paid once per session) against 49155 (6.0x fewer). Counted like for like with source lines on in long reference lists, 11922 (4.1x). Tasks 1-11 alone: 1.8x, and 1.26x like for like (most of those tasks are small). groot loses or ties when `rg` or `tsc` already gives a short answer in a small project. It targets medium and large repos. Method, caveats and all 26 tasks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Configuration & limits
 

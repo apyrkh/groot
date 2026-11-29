@@ -1,6 +1,6 @@
 ## Handover
 
-Status: all tasks done; `bun run check` last run passed before the docs edits, rerun once more and commit. Not archived, not pushed (by instruction). Pending the user: npm publish, real-world smoke test, workspace_symbol exception, 2 Python open points, narrow 1-11 like-for-like slice (see C7 results in docs/project-context.md).
+Status: in review (dev-ship). Benches rerun and match the committed JSON; `bun run check` passes; C7 results wording fixed (margin, slice, S5). Next: code-review findings, then archive, PR, merge.
 
 ## 1. Evidence
 - [x] 1.1 Rerun smoke-install, e2e, latency, tokens; read results
