@@ -24,7 +24,7 @@ Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses t
 
 ## Why groot
 
-- **Up to 40x fewer tokens on renames.** One rename across 13 files in a real repo, compared with Read + Edit. 1.8x fewer over a 10-task benchmark.
+- **Up to 40x fewer tokens on renames.** One rename across 13 files in a real repo, compared with Read + Edit. 2.7x fewer over an 11-task benchmark, partly because long reference lists return positions only ([details](docs/BENCHMARKS.md#tokens)).
 - **No grep false positives.** Follows barrel re-exports (`export *`) and TS path aliases. Skips shadowed locals and string literals with the same name.
 - **Fast.** Warm calls take under 35 ms. A cold start takes about 1.5 s, and up to 8 s on a big monorepo.
 - **Easy to call, any client.** Agents pass `file + line + symbol`, with no exact columns. Works in Claude Code, Codex CLI, Gemini CLI and Cursor.
@@ -46,7 +46,7 @@ add → src/math.ts:1:17
   export function add(a: number, b: number): number {
 ```
 
-Tip: `lsp_references` with `snippets: false` returns about 85% fewer tokens when you only need the locations.
+Tip: `lsp_references` shows source lines for 10 refs or fewer, and a compact list of positions for more. Pass `snippets: true` to always get source lines, or `false` to always get positions.
 
 ## Configuration & limits
 

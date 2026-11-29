@@ -5,6 +5,15 @@ import { toJsonSchema } from "../core/args";
 import type { ToolCore } from "../core/tool-core";
 import type { RootResolver } from "./roots";
 
+/** The `tools/list` payload. Exported so the schema budget test counts exactly what clients get. */
+export function toolList(tools: McpCore["tools"]) {
+  return tools.map((t) => ({
+    name: t.name,
+    description: t.description,
+    inputSchema: toJsonSchema(t.args),
+  }));
+}
+
 export type McpCore = Pick<ToolCore, "tools" | "run">;
 
 /**
@@ -18,13 +27,7 @@ export function createServer(core: McpCore, makeRoots: (server: Server) => RootR
   );
   const roots = makeRoots(server);
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: core.tools.map((t) => ({
-      name: t.name,
-      description: t.description,
-      inputSchema: toJsonSchema(t.args),
-    })),
-  }));
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolList(core.tools) }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     const root = await roots.resolve();

@@ -20,7 +20,7 @@ export function hoverText(result: HoverResult | null): string {
 
 export const hoverTool: ToolSpec = {
   name: "lsp_hover",
-  description: "Type signature and short docs of a symbol. Give file, line and the symbol text.",
+  description: "Type and short docs of a symbol.",
   args: [...positionArgs],
   async run(ctx, args) {
     const found = await locate(ctx, args);

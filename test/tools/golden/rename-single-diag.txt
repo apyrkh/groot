@@ -1,3 +1,1 @@
-src/index.ts — clean
-src/other.ts — clean
-src/math.ts — clean
+clean: src/index.ts, src/other.ts, src/math.ts

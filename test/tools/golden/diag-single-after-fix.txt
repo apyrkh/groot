@@ -1,1 +1,1 @@
-src/index.ts — clean
+clean: src/index.ts

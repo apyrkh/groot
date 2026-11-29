@@ -36,6 +36,7 @@ These exist after the `scaffold` item:
 - **stdout:** only for MCP JSON-RPC. Log to stderr through the logger. Never use `console.log`.
 - **Runtime APIs:** `Bun.*` and `node:*` only inside the runtime adapter.
 - **Tool output:** plain text from pure formatters, locked by golden tests. Never return raw LSP JSON.
+- **Target:** tune for medium and large repos, not tiny ones. Do not add heuristics just to save a few tokens on small outputs (see §1 "Target" in `docs/project-context.md`).
 - **Language details:** only in a `LanguageProvider` or an `Engine`. Never in tool or core code.
 - **Decisions and scope:** do not change a locked decision or the v0.1 scope without the user.
 - **Branches:** never commit to `main`. All work goes through a pull request.

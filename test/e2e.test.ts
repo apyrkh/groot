@@ -56,6 +56,9 @@ for (const runtime of runtimesUnderTest()) {
       }
       const refs = tools[2]?.inputSchema as { properties: Record<string, { default?: unknown }> };
       expect(refs.properties.limit?.default).toBe(30);
+      const snippets = refs.properties.snippets as { type?: string; default?: unknown };
+      expect(snippets.type).toBe("boolean");
+      expect("default" in snippets).toBe(false);
     });
 
     test("each tool answers on the single fixture", async () => {
@@ -87,7 +90,7 @@ for (const runtime of runtimesUnderTest()) {
         });
         expect(refs).toContain("add: 4 refs in 2 files\n");
         expect(await call(13, "lsp_diagnostics", { files: ["src/index.ts", "src/nope.ts"] })).toBe(
-          "src/index.ts — clean\nsrc/nope.ts — file not found",
+          "src/nope.ts — file not found\nclean: src/index.ts",
         );
         const dry = await call(14, "lsp_rename", {
           file: "src/math.ts",

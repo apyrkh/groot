@@ -1,1 +1,1 @@
-packages/core/src/index.ts — clean
+clean: packages/core/src/index.ts

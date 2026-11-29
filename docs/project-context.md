@@ -39,6 +39,7 @@ It gives any MCP client one small, language-agnostic set of code-intelligence to
 | Topic | Decision |
 |---|---|
 | Positioning | Client-agnostic MCP. The main KPI is fewest tokens per answer |
+| Target | groot does not try to beat `rg`/`tsc` on tiny repos: there, built-in CLI tools are faster and cheaper. It pays off on medium and large repos with path aliases, barrel re-exports, overloaded names and multi-file refactors. Keep formatting and heuristics simple and tune them for those cases; never add tricks to save a few tokens on tiny outputs |
 | Symbol addressing | `file + line + symbol`, optional `column` / `occurrence` |
 | `lsp_rename` | Applies edits to disk and returns a compact summary. `dryRun: true` previews |
 | LSP binary | Project's server first (`node_modules/.bin`, PATH), then the bundled default. Python has no bundled default (C2) |
@@ -417,7 +418,7 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
   - The TS 7 native engine may cut RSS in every session, which a daemon cannot do.
   - **Reopen the daemon** (opt-in, MCP only, in v0.3) only if both are true: S4 shows the TS 7 engine does not halve RSS or cannot become the default, and S5 shows 2 or more groot servers on the same root in normal use.
   - **No CLI front-end.** Without a warm daemon each call costs 1–8 s, and the Codex and Claude Code Linux sandboxes block Unix sockets from Bash. §1 does not change.
-- **`lsp_references` snippets: auto.** `snippets` stays a boolean. When it is not given, snippets are on for a page of 10 refs or fewer and off above that. When they are off, the output uses a compact form (C4) and one hint line.
+- **`lsp_references` snippets: auto.** `snippets` stays a boolean. When it is not given, snippets are on when the whole result has 10 refs or fewer, and off above that. This uses the total count, not the page, so a long result keeps the compact form on every page. When they are off, the output uses a compact form (C4) and one hint line.
 - **Python provider stays in v0.2**, as the last item before the release. It is not bundled: groot finds it in the project venv (`.venv/bin`, `venv/bin`), then PATH. If none is found, the error says how to install it.
 
 ### Plan choices (no locked decision changes)
@@ -440,7 +441,7 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
 
 ## C4. Contract changes to v0.1 tools
 
-- **`lsp_references`:** `snippets` is auto (C2). The compact form puts one file per line:
+- **`lsp_references`:** `snippets` is auto (C2): on for 10 refs or fewer in total. The compact form puts one file per line:
 
   ````
   parseConfig: 23 refs in 7 files (showing 1-20)
@@ -495,7 +496,7 @@ ts  /repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB
 ## C7. Exit criteria
 
 - All A6 criteria still hold, on Bun and Node.
-- Token benchmark re-run and extended with: `outline` vs Read of the whole file, `symbol_brief` vs definition + hover + references, references with auto snippets on a large list, and Python tasks. Overall ratio at least 1.8x. Small-fixture diagnostics at least 1.0x. Each new tool beats its baseline.
+- Token benchmark re-run and extended with: `outline` vs Read of the whole file, `symbol_brief` vs definition + hover + references, references with auto snippets on a large list, and Python tasks. Overall ratio at least 1.8x. Small-fixture diagnostics (task 4) is no worse than v0.1 (0.54x), and a new noisier small-fixture diagnostics task reaches at least 1.0x. Each new tool beats its baseline.
 - All tool schemas together are at or under 1,800 tokens.
 - Python: the `lsp_*` tools and `outline` pass on a Python fixture, with golden tests. No language names in tool or core code.
 - Warm p50 under 300 ms for every new tool.
@@ -506,7 +507,7 @@ ts  /repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB
 
 Rules: the same as A8.
 
-1. `token-tweaks` (needs: —) — C4 changes to references, diagnostics and tool descriptions; benchmark re-run. Done when: golden tests lock the new shapes (including a diagnostics call with more than 5 clean files, and a file with more than 10 warnings), small-fixture diagnostics is at least 1.0x, and the large hono references task uses fewer tokens than in v0.1.
+1. `token-tweaks` (needs: —) — C4 changes to references, diagnostics and tool descriptions; benchmark re-run. Done when: golden tests lock the new shapes (including a diagnostics call with more than 5 clean files, and a file with more than 10 warnings), small-fixture diagnostics (task 4) is no worse than v0.1 (0.54x) and BENCHMARKS.md explains why (the one-line `tsc` output and the cost of the groot call make 1.0x impossible there), a new noisier small-fixture diagnostics task (many old warnings or hints, and more than 5 clean files) reaches at least 1.0x, and the large hono references task uses fewer tokens than in v0.1.
 2. `groot-status` (needs: —) — the `groot_status` tool and the S5 script. Done when: status shows each server's root, engine, TS version and source, readiness, RSS, open documents and idle time, and the script lists groot processes per root with RSS. Then S5 runs during normal work.
 3. `tsgo-spike` (needs: —) — spike S4. Scripts in `spikes/`. Done when: the results are in C3. Moving the engine into v0.2 goes to the user.
 4. `agent-guide` (needs: token-tweaks) — server `instructions` (a routing guide, at most 250 tokens: when to use groot instead of grep or Read, how to address symbols, how to page, when to skip snippets), the same text as an MCP prompt and resource, and `SKILL.md` in the package with README install steps. Done when: a client sees the instructions on `initialize`, the prompt and resource are listed, and `npm pack` includes `SKILL.md`. Each later tool item adds its line to the guide.

@@ -14,6 +14,8 @@ import { formatReferences, type RefItem } from "./format/references";
 import { lineAt, trailer } from "./format/shared";
 
 export const DEFAULT_LIMIT = 30;
+/** Auto snippets: on when the total reference count is at most this. */
+export const AUTO_SNIPPETS_MAX = 10;
 const MAX_STABLE_TRIES = 3;
 
 const referenceArgs: readonly ArgSpec[] = [
@@ -23,14 +25,14 @@ const referenceArgs: readonly ArgSpec[] = [
     min: 1,
     max: 200,
     default: DEFAULT_LIMIT,
-    description: "Max references to list",
+    description: "Max refs per page",
   },
   {
     name: "offset",
     type: "integer",
     min: 0,
     default: 0,
-    description: "Skip this many references (paging)",
+    description: "Refs to skip (paging)",
   },
   {
     name: "includeDeclaration",
@@ -41,8 +43,7 @@ const referenceArgs: readonly ArgSpec[] = [
   {
     name: "snippets",
     type: "boolean",
-    default: true,
-    description: "Show one trimmed source line per reference",
+    description: `Source line per ref. Omit for auto: on for ${AUTO_SNIPPETS_MAX} refs or fewer in total`,
   },
 ];
 
@@ -62,8 +63,7 @@ function sortPlaces(places: Place[]): Place[] {
 
 export const referencesTool: ToolSpec = {
   name: "lsp_references",
-  description:
-    "All uses of a symbol, grouped by file, with a count and paging. Give file, line and the symbol text.",
+  description: "All uses of a symbol, grouped by file, paged.",
   args: [...positionArgs, ...referenceArgs],
   async run(ctx, args) {
     const found = await locate(ctx, args);
@@ -102,7 +102,6 @@ export const referencesTool: ToolSpec = {
 
     const limit = args.limit as number;
     const offset = args.offset as number;
-    const snippets = args.snippets === true;
     const texts = new Map<string, string>();
     const read = async (page: readonly Place[]) => {
       for (const r of page)
@@ -117,6 +116,8 @@ export const referencesTool: ToolSpec = {
       texts.clear();
       await read(places.slice(offset, offset + limit));
     }
+    const auto = args.snippets === undefined;
+    const snippets = auto ? places.length <= AUTO_SNIPPETS_MAX : args.snippets === true;
     const refs: RefItem[] = places;
     if (snippets) {
       for (const r of refs.slice(offset, offset + limit))
@@ -131,6 +132,7 @@ export const referencesTool: ToolSpec = {
         limit,
         offset,
         snippets,
+        snippetsHint: auto && !snippets,
         notes: trailer(found.notes, warmingMs),
       }),
     };

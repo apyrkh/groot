@@ -66,12 +66,26 @@ function keep(filter: SeverityFilter, level: Level): boolean {
   return filter === "all" || (filter === "error" ? level === 1 : level <= 2);
 }
 
+export const WARNINGS_PER_FILE = 10;
+const CLEAN_NAMED_MAX = 5;
+
+/** Items to print for one file: errors first, then up to 10 warnings, then the rest, 50 in all. */
+function pick(items: readonly DiagItem[]): DiagItem[] {
+  const errors = items.filter((i) => i.level === 1).slice(0, DIAGNOSTICS_PER_FILE);
+  let room = DIAGNOSTICS_PER_FILE - errors.length;
+  const warnings = items.filter((i) => i.level === 2).slice(0, Math.min(WARNINGS_PER_FILE, room));
+  room -= warnings.length;
+  const rest = items.filter((i) => i.level > 2).slice(0, room);
+  return [...errors, ...warnings, ...rest];
+}
+
 export function formatDiagnostics(
   sections: readonly FileSection[],
   filter: SeverityFilter,
   notes: readonly string[] = [],
 ): string {
   const out: string[] = [];
+  const clean: string[] = [];
   for (const s of sections) {
     if (s.error !== undefined) {
       out.push(`${s.path} — ${s.error}`);
@@ -80,20 +94,34 @@ export function formatDiagnostics(
     const items = (s.items ?? [])
       .filter((i) => keep(filter, i.level))
       .sort((a, b) => a.level - b.level || a.line - b.line || a.column - b.column);
+    if (items.length === 0 && (s.notes ?? []).length === 0) {
+      clean.push(s.path);
+      continue;
+    }
     out.push(`${s.path} — ${counts(items)}`);
-    for (const i of items.slice(0, DIAGNOSTICS_PER_FILE)) {
+    const shown = pick(items);
+    for (const i of shown) {
       out.push(`${LETTER[i.level]} ${i.line}:${i.column}  ${i.code} ${i.message}`);
     }
-    if (items.length > DIAGNOSTICS_PER_FILE) {
+    const shownSet = new Set(shown);
+    const warnLeft = items.filter((i) => i.level === 2 && !shownSet.has(i)).length;
+    const otherLeft = items.length - shown.length - warnLeft;
+    if (warnLeft > 0) out.push(`+${warnLeft} more ${warnLeft === 1 ? "warning" : "warnings"}`);
+    if (otherLeft > 0) {
       const hint =
         filter === "error"
           ? "fix these first, then call again"
           : "use severity=error to narrow, or fix these first";
-      out.push(
-        `+${items.length - DIAGNOSTICS_PER_FILE} more (cap ${DIAGNOSTICS_PER_FILE} per file; ${hint})`,
-      );
+      out.push(`+${otherLeft} more (cap ${DIAGNOSTICS_PER_FILE} per file; ${hint})`);
     }
     out.push(...(s.notes ?? []));
+  }
+  if (clean.length > 0) {
+    out.push(
+      clean.length <= CLEAN_NAMED_MAX
+        ? `clean: ${clean.join(", ")}`
+        : `clean: ${clean.length} files`,
+    );
   }
   out.push(...notes);
   return joinLines(out);

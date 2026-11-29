@@ -102,6 +102,7 @@ const editCall = (file: string, from: string, to: string) =>
   `Edit ${file} old_string=${JSON.stringify(from)} new_string=${JSON.stringify(to)} replace_all=true`;
 
 let schemaTokens = 0;
+const SCHEMA_BUDGET = 1800;
 
 async function fixtures() {
   const single = copyFixture("single");
@@ -164,6 +165,62 @@ async function fixtures() {
       ],
       [{ call: "tsc --noEmit -p .", output: tscOut }],
     );
+    // 11. diagnostics in a noisier small project: 7 extra clean files (9 clean in all) and three files with 21 old errors,
+    // plus the same return-type edit. The baseline counts calls the same way as task 4.
+    const noisy = copyFixture("single");
+    const writeSrc = (name: string, text: string) => writeFileSync(join(noisy, "src", name), text);
+    const cleanNames = Array.from({ length: 7 }, (_, i) => `util${i + 1}.ts`);
+    for (const [i, n] of cleanNames.entries())
+      writeSrc(n, `export const value${i + 1} = ${i + 1};\n`);
+    // Three old files with 7 type errors each (21 old errors in all).
+    const legacyNames = ["legacy1.ts", "legacy2.ts", "legacy3.ts"];
+    for (const n of legacyNames) {
+      const lines = ['import { add } from "./math";'];
+      for (let i = 0; i < 7; i++) {
+        lines.push(
+          [
+            `export const s${i}: number = "text";`,
+            `export const n${i}: string = ${i};`,
+            `export const b${i}: boolean = ${i + 1};`,
+            `export const c${i} = add("${i}", 2);`,
+            `export const l${i}: string[] = [${i}];`,
+            `export const u${i}: number = undefined;`,
+            `export const o${i}: { a: number } = { a: "x" };`,
+          ][i] as string,
+        );
+      }
+      writeSrc(n, `${lines.join("\n")}\n`);
+    }
+    const noisyMath = join(noisy, "src/math.ts");
+    writeFileSync(noisyMath, readFileSync(noisyMath, "utf8").replace("): number {", "): string {"));
+    let noisyOut = "";
+    try {
+      execFileSync("node", [tsc, "--noEmit", "-p", "."], { cwd: noisy, encoding: "utf8" });
+    } catch (e) {
+      noisyOut = ((e as { stdout?: string }).stdout ?? "").trimEnd();
+    }
+    const cn = await startClient(noisy);
+    try {
+      record(
+        11,
+        "diagnostics in a noisier small project (21 old errors, 9 clean files)",
+        "single+",
+        [
+          await gcall(cn, "lsp_diagnostics", {
+            files: [
+              "src/math.ts",
+              "src/index.ts",
+              "src/other.ts",
+              ...legacyNames.map((n) => `src/${n}`),
+              ...cleanNames.map((n) => `src/${n}`),
+            ],
+          }),
+        ],
+        [{ call: "tsc --noEmit -p .", output: noisyOut }],
+      );
+    } finally {
+      cn.close();
+    }
     // 5. rename across packages (applied). Baseline: rg + read each file + one edit per line.
     const [rgCall, rgOut] = rg(mono, "computeTotal", "packages");
     const files = [...new Set(rgOut.split("\n").map((l) => l.split(":")[0] as string))];
@@ -307,6 +364,7 @@ const out = {
   honoSha: HONO_SHA,
   // Paid once per session by groot, not per task. Not in the per-task counts.
   schemaTokens,
+  schemaBudget: SCHEMA_BUDGET,
   totals: {
     groot: results.reduce((n, r) => n + r.grootTokens, 0),
     baseline: results.reduce((n, r) => n + r.baselineTokens, 0),
@@ -322,3 +380,8 @@ for (const r of results)
 console.log(
   `totals: groot ${out.totals.groot}, baseline ${out.totals.baseline}; tool schema once per session: ${schemaTokens}`,
 );
+console.log(`tool schema: ${schemaTokens} / ${SCHEMA_BUDGET} tokens`);
+if (schemaTokens > SCHEMA_BUDGET) {
+  console.error("tool schema is over the budget");
+  process.exit(1);
+}

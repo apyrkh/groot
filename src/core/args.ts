@@ -113,29 +113,28 @@ export const fileArg: ArgSpec = {
   name: "file",
   type: "string",
   required: true,
-  description: "File path, absolute or relative to the workspace root",
+  description: "Path, absolute or relative to the workspace root",
 };
 
 /** The common input of the position tools (A2). Tools spread it into their own table. */
 export const positionArgs: readonly ArgSpec[] = [
   fileArg,
-  { name: "line", type: "number", required: true, min: 1, description: "1-based line number" },
+  { name: "line", type: "number", required: true, min: 1, description: "1-based line" },
   {
     name: "symbol",
     type: "string",
-    description:
-      "Identifier text on that line (±3 lines are searched). Needed unless column is set",
+    description: "Identifier on that line (±3 lines searched). Needed unless column is set",
   },
   {
     name: "column",
     type: "number",
     min: 1,
-    description: "1-based column; if set, it wins over symbol",
+    description: "1-based column; wins over symbol",
   },
   {
     name: "occurrence",
     type: "number",
     min: 1,
-    description: "Which match of symbol on the line (default 1)",
+    description: "Which match on the line (default 1)",
   },
 ];

@@ -1,9 +1,4 @@
 parseConfig: 5 refs in 3 files
-src/cli.ts
-  12:9
-  48:3
-src/server/boot.ts
-  7:10
-  120:1
-src/z.ts
-  1:1
+src/cli.ts  12:9 48:3
+src/server/boot.ts  7:10 120:1
+src/z.ts  1:1

@@ -1,6 +1,7 @@
 import { clip, displayPath, forSymbol, joinLines } from "./shared";
 
 const SNIPPET_MAX = 100;
+const HINT = "snippets=true for source lines";
 
 export interface RefItem {
   /** Absolute path. */
@@ -21,6 +22,8 @@ export interface ReferencesInput {
   limit: number;
   offset: number;
   snippets: boolean;
+  /** True when snippets were turned off by auto mode (adds the hint). */
+  snippetsHint?: boolean;
   notes?: readonly string[];
 }
 
@@ -43,19 +46,40 @@ export function formatReferences(input: ReferencesInput): string {
     out.push(
       `${head}${refs.length} ref${refs.length === 1 ? "" : "s"} in ${files} file${files === 1 ? "" : "s"}${showing}`,
     );
-    const width = Math.max(...page.map((r) => `${r.line}:${r.column}`.length));
-    let current: string | undefined;
-    for (const r of page) {
-      if (r.path !== current) {
-        current = r.path;
-        out.push(displayPath(root, r.path));
+    if (input.snippets) {
+      const width = Math.max(...page.map((r) => `${r.line}:${r.column}`.length));
+      let current: string | undefined;
+      for (const r of page) {
+        if (r.path !== current) {
+          current = r.path;
+          out.push(displayPath(root, r.path));
+        }
+        const pos = `${r.line}:${r.column}`;
+        const snip = r.lineText !== undefined ? clip(r.lineText, SNIPPET_MAX) : "";
+        out.push(snip === "" ? `  ${pos}` : `  ${pos.padEnd(width)}  ${snip}`);
       }
-      const pos = `${r.line}:${r.column}`;
-      const snip = input.snippets && r.lineText !== undefined ? clip(r.lineText, SNIPPET_MAX) : "";
-      out.push(snip === "" ? `  ${pos}` : `  ${pos.padEnd(width)}  ${snip}`);
+    } else {
+      // Compact: one line per file, `<path>  <pos> <pos>`.
+      const lines: string[] = [];
+      let current: string | undefined;
+      for (const r of page) {
+        const pos = `${r.line}:${r.column}`;
+        if (r.path !== current) {
+          current = r.path;
+          lines.push(`${displayPath(root, r.path)}  ${pos}`);
+        } else {
+          lines[lines.length - 1] += ` ${pos}`;
+        }
+      }
+      out.push(...lines);
     }
     const left = refs.length - offset - page.length;
-    if (left > 0) out.push(`+${left} more → offset=${offset + page.length}`);
+    const hint = input.snippetsHint ? HINT : "";
+    if (left > 0) {
+      out.push(`+${left} more → offset=${offset + page.length}${hint === "" ? "" : ` · ${hint}`}`);
+    } else if (hint !== "") {
+      out.push(hint);
+    }
   }
   out.push(...(input.notes ?? []));
   return joinLines(out);

@@ -15,8 +15,7 @@ import { lineAt, trailer } from "./format/shared";
 
 export const definitionTool: ToolSpec = {
   name: "lsp_definition",
-  description:
-    "Where a symbol is defined: path:line:col plus the signature line. Give file, line and the symbol text.",
+  description: "Where a symbol is defined, with its signature line.",
   args: [...positionArgs],
   async run(ctx, args) {
     const found = await locate(ctx, args);

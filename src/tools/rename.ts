@@ -19,12 +19,12 @@ import { formatRename, type RenameFile } from "./format/rename";
 import { trailer } from "./format/shared";
 
 const renameArgs: readonly ArgSpec[] = [
-  { name: "newName", type: "string", required: true, description: "The new name of the symbol" },
+  { name: "newName", type: "string", required: true, description: "New name" },
   {
     name: "dryRun",
     type: "boolean",
     default: false,
-    description: "Preview the edits and write nothing",
+    description: "Preview only, write nothing",
   },
 ];
 
@@ -65,7 +65,7 @@ function nameFromPrepare(prep: PrepareResult, text: string): string | undefined 
 export const renameTool: ToolSpec = {
   name: "lsp_rename",
   description:
-    "Rename a symbol in the whole workspace and apply it to disk. Give file, line, the symbol text and newName. dryRun=true only lists the edits.",
+    "Rename a symbol in the whole workspace and write it to disk. dryRun=true only lists the edits.",
   args: [...positionArgs, ...renameArgs],
   async run(ctx, args) {
     const newName = args.newName as string;

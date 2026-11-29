@@ -1,5 +1,5 @@
 src/cli.ts — 1 error, 1 warning
 E 12:9  TS2345 Argument of type 'number' is not assignable to parameter of type 'string'.
 W 30:1  TS6133 'x' is declared but its value is never read.
-src/server/boot.ts — clean
 src/gone.ts — file not found
+clean: src/server/boot.ts

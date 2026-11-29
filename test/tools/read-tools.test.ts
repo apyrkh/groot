@@ -117,6 +117,19 @@ describe("read tools on the single-package fixture", () => {
     });
   }, 60_000);
 
+  test("auto snippets use the total count, not the page", async () => {
+    const { fx, call } = setup("single");
+    const uses = Array.from({ length: 12 }, (_, i) => `export const u${i} = add(${i}, 1);`);
+    writeFileSync(`${fx.dir}/src/many.ts`, `import { add } from "./math";\n${uses.join("\n")}\n`);
+    const args = { file: "src/math.ts", line: 1, symbol: "add", limit: 5, offset: 10 };
+    const last = (await call("lsp_references", args)).text;
+    expect(last).toContain("snippets=true for source lines");
+    expect(last).not.toContain("export const");
+    const on = (await call("lsp_references", { ...args, snippets: true })).text;
+    expect(on).toContain("export const");
+    expect(on).not.toContain("snippets=true");
+  }, 60_000);
+
   test("an outside edit of the target file is seen by the next call", async () => {
     const { fx, call } = setup("single");
     const first = await call("lsp_definition", { file: "src/index.ts", line: 3, symbol: "add" });

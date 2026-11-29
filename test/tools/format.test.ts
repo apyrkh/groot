@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { formatDefinition } from "../../src/tools/format/definition";
-import { formatDiagnostics, toDiagItem } from "../../src/tools/format/diagnostics";
+import {
+  type FileSection,
+  formatDiagnostics,
+  toDiagItem,
+} from "../../src/tools/format/diagnostics";
 import { formatHover, stripMarkdownFences } from "../../src/tools/format/hover";
 import { formatReferences, type RefItem } from "../../src/tools/format/references";
 import { clip, identifierAt } from "../../src/tools/format/shared";
@@ -130,6 +134,17 @@ describe("formatReferences", () => {
       formatReferences({ ...base, limit: 30, offset: 0, snippets: false }),
     );
   });
+  test("auto: compact with the hint on a page and on the last page", () => {
+    const auto = { ...base, snippets: false, snippetsHint: true };
+    expectGolden("fmt-refs-auto-page", formatReferences({ ...auto, limit: 2, offset: 0 }));
+    expectGolden("fmt-refs-auto-last", formatReferences({ ...auto, limit: 2, offset: 4 }));
+    expectGolden("fmt-refs-auto-all", formatReferences({ ...auto, limit: 30, offset: 0 }));
+  });
+  test("explicit false has no hint", () => {
+    expect(formatReferences({ ...base, snippets: false, limit: 30, offset: 0 })).not.toContain(
+      "snippets=true",
+    );
+  });
   test("none and past the end", () => {
     expectGolden("fmt-refs-none", formatReferences({ ...base, refs: [], limit: 30, offset: 0 }));
     expectGolden(
@@ -162,7 +177,7 @@ describe("edge cases", () => {
     expect(formatDefinition({ root, symbol: "", at, targets: [target] })).toBe("→ a.ts:1:1\n  x");
     const refs = [{ path: "/w/a.ts", line: 1, column: 1 }];
     const r = { root, symbol: "", at, refs, limit: 30, snippets: false };
-    expect(formatReferences({ ...r, offset: 0 })).toBe("1 ref in 1 file\na.ts\n  1:1");
+    expect(formatReferences({ ...r, offset: 0 })).toBe("1 ref in 1 file\na.ts  1:1");
     expect(formatReferences({ ...r, offset: 3 })).toStartWith("1 ref, offset=3");
   });
   test("cuts never split a surrogate pair", () => {
@@ -232,8 +247,53 @@ describe("formatDiagnostics", () => {
 
   test("only filtered-out items means clean", () => {
     expect(formatDiagnostics([{ path: "a.ts", items: [d(4, 0, 0, "h")] }], "warning")).toBe(
-      "a.ts — clean",
+      "clean: a.ts",
     );
+  });
+
+  test("more than 5 clean files become a count", () => {
+    const clean = Array.from({ length: 7 }, (_, i) => ({ path: `c${i}.ts`, items: [] }));
+    expectGolden(
+      "fmt-diag-clean-many",
+      formatDiagnostics(
+        [clean[0] as FileSection, { path: "a.ts", items: mixed }, ...clean.slice(1)],
+        "warning",
+      ),
+    );
+    expect(formatDiagnostics(clean.slice(0, 5), "warning")).toBe(
+      "clean: c0.ts, c1.ts, c2.ts, c3.ts, c4.ts",
+    );
+    expect(formatDiagnostics(clean.slice(0, 1), "warning")).toBe("clean: c0.ts");
+  });
+
+  test("a stale clean file keeps its own section", () => {
+    expect(
+      formatDiagnostics(
+        [
+          { path: "a.ts", items: [], notes: ["(stale)"] },
+          { path: "b.ts", items: [] },
+        ],
+        "warning",
+      ),
+    ).toBe("a.ts — clean\n(stale)\nclean: b.ts");
+  });
+
+  test("at most 10 warnings per file, errors first", () => {
+    const items = [
+      ...Array.from({ length: 148 }, (_, i) => d(2, i, 0, `w${i}`, 6133, "ts")),
+      d(1, 200, 0, "e1", 2322, "ts"),
+      d(1, 201, 0, "e2", 2322, "ts"),
+    ];
+    expectGolden("fmt-diag-warnings", formatDiagnostics([{ path: "a.ts", items }], "warning"));
+    expectGolden(
+      "fmt-diag-warnings-all",
+      formatDiagnostics([{ path: "a.ts", items: [...items, ...mixed] }], "all"),
+    );
+  });
+
+  test("severity error with warnings gives no warnings line", () => {
+    const text = formatDiagnostics([{ path: "a.ts", items: mixed }], "error");
+    expect(text).not.toContain("warning");
   });
 
   test("cap of 50 per file with counts, stale note, trailing notes", () => {

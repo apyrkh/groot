@@ -1,0 +1,3 @@
+parseConfig: 5 refs in 3 files (showing 5)
+src/z.ts  1:1
+snippets=true for source lines
