@@ -344,6 +344,19 @@ async function hono() {
       line: exLine,
       symbol: "HTTPException",
     });
+    // 16-17. lsp_workspace_symbol vs an rg for the declaration, when the agent has no file yet.
+    // The baseline already knows it is a declaration, and which keywords can start one.
+    const declRe = "(class|interface|type|enum|function|const|let|var|namespace) ";
+    const symbolOf = async (id: number, name: string, desc: string) =>
+      record(
+        id,
+        `find ${desc} \`${name}\` by name (no file known)`,
+        "hono",
+        [await gcall(c, "lsp_workspace_symbol", { query: name })],
+        [step(rg(honoDir, `${declRe}${name}`, "src"))],
+      );
+    await symbolOf(16, "HTTPException", "class");
+    await symbolOf(17, "mergePath", "function");
     // 10. diagnostics after an edit; the edit is reverted in finally.
     const urlPath = join(honoDir, "src/utils/url.ts");
     const orig = readFileSync(urlPath, "utf8");

@@ -69,6 +69,21 @@ export interface EngineSetup {
    * another project, instead of an incomplete caller list.
    */
   callHierarchyPerProject?: boolean;
+  /**
+   * True when `workspace/symbol` searches only the projects the server has loaded, so it finds
+   * a symbol of a package only after a file of that package is open. `lsp_workspace_symbol`
+   * then opens one file per project first (bounded). Missing: one open file is enough.
+   */
+  workspaceSymbolPerProject?: boolean;
+  /**
+   * Answers a workspace-wide symbol search itself, as `SymbolInformation[]`, for a server whose
+   * own `workspace/symbol` covers fewer projects than it has loaded. `request` talks to the
+   * server. When it throws, the standard `workspace/symbol` is used.
+   */
+  workspaceSymbols?(
+    query: string,
+    request: (method: string, params: unknown) => Promise<unknown>,
+  ): Promise<unknown[]>;
   /** Engine-specific notifications (for example a version notice). */
   onNotification?(method: string, params: unknown): void;
 }
@@ -113,6 +128,12 @@ export interface LanguageProvider {
    * `isProjectDir` tells whether a relative directory ("" is the root) holds a project marker.
    */
   projectKey(relPath: string, isProjectDir: (relDir: string) => boolean): string;
+  /**
+   * True for a file that a project config often leaves out (a tool config, a declaration
+   * file). Opening it may load no project, so the workspace warm-up opens it only when its
+   * project has no other file.
+   */
+  auxiliaryFile?(relPath: string): boolean;
   /**
    * Why `name` is not a legal new name for the symbol now called `oldName`, or undefined. Servers
    * often accept any text, so a bad name would be written to disk.

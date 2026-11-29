@@ -20,7 +20,7 @@ export interface SymbolInformation {
 }
 
 /** LSP SymbolKind names. */
-const KINDS: Record<number, string> = {
+export const SYMBOL_KINDS: Record<number, string> = {
   1: "file",
   2: "module",
   3: "namespace",
@@ -70,7 +70,7 @@ export function toNodes(
     const line = lines[index] ?? "";
     const custom = label?.({ kind, name, line, lines, index, parent });
     if (custom === null) return undefined;
-    const kindLabel = custom ?? KINDS[kind] ?? "symbol";
+    const kindLabel = custom ?? SYMBOL_KINDS[kind] ?? "symbol";
     return {
       line: index + 1,
       label: kindLabel,

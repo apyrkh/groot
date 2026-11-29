@@ -57,5 +57,5 @@ done = true;
 p.stdin.end();
 const code = await new Promise((r) => p.once("exit", r));
 console.log("exit code", code);
-if (tools.length !== 8 || code !== 0 || !r.result.content[0].text.startsWith("add"))
+if (tools.length !== 9 || code !== 0 || !r.result.content[0].text.startsWith("add"))
   process.exit(1);

@@ -24,6 +24,8 @@ const RESERVED = new Set(
 
 const SPEC_FILE = /\.(test|spec)\.[^/]+$/;
 const SPEC_DIR = /(^|\/)(test|tests|__tests__)\//;
+/** Tool configs (`vite.config.ts`, `.eslintrc.cjs`) and declaration files. */
+const AUXILIARY_FILE = /(?:^|\/)(?:[^/]*\.config\.[^/.]+|\.[^/]+|[^/]*\.d\.[cm]?ts)$/;
 
 export interface TsProviderOptions {
   /** Value of GROOT_TS_ENGINE. */
@@ -79,6 +81,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
       const kind = SPEC_FILE.test(rel) || SPEC_DIR.test(rel) ? "spec" : "build";
       return `${dir}:${kind}`;
     },
+    auxiliaryFile: (relPath) => AUXILIARY_FILE.test(relPath),
     outlineLabel: tsOutlineLabel,
     importLine: tsImportLine,
     validateNewName(name, oldName) {

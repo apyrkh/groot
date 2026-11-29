@@ -11,6 +11,7 @@ test("the guide names the key tools and arguments", () => {
   for (const word of [
     "outline",
     "symbol_brief",
+    "lsp_workspace_symbol",
     "kind",
     "implementation",
     "lsp_rename",

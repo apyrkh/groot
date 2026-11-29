@@ -13,6 +13,7 @@ export const GUIDE_LINES: readonly string[] = [
   // Reading
   "To see what a large file holds, call outline before Read; use depth: 1 for the top level only.",
   "To learn what a symbol is and who uses it, call symbol_brief instead of definition + hover + references.",
+  "To find a symbol by name when you have no file, call lsp_workspace_symbol.",
   "lsp_definition takes kind: type (type of a value) or implementation (classes of an interface).",
   // Paging and snippets
   "lsp_references pages with limit and offset. It shows source lines for 10 refs or fewer in total; pass snippets: true or false to force them on or off.",
@@ -32,7 +33,7 @@ export const RESOURCE_URI = "groot://guide";
 export function renderSkill(): string {
   return `---
 name: groot
-description: Use groot LSP tools (outline, symbol_brief, lsp_references, lsp_rename, lsp_diagnostics, lsp_definition, lsp_hover) for TypeScript and JavaScript navigation and renames in medium and large repos.
+description: Use groot LSP tools (outline, symbol_brief, lsp_workspace_symbol, lsp_references, lsp_rename, lsp_diagnostics, lsp_definition, lsp_hover) for TypeScript and JavaScript navigation and renames in medium and large repos.
 ---
 
 ${GUIDE}

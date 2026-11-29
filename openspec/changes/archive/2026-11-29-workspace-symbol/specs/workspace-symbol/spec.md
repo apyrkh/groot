@@ -1,0 +1,64 @@
+## ADDED Requirements
+
+### Requirement: Workspace symbol tool
+The server SHALL offer `lsp_workspace_symbol` with `query` (string, required, not empty after trimming) and `limit` (integer, default 20, 1 to 100). It SHALL take no file: it searches the workspace root of the call, in every language that has source files there. The answer SHALL be plain text, one line per match in the server's order: `<name>  <label>  <path>:<line>`, with the path relative to the root and the 1-based line of the symbol. A symbol with a container SHALL be shown as `<container>.<name>`; a match without a range SHALL have no `:<line>`. Matches that lie in an ignored directory of the provider (for example `node_modules`, `dist`) and duplicates SHALL be left out.
+
+#### Scenario: Symbol in a package with no open file
+- **WHEN** the monorepo fixture has no open document and the query is `lookupToken`
+- **THEN** the answer is `lookupToken  function  packages/core/src/lookup.ts:4`
+
+#### Scenario: Several matches
+- **WHEN** the query is `Token`
+- **THEN** each match is on its own line with its label, path and line
+
+#### Scenario: No match
+- **WHEN** nothing matches the query
+- **THEN** the answer is `no symbol matches "<query>"`
+
+#### Scenario: Empty query
+- **WHEN** the query is empty or only spaces
+- **THEN** the result is the error `bad argument "query": must not be empty`
+
+### Requirement: Labels
+The label of a match SHALL come from the LSP symbol kind, and the provider's `outlineLabel` SHALL refine it from the declaration line, as for `outline`. A match the provider labels `null` (an import binding) SHALL be left out.
+
+#### Scenario: Type alias
+- **WHEN** a server reports a type alias as a class or a variable
+- **THEN** the label is `type`
+
+### Requirement: Limit
+At most `limit` matches SHALL be listed. When more remain, the last line SHALL say how many (`+N more → limit=<n> or a longer query`; at the largest limit, `+N more → a longer query`).
+
+#### Scenario: Cut
+- **WHEN** 5 matches exist and `limit` is 2
+- **THEN** 2 lines are shown, then `+3 more → limit=5 or a longer query`
+
+### Requirement: Project warm-up
+Before the search, the tool SHALL make sure the server has loaded what the search needs. For an engine flagged `workspaceSymbolPerProject`, it SHALL open one file in each project that has no open document, found with the provider's `projectMarkers` and `projectKey` (the shallowest file of each project, projects with shallow files first; a file the provider calls auxiliary, such as a tool config, only when its project has no other file), at most 16 files per call and never past the open-file limit, so the warm-up closes no document; the opened files SHALL be tracked by the document store like any other, and the call SHALL wait for readiness after opening. For any other engine it SHALL open one file when none is open, because the server needs one. When projects are left out, the answer SHALL end with `(searched <loaded> of <projects> projects; repeat the call to load more)`, or with `(searched <loaded> of <projects> projects; the open-file limit is reached, use rg for the rest)` when the open-file limit left them out; when the scan limit cut the tree instead, with `(workspace too large to scan fully; some projects may not be searched)`. A repeat call SHALL continue with the projects that are still not open.
+
+#### Scenario: One file per project
+- **WHEN** a flagged engine serves 4 projects with no open document
+- **THEN** one file of each project is open after the call and no note is added
+
+#### Scenario: Cap
+- **WHEN** a flagged engine serves 20 projects
+- **THEN** 16 files are opened and the answer ends with `(searched 16 of 20 projects; repeat the call to load more)`; a second call opens the other 4 and has no note
+
+#### Scenario: Tool config at a package root
+- **WHEN** a package's shallowest file is a tool config outside its tsconfig (`vitest.config.ts`) and the package has a source file
+- **THEN** the source file is opened, and the package's symbols are found on ts-ls and tsgo
+
+#### Scenario: Open-file limit
+- **WHEN** a flagged engine serves more projects than the open-file limit (50) and the call is repeated
+- **THEN** no document is closed by the warm-up, and once 50 documents are open the answer ends with `(searched 50 of <projects> projects; the open-file limit is reached, use rg for the rest)`
+
+#### Scenario: Engine that searches everything
+- **WHEN** the engine is not flagged and 5 projects have no open document
+- **THEN** one file is opened
+
+### Requirement: Missing support
+When no server of the root has the `workspaceSymbol` capability, the call SHALL fail with `this language server has no workspace symbol support; use rg`. When the root has no source file of a supported language, it SHALL fail with `no source files of a supported language in the workspace`.
+
+#### Scenario: No capability
+- **WHEN** the server has no `workspaceSymbol` capability
+- **THEN** the result is the error `this language server has no workspace symbol support; use rg`
