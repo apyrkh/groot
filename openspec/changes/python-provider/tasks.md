@@ -1,6 +1,6 @@
 ## Handover
 
-- **Status:** code, fixture, goldens, docs, benchmark and S6 are done on branch `python-provider`; remaining is CI, the last `bun run check`, pack check and the final commits (see unchecked tasks).
+- **Status:** all tasks done on branch `python-provider`; `bun run check` green (526+ tests); not archived, not pushed (a review agent ships it). CI: Python setup plus an explicit Python test step in `e2e-node`; the Python e2e case is in `test/e2e.test.ts` (runs on Node 22 and 24).
 - **Results:** S6: basedpyright default (implementation support, cold start 262 vs 282 ms on the fixture, 330 vs 740 ms on click, RSS equal). Bench tasks 18-26 total groot 3405 vs baseline 27548 tokens; tasks 1-17 unchanged (1.74x for 1-11); schema 1236 tokens. Latency p50 1-5 ms on click after `ignoreProgress`.
 - **Resume:** `bun install && bun run check`; `bun test test/tools/python.test.ts test/providers/py.test.ts`; `UPDATE_GOLDEN=1` rewrites goldens. Click clone: see `spikes/README.md`.
 - **Open questions:** none blocking.
@@ -24,5 +24,5 @@
 
 ## 4. CI and wrap-up
 
-- [ ] 4.1 CI runs the Python fixture on Node 22 and 24 (e2e jobs stay green)
-- [ ] 4.2 `bun run check` passes; `npm pack` has no `basedpyright`; `dependencies` unchanged
+- [x] 4.1 CI runs the Python fixture on Node 22 and 24 (e2e jobs stay green)
+- [x] 4.2 `bun run check` passes; `npm pack` has no `basedpyright`; `dependencies` unchanged
