@@ -29,6 +29,17 @@ Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses t
 - **Fast.** Warm calls take under 35 ms. A cold start takes about 1.5 s, and up to 8 s on a big monorepo.
 - **Easy to call, any client.** Agents pass `file + line + symbol`, with no exact columns. Works in Claude Code, Codex CLI, Gemini CLI and Cursor.
 
+## Teach your agent
+
+groot sends a short routing guide (about 140 tokens) to every MCP client as server `instructions`. In Claude Code you can also install it as a skill:
+
+```sh
+mkdir -p .claude/skills/groot
+cp node_modules/groot-mcp/skills/groot/SKILL.md .claude/skills/groot/SKILL.md
+```
+
+Without a local install, copy [skills/groot/SKILL.md](skills/groot/SKILL.md) from this repo. Other clients can read the `groot_guide` prompt or the `groot://guide` resource.
+
 ## Tools
 
 | Tool | What it returns |

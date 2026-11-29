@@ -27,13 +27,15 @@
     "groot-mcp": "dist/cli.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "skills"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "build": "bun build src/cli.ts --target node --outdir dist --packages external",
+    "gen:skill": "bun scripts/gen-skill.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "test": "bun test",

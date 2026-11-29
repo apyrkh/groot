@@ -3,6 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ListRootsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { ToolSpec } from "../../src/core/tool-core";
+import { GUIDE } from "../../src/guide";
 import { createLogger } from "../../src/logger";
 import { createRootResolver } from "../../src/mcp/roots";
 import { createServer, type McpCore } from "../../src/mcp/server";
@@ -117,6 +118,23 @@ describe("MCP front-end", () => {
     await p.catch(() => {});
     await new Promise((r) => setTimeout(r, 30));
     expect(aborted()).toBe(true);
+  });
+});
+
+describe("routing guide", () => {
+  test("instructions, prompt and resource carry the same text", async () => {
+    const { client } = await connect([]);
+    expect(client.getInstructions()).toBe(GUIDE);
+    const prompts = await client.listPrompts();
+    expect(prompts.prompts.map((p) => p.name)).toEqual(["groot_guide"]);
+    const prompt = await client.getPrompt({ name: "groot_guide" });
+    expect(prompt.messages[0]?.content).toEqual({ type: "text", text: GUIDE });
+    const resources = await client.listResources();
+    expect(resources.resources.map((r) => r.uri)).toEqual(["groot://guide"]);
+    const res = await client.readResource({ uri: "groot://guide" });
+    expect(res.contents[0]).toMatchObject({ uri: "groot://guide", text: GUIDE });
+    await expect(client.getPrompt({ name: "nope" })).rejects.toThrow(/unknown prompt/);
+    await expect(client.readResource({ uri: "groot://nope" })).rejects.toThrow(/unknown resource/);
   });
 });
 
