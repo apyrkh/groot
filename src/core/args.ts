@@ -113,7 +113,7 @@ export const fileArg: ArgSpec = {
   name: "file",
   type: "string",
   required: true,
-  description: "Path, absolute or relative",
+  description: "Absolute or workspace-relative",
 };
 
 /** The common input of the position tools (A2). Tools spread it into their own table. */
@@ -123,7 +123,7 @@ export const positionArgs: readonly ArgSpec[] = [
   {
     name: "symbol",
     type: "string",
-    description: "Name on the line (±3). Required without column",
+    description: "Name within ±3 lines. Required without column",
   },
   {
     name: "column",

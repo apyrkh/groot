@@ -24,7 +24,7 @@ Works on TypeScript, JavaScript and Python projects. Needs Node 22+ or Bun (`"co
 
 ## Why groot
 
-- **Up to 40x fewer tokens on renames.** One rename across 13 files in a real repo, compared with Read + Edit. 6x fewer over a 26-task benchmark that includes the tool schemas, and 1.8x on the first 11 tasks, which are small and favour `rg` ([details](docs/BENCHMARKS.md#tokens)).
+- **Up to 40x fewer tokens on renames.** One rename across 13 files in a real repo, compared with Read + Edit. 6x fewer over a 26-task benchmark that includes the tool schemas, and 1.8x on the first 11 tasks (1.27x like for like), which are small and favour `rg` ([details](docs/BENCHMARKS.md#tokens)).
 - **No grep false positives.** Follows barrel re-exports (`export *`) and TS path aliases. Skips shadowed locals and string literals with the same name.
 - **Fast.** Warm calls take under 35 ms (p50). A cold start takes about 1.5 s, and up to 8 s on a big monorepo.
 - **Easy to call, any client.** Agents pass `file + line + symbol`, with no exact columns. Works in Claude Code, Codex CLI, Gemini CLI and Cursor.
@@ -79,7 +79,7 @@ groot output against a scripted `grep + read` baseline, tokens per task (`bun be
 | find a class by name vs one `rg` | hono | 87 | 45 | 0.5x |
 | diagnostics after an edit | small project | 61 | 34 | 0.6x |
 
-Totals: 26 tasks, 8153 tokens with groot (including the 1131-token tool schema, paid once per session) against 49155 (6.0x fewer). Counted like for like with source lines on in long reference lists, 11922 (4.1x). Tasks 1-11 alone: 1.8x, and 1.26x like for like (most of those tasks are small). groot loses or ties when `rg` or `tsc` already gives a short answer in a small project. It targets medium and large repos. Method, caveats and all 26 tasks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Totals: 26 tasks, 8138 tokens with groot (including the 1116-token tool schema, paid once per session) against 49155 (6.0x fewer). Counted like for like with source lines on in long reference lists, 11852 (4.1x). Tasks 1-11 alone: 1.8x, and 1.27x like for like (most of those tasks are small). groot loses or ties when `rg` or `tsc` already gives a short answer in a small project. It targets medium and large repos. Method, caveats and all 26 tasks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Configuration & limits
 

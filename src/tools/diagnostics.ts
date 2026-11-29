@@ -19,7 +19,7 @@ const diagnosticsArgs: readonly ArgSpec[] = [
     required: true,
     min: 1,
     max: MAX_FILES,
-    description: "Paths, absolute or relative",
+    description: "Absolute or workspace-relative",
   },
   {
     name: "severity",

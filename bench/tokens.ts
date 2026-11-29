@@ -97,7 +97,9 @@ async function refsAll(c: Awaited<ReturnType<typeof startClient>>, args: object)
   const snip: Step[] = [await gcall(c, "lsp_references", { ...args, snippets: true })];
   for (let offset = 30; offset < total; offset += 30)
     snip.push(await gcall(c, "lsp_references", { ...args, snippets: true, offset }));
-  pendingSnippets = sum(snip) - sum(steps);
+  // Outputs only: v0.1 had snippets on by default, so its calls carried no `snippets` argument.
+  const outs = (ss: Step[]) => ss.reduce((n, s) => n + tok(s.output), 0);
+  pendingSnippets = outs(snip) - outs(steps);
   return steps;
 }
 
