@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { arch, cpus, platform, totalmem } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { CACHE, REPOS, repoDir } from "./repos.ts";
 import { SPIKES, ENGINES, type EngineId, diff, editKeys, locKeys, makeClient, sameFileLine, sleep, textOf, uriOf } from "./lib/engines.ts";
 import { median } from "./lib/lsp.ts";
@@ -20,7 +20,10 @@ const out: Record<string, any> = {
   vtstlsConfig: { vtsls: { autoUseWorkspaceTsdk: true } },
   repos: {},
 };
-const save = () => writeFileSync(join(SPIKES, "results", "s1-results.json"), `${JSON.stringify(out, null, 1)}\n`);
+// Server logs carry absolute paths; keep the local checkout path out of committed results.
+const REPO_ROOT = `${dirname(SPIKES)}/`;
+const save = () =>
+  writeFileSync(join(SPIKES, "results", "s1-results.json"), `${JSON.stringify(out, null, 1).replaceAll(REPO_ROOT, "<repo>/")}\n`);
 
 async function oneRun(engine: EngineId, repo: string, truth: SymbolTruth[]) {
   const root = repoDir(repo);
