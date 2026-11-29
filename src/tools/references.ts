@@ -3,6 +3,7 @@ import type { ToolSpec } from "../core/tool-core";
 import {
   isResult,
   type LspLocation,
+  type LspLocationLink,
   locate,
   type Place,
   positionArgs,
@@ -47,11 +48,13 @@ const referenceArgs: readonly ArgSpec[] = [
   },
 ];
 
+const placeKey = (p: Place) => `${p.path}:${p.line}:${p.column}`;
+
 function sortPlaces(places: Place[]): Place[] {
   const seen = new Set<string>();
   return places
     .filter((p) => {
-      const k = `${p.path}:${p.line}:${p.column}`;
+      const k = placeKey(p);
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
@@ -69,16 +72,29 @@ export const referencesTool: ToolSpec = {
     const found = await locate(ctx, args);
     if (isResult(found)) return found;
     const { handle } = found.server;
-    const params = {
-      ...found.params,
-      context: { includeDeclaration: args.includeDeclaration === true },
-    };
-    const ask = async () =>
-      sortPlaces(
-        toLocations(
-          await handle.request<LspLocation[] | null>("textDocument/references", params, ctx.signal),
-        ).map((l) => toPlace(ctx, l)),
+    // The server's own includeDeclaration=false depends on where it is asked: from a use
+    // site or an import it keeps the declaration and may drop other lines. So always ask
+    // for everything, and drop the declaration (the definition targets) here.
+    const withDecl = args.includeDeclaration === true;
+    const params = { ...found.params, context: { includeDeclaration: true } };
+    const ask = async () => {
+      const [raw, defs] = await Promise.all([
+        handle.request<LspLocation[] | null>("textDocument/references", params, ctx.signal),
+        withDecl
+          ? undefined
+          : handle.request<unknown>("textDocument/definition", found.params, ctx.signal),
+      ]);
+      const decl = new Set(
+        toLocations(defs as LspLocation | LspLocationLink | null)
+          .map((l) => toPlace(ctx, l))
+          .map(placeKey),
       );
+      return sortPlaces(
+        toLocations(raw)
+          .map((l) => toPlace(ctx, l))
+          .filter((p) => !decl.has(placeKey(p))),
+      );
+    };
 
     // Cross-project results need every dependent project loaded first (A5 step 3).
     // Skipped when the server already hit its readiness cap (the answer says "retry"; a

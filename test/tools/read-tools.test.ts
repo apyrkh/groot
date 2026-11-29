@@ -62,6 +62,13 @@ describe("read tools on the single-package fixture", () => {
       line: 1,
       symbol: "add",
     });
+    // The declaration stays out whether asked from it, a use site or an import line.
+    const fromDecl = (await call("lsp_references", { file: "src/math.ts", line: 1, symbol: "add" }))
+      .text;
+    for (const line of [3, 1])
+      expect(
+        (await call("lsp_references", { file: "src/index.ts", line, symbol: "add" })).text,
+      ).toBe(fromDecl);
     await golden(call, "single-references-decl", "lsp_references", {
       file: "src/math.ts",
       line: 1,
@@ -192,6 +199,12 @@ describe("read tools on the monorepo fixture", () => {
     for (const f of ["app-a/src/index.ts", "app-b/src/index.ts", "app-b/src/index.test.ts"]) {
       expect(res.text).toContain(`packages/${f}`);
     }
+    const fromUse = await call("lsp_references", {
+      file: "packages/app-a/src/index.ts",
+      line: 3,
+      symbol: "computeTotal",
+    });
+    expect(fromUse.text).toBe(res.text);
   }, 60_000);
 
   test("truncation with counts, then paging", async () => {
