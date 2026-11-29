@@ -98,7 +98,7 @@ const editFiles = (e: Json): string[] => {
 };
 
 /** References until the count is stable twice in a row. */
-async function stableRefs(c: LspClient, s: JSym, capMs = 60_000) {
+async function stableRefs(c: LspClient, s: JSym, capMs = 180_000) {
   const t0 = performance.now();
   let prev = -1;
   let keys: string[] = [];

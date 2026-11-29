@@ -1,6 +1,6 @@
 // S7 extras: provider-interface gaps for Java (readiness timeline, file watching, server requests, jdt:// URIs,
-// rename resource ops, roots, dependents). Throwaway. Usage: bun spikes/s7-extras.ts <jdtls|oracle|all> <timeline|edit|rename|roots|all> [--anon]
-// No private paths or names are written: the phases use the log4j clone and the fixture only.
+// rename resource ops, roots, dependents). Throwaway. Usage: bun spikes/s7-extras.ts <jdtls|oracle|all> <timeline|edit|rename|roots|all>
+// No repo argument and no --anon mode: the phases use the public log4j clone and the fixture only, so no private paths or names are written.
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
