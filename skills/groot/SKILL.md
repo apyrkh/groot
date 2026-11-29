@@ -5,7 +5,7 @@ description: Use groot LSP tools (lsp_references, lsp_rename, lsp_diagnostics, l
 
 - Use groot tools instead of grep or Read on medium and large repos: path aliases, barrel re-exports, overloaded names, multi-file renames. On tiny repos rg and tsc are fine.
 - Address a symbol with file + line + symbol. No exact column needed.
-- Long results page with limit and offset. lsp_references shows source lines for 10 refs or fewer in total. Pass snippets: false for locations only.
+- lsp_references pages with limit and offset. It shows source lines for 10 refs or fewer in total; pass snippets: true or false to force them on or off.
 - To rename, call lsp_rename (dryRun: true to preview) instead of Read + Edit.
 - After edits, call lsp_diagnostics with the files you changed.
 - If a call is slow or fails, call groot_status.

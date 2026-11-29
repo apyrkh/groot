@@ -11,7 +11,7 @@ export const GUIDE_LINES: readonly string[] = [
   // Addressing
   "Address a symbol with file + line + symbol. No exact column needed.",
   // Paging and snippets
-  "Long results page with limit and offset. lsp_references shows source lines for 10 refs or fewer in total. Pass snippets: false for locations only.",
+  "lsp_references pages with limit and offset. It shows source lines for 10 refs or fewer in total; pass snippets: true or false to force them on or off.",
   // Edits
   "To rename, call lsp_rename (dryRun: true to preview) instead of Read + Edit.",
   "After edits, call lsp_diagnostics with the files you changed.",

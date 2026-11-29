@@ -133,7 +133,8 @@ describe("routing guide", () => {
     expect(resources.resources.map((r) => r.uri)).toEqual(["groot://guide"]);
     const res = await client.readResource({ uri: "groot://guide" });
     expect(res.contents[0]).toMatchObject({ uri: "groot://guide", text: GUIDE });
-    await expect(client.readResource({ uri: "groot://nope" })).rejects.toThrow();
+    await expect(client.getPrompt({ name: "nope" })).rejects.toThrow(/unknown prompt/);
+    await expect(client.readResource({ uri: "groot://nope" })).rejects.toThrow(/unknown resource/);
   });
 });
 

@@ -1,10 +1,12 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
   CallToolRequestSchema,
+  ErrorCode,
   GetPromptRequestSchema,
   ListPromptsRequestSchema,
   ListResourcesRequestSchema,
   ListToolsRequestSchema,
+  McpError,
   ReadResourceRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import pkg from "../../package.json" with { type: "json" };
@@ -12,6 +14,9 @@ import { toJsonSchema } from "../core/args";
 import type { ToolCore } from "../core/tool-core";
 import { GUIDE, PROMPT_NAME, RESOURCE_URI } from "../guide";
 import type { RootResolver } from "./roots";
+
+/** MCP "resource not found" error code (not in the SDK enum). */
+const RESOURCE_NOT_FOUND = -32002;
 
 /** The `tools/list` payload. Exported so the schema budget test counts exactly what clients get. */
 export function toolList(tools: McpCore["tools"]) {
@@ -42,7 +47,7 @@ export function createServer(core: McpCore, makeRoots: (server: Server) => RootR
   }));
   server.setRequestHandler(GetPromptRequestSchema, async (request) => {
     if (request.params.name !== PROMPT_NAME) {
-      throw new Error(`unknown prompt "${request.params.name}"`);
+      throw new McpError(ErrorCode.InvalidParams, `unknown prompt "${request.params.name}"`);
     }
     return {
       messages: [{ role: "user" as const, content: { type: "text" as const, text: GUIDE } }],
@@ -60,7 +65,7 @@ export function createServer(core: McpCore, makeRoots: (server: Server) => RootR
   }));
   server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
     if (request.params.uri !== RESOURCE_URI) {
-      throw new Error(`unknown resource "${request.params.uri}"`);
+      throw new McpError(RESOURCE_NOT_FOUND, `unknown resource "${request.params.uri}"`);
     }
     return { contents: [{ uri: RESOURCE_URI, mimeType: "text/markdown", text: GUIDE }] };
   });
