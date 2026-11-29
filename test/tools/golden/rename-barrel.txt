@@ -1,0 +1,6 @@
+Renamed add → plus: 6 edits in 4 files (applied)
+src/barrel.ts: 1:10
+src/index.ts: 1:10, 3:22
+src/math.ts: 1:17
+src/other.ts: 1:10, 3:21
+(old name kept at src/barrel.ts:1:10; code that uses it there is not renamed — rename at that place to go on)

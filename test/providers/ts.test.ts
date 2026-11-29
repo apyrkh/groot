@@ -169,6 +169,7 @@ describe("TypeScript pick", () => {
     expect(setup.initializationOptions).toEqual({
       hostInfo: "groot-mcp",
       tsserver: { path: join(root, "node_modules/typescript/lib/tsserver.js") },
+      preferences: { providePrefixAndSuffixTextForRename: true },
     });
     expect(t.logs.join("")).toContain("typescript 6.0.3 (workspace)");
   });
@@ -221,7 +222,10 @@ describe("TypeScript pick", () => {
       autoUseWorkspaceTsdk: false,
       typescript: { globalTsdk: tsdk },
     });
-    expect(setup.configuration("typescript")).toEqual({ tsdk });
+    expect(setup.configuration("typescript")).toEqual({
+      tsdk,
+      preferences: { useAliasesForRenames: true },
+    });
     expect(setup.configuration("typescript.tsdk")).toBe(tsdk);
     expect(setup.configuration("javascript")).toEqual({});
     expect(setup.configuration("unknown.section")).toBeNull();

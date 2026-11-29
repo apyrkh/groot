@@ -24,6 +24,22 @@ describe("runtime adapter: fs", () => {
     expect(names).toEqual(["a.txt:false", "sub:true"]);
   });
 
+  test("writeFile sets the exact mode, rename replaces, remove ignores a missing file", async () => {
+    const dir = join(base, "write");
+    mkdirSync(dir, { recursive: true });
+    const a = join(dir, "a.txt");
+    const b = join(dir, "b.txt");
+    await rt.writeFile(a, "one", 0o751);
+    expect((await rt.stat(a))?.mode).toBe(0o751);
+    await rt.writeFile(b, "two");
+    await rt.rename(b, a);
+    expect(await rt.readFile(a)).toBe("two");
+    expect(await rt.exists(b)).toBe(false);
+    await rt.remove(a);
+    await rt.remove(a);
+    expect(await rt.exists(a)).toBe(false);
+  });
+
   test("realpath resolves symlinks", async () => {
     mkdirSync(join(base, "real"), { recursive: true });
     symlinkSync(join(base, "real"), join(base, "link"));

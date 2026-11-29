@@ -12,6 +12,7 @@ import { resolve } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry } from "./registry";
 import { realFilePath } from "./root-key";
+import { type FileWrite, type WriteResult, writeAll } from "./write-files";
 
 export interface ToolResult {
   text: string;
@@ -43,6 +44,10 @@ export interface ToolContext {
   /** Decoded absolute path of a `file://` URI (compare paths, never URI strings). */
   fromFileUri(uri: string): string;
   toFileUri(path: string): string;
+  /** Realpath of a path; the path itself when it cannot be resolved. */
+  realpath(path: string): Promise<string>;
+  /** Replaces files all-or-nothing, after checking each against its snapshot. */
+  writeFiles(files: readonly FileWrite[]): Promise<WriteResult>;
   /** Opens one file per dependent project of `identifier`, then waits for readiness (A5). */
   openDependents(handle: ServerHandle, identifier: string): Promise<DependentsResult>;
 }
@@ -109,6 +114,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         readText: (path) => deps.runtime.readFile(path).catch(() => undefined),
         fromFileUri: (uri) => deps.runtime.fromFileUri(uri),
         toFileUri: (path) => deps.runtime.toFileUri(path),
+        realpath: (path) => deps.runtime.realpath(path).catch(() => path),
+        writeFiles: (files) => writeAll(deps.runtime, files),
         openDependents: (handle, identifier) =>
           openDependents(deps.runtime, handle, identifier, signal),
         async server(file) {

@@ -291,3 +291,18 @@ describe("atomic sync step", () => {
     expect(calls).toHaveLength(1);
   });
 });
+
+describe("peek", () => {
+  test("shows the synced state without reading the disk again", async () => {
+    const f = file("hello");
+    age(f, 100);
+    const { store, calls } = setup();
+    expect(store.peek(f)).toBeUndefined();
+    await store.sync(f, "text");
+    const snap = store.peek(f);
+    expect(snap).toMatchObject({ text: "hello", version: 1, size: 5, bom: false });
+    edit(f, "changed!");
+    expect(store.peek(f)?.text).toBe("hello");
+    expect(calls).toEqual([`open ${short(f)} v1`]);
+  });
+});

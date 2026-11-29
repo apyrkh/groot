@@ -1,0 +1,32 @@
+Renamed a → b: 42 edits in 32 files (applied)
+src/f00.ts: 1:3, 2:3, 3:3, 4:3, 5:3, 6:3, 7:3, 8:3 +3 more
+src/f01.ts: 1:3
+src/f02.ts: 1:3
+src/f03.ts: 1:3
+src/f04.ts: 1:3
+src/f05.ts: 1:3
+src/f06.ts: 1:3
+src/f07.ts: 1:3
+src/f08.ts: 1:3
+src/f09.ts: 1:3
+src/f10.ts: 1:3
+src/f11.ts: 1:3
+src/f12.ts: 1:3
+src/f13.ts: 1:3
+src/f14.ts: 1:3
+src/f15.ts: 1:3
+src/f16.ts: 1:3
+src/f17.ts: 1:3
+src/f18.ts: 1:3
+src/f19.ts: 1:3
+src/f20.ts: 1:3
+src/f21.ts: 1:3
+src/f22.ts: 1:3
+src/f23.ts: 1:3
+src/f24.ts: 1:3
+src/f25.ts: 1:3
+src/f26.ts: 1:3
+src/f27.ts: 1:3
+src/f28.ts: 1:3
+src/f29.ts: 1:3
++2 more files (2 edits) not listed

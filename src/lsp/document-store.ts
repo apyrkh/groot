@@ -91,6 +91,21 @@ export class DocumentStore {
     return this.docs.get(path)?.version;
   }
 
+  /** What the server believes about an open document, with the stat it was read at. No refresh. */
+  peek(path: string): (SyncedDoc & { mtimeMs: number; size: number }) | undefined {
+    const e = this.docs.get(path);
+    return (
+      e && {
+        languageId: e.languageId,
+        version: e.version,
+        text: e.text,
+        bom: e.bom,
+        mtimeMs: e.mtimeMs,
+        size: e.size,
+      }
+    );
+  }
+
   paths(): string[] {
     return [...this.docs.keys()];
   }

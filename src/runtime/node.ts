@@ -1,7 +1,17 @@
 import { spawn as cpSpawn } from "node:child_process";
 import { Console } from "node:console";
 import { constants, statSync } from "node:fs";
-import { access, readdir, readFile, realpath, stat } from "node:fs/promises";
+import {
+  access,
+  chmod,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Runtime, SpawnedProcess, StderrConsole } from "./types";
@@ -128,11 +138,20 @@ export function createNodeRuntime(): Runtime {
           size: s.size,
           isDirectory: s.isDirectory(),
           isFile: s.isFile(),
+          mode: s.mode & 0o7777,
+          nlink: s.nlink,
         };
       } catch {
         return null;
       }
     },
+    writeFile: async (path, text, mode) => {
+      // A new file never has wider bits than `mode` (umask can only narrow them); chmod sets them exactly.
+      await writeFile(path, text, mode === undefined ? "utf8" : { encoding: "utf8", mode });
+      if (mode !== undefined) await chmod(path, mode);
+    },
+    rename: (from, to) => rename(from, to),
+    remove: (path) => rm(path, { force: true }),
     readdir: async (path) => {
       const entries = await readdir(path, { withFileTypes: true });
       return entries.map((e) => ({

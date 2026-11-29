@@ -1,0 +1,2 @@
+Renamed a → b: 1 edit in 1 file (applied)
+src/f00.ts: 1:3

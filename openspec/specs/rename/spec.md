@@ -1,0 +1,106 @@
+# rename Specification
+
+## Purpose
+`lsp_rename`: a safe, workspace-wide rename of one symbol, applied to disk.
+
+## Requirements
+
+### Requirement: Input
+`lsp_rename` SHALL take the common position input (`file`, `line`, `symbol`, `column`, `occurrence`), `newName` (required, not empty, no whitespace) and `dryRun` (default false). The symbol SHALL be resolved by the A2 rules.
+
+#### Scenario: Bad new name
+- **WHEN** `newName` is empty or has whitespace
+- **THEN** the result is an input error and nothing is sent to the server
+
+#### Scenario: Same name
+- **WHEN** `newName` equals the current name
+- **THEN** the result is an error saying the name is unchanged, and nothing is written
+
+### Requirement: Rename check and edit request
+The tool SHALL open the dependent projects of the symbol and wait for readiness before it asks for the edit, so cross-package uses are included. When the server supports `prepareRename`, the tool SHALL call it first, and a refusal SHALL give a clear "cannot rename here" error. When the server rejects `newName` or the rename, its message SHALL be returned as an error and nothing written.
+
+#### Scenario: Not renameable position
+- **WHEN** the position is not a renameable symbol (a keyword, a string, whitespace)
+- **THEN** the result is an error that starts with `cannot rename`, and no file changes
+
+#### Scenario: Invalid new name
+- **WHEN** the server refuses `newName`
+- **THEN** the result is an error with the reason and no file changes
+
+#### Scenario: Server still warming up
+- **WHEN** readiness hit its cap and `dryRun` is false
+- **THEN** nothing is written and the result says to retry
+
+### Requirement: Edit validation
+The tool SHALL accept `changes` and `documentChanges` with text edits only. It SHALL refuse the whole rename, with a clear message and no write, when the edit holds a resource operation (create, rename, delete), a file outside the workspace root, or a file under `node_modules`, `.git` or another ignored directory, or when edits of one file overlap.
+
+#### Scenario: Resource operation
+- **WHEN** the server answers with a file rename or create
+- **THEN** the result is an error naming the operation and no file changes
+
+#### Scenario: Edit outside the root
+- **WHEN** an edit targets a file outside the workspace root or under `node_modules`
+- **THEN** the result is an error naming the path and no file changes
+
+### Requirement: Cross-package rename
+A rename of a symbol used in other packages of the workspace SHALL change every use in every package, including spec projects.
+
+#### Scenario: Monorepo
+- **WHEN** an exported function used in two packages (one with a spec file) is renamed
+- **THEN** the declaration and all uses in all files are changed and no file keeps the old name
+
+#### Scenario: From a use site
+- **WHEN** the rename starts at a use of an imported symbol in another file
+- **THEN** the declaration and every use are renamed, with no `old as new` alias added
+
+#### Scenario: Named re-export
+- **WHEN** a renamed symbol is re-exported by name (`export { x } from`)
+- **THEN** the code stays valid and the output has an `(old name kept at <path>:<line>:<col> ...)` line for that place
+
+#### Scenario: Private name
+- **WHEN** the old name is a private name `#x` and `newName` has no `#`
+- **THEN** the result is an input error and nothing is written
+
+#### Scenario: Shorthand property and aliased import
+- **WHEN** a local used in a shorthand property `{ x }` is renamed, or the local name of an aliased import `a as b`
+- **THEN** the code stays valid: `{ x: y }`, and only the local alias is renamed
+
+### Requirement: Pre-write guard
+Every file in the edit SHALL be synced through the document store. New texts SHALL be computed in memory from the synced snapshot (UTF-16 positions, edits applied from the end). Just before writing, the tool SHALL compare each file on disk with its snapshot (mtime, size and content). On any difference, the whole rename SHALL be aborted with nothing written and a message that names the file.
+
+#### Scenario: Not UTF-8, read-only or hard-linked
+- **WHEN** a touched file is not valid UTF-8, has no owner write bit, or has more than one hard link
+- **THEN** the rename is refused with that file named and nothing is written
+
+#### Scenario: Concurrent edit
+- **WHEN** a touched file is changed on disk after the edit was computed and before the write
+- **THEN** no file is written, the result is an error naming the changed file, and every file keeps its content
+
+### Requirement: Atomic write and rollback
+Each file SHALL be written to a temp file in its own directory and renamed over the original, keeping its file mode. The BOM and the line endings of the original SHALL be kept. If any step fails, the files already replaced SHALL be restored to their old content and the temp files removed. If a restore is impossible, the message SHALL name that file.
+
+#### Scenario: Write failure
+- **WHEN** the replace of the second file fails
+- **THEN** the first file is restored, no temp file is left, and the result is an error
+
+#### Scenario: BOM and CRLF
+- **WHEN** a renamed file has a BOM and CRLF line endings
+- **THEN** after the rename it still has both, and only the symbol text changed
+
+### Requirement: Sync after write
+After a write, the tool SHALL sync every written file through the document store, so the server gets a `didChange` with a higher version.
+
+#### Scenario: Follow-up call
+- **WHEN** `lsp_references` or `lsp_diagnostics` is called after a rename
+- **THEN** it sees the new name and a clean project
+
+### Requirement: Output format
+The output SHALL start with `Renamed <old> → <new>: N edit(s) in M file(s) (applied)`, or with `Would rename <old> → <new>: N edit(s) in M file(s) (dry run, nothing written)` when `dryRun` is true. It SHALL be followed by one line per file, in path order: `<path>: <line>:<col>, <line>:<col>`, with 1-based positions in the text before the rename and paths relative to the root. At most 30 files and 8 positions per file SHALL be listed; every cut SHALL say how many are left. Edits whose new text is more than `newName` SHALL be listed in one `(old name kept at ...)` line. `dryRun` SHALL write nothing and touch no file.
+
+#### Scenario: Applied
+- **WHEN** a rename is applied
+- **THEN** the first line ends with `(applied)` and the list matches the files changed
+
+#### Scenario: Dry run
+- **WHEN** `dryRun` is true
+- **THEN** the first line starts with `Would rename`, the list is the same as for a real run, and no file or its mtime changes

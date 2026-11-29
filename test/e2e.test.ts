@@ -1,4 +1,6 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { copyFixture } from "./fixture-helpers";
 import { buildCli, initialize, runtimesUnderTest, type Session, startServer } from "./helpers";
 
@@ -9,7 +11,7 @@ for (const runtime of runtimesUnderTest()) {
     let session: Session | undefined;
     afterEach(() => session?.kill());
 
-    test("initialize and tools/list return the three read tools", async () => {
+    test("initialize and tools/list return the five tools", async () => {
       session = startServer(runtime);
       const init = await initialize(session);
       const result = init.result as {
@@ -27,7 +29,14 @@ for (const runtime of runtimesUnderTest()) {
         "lsp_hover",
         "lsp_references",
         "lsp_diagnostics",
+        "lsp_rename",
       ]);
+      const renameSchema = tools[4]?.inputSchema as {
+        required?: string[];
+        properties: Record<string, { default?: unknown }>;
+      };
+      expect(renameSchema.required).toEqual(["file", "line", "newName"]);
+      expect(renameSchema.properties.dryRun?.default).toBe(false);
       const diagSchema = tools[3]?.inputSchema as {
         required?: string[];
         properties: Record<string, { maxItems?: number; default?: unknown }>;
@@ -80,6 +89,17 @@ for (const runtime of runtimesUnderTest()) {
         expect(await call(13, "lsp_diagnostics", { files: ["src/index.ts", "src/nope.ts"] })).toBe(
           "src/index.ts — clean\nsrc/nope.ts — file not found",
         );
+        const dry = await call(14, "lsp_rename", {
+          file: "src/math.ts",
+          line: 1,
+          symbol: "add",
+          newName: "plus",
+          dryRun: true,
+        });
+        expect(dry).toBe(
+          "Would rename add → plus: 5 edits in 3 files (dry run, nothing written)\nsrc/index.ts: 1:10, 3:22\nsrc/math.ts: 1:17\nsrc/other.ts: 1:10, 3:21",
+        );
+        expect(readFileSync(join(fx.dir, "src/math.ts"), "utf8")).toContain("function add(");
         for (const line of session.stdoutLines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
       } finally {
         fx.cleanup();

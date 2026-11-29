@@ -174,7 +174,13 @@ function tsLs(override: string | undefined): Engine {
       return {
         command: bin.command,
         args: [...bin.prefix, "--stdio"],
-        initializationOptions: { hostInfo: "groot-mcp", tsserver: { path: ts.tsserverPath } },
+        initializationOptions: {
+          hostInfo: "groot-mcp",
+          tsserver: { path: ts.tsserverPath },
+          // Keeps `{ x }` shorthand and re-export names valid on rename (`{ x: y }`).
+          // lsp_rename starts at the declaration, so imports are renamed, not aliased.
+          preferences: { providePrefixAndSuffixTextForRename: true },
+        },
         configuration: () => null,
         pullDiagnostics: tsserverDiagnostics,
         diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime),
@@ -202,7 +208,7 @@ function vtsls(override: string | undefined): Engine {
       const tsdk = ts.tsserverPath.replace(/\/tsserver\.js$/, "");
       const settings = {
         vtsls: { autoUseWorkspaceTsdk: false, typescript: { globalTsdk: tsdk } },
-        typescript: { tsdk },
+        typescript: { tsdk, preferences: { useAliasesForRenames: true } },
         javascript: {},
       };
       return {

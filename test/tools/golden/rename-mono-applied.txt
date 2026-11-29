@@ -1,0 +1,5 @@
+Renamed computeTotal → sumAll: 7 edits in 4 files (applied)
+packages/app-a/src/index.ts: 1:10, 3:23
+packages/app-b/src/index.test.ts: 1:10, 3:23
+packages/app-b/src/index.ts: 1:10, 3:23
+packages/core/src/index.ts: 1:17

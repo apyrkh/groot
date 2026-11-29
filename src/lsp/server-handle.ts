@@ -190,6 +190,16 @@ export class ServerHandle {
     return this.docs.sync(path, languageId);
   }
 
+  /** Version of every open document now. */
+  openVersions(): Map<string, number> {
+    return new Map(this.docs.paths().map((p) => [p, this.docs.version(p) ?? 0]));
+  }
+
+  /** The state the server has for an open file, without touching the disk. */
+  snapshot(path: string): ReturnType<DocumentStore["peek"]> {
+    return this.docs.peek(path);
+  }
+
   /** Same as `sync`; kept for callers that only need the file to be open. */
   async open(path: string): Promise<void> {
     await this.sync(path);

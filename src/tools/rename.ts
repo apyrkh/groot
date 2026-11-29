@@ -1,0 +1,298 @@
+import type { ArgSpec } from "../core/args";
+import { warmingNote } from "../core/notes";
+import { isInside } from "../core/paths";
+import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
+import {
+  applyEdits,
+  type FileEdits,
+  type LspPos,
+  locateEdits,
+  parseWorkspaceEdit,
+  protectedSegment,
+  type TextEdit,
+} from "../core/workspace-edit";
+import type { FileWrite } from "../core/write-files";
+import { CancelledError } from "../lsp/client";
+import type { ServerHandle } from "../lsp/server-handle";
+import { isResult, type Located, locate, positionArgs, toLocations } from "./common";
+import { formatRename, type RenameFile } from "./format/rename";
+import { trailer } from "./format/shared";
+
+const renameArgs: readonly ArgSpec[] = [
+  { name: "newName", type: "string", required: true, description: "The new name of the symbol" },
+  {
+    name: "dryRun",
+    type: "boolean",
+    default: false,
+    description: "Preview the edits and write nothing",
+  },
+];
+
+const CAPPED_NOTE =
+  "(not every dependent project was loaded, uses there may be missed — check with lsp_references or lsp_diagnostics)";
+
+/** Directories whose files are never edited, whatever the provider says. */
+const ALWAYS_PROTECTED = [".git"];
+
+const err = (text: string): ToolResult => ({ text, isError: true });
+/** Error text without the JSON-RPC wrapper ("Request x failed with message: ..."). */
+const message = (e: unknown) =>
+  (e instanceof Error ? e.message : String(e)).replace(/^Request \S+ failed with message: /, "");
+
+type LspRangeLike = { start: LspPos; end: LspPos };
+type PrepareResult =
+  | LspRangeLike
+  | { range: LspRangeLike; placeholder?: string }
+  | { defaultBehavior: boolean };
+
+/**
+ * The text `prepareRename` says will be renamed: the source text of its range (that is what
+ * every edit replaces), else the placeholder (it can be a display name).
+ */
+function nameFromPrepare(prep: PrepareResult, text: string): string | undefined {
+  const range = "range" in prep ? prep.range : "start" in prep ? prep : undefined;
+  if (range && range.start.line === range.end.line) {
+    const at = locateEdits(text, [{ range, newText: "" }])?.[0];
+    const name = at && text.slice(at.start, at.end);
+    if (name) return name;
+  }
+  if ("placeholder" in prep && typeof prep.placeholder === "string" && prep.placeholder !== "") {
+    return prep.placeholder;
+  }
+  return undefined;
+}
+
+export const renameTool: ToolSpec = {
+  name: "lsp_rename",
+  description:
+    "Rename a symbol in the whole workspace and apply it to disk. Give file, line, the symbol text and newName. dryRun=true only lists the edits.",
+  args: [...positionArgs, ...renameArgs],
+  async run(ctx, args) {
+    const newName = args.newName as string;
+    const dryRun = args.dryRun === true;
+    if (newName === "" || /\s/.test(newName)) {
+      return err(`bad argument "newName": must not be empty or contain whitespace`);
+    }
+    const found = await locate(ctx, args);
+    if (isResult(found)) return found;
+    const { handle } = found.server;
+
+    let warmingMs = found.server.warmingMs;
+    const notes = [...found.notes];
+    if (warmingMs === undefined && found.symbol !== "") {
+      const deps = await ctx.openDependents(handle, found.symbol);
+      if (!deps.ready) warmingMs = deps.ms;
+      if (deps.capped) notes.push(CAPPED_NOTE);
+    }
+    if (warmingMs !== undefined && !dryRun) {
+      return err(
+        `rename not started: the server is still warming up, the edit could be incomplete. ${warmingNote(warmingMs)} (dryRun=true shows what is known now)`,
+      );
+    }
+
+    const protectedDirs = [...ALWAYS_PROTECTED, ...handle.provider.ignoredDirs];
+    const target = await declarationOf(ctx, found, protectedDirs);
+
+    // The documents may have changed while the dependents loaded: ask on the newest state.
+    let oldName = found.symbol;
+    if (handle.caps.prepareRename) {
+      let prep: PrepareResult | null;
+      try {
+        prep = await handle.request<PrepareResult | null>(
+          "textDocument/prepareRename",
+          target.params,
+          ctx.signal,
+        );
+      } catch (e) {
+        if (e instanceof CancelledError) throw e;
+        return err(`cannot rename here (${found.at.line}:${found.at.column}): ${message(e)}`);
+      }
+      if (prep === null || prep === undefined) {
+        return err(
+          `cannot rename here (${found.at.line}:${found.at.column}): not a renameable symbol`,
+        );
+      }
+      oldName = nameFromPrepare(prep, target.text) ?? oldName;
+    }
+    if (oldName === newName)
+      return err(`new name is the same as the old name (${oldName}); nothing to do`);
+    const invalid = handle.provider.validateNewName?.(newName, oldName);
+    if (invalid) return err(`bad argument "newName": ${invalid}`);
+
+    // A parallel call may sync an open file after the server computed the edit; the store
+    // then holds newer text than the edit was made for, so the guard alone would not see it.
+    const versions = handle.openVersions();
+
+    let edit: unknown;
+    try {
+      edit = await handle.request("textDocument/rename", { ...target.params, newName }, ctx.signal);
+    } catch (e) {
+      if (e instanceof CancelledError) throw e;
+      return err(`rename refused by the server: ${message(e)}`);
+    }
+    if (edit === null || edit === undefined) {
+      return err(
+        `cannot rename here (${found.at.line}:${found.at.column}): the server returned no edit`,
+      );
+    }
+
+    const parsed = await parseWorkspaceEdit(edit, {
+      root: handle.root,
+      protectedDirs,
+      fromFileUri: (u) => ctx.fromFileUri(u),
+      realpath: (p) => ctx.realpath(p),
+    });
+    if (!parsed.ok) return err(parsed.error);
+    if (parsed.files.length === 0)
+      return err("the server returned an empty edit; nothing to rename");
+
+    const planned = await plan(handle, parsed.files, oldName, newName, versions);
+    if ("error" in planned) return err(planned.error);
+
+    if (!dryRun) {
+      // Past this point the write runs to the end: a cancel must not hide a written rename.
+      if (ctx.signal.aborted) throw new CancelledError();
+      const res = await ctx.writeFiles(planned.writes);
+      if (!res.ok) return err(res.error.replaceAll(`${handle.root}/`, ""));
+      for (const w of planned.writes) await handle.sync(w.path).catch(() => {});
+    }
+    return {
+      text: formatRename({
+        root: handle.root,
+        oldName,
+        newName,
+        files: planned.files,
+        applied: !dryRun,
+        notes: trailer(notes, warmingMs),
+      }),
+    };
+  },
+};
+
+interface RenameTarget {
+  params: Located["params"];
+  /** Text of the target file, as the server has it. */
+  text: string;
+}
+
+/**
+ * Where to start the rename: the declaration, when it is a workspace file and has the same
+ * name. From a use site of an import, TS renames only the local binding (`a as b`).
+ * An aliased import (`a as b`) keeps its own name, so `b` stays a local rename.
+ */
+async function declarationOf(
+  ctx: ToolContext,
+  found: Located,
+  protectedDirs: readonly string[],
+): Promise<RenameTarget> {
+  const { handle } = found.server;
+  const here: RenameTarget = { params: found.params, text: found.server.text };
+  if (found.symbol === "") return here;
+  let result: unknown;
+  try {
+    result = await handle.request("textDocument/definition", found.params, ctx.signal);
+  } catch (e) {
+    if (e instanceof CancelledError) throw e;
+    return here;
+  }
+  for (const loc of toLocations(result)) {
+    const link = "targetUri" in loc;
+    const range = link ? loc.targetSelectionRange : loc.range;
+    let path: string;
+    try {
+      path = await ctx.realpath(ctx.fromFileUri(link ? loc.targetUri : loc.uri));
+    } catch {
+      continue;
+    }
+    if (
+      !isInside(path, handle.root) ||
+      handle.provider.languageIdFor(path) === undefined ||
+      protectedSegment(handle.root, path, protectedDirs) !== undefined
+    ) {
+      continue;
+    }
+    let text = found.server.text;
+    if (path !== found.server.path) {
+      try {
+        text = (await handle.sync(path)).text;
+      } catch {
+        continue;
+      }
+    }
+    const at = locateEdits(text, [{ range, newText: "" }])?.[0];
+    if (!at || text.slice(at.start, at.end) !== found.symbol) continue;
+    return { params: { textDocument: { uri: ctx.toFileUri(path) }, position: range.start }, text };
+  }
+  return here;
+}
+
+async function plan(
+  handle: ServerHandle,
+  files: readonly FileEdits[],
+  oldName: string,
+  newName: string,
+  versions: ReadonlyMap<string, number>,
+): Promise<{ writes: FileWrite[]; files: RenameFile[] } | { error: string }> {
+  const writes: FileWrite[] = [];
+  const listed: RenameFile[] = [];
+  const rels = new Map(
+    files.map((f) => [
+      f.path,
+      f.path.startsWith(`${handle.root}/`) ? f.path.slice(handle.root.length + 1) : f.path,
+    ]),
+  );
+  // Snapshots of open files first: a later sync refreshes them, and a change on disk
+  // after the server computed the edit must stay visible to the guard.
+  const snaps = new Map(files.map((f) => [f.path, handle.snapshot(f.path)]));
+  for (const f of files) {
+    if (snaps.get(f.path)) continue;
+    try {
+      await handle.sync(f.path);
+    } catch (e) {
+      return { error: `rename aborted, nothing written: ${rels.get(f.path)}: ${message(e)}` };
+    }
+    snaps.set(f.path, handle.snapshot(f.path));
+  }
+  for (const f of files) {
+    const rel = rels.get(f.path) as string;
+    const snap = snaps.get(f.path);
+    if (!snap) return { error: `rename aborted, nothing written: ${rel} could not be read` };
+    const before = versions.get(f.path);
+    if (before !== undefined && snap.version !== before) {
+      return {
+        error: `rename aborted, nothing written: ${rel} changed while the edit was computed (retry)`,
+      };
+    }
+    const located = locateEdits(snap.text, f.edits);
+    if (!located) {
+      return {
+        error: `rename aborted, nothing written: the edit does not fit ${rel} (changed on disk? retry)`,
+      };
+    }
+    // Every edit must replace exactly the symbol text. This also catches a file or string
+    // rename that a server may offer for a module path, which would break the import.
+    if (located.some((e) => snap.text.slice(e.start, e.end) !== oldName)) {
+      return {
+        error: `rename aborted, nothing written: ${rel} does not match "${oldName}" at the edit (changed on disk, or not a symbol rename; retry)`,
+      };
+    }
+    writes.push({
+      path: f.path,
+      oldText: snap.text,
+      newText: applyEdits(snap.text, located),
+      bom: snap.bom,
+      mtimeMs: snap.mtimeMs,
+      size: snap.size,
+    });
+    const at = (e: TextEdit) => ({
+      line: e.range.start.line + 1,
+      column: e.range.start.character + 1,
+    });
+    listed.push({
+      path: f.path,
+      positions: f.edits.map(at),
+      kept: f.edits.filter((e) => e.newText !== newName).map(at),
+    });
+  }
+  return { writes, files: listed };
+}

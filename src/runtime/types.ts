@@ -48,6 +48,10 @@ export interface FileStat {
   size: number;
   isDirectory: boolean;
   isFile: boolean;
+  /** Permission bits (`st_mode & 0o7777`). */
+  mode: number;
+  /** Number of hard links. */
+  nlink: number;
 }
 
 /** The only place where runtime-specific APIs are allowed. */
@@ -68,6 +72,12 @@ export interface Runtime {
   readFile(path: string): Promise<string>;
   /** Returns null when the path does not exist. */
   stat(path: string): Promise<FileStat | null>;
+  /** Writes UTF-8 text; with `mode` the permission bits are set exactly (umask ignored). */
+  writeFile(path: string, text: string, mode?: number): Promise<void>;
+  /** Moves a file over another one in the same directory tree (atomic on one file system). */
+  rename(from: string, to: string): Promise<void>;
+  /** Deletes a file; a missing file is not an error. */
+  remove(path: string): Promise<void>;
   readdir(path: string): Promise<DirEntry[]>;
   realpath(path: string): Promise<string>;
   exists(path: string): Promise<boolean>;

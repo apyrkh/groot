@@ -1,0 +1,2 @@
+packages/app-a/src/index.ts — clean
+packages/app-b/src/index.test.ts — clean

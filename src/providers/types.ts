@@ -71,6 +71,11 @@ export interface LanguageProvider {
    * `isProjectDir` tells whether a relative directory ("" is the root) holds a project marker.
    */
   projectKey(relPath: string, isProjectDir: (relDir: string) => boolean): string;
+  /**
+   * Why `name` is not a legal new name for the symbol now called `oldName`, or undefined. Servers
+   * often accept any text, so a bad name would be written to disk.
+   */
+  validateNewName?(name: string, oldName: string): string | undefined;
   /** The engine to start for this provider. */
   engine(): Engine;
 }
