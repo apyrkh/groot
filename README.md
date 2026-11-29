@@ -24,7 +24,7 @@ Works on TypeScript, JavaScript and Python projects. Needs Node 22+ or Bun (`"co
 
 ## Why groot
 
-- **Up to 40x fewer tokens on renames.** One rename across 13 files in a real repo, compared with Read + Edit. 6x fewer over a 26-task benchmark that includes the tool schemas, and 1.8x on the first 11 tasks (1.27x like for like), which are small and favour `rg` ([details](docs/BENCHMARKS.md#tokens)).
+- **Fewer tokens.** 6x fewer than `grep + read` over 26 tasks, tool schemas included. Up to 40x on renames ([details](docs/BENCHMARKS.md#tokens)).
 - **No grep false positives.** Follows barrel re-exports (`export *`) and TS path aliases. Skips shadowed locals and string literals with the same name.
 - **Fast.** Warm calls take under 35 ms (p50). A cold start takes about 1.5 s, and up to 8 s on a big monorepo.
 - **Easy to call, any client.** Agents pass `file + line + symbol`, with no exact columns. Works in Claude Code, Codex CLI, Gemini CLI and Cursor.
@@ -61,7 +61,7 @@ add → src/math.ts:1:17
   export function add(a: number, b: number): number {
 ```
 
-Tip: `lsp_references` shows source lines for 10 refs or fewer, and a compact list of positions for more. Pass `snippets: true` to always get source lines, or `false` to always get positions.
+`lsp_references` shows source lines for 10 refs or fewer, and positions only for more. `snippets: true` or `false` forces one form.
 
 ## Benchmark
 
@@ -79,21 +79,20 @@ groot output against a scripted `grep + read` baseline, tokens per task (`bun be
 | find a class by name vs one `rg` | hono | 87 | 45 | 0.5x |
 | diagnostics after an edit | small project | 61 | 34 | 0.6x |
 
-Totals: 26 tasks, 8138 tokens with groot (including the 1116-token tool schema, paid once per session) against 49155 (6.0x fewer). Counted like for like with source lines on in long reference lists, 11852 (4.1x). Tasks 1-11 alone: 1.8x, and 1.27x like for like (most of those tasks are small). groot loses or ties when `rg` or `tsc` already gives a short answer in a small project. It targets medium and large repos. Method, caveats and all 26 tasks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Total over 26 tasks: 8138 tokens with groot, including the 1116-token tool schema paid once per session, against 49155 (6.0x fewer). groot loses or ties when `rg` or `tsc` already gives a short answer in a small project; it targets medium and large repos. Method and all tasks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Configuration & limits
 
 - `GROOT_LOG`: `error` | `info` (default) | `debug`. Logs go to stderr only.
-- `GROOT_TS_ENGINE`: `ts-ls`, `vtsls` (install it yourself) or `tsgo`. Unset: `tsgo` on TS 7 workspaces, else `ts-ls`. `GROOT_TS_SERVER_PATH` sets the server binary.
-- `tsgo`: a workspace with `typescript@>=7` gets the native TS 7 server (`tsc --lsp --stdio`) from its own `node_modules`, and falls back to `ts-ls` if it cannot start. `GROOT_TS_ENGINE=tsgo` opts in for other workspaces (needs a TS 7 `tsc` on `PATH`).
-- Python: install a server in the project, groot does not bundle one. It looks in `.venv/bin`, `venv/bin`, `node_modules/.bin`, then `PATH`, for `basedpyright` first and `pyright` second. If it finds none, the error tells you how to install it:
+- `GROOT_TS_ENGINE`: `ts-ls`, `vtsls` (install it yourself) or `tsgo`. Default: `tsgo` (the native TS 7 server) on `typescript@>=7` workspaces, falling back to `ts-ls`; else `ts-ls`. `GROOT_TS_SERVER_PATH` sets the server binary.
+- Python: groot does not bundle a server. Install `basedpyright` (preferred) or `pyright` in the project:
 
   ```sh
   python -m venv .venv && .venv/bin/pip install basedpyright   # or: npm i -D basedpyright
   ```
 
-  `GROOT_PY_ENGINE` (`basedpyright` or `pyright`) picks one, and `GROOT_PY_SERVER_PATH` sets the `*-langserver` binary. With `pyright`, `lsp_definition` with `kind: implementation` is not available. The project's venv (`.venv` or `venv`) is used to resolve installed packages. Files go to the language of their extension, so a repo with both TypeScript and Python files works; there is no setting for it.
-- TypeScript, JavaScript and Python (`.py`, `.pyi`). Windows is not tested.
+  groot looks in `.venv/bin`, `venv/bin`, `node_modules/.bin`, then `PATH`. `GROOT_PY_ENGINE` picks the server and `GROOT_PY_SERVER_PATH` sets its binary. `pyright` has no `kind: implementation`.
+- Languages: TypeScript, JavaScript and Python. Mixed repos work: each file goes to the language of its extension. Windows is not tested.
 - Rename writes nothing if a file changed since groot read it. It refuses file renames and edits outside the workspace or in `node_modules`.
 - groot runs the language server from your project's `node_modules`. That is as trusted as running your project.
 
