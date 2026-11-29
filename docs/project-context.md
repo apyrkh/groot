@@ -3,7 +3,7 @@
 > Status: v0.2.0 built, 2026-11-29 (all of C8 done; npm publish and the real-world smoke test are the user's steps). v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part B is vision only — nothing in Part B is committed.**
-> **Current build order: C8 (done; item 11 `release-v0-2` is waiting for the user's step, see C7 results).**
+> **Current build order: C9**
 
 ---
 
@@ -604,6 +604,13 @@ Rules: the same as A8.
 9. `workspace-symbol` (needs: token-tweaks) — `lsp_workspace_symbol` with project warm-up. Done when: it finds a symbol in a monorepo package that has no open files.
 10. `python-provider` (needs: outline, definition-kinds, symbol-brief, workspace-symbol) — the second `LanguageProvider` (basedpyright or pyright; a short check picks the default). Done when: the C7 Python criteria hold, and CI runs the Python fixture.
 11. `release-v0-2` (needs: all above) — the C7 exit criteria, README, version 0.2.0. Done when: C7 holds. Publishing to npm is the user's step.
+
+## C9. Post-v0.2: Java (before v0.3)
+
+C8 is done. Java comes before v0.3. Rules: the same as A8.
+
+1. `java-spike` (needs: —) — spike S7: which Java language server to use (jdtls or Oracle's NetBeans-based server). Scripts in `spikes/`. Done when: the results are in C3 and the engine choice goes to the user.
+2. `java-provider` (needs: java-spike) — a third `LanguageProvider` for Java. Not bundled, like Python: found on PATH or through an env var, with an install hint. Its scope is set by the user after S7.
 
 ---
 
