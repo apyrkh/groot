@@ -43,7 +43,7 @@ It gives any MCP client one small, language-agnostic set of code-intelligence to
 | Symbol addressing | `file + line + symbol`, optional `column` / `occurrence` |
 | `lsp_rename` | Applies edits to disk and returns a compact summary. `dryRun: true` previews |
 | LSP binary | Project's server first (`node_modules/.bin`, PATH), then the bundled default. Python has no bundled default (C2) |
-| Default TS engine | `typescript-language-server` (proposed, confirmed by spike S1) |
+| Default TS engine | `typescript-language-server` (proposed, confirmed by spike S1). From v0.2, `tsgo` for workspaces with `typescript@>=7` (S4, C8 `tsgo-engine`) |
 | Language | TypeScript strict, Bun-first, Node fallback via a runtime adapter |
 | Distribution | npm package with `bin`. Runs via `bunx` and `npx` |
 | Output | Plain text, not JSON. 1-based `line:col`. Paths relative to the workspace root |
@@ -532,7 +532,7 @@ ts  /repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB
 ## C6. Non-goals for v0.2
 
 - No daemon, no CLI, no second bin, no `skill install` subcommand.
-- No TS 7 engine (only spike S4).
+- The TS 7 engine is the bounded `tsgo-engine` item (C8): default only for `typescript@>=7` workspaces. TS 6 workspaces keep ts-ls as the default.
 - No code actions, file rename or diagnostics delta (v0.3).
 - No Go or Rust, no polyglot auto-detect (v0.3). No tree-sitter. No config file; new env vars only for the Python engine.
 
@@ -541,6 +541,7 @@ ts  /repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB
 - All A6 criteria still hold, on Bun and Node.
 - Token benchmark re-run and extended with: `outline` vs Read of the whole file, `symbol_brief` vs definition + hover + references, references with auto snippets on a large list, and Python tasks. Overall ratio at least 1.8x. It is re-checked at `release-v0-2`, once `outline` and `symbol_brief` are in, and measured like for like: reference tasks are also counted in the v0.1 form with snippets, so positions instead of lines do not inflate the ratio. Small-fixture diagnostics (task 4) is no worse than v0.1 (0.54x), and a new noisier small-fixture diagnostics task reaches at least 1.0x. Each new tool beats its baseline.
 - All tool schemas together are at or under 1,800 tokens.
+- tsgo: all TS tools pass on a TS 7 fixture with the `tsgo` engine, and fall back to ts-ls when tsgo cannot start.
 - Python: the `lsp_*` tools and `outline` pass on a Python fixture, with golden tests. No language names in tool or core code.
 - Warm p50 under 300 ms for every new tool.
 - The user runs a real-world smoke test on one TS repo and one Python repo.
@@ -554,12 +555,13 @@ Rules: the same as A8.
 2. `groot-status` (needs: —) — the `groot_status` tool and the S5 script. Done when: status shows each server's root, engine, TS version and source, readiness, RSS, open documents and idle time, and the script lists groot processes per root with RSS. Then S5 runs during normal work.
 3. `tsgo-spike` (needs: —) — spike S4. Scripts in `spikes/`. Done when: the results are in C3. Moving the engine into v0.2 goes to the user.
 4. `agent-guide` (needs: token-tweaks) — server `instructions` (a routing guide, at most 250 tokens: when to use groot instead of grep or Read, how to address symbols, how to page, when to skip snippets), the same text as an MCP prompt and resource, and `SKILL.md` in the package with README install steps. Done when: a client sees the instructions on `initialize`, the prompt and resource are listed, and `npm pack` includes `SKILL.md`. Each later tool item adds its line to the guide.
-5. `outline` (needs: token-tweaks) — the `outline` tool. Done when: golden tests pass on both fixtures, and its benchmark task beats Read of the whole file.
-6. `definition-kinds` (needs: token-tweaks) — `kind` on `lsp_definition`. Done when: golden tests pass for each kind, including an interface with implementations in two packages.
-7. `symbol-brief` (needs: token-tweaks) — the `symbol_brief` tool. Done when: golden tests pass, and its benchmark task beats definition + hover + references.
-8. `workspace-symbol` (needs: token-tweaks) — `lsp_workspace_symbol` with project warm-up. Done when: it finds a symbol in a monorepo package that has no open files.
-9. `python-provider` (needs: outline, definition-kinds, symbol-brief, workspace-symbol) — the second `LanguageProvider` (basedpyright or pyright; a short check picks the default). Done when: the C7 Python criteria hold, and CI runs the Python fixture.
-10. `release-v0-2` (needs: all above) — the C7 exit criteria, README, version 0.2.0. Done when: C7 holds. Publishing to npm is the user's step.
+5. `tsgo-engine` (needs: tsgo-spike) — a third TS `Engine`, `tsgo` (`tsc --lsp --stdio` from the workspace TypeScript 7), per the S4 result in C3: the default when the workspace has `typescript@>=7` (this replaces the v0.1 rule "use the bundled TS 6 and warn"), opt-in for TS 6 workspaces with `GROOT_TS_ENGINE=tsgo`, readiness = the first pull-diagnostics answer for the opened file (an engine readiness strategy, no change to the A5 rule for other engines), dependents still opened before references and rename, and a fallback to ts-ls when tsgo cannot start. No bundled TS 7. Done when: the TS tools pass on a TS 7 fixture with tsgo on Bun and Node, `groot_status` shows the engine, and a broken tsgo binary falls back to ts-ls with one log line.
+6. `outline` (needs: token-tweaks) — the `outline` tool. Done when: golden tests pass on both fixtures, and its benchmark task beats Read of the whole file.
+7. `definition-kinds` (needs: token-tweaks) — `kind` on `lsp_definition`. Done when: golden tests pass for each kind, including an interface with implementations in two packages.
+8. `symbol-brief` (needs: token-tweaks) — the `symbol_brief` tool. Done when: golden tests pass, and its benchmark task beats definition + hover + references.
+9. `workspace-symbol` (needs: token-tweaks) — `lsp_workspace_symbol` with project warm-up. Done when: it finds a symbol in a monorepo package that has no open files.
+10. `python-provider` (needs: outline, definition-kinds, symbol-brief, workspace-symbol) — the second `LanguageProvider` (basedpyright or pyright; a short check picks the default). Done when: the C7 Python criteria hold, and CI runs the Python fixture.
+11. `release-v0-2` (needs: all above) — the C7 exit criteria, README, version 0.2.0. Done when: C7 holds. Publishing to npm is the user's step.
 
 ---
 
@@ -597,7 +599,7 @@ Order is a proposal. Re-plan after the v0.1 token benchmark (done: see A6 result
 - **File/module rename** [M/M]: `willRenameFiles` / `_typescript.applyRenameFile`, which updates imports. This needs resource operations.
 - **Go (gopls), Rust (rust-analyzer)** [H/M].
 - **Polyglot auto-detect** [M/L]: root markers (`go.mod`, `Cargo.toml`, `pyproject.toml`, `pom.xml` / `build.gradle`) map to providers. One root can have many languages.
-- **Native TS 7 engine** [M/M]: `tsc --lsp --stdio`. Make it the default when the workspace is on TS 7 and S1-style benchmarks agree.
+- **Native TS 7 engine** [M/M]: `tsc --lsp --stdio`. Make it the default when the workspace is on TS 7 and S1-style benchmarks agree. Moved to v0.2 as `tsgo-engine` (C8). Left for v0.3: tsgo as the default for TS 6 workspaces, after Linux CI.
 - **`offset` for `lsp_diagnostics`** [L/L]: page past the 50-per-file cap, the same way as `lsp_references` (one sorted list, errors first). Only if real use shows agents hitting the cap; the diagnostics delta covers most noisy files.
 
 ## v0.4 — "Hybrid discovery"
