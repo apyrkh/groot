@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { rmSync, utimesSync, writeFileSync } from "node:fs";
 import { CancelledError } from "../../src/lsp/client";
 import { ServerHandle } from "../../src/lsp/server-handle";
 import { makeEnv, pidAlive, sleep, type TestEnv, waitFor } from "../fake-lsp/helpers";
@@ -7,6 +8,7 @@ import type { Scenario } from "../fake-lsp/server";
 interface State {
   received: string[];
   openDocs: string[];
+  docs: Record<string, { version: number; text: string }>;
   configReply: unknown;
   pid: number;
 }
@@ -313,5 +315,91 @@ describe("crash and restart", () => {
     const err = (await h.request("x").catch((e) => e)) as Error;
     expect(err.message).toContain("crashed twice");
     expect(err.message).toContain("early death");
+  });
+});
+
+describe("document sync", () => {
+  const age = (p: string, sec: number) => {
+    const t = Date.now() / 1000 - sec;
+    utimesSync(p, t, t);
+  };
+  const count = (s: State, m: string) => s.received.filter((x) => x === m).length;
+  const docOf = (s: State) => Object.values(s.docs)[0];
+
+  test("an outside edit becomes a full-text didChange with version 2", async () => {
+    const h = await start();
+    const f = env.file("a.fake", "one\n");
+    age(f, 100);
+    expect((await h.sync(f)).version).toBe(1);
+    writeFileSync(f, "two lines\nhere\n");
+    age(f, 50);
+    const d = await h.sync(f);
+    expect(d).toMatchObject({ version: 2, text: "two lines\nhere\n" });
+    const s = await state(h);
+    expect(count(s, "textDocument/didOpen")).toBe(1);
+    expect(count(s, "textDocument/didChange")).toBe(1);
+    expect(docOf(s)).toEqual({ version: 2, text: "two lines\nhere\n" });
+  });
+
+  test("an unchanged file sends nothing more", async () => {
+    const h = await start();
+    const f = env.file("a.fake");
+    age(f, 100);
+    await h.sync(f);
+    await h.sync(f);
+    const s = await state(h);
+    expect(count(s, "textDocument/didChange")).toBe(0);
+    expect(count(s, "textDocument/didOpen")).toBe(1);
+  });
+
+  test("a deleted file is closed and the call fails with a clear error", async () => {
+    const h = await start();
+    const f = env.file("a.fake");
+    await h.sync(f);
+    rmSync(f);
+    await expect(h.sync(f)).rejects.toThrow(`file not found: ${f}`);
+    const s = await state(h);
+    expect(s.openDocs).toEqual([]);
+    expect(h.isOpen(f)).toBe(false);
+  });
+
+  test("the 51st file closes the least recently used one", async () => {
+    const h = await start();
+    const files = Array.from({ length: 51 }, (_, i) => env.file(`m${i}.fake`, `${i}\n`));
+    for (const f of files) await h.sync(f);
+    const s = await state(h);
+    expect(s.openDocs).toHaveLength(50);
+    expect(count(s, "textDocument/didClose")).toBe(1);
+    expect(h.isOpen(files[0] as string)).toBe(false);
+    expect(h.isOpen(files[50] as string)).toBe(true);
+  });
+
+  test("concurrent syncs of an edited file send one didChange", async () => {
+    const h = await start();
+    const f = env.file("a.fake", "v1\n");
+    age(f, 100);
+    await h.sync(f);
+    writeFileSync(f, "version two\n");
+    age(f, 40);
+    await Promise.all([h.sync(f), h.sync(f), h.sync(f)]);
+    expect(count(await state(h), "textDocument/didChange")).toBe(1);
+  });
+
+  test("after a crash restart the document comes back with its latest text and version", async () => {
+    const h = await start();
+    const f = env.file("a.fake", "v1\n");
+    age(f, 100);
+    await h.sync(f);
+    writeFileSync(f, "second\n");
+    age(f, 40);
+    await h.sync(f);
+    const oldPid = h.pid;
+    process.kill(oldPid as number, "SIGKILL");
+    await waitFor(() => h.pid !== oldPid && h.status === "running", 5000, "restart");
+    const s = await state(h);
+    expect(docOf(s)).toEqual({ version: 2, text: "second\n" });
+    // A sync after the restart finds the disk unchanged: nothing more is sent.
+    await h.sync(f);
+    expect(count(await state(h), "textDocument/didChange")).toBe(0);
   });
 });

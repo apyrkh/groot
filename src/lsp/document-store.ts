@@ -1,0 +1,218 @@
+import type { Runtime } from "../runtime";
+
+/** What the server currently believes about one document. */
+export interface SyncedDoc {
+  languageId: string;
+  /** LSP version: 1 at open, +1 for every text change. */
+  version: number;
+  /** Text without a BOM. */
+  text: string;
+  /** True when the file on disk starts with a BOM. */
+  bom: boolean;
+}
+
+/** Sends the LSP notifications. Called with the store state already updated. */
+export interface DocumentSink {
+  open(path: string, doc: SyncedDoc): void;
+  change(path: string, doc: SyncedDoc): void;
+  close(path: string): void;
+}
+
+export interface DocumentStoreOptions {
+  /** Most open documents; the least recently used is closed beyond it. */
+  max?: number;
+  /** A file modified this recently before our read is re-read even if stat looks equal. */
+  coarseMs?: number;
+  /** Wall-clock ms, to compare with `mtimeMs`. */
+  now?: () => number;
+  /**
+   * Awaited after each disk read and before state changes and notifications, so a
+   * server that is restarting is never sent a notification before `initialize`.
+   */
+  gate?: () => Promise<void>;
+}
+
+/** The sync target is missing or is not a regular file. `path` is the synced path. */
+export class MissingFileError extends Error {
+  constructor(
+    readonly path: string,
+    readonly reason: "file not found" | "not a file",
+  ) {
+    super(`${reason}: ${path}`);
+    this.name = "MissingFileError";
+  }
+}
+
+export const MAX_OPEN_DOCS = 50;
+export const COARSE_MTIME_MS = 2000;
+
+interface Entry extends SyncedDoc {
+  mtimeMs: number;
+  size: number;
+  readAt: number;
+}
+
+interface Stat {
+  mtimeMs: number;
+  size: number;
+}
+
+/**
+ * Open documents of one server. The disk is the source of truth: `sync` runs stat
+ * checks and sends `didOpen`, full-text `didChange` or `didClose` as needed.
+ * Sync steps run one at a time.
+ */
+export class DocumentStore {
+  /** Insertion order is use order: the first key is the least recently used. */
+  private readonly docs = new Map<string, Entry>();
+  private tail: Promise<unknown> = Promise.resolve();
+  private readonly max: number;
+  private readonly coarseMs: number;
+  private readonly now: () => number;
+  private readonly gate: () => Promise<void>;
+
+  constructor(
+    private readonly runtime: Runtime,
+    private readonly sink: DocumentSink,
+    opts: DocumentStoreOptions = {},
+  ) {
+    this.max = Math.max(1, opts.max ?? MAX_OPEN_DOCS);
+    this.coarseMs = opts.coarseMs ?? COARSE_MTIME_MS;
+    this.now = opts.now ?? Date.now;
+    this.gate = opts.gate ?? (async () => {});
+  }
+
+  has(path: string): boolean {
+    return this.docs.has(path);
+  }
+
+  paths(): string[] {
+    return [...this.docs.keys()];
+  }
+
+  get size(): number {
+    return this.docs.size;
+  }
+
+  /** Current state of every open document, for re-opening after a restart. */
+  entries(): [string, SyncedDoc][] {
+    return [...this.docs.entries()];
+  }
+
+  /**
+   * Brings the target and all open documents in line with the disk. Returns a snapshot of
+   * the target: later syncs never change it.
+   */
+  sync(path: string, languageId: string): Promise<SyncedDoc> {
+    const run = this.tail.then(() => this.doSync(path, languageId));
+    this.tail = run.catch(() => {});
+    return run;
+  }
+
+  private async doSync(path: string, languageId: string): Promise<SyncedDoc> {
+    const target = await this.runtime.stat(path);
+    if (!target?.isFile) {
+      await this.gate();
+      this.drop(path);
+      throw new MissingFileError(path, target ? "not a file" : "file not found");
+    }
+
+    const others = [...this.docs.keys()].filter((p) => p !== path);
+    const stats = await Promise.all(others.map((p) => this.runtime.stat(p).catch(() => null)));
+    for (let i = 0; i < others.length; i++) {
+      const p = others[i] as string;
+      const st = stats[i];
+      if (!st?.isFile) {
+        await this.gate();
+        this.drop(p);
+      } else {
+        await this.refreshIfChanged(p, st);
+      }
+    }
+
+    const known = this.docs.get(path);
+    if (known) {
+      // The target is always re-read ("when in doubt, re-read"): one read per call also
+      // catches a same-size edit that kept its old mtime (`cp -p`, `rsync -t`, `touch -r`).
+      await this.refreshIfChanged(path, target, true);
+    } else {
+      await this.openNew(path, languageId, target);
+    }
+    const entry = this.docs.get(path);
+    // Deleted between stat and read: already closed by the refresh.
+    if (!entry) throw new MissingFileError(path, "file not found");
+    // Touch: the target becomes the most recently used.
+    this.docs.delete(path);
+    this.docs.set(path, entry);
+    const { languageId: id, version, text, bom } = entry;
+    return { languageId: id, version, text, bom };
+  }
+
+  private changed(e: Entry, st: Stat): boolean {
+    return st.mtimeMs !== e.mtimeMs || st.size !== e.size || e.mtimeMs >= e.readAt - this.coarseMs;
+  }
+
+  private async refreshIfChanged(path: string, st: Stat, force = false): Promise<void> {
+    const e = this.docs.get(path);
+    if (!e || !(force || this.changed(e, st))) return;
+    const readAt = this.now();
+    let raw: string;
+    try {
+      raw = await this.runtime.readFile(path);
+    } catch {
+      // Deleted between stat and read.
+      await this.gate();
+      this.drop(path);
+      return;
+    }
+    await this.gate();
+    const { text, bom } = stripBom(raw);
+    e.mtimeMs = st.mtimeMs;
+    e.size = st.size;
+    e.readAt = readAt;
+    if (text === e.text && bom === e.bom) return;
+    e.text = text;
+    e.bom = bom;
+    e.version++;
+    this.sink.change(path, e);
+  }
+
+  private async openNew(path: string, languageId: string, st: Stat): Promise<void> {
+    const readAt = this.now();
+    let raw: string;
+    try {
+      raw = await this.runtime.readFile(path);
+    } catch {
+      throw new MissingFileError(path, "file not found");
+    }
+    await this.gate();
+    // A concurrent restart or earlier step cannot have added it: sync steps are serial.
+    while (this.docs.size >= this.max) {
+      const oldest = this.docs.keys().next().value as string;
+      this.drop(oldest);
+    }
+    const { text, bom } = stripBom(raw);
+    const e: Entry = {
+      languageId,
+      version: 1,
+      text,
+      bom,
+      mtimeMs: st.mtimeMs,
+      size: st.size,
+      readAt,
+    };
+    this.docs.set(path, e);
+    this.sink.open(path, e);
+  }
+
+  private drop(path: string): void {
+    if (!this.docs.delete(path)) return;
+    this.sink.close(path);
+  }
+}
+
+function stripBom(raw: string): { text: string; bom: boolean } {
+  return raw.charCodeAt(0) === 0xfeff
+    ? { text: raw.slice(1), bom: true }
+    : { text: raw, bom: false };
+}

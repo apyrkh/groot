@@ -1,5 +1,6 @@
 import type { Logger } from "../logger";
 import { CancelledError } from "../lsp/client";
+import { MissingFileError } from "../lsp/document-store";
 import type { Clock } from "../lsp/readiness";
 import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
 import type { LanguageProvider } from "../providers/types";
@@ -7,6 +8,7 @@ import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
 import { CANCELLED_TEXT, unknownToolText } from "./notes";
 import { resolve } from "./paths";
+import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry } from "./registry";
 import { realFilePath } from "./root-key";
 
@@ -23,6 +25,11 @@ export interface ServerAccess {
   path: string;
   /** Set when readiness hit its cap: elapsed ms. Use `warmingNote(ms)`. */
   warmingMs?: number;
+  /** Text the server has for this file now (no BOM), and its LSP version. */
+  text: string;
+  version: number;
+  /** Resolves a position on exactly this text. */
+  locate(input: PositionInput): Resolution;
 }
 
 export interface ToolContext {
@@ -96,12 +103,18 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           leases.push(lease);
           // The server is rooted at a realpath, so documents are keyed by realpath too.
           const path = await realFilePath(deps.runtime, resolve(opts.root, file));
-          await lease.handle.open(path);
+          const doc = await lease.handle.sync(path).catch((e: unknown) => {
+            // Name the file as the agent gave it, not as a realpath.
+            throw e instanceof MissingFileError ? new Error(`${e.reason}: ${file}`) : e;
+          });
           const ready = await lease.handle.waitReady(signal);
           return {
             handle: lease.handle,
             provider: lease.provider,
             path,
+            text: doc.text,
+            version: doc.version,
+            locate: (input) => resolvePosition(doc.text, input),
             ...(ready.ready ? {} : { warmingMs: ready.ms }),
           };
         },

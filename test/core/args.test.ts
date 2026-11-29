@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type ArgSpec, toJsonSchema, validateArgs } from "../../src/core/args";
+import { type ArgSpec, positionArgs, toJsonSchema, validateArgs } from "../../src/core/args";
 
 const args: ArgSpec[] = [
   { name: "file", type: "string", required: true, description: "File path" },
@@ -76,5 +76,25 @@ describe("validateArgs", () => {
       ok: true,
       value: { file: "a", limit: 5, all: true, names: ["x"], mode: "b" },
     });
+  });
+});
+
+describe("positionArgs", () => {
+  test("schema requires file and line only", () => {
+    const schema = toJsonSchema(positionArgs);
+    expect(schema.required).toEqual(["file", "line"]);
+    expect(Object.keys(schema.properties)).toEqual([
+      "file",
+      "line",
+      "symbol",
+      "column",
+      "occurrence",
+    ]);
+  });
+
+  test("validation", () => {
+    expect(validateArgs(positionArgs, { file: "a.ts", line: 3, symbol: "x" }).ok).toBe(true);
+    const bad = validateArgs(positionArgs, { file: "a.ts", line: 0, symbol: "x" });
+    expect(bad).toEqual({ ok: false, error: 'bad argument "line": must be at least 1' });
   });
 });

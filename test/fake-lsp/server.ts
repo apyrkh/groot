@@ -29,7 +29,8 @@ export interface Scenario {
 }
 
 interface Params {
-  textDocument: { uri: string; languageId: string };
+  textDocument: { uri: string; languageId: string; version?: number; text?: string };
+  contentChanges?: { text: string }[];
   ms?: number;
   id: number | string;
 }
@@ -43,6 +44,8 @@ interface Msg {
 const scenario: Scenario = JSON.parse(process.env.FAKE_LSP ?? "{}");
 const received: string[] = [];
 const openDocs = new Map<string, string>();
+/** uri -> latest version and text the client sent. */
+const docState = new Map<string, { version: number; text: string }>();
 let requestCount = 0;
 let configReply: unknown;
 let firstOpen = true;
@@ -122,7 +125,13 @@ async function onRequest(id: number | string, method: string, params: Params): P
     case "fake/state":
       await send({
         id,
-        result: { received, openDocs: [...openDocs.keys()], configReply, pid: process.pid },
+        result: {
+          received,
+          openDocs: [...openDocs.keys()],
+          docs: Object.fromEntries(docState),
+          configReply,
+          pid: process.pid,
+        },
       });
       break;
     default:
@@ -136,9 +145,22 @@ function onNotification(method: string, params: Params): void {
   else if (method === "exit") {
     if (!scenario.ignoreExit) process.exit(0);
   } else if (method === "$/cancelRequest") cancelled.add(params.id);
-  else if (method === "textDocument/didOpen") {
+  else if (method === "textDocument/didChange") {
+    const uri = params.textDocument.uri as string;
+    docState.set(uri, {
+      version: params.textDocument.version ?? 0,
+      text: params.contentChanges?.[0]?.text ?? "",
+    });
+  } else if (method === "textDocument/didClose") {
+    openDocs.delete(params.textDocument.uri as string);
+    docState.delete(params.textDocument.uri as string);
+  } else if (method === "textDocument/didOpen") {
     const uri = params.textDocument.uri as string;
     openDocs.set(uri, params.textDocument.languageId);
+    docState.set(uri, {
+      version: params.textDocument.version ?? 0,
+      text: params.textDocument.text ?? "",
+    });
     if (firstOpen && scenario.diagnosticsMs !== undefined) {
       firstOpen = false;
       setTimeout(

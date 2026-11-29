@@ -1,0 +1,293 @@
+import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DocumentStore, type SyncedDoc } from "../../src/lsp/document-store";
+import { detectRuntime } from "../../src/runtime";
+
+const runtime = detectRuntime();
+const root = realpathSync(mkdtempSync(join(tmpdir(), "groot-store-")));
+process.on("exit", () => rmSync(root, { recursive: true, force: true }));
+
+let n = 0;
+function file(content: string, name = `f${n++}.txt`): string {
+  const p = join(root, name);
+  mkdirSync(root, { recursive: true });
+  writeFileSync(p, content);
+  return p;
+}
+
+/** Sets an mtime `ageSec` seconds in the past, so the coarse-mtime window does not apply. */
+function age(p: string, ageSec: number): void {
+  const t = Date.now() / 1000 - ageSec;
+  utimesSync(p, t, t);
+}
+
+function edit(p: string, content: string, ageSec = 100): void {
+  writeFileSync(p, content);
+  age(p, ageSec);
+}
+
+function setup(opts: ConstructorParameters<typeof DocumentStore>[2] = {}) {
+  const calls: string[] = [];
+  const store = new DocumentStore(
+    runtime,
+    {
+      open: (p, d: SyncedDoc) => calls.push(`open ${short(p)} v${d.version}`),
+      change: (p, d: SyncedDoc) => calls.push(`change ${short(p)} v${d.version}`),
+      close: (p) => calls.push(`close ${short(p)}`),
+    },
+    opts,
+  );
+  return { store, calls };
+}
+const short = (p: string) => p.slice(root.length + 1);
+
+describe("open", () => {
+  test("first sync opens once with version 1; a second sync sends nothing", async () => {
+    const f = file("hello");
+    age(f, 100);
+    const { store, calls } = setup();
+    const d = await store.sync(f, "text");
+    expect(d).toMatchObject({ text: "hello", version: 1, languageId: "text", bom: false });
+    await store.sync(f, "text");
+    expect(calls).toEqual([`open ${short(f)} v1`]);
+  });
+
+  test("a BOM is removed from the text and remembered", async () => {
+    const f = file("﻿abc");
+    const { store } = setup();
+    const d = await store.sync(f, "text");
+    expect(d.text).toBe("abc");
+    expect(d.bom).toBe(true);
+  });
+});
+
+describe("outside edits", () => {
+  test("changed mtime and size: full-text change with version+1", async () => {
+    const f = file("one");
+    age(f, 100);
+    const { store, calls } = setup();
+    await store.sync(f, "text");
+    edit(f, "two words", 50);
+    const d = await store.sync(f, "text");
+    expect(d).toMatchObject({ text: "two words", version: 2 });
+    expect(calls).toEqual([`open ${short(f)} v1`, `change ${short(f)} v2`]);
+    edit(f, "three words!", 20);
+    expect((await store.sync(f, "text")).version).toBe(3);
+  });
+
+  test("same mtime, new size is found", async () => {
+    const f = file("aaa");
+    age(f, 100);
+    const { store } = setup();
+    await store.sync(f, "text");
+    const before = await runtime.stat(f);
+    writeFileSync(f, "aaaa");
+    utimesSync(f, (before?.mtimeMs ?? 0) / 1000, (before?.mtimeMs ?? 0) / 1000);
+    expect((await store.sync(f, "text")).text).toBe("aaaa");
+  });
+
+  test("same size and mtime inside the coarse window: the re-read finds the change", async () => {
+    const f = file("abc");
+    const { store, calls } = setup();
+    await store.sync(f, "text"); // mtime is "now": inside the window
+    const st = await runtime.stat(f);
+    writeFileSync(f, "xyz"); // same size
+    utimesSync(f, (st?.mtimeMs ?? 0) / 1000, (st?.mtimeMs ?? 0) / 1000); // same mtime, too
+    const d = await store.sync(f, "text");
+    expect(d).toMatchObject({ text: "xyz", version: 2 });
+    expect(calls).toHaveLength(2);
+  });
+
+  test("target: a same-size edit that kept an old mtime is still found", async () => {
+    const f = file("abc");
+    age(f, 100);
+    const { store } = setup();
+    await store.sync(f, "text");
+    const st = await runtime.stat(f);
+    writeFileSync(f, "xyz");
+    utimesSync(f, (st?.mtimeMs ?? 0) / 1000, (st?.mtimeMs ?? 0) / 1000);
+    expect(await store.sync(f, "text")).toMatchObject({ text: "xyz", version: 2 });
+  });
+
+  test("the returned doc is a snapshot: later syncs do not change it", async () => {
+    const f = file("one");
+    age(f, 100);
+    const { store } = setup();
+    const first = await store.sync(f, "text");
+    edit(f, "two words", 50);
+    await store.sync(f, "text");
+    expect(first).toEqual({ languageId: "text", version: 1, text: "one", bom: false });
+  });
+
+  test("an unchanged file is not re-sent, even when re-read in the coarse window", async () => {
+    const f = file("same");
+    const { store, calls } = setup();
+    await store.sync(f, "text");
+    await store.sync(f, "text");
+    await store.sync(f, "text");
+    expect(calls).toEqual([`open ${short(f)} v1`]);
+  });
+
+  test("a touch (new mtime, same text) sends no didChange", async () => {
+    const f = file("same");
+    age(f, 100);
+    const { store, calls } = setup();
+    await store.sync(f, "text");
+    age(f, 10);
+    expect((await store.sync(f, "text")).version).toBe(1);
+    expect(calls).toHaveLength(1);
+  });
+
+  test("other open files are checked too", async () => {
+    const a = file("a");
+    const b = file("b");
+    age(a, 100);
+    age(b, 100);
+    const { store, calls } = setup();
+    await store.sync(a, "text");
+    await store.sync(b, "text");
+    edit(a, "a changed", 30);
+    await store.sync(b, "text");
+    expect(calls).toContain(`change ${short(a)} v2`);
+    expect(store.entries().find(([p]) => p === a)?.[1].text).toBe("a changed");
+  });
+
+  test("a BOM added by an outside edit counts as a change", async () => {
+    const f = file("x");
+    age(f, 100);
+    const { store } = setup();
+    await store.sync(f, "text");
+    edit(f, "﻿x", 30);
+    const d = await store.sync(f, "text");
+    expect(d).toMatchObject({ text: "x", bom: true, version: 2 });
+  });
+});
+
+describe("deleted files", () => {
+  test("target deleted: close and a clear error", async () => {
+    const f = file("x");
+    const { store, calls } = setup();
+    await store.sync(f, "text");
+    rmSync(f);
+    await expect(store.sync(f, "text")).rejects.toThrow(`file not found: ${f}`);
+    expect(calls).toEqual([`open ${short(f)} v1`, `close ${short(f)}`]);
+    expect(store.has(f)).toBe(false);
+  });
+
+  test("another open file deleted: closed, the target still works", async () => {
+    const a = file("a");
+    const b = file("b");
+    const { store, calls } = setup();
+    await store.sync(a, "text");
+    await store.sync(b, "text");
+    rmSync(a);
+    await store.sync(b, "text");
+    expect(calls).toContain(`close ${short(a)}`);
+    expect(store.paths()).toEqual([b]);
+  });
+
+  test("target deleted between stat and read: closed, forgotten, clear error", async () => {
+    const f = file("x");
+    let failRead = false;
+    const rt = Object.create(runtime) as typeof runtime;
+    rt.readFile = (p: string) =>
+      failRead ? Promise.reject(new Error("ENOENT")) : runtime.readFile(p);
+    const calls: string[] = [];
+    const store = new DocumentStore(rt, {
+      open: (p) => calls.push(`open ${short(p)}`),
+      change: (p) => calls.push(`change ${short(p)}`),
+      close: (p) => calls.push(`close ${short(p)}`),
+    });
+    await store.sync(f, "text");
+    failRead = true;
+    await expect(store.sync(f, "text")).rejects.toThrow(`file not found: ${f}`);
+    expect(store.has(f)).toBe(false);
+    expect(calls).toEqual([`open ${short(f)}`, `close ${short(f)}`]);
+    // A new file that cannot be read is a clear error too, and nothing is sent.
+    await expect(store.sync(file("y"), "text")).rejects.toThrow("file not found");
+    expect(store.size).toBe(0);
+    expect(calls).toHaveLength(2);
+  });
+
+  test("a directory is not a file", async () => {
+    const { store } = setup();
+    await expect(store.sync(root, "text")).rejects.toThrow("not a file");
+  });
+
+  test("a missing file that was never open sends nothing", async () => {
+    const { store, calls } = setup();
+    await expect(store.sync(join(root, "nope.txt"), "text")).rejects.toThrow("file not found");
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("LRU", () => {
+  test("the least recently used document is closed beyond the cap", async () => {
+    const { store, calls } = setup({ max: 3 });
+    const fs = [file("0"), file("1"), file("2"), file("3")] as string[];
+    for (const f of fs.slice(0, 3)) await store.sync(f, "text");
+    await store.sync(fs[0] as string, "text"); // touch 0: order is now 1, 2, 0
+    await store.sync(fs[3] as string, "text");
+    expect(calls).toContain(`close ${short(fs[1] as string)}`);
+    expect(store.size).toBe(3);
+    expect(store.has(fs[1] as string)).toBe(false);
+    expect(store.has(fs[0] as string)).toBe(true);
+  });
+
+  test("the default cap is 50 and the target is never evicted", async () => {
+    const { store, calls } = setup();
+    const fs = Array.from({ length: 51 }, (_, i) => file(String(i), `many${i}.txt`));
+    for (const f of fs) await store.sync(f, "text");
+    expect(store.size).toBe(50);
+    expect(calls.filter((c) => c.startsWith("close"))).toEqual([`close ${short(fs[0] as string)}`]);
+    expect(store.has(fs[50] as string)).toBe(true);
+  });
+});
+
+describe("atomic sync step", () => {
+  test("concurrent syncs of a changed file send one change", async () => {
+    const f = file("v1");
+    age(f, 100);
+    const { store, calls } = setup();
+    await store.sync(f, "text");
+    edit(f, "v2 longer", 30);
+    const docs = await Promise.all([
+      store.sync(f, "text"),
+      store.sync(f, "text"),
+      store.sync(f, "text"),
+    ]);
+    expect(docs.map((d) => d.version)).toEqual([2, 2, 2]);
+    expect(calls.filter((c) => c.startsWith("change"))).toHaveLength(1);
+  });
+
+  test("concurrent first syncs send one open", async () => {
+    const f = file("v1");
+    const { store, calls } = setup();
+    await Promise.all([store.sync(f, "text"), store.sync(f, "text")]);
+    expect(calls).toEqual([`open ${short(f)} v1`]);
+  });
+
+  test("a failed step does not block later steps", async () => {
+    const f = file("x");
+    const { store } = setup();
+    await expect(store.sync(join(root, "gone.txt"), "text")).rejects.toThrow();
+    expect((await store.sync(f, "text")).version).toBe(1);
+  });
+
+  test("notifications wait for the gate", async () => {
+    const f = file("x");
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    const { store, calls } = setup({ gate: () => gate });
+    const p = store.sync(f, "text");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls).toEqual([]);
+    release();
+    await p;
+    expect(calls).toHaveLength(1);
+  });
+});

@@ -10,3 +10,11 @@ export function unknownToolText(name: string, known: readonly string[]): string 
 }
 
 export const CANCELLED_TEXT = "cancelled";
+
+export function resolvedAtNote(line: number): string {
+  return `(resolved at line ${line})`;
+}
+
+export function moreOnLineNote(cols: readonly number[]): string {
+  return `(${cols.length} more on line: cols ${cols.join(", ")})`;
+}

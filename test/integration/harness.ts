@@ -3,6 +3,7 @@
 // Env: GROOT_HARNESS_FAKE_SERVER (fake server script), GROOT_HARNESS_FIXTURE (a copy of the
 // single-package fixture).
 import { execFileSync } from "node:child_process";
+import { appendFileSync, utimesSync } from "node:fs";
 import { ProviderRegistry } from "../../src/core/registry";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
@@ -119,6 +120,18 @@ for (const t of targets) {
     if (!r.ready) throw new Error(`not ready after ${r.ms} ms`);
     if (!(await t.probe(lease.handle))) throw new Error("probe request gave a wrong answer");
     kids = descendants(pid);
+  });
+
+  await runCase(`${t.name}:sync`, async () => {
+    if (!lease) throw new Error("no server");
+    appendFileSync(t.file, "\n// edited outside groot\n");
+    const old = Date.now() / 1000 - 60;
+    utimesSync(t.file, old, old);
+    const doc = await lease.handle.sync(t.file);
+    if (doc.version !== 2 || !doc.text.endsWith("// edited outside groot\n")) {
+      throw new Error(`bad sync result: version ${doc.version}`);
+    }
+    if (!(await t.probe(lease.handle))) throw new Error("probe failed after sync");
   });
 
   await runCase(`${t.name}:restart`, async () => {

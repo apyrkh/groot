@@ -3,6 +3,7 @@ import type { EngineSetup, LanguageProvider } from "../providers/types";
 import type { Runtime, SpawnedProcess } from "../runtime";
 import { parseCapabilities, type ServerCaps } from "./caps";
 import { CancelledError, LspClient } from "./client";
+import { DocumentStore, type SyncedDoc } from "./document-store";
 import { type Clock, Readiness, type ReadinessResult, systemClock } from "./readiness";
 
 export interface HandleTimeouts {
@@ -29,12 +30,6 @@ export interface ServerHandleDeps {
 }
 
 type State = "starting" | "running" | "restarting" | "failed" | "stopped";
-
-interface OpenDoc {
-  languageId: string;
-  version: number;
-  text: string;
-}
 
 const STDERR_KEEP = 50;
 const STDERR_SHOWN = 10;
@@ -80,7 +75,7 @@ export class ServerHandle {
   private procExited: Promise<void> = Promise.resolve();
   private stopping = false;
   private stopPromise: Promise<void> | undefined;
-  private readonly docs = new Map<string, OpenDoc>();
+  private readonly docs: DocumentStore;
   private readonly stderrTail: string[] = [];
 
   private constructor(deps: ServerHandleDeps) {
@@ -91,6 +86,18 @@ export class ServerHandle {
     this.clock = deps.clock ?? systemClock;
     this.timeouts = { ...DEFAULT_TIMEOUTS, ...deps.timeouts };
     this.readiness = new Readiness(deps.provider.readiness.quietMs, this.clock);
+    this.docs = new DocumentStore(
+      this.runtime,
+      {
+        open: (path, doc) => {
+          this.sendDidOpen(path, doc);
+          this.readiness.noteOpen();
+        },
+        change: (path, doc) => this.sendDidChange(path, doc),
+        close: (path) => this.sendDidClose(path),
+      },
+      { gate: () => this.usable() },
+    );
   }
 
   /** Spawns the server and runs the initialize handshake. Throws if that fails. */
@@ -127,7 +134,7 @@ export class ServerHandle {
   }
 
   openPaths(): string[] {
-    return [...this.docs.keys()];
+    return this.docs.paths();
   }
 
   isOpen(path: string): boolean {
@@ -143,18 +150,20 @@ export class ServerHandle {
     this.client?.notify(method, params);
   }
 
-  /** Sends `didOpen` once per path. */
-  async open(path: string): Promise<void> {
+  /**
+   * Brings the server in line with the disk (see `DocumentStore`): `didOpen` for a new
+   * file, a full-text `didChange` for a changed one, `didClose` for a deleted one.
+   * Returns the text and version the server now has.
+   */
+  async sync(path: string): Promise<SyncedDoc> {
     await this.usable();
-    if (this.docs.has(path)) return;
-    const text = await this.runtime.readFile(path);
-    // A crash during the read may have started a restart: never send didOpen before initialize.
-    await this.usable();
-    if (this.docs.has(path)) return;
     const languageId = this.provider.languageIdFor(path) ?? this.provider.id;
-    this.docs.set(path, { languageId, version: 1, text });
-    this.sendDidOpen(path, { languageId, version: 1, text });
-    this.readiness.noteOpen();
+    return this.docs.sync(path, languageId);
+  }
+
+  /** Same as `sync`; kept for callers that only need the file to be open. */
+  async open(path: string): Promise<void> {
+    await this.sync(path);
   }
 
   /** Waits for readiness up to the provider's cap. Rejects with CancelledError on abort. */
@@ -218,7 +227,7 @@ export class ServerHandle {
     if (this.state === "stopped") throw new Error(`${this.provider.id} server is shut down`);
   }
 
-  private sendDidOpen(path: string, doc: OpenDoc): void {
+  private sendDidOpen(path: string, doc: SyncedDoc): void {
     this.client?.notify("textDocument/didOpen", {
       textDocument: {
         uri: this.runtime.toFileUri(path),
@@ -226,6 +235,19 @@ export class ServerHandle {
         version: doc.version,
         text: doc.text,
       },
+    });
+  }
+
+  private sendDidChange(path: string, doc: SyncedDoc): void {
+    this.client?.notify("textDocument/didChange", {
+      textDocument: { uri: this.runtime.toFileUri(path), version: doc.version },
+      contentChanges: [{ text: doc.text }],
+    });
+  }
+
+  private sendDidClose(path: string): void {
+    this.client?.notify("textDocument/didClose", {
+      textDocument: { uri: this.runtime.toFileUri(path) },
     });
   }
 
@@ -363,7 +385,7 @@ export class ServerHandle {
     this.readiness.reset();
     try {
       await this.launch();
-      for (const [path, doc] of this.docs) this.sendDidOpen(path, doc);
+      for (const [path, doc] of this.docs.entries()) this.sendDidOpen(path, doc);
       if (this.docs.size > 0) this.readiness.noteOpen();
       if (!this.stopping) this.state = "running";
     } catch (e) {

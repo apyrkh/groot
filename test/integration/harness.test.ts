@@ -19,11 +19,14 @@ beforeAll(() => {
 });
 afterAll(() => fx.cleanup());
 
-const CASES = ["start", "readiness", "restart", "exit"].flatMap((c) => [`fake:${c}`, `ts-ls:${c}`]);
+const CASES = ["start", "readiness", "sync", "restart", "exit"].flatMap((c) => [
+  `fake:${c}`,
+  `ts-ls:${c}`,
+]);
 
 for (const runtime of runtimesUnderTest()) {
   describe(`lifecycle harness on ${runtime}`, () => {
-    test("start, readiness, restart and exit pass against the fake server and ts-ls", () => {
+    test("start, readiness, sync, restart and exit pass against the fake server and ts-ls", () => {
       const res = spawnSync(runtime, [out], {
         cwd: root,
         encoding: "utf8",

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
+import { utimesSync, writeFileSync } from "node:fs";
 import { openDependents } from "../../src/core/dependents";
+import { resolvePosition } from "../../src/core/position";
 import { ProviderRegistry } from "../../src/core/registry";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
@@ -78,6 +80,33 @@ describe("real engine: typescript-language-server", () => {
     const defs = await lease.handle.request<Loc[]>("textDocument/definition", {
       textDocument: { uri: runtime.toFileUri(file) },
       position: { line: 2, character: 22 },
+    });
+    expect(sorted(fx.dir, defs)).toEqual(["src/math.ts:0"]);
+    lease.release();
+  }, 30_000);
+
+  test("outside edit: the next sync sends it and the resolved position answers on the new text", async () => {
+    const { fx, registry } = setup("single");
+    const file = `${fx.dir}/src/index.ts`;
+    const lease = await registry.acquire(fx.dir, file);
+    await lease.handle.sync(file);
+    expect((await lease.handle.waitReady()).ready).toBe(true);
+    // Another tool adds two lines above the call and an emoji (2 UTF-16 units) before it.
+    writeFileSync(
+      file,
+      'import { add } from "./math";\n\n// edited elsewhere\nexport const total = ["😀", add(1, 2)];\n',
+    );
+    const old = Date.now() / 1000 - 60;
+    utimesSync(file, old, old);
+    const doc = await lease.handle.sync(file);
+    expect(doc.version).toBe(2);
+    // The caller still says line 3, but the call moved to line 4.
+    const pos = resolvePosition(doc.text, { line: 3, symbol: "add" });
+    if (!pos.ok) throw new Error(pos.error);
+    expect(pos).toMatchObject({ line: 4, lspLine: 3, notes: ["(resolved at line 4)"] });
+    const defs = await lease.handle.request<Loc[]>("textDocument/definition", {
+      textDocument: { uri: runtime.toFileUri(file) },
+      position: { line: pos.lspLine, character: pos.character },
     });
     expect(sorted(fx.dir, defs)).toEqual(["src/math.ts:0"]);
     lease.release();

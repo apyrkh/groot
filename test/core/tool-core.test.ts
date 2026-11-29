@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { symlinkSync, unlinkSync } from "node:fs";
+import { symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { positionArgs } from "../../src/core/args";
 import { warmingNote } from "../../src/core/notes";
 import { createToolCore, type ToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
@@ -61,6 +62,23 @@ const sawCancel: ToolSpec = {
     const s = await ctx.server(String(a.file));
     const st = await s.handle.request<{ received: string[] }>("fake/state");
     return { text: st.received.includes("$/cancelRequest") ? "yes" : "no" };
+  },
+};
+
+const locate: ToolSpec = {
+  name: "locate",
+  description: "Resolve a position on the synced text",
+  args: positionArgs,
+  run: async (ctx, a) => {
+    const s = await ctx.server(String(a.file));
+    const r = s.locate({
+      line: a.line as number,
+      ...(a.symbol !== undefined ? { symbol: a.symbol as string } : {}),
+      ...(a.column !== undefined ? { column: a.column as number } : {}),
+      ...(a.occurrence !== undefined ? { occurrence: a.occurrence as number } : {}),
+    });
+    if (!r.ok) return { text: r.error, isError: true };
+    return { text: `v${s.version} ${r.lspLine}:${r.character} ${r.notes.join(" ")}`.trim() };
   },
 };
 
@@ -232,5 +250,46 @@ describe("two independent instances", () => {
     // b's server is unaffected by a's dispose
     const r = await b.run("probe", { file: f }, { root: env.root });
     expect(r.text).toBe("docs=1");
+  });
+});
+
+describe("ToolCore position and sync", () => {
+  const age = (p: string, sec: number) => {
+    const t = Date.now() / 1000 - sec;
+    utimesSync(p, t, t);
+  };
+
+  test("a file edited outside groot is resolved on the new text in the same call", async () => {
+    const core = make([locate], { progress: [{ beginMs: 10, endMs: 50 }] });
+    const f = env.file("a.fake", "alpha\nbeta\n");
+    age(f, 100);
+    const root = { root: env.root };
+    expect(await core.run("locate", { file: f, line: 2, symbol: "beta" }, root)).toEqual({
+      text: "v1 1:0",
+    });
+    // Two lines are inserted above, and the symbol moves by one column and two lines.
+    writeFileSync(f, "x\ny\nalpha\n  beta()\n");
+    age(f, 50);
+    expect(await core.run("locate", { file: f, line: 2, symbol: "beta" }, root)).toEqual({
+      text: "v2 3:2 (resolved at line 4)",
+    });
+  });
+
+  test("not found is an error result with the line text", async () => {
+    const core = make([locate], { progress: [{ beginMs: 10, endMs: 50 }] });
+    const f = env.file("a.fake", "const a = 1\n");
+    const r = await core.run("locate", { file: f, line: 1, symbol: "zzz" }, { root: env.root });
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("const a = 1");
+  });
+
+  test("a deleted file is a clear error result", async () => {
+    const core = make([locate], { progress: [{ beginMs: 10, endMs: 50 }] });
+    const r = await core.run(
+      "locate",
+      { file: "gone.fake", line: 1, symbol: "a" },
+      { root: env.root },
+    );
+    expect(r).toEqual({ text: "file not found: gone.fake", isError: true });
   });
 });
