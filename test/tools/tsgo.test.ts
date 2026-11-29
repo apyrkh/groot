@@ -123,6 +123,29 @@ describe("tsgo: definition kinds", () => {
   }, 60_000);
 });
 
+describe("tsgo: symbol_brief", () => {
+  test("single and monorepo: callers by call hierarchy, across packages", async () => {
+    const single = setup("single").call;
+    await golden(single, "tsgo-single-brief-add", "symbol_brief", {
+      file: "src/index.ts",
+      line: 3,
+      symbol: "add",
+    });
+    const { call } = setup("monorepo");
+    const brief = await golden(call, "tsgo-mono-brief-sumall", "symbol_brief", {
+      file: "packages/core/src/stats.ts",
+      line: 2,
+      symbol: "sumAll",
+    });
+    expect(brief).toContain("callers: packages/app-a/src/stats.ts:");
+    await golden(call, "tsgo-mono-brief-shape", "symbol_brief", {
+      file: "packages/core/src/shape.ts",
+      line: 1,
+      symbol: "Shape",
+    });
+  });
+});
+
 describe("tsgo: outline", () => {
   test("labels match ts-ls, and import bindings are left out (also split over lines)", async () => {
     const { call, path } = setup("single");

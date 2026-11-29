@@ -33,7 +33,7 @@ for (const runtime of runtimesUnderTest()) {
       );
     });
 
-    test("initialize and tools/list return the seven tools", async () => {
+    test("initialize and tools/list return the eight tools", async () => {
       session = startServer(runtime);
       const init = await initialize(session);
       const result = init.result as {
@@ -53,9 +53,10 @@ for (const runtime of runtimesUnderTest()) {
         "lsp_diagnostics",
         "lsp_rename",
         "outline",
+        "symbol_brief",
         "groot_status",
       ]);
-      const statusSchema = tools[6]?.inputSchema as { properties?: object };
+      const statusSchema = tools[7]?.inputSchema as { properties?: object };
       expect(Object.keys(statusSchema.properties ?? {})).toEqual([]);
       const renameSchema = tools[4]?.inputSchema as {
         required?: string[];

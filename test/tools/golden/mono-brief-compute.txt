@@ -1,0 +1,3 @@
+computeTotal — function, packages/core/src/index.ts:1:17
+  function computeTotal(items: number[]): number
+6 refs in 3 files · uses: packages/app-a/src/index.ts:1, packages/app-b/src/index.test.ts:1, packages/app-b/src/index.ts:1

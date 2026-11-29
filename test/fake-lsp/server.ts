@@ -48,6 +48,11 @@ export interface Scenario {
   documentSymbol?: unknown;
   /** Announce typeDefinition and implementation; both answer 7 locations on lines 0-6. */
   kinds?: boolean;
+  /**
+   * Announce call hierarchy: prepare answers one item at line 0 (named `target`); incoming
+   * calls answer one caller per entry: `{name, line}` in the same document.
+   */
+  callers?: { name: string; line: number }[];
   /** Answer `textDocument/definition` with an error. */
   definitionError?: boolean;
   /** Like tsgo: `shutdown` and `exit` with a `params` member are rejected and logged. */
@@ -58,6 +63,7 @@ interface Params {
   textDocument: { uri: string; languageId: string; version?: number; text?: string };
   contentChanges?: { text: string }[];
   ms?: number;
+  item: { uri: string };
   id: number | string;
 }
 interface Msg {
@@ -148,6 +154,11 @@ function location(uri: string, line: number) {
   return { uri, range: { start: { line, character: 0 }, end: { line, character: 3 } } };
 }
 
+function callItem(uri: string, name: string, line: number) {
+  const range = location(uri, line).range;
+  return { name, kind: 12, uri, range, selectionRange: range };
+}
+
 async function onRequest(id: number | string, method: string, params: Params): Promise<void> {
   received.push(method);
   if (method === "initialize") {
@@ -161,6 +172,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
           definitionProvider: true,
           referencesProvider: true,
           hoverProvider: true,
+          ...(scenario.callers ? { callHierarchyProvider: true } : {}),
           ...(scenario.kinds ? { typeDefinitionProvider: true, implementationProvider: true } : {}),
           ...(scenario.documentSymbol !== undefined ? { documentSymbolProvider: true } : {}),
           renameProvider: { prepareProvider: true },
@@ -194,6 +206,18 @@ async function onRequest(id: number | string, method: string, params: Params): P
       await send({
         id,
         result: [6, 2, 0, 5, 1, 4, 3, 2].map((l) => location(params.textDocument.uri, l)),
+      });
+      break;
+    case "textDocument/prepareCallHierarchy":
+      await send({ id, result: [callItem(params.textDocument.uri, "target", 0)] });
+      break;
+    case "callHierarchy/incomingCalls":
+      await send({
+        id,
+        result: (scenario.callers ?? []).map((c) => ({
+          from: callItem(params.item.uri, c.name, c.line),
+          fromRanges: [location(params.item.uri, c.line).range],
+        })),
       });
       break;
     case "textDocument/documentSymbol":

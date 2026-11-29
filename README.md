@@ -49,6 +49,7 @@ Without a local install, copy [skills/groot/SKILL.md](skills/groot/SKILL.md) fro
 | `lsp_hover` | The type and short docs |
 | `lsp_diagnostics` | Errors and warnings for up to 20 files |
 | `outline` | The symbols of one file with line numbers (`depth`), instead of a Read |
+| `symbol_brief` | One call for a symbol: signature, first doc line, ref count and top callers, instead of definition + hover + references |
 | `lsp_rename` | A workspace-wide rename, written to disk (`dryRun: true` to preview) |
 | `groot_status` | Running language servers: root, readiness, memory, open files |
 

@@ -98,9 +98,10 @@ const CLIENT_CAPABILITIES = {
     definition: { linkSupport: false },
     typeDefinition: { linkSupport: false },
     implementation: { linkSupport: false },
+    callHierarchy: {},
     references: {},
     rename: { prepareSupport: true },
-    hover: { contentFormat: ["plaintext", "markdown"] },
+    hover: { contentFormat: ["markdown", "plaintext"] },
     documentSymbol: { hierarchicalDocumentSymbolSupport: true },
     publishDiagnostics: { versionSupport: true },
   },
@@ -222,6 +223,11 @@ export class ServerHandle {
       engine: this.engine ? engineName(this.engine) : "",
       ...(this.setup?.statusDetail ? { detail: this.setup.statusDetail } : {}),
     };
+  }
+
+  /** See `EngineSetup.callHierarchyPerProject`. */
+  get callHierarchyPerProject(): boolean {
+    return this.setup?.callHierarchyPerProject === true;
   }
 
   /** See `EngineSetup.implementationFromUseSites`. */

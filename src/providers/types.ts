@@ -63,6 +63,12 @@ export interface EngineSetup {
    * first use in other files (bounded).
    */
   implementationFromUseSites?: boolean;
+  /**
+   * True when `callHierarchy/incomingCalls` sees only callers in the project of the declaration.
+   * `symbol_brief` then lists the first reference sites (`uses`) when a reference lies in
+   * another project, instead of an incomplete caller list.
+   */
+  callHierarchyPerProject?: boolean;
   /** Engine-specific notifications (for example a version notice). */
   onNotification?(method: string, params: unknown): void;
 }

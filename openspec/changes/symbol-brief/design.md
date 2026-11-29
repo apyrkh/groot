@@ -34,12 +34,14 @@ symbol_brief ─► locate ─► searchReferences (dependents first, declaratio
 - **Hover and kind at the declaration, not at the call site.** An import or a call site would give `(alias)`.
 - **Signature = first block of the hover** (the first code fence, else the first paragraph), whitespace collapsed to one line, at most 200 characters; doc = first non-empty line after it that is not an `@tag` line, at most 120. Engines differ in markdown, so the parsing accepts both fenced and plain text.
 - **Callers sorted by path and position, top 5.** Simple and stable; no ranking by call count.
-- **Fallback is `uses:` with the first 5 reference sites** (not callers with names): naming the enclosing symbol would cost a `documentSymbol` request per file. The word `uses` keeps the line honest.
+- **Fallback is `uses:` with the first reference of each of the first 5 files** (one site per file says more than five lines of one test file) (not callers with names): naming the enclosing symbol would cost a `documentSymbol` request per file. The word `uses` keeps the line honest.
 - **Module-level callers are shown as `(top level)`** (LSP kinds File and Module), since servers name them by file or `<unknown>`.
 - **Multiple definition targets:** the first is used and `(+N more definitions)` is added to the header.
 - **Count excludes the declaration**, as in `lsp_references`.
 - **No paging, no `limit` argument**: keeps the schema small. `lsp_references` is the way to the full list.
-- **No new engine flag was needed** if both engines answer call hierarchy across projects after dependents are open; if a quirk shows up it goes behind an `EngineSetup` flag (see tasks). Results are recorded below.
+- **Engine flag `EngineSetup.callHierarchyPerProject`** (ts-ls and vtsls). Measured on the monorepo fixture: ts-ls `incomingCalls` returns nothing for callers in other packages, even after the dependents are open and even asked from a use site; tsgo returns them all. With the flag, when any reference lies in another project (found with `provider.projectKey`, walking up to the project markers), the tool gives `uses:` instead of an incomplete `callers:`. Cost on ts-ls: callers show up only when all uses are in one project (for example a single package without test files that sit in the spec project).
+- **Client hover format is now `markdown` first** (was `plaintext` first). tsgo answered plain text with the signature and the doc glued with no separator (`...): numberSums the values`), which cannot be split. With markdown it sends a fenced signature and the doc; ts-ls already sent markdown. `lsp_hover` output on tsgo is now clean text too; the existing hover goldens did not change.
+- **Benchmark baseline** is `lsp_definition` + `lsp_hover` + the first page of `lsp_references` (the count and some users), all at the same position, all in groot form. Not the full paged list: that would favor `symbol_brief` more.
 
 ## Risks / Trade-offs
 

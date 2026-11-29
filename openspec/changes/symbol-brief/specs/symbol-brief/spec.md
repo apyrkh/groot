@@ -31,7 +31,7 @@ The first line SHALL be `<symbol> — <kind>, <path>:<line>:<col>` for the decla
 - **THEN** the output is the `no definition found` line
 
 ### Requirement: Callers
-Callers SHALL come from call hierarchy (`textDocument/prepareCallHierarchy`, then `callHierarchy/incomingCalls`) asked at the declaration, after the dependent projects were opened. Two calls from one caller are one caller. A caller that is a file or module is shown as `(top level)`. When the server has no call hierarchy support, or prepare returns nothing (a type, interface or variable), the line SHALL be `uses: <path>:<line>, …` with the first 5 references in path order and `(+K)` for the rest.
+Callers SHALL come from call hierarchy (`textDocument/prepareCallHierarchy`, then `callHierarchy/incomingCalls`) asked at the declaration, after the dependent projects were opened. Two calls from one caller are one caller. A caller that is a file or module is shown as `(top level)`. When the server has no call hierarchy support, or prepare returns nothing (a type, interface or variable), or the engine's call hierarchy sees one project only and a reference lies in another, the line SHALL be `uses: <path>:<line>, …` with the first reference of each of the first 5 files (path order) and `(+K)` for the files not shown.
 
 #### Scenario: Call hierarchy
 - **WHEN** the server supports call hierarchy and the symbol is a function
@@ -43,7 +43,7 @@ Callers SHALL come from call hierarchy (`textDocument/prepareCallHierarchy`, the
 
 #### Scenario: Cross-package
 - **WHEN** the callers are in another package of a monorepo that has no open file
-- **THEN** the dependent project is opened first and those callers are listed
+- **THEN** the dependent project is opened first; an engine whose call hierarchy sees one project only gives `uses:`, any other lists the callers
 
 ### Requirement: Cheap on failure
 A failed or unsupported hover, documentSymbol or call hierarchy request SHALL NOT fail the call; its part is left out or falls back. A cancel SHALL still stop the call.

@@ -26,6 +26,7 @@ describe("parseCapabilities", () => {
         typeDefinitionProvider: true,
         implementationProvider: {},
         referencesProvider: {},
+        callHierarchyProvider: true,
         hoverProvider: { workDoneProgress: true },
         renameProvider: { prepareProvider: true },
         diagnosticProvider: { interFileDependencies: true },
@@ -35,6 +36,7 @@ describe("parseCapabilities", () => {
       definition: true,
       typeDefinition: true,
       implementation: true,
+      callHierarchy: true,
       references: true,
       hover: true,
       rename: true,
@@ -57,5 +59,6 @@ describe("parseCapabilities", () => {
     expect(c.definition).toBe(false);
     expect(c.typeDefinition).toBe(false);
     expect(c.implementation).toBe(false);
+    expect(c.callHierarchy).toBe(false);
   });
 });

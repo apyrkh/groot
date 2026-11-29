@@ -10,6 +10,7 @@ test("the guide stays within the token budget", () => {
 test("the guide names the key tools and arguments", () => {
   for (const word of [
     "outline",
+    "symbol_brief",
     "kind",
     "implementation",
     "lsp_rename",
