@@ -44,7 +44,7 @@ Without a local install, copy [skills/groot/SKILL.md](skills/groot/SKILL.md) fro
 
 | Tool | What it returns |
 |---|---|
-| `lsp_definition` | Where a symbol is declared, plus its signature line |
+| `lsp_definition` | Where a symbol is declared, plus its signature line. `kind`: `definition` (default), `type` or `implementation` |
 | `lsp_references` | All uses, grouped by file, paged (`limit`, `offset`, `snippets`) |
 | `lsp_hover` | The type and short docs |
 | `lsp_diagnostics` | Errors and warnings for up to 20 files |

@@ -1,0 +1,5 @@
+Shape: 2 implementations
+Shape → packages/app-a/src/shape.ts:3:14
+  export class Square implements Shape {
+Shape → packages/app-b/src/shape.ts:3:14
+  export class Circle implements Shape {

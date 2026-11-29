@@ -23,6 +23,8 @@ describe("parseCapabilities", () => {
     const c = parseCapabilities({
       capabilities: {
         definitionProvider: true,
+        typeDefinitionProvider: true,
+        implementationProvider: {},
         referencesProvider: {},
         hoverProvider: { workDoneProgress: true },
         renameProvider: { prepareProvider: true },
@@ -31,6 +33,8 @@ describe("parseCapabilities", () => {
     });
     expect(c).toMatchObject({
       definition: true,
+      typeDefinition: true,
+      implementation: true,
       references: true,
       hover: true,
       rename: true,
@@ -51,5 +55,7 @@ describe("parseCapabilities", () => {
     const c = parseCapabilities(null);
     expect(c.syncKind).toBe(0);
     expect(c.definition).toBe(false);
+    expect(c.typeDefinition).toBe(false);
+    expect(c.implementation).toBe(false);
   });
 });

@@ -7,6 +7,8 @@ export interface ServerCaps {
   openClose: boolean;
   positionEncoding: PositionEncoding;
   definition: boolean;
+  typeDefinition: boolean;
+  implementation: boolean;
   references: boolean;
   hover: boolean;
   documentSymbol: boolean;
@@ -40,6 +42,8 @@ export function parseCapabilities(initializeResult: unknown): ServerCaps {
     openClose: typeof sync === "number" ? true : isObj(sync) && sync.openClose === true,
     positionEncoding: enc === "utf-8" || enc === "utf-32" ? enc : "utf-16",
     definition: flag(caps.definitionProvider),
+    typeDefinition: flag(caps.typeDefinitionProvider),
+    implementation: flag(caps.implementationProvider),
     references: flag(caps.referencesProvider),
     hover: flag(caps.hoverProvider),
     documentSymbol: flag(caps.documentSymbolProvider),

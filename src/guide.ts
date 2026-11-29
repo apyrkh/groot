@@ -12,6 +12,7 @@ export const GUIDE_LINES: readonly string[] = [
   "Address a symbol with file + line + symbol. No exact column needed.",
   // Reading
   "To see what a large file holds, call outline before Read; use depth: 1 for the top level only.",
+  "lsp_definition takes kind: type (type of a value) or implementation (classes of an interface).",
   // Paging and snippets
   "lsp_references pages with limit and offset. It shows source lines for 10 refs or fewer in total; pass snippets: true or false to force them on or off.",
   // Edits

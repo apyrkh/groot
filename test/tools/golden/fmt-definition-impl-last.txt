@@ -1,0 +1,11 @@
+X: 25 implementations (showing 21-25)
+X → src/f20.ts:21:1
+  class C20 implements X {
+X → src/f21.ts:22:1
+  class C21 implements X {
+X → src/f22.ts:23:1
+  class C22 implements X {
+X → src/f23.ts:24:1
+  class C23 implements X {
+X → src/f24.ts:25:1
+  class C24 implements X {

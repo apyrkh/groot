@@ -80,6 +80,12 @@ for (const runtime of runtimesUnderTest()) {
           expect.arrayContaining(["symbol", "column", "occurrence"]),
         );
       }
+      const defn = tools[0]?.inputSchema as {
+        properties: Record<string, { default?: unknown; enum?: string[] }>;
+      };
+      expect(defn.properties.kind?.enum).toEqual(["definition", "type", "implementation"]);
+      expect(defn.properties.kind?.default).toBe("definition");
+      expect(defn.properties.offset?.default).toBe(0);
       const refs = tools[2]?.inputSchema as { properties: Record<string, { default?: unknown }> };
       expect(refs.properties.limit?.default).toBe(30);
       const snippets = refs.properties.snippets as { type?: string; default?: unknown };

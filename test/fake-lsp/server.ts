@@ -46,6 +46,8 @@ export interface Scenario {
   pullBusyFirst?: number;
   /** Answer `textDocument/documentSymbol` with this result; the capability is only set with it. */
   documentSymbol?: unknown;
+  /** Announce typeDefinition and implementation; both answer 7 locations on lines 0-6. */
+  kinds?: boolean;
   /** Answer `textDocument/definition` with an error. */
   definitionError?: boolean;
   /** Like tsgo: `shutdown` and `exit` with a `params` member are rejected and logged. */
@@ -159,6 +161,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
           definitionProvider: true,
           referencesProvider: true,
           hoverProvider: true,
+          ...(scenario.kinds ? { typeDefinitionProvider: true, implementationProvider: true } : {}),
           ...(scenario.documentSymbol !== undefined ? { documentSymbolProvider: true } : {}),
           renameProvider: { prepareProvider: true },
           ...(scenario.diag?.mode === "pull" ? { diagnosticProvider: {} } : {}),
@@ -185,6 +188,13 @@ async function onRequest(id: number | string, method: string, params: Params): P
         break;
       }
       await send({ id, result: [location(params.textDocument.uri, 0)] });
+      break;
+    case "textDocument/typeDefinition":
+    case "textDocument/implementation":
+      await send({
+        id,
+        result: [6, 2, 0, 5, 1, 4, 3, 2].map((l) => location(params.textDocument.uri, l)),
+      });
       break;
     case "textDocument/documentSymbol":
       await send({ id, result: scenario.documentSymbol });

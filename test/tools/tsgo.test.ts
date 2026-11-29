@@ -103,6 +103,26 @@ describe("tsgo: read tools", () => {
   }, 60_000);
 });
 
+describe("tsgo: definition kinds", () => {
+  test("monorepo: type and implementations in two packages match ts-ls", async () => {
+    const { call } = setup("monorepo");
+    await golden(call, "tsgo-mono-definition-type", "lsp_definition", {
+      file: "packages/app-a/src/shape.ts",
+      line: 9,
+      symbol: "unit",
+      kind: "type",
+    });
+    const impl = await golden(call, "tsgo-mono-definition-impl", "lsp_definition", {
+      file: "packages/core/src/shape.ts",
+      line: 1,
+      symbol: "Shape",
+      kind: "implementation",
+    });
+    expect(impl).toContain("packages/app-a/src/shape.ts");
+    expect(impl).toContain("packages/app-b/src/shape.ts");
+  }, 60_000);
+});
+
 describe("tsgo: outline", () => {
   test("labels match ts-ls, and import bindings are left out (also split over lines)", async () => {
     const { call, path } = setup("single");

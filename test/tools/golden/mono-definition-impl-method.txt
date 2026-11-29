@@ -1,0 +1,5 @@
+area: 2 implementations
+area → packages/app-a/src/shape.ts:4:3
+  area(): number {
+area → packages/app-b/src/shape.ts:4:3
+  area(): number {

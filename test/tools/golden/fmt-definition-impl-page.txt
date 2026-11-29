@@ -1,0 +1,42 @@
+X: 25 implementations (showing 1-20)
+X → src/f0.ts:1:1
+  class C0 implements X {
+X → src/f1.ts:2:1
+  class C1 implements X {
+X → src/f2.ts:3:1
+  class C2 implements X {
+X → src/f3.ts:4:1
+  class C3 implements X {
+X → src/f4.ts:5:1
+  class C4 implements X {
+X → src/f5.ts:6:1
+  class C5 implements X {
+X → src/f6.ts:7:1
+  class C6 implements X {
+X → src/f7.ts:8:1
+  class C7 implements X {
+X → src/f8.ts:9:1
+  class C8 implements X {
+X → src/f9.ts:10:1
+  class C9 implements X {
+X → src/f10.ts:11:1
+  class C10 implements X {
+X → src/f11.ts:12:1
+  class C11 implements X {
+X → src/f12.ts:13:1
+  class C12 implements X {
+X → src/f13.ts:14:1
+  class C13 implements X {
+X → src/f14.ts:15:1
+  class C14 implements X {
+X → src/f15.ts:16:1
+  class C15 implements X {
+X → src/f16.ts:17:1
+  class C16 implements X {
+X → src/f17.ts:18:1
+  class C17 implements X {
+X → src/f18.ts:19:1
+  class C18 implements X {
+X → src/f19.ts:20:1
+  class C19 implements X {
++5 more → offset=20

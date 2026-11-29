@@ -216,6 +216,121 @@ describe("read tools on the monorepo fixture", () => {
   }, 60_000);
 });
 
+describe("lsp_definition kinds on the monorepo fixture", () => {
+  test("type of a value, and an interface with implementations in two packages", async () => {
+    const { call } = setup("monorepo");
+    await golden(call, "mono-definition-type", "lsp_definition", {
+      file: "packages/app-a/src/shape.ts",
+      line: 9,
+      symbol: "unit",
+      kind: "type",
+    });
+    // Cold server: app-a and app-b have no open file until the dependents step.
+    await golden(call, "mono-definition-impl", "lsp_definition", {
+      file: "packages/core/src/shape.ts",
+      line: 1,
+      symbol: "Shape",
+      kind: "implementation",
+    });
+    // A method of the interface gives the same two classes.
+    await golden(call, "mono-definition-impl-method", "lsp_definition", {
+      file: "packages/core/src/shape.ts",
+      line: 2,
+      symbol: "area",
+      kind: "implementation",
+    });
+    await golden(call, "mono-definition-impl-offset", "lsp_definition", {
+      file: "packages/core/src/shape.ts",
+      line: 1,
+      symbol: "Shape",
+      kind: "implementation",
+      offset: 1,
+    });
+    // The default kind is unchanged.
+    const def = await call("lsp_definition", {
+      file: "packages/app-a/src/shape.ts",
+      line: 9,
+      symbol: "Square",
+    });
+    expect(def.text).toBe(
+      (
+        await call("lsp_definition", {
+          file: "packages/app-a/src/shape.ts",
+          line: 9,
+          symbol: "Square",
+          kind: "definition",
+        })
+      ).text,
+    );
+  }, 60_000);
+
+  test("single package: type", async () => {
+    const { call } = setup("single");
+    await golden(call, "single-definition-type", "lsp_definition", {
+      file: "src/index.ts",
+      line: 3,
+      symbol: "add",
+      kind: "type",
+    });
+  }, 60_000);
+});
+
+describe("lsp_definition kinds with the fake server", () => {
+  async function run(scenario: Parameters<typeof makeEnv>[0], args: Record<string, unknown>) {
+    const env: TestEnv = makeEnv(scenario);
+    cleanups.push(() => env.cleanup());
+    const core: ToolCore = createToolCore({
+      runtime: env.runtime,
+      logger: env.logger,
+      providers: [env.provider],
+      tools: readTools,
+    });
+    cleanups.push(() => core.dispose());
+    env.file("a.fake", "alpha\nbeta\n");
+    return core.run(
+      "lsp_definition",
+      { file: "a.fake", line: 1, symbol: "alpha", ...args },
+      {
+        root: env.root,
+      },
+    );
+  }
+
+  test("a server without the capability gives a one-line error", async () => {
+    expect(await run({}, { kind: "type" })).toEqual({
+      text: "this language server has no type definition support; use lsp_hover",
+      isError: true,
+    });
+    expect(await run({}, { kind: "implementation" })).toEqual({
+      text: "this language server has no implementation support; use lsp_references",
+      isError: true,
+    });
+    // The default kind still works.
+    expect((await run({}, {})).isError).toBeUndefined();
+  }, 20_000);
+
+  test("implementations are sorted and deduplicated; paging", async () => {
+    const res = await run({ kinds: true }, { kind: "implementation" });
+    expect(res.text.split("\n")[0]).toBe("alpha: 7 implementations");
+    expect(res.text).toContain("alpha → a.fake:1:1");
+    const page = await run({ kinds: true }, { kind: "type", offset: 5 });
+    expect(page.text).not.toContain("implementations");
+    expect(page.text).toContain("alpha → a.fake:5:1");
+    expect(page.text).toContain("alpha → a.fake:4:1");
+    expect(page.text).not.toContain("more");
+    const first = await run({ kinds: true }, { kind: "type" });
+    expect(first.text).toContain("+2 more → offset=5");
+  }, 20_000);
+
+  test("a bad kind is rejected", async () => {
+    const res = await run({ kinds: true }, { kind: "nope" });
+    expect(res).toEqual({
+      text: 'bad argument "kind": must be one of definition, type, implementation',
+      isError: true,
+    });
+  }, 20_000);
+});
+
 describe("references with a failing definition request", () => {
   test("falls back to the unfiltered list", async () => {
     const env: TestEnv = makeEnv({ definitionError: true });

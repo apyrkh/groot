@@ -1,3 +1,4 @@
+import type { ArgSpec } from "../core/args";
 import type { ToolSpec } from "../core/tool-core";
 import {
   isResult,
@@ -10,60 +11,176 @@ import {
   toLocations,
   toPlace,
 } from "./common";
-import { type DefinitionTarget, formatDefinition, MAX_DEFINITIONS } from "./format/definition";
+import {
+  type DefinitionKind,
+  type DefinitionTarget,
+  formatDefinition,
+  pageSize,
+} from "./format/definition";
 import { lineAt, trailer } from "./format/shared";
+
+const MAX_STABLE_TRIES = 3;
+const MAX_USE_SITES = 8;
+
+const KINDS = ["definition", "type", "implementation"] as const;
+
+const definitionArgs: readonly ArgSpec[] = [
+  {
+    name: "kind",
+    type: "string",
+    enum: KINDS,
+    default: "definition",
+    description: "definition, type (of the value) or implementation (of an interface or method)",
+  },
+  {
+    name: "offset",
+    type: "integer",
+    min: 0,
+    default: 0,
+    description: "Targets to skip (paging)",
+  },
+];
+
+const METHODS: Record<DefinitionKind, string> = {
+  definition: "textDocument/definition",
+  type: "textDocument/typeDefinition",
+  implementation: "textDocument/implementation",
+};
+
+const NO_SUPPORT: Record<DefinitionKind, string | undefined> = {
+  definition: undefined,
+  type: "this language server has no type definition support; use lsp_hover",
+  implementation: "this language server has no implementation support; use lsp_references",
+};
+
+const placeKey = (p: Place) => `${p.path}:${p.line}:${p.column}`;
+
+const byPlace = (a: Place, b: Place) =>
+  a.path === b.path ? a.line - b.line || a.column - b.column : a.path < b.path ? -1 : 1;
+
+const byPosition = (
+  a: { line: number; character: number },
+  b: { line: number; character: number },
+) => a.line - b.line || a.character - b.character;
 
 export const definitionTool: ToolSpec = {
   name: "lsp_definition",
-  description: "Where a symbol is defined, with its signature line.",
-  args: [...positionArgs],
+  description:
+    "Where a symbol is defined, with its signature line. kind: its type or implementations.",
+  args: [...positionArgs, ...definitionArgs],
   async run(ctx, args) {
+    const kind = args.kind as DefinitionKind;
+    const offset = args.offset as number;
     const found = await locate(ctx, args);
     if (isResult(found)) return found;
-    const ask = async () => {
-      const raw = await found.server.handle.request<unknown>(
-        "textDocument/definition",
-        found.params,
-        ctx.signal,
-      );
-      const seen = new Set<string>();
-      return toLocations(raw as LspLocation | LspLocationLink | null)
-        .map((l) => toPlace(ctx, l))
-        .filter((p) => {
-          const k = `${p.path}:${p.line}:${p.column}`;
-          if (seen.has(k)) return false;
-          seen.add(k);
-          return true;
-        });
+    const { handle } = found.server;
+    if (kind === "type" && !handle.caps.typeDefinition)
+      return { text: NO_SUPPORT.type as string, isError: true };
+    if (kind === "implementation" && !handle.caps.implementation)
+      return { text: NO_SUPPORT.implementation as string, isError: true };
+    const askAt = async (params: typeof found.params) => {
+      const raw = await handle.request<unknown>(METHODS[kind], params, ctx.signal);
+      return toLocations(raw as LspLocation | LspLocationLink | null).map((l) => toPlace(ctx, l));
     };
+    // Use sites to ask from as well, for engines that need it (set below, once per call).
+    let sites: (typeof found.params)[] = [];
+    const ask = async () => {
+      const lists = await Promise.all([
+        askAt(found.params),
+        ...sites.map((p) =>
+          askAt(p).catch((e: unknown) => {
+            if (ctx.signal?.aborted) throw e;
+            return [];
+          }),
+        ),
+      ]);
+      const seen = new Set<string>();
+      const places = lists.flat().filter((p) => {
+        const k = placeKey(p);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      // Servers answer implementations in no stable order.
+      return kind === "implementation" ? places.sort(byPlace) : places;
+    };
+    // The first use in each other file, sorted so that the same files are picked on every call
+    // (paging). includeDeclaration: true, because the server's false depends on where it is
+    // asked (see lsp_references).
+    const useSites = async (): Promise<(typeof found.params)[]> => {
+      if (!handle.caps.references) return [];
+      const refs = await handle
+        .request<LspLocation[] | null>(
+          "textDocument/references",
+          { ...found.params, context: { includeDeclaration: true } },
+          ctx.signal,
+        )
+        .catch((e: unknown) => {
+          if (ctx.signal?.aborted) throw e;
+          return null;
+        });
+      const here = ctx.fromFileUri(found.params.textDocument.uri);
+      const firstPerFile = new Map<string, { path: string; site: typeof found.params }>();
+      for (const r of toLocations(refs) as LspLocation[]) {
+        const path = ctx.fromFileUri(r.uri);
+        const site = { textDocument: { uri: r.uri }, position: r.range.start };
+        const old = firstPerFile.get(path);
+        if (path === here) continue;
+        if (!old || byPosition(site.position, old.site.position) < 0)
+          firstPerFile.set(path, { path, site });
+      }
+      return [...firstPerFile.values()]
+        .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+        .slice(0, MAX_USE_SITES)
+        .map((s) => s.site);
+    };
+    // Implementations in other projects need those projects loaded first (A5 step 3), like
+    // references. Skipped when the server already hit its readiness cap.
+    let warmingMs = found.server.warmingMs;
+    let opened = 0;
+    if (kind === "implementation" && warmingMs === undefined && found.symbol !== "") {
+      const deps = await ctx.openDependents(handle, found.symbol);
+      opened = deps.opened;
+      if (!deps.ready) warmingMs = deps.ms;
+    }
+    if (kind === "implementation" && handle.implementationFromUseSites) sites = await useSites();
+    let places = await ask();
+    if (opened > 0 || (kind === "implementation" && places.length === 0)) {
+      for (let i = 0; i < MAX_STABLE_TRIES; i++) {
+        const again = await ask();
+        const same = again.length === places.length;
+        places = again;
+        if (same) break;
+      }
+    }
+    const size = pageSize(kind);
     const texts = new Map<string, string>();
     const read = async (shown: readonly Place[]) => {
       for (const p of shown)
         if (!texts.has(p.path)) texts.set(p.path, (await ctx.readText(p.path)) ?? "");
     };
-    let places = await ask();
-    await read(places.slice(0, MAX_DEFINITIONS));
+    await read(places.slice(offset, offset + size));
     // A target file edited on disk and not open yet: send it, then ask again.
-    const stale = staleFiles(found.server, places.slice(0, MAX_DEFINITIONS), texts);
+    const stale = staleFiles(found.server, places.slice(offset, offset + size), texts);
     if (stale.length > 0) {
-      for (const path of stale) await found.server.handle.sync(path);
+      for (const path of stale) await handle.sync(path);
       places = await ask();
       texts.clear();
-      await read(places.slice(0, MAX_DEFINITIONS));
+      await read(places.slice(offset, offset + size));
     }
-    const targets: DefinitionTarget[] = places
-      .slice(0, MAX_DEFINITIONS)
-      .map((p) => ({ ...p, lineText: lineAt(texts.get(p.path) ?? "", p.line - 1) }));
+    const targets: DefinitionTarget[] = places.map((p, i) => ({
+      ...p,
+      lineText: i >= offset && i < offset + size ? lineAt(texts.get(p.path) ?? "", p.line - 1) : "",
+    }));
     return {
       text: formatDefinition({
-        root: found.server.handle.root,
+        root: handle.root,
         symbol: found.symbol,
         at: found.at,
-        targets: [
-          ...targets,
-          ...places.slice(MAX_DEFINITIONS).map((p) => ({ ...p, lineText: "" })),
-        ],
-        notes: trailer(found.notes, found.server.warmingMs),
+        targets,
+        kind,
+        offset,
+        notes: trailer(found.notes, warmingMs),
       }),
     };
   },
