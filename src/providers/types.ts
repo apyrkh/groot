@@ -18,6 +18,8 @@ export interface EngineContext {
 /** What an engine gets to pull the diagnostics of one open document. */
 export interface DiagnosticsPullInput {
   request(method: string, params: unknown): Promise<unknown>;
+  /** Sends a notification to the server (for example disk edits it may not have seen). */
+  notify(method: string, params: unknown): void;
   path: string;
   uri: string;
   /** True when groot has this path open and synced (so the server got its text from us). */
@@ -41,7 +43,8 @@ export interface EngineSetup {
    * True when a `pullDiagnostics` answer may still change soon: the server may not know yet
    * of a recent disk edit to a file groot does not have open (it learns of those through its
    * own file watcher). The handle then pulls again until two answers match. Missing: always
-   * for `pullDiagnostics`, never for standard pull diagnostics.
+   * for `pullDiagnostics`, never for standard pull diagnostics. With standard pull it runs
+   * before the pull, so the engine may first tell the server of such edits (`input.notify`).
    */
   diagnosticsMayLag?(input: DiagnosticsPullInput): Promise<boolean>;
   /** Wait between those pulls when the server's file watcher is slower than the default. */

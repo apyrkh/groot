@@ -25,7 +25,7 @@ The TS provider SHALL choose the engines for each root, in order; the first one 
 - **THEN** a warning is logged and the default choice is used
 
 ### Requirement: Binary resolution
-The ts-ls and vtsls binary SHALL be found in this order: `GROOT_TS_SERVER_PATH`, the root's `node_modules/.bin`, `PATH`, then the bundled copy (`typescript-language-server` only). The `tsgo` binary SHALL be found in this order: `GROOT_TS_SERVER_PATH` (only with `GROOT_TS_ENGINE=tsgo`), the root's `node_modules/typescript` when its version is 7 or later (started through the runtime that runs groot), then a `tsc` on `PATH` whose package is TypeScript 7 or later. There is no bundled TypeScript 7. If no binary is found, the error SHALL be one line that names the engine and the places checked. When ts-ls runs as the fallback of `tsgo`, it SHALL NOT use `GROOT_TS_SERVER_PATH`.
+The ts-ls and vtsls binary SHALL be found in this order: `GROOT_TS_SERVER_PATH`, the root's `node_modules/.bin`, `PATH`, then the bundled copy (`typescript-language-server` only). The `tsgo` binary SHALL be found in this order: `GROOT_TS_SERVER_PATH` (only with `GROOT_TS_ENGINE=tsgo`), the root's `node_modules/typescript` when its version is 7 or later, then a `tsc` on `PATH` whose package is TypeScript 7 or later. For a `tsc` of a TypeScript package, groot SHALL start the native binary of its platform package (`@typescript/typescript-<os>-<cpu>`, resolved from the package as Node does) directly, so the server is one process; when that is not found, it SHALL start the package's `bin/tsc` script through the runtime that runs groot. There is no bundled TypeScript 7. If no binary is found, the error SHALL be one line that names the engine and the places checked. When ts-ls runs as the fallback of `tsgo`, it SHALL NOT use `GROOT_TS_SERVER_PATH`.
 
 #### Scenario: Project binary wins
 - **WHEN** the root has `node_modules/.bin/typescript-language-server`
@@ -68,7 +68,7 @@ Each TS engine SHALL give a display name for `groot_status`: `typescript-languag
 ## ADDED Requirements
 
 ### Requirement: tsgo engine
-The `tsgo` engine SHALL run `tsc --lsp --stdio`, answer `workspace/configuration` with no settings, and ask for the pull-diagnostics readiness strategy. Its diagnostics SHALL come from standard pull diagnostics, pulled again until two answers match, because tsgo learns of disk edits to files groot has not opened from its own watcher. It SHALL NOT use `typescript.tsserverRequest`. All TS tools SHALL give correct answers with it; their text may differ from ts-ls (for example, hover is plain text) and is locked by its own golden files.
+The `tsgo` engine SHALL run `tsc --lsp --stdio`, answer `workspace/configuration` with no settings, and ask for the pull-diagnostics readiness strategy. Its diagnostics SHALL come from standard pull diagnostics. tsgo learns of disk edits to files groot has not opened from its own watcher, which can be late, so before each pull groot SHALL scan the root (skipping `node_modules`, `dist`, `build`, `coverage` and dot dirs, at most 5000 files) and send the files created, changed or deleted since the last scan (on the first scan: changed in the last 2 s), except open documents, as `workspace/didChangeWatchedFiles`. When the scan hits the cap, groot SHALL instead pull again after 250 ms until two answers match. It SHALL NOT use `typescript.tsserverRequest`. All TS tools SHALL give correct answers with it; their text may differ from ts-ls (for example, hover is plain text) and is locked by its own golden files.
 
 #### Scenario: Tools on a TS 7 fixture
 - **WHEN** definition, hover, references, diagnostics and rename are called on the TS 7 copies of the single and monorepo fixtures
@@ -76,4 +76,12 @@ The `tsgo` engine SHALL run `tsc --lsp --stdio`, answer `workspace/configuration
 
 #### Scenario: Dependency edited just before the call
 - **WHEN** a file groot never opened, imported by a requested file, is edited on disk and `lsp_diagnostics` is called at once
-- **THEN** the result of that call lists the new error
+- **THEN** the result of that call lists the new error, and after the edit is undone the next call is clean
+
+#### Scenario: Disk changes sent before the pull
+- **WHEN** since the last scan one file changed, one was created and one was deleted, and none is open
+- **THEN** one `workspace/didChangeWatchedFiles` with those three files (types 2, 1, 3) is sent before the pull, and the pull is not repeated
+
+#### Scenario: Root over the scan cap
+- **WHEN** the root has more than 5000 watched files
+- **THEN** nothing is sent and the pull is repeated after 250 ms until two answers match

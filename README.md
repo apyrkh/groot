@@ -63,8 +63,8 @@ Tip: `lsp_references` shows source lines for 10 refs or fewer, and a compact lis
 ## Configuration & limits
 
 - `GROOT_LOG`: `error` | `info` (default) | `debug`. Logs go to stderr only.
-- `GROOT_TS_ENGINE`: `ts-ls` (default) or `vtsls` (install it yourself). `GROOT_TS_SERVER_PATH` sets the server binary.
-- `tsgo`: a workspace with `typescript@>=7` gets the native TS 7 server (`tsc --lsp --stdio`) from its own `node_modules`, and falls back to `ts-ls` if it cannot start. `GROOT_TS_ENGINE=tsgo` opts in for other workspaces (needs a TS 7 `tsc` on `PATH`).
+- `GROOT_TS_ENGINE`: `ts-ls`, `vtsls` (install it yourself) or `tsgo`. Unset: `tsgo` on TS 7 workspaces, else `ts-ls`. `GROOT_TS_SERVER_PATH` sets the server binary.
+- `tsgo`: a workspace with `typescript@>=7` gets the native TS 7 server (`tsc --lsp --stdio`) from its own `node_modules`, and falls back to `ts-ls` if it cannot start. `GROOT_TS_ENGINE=tsgo` opts in for other workspaces (needs a TS 7 `tsc` on `PATH`). On tsgo, references without the declaration leave out import lines (tsgo's own answer).
 - TypeScript and JavaScript only. Windows is not tested.
 - Rename writes nothing if a file changed since groot read it. It refuses file renames and edits outside the workspace or in `node_modules`.
 - groot runs the language server from your project's `node_modules`. That is as trusted as running your project.

@@ -11,7 +11,7 @@ On a workspace with `typescript@>=7`, groot runs ts-ls with the bundled TS 6, so
   - `ts-ls` and `vtsls` keep their meaning.
 - Fallback: when `tsgo` cannot start (no TS 7 `tsc`, spawn error, exit or error during `initialize`), groot starts `typescript-language-server` instead and logs one warning line. `groot_status` shows the engine that runs.
 - Readiness strategy per engine: for `tsgo`, a server is ready when it answered `textDocument/diagnostic` for every file groot just opened. The A5 rule for ts-ls and vtsls does not change. Dependents are still opened before references and rename.
-- `lsp_diagnostics` on `tsgo` uses standard pull diagnostics. tsgo learns of disk edits to files groot did not open from its own watcher (about 100 ms late), so groot pulls again until two answers match, as it does for ts-ls. The `tsserverRequest` path stays in the ts-ls and vtsls engines.
+- `lsp_diagnostics` on `tsgo` uses standard pull diagnostics. tsgo learns of disk edits to files groot did not open from its own watcher (about 150 ms late, more under load), so before each pull groot sends the changes it finds by a capped scan of the root as `workspace/didChangeWatchedFiles`. The `tsserverRequest` path stays in the ts-ls and vtsls engines.
 - `groot_status` for tsgo: `tsgo · TS 7.0.2 (workspace)`.
 - `shutdown` and `exit` stay without `params` (tsgo rejects `params: null`); a test locks it.
 - A workspace TS 7 with an explicit ts-ls or vtsls now logs the bundled TS 6 choice at info level, not as a warning.

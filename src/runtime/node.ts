@@ -204,6 +204,8 @@ export function createNodeRuntime(): Runtime {
     },
     cwd: () => process.cwd(),
     execPath: process.execPath,
+    platform: process.platform,
+    arch: process.arch,
     pid: process.pid,
     // Bun leaves "@" raw, Node escapes it, servers answer with %40.
     toFileUri: (path) => pathToFileURL(path).href.replaceAll("@", "%40"),

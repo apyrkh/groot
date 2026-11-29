@@ -473,6 +473,29 @@ describe("pull-diagnostics readiness strategy", () => {
     expect(pulls(await state(h))).toBe(0);
   });
 
+  test("a pull with no answer ends at the readiness cap, not later", async () => {
+    const h = await start(
+      { diag: { mode: "pull" }, pullDelayMs: 60_000 },
+      { readiness: "pull-diagnostics", capMs: 300 },
+    );
+    await h.open(env.file("a.fake"));
+    expect((await h.waitReady()).ms).toBeLessThan(1000);
+    await waitFor(() => h.readiness.isReady(), 2000, "unanswered pull ended by its timer");
+    const r = await h.waitReady();
+    expect(r.ready).toBe(true);
+    expect(r.ms).toBeLessThan(100);
+  });
+
+  test("a busy answer (ServerCancelled) is asked again, not counted as ready", async () => {
+    const h = await start(
+      { diag: { mode: "pull" }, pullBusyFirst: 2 },
+      { readiness: "pull-diagnostics" },
+    );
+    await h.open(env.file("a.fake"));
+    expect((await h.waitReady()).ready).toBe(true);
+    expect(pulls(await state(h))).toBe(3);
+  });
+
   test("after a crash the reopened documents are pulled again", async () => {
     const h = await start({ diag: { mode: "pull" } }, { readiness: "pull-diagnostics" });
     await h.open(env.file("a.fake"));
@@ -522,6 +545,40 @@ describe("engine fallback", () => {
     expect(lines[0]).toContain("tsc: bad option --lsp");
     expect(lines[0]).toContain("using fake-engine");
     expect((await state(h)).received[0]).toBe("initialize");
+  });
+
+  test("progress of the failed server does not hold up the next one", async () => {
+    // Begins a progress token that never ends, then dies before answering initialize.
+    const msg = JSON.stringify({
+      jsonrpc: "2.0",
+      method: "$/progress",
+      params: { token: "stale", value: { kind: "begin", title: "loading" } },
+    });
+    const frame = `Content-Length: ${Buffer.byteLength(msg)}\r\n\r\n${msg}`;
+    const noisy: Engine = {
+      id: "noisy",
+      prepare: async () => ({
+        command: "bun",
+        args: [
+          "-e",
+          `process.stdout.write(${JSON.stringify(frame)}); setTimeout(() => process.exit(3), 200)`,
+        ],
+        configuration: () => null,
+      }),
+    };
+    env = makeEnv({ diag: { mode: "push" } }, { before: [noisy], quietMs: 50, capMs: 3000 });
+    const h = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider: env.provider,
+      root: env.root,
+    });
+    handles.push(h);
+    expect(h.statusInfo().engine).toBe("fake-engine");
+    await h.open(env.file("a.fake"));
+    const r = await h.waitReady();
+    expect(r.ready).toBe(true);
+    expect(r.ms).toBeLessThan(2000);
   });
 
   test("prepare fails (no binary): the next engine runs", async () => {

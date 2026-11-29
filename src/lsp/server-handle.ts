@@ -7,7 +7,7 @@ import type {
 } from "../providers/types";
 import type { Runtime, SpawnedProcess } from "../runtime";
 import { parseCapabilities, type ServerCaps } from "./caps";
-import { CancelledError, LspClient } from "./client";
+import { CancelledError, LspClient, LspError } from "./client";
 import {
   DIAGNOSTICS_CAP_MS,
   DIAGNOSTICS_QUIET_MS,
@@ -51,6 +51,8 @@ export const DEFAULT_TIMEOUTS: HandleTimeouts = {
   diagSettleMs: 120,
 };
 const SETTLE_ROUNDS = 3;
+/** Readiness pulls asked again after a "busy, ask again" error. */
+const PULL_RETRIES = 3;
 
 export interface ServerHandleDeps {
   runtime: Runtime;
@@ -284,17 +286,22 @@ export class ServerHandle {
       path,
       uri: this.runtime.toFileUri(path),
       isOpen: (p) => this.docs.has(p),
+      notify: (m, p) => client?.notify(m, p),
     };
-    const mayLag = async (): Promise<boolean> => {
-      if (this.timeouts.diagSettleMs <= 0) return false;
-      if (!setup?.diagnosticsMayLag) return true;
+    const engineLag = async (lag: (i: DiagnosticsPullInput) => Promise<boolean>) => {
       try {
-        return await setup.diagnosticsMayLag(input);
+        return await lag(input);
       } catch (e) {
         if (e instanceof CancelledError) throw e;
         return true;
       }
     };
+    const mayLag = async (): Promise<boolean> => {
+      if (this.timeouts.diagSettleMs <= 0) return false;
+      if (!setup?.diagnosticsMayLag) return true;
+      return engineLag(setup.diagnosticsMayLag);
+    };
+    const settleMs = Math.max(this.timeouts.diagSettleMs, setup?.diagnosticsSettleMs ?? 0);
     if (this.caps.pullDiagnostics) {
       const start = this.clock.now();
       try {
@@ -306,18 +313,21 @@ export class ServerHandle {
           );
           return r?.kind === "full" && Array.isArray(r.items) ? r.items : undefined;
         };
+        // The engine's lag check runs first: it may tell the server of disk edits it has
+        // not seen yet, so the pull below already answers for them.
+        const lagCheck = setup?.diagnosticsMayLag;
+        const lag = lagCheck
+          ? (await engineLag(lagCheck)) && this.timeouts.diagSettleMs > 0
+          : false;
         const first = await once();
         if (first) {
-          // Settle only when the engine says the answer may lag (its own file watcher).
-          if (!setup?.diagnosticsMayLag) {
-            return { items: first, fresh: true, ms: this.clock.now() - start };
-          }
+          if (!lag) return { items: first, fresh: true, ms: this.clock.now() - start };
           const again = async () => {
             const next = await once();
             if (!next) throw new Error("pull diagnostics gave no full result");
             return next;
           };
-          const r = await this.settle(first, await mayLag(), again, signal);
+          const r = await this.settle(first, true, again, settleMs, signal);
           return { items: r.items, fresh: r.settled, ms: this.clock.now() - start };
         }
       } catch (e) {
@@ -330,7 +340,7 @@ export class ServerHandle {
       try {
         const once = () => pull(input);
         const [first, lag] = await Promise.all([once(), mayLag()]);
-        const r = await this.settle(first, lag, once, signal);
+        const r = await this.settle(first, lag, once, settleMs, signal);
         // Still moving after the last round: show it, but with the stale note.
         return { items: r.items, fresh: r.settled, ms: this.clock.now() - start };
       } catch (e) {
@@ -340,18 +350,17 @@ export class ServerHandle {
     return this.diag.wait(path, version, signal);
   }
 
-  /** Pulls again every `diagSettleMs` (or the engine's longer wait) while it may lag, until two answers match. */
+  /** Pulls again every `ms` while the answer may lag, until two answers match. */
   private async settle(
     first: LspDiagnostic[],
     lag: boolean,
     once: () => Promise<LspDiagnostic[]>,
+    ms: number,
     signal?: AbortSignal,
   ): Promise<{ items: LspDiagnostic[]; settled: boolean }> {
     let items = first;
     let settled = !lag;
     for (let i = 0; !settled && i < SETTLE_ROUNDS; i++) {
-      // An engine with a slower file watcher may ask for a longer wait.
-      const ms = Math.max(this.timeouts.diagSettleMs, this.setup?.diagnosticsSettleMs ?? 0);
       await this.sleep(ms, signal);
       const next = await once();
       settled = JSON.stringify(next) === JSON.stringify(items);
@@ -431,10 +440,23 @@ export class ServerHandle {
     }
     if (!client) return;
     const token = pull.beginPull();
-    const done = () => pull.endPull(token);
-    client
-      .request("textDocument/diagnostic", { textDocument: { uri: this.runtime.toFileUri(path) } })
-      .then(done, done);
+    // A pull that never gets an answer must not keep the server busy for every later call.
+    const timer = this.clock.setTimeout(() => pull.endPull(token), this.provider.readiness.capMs);
+    const done = () => {
+      this.clock.clearTimeout(timer);
+      pull.endPull(token);
+    };
+    const ask = (retries: number): void => {
+      client
+        .request("textDocument/diagnostic", { textDocument: { uri: this.runtime.toFileUri(path) } })
+        .then(done, (e: unknown) => {
+          // "Busy, ask again" is not an answer yet (ServerCancelled, ContentModified).
+          const busy = e instanceof LspError && (e.code === -32802 || e.code === -32801);
+          if (busy && retries > 0 && client === this.client) ask(retries - 1);
+          else done();
+        });
+    };
+    ask(PULL_RETRIES);
   }
 
   /**
@@ -492,6 +514,9 @@ export class ServerHandle {
     this.setup = undefined;
     this.caps = parseCapabilities(null);
     this.stderrTail.length = 0;
+    // Progress or pushes of the failed server must not count for the next one.
+    this.readiness.reset();
+    this.diag.clear();
   }
 
   private sendDidOpen(path: string, doc: SyncedDoc): void {
@@ -619,8 +644,11 @@ export class ServerHandle {
     let partial = "";
     const push = (line: string) => {
       if (line === "") return;
-      this.stderrTail.push(line);
-      if (this.stderrTail.length > STDERR_KEEP) this.stderrTail.shift();
+      // A discarded start attempt may still write; its lines are not the next server's.
+      if (proc === this.proc) {
+        this.stderrTail.push(line);
+        if (this.stderrTail.length > STDERR_KEEP) this.stderrTail.shift();
+      }
       this.logger.info(`[lsp:${this.provider.id}] ${line}`);
     };
     proc.onStderr((chunk) => {

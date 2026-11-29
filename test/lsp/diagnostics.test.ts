@@ -227,7 +227,10 @@ describe("ServerHandle.diagnostics with the fake server", () => {
 });
 
 describe("ServerHandle.diagnostics: standard pull and the engine's lag check", () => {
-  async function start(mayLag: boolean | undefined) {
+  async function start(
+    mayLag: boolean | undefined,
+    check?: (input: DiagnosticsPullInput) => Promise<boolean>,
+  ) {
     const env = makeEnv({ diag: { mode: "pull" } });
     const [base] = await env.provider.engines({} as never);
     if (!base) throw new Error("no engine");
@@ -239,6 +242,7 @@ describe("ServerHandle.diagnostics: standard pull and the engine's lag check", (
           prepare: async (ctx) => ({
             ...(await base.prepare(ctx)),
             ...(mayLag === undefined ? {} : { diagnosticsMayLag: async () => mayLag }),
+            ...(check ? { diagnosticsMayLag: check } : {}),
           }),
         },
       ],
@@ -286,6 +290,23 @@ describe("ServerHandle.diagnostics: standard pull and the engine's lag check", (
       expect(r.items.map((i) => i.range.start.line)).toEqual([1]);
       expect(r.fresh).toBe(true);
       expect(await t.pulls()).toBe(2);
+    } finally {
+      await t.stop();
+    }
+  });
+
+  test("the lag check runs before the pull and can notify the server first", async () => {
+    const t = await start(undefined, async (input) => {
+      input.notify("workspace/didChangeWatchedFiles", { changes: [] });
+      return false;
+    });
+    try {
+      await t.h.diagnostics(t.path);
+      const got = (await t.h.request<{ received: string[] }>("fake/state")).received;
+      const notified = got.indexOf("workspace/didChangeWatchedFiles");
+      expect(notified).toBeGreaterThanOrEqual(0);
+      expect(notified).toBeLessThan(got.indexOf("textDocument/diagnostic"));
+      expect(await t.pulls()).toBe(1);
     } finally {
       await t.stop();
     }

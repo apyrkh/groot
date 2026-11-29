@@ -2,6 +2,7 @@ import { dirname } from "../../core/paths";
 import type { LspDiagnostic } from "../../lsp/diagnostics";
 import type { Runtime } from "../../runtime";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
+import { diskChangeNotifier } from "./disk-changes";
 import { majorOf, pickTypeScript, readPackage, workspaceTypeScript } from "./typescript";
 
 export type TsEngineId = "ts-ls" | "vtsls" | "tsgo";
@@ -231,17 +232,48 @@ interface TsgoBinary extends Binary {
   source: "workspace" | "PATH" | "override";
 }
 
-/** Version of the `typescript` package that owns a `.../typescript/bin/tsc`, if it is one. */
-async function tscPackageVersion(ctx: EngineContext, bin: string): Promise<string | undefined> {
+/** The `typescript` package that owns a `.../typescript/bin/tsc`: its dir and version. */
+async function tscPackage(
+  ctx: EngineContext,
+  bin: string,
+): Promise<{ dir: string; version: string | undefined } | undefined> {
   const real = await ctx.runtime.realpath(bin).catch(() => bin);
-  const pkg = await readPackage(ctx, dirname(dirname(real)));
-  return pkg.name === "typescript" ? pkg.version : undefined;
+  const dir = dirname(dirname(real));
+  const pkg = await readPackage(ctx, dir);
+  return pkg.name === "typescript" ? { dir, version: pkg.version } : undefined;
+}
+
+/**
+ * The native binary of a TypeScript 7 package, `@typescript/typescript-<os>-<cpu>/lib/tsc`,
+ * found the way Node resolves it from the package (also in a pnpm layout). Started
+ * directly, it is one process that groot can stop; the `bin/tsc` script replaces itself
+ * with it only on runtimes with `process.execve`, and else runs it as a child.
+ */
+async function nativeTsc(ctx: EngineContext, pkgDir: string): Promise<string | undefined> {
+  const { runtime } = ctx;
+  const exe = runtime.platform === "win32" ? "tsc.exe" : "tsc";
+  const rel = `node_modules/@typescript/typescript-${runtime.platform}-${runtime.arch}/lib/${exe}`;
+  let dir = await runtime.realpath(pkgDir).catch(() => pkgDir);
+  for (;;) {
+    const candidate = `${dir}/${rel}`;
+    if (await runtime.exists(candidate)) return candidate;
+    const up = dirname(dir);
+    if (up === dir) return undefined;
+    dir = up;
+  }
+}
+
+/** The binary to start for the `tsc` of a TypeScript package: native, else the script. */
+async function tscCommand(ctx: EngineContext, pkgDir: string, script: string): Promise<Binary> {
+  const native = await nativeTsc(ctx, pkgDir);
+  if (native) return { command: native, prefix: [] };
+  // The script under groot's own runtime: no `node` on PATH needed.
+  return { command: ctx.runtime.execPath, prefix: [script] };
 }
 
 /**
  * `tsc` of TypeScript 7+: override, the root's `node_modules/typescript`, then `PATH`.
- * The workspace script runs under groot's own runtime; it replaces itself with the native
- * binary, so no `node` on PATH is needed.
+ * A `tsc` of a TypeScript package starts its native binary directly (see `nativeTsc`).
  */
 async function findTsgo(ctx: EngineContext, override: string | undefined): Promise<TsgoBinary> {
   const { runtime } = ctx;
@@ -249,37 +281,35 @@ async function findTsgo(ctx: EngineContext, override: string | undefined): Promi
     if (!(await runtime.exists(override))) {
       throw new Error(`GROOT_TS_SERVER_PATH does not exist: ${override}`);
     }
-    const version = await tscPackageVersion(ctx, override);
-    return { command: override, prefix: [], version, source: "override" };
+    const pkg = await tscPackage(ctx, override);
+    const bin = pkg ? await tscCommand(ctx, pkg.dir, override) : { command: override, prefix: [] };
+    return { ...bin, version: pkg?.version, source: "override" };
   }
   const ws = await workspaceTypeScript(ctx);
   const script = ws ? `${ws.dir}/bin/tsc` : undefined;
   if (ws && script && majorOf(ws.version) >= 7 && (await runtime.exists(script))) {
-    return {
-      command: runtime.execPath,
-      prefix: [script],
-      version: ws.version,
-      source: "workspace",
-    };
+    return { ...(await tscCommand(ctx, ws.dir, script)), version: ws.version, source: "workspace" };
   }
   const onPath = await runtime.which("tsc");
   if (onPath) {
-    const version = await tscPackageVersion(ctx, onPath);
-    if (majorOf(version) >= 7) return { command: onPath, prefix: [], version, source: "PATH" };
+    const pkg = await tscPackage(ctx, onPath);
+    if (pkg && majorOf(pkg.version) >= 7) {
+      return { ...(await tscCommand(ctx, pkg.dir, onPath)), version: pkg.version, source: "PATH" };
+    }
   }
   throw new Error(
     `tsc of TypeScript 7 not found (checked ${ctx.root}/node_modules/typescript, PATH). Install it: npm i -D typescript@7`,
   );
 }
 
-/** Wait between tsgo diagnostics pulls; above its file watcher delay. */
+/** Wait between tsgo diagnostics pulls when the disk scan hit its cap; above its watcher delay. */
 export const TSGO_SETTLE_MS = 250;
 
 /**
  * TypeScript 7 native server. It sends no progress and no push diagnostics for source files,
- * so readiness is the pull answer. Its own file watcher sees a disk edit about 100 ms late,
- * and groot cannot list its program files (no `projectInfo` file list), so diagnostics always
- * settle once more.
+ * so readiness is the pull answer. It learns of disk edits to files groot has not opened
+ * from its own file watcher, about 150 ms late, so before each diagnostics pull groot sends
+ * it the edits it found by a scan of the root (see `diskChangeNotifier`).
  */
 function tsgo(override: string | undefined): Engine {
   return {
@@ -294,8 +324,8 @@ function tsgo(override: string | undefined): Engine {
         args: [...bin.prefix, "--lsp", "--stdio"],
         configuration: () => null,
         readiness: "pull-diagnostics",
-        diagnosticsMayLag: async () => true,
-        // Its watcher saw back-to-back disk edits about 145 ms late on macOS.
+        diagnosticsMayLag: diskChangeNotifier(ctx),
+        // Only for a root over the scan cap: its watcher saw back-to-back edits about 145 ms late.
         diagnosticsSettleMs: TSGO_SETTLE_MS,
       };
     },

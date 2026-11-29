@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createLogger } from "../../src/logger";
@@ -315,7 +315,22 @@ describe("tsgo engine", () => {
     expect(setup.statusDetail).toBe("TS 7.0.2 (workspace)");
     expect(setup.configuration("typescript")).toBeNull();
     expect(setup.pullDiagnostics).toBeUndefined();
-    expect(await setup.diagnosticsMayLag?.({} as never)).toBe(true);
+    expect(setup.diagnosticsMayLag).toBeDefined();
+  });
+
+  test("native binary of the platform package is started directly (pnpm layout)", async () => {
+    const root = newRoot();
+    // node_modules/.pnpm/typescript@7.0.2/node_modules/{typescript, @typescript/typescript-<os>-<cpu>}
+    const store = join(root, "node_modules/.pnpm/typescript@7.0.2/node_modules");
+    putTsPkg(join(store, "typescript"), "7.0.2");
+    const { platform, arch } = detectRuntime();
+    const native = join(store, `@typescript/typescript-${platform}-${arch}/lib/tsc`);
+    put(native, "", 0o755);
+    symlinkSync(join(store, "typescript"), join(root, "node_modules/typescript"));
+    const { setup } = await prepareTsgo(root);
+    expect(setup.command).toBe(native);
+    expect(setup.args).toEqual(["--lsp", "--stdio"]);
+    expect(setup.statusDetail).toBe("TS 7.0.2 (workspace)");
   });
 
   test("PATH tsc of TS 7 is used, through its realpath package", async () => {
@@ -323,8 +338,9 @@ describe("tsgo engine", () => {
     putTs(root, "6.0.3");
     const bin = putTsPkg(join(base, "global7/typescript"), "7.1.0");
     const { setup } = await prepareTsgo(root, { which: async () => bin });
-    expect(setup.command).toBe(bin);
-    expect(setup.args).toEqual(["--lsp", "--stdio"]);
+    // No platform package next to it: the script runs under groot's runtime (no `node` needed).
+    expect(setup.command).toBe(detectRuntime().execPath);
+    expect(setup.args).toEqual([bin, "--lsp", "--stdio"]);
     expect(setup.statusDetail).toBe("TS 7.1.0 (PATH)");
   });
 

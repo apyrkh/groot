@@ -158,7 +158,7 @@ MCP stdio server (tools/*)  ──►  ToolCore (resolve → sync → request �
                                      │
                      ProviderRegistry key = (workspaceRoot, languageId)
                                      │
-                 LanguageProvider (ts) ──► Engine (ts-ls | vtsls | tsgo later)
+                 LanguageProvider (ts) ──► Engine (ts-ls | vtsls | tsgo)
                                      │
                      LspClient (JSON-RPC over child stdio)
                                      │
@@ -479,6 +479,7 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
   - Use tsgo when the workspace has `typescript@>=7`. Keep ts-ls otherwise, and offer `GROOT_TS_ENGINE=tsgo` as the opt-in for TS 6 workspaces. By the S4 aids, all conditions for "default for all workspaces" hold on macOS (0 missing, cold start 0.1x, no config errors, readiness works with one small change), so the default for TS 6 workspaces too can be decided after Linux CI.
   - Readiness for tsgo: the pull-diagnostics rule above. Keep opening dependents (A5 step 3); it is cheap with tsgo and needed on hono.
   - Add a fallback to ts-ls when tsgo fails to start.
+- **Found in `tsgo-engine` (v0.3 item).** With `includeDeclaration: false`, tsgo leaves out the import specifiers from references (single fixture `add`: 2 refs, ts-ls 4); with the declaration both list them. This is the raw `textDocument/references` answer of `tsc --lsp --stdio` 7.0.2, not groot. Rename edits are equal. v0.3: decide whether groot should list import lines on tsgo too (for example ask with the declaration and drop only the declaration itself).
 - **For C2: tsgo halves RSS vs ts-ls: no.** hono 300 MB vs 1574 MB (19%, yes); typescript-eslint 851 MB vs 1269 MB (67%, no). The aid "tsgo at 50% or less on both repos" fails on typescript-eslint. Per the S5 result the daemon stays in v0.5 whatever this says.
 - **Recommendation for the user (not applied).** The aids ask for "default for all workspaces" and "halves RSS" together before suggesting that the engine moves into v0.2, and the second fails. So I do not recommend a move on these numbers. Cold start is 10x faster and the memory is 19-67%, so you may still want it earlier; that is your call. C2, C6, C8 and §1 are unchanged.
 

@@ -42,6 +42,8 @@ export interface Scenario {
   initDelayMs?: number;
   /** Answer `textDocument/diagnostic` after this many ms. */
   pullDelayMs?: number;
+  /** Answer the first this many `textDocument/diagnostic` with ServerCancelled (-32802). */
+  pullBusyFirst?: number;
   /** Like tsgo: `shutdown` and `exit` with a `params` member are rejected and logged. */
   strictParams?: boolean;
 }
@@ -72,6 +74,7 @@ const decoder = new FrameDecoder();
 /** Request ids whose message had a `params` member. */
 const hadParams = new Set<number | string>();
 let exitHadParams = false;
+let busyLeft = scenario.pullBusyFirst ?? 0;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -182,6 +185,14 @@ async function onRequest(id: number | string, method: string, params: Params): P
       break;
     case "textDocument/diagnostic":
       if (scenario.pullDelayMs) await sleep(scenario.pullDelayMs);
+      if (busyLeft > 0) {
+        busyLeft--;
+        await send({
+          id,
+          error: { code: -32802, message: "busy", data: { retriggerRequest: true } },
+        });
+        break;
+      }
       await send({
         id,
         result: {

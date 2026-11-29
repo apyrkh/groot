@@ -51,13 +51,18 @@ A new optional `ServerHandleDeps.onEngine(name)` tells the registry which engine
 
 ### 4. Diagnostics on tsgo
 
-The standard pull path in `handle.diagnostics()` uses the same settle loop as the engine-pull path when the engine gives `diagnosticsMayLag`. tsgo gives `diagnosticsMayLag: () => true`: groot has no cheap way to list tsgo's program files (its `custom/projectInfo` gives only the tsconfig path), so every call pulls once more and stops when two answers match. Its watcher saw one edit about 95 ms late, but back-to-back edits about 145 ms late (macOS), more than the 120 ms default wait, and a test caught a stale "clean" answer. So the engine also gives `EngineSetup.diagnosticsSettleMs: 250`, which the handle uses when it is longer than `diagSettleMs`. Engines that give no `diagnosticsMayLag` keep today's single standard pull. ts-ls and vtsls do not have the pull capability, so their path does not change; the `tsserverRequest` code stays in their engines.
+tsgo learns of disk edits to files groot has not opened from its own watcher: about 145 ms late on macOS, more under load. A fixed settle wait (the first build: pull again after 250 ms until two answers match) returned a stale answer about once in 15 runs of the tool tests, when the watcher was later than the wait. tsgo applies a client `workspace/didChangeWatchedFiles` at once (probe: the next pull is fresh in 30 of 30 edits, created and deleted files too). So:
+
+- The tsgo engine's `diagnosticsMayLag` scans the root before each pull (`src/providers/ts/disk-changes.ts`): source, declaration and `.json` files, skipping the provider's ignored dirs, at most 5000 files. It compares mtime and size with the last scan and sends the created, changed and deleted files (on the first scan: those changed in the last 2 s), except open documents, as one `workspace/didChangeWatchedFiles`. It answers "no lag", so one pull follows. Overlapping calls share one scan.
+- On standard pull, the handle runs the engine's lag check before the pull (so the notification goes first), and settles only when it says "may lag". Over the cap it does, and the engine's `diagnosticsSettleMs: 250` is used as before.
+- Engines without `diagnosticsMayLag` keep today's single standard pull. ts-ls and vtsls do not have the pull capability, so their path does not change; the `tsserverRequest` code stays in their engines.
 
 ### 5. Binary and start command
 
-- Workspace: `<root>/node_modules/typescript` with version ≥ 7 and `bin/tsc` → `runtime.execPath bin/tsc --lsp --stdio` (like the bundled ts-ls). It needs no `node` on `PATH` and `execve` leaves one native process.
-- `PATH`: `which tsc`, then `realpath`; the package is the parent of its `bin` directory; it must be `typescript` with version ≥ 7. Spawned directly.
-- `GROOT_TS_SERVER_PATH` with `GROOT_TS_ENGINE=tsgo`: spawned directly; the version is read the same way when it can be, else `?`.
+- Workspace: `<root>/node_modules/typescript` with version ≥ 7 and `bin/tsc`.
+- `PATH`: `which tsc`, then `realpath`; the package is the parent of its `bin` directory; it must be `typescript` with version ≥ 7.
+- `GROOT_TS_SERVER_PATH` with `GROOT_TS_ENGINE=tsgo`: the version is read the same way when it can be, else `?`; a path that is not in a `typescript` package is spawned as given.
+- For a `tsc` of a TypeScript package, groot starts the native binary `@typescript/typescript-<os>-<cpu>/lib/tsc` directly, found from the package dir upward as Node resolves it (pnpm layout too). The `bin/tsc` script replaces itself with that binary only where `process.execve` exists (Node 22.15+); on an older Node it runs it as a child, which groot's kill would not reach. When the platform package is not found, groot starts `bin/tsc` through `runtime.execPath`, so no `node` on `PATH` is needed.
 - Not found: one-line error, which becomes the fallback warning.
 
 ### 6. Tests
@@ -73,10 +78,13 @@ The standard pull path in `handle.diagnostics()` uses the same settle loop as th
 - **`GROOT_TS_SERVER_PATH` keeps ts-ls as the auto default.** With the override set and `GROOT_TS_ENGINE` unset, groot uses ts-ls even on a TS 7 workspace: the override has meant "the ts-ls binary" since v0.1, and passing it to `tsc` would always fail. To point at a TS 7 `tsc`, set `GROOT_TS_ENGINE=tsgo` too. The fallback ts-ls never uses the override.
 - **The TS 7 line in `pickTypeScript` is info, not a warning.** It now shows only when ts-ls or vtsls was asked for on a TS 7 workspace, or as the tsgo fallback (which already has its warning). This keeps the fallback at exactly one warning line.
 - **Unknown `GROOT_TS_ENGINE` means "default choice"** (auto), not "ts-ls", since the default is now per root.
-- **Start through the runtime.** The workspace `tsc` script runs under `runtime.execPath`, not through its `#!/usr/bin/env node` line, so `bunx` users need no Node. A `PATH` or override binary is spawned directly.
+- **Start the native binary directly** (review fix). groot finds `@typescript/typescript-<os>-<cpu>/lib/tsc` from the TypeScript package and spawns it, for the workspace, `PATH` and override cases. Only when it is not found does the `bin/tsc` script run, under `runtime.execPath`. `Runtime` gets `platform` and `arch`.
 - **Only `tsc` from TypeScript 7 counts on `PATH`.** A `tsc` whose package version cannot be read, or is below 7, is skipped.
-- **tsgo diagnostics always settle once more, with a 250 ms wait** instead of guessing which files changed. Measured warm p50 of `lsp_diagnostics` on the TS 7 single fixture: 253 ms (ts-ls: 1 ms, it can stat its program files). The files of one call are pulled in parallel, so it is per call, not per file. A cheaper lag check (a capped walk of the root) is possible later if this matters.
-- **tsgo references differ from ts-ls and are kept as they are.** With `includeDeclaration: false`, tsgo leaves out the import specifiers (`add: 2 refs in 2 files`, ts-ls: 4); with the declaration it includes them. Rename edits are equal. groot does not normalise engines; the tsgo goldens lock it.
+- **tsgo diagnostics: groot sends disk changes before the pull** (review fix, replaces the build's "always settle once more with a 250 ms wait", which was the cause of the flaky test: a watcher later than 250 ms gave two equal stale answers). A scan of the root (at most 5000 files) finds the changes and sends them as `workspace/didChangeWatchedFiles`; over the cap the 250 ms settle stays. Warm p50 of `lsp_diagnostics` on the TS 7 single fixture: 0.3 ms (was 253 ms; ts-ls: 1 ms). The scan alone: 1.4 ms for 156 files (this repo), about 50 ms for 3700 files. Dot dirs are skipped, as TypeScript's wildcard skips them. The stale-answer test passed 40 of 40 runs after the fix (it failed at run 15 of 15 before).
+- **Readiness pulls: retry and timeout** (review fixes). A `ServerCancelled`/`ContentModified` answer is asked again (up to 3 times); a pull with no answer counts as answered after the readiness cap.
+- **A failed start attempt leaves nothing behind** (review fix). Its readiness state and diagnostics cache are reset, and stderr lines of the discarded process no longer go into the next server's stderr tail.
+- **Not changed (review notes, kept as they are):** the initialize timeout stays 30 s (a binary that exits fails over at once; a hung one waits 30 s, then falls back; tsgo answers in about 30 ms). `typescript` is looked up only in `<root>/node_modules` (no walk up), as for ts-ls since v0.1. A `tsc` on `PATH` that is a shell shim (Volta, asdf) is not followed.
+- **tsgo references differ from ts-ls and are kept as they are.** With `includeDeclaration: false`, tsgo leaves out the import specifiers (`add: 2 refs in 2 files`, ts-ls: 4); with the declaration it includes them. Checked on the raw `textDocument/references` answer of `tsc --lsp --stdio` (from the declaration and from a use, both flags): it is tsgo's own answer, not groot's dedupe or filter. Rename edits are equal (the tsgo rename goldens are byte-equal to the ts-ls ones). groot does not normalise engines; the tsgo goldens lock it. Documented in `docs/BENCHMARKS.md` limits and README; a v0.3 note is in C3 (S4).
 - **The lifecycle harness also runs tsgo** (start, readiness, sync, restart, exit on Bun and Node), next to ts-ls and the fake server.
 - **`docs/BENCHMARKS.md`: one limit line fixed.** It said "TypeScript 7 is not an engine yet"; it now says TS 7 workspaces use tsgo and the numbers are from ts-ls. Nothing was re-run.
 - **The child's stderr stays at info level** as for every server (A5 hygiene); "one log line" counts warning and error lines.
@@ -84,7 +92,8 @@ The standard pull path in `handle.diagnostics()` uses the same settle loop as th
 
 ## Risks / Trade-offs
 
-- [tsgo's watcher may be slower than 120 ms on a large repo or on Linux] → the settle loop stops on two equal answers, so a lag over 120 ms can return the old answer. Same limit as ts-ls today. Linux CI runs the "never-opened dependency" test.
+- [A root over 5000 watched files] → the scan stops and the 250 ms settle is used, so a watcher later than that can still give the old answer there. Same kind of limit as ts-ls today. Linux CI runs the "never-opened dependency" test.
+- [The scan costs time on every `lsp_diagnostics` call] → readdir plus one stat per watched file, capped at 5000 files (about 70 ms there); see "Decisions without the user".
 - [Opening up to 12 dependents sends 12 pulls] → each is about 100 ms on tsgo (S4) and they run in parallel.
 - [tsgo on Linux is not measured] → CI runs the tsgo tests on ubuntu; the bun.lock has the linux platform packages.
 - [Interface change `engine()` → `engines()`] → only internal callers and test providers use it.
