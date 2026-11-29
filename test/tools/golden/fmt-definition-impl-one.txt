@@ -1,0 +1,3 @@
+X: 1 implementation
+X → src/f0.ts:1:1
+  class C0 implements X {

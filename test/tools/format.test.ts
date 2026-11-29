@@ -57,6 +57,31 @@ describe("formatDefinition", () => {
       formatDefinition({ root, symbol: "x", at: { line: 4, column: 9 }, targets: [] }),
     );
   });
+  test("implementations: header, page, hint", () => {
+    const targets = Array.from({ length: 25 }, (_, i) =>
+      t(`/w/src/f${i}.ts`, i + 1, 1, `class C${i} implements X {`),
+    );
+    const base = { root, symbol: "X", at: { line: 1, column: 1 }, kind: "implementation" as const };
+    expectGolden(
+      "fmt-definition-impl",
+      formatDefinition({ ...base, targets: targets.slice(0, 2) }),
+    );
+    expectGolden("fmt-definition-impl-page", formatDefinition({ ...base, targets }));
+    expectGolden("fmt-definition-impl-last", formatDefinition({ ...base, targets, offset: 20 }));
+    expectGolden(
+      "fmt-definition-impl-past",
+      formatDefinition({ ...base, targets: targets.slice(0, 2), offset: 9 }),
+    );
+    expectGolden(
+      "fmt-definition-impl-one",
+      formatDefinition({ ...base, targets: targets.slice(0, 1) }),
+    );
+  });
+  test("no type definition, no implementations", () => {
+    const base = { root, symbol: "x", at: { line: 4, column: 9 }, targets: [] };
+    expectGolden("fmt-definition-type-none", formatDefinition({ ...base, kind: "type" }));
+    expectGolden("fmt-definition-impl-none", formatDefinition({ ...base, kind: "implementation" }));
+  });
   test("long signature is clipped", () => {
     const out = formatDefinition({
       root,

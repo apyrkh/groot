@@ -96,6 +96,8 @@ const CLIENT_CAPABILITIES = {
   textDocument: {
     synchronization: { didSave: false, dynamicRegistration: false },
     definition: { linkSupport: false },
+    typeDefinition: { linkSupport: false },
+    implementation: { linkSupport: false },
     references: {},
     rename: { prepareSupport: true },
     hover: { contentFormat: ["plaintext", "markdown"] },

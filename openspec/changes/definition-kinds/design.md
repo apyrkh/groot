@@ -43,6 +43,7 @@ lsp_definition {kind} ─► locate ─► (implementation: openDependents) ─�
 - **Implementations are sorted by path and position and deduplicated.** Servers return them in no stable order; references already sorts.
 - **Capability errors name the fallback:** `this language server has no type definition support; use lsp_hover` and `... no implementation support; use lsp_references`.
 - **Fixture files are new** (`shape.ts` in `core`, `app-a`, `app-b`), so no existing golden or line number changes. Because `include` is `src`, they are part of the projects; diagnostics goldens of existing files are not affected.
+- **`implementation` also asks from use sites.** ts-ls answers an implementation request from the declaring package with nothing for classes in other projects, even after the dependents are open; asked from a use site (an importing file) it finds them. So after the dependents step the tool also asks from the first reference in each other file (at most 8 files, in parallel) and merges the answers. The code is generic LSP (no TS names); tsgo gives the same list. Cost: one references call and up to 8 small requests.
 - **Header only for `implementation`.** For `definition` and `type` the arrow line is enough and the v0.1 shape stays.
 - **Benchmark not re-run.** This item has no benchmark criterion; the schema budget test guards the tool description size.
 
