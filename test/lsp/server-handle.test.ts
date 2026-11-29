@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { rmSync, utimesSync, writeFileSync } from "node:fs";
 import { CancelledError } from "../../src/lsp/client";
+import { PullReadiness } from "../../src/lsp/pull-readiness";
+import { Readiness } from "../../src/lsp/readiness";
 import { ServerHandle } from "../../src/lsp/server-handle";
+import type { Engine } from "../../src/providers/types";
 import { makeEnv, pidAlive, sleep, type TestEnv, waitFor } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
 
@@ -424,5 +427,157 @@ describe("statusInfo", () => {
     const busy = h.statusInfo();
     expect(busy.ready).toBe(false);
     expect(busy.busySince).toBeGreaterThanOrEqual(info.busySince);
+  });
+});
+
+describe("pull-diagnostics readiness strategy", () => {
+  const pulls = (s: State) => s.received.filter((m) => m === "textDocument/diagnostic").length;
+
+  test("ready on the pull answer for the opened file, without push or quiet time", async () => {
+    const h = await start(
+      { diag: { mode: "pull" }, pullDelayMs: 200 },
+      { readiness: "pull-diagnostics", quietMs: 2000 },
+    );
+    expect(h.readiness).toBeInstanceOf(PullReadiness);
+    await h.open(env.file("a.fake"));
+    expect(h.readiness.isReady()).toBe(false);
+    const r = await h.waitReady();
+    expect(r.ready).toBe(true);
+    expect(r.ms).toBeGreaterThanOrEqual(150);
+    expect(r.ms).toBeLessThan(1500); // far below the 2 s quiet time of the A5 rule
+    expect(pulls(await state(h))).toBe(1);
+  });
+
+  test("dependents: the next wait ends only when every new pull is answered", async () => {
+    const h = await start(
+      { diag: { mode: "pull" }, pullDelayMs: 150 },
+      { readiness: "pull-diagnostics" },
+    );
+    await h.open(env.file("a.fake"));
+    expect((await h.waitReady()).ready).toBe(true);
+    for (const f of ["b.fake", "c.fake", "d.fake"]) await h.open(env.file(f));
+    expect(h.readiness.isReady()).toBe(false);
+    const r = await h.waitReady();
+    expect(r.ready).toBe(true);
+    expect(pulls(await state(h))).toBe(4);
+  });
+
+  test("a server without the pull capability keeps the A5 rule", async () => {
+    const h = await start(
+      { diag: { mode: "push" } },
+      { readiness: "pull-diagnostics", quietMs: 50 },
+    );
+    expect(h.readiness).toBeInstanceOf(Readiness);
+    await h.open(env.file("a.fake"));
+    expect((await h.waitReady()).ready).toBe(true);
+    expect(pulls(await state(h))).toBe(0);
+  });
+
+  test("after a crash the reopened documents are pulled again", async () => {
+    const h = await start({ diag: { mode: "pull" } }, { readiness: "pull-diagnostics" });
+    await h.open(env.file("a.fake"));
+    expect((await h.waitReady()).ready).toBe(true);
+    const oldPid = h.pid;
+    process.kill(oldPid as number, "SIGKILL");
+    await waitFor(() => h.pid !== oldPid && h.status === "running", 5000, "restart");
+    expect((await h.waitReady()).ready).toBe(true);
+    expect(pulls(await state(h))).toBe(1);
+  });
+});
+
+describe("engine fallback", () => {
+  const broken: Engine = {
+    id: "broken",
+    name: "broken-engine",
+    prepare: async () => ({
+      command: "bun",
+      args: ["-e", "console.error('tsc: bad option --lsp'); process.exit(3)"],
+      configuration: () => null,
+    }),
+  };
+  const warnLines = () => env.logs.filter((l) => l.includes("] warn:") || l.includes("] error:"));
+
+  async function startWith(before: Engine[], timeouts = {}) {
+    env = makeEnv({}, { before });
+    const names: string[] = [];
+    const h = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider: env.provider,
+      root: env.root,
+      timeouts,
+      onEngine: (n) => names.push(n),
+    });
+    handles.push(h);
+    return { h, names };
+  }
+
+  test("a binary that exits at once: the next engine runs, one warning line", async () => {
+    const { h, names } = await startWith([broken]);
+    expect(names).toEqual(["broken-engine", "fake-engine"]);
+    expect(h.statusInfo().engine).toBe("fake-engine");
+    const lines = warnLines();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("broken-engine could not start");
+    expect(lines[0]).toContain("tsc: bad option --lsp");
+    expect(lines[0]).toContain("using fake-engine");
+    expect((await state(h)).received[0]).toBe("initialize");
+  });
+
+  test("prepare fails (no binary): the next engine runs", async () => {
+    const missing: Engine = {
+      id: "missing",
+      prepare: async () => {
+        throw new Error("tsc of TypeScript 7 not found");
+      },
+    };
+    const { h } = await startWith([missing]);
+    expect(h.statusInfo().engine).toBe("fake-engine");
+    expect(warnLines()).toEqual([
+      expect.stringContaining("missing could not start: tsc of TypeScript 7 not found"),
+    ]);
+  });
+
+  test("no initialize answer in time: that process is killed, the next engine runs", async () => {
+    const hung: Engine = {
+      id: "hung",
+      prepare: async () => ({
+        command: "bun",
+        args: ["-e", "console.error('pid ' + process.pid); setInterval(() => {}, 1000)"],
+        configuration: () => null,
+      }),
+    };
+    const { h } = await startWith([hung], { initMs: 400 });
+    const line = env.logs.find((l) => l.includes("pid "));
+    const slowPid = Number(line?.match(/pid (\d+)/)?.[1]);
+    expect(h.statusInfo().engine).toBe("fake-engine");
+    expect(warnLines()).toHaveLength(1);
+    await waitFor(() => !pidAlive(slowPid), 2000, "hung process gone");
+  });
+
+  test("the last engine fails: the start fails as before", async () => {
+    env = makeEnv();
+    const provider = { ...env.provider, engines: async () => [broken] };
+    const err = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider,
+      root: env.root,
+    }).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toContain("tsc: bad option --lsp");
+    expect(env.logs.join("")).toContain("exited unexpectedly");
+  });
+});
+
+describe("shutdown message shape", () => {
+  test("a strict server gets shutdown and exit without params", async () => {
+    const h = await start({ strictParams: true });
+    const pid = h.pid;
+    await h.shutdown();
+    expect(pidAlive(pid)).toBe(false);
+    const logs = env.logs.join("");
+    expect(logs).not.toContain("had params");
+    expect(logs).not.toContain("did not exit in time");
   });
 });

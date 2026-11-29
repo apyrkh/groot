@@ -2,9 +2,9 @@ import { dirname } from "../../core/paths";
 import type { LspDiagnostic } from "../../lsp/diagnostics";
 import type { Runtime } from "../../runtime";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
-import { pickTypeScript } from "./typescript";
+import { majorOf, pickTypeScript, readPackage, workspaceTypeScript } from "./typescript";
 
-export type TsEngineId = "ts-ls" | "vtsls";
+export type TsEngineId = "ts-ls" | "vtsls" | "tsgo";
 
 interface Binary {
   command: string;
@@ -226,6 +226,77 @@ function vtsls(override: string | undefined): Engine {
   };
 }
 
+interface TsgoBinary extends Binary {
+  version: string | undefined;
+  source: "workspace" | "PATH" | "override";
+}
+
+/** Version of the `typescript` package that owns a `.../typescript/bin/tsc`, if it is one. */
+async function tscPackageVersion(ctx: EngineContext, bin: string): Promise<string | undefined> {
+  const real = await ctx.runtime.realpath(bin).catch(() => bin);
+  const pkg = await readPackage(ctx, dirname(dirname(real)));
+  return pkg.name === "typescript" ? pkg.version : undefined;
+}
+
+/**
+ * `tsc` of TypeScript 7+: override, the root's `node_modules/typescript`, then `PATH`.
+ * The workspace script runs under groot's own runtime; it replaces itself with the native
+ * binary, so no `node` on PATH is needed.
+ */
+async function findTsgo(ctx: EngineContext, override: string | undefined): Promise<TsgoBinary> {
+  const { runtime } = ctx;
+  if (override) {
+    if (!(await runtime.exists(override))) {
+      throw new Error(`GROOT_TS_SERVER_PATH does not exist: ${override}`);
+    }
+    const version = await tscPackageVersion(ctx, override);
+    return { command: override, prefix: [], version, source: "override" };
+  }
+  const ws = await workspaceTypeScript(ctx);
+  const script = ws ? `${ws.dir}/bin/tsc` : undefined;
+  if (ws && script && majorOf(ws.version) >= 7 && (await runtime.exists(script))) {
+    return {
+      command: runtime.execPath,
+      prefix: [script],
+      version: ws.version,
+      source: "workspace",
+    };
+  }
+  const onPath = await runtime.which("tsc");
+  if (onPath) {
+    const version = await tscPackageVersion(ctx, onPath);
+    if (majorOf(version) >= 7) return { command: onPath, prefix: [], version, source: "PATH" };
+  }
+  throw new Error(
+    `tsc of TypeScript 7 not found (checked ${ctx.root}/node_modules/typescript, PATH). Install it: npm i -D typescript@7`,
+  );
+}
+
+/**
+ * TypeScript 7 native server. It sends no progress and no push diagnostics for source files,
+ * so readiness is the pull answer. Its own file watcher sees a disk edit about 100 ms late,
+ * and groot cannot list its program files, so diagnostics always settle once more.
+ */
+function tsgo(override: string | undefined): Engine {
+  return {
+    id: "tsgo",
+    name: "tsgo",
+    async prepare(ctx): Promise<EngineSetup> {
+      const bin = await findTsgo(ctx, override);
+      ctx.logger.info(`typescript ${bin.version ?? "?"} (${bin.source}) for tsgo`);
+      return {
+        statusDetail: `TS ${bin.version ?? "?"} (${bin.source})`,
+        command: bin.command,
+        args: [...bin.prefix, "--lsp", "--stdio"],
+        configuration: () => null,
+        readiness: "pull-diagnostics",
+        diagnosticsMayLag: async () => true,
+      };
+    },
+  };
+}
+
 export function createEngine(id: TsEngineId, serverPath: string | undefined): Engine {
+  if (id === "tsgo") return tsgo(serverPath);
   return id === "vtsls" ? vtsls(serverPath) : tsLs(serverPath);
 }

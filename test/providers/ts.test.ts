@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
-import type { EngineContext } from "../../src/providers/types";
+import type { EngineContext, LanguageProvider } from "../../src/providers/types";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-ts-")));
@@ -41,6 +41,19 @@ function ctxFor(root: string, over: Partial<Runtime> = {}): { ctx: EngineContext
 
 const quiet = createLogger({ ...detectRuntime(), writeStderr: () => {} }, "error");
 
+/** The engines the provider gives for a root. */
+async function enginesFor(p: LanguageProvider, root: string, over: Partial<Runtime> = {}) {
+  return p.engines(ctxFor(root, over).ctx);
+}
+
+/** The first engine for a root, prepared. */
+async function prepareFirst(p: LanguageProvider, root: string, over: Partial<Runtime> = {}) {
+  const c = ctxFor(root, over);
+  const [engine] = await p.engines(c.ctx);
+  if (!engine) throw new Error("no engine");
+  return engine.prepare(c.ctx);
+}
+
 describe("TS provider: files", () => {
   const p = createTsProvider({ logger: quiet });
 
@@ -76,21 +89,53 @@ describe("TS provider: files", () => {
     expect(p.readiness).toEqual({ quietMs: 500, capMs: 15_000 });
   });
 
-  test("provider has no engine runtime state until prepared", () => {
-    expect(p.engine().id).toBe("ts-ls");
+  test("provider has no engine runtime state until prepared", async () => {
+    expect((await enginesFor(p, newRoot())).map((e) => e.id)).toEqual(["ts-ls"]);
   });
 });
 
 describe("TS engines", () => {
-  test("default is ts-ls, vtsls is opt-in, unknown warns and falls back", () => {
+  test("default is ts-ls, vtsls is opt-in, unknown warns and uses the default", async () => {
     const lines: string[] = [];
     const rt = { ...detectRuntime(), writeStderr: (t: string) => void lines.push(t) };
     const log = createLogger(rt, "info");
-    expect(createTsProvider({ logger: log }).engine().id).toBe("ts-ls");
-    expect(createTsProvider({ logger: log, engine: "vtsls" }).engine().id).toBe("vtsls");
+    const ids = async (engine?: string, root = newRoot()) =>
+      (await enginesFor(createTsProvider({ logger: log, engine }), root)).map((e) => e.id);
+    expect(await ids()).toEqual(["ts-ls"]);
+    expect(await ids("vtsls")).toEqual(["vtsls"]);
+    expect(await ids("ts-ls")).toEqual(["ts-ls"]);
     expect(lines).toHaveLength(0);
-    expect(createTsProvider({ logger: log, engine: "foo" }).engine().id).toBe("ts-ls");
-    expect(lines.join("")).toContain('unknown GROOT_TS_ENGINE "foo"');
+    expect(await ids("foo")).toEqual(["ts-ls"]);
+    expect(lines.join("")).toContain('unknown GROOT_TS_ENGINE "foo", using the default');
+  });
+
+  test("choice per root: tsgo with ts-ls fallback on TS 7, opt-in on TS 6", async () => {
+    const ids = async (opts: { engine?: string; serverPath?: string }, root: string) =>
+      (await enginesFor(createTsProvider({ logger: quiet, ...opts }), root)).map((e) => e.id);
+    const ts7 = newRoot();
+    putTs(ts7, "7.0.2", false);
+    const ts6 = newRoot();
+    putTs(ts6, "6.0.3");
+    expect(await ids({}, ts7)).toEqual(["tsgo", "ts-ls"]);
+    expect(await ids({}, ts6)).toEqual(["ts-ls"]);
+    expect(await ids({ engine: "tsgo" }, ts6)).toEqual(["tsgo", "ts-ls"]);
+    expect(await ids({ engine: "ts-ls" }, ts7)).toEqual(["ts-ls"]);
+    expect(await ids({ engine: "vtsls" }, ts7)).toEqual(["vtsls"]);
+    // The override has meant the ts-ls binary since v0.1.
+    expect(await ids({ serverPath: "/x/ts-ls" }, ts7)).toEqual(["ts-ls"]);
+  });
+
+  test("the ts-ls fallback of tsgo does not use the override", async () => {
+    const root = newRoot();
+    const override = join(base, "tsc7-override");
+    put(override, "", 0o755);
+    const project = join(root, "node_modules/.bin/typescript-language-server");
+    put(project, "", 0o755);
+    const p = createTsProvider({ logger: quiet, engine: "tsgo", serverPath: override });
+    const c = ctxFor(root);
+    const [tsgo, tsLs] = await p.engines(c.ctx);
+    expect((await tsgo?.prepare(c.ctx))?.command).toBe(override);
+    expect((await tsLs?.prepare(c.ctx))?.command).toBe(project);
   });
 
   test("binary order: override, project, PATH, bundled", async () => {
@@ -103,18 +148,18 @@ describe("TS engines", () => {
     const which = async () => onPath;
 
     const p1 = createTsProvider({ logger: quiet, serverPath: override });
-    expect((await p1.engine().prepare(ctxFor(root, { which }).ctx)).command).toBe(override);
+    expect((await prepareFirst(p1, root, { which })).command).toBe(override);
 
     const p2 = createTsProvider({ logger: quiet });
-    const s2 = await p2.engine().prepare(ctxFor(root, { which }).ctx);
+    const s2 = await prepareFirst(p2, root, { which });
     expect(s2.command).toBe(project);
     expect(s2.args).toEqual(["--stdio"]);
 
     const bare = newRoot();
-    const s3 = await p2.engine().prepare(ctxFor(bare, { which }).ctx);
+    const s3 = await prepareFirst(p2, bare, { which });
     expect(s3.command).toBe(onPath);
 
-    const s4 = await p2.engine().prepare(ctxFor(bare).ctx);
+    const s4 = await prepareFirst(p2, bare);
     expect(s4.command).toBe(detectRuntime().execPath);
     expect(s4.args[0]).toContain("node_modules/typescript-language-server");
     expect(s4.args.at(-1)).toBe("--stdio");
@@ -122,17 +167,12 @@ describe("TS engines", () => {
 
   test("missing override is an error", async () => {
     const p = createTsProvider({ logger: quiet, serverPath: join(base, "nope") });
-    await expect(p.engine().prepare(ctxFor(newRoot()).ctx)).rejects.toThrow(
-      "GROOT_TS_SERVER_PATH does not exist",
-    );
+    await expect(prepareFirst(p, newRoot())).rejects.toThrow("GROOT_TS_SERVER_PATH does not exist");
   });
 
   test("vtsls not found names the engine and how to install", async () => {
     const p = createTsProvider({ logger: quiet, engine: "vtsls" });
-    const err = await p
-      .engine()
-      .prepare(ctxFor(newRoot()).ctx)
-      .catch((e: Error) => e);
+    const err = await prepareFirst(p, newRoot()).catch((e: Error) => e);
     expect((err as Error).message).toContain("vtsls not found");
     expect((err as Error).message).toContain("@vtsls/language-server");
     expect((err as Error).message.split("\n")).toHaveLength(1);
@@ -140,8 +180,9 @@ describe("TS engines", () => {
 
   test("ts-ls ignores a missing bundled package with a clear error", async () => {
     const p = createTsProvider({ logger: quiet });
-    const ctx = ctxFor(newRoot(), { resolvePackageDir: () => undefined }).ctx;
-    await expect(p.engine().prepare(ctx)).rejects.toThrow("typescript-language-server not found");
+    await expect(
+      prepareFirst(p, newRoot(), { resolvePackageDir: () => undefined }),
+    ).rejects.toThrow("typescript-language-server not found");
   });
 });
 
@@ -150,10 +191,12 @@ describe("TypeScript pick", () => {
     const c = ctxFor(root, over);
     return {
       ...c,
-      run: () =>
-        createTsProvider({ logger: quiet, serverPath: join(base, "x") })
-          .engine()
-          .prepare(c.ctx),
+      run: async () => {
+        const p = createTsProvider({ logger: quiet, serverPath: join(base, "x") });
+        const [engine] = await p.engines(c.ctx);
+        if (!engine) throw new Error("no engine");
+        return engine.prepare(c.ctx);
+      },
     };
   };
   const withBin = (root: string) => {
@@ -174,16 +217,15 @@ describe("TypeScript pick", () => {
     expect(t.logs.join("")).toContain("typescript 6.0.3 (workspace)");
   });
 
-  test("workspace TS 7 falls back to bundled and warns once", async () => {
+  test("workspace TS 7 with ts-ls uses bundled, one info line and no warning", async () => {
     const root = withBin(newRoot());
     putTs(root, "7.0.2", false);
     const t = ts(root);
     const setup = await t.run();
     const path = (setup.initializationOptions as { tsserver: { path: string } }).tsserver.path;
     expect(path).toContain("node_modules/typescript-6/lib/tsserver.js");
-    const warns = t.logs.filter((l) => l.includes("warn:"));
-    expect(warns).toHaveLength(1);
-    expect(warns[0]).toContain("7.0.2");
+    expect(t.logs.filter((l) => l.includes("warn:"))).toHaveLength(0);
+    expect(t.logs.join("")).toContain("workspace typescript 7.0.2 has no tsserver");
     expect(t.logs.join("")).toContain("(bundled)");
   });
 
@@ -203,8 +245,11 @@ describe("TypeScript pick", () => {
     const ws = withBin(newRoot());
     putTs(ws, "5.4.2");
     expect((await ts(ws).run()).statusDetail).toBe("TS 5.4.2 (workspace)");
-    expect(createTsProvider({ logger: quiet }).engine().name).toBe("typescript-language-server");
-    expect(createTsProvider({ logger: quiet, engine: "vtsls" }).engine().name).toBe("vtsls");
+    const names = async (engine?: string) =>
+      (await enginesFor(createTsProvider({ logger: quiet, engine }), newRoot())).map((e) => e.name);
+    expect(await names()).toEqual(["typescript-language-server"]);
+    expect(await names("vtsls")).toEqual(["vtsls"]);
+    expect(await names("tsgo")).toEqual(["tsgo", "typescript-language-server"]);
   });
 
   test("no workspace TS uses bundled", async () => {
@@ -226,7 +271,7 @@ describe("TypeScript pick", () => {
     put(join(base, "vt"), "", 0o755);
     putTs(root, "6.0.3");
     const p = createTsProvider({ logger: quiet, engine: "vtsls", serverPath: join(base, "vt") });
-    const setup = await p.engine().prepare(ctxFor(root).ctx);
+    const setup = await prepareFirst(p, root);
     const tsdk = join(root, "node_modules/typescript/lib");
     expect(setup.initializationOptions).toBeUndefined();
     expect(setup.configuration("vtsls")).toEqual({
@@ -240,5 +285,65 @@ describe("TypeScript pick", () => {
     expect(setup.configuration("typescript.tsdk")).toBe(tsdk);
     expect(setup.configuration("javascript")).toEqual({});
     expect(setup.configuration("unknown.section")).toBeNull();
+  });
+});
+
+describe("tsgo engine", () => {
+  /** A fake `typescript` package with `bin/tsc`, at `dir`. */
+  function putTsPkg(dir: string, version: string): string {
+    put(join(dir, "package.json"), JSON.stringify({ name: "typescript", version }));
+    const bin = join(dir, "bin/tsc");
+    put(bin, "", 0o755);
+    return bin;
+  }
+
+  const prepareTsgo = async (root: string, over: Partial<Runtime> = {}, serverPath?: string) => {
+    const c = ctxFor(root, over);
+    const p = createTsProvider({ logger: quiet, engine: "tsgo", serverPath });
+    const [engine] = await p.engines(c.ctx);
+    if (!engine) throw new Error("no engine");
+    return { setup: await engine.prepare(c.ctx), logs: c.logs };
+  };
+
+  test("workspace TS 7: tsc --lsp --stdio under the runtime, pull readiness, detail", async () => {
+    const root = newRoot();
+    const script = putTsPkg(join(root, "node_modules/typescript"), "7.0.2");
+    const { setup } = await prepareTsgo(root);
+    expect(setup.command).toBe(detectRuntime().execPath);
+    expect(setup.args).toEqual([script, "--lsp", "--stdio"]);
+    expect(setup.readiness).toBe("pull-diagnostics");
+    expect(setup.statusDetail).toBe("TS 7.0.2 (workspace)");
+    expect(setup.configuration("typescript")).toBeNull();
+    expect(setup.pullDiagnostics).toBeUndefined();
+    expect(await setup.diagnosticsMayLag?.({} as never)).toBe(true);
+  });
+
+  test("PATH tsc of TS 7 is used, through its realpath package", async () => {
+    const root = newRoot();
+    putTs(root, "6.0.3");
+    const bin = putTsPkg(join(base, "global7/typescript"), "7.1.0");
+    const { setup } = await prepareTsgo(root, { which: async () => bin });
+    expect(setup.command).toBe(bin);
+    expect(setup.args).toEqual(["--lsp", "--stdio"]);
+    expect(setup.statusDetail).toBe("TS 7.1.0 (PATH)");
+  });
+
+  test("PATH tsc of TS 6 is skipped: not found, one line", async () => {
+    const root = newRoot();
+    putTs(root, "6.0.3");
+    const bin = putTsPkg(join(base, "global6/typescript"), "6.0.3");
+    const err = await prepareTsgo(root, { which: async () => bin }).catch((e: Error) => e);
+    expect((err as Error).message).toContain("tsc of TypeScript 7 not found");
+    expect((err as Error).message.split("\n")).toHaveLength(1);
+  });
+
+  test("override wins; unknown version shows ?", async () => {
+    const root = newRoot();
+    putTsPkg(join(root, "node_modules/typescript"), "7.0.2");
+    const override = join(base, "some-tsc");
+    put(override, "", 0o755);
+    const { setup } = await prepareTsgo(root, {}, override);
+    expect(setup.command).toBe(override);
+    expect(setup.statusDetail).toBe("TS ? (override)");
   });
 });

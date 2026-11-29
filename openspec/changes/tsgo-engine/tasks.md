@@ -1,15 +1,15 @@
 ## 1. Interfaces and lifecycle
 
-- [ ] 1.1 `LanguageProvider.engines(ctx)` replaces `engine()`; `EngineSetup.readiness?: "pull-diagnostics"`; update the fake provider and test providers; `bun run typecheck` passes
-- [ ] 1.2 `ReadinessTracker` interface in `src/lsp/readiness.ts` (no behaviour change) and `PullReadiness` in `src/lsp/pull-readiness.ts`; unit tests with the fake clock (ready on answer, busy on new pull, reset drops old tokens, cap) pass
-- [ ] 1.3 `ServerHandle`: engine list with fallback (one warning line, quiet exit while a fallback is left), engine kept for status and restart, tracker chosen after `initialize`, pull per opened document; `onEngine` dep; fake-server tests for pull readiness, dependents, fallback, no fallback left pass
-- [ ] 1.4 Standard pull settles when the engine gives `diagnosticsMayLag`; a fake-server diagnostics test shows a second pull and an unchanged single pull without it
-- [ ] 1.5 Registry and tool-core use the engine name from `onEngine` for a starting line; the formatter leaves out an empty engine; existing status goldens unchanged
-- [ ] 1.6 `shutdown`/`exit` without `params`: an `LspClient` wire test and a fake-server check pass
+- [x] 1.1 `LanguageProvider.engines(ctx)` replaces `engine()`; `EngineSetup.readiness?: "pull-diagnostics"`; update the fake provider and test providers; `bun run typecheck` passes
+- [x] 1.2 `ReadinessTracker` interface in `src/lsp/readiness.ts` (no behaviour change) and `PullReadiness` in `src/lsp/pull-readiness.ts`; unit tests with the fake clock (ready on answer, busy on new pull, reset drops old tokens, cap) pass
+- [x] 1.3 `ServerHandle`: engine list with fallback (one warning line, quiet exit while a fallback is left), engine kept for status and restart, tracker chosen after `initialize`, pull per opened document; `onEngine` dep; fake-server tests for pull readiness, dependents, fallback, no fallback left pass
+- [x] 1.4 Standard pull settles when the engine gives `diagnosticsMayLag`; a fake-server diagnostics test shows a second pull and an unchanged single pull without it
+- [x] 1.5 Registry and tool-core use the engine name from `onEngine` for a starting line; the formatter leaves out an empty engine; existing status goldens unchanged
+- [x] 1.6 `shutdown`/`exit` without `params`: an `LspClient` wire test and a fake-server check pass
 
 ## 2. TS provider
 
-- [ ] 2.1 tsgo engine in `src/providers/ts/engines.ts` (binary resolution, status detail, readiness, settle, no settings); provider choice per root in `index.ts`; TS 7 line at info in `typescript.ts`; provider unit tests for the choice, resolution and detail pass
+- [x] 2.1 tsgo engine in `src/providers/ts/engines.ts` (binary resolution, status detail, readiness, settle, no settings); provider choice per root in `index.ts`; TS 7 line at info in `typescript.ts`; provider unit tests for the choice, resolution and detail pass
 - [ ] 2.2 `copyFixture(name, { ts7: true })` links the repo's `typescript@7`; a fixture test checks it
 
 ## 3. Real tsgo

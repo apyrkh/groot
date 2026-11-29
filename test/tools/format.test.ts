@@ -371,6 +371,23 @@ describe("formatStatus", () => {
         }),
       ),
     ));
+  test("starting, engine not known yet", () =>
+    expect(
+      formatStatus(
+        snap({
+          language: "ts",
+          root: "/Users/me/repo",
+          engine: "",
+          state: "starting",
+          openDocs: 0,
+        }),
+      ).split("\n")[1],
+    ).toBe("ts  ~/repo · starting"));
+  test("tsgo", () =>
+    expectGolden(
+      "fmt-status-tsgo",
+      formatStatus(snap(ts({ engine: "tsgo", detail: "TS 7.0.2 (workspace)", rssBytes: 90 * MB }))),
+    ));
   test("busy", () => {
     const { idleMs: _idle, ...busy } = ts({ openDocs: 1 });
     expectGolden("fmt-status-busy", formatStatus(snap(busy)));

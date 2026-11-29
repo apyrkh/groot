@@ -1,5 +1,10 @@
 import type { Logger } from "../logger";
-import type { DiagnosticsPullInput, EngineSetup, LanguageProvider } from "../providers/types";
+import type {
+  DiagnosticsPullInput,
+  Engine,
+  EngineSetup,
+  LanguageProvider,
+} from "../providers/types";
 import type { Runtime, SpawnedProcess } from "../runtime";
 import { parseCapabilities, type ServerCaps } from "./caps";
 import { CancelledError, LspClient } from "./client";
@@ -11,7 +16,14 @@ import {
   type LspDiagnostic,
 } from "./diagnostics";
 import { DocumentStore, type SyncedDoc } from "./document-store";
-import { type Clock, Readiness, type ReadinessResult, systemClock } from "./readiness";
+import { PullReadiness } from "./pull-readiness";
+import {
+  type Clock,
+  Readiness,
+  type ReadinessResult,
+  type ReadinessTracker,
+  systemClock,
+} from "./readiness";
 
 export interface HandleTimeouts {
   /** Wait for the `shutdown` reply. */
@@ -50,6 +62,8 @@ export interface ServerHandleDeps {
   timeouts?: Partial<HandleTimeouts>;
   /** Aborting it during start kills the process at once (used by dispose). */
   signal?: AbortSignal;
+  /** Called with the display name of each engine the start tries, in order. */
+  onEngine?: (name: string) => void;
 }
 
 type State = "starting" | "running" | "restarting" | "failed" | "stopped";
@@ -57,6 +71,16 @@ type State = "starting" | "running" | "restarting" | "failed" | "stopped";
 const STDERR_KEEP = 50;
 const STDERR_SHOWN = 10;
 const MAX_PARTIAL_LINE = 8192;
+
+/** Display name of an engine for status and logs. */
+export function engineName(engine: Engine): string {
+  return engine.name ?? engine.id;
+}
+
+function firstLine(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  return msg.split("\n", 1)[0] ?? msg;
+}
 
 const CLIENT_CAPABILITIES = {
   general: { positionEncodings: ["utf-16"] },
@@ -92,7 +116,8 @@ export interface ServerStatusInfo {
 export class ServerHandle {
   readonly root: string;
   readonly provider: LanguageProvider;
-  readonly readiness: Readiness;
+  /** The engine's readiness strategy; chosen after the first `initialize`. */
+  readiness: ReadinessTracker;
   caps: ServerCaps = parseCapabilities(null);
 
   private readonly runtime: Runtime;
@@ -104,6 +129,13 @@ export class ServerHandle {
   private restarts = 0;
   private restartPromise: Promise<void> = Promise.resolve();
   private setup: EngineSetup | undefined;
+  /** The engine that runs (or is being tried during start). */
+  private engine: Engine | undefined;
+  /** True while a start attempt fails over to another engine if it fails. */
+  private fallbackLeft = false;
+  /** Set when the engine uses the pull-diagnostics readiness strategy. */
+  private pullReadiness: PullReadiness | undefined;
+  private readonly onEngine: ((name: string) => void) | undefined;
   private proc: SpawnedProcess | undefined;
   private client: LspClient | undefined;
   private procExited: Promise<void> = Promise.resolve();
@@ -120,6 +152,7 @@ export class ServerHandle {
     this.logger = deps.logger;
     this.clock = deps.clock ?? systemClock;
     this.timeouts = { ...DEFAULT_TIMEOUTS, ...deps.timeouts };
+    this.onEngine = deps.onEngine;
     this.readiness = new Readiness(deps.provider.readiness.quietMs, this.clock);
     this.diag = new DiagnosticsCache(
       this.clock,
@@ -131,7 +164,7 @@ export class ServerHandle {
       {
         open: (path, doc) => {
           this.sendDidOpen(path, doc);
-          this.readiness.noteOpen();
+          this.afterOpen(path);
         },
         change: (path, doc) => this.sendDidChange(path, doc),
         close: (path) => this.sendDidClose(path),
@@ -147,8 +180,7 @@ export class ServerHandle {
     const onAbort = () => void handle.killNow();
     signal?.addEventListener("abort", onAbort, { once: true });
     try {
-      if (signal?.aborted) throw new Error("groot is shutting down");
-      await handle.launch(signal);
+      await handle.startEngines(signal);
     } catch (e) {
       handle.state = "failed";
       await handle.killNow();
@@ -182,7 +214,7 @@ export class ServerHandle {
       openDocs: this.docs.paths().length,
       // A dead process's pid may be reused by another process: no RSS then.
       pid: this.state === "running" ? this.proc?.pid : undefined,
-      engine: this.provider.engine().name ?? this.provider.engine().id,
+      engine: this.engine ? engineName(this.engine) : "",
       ...(this.setup?.statusDetail ? { detail: this.setup.statusDetail } : {}),
     };
   }
@@ -246,59 +278,84 @@ export class ServerHandle {
       }
       this.logger.debug(`[lsp:${this.provider.id}] ${what} failed, using push: ${e}`);
     };
+    const setup = this.setup;
+    const input: DiagnosticsPullInput = {
+      request: (m, p) => this.request(m, p, signal),
+      path,
+      uri: this.runtime.toFileUri(path),
+      isOpen: (p) => this.docs.has(p),
+    };
+    const mayLag = async (): Promise<boolean> => {
+      if (this.timeouts.diagSettleMs <= 0) return false;
+      if (!setup?.diagnosticsMayLag) return true;
+      try {
+        return await setup.diagnosticsMayLag(input);
+      } catch (e) {
+        if (e instanceof CancelledError) throw e;
+        return true;
+      }
+    };
     if (this.caps.pullDiagnostics) {
       const start = this.clock.now();
       try {
-        const r = await this.request<{ kind?: string; items?: LspDiagnostic[] } | null>(
-          "textDocument/diagnostic",
-          { textDocument: { uri: this.runtime.toFileUri(path) } },
-          signal,
-        );
-        if (r?.kind === "full" && Array.isArray(r.items)) {
-          return { items: r.items, fresh: true, ms: this.clock.now() - start };
+        const once = async (): Promise<LspDiagnostic[] | undefined> => {
+          const r = await this.request<{ kind?: string; items?: LspDiagnostic[] } | null>(
+            "textDocument/diagnostic",
+            { textDocument: { uri: input.uri } },
+            signal,
+          );
+          return r?.kind === "full" && Array.isArray(r.items) ? r.items : undefined;
+        };
+        const first = await once();
+        if (first) {
+          // Settle only when the engine says the answer may lag (its own file watcher).
+          if (!setup?.diagnosticsMayLag) {
+            return { items: first, fresh: true, ms: this.clock.now() - start };
+          }
+          const again = async () => {
+            const next = await once();
+            if (!next) throw new Error("pull diagnostics gave no full result");
+            return next;
+          };
+          const r = await this.settle(first, await mayLag(), again, signal);
+          return { items: r.items, fresh: r.settled, ms: this.clock.now() - start };
         }
       } catch (e) {
         fallBack(e, "pull diagnostics");
       }
     }
-    const setup = this.setup;
     const pull = setup?.pullDiagnostics;
-    if (setup && pull) {
+    if (pull) {
       const start = this.clock.now();
-      const input: DiagnosticsPullInput = {
-        request: (m, p) => this.request(m, p, signal),
-        path,
-        uri: this.runtime.toFileUri(path),
-        isOpen: (p) => this.docs.has(p),
-      };
-      const mayLag = async (): Promise<boolean> => {
-        if (this.timeouts.diagSettleMs <= 0) return false;
-        if (!setup.diagnosticsMayLag) return true;
-        try {
-          return await setup.diagnosticsMayLag(input);
-        } catch (e) {
-          if (e instanceof CancelledError) throw e;
-          return true;
-        }
-      };
       try {
         const once = () => pull(input);
         const [first, lag] = await Promise.all([once(), mayLag()]);
-        let items = first;
-        let settled = !lag;
-        for (let i = 0; !settled && i < SETTLE_ROUNDS; i++) {
-          await this.sleep(this.timeouts.diagSettleMs, signal);
-          const next = await once();
-          settled = JSON.stringify(next) === JSON.stringify(items);
-          items = next;
-        }
+        const r = await this.settle(first, lag, once, signal);
         // Still moving after the last round: show it, but with the stale note.
-        return { items, fresh: settled, ms: this.clock.now() - start };
+        return { items: r.items, fresh: r.settled, ms: this.clock.now() - start };
       } catch (e) {
         fallBack(e, "engine pull");
       }
     }
     return this.diag.wait(path, version, signal);
+  }
+
+  /** Pulls again every `diagSettleMs` while it may lag, until two answers match. */
+  private async settle(
+    first: LspDiagnostic[],
+    lag: boolean,
+    once: () => Promise<LspDiagnostic[]>,
+    signal?: AbortSignal,
+  ): Promise<{ items: LspDiagnostic[]; settled: boolean }> {
+    let items = first;
+    let settled = !lag;
+    for (let i = 0; !settled && i < SETTLE_ROUNDS; i++) {
+      await this.sleep(this.timeouts.diagSettleMs, signal);
+      const next = await once();
+      settled = JSON.stringify(next) === JSON.stringify(items);
+      items = next;
+    }
+    return { items, settled };
   }
 
   /** Waits for readiness up to the provider's cap. Rejects with CancelledError on abort. */
@@ -362,6 +419,79 @@ export class ServerHandle {
     if (this.state === "stopped") throw new Error(`${this.provider.id} server is shut down`);
   }
 
+  /** Readiness bookkeeping for a document just opened. */
+  private afterOpen(path: string): void {
+    const pull = this.pullReadiness;
+    const client = this.client;
+    if (!pull) {
+      this.readiness.noteOpen();
+      return;
+    }
+    if (!client) return;
+    const token = pull.beginPull();
+    const done = () => pull.endPull(token);
+    client
+      .request("textDocument/diagnostic", { textDocument: { uri: this.runtime.toFileUri(path) } })
+      .then(done, done);
+  }
+
+  /**
+   * Tries the provider's engines in order. A failed start with an engine left logs one
+   * warning, stops the process and tries the next engine.
+   */
+  private async startEngines(signal?: AbortSignal): Promise<void> {
+    const { provider, runtime, logger, root } = this;
+    const engines = await provider.engines({ root, runtime, logger });
+    if (engines.length === 0) throw new Error(`${provider.id}: no engine to start`);
+    for (let i = 0; i < engines.length; i++) {
+      const engine = engines[i] as Engine;
+      const next = engines[i + 1];
+      this.engine = engine;
+      this.fallbackLeft = next !== undefined;
+      this.onEngine?.(engineName(engine));
+      try {
+        if (signal?.aborted) throw new Error("groot is shutting down");
+        this.setup = await engine.prepare({ root, runtime, logger });
+        await this.launch(signal);
+        this.fallbackLeft = false;
+        this.chooseReadiness(this.setup);
+        return;
+      } catch (e) {
+        if (!next || signal?.aborted) throw e;
+        const last = this.lastStderr(1)[0];
+        const reason = last ? `${firstLine(e)} (${last})` : firstLine(e);
+        logger.warn(
+          `[lsp:${provider.id}] ${engineName(engine)} could not start: ${reason}; using ${engineName(next)}`,
+        );
+        await this.discardAttempt();
+      }
+    }
+  }
+
+  private chooseReadiness(setup: EngineSetup): void {
+    if (setup.readiness === "pull-diagnostics" && this.caps.pullDiagnostics) {
+      this.pullReadiness = new PullReadiness(this.clock);
+      this.readiness = this.pullReadiness;
+    }
+  }
+
+  /** Stops a failed start attempt so the next engine starts clean. */
+  private async discardAttempt(): Promise<void> {
+    const proc = this.proc;
+    const client = this.client;
+    const exited = this.procExited;
+    // Unset first: the exit of this process is not a crash of the server.
+    this.proc = undefined;
+    this.client = undefined;
+    proc?.kill("SIGKILL");
+    client?.close();
+    await this.race(exited, 1000);
+    this.procExited = Promise.resolve();
+    this.setup = undefined;
+    this.caps = parseCapabilities(null);
+    this.stderrTail.length = 0;
+  }
+
   private sendDidOpen(path: string, doc: SyncedDoc): void {
     this.diag.noteChange(path);
     this.client?.notify("textDocument/didOpen", {
@@ -391,9 +521,9 @@ export class ServerHandle {
 
   private async launch(signal?: AbortSignal): Promise<void> {
     const { provider, runtime, logger, root } = this;
-    this.setup ??= await provider.engine().prepare({ root, runtime, logger });
     if (signal?.aborted) throw new Error("groot is shutting down");
     const setup = this.setup;
+    if (!setup) throw new Error(`${provider.id}: no engine prepared`);
     const proc = runtime.spawn(setup.command, setup.args, {
       cwd: root,
       ...(setup.env ? { env: setup.env } : {}),
@@ -510,9 +640,10 @@ export class ServerHandle {
   private onProcessExit(proc: SpawnedProcess, code: number | null, signal: string | null): void {
     if (proc !== this.proc || this.stopping || this.state === "failed") return;
     const id = this.provider.id;
-    this.logger.error(
-      `[lsp:${id}] exited unexpectedly (code ${code ?? "?"}, signal ${signal ?? "-"})`,
-    );
+    const line = `[lsp:${id}] exited unexpectedly (code ${code ?? "?"}, signal ${signal ?? "-"})`;
+    // A start with another engine left logs one warning for the whole fallback instead.
+    if (this.state === "starting" && this.fallbackLeft) this.logger.debug(line);
+    else this.logger.error(line);
     if (this.state === "starting") {
       this.client?.failPending(new Error(`${id} server exited during start`));
       return;
@@ -534,8 +665,10 @@ export class ServerHandle {
     this.diag.clear();
     try {
       await this.launch();
-      for (const [path, doc] of this.docs.entries()) this.sendDidOpen(path, doc);
-      if (this.docs.size > 0) this.readiness.noteOpen();
+      for (const [path, doc] of this.docs.entries()) {
+        this.sendDidOpen(path, doc);
+        this.afterOpen(path);
+      }
       if (!this.stopping) this.state = "running";
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
