@@ -1,0 +1,48 @@
+## Context
+
+- `lsp_references` already does the hard part: open dependents (A5 step 3), ask with `includeDeclaration: true` and drop the definition targets itself (fix #6: the server's `false` is unreliable from a use site), ask again while the count changes, retry for stale files.
+- `lsp_hover` at an import line gives `(alias) ...`; hover at the declaration gives the real signature and doc.
+- `outline` maps LSP symbol kinds to labels (with the provider's `outlineLabel` hook). Reusing it gives the `kind` in the header with no language code in the tool.
+- `ServerCaps` has no call hierarchy flag and the client does not declare it.
+
+## Goals / Non-Goals
+
+**Goals:** one call, compact, correct on both TS engines, callers on servers with call hierarchy and a fallback on the rest, no language names in tool code.
+
+**Non-Goals:** no outgoing calls, no type hierarchy, no paging (one short answer; `lsp_references` pages), no change to readiness or sync.
+
+## Decisions
+
+### Data flow
+
+```
+symbol_brief ─► locate ─► searchReferences (dependents first, declaration dropped, stable)
+             │              └► defs (definition targets)  → first = declaration
+             ├─► at the declaration file: hover + documentSymbol (kind)       [parallel]
+             └─► callers: prepareCallHierarchy + incomingCalls at the declaration, else uses
+             ─► formatBrief (pure, goldens)
+```
+
+- `src/tools/ref-search.ts` holds the shared search: `searchReferences(ctx, found, {dropDeclaration})` returns `{places, defs, ask, warmingMs}`; `references.ts` uses it, so both tools count the same.
+- The declaration file is reached with `ctx.server(path)` (it opens the file in the right server). If that fails the call site is used.
+- Call hierarchy is asked at the declaration position (the selection range start). Callers are the `from` items of `incomingCalls`, deduplicated by uri + range, shown at the first `fromRange`.
+- `ServerCaps.callHierarchy`; the client declares `callHierarchy: {}`.
+
+## Decisions without the user
+
+- **Kind via `documentSymbol` of the declaring file**, using outline's mapper (`toNodes` is exported), matched by line and name. Reason: hover text starts with language-specific words; the outline labels are already language-free (TS refinements live in `outlineLabel`). If it cannot be matched, the kind is left out.
+- **Hover and kind at the declaration, not at the call site.** An import or a call site would give `(alias)`.
+- **Signature = first block of the hover** (the first code fence, else the first paragraph), whitespace collapsed to one line, at most 200 characters; doc = first non-empty line after it that is not an `@tag` line, at most 120. Engines differ in markdown, so the parsing accepts both fenced and plain text.
+- **Callers sorted by path and position, top 5.** Simple and stable; no ranking by call count.
+- **Fallback is `uses:` with the first 5 reference sites** (not callers with names): naming the enclosing symbol would cost a `documentSymbol` request per file. The word `uses` keeps the line honest.
+- **Module-level callers are shown as `(top level)`** (LSP kinds File and Module), since servers name them by file or `<unknown>`.
+- **Multiple definition targets:** the first is used and `(+N more definitions)` is added to the header.
+- **Count excludes the declaration**, as in `lsp_references`.
+- **No paging, no `limit` argument**: keeps the schema small. `lsp_references` is the way to the full list.
+- **No new engine flag was needed** if both engines answer call hierarchy across projects after dependents are open; if a quirk shows up it goes behind an `EngineSetup` flag (see tasks). Results are recorded below.
+
+## Risks / Trade-offs
+
+- [call hierarchy across projects may miss callers on one engine] → goldens on both engines on the monorepo fixture show the real answer.
+- [call hierarchy of a class or a method gives different callers than references] → accepted; it is what the server calls a caller.
+- [extra requests (hover, documentSymbol, prepare, incoming) cost latency] → run in parallel where independent; warm p50 target is 300 ms.
