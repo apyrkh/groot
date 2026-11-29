@@ -1,3 +1,12 @@
+## Review status
+
+- Flake (fixed): `tsgo.test.ts` "dependency never opened" got a stale clean answer at run 15 of 15. Cause: the fixed 250 ms settle; tsgo's watcher was later, two stale answers matched. Fix: send disk edits as `workspace/didChangeWatchedFiles` before the pull (capped root scan). After: 70/70 single runs and 15/15 runs under parallel load green.
+- Ref counts (kept, documented): raw `tsc --lsp --stdio` leaves out import specifiers with `includeDeclaration: false`; not groot. Rename goldens byte-equal to ts-ls.
+- Diagnostics wait (fixed): warm p50 0.3 ms (was 253 ms); 250 ms settle only over the 5000-file scan cap, tsgo only.
+- Fallback (checked + fixed): init timeout 30 s kept; one warning line; failed process killed; readiness/diag/stderr state reset. Native tsgo binary started directly (no orphan on old Node).
+- Checks: `bun run check` green 3x, full `bun test` 2x more, smoke green, Node e2e/harness green, privacy scan clean.
+- Next: archive (sync specs), PR, CI, merge.
+
 ## 1. Interfaces and lifecycle
 
 - [x] 1.1 `LanguageProvider.engines(ctx)` replaces `engine()`; `EngineSetup.readiness?: "pull-diagnostics"`; update the fake provider and test providers; `bun run typecheck` passes
