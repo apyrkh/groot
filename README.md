@@ -68,7 +68,14 @@ Tip: `lsp_references` shows source lines for 10 refs or fewer, and a compact lis
 - `GROOT_LOG`: `error` | `info` (default) | `debug`. Logs go to stderr only.
 - `GROOT_TS_ENGINE`: `ts-ls`, `vtsls` (install it yourself) or `tsgo`. Unset: `tsgo` on TS 7 workspaces, else `ts-ls`. `GROOT_TS_SERVER_PATH` sets the server binary.
 - `tsgo`: a workspace with `typescript@>=7` gets the native TS 7 server (`tsc --lsp --stdio`) from its own `node_modules`, and falls back to `ts-ls` if it cannot start. `GROOT_TS_ENGINE=tsgo` opts in for other workspaces (needs a TS 7 `tsc` on `PATH`).
-- TypeScript and JavaScript only. Windows is not tested.
+- Python: install a server in the project, groot does not bundle one. It looks in `.venv/bin`, `venv/bin`, `node_modules/.bin`, then `PATH`, for `basedpyright` first and `pyright` second. If it finds none, the error tells you how to install it:
+
+  ```sh
+  python -m venv .venv && .venv/bin/pip install basedpyright   # or: npm i -D basedpyright
+  ```
+
+  `GROOT_PY_ENGINE` (`basedpyright` or `pyright`) picks one, and `GROOT_PY_SERVER_PATH` sets the `*-langserver` binary. With `pyright`, `lsp_definition` with `kind: implementation` is not available. The project's venv (`.venv` or `venv`) is used to resolve installed packages. Files go to the language of their extension, so a repo with both TypeScript and Python files works; there is no setting for it.
+- TypeScript, JavaScript and Python (`.py`, `.pyi`). Windows is not tested.
 - Rename writes nothing if a file changed since groot read it. It refuses file renames and edits outside the workspace or in `node_modules`.
 - groot runs the language server from your project's `node_modules`. That is as trusted as running your project.
 

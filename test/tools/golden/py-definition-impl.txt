@@ -1,0 +1,7 @@
+area: 3 implementations
+area → shop/shapes.py:4:9
+  def area(self) -> float:
+area → shop/shapes.py:12:9
+  def area(self) -> float:
+area → shop/shapes.py:20:9
+  def area(self) -> float:

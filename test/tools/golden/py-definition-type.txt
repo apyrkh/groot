@@ -1,0 +1,3 @@
+s → shop/shapes.py:1:7
+  class Shape:
+(1 more on line: cols 29)

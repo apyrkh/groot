@@ -11,6 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      # basedpyright (a dev dependency, installed by bun) serves the Python fixture tests.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: bun install --frozen-lockfile
       - run: bun run check
 
@@ -25,12 +29,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: bun install --frozen-lockfile
       - run: bun run build
       - name: E2E with Node as the server runtime
         run: bun test test/e2e.test.ts
         env:
           GROOT_E2E_RUNTIMES: node
+      - name: Python fixture (basedpyright) goldens and provider tests
+        run: bun test test/tools/python.test.ts test/providers/py.test.ts
       - name: Core lifecycle harness with Node as the runtime
         run: bun test test/integration/harness.test.ts
         env:

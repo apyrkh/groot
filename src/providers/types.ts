@@ -49,6 +49,12 @@ export interface EngineSetup {
   diagnosticsMayLag?(input: DiagnosticsPullInput): Promise<boolean>;
   /** Wait between those pulls when the server's file watcher is slower than the default. */
   diagnosticsSettleMs?: number;
+  /**
+   * True for the title of a progress that belongs to one request (for example "Finding
+   * references"), not to loading. Readiness then ignores that progress, so a request does not
+   * make the next call wait for a quiet period.
+   */
+  ignoreProgress?(title: string | undefined): boolean;
   /** Short detail for `groot_status` (for example the TypeScript version and source). */
   statusDetail?: string;
   /**

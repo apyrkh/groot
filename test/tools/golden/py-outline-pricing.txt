@@ -1,0 +1,3 @@
+shop/pricing.py — 2 symbols
+  1  constant TAX_RATE
+  4  function apply_discount

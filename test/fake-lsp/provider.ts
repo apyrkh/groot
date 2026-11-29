@@ -13,6 +13,8 @@ export interface FakeOptions {
   readiness?: "pull-diagnostics";
   /** Like ts-ls: `workspace/symbol` searches only projects that have an open file. */
   workspaceSymbolPerProject?: boolean;
+  /** Progress titles (`t0`, `t1`, …) the engine says belong to one request, not to loading. */
+  ignoreProgressTitles?: string[];
   /** Engines tried before the fake engine (for fallback tests). */
   before?: Engine[];
 }
@@ -31,6 +33,12 @@ export function createFakeProvider(
       configuration: (section) => ({ section }),
       ...(opts.readiness ? { readiness: opts.readiness } : {}),
       ...(opts.workspaceSymbolPerProject ? { workspaceSymbolPerProject: true } : {}),
+      ...(opts.ignoreProgressTitles
+        ? {
+            ignoreProgress: (t: string | undefined) =>
+              opts.ignoreProgressTitles?.includes(t ?? "") === true,
+          }
+        : {}),
     }),
   };
   return {

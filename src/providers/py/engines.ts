@@ -1,0 +1,178 @@
+import { dirname } from "../../core/paths";
+import type { Engine, EngineContext, EngineSetup } from "../types";
+
+export type PyEngineId = "basedpyright" | "pyright";
+
+/** Engines in the order they are tried: basedpyright also answers implementations. */
+const ORDER: readonly PyEngineId[] = ["basedpyright", "pyright"];
+
+interface Found {
+  /** Path as found (venv script, `.bin` link, PATH entry or override). */
+  bin: string;
+  source: "override" | "venv" | "node_modules" | "PATH";
+}
+
+/** Directories of a project virtual environment that hold scripts. */
+const VENV_BIN = [".venv/bin", "venv/bin"];
+
+/** Binary order: override, project venv, `node_modules/.bin`, PATH. No bundled copy. */
+async function find(
+  ctx: EngineContext,
+  id: PyEngineId,
+  override: string | undefined,
+): Promise<Found | undefined> {
+  const { runtime, root } = ctx;
+  if (override) return { bin: override, source: "override" };
+  const name = `${id}-langserver`;
+  const candidates: Found[] = VENV_BIN.map((dir) => ({
+    bin: `${root}/${dir}/${name}`,
+    source: "venv" as const,
+  }));
+  candidates.push({ bin: `${root}/node_modules/.bin/${name}`, source: "node_modules" });
+  for (const c of candidates) {
+    if ((await runtime.exists(c.bin)) && (await ownedBy(ctx, id, c.bin))) return c;
+  }
+  const onPath = await runtime.which(name);
+  return onPath && (await ownedBy(ctx, id, onPath)) ? { bin: onPath, source: "PATH" } : undefined;
+}
+
+/**
+ * False for a script that belongs to the other server: the `basedpyright` package also
+ * installs a `pyright-langserver` link, which must not pass as pyright.
+ */
+async function ownedBy(ctx: EngineContext, id: PyEngineId, bin: string): Promise<boolean> {
+  const real = await ctx.runtime.realpath(bin).catch(() => bin);
+  if (!real.endsWith(".js")) return true;
+  try {
+    const pkg = JSON.parse(await ctx.runtime.readFile(`${dirname(real)}/package.json`)) as {
+      name?: unknown;
+    };
+    return pkg.name === id;
+  } catch {
+    return true;
+  }
+}
+
+/** `python` of the project venv, so imports of installed packages resolve. */
+async function venvPython(ctx: EngineContext): Promise<string | undefined> {
+  for (const dir of VENV_BIN) {
+    const py = `${ctx.root}/${dir}/python`;
+    if (await ctx.runtime.exists(py)) return py;
+  }
+  return undefined;
+}
+
+/** Version of the installed server: an npm package next to the script, or a pip dist-info. */
+async function versionOf(
+  ctx: EngineContext,
+  id: PyEngineId,
+  real: string,
+): Promise<string | undefined> {
+  const { runtime } = ctx;
+  try {
+    if (real.endsWith(".js")) {
+      const pkg = JSON.parse(await runtime.readFile(`${dirname(real)}/package.json`)) as {
+        version?: unknown;
+      };
+      return typeof pkg.version === "string" ? pkg.version : undefined;
+    }
+    // venv layout: <env>/bin/<script> and <env>/lib/python3.x/site-packages/<id>-<ver>.dist-info
+    const lib = `${dirname(dirname(real))}/lib`;
+    for (const py of await runtime.readdir(lib)) {
+      if (!py.isDirectory || !py.name.startsWith("python")) continue;
+      const site = `${lib}/${py.name}/site-packages`;
+      const hit = (await runtime.readdir(site).catch(() => [])).find(
+        (e) => e.name.startsWith(`${id}-`) && e.name.endsWith(".dist-info"),
+      );
+      if (hit) return hit.name.slice(id.length + 1, -".dist-info".length);
+    }
+  } catch {
+    // the version is only shown in groot_status
+  }
+  return undefined;
+}
+
+function idFromPath(path: string): PyEngineId {
+  const base = path.slice(path.lastIndexOf("/") + 1);
+  return base.startsWith("based") ? "basedpyright" : "pyright";
+}
+
+function engineFor(id: PyEngineId, found: Found): Engine {
+  return {
+    id,
+    name: id,
+    async prepare(ctx): Promise<EngineSetup> {
+      if (found.source === "override" && !(await ctx.runtime.exists(found.bin))) {
+        throw new Error(`GROOT_PY_SERVER_PATH does not exist: ${found.bin}`);
+      }
+      const real = await ctx.runtime.realpath(found.bin).catch(() => found.bin);
+      const version = await versionOf(ctx, id, real);
+      const python = await venvPython(ctx);
+      ctx.logger.info(`${id} ${version ?? "?"} (${found.source})`);
+      // An npm script runs under groot's own runtime, so no `node` on PATH is needed.
+      const js = real.endsWith(".js");
+      const analysis = { diagnosticMode: "workspace", typeCheckingMode: "standard" };
+      const settings: Record<string, unknown> = {
+        python: { ...(python ? { pythonPath: python } : {}), analysis },
+        [id]: { analysis },
+      };
+      return {
+        statusDetail: `${version ?? "?"} (${found.source})`,
+        command: js ? ctx.runtime.execPath : found.bin,
+        args: js ? [real, "--stdio"] : ["--stdio"],
+        configuration: (section) => getSection(settings, section),
+        // "Finding references" and "Finding implementations": one request each.
+        ignoreProgress: (title) => title?.startsWith("Finding ") === true,
+      };
+    },
+  };
+}
+
+/** Reads `a.b.c` from a nested settings object. */
+function getSection(settings: Record<string, unknown>, section: string | undefined): unknown {
+  if (section === undefined) return settings;
+  let cur: unknown = settings;
+  for (const part of section.split(".")) {
+    if (typeof cur !== "object" || cur === null || !(part in cur)) return null;
+    cur = (cur as Record<string, unknown>)[part];
+  }
+  return cur;
+}
+
+/** An engine whose start explains how to install a server, for a project that has none. */
+function missing(asked: PyEngineId | undefined): Engine {
+  const want = asked ?? "basedpyright";
+  return {
+    id: want,
+    name: want,
+    prepare(ctx): Promise<EngineSetup> {
+      return Promise.reject(
+        new Error(
+          `no Python language server found (checked ${ctx.root}/.venv/bin, ${ctx.root}/venv/bin, node_modules/.bin, PATH). Install it: pip install ${want} (or npm i -D ${want})`,
+        ),
+      );
+    },
+  };
+}
+
+/**
+ * The engines to start for a root. The override (`GROOT_PY_SERVER_PATH`) is the only one when
+ * set; else the asked engine (`GROOT_PY_ENGINE`), else every installed one, basedpyright first.
+ */
+export async function createPyEngines(
+  ctx: EngineContext,
+  asked: PyEngineId | undefined,
+  override: string | undefined,
+): Promise<Engine[]> {
+  if (override) {
+    const id = asked ?? idFromPath(override);
+    const found = await find(ctx, id, override);
+    return found ? [engineFor(id, found)] : [missing(asked)];
+  }
+  const out: Engine[] = [];
+  for (const id of asked ? [asked] : ORDER) {
+    const found = await find(ctx, id, undefined);
+    if (found) out.push(engineFor(id, found));
+  }
+  return out.length > 0 ? out : [missing(asked)];
+}
