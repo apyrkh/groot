@@ -19,7 +19,7 @@ function header() {
   return {
     date: new Date().toISOString(),
     machine: { platform: platform(), arch: arch(), cpu: cpus()[0]?.model, cores: cpus().length, memGB: Math.round(totalmem() / 2 ** 30) },
-    versions: { tsls: pkgVersion("typescript-language-server"), typescript6: pkgVersion("typescript"), typescript7: pkgVersion("typescript7"), node: process.version, bun: Bun.version },
+    versions: { tsls: pkgVersion("typescript-language-server"), typescript6: pkgVersion("typescript"), typescript7: pkgVersion("typescript7"), node: execFileSync("node", ["-v"], { encoding: "utf8" }).trim(), bunNodeCompat: process.version, bun: Bun.version },
     runsPerEngine: RUNS,
   };
 }
@@ -185,6 +185,7 @@ async function readyRun(variant: Variant, repo: string, truth: SymbolTruth[]) {
       return { ms: Math.round(c.now() - t), items: m.result?.items?.length ?? null, error: m.error?.message };
     };
     if (caps.pullDiagnostics) r.pullAfterOpen = await pull();
+    if (pullRule && !caps.pullDiagnostics) throw new Error("tsgo+pullrule needs a server with diagnosticProvider");
     const rd = pullRule ? { ready: true, ms: r.pullAfterOpen.ms } : await w.readiness.waitReady(CAP_MS);
     r.readyAfterOpenMs = rd.ready ? Math.round(rd.ms) : "cap";
     r.refsAfterReady = classify(await refsOnce(c, root, dUri, s));
@@ -373,9 +374,10 @@ async function ts7() {
     shape: Object.fromEntries(["textDocumentSync", "positionEncoding", "diagnosticProvider", "renameProvider", "definitionProvider", "referencesProvider", "hoverProvider"].map((k) => [k, { "ts-ls": a[k] ?? null, tsgo: b[k] ?? null }])),
   };
   const tsDir = join(NM, "typescript7");
-  const plat = join(NM, "@typescript", "typescript-darwin-arm64");
+  // The installed platform package of the native binary, for example typescript-darwin-arm64.
+  const plat = join(NM, "@typescript", `typescript-${platform()}-${arch()}`);
   out.sizesMB = {
-    tsgo: { typescript7Pkg: Math.round(du(tsDir) / 1024), platformPkg: Math.round(du(plat) / 1024), total: Math.round((du(tsDir) + du(plat)) / 1024) },
+    tsgo: { typescript7Pkg: Math.round(du(tsDir) / 1024), platformPkg: existsSync(plat) ? Math.round(du(plat) / 1024) : null, total: Math.round((du(tsDir) + (existsSync(plat) ? du(plat) : 0)) / 1024) },
     note: "ts-ls figures are the S1 installs (npm, prod deps): see ts-ls+typescript6 below",
   };
   for (const k of ["size-ts-ls-with-ts", "size-ts-ls-without-ts"]) {

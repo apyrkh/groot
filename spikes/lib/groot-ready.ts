@@ -1,6 +1,7 @@
 // Wires the shipped groot readiness rule (src/lsp/readiness.ts, read-only import) to a spike client.
 import { Readiness, systemClock } from "../../src/lsp/readiness.ts";
 import { parseCapabilities } from "../../src/lsp/caps.ts";
+import { fileURLToPath } from "node:url";
 import type { LspClient } from "./lsp.ts";
 
 export { parseCapabilities };
@@ -17,6 +18,15 @@ export interface Signals {
   notable: string[]; // error and warning log or show messages, first 200 chars
 }
 
+// Compare by decoded path, as groot does: servers escape "@" and friends their own way.
+const pathOf = (uri: string) => {
+  try {
+    return fileURLToPath(uri);
+  } catch {
+    return uri;
+  }
+};
+
 export function wire(c: LspClient) {
   const opened = new Set<string>();
   const readiness = new Readiness(QUIET_MS, systemClock);
@@ -30,7 +40,7 @@ export function wire(c: LspClient) {
       readiness.onProgress(m.params.token, kind);
     } else if (m.method === "textDocument/publishDiagnostics") {
       const uri: string = m.params.uri;
-      if (opened.has(uri)) {
+      if (opened.has(pathOf(uri))) {
         sig.diagnostics.push({ t: ms, uri: uri.split("/").slice(-2).join("/") });
         readiness.onDiagnostics();
       }
@@ -52,8 +62,8 @@ export function wire(c: LspClient) {
     readiness,
     sig,
     open(uri: string, text: string) {
-      if (opened.has(uri)) return;
-      opened.add(uri);
+      if (opened.has(pathOf(uri))) return;
+      opened.add(pathOf(uri));
       c.didOpen(uri, text);
       readiness.noteOpen();
     },
