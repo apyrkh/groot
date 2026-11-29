@@ -82,7 +82,14 @@ export const referencesTool: ToolSpec = {
         handle.request<LspLocation[] | null>("textDocument/references", params, ctx.signal),
         withDecl
           ? undefined
-          : handle.request<unknown>("textDocument/definition", found.params, ctx.signal),
+          : handle
+              .request<unknown>("textDocument/definition", found.params, ctx.signal)
+              // A failed definition must not fail references: keep the unfiltered list.
+              // A cancel still stops the tool.
+              .catch((e: unknown) => {
+                if (ctx.signal?.aborted) throw e;
+                return undefined;
+              }),
       ]);
       const decl = new Set(
         toLocations(defs as LspLocation | LspLocationLink | null)

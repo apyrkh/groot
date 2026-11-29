@@ -44,6 +44,8 @@ export interface Scenario {
   pullDelayMs?: number;
   /** Answer the first this many `textDocument/diagnostic` with ServerCancelled (-32802). */
   pullBusyFirst?: number;
+  /** Answer `textDocument/definition` with an error. */
+  definitionError?: boolean;
   /** Like tsgo: `shutdown` and `exit` with a `params` member are rejected and logged. */
   strictParams?: boolean;
 }
@@ -175,6 +177,10 @@ async function onRequest(id: number | string, method: string, params: Params): P
   if (scenario.crashOnRequest && requestCount === scenario.crashOnRequest) process.exit(1);
   switch (method) {
     case "textDocument/definition":
+      if (scenario.definitionError) {
+        await send({ id, error: { code: -32603, message: "definition failed" } });
+        break;
+      }
       await send({ id, result: [location(params.textDocument.uri, 0)] });
       break;
     case "textDocument/references":

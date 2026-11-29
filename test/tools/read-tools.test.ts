@@ -216,6 +216,28 @@ describe("read tools on the monorepo fixture", () => {
   }, 60_000);
 });
 
+describe("references with a failing definition request", () => {
+  test("falls back to the unfiltered list", async () => {
+    const env: TestEnv = makeEnv({ definitionError: true });
+    cleanups.push(() => env.cleanup());
+    const core: ToolCore = createToolCore({
+      runtime: env.runtime,
+      logger: env.logger,
+      providers: [env.provider],
+      tools: readTools,
+    });
+    cleanups.push(() => core.dispose());
+    env.file("a.fake", "alpha\nbeta\n");
+    const res = await core.run(
+      "lsp_references",
+      { file: "a.fake", line: 1, symbol: "alpha" },
+      { root: env.root },
+    );
+    expect(res.isError).toBeUndefined();
+    expect(res.text).toContain("alpha: 2 refs in 1 file");
+  }, 20_000);
+});
+
 describe("warming note", () => {
   test("a server that never finishes progress gives the answer plus the note", async () => {
     const env: TestEnv = makeEnv(
