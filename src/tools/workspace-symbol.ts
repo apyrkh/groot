@@ -24,7 +24,7 @@ const MAX_CONSIDERED = 500;
 
 export const workspaceSymbolTool: ToolSpec = {
   name: "lsp_workspace_symbol",
-  description: "Find symbols by name across the workspace; no file needed.",
+  description: "Find symbols by name in the workspace; no file needed.",
   args: [
     { name: "query", type: "string", required: true, description: "Name or part of one" },
     {

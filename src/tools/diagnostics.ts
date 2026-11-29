@@ -19,14 +19,14 @@ const diagnosticsArgs: readonly ArgSpec[] = [
     required: true,
     min: 1,
     max: MAX_FILES,
-    description: "Absolute or workspace-relative paths",
+    description: "Absolute or workspace-relative",
   },
   {
     name: "severity",
     type: "string",
     enum: ["error", "warning", "all"],
     default: "warning",
-    description: "error: errors only. warning: errors and warnings. all: also info and hints",
+    description: "warning includes errors; all adds info and hints",
   },
 ];
 
@@ -38,7 +38,7 @@ function reasonOf(e: unknown, file: string): string {
 
 export const diagnosticsTool: ToolSpec = {
   name: "lsp_diagnostics",
-  description: "Errors and warnings of files, as they are on disk now.",
+  description: "Errors and warnings of files, as saved on disk.",
   args: [...diagnosticsArgs],
   async run(ctx, args) {
     const files = [...new Set(args.files as string[])];

@@ -30,14 +30,14 @@ const definitionArgs: readonly ArgSpec[] = [
     type: "string",
     enum: KINDS,
     default: "definition",
-    description: "definition, type (of the value) or implementation (of an interface or method)",
+    description: "type: of the value. implementation: of an interface/method",
   },
   {
     name: "offset",
     type: "integer",
     min: 0,
     default: 0,
-    description: "Targets to skip (paging)",
+    description: "Targets to skip",
   },
 ];
 
@@ -65,8 +65,7 @@ const byPosition = (
 
 export const definitionTool: ToolSpec = {
   name: "lsp_definition",
-  description:
-    "Where a symbol is defined, with its signature line. kind: its type or implementations.",
+  description: "Where a symbol is defined, with its signature line. kind: type or implementations.",
   args: [...positionArgs, ...definitionArgs],
   async run(ctx, args) {
     const kind = args.kind as DefinitionKind;

@@ -98,7 +98,7 @@ export function toNodes(
 
 export const outlineTool: ToolSpec = {
   name: "outline",
-  description: "Symbols of one file with line numbers: a cheap map before a Read.",
+  description: "Symbols of a file with line numbers: a cheap map before Read.",
   args: [
     fileArg,
     {
@@ -107,7 +107,7 @@ export const outlineTool: ToolSpec = {
       default: 2,
       min: 1,
       max: OUTLINE_MAX_DEPTH,
-      description: "Nesting levels (1 = top level only)",
+      description: "Nesting levels",
     },
   ],
   async run(ctx, args) {
