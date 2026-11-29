@@ -43,6 +43,7 @@ Full numbers and the recommendation are in `docs/project-context.md` C3 "Spike S
 - Java 25 fixture: both servers clean (0 false errors). jdtls `definition` of a type from `import module java.base` is empty (hover works).
 - The 9 provider-interface checks are answered in C3: file watching is stale on jdtls without `didChangeWatchedFiles`; `jdt://` needs `classFileContentsSupport`; file rename needs `resourceOperations`; the root must be at or above the pom; opening dependents is not needed; no `workspace/applyEdit` was sent.
 - Recommendation: jdtls as the default engine; Oracle not in the first `java-provider`. The decision is the user's.
+- Review note: the committed `s7-extras-timeline.json` was measured while `timeline()` sent `didOpen` twice for the first file (fixed after review, not re-run). The readiness numbers from `s7-java.ts` (`s7-log4j.json`) have no double open and agree with it.
 
 ## Risks / Trade-offs
 

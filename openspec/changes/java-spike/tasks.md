@@ -1,10 +1,3 @@
-## Handover
-
-- Branch `java-spike`. All work is done and committed except the final push steps, which are not allowed here (no archive, push, PR or merge).
-- Results: C3 "Spike S7" in `docs/project-context.md` and `design.md` Results. Raw: `spikes/results/s7-*.json`. Recommendation: jdtls default, Oracle not in the first `java-provider`; the user decides.
-- Re-run: `spikes/README.md` (S7). Run on a private repo: `bun spikes/s7-java.ts all --repo <path> --anon --runs 3`.
-- Left for the user: the private-repo run, Gradle (untested), Oracle on built modules.
-
 ## 1. Roadmap
 - [x] 1.1 Add C9 to `docs/project-context.md` and set the top line to "Current build order: C9"
 

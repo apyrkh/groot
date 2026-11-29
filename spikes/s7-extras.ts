@@ -117,7 +117,6 @@ async function timeline(server: Srv, warm: boolean) {
   });
   const t0 = performance.now();
   await cc.initialize();
-  open(cc, root, decl);
   w.open(uri(root, decl), text(root, decl));
   const ready = await w.readiness.waitReady(300_000);
   const readyAt = Math.round(cc.now());
