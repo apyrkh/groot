@@ -29,3 +29,10 @@ The README SHALL show install lines for Claude Code, a generic MCP config and bu
 #### Scenario: Install lines
 - **WHEN** a user reads the README
 - **THEN** it has `claude mcp add groot -- npx -y groot-mcp` and a JSON config
+
+### Requirement: SKILL.md in the package
+The package SHALL include `skills/groot/SKILL.md`, equal to the rendered guide with skill front matter. The README SHALL say in one short block how to copy it to `.claude/skills/groot/SKILL.md` for Claude Code, and in one line that other clients can use the `groot_guide` prompt or the `groot://guide` resource.
+
+#### Scenario: Pack includes the skill
+- **WHEN** `npm pack` runs
+- **THEN** the tarball lists `skills/groot/SKILL.md`
