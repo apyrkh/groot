@@ -196,6 +196,17 @@ describe("TypeScript pick", () => {
     expect(t.logs.join("")).toContain("(bundled)");
   });
 
+  test("status detail names the TS version and source", async () => {
+    const bare = withBin(newRoot());
+    const bundled = await ts(bare).run();
+    expect(bundled.statusDetail).toMatch(/^TS \d+\.\d+\.\d+ \(bundled\)$/);
+    const ws = withBin(newRoot());
+    putTs(ws, "5.4.2");
+    expect((await ts(ws).run()).statusDetail).toBe("TS 5.4.2 (workspace)");
+    expect(createTsProvider({ logger: quiet }).engine().name).toBe("typescript-language-server");
+    expect(createTsProvider({ logger: quiet, engine: "vtsls" }).engine().name).toBe("vtsls");
+  });
+
   test("no workspace TS uses bundled", async () => {
     const root = withBin(newRoot());
     const setup = await ts(root).run();

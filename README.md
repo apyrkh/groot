@@ -38,6 +38,7 @@ Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses t
 | `lsp_hover` | The type and short docs |
 | `lsp_diagnostics` | Errors and warnings for up to 20 files |
 | `lsp_rename` | A workspace-wide rename, written to disk (`dryRun: true` to preview) |
+| `groot_status` | Running language servers: root, readiness, memory, open files |
 
 Example output:
 

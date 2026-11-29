@@ -7,6 +7,7 @@ import { resolveKeyRoot } from "../../src/core/root-key";
 import type { Runtime } from "../../src/runtime";
 import { makeEnv, pidAlive, sleep, type TestEnv, waitFor } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
+import { FakeClock } from "../lsp/fake-clock";
 
 let env: TestEnv;
 let reg: ProviderRegistry | undefined;
@@ -189,5 +190,63 @@ describe("registry", () => {
     });
     await expect(s.reg.acquire(env.root, env.file("a.fake"))).rejects.toThrow("no binary");
     expect(s.reg.size).toBe(0);
+  });
+});
+
+describe("registry snapshot", () => {
+  test("a starting entry has no handle; a started one has", async () => {
+    const s = setup();
+    const engine = env.provider.engine();
+    const slowProvider = {
+      ...env.provider,
+      engine: () => ({
+        ...engine,
+        prepare: async (c: Parameters<typeof engine.prepare>[0]) => {
+          await sleep(300);
+          return engine.prepare(c);
+        },
+      }),
+    };
+    reg = new ProviderRegistry({
+      runtime: env.runtime,
+      logger: env.logger,
+      providers: [slowProvider],
+    });
+    const p = reg.acquire(env.root, env.file("a.fake"));
+    await waitFor(() => (reg?.snapshot().length ?? 0) === 1, 2000, "entry");
+    const early = reg.snapshot()[0];
+    expect(early?.handle).toBeUndefined();
+    expect(early?.inFlight).toBe(1);
+    const lease = await p;
+    const late = reg.snapshot()[0];
+    expect(late?.handle).toBe(lease.handle);
+    lease.release();
+    expect(reg.snapshot()[0]?.inFlight).toBe(0);
+    expect(s.spawns()).toBe(0);
+  });
+
+  test("lastUsedAt follows release; snapshot has no side effects on idle shutdown", async () => {
+    env = makeEnv();
+    const clock = new FakeClock();
+    reg = new ProviderRegistry({
+      runtime: env.runtime,
+      logger: env.logger,
+      providers: [env.provider],
+      idleMs: 1000,
+      clock,
+    });
+    const lease = await reg.acquire(env.root, env.file("a.fake"));
+    expect(reg.snapshot()[0]?.lastUsedAt).toBe(0);
+    await clock.advance(300);
+    lease.release();
+    expect(reg.snapshot()[0]?.lastUsedAt).toBe(300);
+    await clock.advance(500);
+    const before = reg.snapshot();
+    expect(reg.snapshot()).toEqual(before);
+    expect(before[0]?.lastUsedAt).toBe(300);
+    expect(reg.size).toBe(1);
+    await clock.advance(500); // 1000 ms after the release: the idle shutdown fires on time
+    expect(reg.size).toBe(0);
+    expect(reg.snapshot()).toEqual([]);
   });
 });

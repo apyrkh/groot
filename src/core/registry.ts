@@ -31,6 +31,20 @@ interface Entry {
   start: Promise<ServerHandle>;
   inFlight: number;
   idleTimer: unknown;
+  /** Set when the start promise resolves. */
+  handle: ServerHandle | undefined;
+  /** Clock time of the creation or the last release. */
+  lastUsedAt: number;
+}
+
+/** A read-only view of one entry, for `groot_status`. */
+export interface EntrySnapshot {
+  provider: LanguageProvider;
+  keyRoot: string;
+  inFlight: number;
+  lastUsedAt: number;
+  /** Missing while the server is still starting. */
+  handle: ServerHandle | undefined;
 }
 
 export class ProviderRegistry {
@@ -59,6 +73,22 @@ export class ProviderRegistry {
     return this.entries.size;
   }
 
+  /** The entries now, with no side effects: nothing starts and no timer changes. */
+  snapshot(): EntrySnapshot[] {
+    return [...this.entries.values()].map((e) => ({
+      provider: e.provider,
+      keyRoot: e.keyRoot,
+      inFlight: e.inFlight,
+      lastUsedAt: e.lastUsedAt,
+      handle: e.handle,
+    }));
+  }
+
+  /** Clock time now (same clock as `lastUsedAt` and the readiness times). */
+  now(): number {
+    return this.clock.now();
+  }
+
   /** Starts the server for the file's key on first use. */
   async acquire(root: string, file: string): Promise<Lease> {
     if (this.disposed) throw new Error("groot is shutting down");
@@ -82,9 +112,17 @@ export class ProviderRegistry {
         }),
         inFlight: 0,
         idleTimer: undefined,
+        handle: undefined,
+        lastUsedAt: this.clock.now(),
       };
       this.entries.set(key, entry);
       const created = entry;
+      created.start.then(
+        (h) => {
+          created.handle = h;
+        },
+        () => {},
+      );
       created.start.catch(() => {
         // A failed start is not remembered: the next call tries again.
         if (this.entries.get(key) === created) this.entries.delete(key);
@@ -108,6 +146,7 @@ export class ProviderRegistry {
         if (released) return;
         released = true;
         e.inFlight--;
+        e.lastUsedAt = this.clock.now();
         if (e.inFlight === 0) this.armIdle(e);
       },
     };

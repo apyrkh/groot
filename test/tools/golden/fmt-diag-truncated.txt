@@ -49,6 +49,6 @@ E 47:1  TS1 e46
 E 48:1  TS1 e47
 E 49:1  TS1 e48
 E 50:1  TS1 e49
-+2 more (cap 50 per file; use severity=error to narrow, or fix these first)
++2 more errors
 (no fresh diagnostics in 5.0s — may be stale, retry)
 (server warming up, 8.2s — retry)

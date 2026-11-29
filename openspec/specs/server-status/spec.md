@@ -1,0 +1,76 @@
+# server-status Specification
+
+## Purpose
+The `groot_status` tool shows what this groot process runs: its version and runtime, and for each language server its root, engine, readiness, memory, open documents and idle time.
+
+## Requirements
+
+### Requirement: Tool and input
+groot SHALL offer a tool named `groot_status` with no arguments. A call SHALL NOT start a language server, SHALL NOT open or sync a document, and SHALL NOT reset any server's idle timer.
+
+#### Scenario: No arguments
+- **WHEN** a client lists tools
+- **THEN** `groot_status` is listed with an input schema that has no properties
+
+#### Scenario: Status does not count as use
+- **WHEN** a server has been idle for 9 minutes and `groot_status` is called
+- **THEN** the server still shuts down at the 10-minute idle mark
+
+### Requirement: Header line
+The first line SHALL be `groot-mcp <version> · pid <pid> · <runtime> <runtime version>`, where the version is the package version, the pid is the groot process id, and the runtime is `bun` or `node`.
+
+#### Scenario: Header on Node
+- **WHEN** groot 0.2.0 runs on Node 24.11.0 with pid 4121
+- **THEN** the first line is `groot-mcp 0.2.0 · pid 4121 · node 24.11.0`
+
+### Requirement: One line per server
+After the header, there SHALL be one line per server known to the registry, sorted by root, then by language:
+
+`<language>  <root>  <engine>[ · <detail>] · <state>[ · <rss>] · <n> open · <idle>`
+
+- `language`: the provider id (`ts`).
+- `root`: the server's root as an absolute path, with the home directory shown as `~`.
+- `engine`: the engine's display name; `detail`: the engine's status detail, when it gives one.
+- `state`: `ready`, `warming <N>s` (seconds since the server last became busy), `starting`, `restarting`, or `failed`.
+- `rss`: the RSS of the server's process tree (the server and all its children), as `<N> MB` below 1 GB and `<N.N> GB` from 1 GB; `RSS ?` when it cannot be measured.
+- `n open`: the number of documents groot has open in that server.
+- `idle`: `idle <N>s` below one minute, `idle <N>m` from one minute, or `busy` while a call uses the server.
+
+A server that is still starting SHALL show only language, root, engine and `starting`. Tool and core code SHALL NOT contain language names; the engine name and detail come from the engine.
+
+#### Scenario: Ready TS server
+- **WHEN** one TS server runs on `/Users/me/repo` with workspace TypeScript 6.0.3, is ready, uses 1.2 GB, has 14 open documents and was last used 2 minutes ago
+- **THEN** its line is `ts  ~/repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB · 14 open · idle 2m`
+
+#### Scenario: Warming server
+- **WHEN** a server became busy 3 seconds ago and has not finished loading
+- **THEN** its state is `warming 3s`
+
+#### Scenario: RSS not available
+- **WHEN** the process-tree RSS cannot be measured
+- **THEN** the line shows `RSS ?` and the call still succeeds
+
+#### Scenario: Two roots
+- **WHEN** servers run for `/a` and `/b`
+- **THEN** there are two server lines, `/a` first
+
+### Requirement: No server line
+When no server is known to the registry, the only line after the header SHALL be `no language servers running (one starts on the first call for a file)`.
+
+#### Scenario: Fresh process
+- **WHEN** `groot_status` is the first call of a session
+- **THEN** the output is the header and the no-server line, and no server process is started
+
+### Requirement: Plain text locked by golden tests
+The output SHALL come from a pure formatter and SHALL be plain text, never raw LSP JSON. Golden tests SHALL lock the shapes: no server, one ready server, a warming server, a starting server, a busy server, an unknown RSS, and two roots.
+
+#### Scenario: Golden test
+- **WHEN** the formatter gets a fixed status snapshot
+- **THEN** its output matches the stored golden file byte for byte
+
+### Requirement: Real engine
+A test with the real TS engine SHALL call a tool on the single fixture, then `groot_status`, and check the server line: root, engine name, a TS version with source `workspace` or `bundled`, `ready`, an RSS in MB or GB, `1 open`, and an idle time.
+
+#### Scenario: After a definition call
+- **WHEN** `lsp_definition` ran once on the single fixture and then `groot_status` is called
+- **THEN** the output has exactly one `ts` line, and it matches the shape above with `ready` and `1 open`

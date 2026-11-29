@@ -77,6 +77,17 @@ const CLIENT_CAPABILITIES = {
   },
 };
 
+export interface ServerStatusInfo {
+  state: State;
+  ready: boolean;
+  /** Clock time (the handle's clock) when it last became busy. */
+  busySince: number;
+  openDocs: number;
+  pid: number | undefined;
+  engine: string;
+  detail?: string;
+}
+
 /** One running language server: process, JSON-RPC client, readiness, open documents. */
 export class ServerHandle {
   readonly root: string;
@@ -160,6 +171,20 @@ export class ServerHandle {
   /** Last stderr lines, oldest first. */
   lastStderr(n = STDERR_SHOWN): string[] {
     return this.stderrTail.slice(-n);
+  }
+
+  /** Read-only view for `groot_status`. */
+  statusInfo(): ServerStatusInfo {
+    return {
+      state: this.state,
+      ready: this.readiness.isReady(),
+      busySince: this.readiness.busySince(),
+      openDocs: this.docs.paths().length,
+      // A dead process's pid may be reused by another process: no RSS then.
+      pid: this.state === "running" ? this.proc?.pid : undefined,
+      engine: this.provider.engine().name ?? this.provider.engine().id,
+      ...(this.setup?.statusDetail ? { detail: this.setup.statusDetail } : {}),
+    };
   }
 
   openPaths(): string[] {

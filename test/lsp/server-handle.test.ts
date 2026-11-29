@@ -403,3 +403,26 @@ describe("document sync", () => {
     expect(count(await state(h), "textDocument/didChange")).toBe(0);
   });
 });
+
+describe("statusInfo", () => {
+  test("running and ready, then a progress begin makes it not ready", async () => {
+    const h = await start({ progress: [{ beginMs: 0, endMs: 50 }] }, { quietMs: 50 });
+    expect(h.statusInfo()).toMatchObject({
+      state: "running",
+      openDocs: 0,
+      engine: "fake-engine",
+    });
+    expect(h.statusInfo().pid).toBe(h.pid);
+    expect(h.statusInfo().detail).toBeUndefined();
+    const f = env.file("a.fake");
+    await h.open(f);
+    expect((await h.waitReady()).ready).toBe(true);
+    const info = h.statusInfo();
+    expect(info.ready).toBe(true);
+    expect(info.openDocs).toBe(1);
+    h.readiness.onProgress("late", "begin");
+    const busy = h.statusInfo();
+    expect(busy.ready).toBe(false);
+    expect(busy.busySince).toBeGreaterThanOrEqual(info.busySince);
+  });
+});

@@ -11,7 +11,7 @@ for (const runtime of runtimesUnderTest()) {
     let session: Session | undefined;
     afterEach(() => session?.kill());
 
-    test("initialize and tools/list return the five tools", async () => {
+    test("initialize and tools/list return the six tools", async () => {
       session = startServer(runtime);
       const init = await initialize(session);
       const result = init.result as {
@@ -30,7 +30,10 @@ for (const runtime of runtimesUnderTest()) {
         "lsp_references",
         "lsp_diagnostics",
         "lsp_rename",
+        "groot_status",
       ]);
+      const statusSchema = tools[5]?.inputSchema as { properties?: object };
+      expect(Object.keys(statusSchema.properties ?? {})).toEqual([]);
       const renameSchema = tools[4]?.inputSchema as {
         required?: string[];
         properties: Record<string, { default?: unknown }>;
@@ -137,6 +140,22 @@ for (const runtime of runtimesUnderTest()) {
         expect(msg.jsonrpc).toBe("2.0");
       }
       expect(session.stderr()).toContain(`started on ${runtime}`);
+    });
+
+    test("groot_status answers with the header and no server", async () => {
+      session = startServer(runtime);
+      await initialize(session);
+      const res = await session.request(2, "tools/call", { name: "groot_status", arguments: {} });
+      const r = res.result as { isError?: boolean; content: { text: string }[] };
+      expect(r.isError).toBeUndefined();
+      const lines = (r.content[0]?.text ?? "").split("\n");
+      expect(lines[0]).toMatch(
+        new RegExp(`^groot-mcp \\d+\\.\\d+\\.\\d+ · pid \\d+ · ${runtime} \\S+$`),
+      );
+      expect(lines[1]).toBe(
+        "no language servers running (one starts on the first call for a file)",
+      );
+      expect(lines).toHaveLength(2);
     });
 
     test("stdin close exits with code 0", async () => {

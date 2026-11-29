@@ -43,12 +43,16 @@ export interface EngineSetup {
    * own file watcher). The handle then pulls again until two answers match. Missing: always.
    */
   diagnosticsMayLag?(input: DiagnosticsPullInput): Promise<boolean>;
+  /** Short detail for `groot_status` (for example the TypeScript version and source). */
+  statusDetail?: string;
   /** Engine-specific notifications (for example a version notice). */
   onNotification?(method: string, params: unknown): void;
 }
 
 export interface Engine {
   readonly id: string;
+  /** Display name for `groot_status`; the id is shown when missing. */
+  readonly name?: string;
   /** Finds the binary and settings. Throws an Error with a one-line message if it cannot. */
   prepare(ctx: EngineContext): Promise<EngineSetup>;
 }

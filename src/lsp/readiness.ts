@@ -43,11 +43,19 @@ export class Readiness {
   private diagnosticsAt: number | undefined;
   private graceUntil = 0;
   private waiters = new Set<Waiter>();
+  private busyFrom: number;
 
   constructor(
     private readonly quietMs: number,
     private readonly clock: Clock,
-  ) {}
+  ) {
+    this.busyFrom = clock.now();
+  }
+
+  /** Clock time when it last became busy (creation, reset, or a progress or an open after ready). */
+  busySince(): number {
+    return this.busyFrom;
+  }
 
   /** Forget everything, for example after a restart. Waiters keep waiting. */
   reset(): void {
@@ -56,13 +64,17 @@ export class Readiness {
     this.lastProgress = 0;
     this.diagnosticsAt = undefined;
     this.graceUntil = 0;
+    this.busyFrom = this.clock.now();
     this.evaluate();
   }
 
   onProgress(token: string | number, kind: "begin" | "report" | "end"): void {
     const key = String(token);
+    const wasReady = this.isReady();
     this.lastProgress = this.clock.now();
     if (kind === "begin") {
+      // Back-to-back loads (end, then a begin within quietMs) stay one busy period.
+      if (wasReady) this.busyFrom = this.lastProgress;
       this.began++;
       this.active.add(key);
     } else if (kind === "end") {
@@ -79,6 +91,7 @@ export class Readiness {
 
   /** Call right after a didOpen: a begin that has not arrived yet must not be missed. */
   noteOpen(): void {
+    if (this.isReady()) this.busyFrom = this.clock.now();
     this.graceUntil = this.clock.now() + this.quietMs;
     this.evaluate();
   }

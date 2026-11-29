@@ -452,7 +452,7 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
   ````
 
 - **`lsp_diagnostics`:** files with errors or warnings always come first, so clean files never crowd them out. Clean files go into one last line. Up to 5 clean files are named (`clean: src/index.ts, src/other.ts`). Above 5, the line is only a count (`clean: 14 files`).
-  - Noisy files: errors are listed in full and first (the 50-per-file cap stays). At most 10 warnings per file are listed; the rest become one count line, e.g. `+138 more warnings`. `severity` keeps its v0.1 meaning. This count line is the one cut with no "how to get more" hint (an exception to the A2 output rule). No new arguments; `files` stays explicit.
+  - Noisy files: errors are listed in full and first (the 50-per-file cap stays). At most 10 warnings per file are listed; the rest become one count line, e.g. `+138 more warnings`. `severity` keeps its v0.1 meaning. This count line, and the 50-cap lines (`+N more errors`, `+N more info and hints`), are the cuts with no "how to get more" hint (exceptions to the A2 output rule). No new arguments; `files` stays explicit.
 - **`lsp_definition`:** new optional `kind`: `definition` (default) | `type` | `implementation`. For `implementation`, open dependents first, like references.
 - **Tool descriptions:** shorter. All tool schemas together stay at or under 1,800 tokens (o200k proxy).
 
@@ -496,7 +496,7 @@ ts  /repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB
 ## C7. Exit criteria
 
 - All A6 criteria still hold, on Bun and Node.
-- Token benchmark re-run and extended with: `outline` vs Read of the whole file, `symbol_brief` vs definition + hover + references, references with auto snippets on a large list, and Python tasks. Overall ratio at least 1.8x. Small-fixture diagnostics (task 4) is no worse than v0.1 (0.54x), and a new noisier small-fixture diagnostics task reaches at least 1.0x. Each new tool beats its baseline.
+- Token benchmark re-run and extended with: `outline` vs Read of the whole file, `symbol_brief` vs definition + hover + references, references with auto snippets on a large list, and Python tasks. Overall ratio at least 1.8x. It is re-checked at `release-v0-2`, once `outline` and `symbol_brief` are in, and measured like for like: reference tasks are also counted in the v0.1 form with snippets, so positions instead of lines do not inflate the ratio. Small-fixture diagnostics (task 4) is no worse than v0.1 (0.54x), and a new noisier small-fixture diagnostics task reaches at least 1.0x. Each new tool beats its baseline.
 - All tool schemas together are at or under 1,800 tokens.
 - Python: the `lsp_*` tools and `outline` pass on a Python fixture, with golden tests. No language names in tool or core code.
 - Warm p50 under 300 ms for every new tool.
@@ -555,6 +555,7 @@ Order is a proposal. Re-plan after the v0.1 token benchmark (done: see A6 result
 - **Go (gopls), Rust (rust-analyzer)** [H/M].
 - **Polyglot auto-detect** [M/L]: root markers (`go.mod`, `Cargo.toml`, `pyproject.toml`, `pom.xml` / `build.gradle`) map to providers. One root can have many languages.
 - **Native TS 7 engine** [M/M]: `tsc --lsp --stdio`. Make it the default when the workspace is on TS 7 and S1-style benchmarks agree.
+- **`offset` for `lsp_diagnostics`** [L/L]: page past the 50-per-file cap, the same way as `lsp_references` (one sorted list, errors first). Only if real use shows agents hitting the cap; the diagnostics delta covers most noisy files.
 
 ## v0.4 — "Hybrid discovery"
 

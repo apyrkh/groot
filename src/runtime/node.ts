@@ -1,4 +1,4 @@
-import { spawn as cpSpawn } from "node:child_process";
+import { spawn as cpSpawn, execFile } from "node:child_process";
 import { Console } from "node:console";
 import { constants, statSync } from "node:fs";
 import {
@@ -14,6 +14,7 @@ import {
 } from "node:fs/promises";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parsePs, treeRss } from "./ps";
 import type { Runtime, SpawnedProcess, StderrConsole } from "./types";
 
 const STREAM_DRAIN_MS = 200;
@@ -97,6 +98,29 @@ async function isExecutable(path: string): Promise<boolean> {
   }
 }
 
+const PS_TIMEOUT_MS = 2000;
+
+function processTreeRss(pids: readonly number[]): Promise<Map<number, number>> {
+  const out = new Map<number, number>();
+  if (process.platform === "win32" || pids.length === 0) return Promise.resolve(out);
+  return new Promise((resolve) => {
+    execFile(
+      "ps",
+      ["-A", "-o", "pid=,ppid=,rss="],
+      { timeout: PS_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024 },
+      (err, stdout) => {
+        if (err) return resolve(out);
+        const rows = parsePs(stdout);
+        for (const pid of pids) {
+          const bytes = treeRss(rows, pid);
+          if (bytes !== undefined) out.set(pid, bytes);
+        }
+        resolve(out);
+      },
+    );
+  });
+}
+
 let stderrGuarded = false;
 
 export function createNodeRuntime(): Runtime {
@@ -107,6 +131,7 @@ export function createNodeRuntime(): Runtime {
   }
   return {
     name: "node",
+    version: process.versions.node,
     writeStderr: (text) => {
       process.stderr.write(text);
     },
@@ -183,6 +208,7 @@ export function createNodeRuntime(): Runtime {
     // Bun leaves "@" raw, Node escapes it, servers answer with %40.
     toFileUri: (path) => pathToFileURL(path).href.replaceAll("@", "%40"),
     fromFileUri: (uri) => fileURLToPath(uri),
+    processTreeRss: (pids) => processTreeRss(pids),
     resolvePackageDir: (name) => {
       // Walk up from this file: works in src/ (dev), dist/ and under npx.
       let dir = dirname(fileURLToPath(import.meta.url));

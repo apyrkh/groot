@@ -100,20 +100,19 @@ export function formatDiagnostics(
     }
     out.push(`${s.path} — ${counts(items)}`);
     const shown = pick(items);
+    const shownSet = new Set(shown);
     for (const i of shown) {
       out.push(`${LETTER[i.level]} ${i.line}:${i.column}  ${i.code} ${i.message}`);
     }
-    const shownSet = new Set(shown);
-    const warnLeft = items.filter((i) => i.level === 2 && !shownSet.has(i)).length;
-    const otherLeft = items.length - shown.length - warnLeft;
+    // The cut lines carry only a count: no hint (an exception to "every cut says how to get more").
+    const left = (level: (l: Level) => boolean) =>
+      items.filter((i) => level(i.level) && !shownSet.has(i)).length;
+    const errLeft = left((l) => l === 1);
+    const warnLeft = left((l) => l === 2);
+    const otherLeft = left((l) => l > 2);
+    if (errLeft > 0) out.push(`+${errLeft} more ${errLeft === 1 ? "error" : "errors"}`);
     if (warnLeft > 0) out.push(`+${warnLeft} more ${warnLeft === 1 ? "warning" : "warnings"}`);
-    if (otherLeft > 0) {
-      const hint =
-        filter === "error"
-          ? "fix these first, then call again"
-          : "use severity=error to narrow, or fix these first";
-      out.push(`+${otherLeft} more (cap ${DIAGNOSTICS_PER_FILE} per file; ${hint})`);
-    }
+    if (otherLeft > 0) out.push(`+${otherLeft} more info and hints`);
     out.push(...(s.notes ?? []));
   }
   if (clean.length > 0) {

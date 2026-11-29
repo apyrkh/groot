@@ -18,7 +18,7 @@ Question: how many tokens does an agent spend on one navigation task with groot,
 | 10  | diagnostics after an edit              | hono     | 257   | 273      | 1.06x            |
 | 11  | diagnostics, noisier small project (21 old errors, 9 clean files) | single+ | 613 | 634 | 1.03x |
 
-Total over the 11 tasks: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). groot also costs a one-time tool schema of 846 tokens per session (budget: 1800 for all tools, checked by a test and by the benchmark). With it, the 11 tasks cost 3016 tokens (1.97x fewer). The schema pays off after a few tasks, not on one.
+Total over the 11 tasks: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). groot also costs a one-time tool schema of 888 tokens (six tools, with `groot_status`) per session (budget: 1800 for all tools, checked by a test and by the benchmark). With it, the 11 tasks cost 3058 tokens (1.94x fewer). The schema pays off after a few tasks, not on one.
 
 v0.1 for comparison: tasks 1-10 cost 2968 tokens against 5309 (1.8x), with a 948-token schema. The `token-tweaks` change moved task 8 from 1547 to 637 and task 9 from 665 to 166 (compact references), and task 4 from 63 to 61.
 
@@ -51,6 +51,10 @@ Caveats:
 ## Latency
 
 Warm p50 per tool is 1-2 ms on the fixtures, and at most 32 ms on hono (references and rename dry run), on Node 24. Raw numbers: `bench/results/latency.json` (`bun bench/latency.ts`). The first call in a project is cold: expect about 1.5 s on hono and up to 8 s on a large monorepo. The tool says "server warming up" and asks you to retry when it takes longer than 15 s.
+
+## Duplicate servers (S5)
+
+Run `bun bench/procs.ts` while several sessions or subagents are busy. It lists each groot process with its client, its working directory and its language servers, with process-tree RSS, and marks a root that has 2 or more servers as `DUPLICATE`. To keep samples for a week, run `bun bench/procs.ts --json >> ~/groot-procs.jsonl` (one line per run). It needs `ps`, and `lsof` on macOS.
 
 ## Install smoke test
 

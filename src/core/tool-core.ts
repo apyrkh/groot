@@ -12,6 +12,7 @@ import { resolve } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry } from "./registry";
 import { realFilePath } from "./root-key";
+import type { ServerStatus, StatusSnapshot } from "./status";
 import { type FileWrite, type WriteResult, writeAll } from "./write-files";
 
 export interface ToolResult {
@@ -48,6 +49,8 @@ export interface ToolContext {
   realpath(path: string): Promise<string>;
   /** Replaces files all-or-nothing, after checking each against its snapshot. */
   writeFiles(files: readonly FileWrite[]): Promise<WriteResult>;
+  /** Read-only view of this process and its servers. Starts nothing and is not a use. */
+  status(): Promise<StatusSnapshot>;
   /** Opens one file per dependent project of `identifier`, then waits for readiness (A5). */
   openDependents(handle: ServerHandle, identifier: string): Promise<DependentsResult>;
 }
@@ -73,6 +76,8 @@ export interface ToolCoreDeps {
   idleMs?: number;
   clock?: Clock;
   timeouts?: Partial<HandleTimeouts>;
+  /** The groot version shown by `groot_status`. Default `?`. */
+  version?: string;
 }
 
 export interface ToolCore {
@@ -96,6 +101,51 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
   });
   const table = new Map(tools.map((t) => [t.name, t]));
 
+  async function status(): Promise<StatusSnapshot> {
+    const now = registry.now();
+    const entries = registry.snapshot();
+    const infos = entries.map((e) => e.handle?.statusInfo());
+    const pids = infos.flatMap((i) => (i?.pid !== undefined ? [i.pid] : []));
+    const rss = await deps.runtime.processTreeRss(pids);
+    const servers = entries.map((e, n): ServerStatus => {
+      const info = infos[n];
+      const base = { language: e.provider.id, root: e.keyRoot };
+      if (!info) {
+        const engine = e.provider.engine();
+        return { ...base, engine: engine.name ?? engine.id, state: "starting", openDocs: 0 };
+      }
+      const warmingMs = Math.max(0, Math.round(now - info.busySince));
+      const state =
+        info.state === "restarting"
+          ? "restarting"
+          : info.state === "running"
+            ? info.ready || info.openDocs === 0
+              ? "ready"
+              : "warming"
+            : "failed";
+      const bytes = info.pid === undefined ? undefined : rss.get(info.pid);
+      return {
+        ...base,
+        engine: info.engine,
+        ...(info.detail ? { detail: info.detail } : {}),
+        state,
+        ...(state === "warming" ? { warmingMs } : {}),
+        ...(bytes !== undefined ? { rssBytes: bytes } : {}),
+        openDocs: info.openDocs,
+        ...(e.inFlight === 0 ? { idleMs: Math.max(0, Math.round(now - e.lastUsedAt)) } : {}),
+      };
+    });
+    const home = deps.runtime.getEnv("HOME");
+    return {
+      version: deps.version ?? "?",
+      pid: deps.runtime.pid,
+      runtime: deps.runtime.name,
+      runtimeVersion: deps.runtime.version,
+      ...(home ? { home } : {}),
+      servers,
+    };
+  }
+
   async function run(name: string, rawArgs: unknown, opts: RunOptions): Promise<ToolResult> {
     const signal = opts.signal ?? never;
     const leases: Lease[] = [];
@@ -115,6 +165,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         fromFileUri: (uri) => deps.runtime.fromFileUri(uri),
         toFileUri: (path) => deps.runtime.toFileUri(path),
         realpath: (path) => deps.runtime.realpath(path).catch(() => path),
+        status,
         writeFiles: (files) => writeAll(deps.runtime, files),
         openDependents: (handle, identifier) =>
           openDependents(deps.runtime, handle, identifier, signal),

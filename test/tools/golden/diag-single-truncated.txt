@@ -49,4 +49,4 @@ E 47:14  TS2322 Type 'string' is not assignable to type 'number'.
 E 48:14  TS2322 Type 'string' is not assignable to type 'number'.
 E 49:14  TS2322 Type 'string' is not assignable to type 'number'.
 E 50:14  TS2322 Type 'string' is not assignable to type 'number'.
-+10 more (cap 50 per file; use severity=error to narrow, or fix these first)
++10 more errors

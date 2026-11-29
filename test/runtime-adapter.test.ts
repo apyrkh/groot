@@ -130,3 +130,25 @@ describe("runtime adapter: spawn", () => {
     expect(out).toContain("done");
   });
 });
+
+describe("runtime adapter: process info", () => {
+  test("version matches the runtime", () => {
+    expect(rt.version).toBe(rt.name === "bun" ? Bun.version : process.versions.node);
+  });
+
+  test("processTreeRss counts the children of a pid", async () => {
+    const child = rt.spawn("sleep", ["5"]);
+    try {
+      await new Promise((r) => setTimeout(r, 100));
+      const map = await rt.processTreeRss([rt.pid, 2_000_000_000]);
+      const own = map.get(rt.pid) ?? 0;
+      expect(own).toBeGreaterThan(0);
+      expect(map.has(2_000_000_000)).toBe(false);
+      const childOnly = await rt.processTreeRss([child.pid as number]);
+      expect(childOnly.get(child.pid as number) ?? 0).toBeGreaterThan(0);
+      expect(own).toBeGreaterThanOrEqual(childOnly.get(child.pid as number) ?? 0);
+    } finally {
+      child.kill("SIGKILL");
+    }
+  });
+});

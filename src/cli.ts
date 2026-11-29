@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import pkg from "../package.json" with { type: "json" };
 import { createToolCore } from "./core/tool-core";
 import { createLogger, parseLogLevel } from "./logger";
 import { createRootResolver } from "./mcp/roots";
@@ -22,7 +23,13 @@ async function main(): Promise<void> {
     serverPath: runtime.getEnv("GROOT_TS_SERVER_PATH"),
     logger,
   });
-  const core = createToolCore({ runtime, logger, providers: [provider], tools: allTools });
+  const core = createToolCore({
+    runtime,
+    logger,
+    providers: [provider],
+    tools: allTools,
+    version: pkg.version,
+  });
   const server = createServer(core, (s) => createRootResolver(s, runtime, logger));
 
   let closing = false;

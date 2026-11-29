@@ -1,0 +1,2 @@
+groot-mcp 0.2.0 · pid 4121 · node 24.11.0
+ts  ~/repo  typescript-language-server · TS 6.0.3 (workspace) · warming 3s · 640 MB · 14 open · idle 2s

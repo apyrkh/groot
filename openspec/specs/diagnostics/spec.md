@@ -71,11 +71,11 @@ All other clean files SHALL be in one line after the file sections, before any t
 ### Requirement: Truncation
 In each file section, errors SHALL be listed first and in full, up to 50. At most 10 warnings SHALL be listed per file. Info and hints (only with `all`) follow. At most 50 diagnostics SHALL be listed per file in total. The header counts SHALL cover all diagnostics.
 
-When warnings are not listed, the section SHALL have one line `+N more warnings`, where N counts every warning not listed. This line has no hint on how to get more; it is the one exception to the rule that every cut says how to get more. When other diagnostics are not listed because of the 50 cap, the section SHALL have a line `+N more (cap 50 per file; <hint>)`, where N counts them and the hint says to narrow with `severity` or to fix the first ones.
+When warnings are not listed, the section SHALL have one line `+N more warnings`, where N counts every warning not listed. This line has no hint on how to get more; it is an exception to the rule that every cut says how to get more. When errors are not listed because of the 50 cap, the section SHALL have a line `+N more errors`, where N counts them. When info or hints are not listed because of the 50 cap, the section SHALL have a line `+N more info and hints`. These lines have no hint either; like the warnings line, they are exceptions to the rule that every cut says how to get more.
 
 #### Scenario: Many errors
 - **WHEN** a file has 60 errors
-- **THEN** 50 lines are printed, the header says `60 errors`, and a `+10 more` line follows
+- **THEN** 50 lines are printed, the header says `60 errors`, and the line `+10 more errors` follows, with no hint
 
 #### Scenario: Many warnings
 - **WHEN** a file has 2 errors and 148 warnings

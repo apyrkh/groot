@@ -6,6 +6,7 @@ export function createBunRuntime(): Runtime {
   return {
     ...createNodeRuntime(),
     name: "bun",
+    version: Bun.version,
     writeStderr: (text) => {
       // A closed stderr pipe must not crash the server.
       Bun.write(Bun.stderr, text).catch(() => {});

@@ -147,3 +147,42 @@ describe("Readiness", () => {
     expect(out).toEqual([true, true]);
   });
 });
+
+describe("Readiness.busySince", () => {
+  test("starts at creation and moves on a new busy period only", async () => {
+    const s = setup();
+    expect(s.r.busySince()).toBe(0);
+    await s.clock.advance(1000);
+    s.r.onProgress("a", "begin"); // not ready yet: same period as the start
+    expect(s.r.busySince()).toBe(0);
+    await s.clock.advance(300);
+    s.r.onProgress("b", "begin"); // a token is active: same period
+    s.r.onProgress("a", "end");
+    s.r.onProgress("b", "end");
+    await s.clock.advance(100);
+    s.r.onProgress("c", "begin"); // back-to-back load inside quietMs: same period
+    s.r.onProgress("c", "end");
+    expect(s.r.busySince()).toBe(0);
+    await s.clock.advance(600);
+    expect(s.r.isReady()).toBe(true);
+    expect(s.r.busySince()).toBe(0);
+    s.r.onProgress("d", "begin"); // after ready: a new busy period
+    expect(s.r.busySince()).toBe(2000);
+  });
+
+  test("an open after ready starts a new busy period; reset starts one too", async () => {
+    const s = setup();
+    s.r.onProgress("a", "begin");
+    s.r.onProgress("a", "end");
+    await s.clock.advance(2000);
+    expect(s.r.isReady()).toBe(true);
+    s.r.noteOpen();
+    expect(s.r.busySince()).toBe(2000);
+    await s.clock.advance(100);
+    s.r.noteOpen(); // still inside the grace time: no new period
+    expect(s.r.busySince()).toBe(2000);
+    await s.clock.advance(500);
+    s.r.reset();
+    expect(s.r.busySince()).toBe(2600);
+  });
+});

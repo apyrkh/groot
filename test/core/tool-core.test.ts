@@ -319,3 +319,66 @@ describe("tool context helpers", () => {
     expect(await core.run("helper", {}, { root: env.root })).toEqual({ text: "8|undefined|true" });
   });
 });
+
+describe("ToolCore status", () => {
+  const stat: ToolSpec = {
+    name: "stat",
+    description: "Status as JSON",
+    args: [],
+    run: async (ctx) => ({ text: JSON.stringify(await ctx.status()) }),
+  };
+  const snap = async (core: ToolCore) =>
+    JSON.parse((await core.run("stat", {}, { root: env.root })).text) as {
+      version: string;
+      pid: number;
+      runtime: string;
+      servers: { language: string; state: string; openDocs: number; idleMs?: number }[];
+    };
+
+  test("a fresh core starts nothing", async () => {
+    let spawns = 0;
+    env = makeEnv();
+    const runtime: Runtime = {
+      ...env.runtime,
+      spawn: (...a) => {
+        spawns++;
+        return env.runtime.spawn(...a);
+      },
+    };
+    const core = createToolCore({
+      runtime,
+      logger: env.logger,
+      providers: [env.provider],
+      tools: [stat],
+      version: "9.9.9",
+    });
+    cores.push(core);
+    const s = await snap(core);
+    expect(s.servers).toEqual([]);
+    expect(s.version).toBe("9.9.9");
+    expect(s.pid).toBe(runtime.pid);
+    expect(s.runtime).toBe(runtime.name);
+    expect(spawns).toBe(0);
+  });
+
+  test("shows a used server, and a status call does not delay the idle shutdown", async () => {
+    env = makeEnv({ diagnosticsMs: 20 }, { quietMs: 50 });
+    const core = createToolCore({
+      runtime: env.runtime,
+      logger: env.logger,
+      providers: [env.provider],
+      tools: [stat, probe],
+      idleMs: 500,
+    });
+    cores.push(core);
+    await core.run("probe", { file: env.file("a.fake") }, { root: env.root });
+    expect((await snap(core)).version).toBe("?");
+    await sleep(300);
+    const mid = await snap(core);
+    expect(mid.servers).toHaveLength(1);
+    expect(mid.servers[0]).toMatchObject({ language: "fake", openDocs: 1 });
+    expect(mid.servers[0]?.idleMs).toBeGreaterThanOrEqual(250);
+    await sleep(400); // 700 ms after the last use: gone, although status ran at 300 ms
+    expect((await snap(core)).servers).toEqual([]);
+  });
+});

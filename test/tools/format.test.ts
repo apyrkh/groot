@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { ServerStatus, StatusSnapshot } from "../../src/core/status";
 import { formatDefinition } from "../../src/tools/format/definition";
 import {
   type FileSection,
@@ -8,6 +9,7 @@ import {
 import { formatHover, stripMarkdownFences } from "../../src/tools/format/hover";
 import { formatReferences, type RefItem } from "../../src/tools/format/references";
 import { clip, identifierAt } from "../../src/tools/format/shared";
+import { formatStatus } from "../../src/tools/format/status";
 import { hoverText } from "../../src/tools/hover";
 import { expectGolden } from "./golden";
 
@@ -296,6 +298,16 @@ describe("formatDiagnostics", () => {
     expect(text).not.toContain("warning");
   });
 
+  test("errors and hints cut by the cap have a count and no hint", () => {
+    const items = [
+      ...Array.from({ length: 52 }, (_, i) => d(1, i, 0, `e${i}`, 1, "ts")),
+      ...Array.from({ length: 3 }, (_, i) => d(4, i, 0, `h${i}`, 1, "ts")),
+    ];
+    const text = formatDiagnostics([{ path: "a.ts", items }], "all");
+    expect(text).toContain("\n+2 more errors\n+3 more info and hints");
+    expect(text).not.toContain("cap");
+  });
+
   test("cap of 50 per file with counts, stale note, trailing notes", () => {
     const many = Array.from({ length: 52 }, (_, i) => d(1, i, 0, `e${i}`, 1, "ts"));
     expectGolden(
@@ -313,4 +325,69 @@ describe("formatDiagnostics", () => {
       ),
     );
   });
+});
+
+describe("formatStatus", () => {
+  const MB = 1024 * 1024;
+  const head = {
+    version: "0.2.0",
+    pid: 4121,
+    runtime: "node",
+    runtimeVersion: "24.11.0",
+    home: "/Users/me",
+  };
+  const ts = (over: Partial<ServerStatus> = {}): ServerStatus => ({
+    language: "ts",
+    root: "/Users/me/repo",
+    engine: "typescript-language-server",
+    detail: "TS 6.0.3 (workspace)",
+    state: "ready",
+    rssBytes: 1229 * MB,
+    openDocs: 14,
+    idleMs: 125_000,
+    ...over,
+  });
+  const snap = (...servers: ServerStatus[]): StatusSnapshot => ({ ...head, servers });
+
+  test("no server", () => expectGolden("fmt-status-none", formatStatus(snap())));
+  test("ready", () => expectGolden("fmt-status-ready", formatStatus(snap(ts()))));
+  test("warming", () =>
+    expectGolden(
+      "fmt-status-warming",
+      formatStatus(
+        snap(ts({ state: "warming", warmingMs: 3400, rssBytes: 640 * MB, idleMs: 2000 })),
+      ),
+    ));
+  test("starting", () =>
+    expectGolden(
+      "fmt-status-starting",
+      formatStatus(
+        snap({
+          language: "ts",
+          root: "/Users/me/repo",
+          engine: "vtsls",
+          state: "starting",
+          openDocs: 0,
+        }),
+      ),
+    ));
+  test("busy", () => {
+    const { idleMs: _idle, ...busy } = ts({ openDocs: 1 });
+    expectGolden("fmt-status-busy", formatStatus(snap(busy)));
+  });
+  test("rss unknown", () => {
+    const { rssBytes: _rss, ...noRss } = ts();
+    expectGolden("fmt-status-rss-unknown", formatStatus(snap(noRss)));
+  });
+  test("two roots, sorted, MB and GB", () =>
+    expectGolden(
+      "fmt-status-two-roots",
+      formatStatus(
+        snap(
+          ts({ root: "/work/b", rssBytes: 1.2 * 1024 * MB, openDocs: 3, idleMs: 30_000 }),
+          ts({ root: "/Users/me", rssBytes: 640 * MB, openDocs: 0, idleMs: 0 }),
+          ts({ root: "/Users/me/a", state: "restarting", rssBytes: 100 * MB, idleMs: 3_700_000 }),
+        ),
+      ),
+    ));
 });

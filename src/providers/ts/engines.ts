@@ -168,10 +168,12 @@ function tsLs(override: string | undefined): Engine {
   };
   return {
     id: def.id,
+    name: def.bin,
     async prepare(ctx): Promise<EngineSetup> {
       const bin = await findBinary(def, ctx, override);
       const ts = await pickTypeScript(ctx);
       return {
+        statusDetail: `TS ${ts.version} (${ts.source})`,
         command: bin.command,
         args: [...bin.prefix, "--stdio"],
         initializationOptions: {
@@ -202,6 +204,7 @@ function vtsls(override: string | undefined): Engine {
   };
   return {
     id: def.id,
+    name: def.bin,
     async prepare(ctx): Promise<EngineSetup> {
       const bin = await findBinary(def, ctx, override);
       const ts = await pickTypeScript(ctx);
@@ -212,6 +215,7 @@ function vtsls(override: string | undefined): Engine {
         javascript: {},
       };
       return {
+        statusDetail: `TS ${ts.version} (${ts.source})`,
         command: bin.command,
         args: [...bin.prefix, "--stdio"],
         configuration: (section) => getSection(settings, section),

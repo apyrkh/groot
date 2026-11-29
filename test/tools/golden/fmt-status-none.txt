@@ -1,0 +1,2 @@
+groot-mcp 0.2.0 · pid 4121 · node 24.11.0
+no language servers running (one starts on the first call for a file)
