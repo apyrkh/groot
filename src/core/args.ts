@@ -113,7 +113,7 @@ export const fileArg: ArgSpec = {
   name: "file",
   type: "string",
   required: true,
-  description: "Path, absolute or relative to the workspace root",
+  description: "Absolute or workspace-relative path",
 };
 
 /** The common input of the position tools (A2). Tools spread it into their own table. */

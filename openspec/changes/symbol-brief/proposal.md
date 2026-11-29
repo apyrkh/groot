@@ -28,7 +28,7 @@ To learn about a symbol, an agent calls `lsp_definition`, `lsp_hover` and `lsp_r
 
 ## Impact
 
-- Code: `src/tools/symbol-brief.ts`, `src/tools/format/brief.ts`, `src/tools/ref-search.ts` (new); `src/tools/references.ts`, `src/tools/outline.ts` (small exports), `src/tools/index.ts`, `src/lsp/caps.ts`, `src/lsp/server-handle.ts`, `src/guide.ts`, `skills/groot/SKILL.md` (generated).
+- Code: `src/tools/symbol-brief.ts`, `src/tools/format/brief.ts`, `src/tools/ref-search.ts` (new); `src/tools/references.ts`, `src/tools/outline.ts` (small exports), `src/tools/index.ts`, `src/lsp/caps.ts`, `src/lsp/server-handle.ts`, `src/providers/types.ts` and `src/providers/ts` (the `callHierarchyPerProject` engine flag and the optional `importLine` hook), `src/guide.ts`, `skills/groot/SKILL.md` (generated).
 - Tests: formatter goldens, goldens on both fixtures (ts-ls) and on the TS 7 fixture (tsgo), fake-server tests (callers, no call hierarchy), e2e tool list, schema budget.
 - Bench: `bench/tokens.ts`, `bench/smoke-client.mjs` (tool count), `bench/results/tokens.json`, `docs/BENCHMARKS.md`, `README.md`.
 - No new dependencies, no change to a locked decision.

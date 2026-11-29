@@ -50,9 +50,9 @@ export interface Scenario {
   kinds?: boolean;
   /**
    * Announce call hierarchy: prepare answers one item at line 0 (named `target`); incoming
-   * calls answer one caller per entry: `{name, line}` in the same document.
+   * calls answer one caller per entry: `{name, line, kind?}` in the same document (kind 12).
    */
-  callers?: { name: string; line: number }[];
+  callers?: { name: string; line: number; kind?: number }[];
   /** Answer `textDocument/definition` with an error. */
   definitionError?: boolean;
   /** Like tsgo: `shutdown` and `exit` with a `params` member are rejected and logged. */
@@ -154,9 +154,9 @@ function location(uri: string, line: number) {
   return { uri, range: { start: { line, character: 0 }, end: { line, character: 3 } } };
 }
 
-function callItem(uri: string, name: string, line: number) {
+function callItem(uri: string, name: string, line: number, kind = 12) {
   const range = location(uri, line).range;
-  return { name, kind: 12, uri, range, selectionRange: range };
+  return { name, kind, uri, range, selectionRange: range };
 }
 
 async function onRequest(id: number | string, method: string, params: Params): Promise<void> {
@@ -215,7 +215,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
       await send({
         id,
         result: (scenario.callers ?? []).map((c) => ({
-          from: callItem(params.item.uri, c.name, c.line),
+          from: callItem(params.item.uri, c.name, c.line, c.kind),
           fromRanges: [location(params.item.uri, c.line).range],
         })),
       });

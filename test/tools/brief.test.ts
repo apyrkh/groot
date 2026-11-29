@@ -136,6 +136,9 @@ describe("symbol_brief on the TS fixtures", () => {
       "single-brief-const",
       (await call({ file: "src/math.ts", line: 5, symbol: "ZERO" })).text,
     );
+    // A parameter is not in the outline: no kind, not the kind of its function.
+    const param = await call({ file: "src/math.ts", line: 1, symbol: "a" });
+    expect(param.text.split("\n")[0]).toBe("a — src/math.ts:1:21");
   }, 60_000);
 
   test("monorepo: callers in two packages, an interface, a doc line", async () => {
@@ -196,6 +199,19 @@ describe("symbol_brief with the fake server", () => {
     });
     expect(res.text).toBe(
       "one — a.fake:1:1\n  one two\n1 ref in 1 file · callers: a.fake:2 y, a.fake:4 z",
+    );
+  });
+
+  test("a module caller named by the file is top level, a namespace keeps its name", async () => {
+    const res = await run({
+      callers: [
+        { name: "a.fake", line: 1, kind: 2 },
+        { name: "<unknown>", line: 2, kind: 2 },
+        { name: "Utils", line: 3, kind: 2 },
+      ],
+    });
+    expect(res.text.split("\n").at(-1)).toBe(
+      "1 ref in 1 file · callers: a.fake:2 (top level), a.fake:3 (top level), a.fake:4 Utils",
     );
   });
 });

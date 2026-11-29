@@ -1,5 +1,5 @@
 // All TS tools on the TS 7 copies of the fixtures, served by tsgo (the default there).
-// Output text may differ from ts-ls (hover is plain text), so the goldens are `tsgo-*`.
+// Output text may differ from ts-ls, so the goldens are `tsgo-*`.
 import { afterEach, describe, expect, test } from "bun:test";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

@@ -26,12 +26,16 @@ The first line SHALL be `<symbol> — <kind>, <path>:<line>:<col>` for the decla
 - **WHEN** the tool is asked from an import line
 - **THEN** the signature is that of the declaration, not an alias line
 
+#### Scenario: Declaration outside the workspace
+- **WHEN** the declaration is in a file the server of the call cannot hold (outside its root, for example a library of the TypeScript install)
+- **THEN** no other server is started, and the hover is taken at the call site
+
 #### Scenario: No definition
 - **WHEN** the server returns no definition target
 - **THEN** the output is the `no definition found` line
 
 ### Requirement: Callers
-Callers SHALL come from call hierarchy (`textDocument/prepareCallHierarchy`, then `callHierarchy/incomingCalls`) asked at the declaration, after the dependent projects were opened. Two calls from one caller are one caller. A caller that is a file or module is shown as `(top level)`. When the server has no call hierarchy support, or prepare returns nothing (a type, interface or variable), or the engine's call hierarchy sees one project only and a reference lies in another, the line SHALL be `uses: <path>:<line>, …` with the first reference of each of the first 5 files (path order) and `(+K)` for the files not shown.
+Callers SHALL come from call hierarchy (`textDocument/prepareCallHierarchy`, then `callHierarchy/incomingCalls`) asked at the declaration, after the dependent projects were opened. Two calls from one caller are one caller. A caller that is a file or module is shown as `(top level)`. When the server has no call hierarchy support, or prepare returns nothing (a type, interface or variable), or the engine's call hierarchy sees one project only and a reference lies in another, the line SHALL be `uses: <path>:<line>, …` with one reference of each of the first 5 files (path order) and `(+K)` for the files not shown. That reference is the first one that is not on an import line when the provider can tell import lines, else the first one.
 
 #### Scenario: Call hierarchy
 - **WHEN** the server supports call hierarchy and the symbol is a function
@@ -40,6 +44,10 @@ Callers SHALL come from call hierarchy (`textDocument/prepareCallHierarchy`, the
 #### Scenario: Fallback
 - **WHEN** the server has no call hierarchy, or the symbol is an interface
 - **THEN** the line starts with `uses:` and lists reference sites
+
+#### Scenario: Uses skip imports
+- **WHEN** the line is `uses:` and a file imports the symbol and uses it later
+- **THEN** that file is shown at the later use, not at the import line
 
 #### Scenario: Cross-package
 - **WHEN** the callers are in another package of a monorepo that has no open file

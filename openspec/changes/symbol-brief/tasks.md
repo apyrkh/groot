@@ -19,3 +19,7 @@
 
 - [x] 4.1 `bun run check` passes
 - [x] 4.2 Done-when check: goldens pass and the benchmark task beats definition + hover + references
+
+## 5. Review fixes
+
+- [x] 5.1 Declaration opened in the call's server without a second readiness wait; call-site hover for a declaration outside the root; kind only for the symbol's own name; `(top level)` only for file-named modules; a non-file caller URI does not drop the list; `uses` skip import lines (`importLine` provider hook) and resync stale files; shorter descriptions (schema 1200 to 1160 tokens)

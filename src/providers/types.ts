@@ -126,6 +126,11 @@ export interface LanguageProvider {
    */
   outlineLabel?(symbol: OutlineSymbol): string | null | undefined;
   /**
+   * True when the 0-based line `index` is part of an import statement. `symbol_brief` then
+   * shows a later use of the file instead of its import.
+   */
+  importLine?(lines: readonly string[], index: number): boolean;
+  /**
    * The engines to try for this root, in order: the first that starts serves the root, the
    * rest are fallbacks. Must not be empty.
    */

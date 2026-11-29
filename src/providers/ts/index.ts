@@ -1,7 +1,7 @@
 import type { Logger } from "../../logger";
 import type { Engine, EngineContext, LanguageProvider } from "../types";
 import { createEngine, type TsEngineId } from "./engines";
-import { tsOutlineLabel } from "./outline";
+import { tsImportLine, tsOutlineLabel } from "./outline";
 import { majorOf, workspaceTypeScript } from "./typescript";
 
 const LANGUAGE_IDS: Record<string, string> = {
@@ -80,6 +80,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
       return `${dir}:${kind}`;
     },
     outlineLabel: tsOutlineLabel,
+    importLine: tsImportLine,
     validateNewName(name, oldName) {
       // A private name (`#count`) stays private: any identifier name after the `#`.
       if (oldName.startsWith("#")) {
