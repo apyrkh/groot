@@ -99,6 +99,7 @@ const CLIENT_CAPABILITIES = {
     references: {},
     rename: { prepareSupport: true },
     hover: { contentFormat: ["plaintext", "markdown"] },
+    documentSymbol: { hierarchicalDocumentSymbolSupport: true },
     publishDiagnostics: { versionSupport: true },
   },
 };

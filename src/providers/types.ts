@@ -93,6 +93,13 @@ export interface LanguageProvider {
    */
   validateNewName?(name: string, oldName: string): string | undefined;
   /**
+   * Label of one `outline` symbol, from its LSP kind and the source line of its name. Servers
+   * differ on what a type alias or a function-valued constant is. Returns the label (`type`,
+   * `function`), `null` to leave the symbol out (for example an import binding), or undefined
+   * to use the label of the LSP kind.
+   */
+  outlineLabel?(symbol: { kind: number; name: string; line: string }): string | null | undefined;
+  /**
    * The engines to try for this root, in order: the first that starts serves the root, the
    * rest are fallbacks. Must not be empty.
    */

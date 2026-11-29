@@ -1,0 +1,215 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { createToolCore } from "../../src/core/tool-core";
+import { createLogger } from "../../src/logger";
+import { createTsProvider } from "../../src/providers/ts";
+import { tsOutlineLabel } from "../../src/providers/ts/outline";
+import { detectRuntime } from "../../src/runtime";
+import { formatOutline, OUTLINE_MAX_LINES, type OutlineNode } from "../../src/tools/format/outline";
+import { outlineTool } from "../../src/tools/outline";
+import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
+import type { Scenario } from "../fake-lsp/server";
+import { copyFixture } from "../fixture-helpers";
+import { expectGolden } from "./golden";
+import { SHAPES } from "./outline-shapes";
+
+const runtime = { ...detectRuntime(), writeStderr: () => {} };
+const logger = createLogger(runtime, "error");
+
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => {
+  for (const c of cleanups.splice(0).reverse()) await c();
+});
+
+const n = (
+  line: number,
+  label: string,
+  name: string,
+  children: OutlineNode[] = [],
+): OutlineNode => ({ line, label, name, children });
+
+describe("formatOutline", () => {
+  const tree = [
+    n(12, "interface", "ParseOptions"),
+    n(20, "type", "Config"),
+    n(42, "function", "parseConfig"),
+    n(80, "class", "ConfigError", [n(82, "constructor", "constructor"), n(90, "method", "format")]),
+  ];
+  test("two levels", () => {
+    expectGolden(
+      "fmt-outline-shape",
+      formatOutline({ file: "src/config/parse.ts", nodes: tree, depth: 2 }),
+    );
+  });
+  test("depth cut says how to get more", () => {
+    expectGolden(
+      "fmt-outline-depth",
+      formatOutline({ file: "src/config/parse.ts", nodes: tree, depth: 1 }),
+    );
+  });
+  test("one symbol, and none", () => {
+    expect(formatOutline({ file: "a.ts", nodes: [n(1, "const", "x")], depth: 2 })).toBe(
+      "a.ts — 1 symbol\n  1  const x",
+    );
+    expect(formatOutline({ file: "a.ts", nodes: [], depth: 2 })).toBe("a.ts — no symbols");
+  });
+  test("line cap", () => {
+    const many = Array.from({ length: OUTLINE_MAX_LINES + 20 }, (_, i) =>
+      n(i + 1, "const", `c${i}`),
+    );
+    const text = formatOutline({ file: "big.ts", nodes: many, depth: 2 });
+    expect(text.split("\n")).toHaveLength(OUTLINE_MAX_LINES + 2);
+    expectGolden("fmt-outline-cap", text.split("\n").slice(-3).join("\n"));
+  });
+  test("notes follow", () => {
+    expect(
+      formatOutline({ file: "a.ts", nodes: [], depth: 2, notes: ["(server warming up)"] }),
+    ).toBe("a.ts — no symbols\n(server warming up)");
+  });
+});
+
+describe("tsOutlineLabel", () => {
+  const label = (line: string, name: string, kind = 13) => tsOutlineLabel({ kind, name, line });
+  test("declarations", () => {
+    expect(label("export type Config = { a: number };", "Config")).toBe("type");
+    expect(label("export declare const enum Color { Red }", "Color")).toBe("enum");
+    expect(label("export abstract class A {}", "A", 5)).toBe("class");
+    expect(label("export async function* gen() {}", "gen", 12)).toBe("function");
+    expect(label('declare module "foo" {', '"foo"', 2)).toBe("namespace");
+    expect(label("export const LIMIT = 10;", "LIMIT", 14)).toBe("const");
+    expect(label("let counter = 0;", "counter")).toBe("let");
+    expect(label("export const f = async (x: number) => x;", "f", 14)).toBe("function");
+    expect(label("export const g = function () {};", "g")).toBe("function");
+    expect(label("const $a = 1;", "$a")).toBe("const");
+  });
+  test("left to the LSP kind or dropped", () => {
+    expect(label("enum Color { Red, Green }", "Green", 14)).toBeUndefined();
+    expect(label("  format(): string {", "format", 6)).toBeUndefined();
+    expect(label('import { add } from "./math";', "add")).toBeNull();
+  });
+});
+
+describe("outline on the TS fixtures", () => {
+  function setup(name: "single" | "monorepo") {
+    const fx = copyFixture(name);
+    const core = createToolCore({
+      runtime,
+      logger,
+      providers: [createTsProvider({ logger })],
+      tools: [outlineTool],
+    });
+    cleanups.push(() => fx.cleanup());
+    cleanups.push(() => core.dispose());
+    return {
+      fx,
+      call: (args: Record<string, unknown>) => core.run("outline", args, { root: fx.dir }),
+    };
+  }
+
+  test("single package", async () => {
+    const { call } = setup("single");
+    for (const [name, file] of [
+      ["math", "src/math.ts"],
+      ["index", "src/index.ts"],
+    ] as const) {
+      const res = await call({ file });
+      expect(res.isError).toBeUndefined();
+      expectGolden(`single-outline-${name}`, res.text);
+    }
+  }, 60_000);
+
+  test("monorepo", async () => {
+    const { call } = setup("monorepo");
+    for (const [name, file] of [
+      ["core", "packages/core/src/index.ts"],
+      ["app-a", "packages/app-a/src/index.ts"],
+    ] as const) {
+      const res = await call({ file });
+      expect(res.isError).toBeUndefined();
+      expectGolden(`mono-outline-${name}`, res.text);
+    }
+  }, 60_000);
+
+  test("kinds, nesting, locals and depth", async () => {
+    const { fx, call } = setup("single");
+    writeFileSync(`${fx.dir}/src/shapes.ts`, SHAPES);
+    const file = "src/shapes.ts";
+    expectGolden("single-outline-shapes", (await call({ file })).text);
+    expectGolden("single-outline-shapes-depth1", (await call({ file, depth: 1 })).text);
+    expectGolden("single-outline-shapes-depth3", (await call({ file, depth: 3 })).text);
+  }, 60_000);
+
+  test("errors are one line", async () => {
+    const { call } = setup("single");
+    const missing = await call({ file: "src/nope.ts" });
+    expect(missing.isError).toBe(true);
+    expect(missing.text.split("\n")).toHaveLength(1);
+    const bad = await call({ file: "src/math.ts", depth: 0 });
+    expect(bad).toEqual({ text: 'bad argument "depth": must be at least 1', isError: true });
+  }, 60_000);
+});
+
+describe("outline with the fake server", () => {
+  let env: TestEnv;
+  afterEach(() => env?.cleanup());
+
+  async function run(scenario: Scenario, args: Record<string, unknown> = { file: "a.fake" }) {
+    env = makeEnv({ diagnosticsMs: 0, ...scenario }, { quietMs: 50 });
+    env.file("a.fake", "one\ntwo\nthree\nfour\n");
+    env.file("fake.root", "");
+    const core = createToolCore({
+      runtime: env.runtime,
+      logger: env.logger,
+      providers: [env.provider],
+      tools: [outlineTool],
+    });
+    cleanups.push(() => core.dispose());
+    return core.run("outline", args, { root: env.root });
+  }
+  const range = (line: number) => ({
+    start: { line, character: 0 },
+    end: { line, character: 3 },
+  });
+
+  test("a tree: sorted by line, kind names, locals of functions left out", async () => {
+    const sym = (name: string, kind: number, line: number, children: unknown[] = []) => ({
+      name,
+      kind,
+      range: range(line),
+      selectionRange: range(line),
+      children,
+    });
+    const res = await run({
+      documentSymbol: [
+        sym("late", 12, 3, [sym("local", 13, 3)]),
+        sym("Box", 5, 0, [sym("size", 7, 2), sym("grow", 6, 1, [sym("tmp", 13, 1)])]),
+      ],
+    });
+    expect(res.text).toBe(
+      "a.fake — 4 symbols\n  1  class Box\n    2  method grow\n    3  property size\n  4  function late",
+    );
+  });
+
+  test("a flat answer lists every symbol at top level", async () => {
+    const info = (name: string, kind: number, line: number, containerName?: string) => ({
+      name,
+      kind,
+      location: { uri: "file:///x", range: range(line) },
+      ...(containerName ? { containerName } : {}),
+    });
+    const res = await run({
+      documentSymbol: [info("b", 12, 2), info("a", 5, 0), info("m", 6, 1, "a")],
+    });
+    expect(res.text).toBe("a.fake — 3 symbols\n  1  class a\n  2  method a.m\n  3  function b");
+  });
+
+  test("an empty answer", async () => {
+    expect((await run({ documentSymbol: null })).text).toBe("a.fake — no symbols");
+  });
+
+  test("no documentSymbol capability", async () => {
+    const res = await run({});
+    expect(res.isError).toBe(true);
+    expect(res.text).toBe("this language server has no outline support; use Read");
+  });
+});

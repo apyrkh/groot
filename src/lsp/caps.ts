@@ -9,6 +9,7 @@ export interface ServerCaps {
   definition: boolean;
   references: boolean;
   hover: boolean;
+  documentSymbol: boolean;
   rename: boolean;
   prepareRename: boolean;
   pullDiagnostics: boolean;
@@ -41,6 +42,7 @@ export function parseCapabilities(initializeResult: unknown): ServerCaps {
     definition: flag(caps.definitionProvider),
     references: flag(caps.referencesProvider),
     hover: flag(caps.hoverProvider),
+    documentSymbol: flag(caps.documentSymbolProvider),
     rename: flag(rename),
     prepareRename: isObj(rename) && rename.prepareProvider === true,
     pullDiagnostics: flag(caps.diagnosticProvider),

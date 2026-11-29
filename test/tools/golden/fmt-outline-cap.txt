@@ -1,0 +1,3 @@
+  299  const c298
+  300  const c299
++20 more symbols → depth=1 for fewer

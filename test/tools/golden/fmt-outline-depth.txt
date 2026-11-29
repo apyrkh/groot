@@ -1,0 +1,6 @@
+src/config/parse.ts — 4 symbols
+  12  interface ParseOptions
+  20  type Config
+  42  function parseConfig
+  80  class ConfigError
++2 nested → depth=2
