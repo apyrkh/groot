@@ -77,7 +77,15 @@ describe("openDependents", () => {
     await h.open(`${env.root}/packages/p1/a.fake`);
     await h.open(`${env.root}/packages/p2/a.fake`);
     const r = await openDependents(env.runtime, h, "Widget");
-    expect(r).toEqual({ opened: 0, capped: false, ms: 0, ready: true });
+    expect(r).toEqual({
+      opened: 0,
+      capped: false,
+      walkCapped: false,
+      unsearched: [],
+      tooMany: false,
+      ms: 0,
+      ready: true,
+    });
   });
 
   test("an open file in a project covers all of its files", async () => {
@@ -115,5 +123,140 @@ describe("openDependents", () => {
     monorepo(2);
     const h = await boot();
     expect((await openDependents(env.runtime, h, "Nope")).opened).toBe(0);
+  });
+});
+
+describe("openDependents: files that stay unsearched", () => {
+  test("past the cap, the files of the unloaded projects come back with their mention counts", async () => {
+    await start({ progress: [{ beginMs: 10, endMs: 50 }] });
+    monorepo(14);
+    env.file("packages/p9/a.fake", "Widget Widget // Widget");
+    const h = await boot();
+    const r = await openDependents(env.runtime, h, "Widget");
+    expect(r.opened).toBe(12);
+    expect(r.unsearched).toEqual([
+      // Sorted by path as text: p8 and p9 come after p1, p10-p14 and p2-p7.
+      { path: "packages/p8/a.fake", mentions: 1 },
+      { path: "packages/p9/a.fake", mentions: 3 },
+    ]);
+  });
+
+  test("nothing is unsearched under the cap", async () => {
+    await start();
+    monorepo(3);
+    const h = await boot();
+    expect((await openDependents(env.runtime, h, "Widget")).unsearched).toEqual([]);
+  });
+
+  test("an isolated project opens every file that uses the name, not one", async () => {
+    await start({ progress: [{ beginMs: 10, endMs: 50 }] });
+    env.file("proj.json", "{}");
+    env.file("a.fake", "Widget");
+    env.file("t/b.fake", "Widget");
+    env.file("t/c.fake", "Widget");
+    env.file("t/d.fake", "nothing");
+    const base = env.provider;
+    const provider = {
+      ...base,
+      isolatedDirs: async () => new Set([""]),
+      projectKey: (
+        rel: string,
+        isProject: (d: string) => boolean,
+        isolated?: (d: string) => boolean,
+      ) => (isolated?.("") && rel.startsWith("t/") ? `:${rel}` : base.projectKey(rel, isProject)),
+    };
+    handle = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider,
+      root: env.root,
+    });
+    const r = await openDependents(env.runtime, handle, "Widget");
+    expect(r.opened).toBe(3);
+    expect((await openDocs(handle)).sort()).toEqual(["a.fake", "t/b.fake", "t/c.fake"]);
+  });
+});
+
+describe("openDependents: isolated files and the open-file limit", () => {
+  /** Files under `t/` are isolated: each is a group of its own. */
+  async function bootIsolated() {
+    const base = env.provider;
+    const provider = {
+      ...base,
+      isolatedDirs: async () => new Set([""]),
+      projectKey: (
+        rel: string,
+        isProject: (d: string) => boolean,
+        isolated?: (d: string) => boolean,
+      ) => (isolated?.("") && rel.startsWith("t/") ? `:${rel}` : base.projectKey(rel, isProject)),
+    };
+    handle = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider,
+      root: env.root,
+    });
+    return handle;
+  }
+  const many = (count: number, dir = "t") => {
+    for (let i = 0; i < count; i++)
+      env.file(`${dir}/f${String(i).padStart(2, "0")}.fake`, "use Widget");
+  };
+
+  test("project groups come before isolated files at the cap", async () => {
+    await start();
+    env.file("proj.json", "{}");
+    many(15);
+    env.file("z/proj.json", "{}");
+    env.file("z/a.fake", "Widget");
+    const h = await bootIsolated();
+    const r = await openDependents(env.runtime, h, "Widget");
+    expect(r.opened).toBe(12);
+    expect(await openDocs(h)).toContain("z/a.fake");
+    expect(r.unsearched.map((f) => f.path)).toEqual([
+      "t/f11.fake",
+      "t/f12.fake",
+      "t/f13.fake",
+      "t/f14.fake",
+    ]);
+    expect(r.tooMany).toBe(false);
+  });
+
+  test("open isolated files that use the name are kept open over other documents", async () => {
+    await start();
+    env.file("proj.json", "{}");
+    for (let i = 0; i < 8; i++) env.file(`o${i}.fake`, "unrelated");
+    many(44);
+    const h = await bootIsolated();
+    for (let i = 0; i < 8; i++) await h.open(`${env.root}/o${i}.fake`);
+    for (let i = 0; i < 40; i++) await h.open(`${env.root}/t/f${String(i).padStart(2, "0")}.fake`);
+    const r = await openDependents(env.runtime, h, "Widget");
+    expect(r.opened).toBe(4);
+    expect(r.unsearched).toEqual([]);
+    expect(r.tooMany).toBe(false);
+    expect((await openDocs(h)).filter((p) => p.startsWith("t/"))).toHaveLength(44);
+  });
+
+  test("more isolated files than can stay open: new opens stop at the limit, and tooMany", async () => {
+    await start();
+    env.file("proj.json", "{}");
+    many(55);
+    const h = await bootIsolated();
+    for (let i = 0; i < 45; i++) await h.open(`${env.root}/t/f${String(i).padStart(2, "0")}.fake`);
+    const r = await openDependents(env.runtime, h, "Widget");
+    // 45 kept + 2 for the call's own files leave room for 3 new files.
+    expect(r.opened).toBe(3);
+    expect(r.tooMany).toBe(true);
+    expect(r.unsearched.map((f) => f.path)).toEqual([
+      "t/f48.fake",
+      "t/f49.fake",
+      "t/f50.fake",
+      "t/f51.fake",
+      "t/f52.fake",
+      "t/f53.fake",
+      "t/f54.fake",
+    ]);
+    // No kept file was closed.
+    expect((await openDocs(h)).filter((p) => p.startsWith("t/"))).toHaveLength(48);
   });
 });

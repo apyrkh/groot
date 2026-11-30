@@ -83,6 +83,8 @@ For `typescript-language-server`, the provider SHALL pass `hostInfo: "groot-mcp"
 ### Requirement: Project grouping for dependent projects
 For the "open dependent projects" step, the TS provider SHALL group files by their nearest directory with a `package.json` and by kind (spec files such as `*.test.*`, `*.spec.*` or files under `test/`, `tests/`, `__tests__/`, against build files). It SHALL skip `node_modules`, `.git`, `dist`, `build` and `coverage`.
 
+When a package has `tsconfig.json` and a sibling test config (`tsconfig.<x>.json` where a dot- or dash-separated part is `test`, `tests`, `spec`, `specs`, `e2e`, `vitest`, `jest`, `unittest` or `testing`) that `tsconfig.json` does not link through a sibling path in `references` or `extends` (read as JSON with comments), and `tsconfig.json` leaves tests out (an `exclude` entry names tests, it has `files` or `extends` and no `include`, or its `include` misses a `test`, `tests`, `spec`, `e2e` or `__tests__` folder of the package), the provider SHALL group each test file of that package alone (the `isolatedDirs` hook), so the dependents step opens every test file that uses the name (bounded by the 12-file cap and the open-file limit). The hook reads only the `tsconfig.json` of folders with a test config; the folder listings come from the tree scan. Reason: tsserver finds a project by the nearest `tsconfig.json`, so a test file that it leaves out is an inferred project of its own.
+
 #### Scenario: Spec and build in one package
 - **WHEN** a package has `src/a.ts` and `src/a.test.ts` that both use the identifier
 - **THEN** they are two groups, and one file of each is opened

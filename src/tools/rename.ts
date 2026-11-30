@@ -1,5 +1,6 @@
 import type { ArgSpec } from "../core/args";
-import { warmingNote } from "../core/notes";
+import type { UnsearchedFile } from "../core/dependents";
+import { unsearchedNotes, unsearchedRefusal, warmingNote } from "../core/notes";
 import { isInside } from "../core/paths";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
@@ -77,11 +78,18 @@ export const renameTool: ToolSpec = {
     const { handle } = found.server;
 
     let warmingMs = found.server.warmingMs;
+    let unsearched: readonly UnsearchedFile[] = [];
     const notes = [...found.notes];
     if (warmingMs === undefined && found.symbol !== "") {
       const deps = await ctx.openDependents(handle, found.symbol);
       if (!deps.ready) warmingMs = deps.ms;
-      if (deps.capped) notes.push(CAPPED_NOTE);
+      // The walk limit leaves files unread: the unsearched list cannot name them.
+      if (deps.walkCapped || (deps.capped && deps.unsearched.length === 0)) notes.push(CAPPED_NOTE);
+      unsearched = deps.unsearched;
+      if (unsearched.length > 0 && !dryRun) {
+        return err(unsearchedRefusal(unsearched, found.symbol, deps.tooMany));
+      }
+      notes.push(...unsearchedNotes(unsearched, found.symbol, deps.tooMany));
     }
     if (warmingMs !== undefined && !dryRun) {
       return err(

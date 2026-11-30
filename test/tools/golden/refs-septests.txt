@@ -1,0 +1,13 @@
+computeTotal: 8 refs in 4 files
+src/c.spec.ts
+  1:10  import { computeTotal } from "./lib";
+  3:25  export const fromSpec = computeTotal(3, 4);
+src/index.ts
+  1:10  import { computeTotal } from "./lib";
+  3:23  export const answer = computeTotal(1, 2);
+test/a.test.ts
+  1:10  import { computeTotal } from "../src/lib";
+  3:22  export const fromA = computeTotal(5, 6);
+test/sub/b.test.ts
+  1:10  import { computeTotal } from "../../src/lib";
+  3:22  export const fromB = computeTotal(7, 8);

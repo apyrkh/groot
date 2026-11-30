@@ -1,5 +1,6 @@
+import { MAX_OPEN_DOCS, MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
-import type { LanguageProvider } from "../providers/types";
+import type { DirListing, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { join, relative } from "./paths";
 
@@ -7,16 +8,37 @@ export const MAX_DEPENDENT_FILES = 12;
 export const MAX_WALKED_FILES = 50_000;
 export const MAX_FILE_BYTES = 1_000_000;
 const BATCH = 64;
+/** Open documents kept free for the call's own files (the target, the declaration). */
+const OPEN_MARGIN = 2;
 
 export interface DependentsResult {
   /** Files opened by this step. */
   opened: number;
   /** True when the 12-file cap or the walk limit cut the list. */
   capped: boolean;
+  /** True when the walk limit cut the scan: files past it were never read. */
+  walkCapped: boolean;
+  /**
+   * Files that use the identifier, in projects that are not loaded after this step (cut by
+   * the 12-file cap or the open-file limit, or closed meanwhile), with their mention counts.
+   * Relative paths: groups with a project config first, then isolated files, by path.
+   */
+  unsearched: readonly UnsearchedFile[];
+  /**
+   * True when more files must stay open at once than the open-file limit allows (the open
+   * isolated files that use the name plus one per unloaded group), so repeat calls cannot
+   * load them all.
+   */
+  tooMany: boolean;
   /** Time spent in the extra readiness wait, 0 when nothing was opened. */
   ms: number;
   /** False when that wait hit the readiness cap. */
   ready: boolean;
+}
+
+export interface UnsearchedFile {
+  path: string;
+  mentions: number;
 }
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -26,6 +48,8 @@ export interface TreeScan {
   projectDirs: ReadonlySet<string>;
   /** Relative paths of the files the provider claims, in walk order. */
   candidates: readonly string[];
+  /** Entry names of each project directory. */
+  listings: ReadonlyMap<string, DirListing>;
   /** True when the walk limit cut the scan. */
   walkCapped: boolean;
 }
@@ -40,6 +64,7 @@ export async function scanTree(
   const markers = new Set(provider.projectMarkers);
 
   const projectDirs = new Set<string>();
+  const listings = new Map<string, DirListing>();
   const candidates: string[] = []; // relative paths of files with the right extension
   let walked = 0;
   let walkCapped = false;
@@ -73,18 +98,28 @@ export async function scanTree(
           }
         }
         if (walkCapped) break;
+        if (projectDirs.has(rel)) {
+          listings.set(rel, {
+            files: entries.filter((e) => e.isFile).map((e) => e.name),
+            dirs: entries.filter((e) => e.isDirectory).map((e) => e.name),
+          });
+        }
       }
     }
     level = next;
   }
 
-  return { projectDirs, candidates, walkCapped };
+  return { projectDirs, candidates, listings, walkCapped };
 }
 
 /**
  * Cross-project queries need every project that uses a symbol to be loaded. This scans the
  * server root for the identifier, opens one file per project that has no open document yet,
  * then waits for readiness again.
+ *
+ * An isolated file (see `LanguageProvider.isolatedDirs`) is seen by the server only while it
+ * is open. Open ones that use the name are touched first, and new opens stay within the
+ * open-file limit, so no needed document is closed; groups left out are reported as unsearched.
  */
 export async function openDependents(
   runtime: Runtime,
@@ -93,47 +128,102 @@ export async function openDependents(
   signal?: AbortSignal,
 ): Promise<DependentsResult> {
   const { provider, root } = handle;
-  const word = new RegExp(`(?<![\\w$])${escapeRegExp(identifier)}(?![\\w$])`);
-  const { projectDirs, candidates, walkCapped } = await scanTree(runtime, provider, root);
+  const word = new RegExp(`(?<![\\w$])${escapeRegExp(identifier)}(?![\\w$])`, "g");
+  const { projectDirs, candidates, listings, walkCapped } = await scanTree(runtime, provider, root);
 
   const isProjectDir = (dir: string) => projectDirs.has(dir);
+  const isolated = (await provider.isolatedDirs?.(runtime, root, listings)) ?? new Set<string>();
+  const keyOf = (rel: string) => provider.projectKey(rel, isProjectDir, (d) => isolated.has(d));
+  // A file whose group the isolated dirs changed is a group of its own.
+  const solo = (rel: string) =>
+    isolated.size > 0 && keyOf(rel) !== provider.projectKey(rel, isProjectDir);
+
+  const mentionsIn = async (rel: string): Promise<number> => {
+    const abs = join(root, rel);
+    try {
+      const st = await runtime.stat(abs);
+      if (!st || st.size > MAX_FILE_BYTES) return 0;
+      const text = await runtime.readFile(abs);
+      return text.includes(identifier) ? (text.match(word)?.length ?? 0) : 0;
+    } catch {
+      return 0;
+    }
+  };
+
   const openGroups = new Set<string>();
-  for (const p of handle.openPaths())
-    openGroups.add(provider.projectKey(relative(root, p), isProjectDir));
+  const openSolo: string[] = [];
+  for (const p of handle.openPaths()) {
+    const rel = relative(root, p);
+    openGroups.add(keyOf(rel));
+    if (solo(rel)) openSolo.push(rel);
+  }
+  // Open isolated files that use the name must stay open for a complete answer.
+  const soloCounts = await Promise.all(openSolo.map(mentionsIn));
+  const keep = openSolo
+    .map((rel, k) => ({ rel, path: rel, mentions: soloCounts[k] ?? 0 }))
+    .filter((f) => f.mentions > 0);
 
   // Only files of groups with no open document can add a pick, so only those are read.
   // Sorted order plus "first match per group wins" keeps the picks deterministic.
   const todo = candidates
-    .map((rel) => ({ rel, key: provider.projectKey(rel, isProjectDir) }))
+    .map((rel) => ({ rel, key: keyOf(rel) }))
     .filter((c) => !openGroups.has(c.key))
     .sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
-  const picks = new Map<string, string>();
+  const picks = new Map<string, UnsearchedFile & { rel: string }>();
   for (let i = 0; i < todo.length; i += BATCH) {
     if (signal?.aborted) break;
     const batch = todo.slice(i, i + BATCH).filter((c) => !picks.has(c.key));
-    const found = await Promise.all(
-      batch.map(async ({ rel }) => {
-        const abs = join(root, rel);
-        try {
-          const st = await runtime.stat(abs);
-          if (!st || st.size > MAX_FILE_BYTES) return false;
-          const text = await runtime.readFile(abs);
-          return text.includes(identifier) && word.test(text);
-        } catch {
-          return false;
-        }
-      }),
-    );
+    const found = await Promise.all(batch.map(({ rel }) => mentionsIn(rel)));
     batch.forEach((c, k) => {
-      if (found[k] && !picks.has(c.key)) picks.set(c.key, c.rel);
+      const mentions = found[k] ?? 0;
+      if (mentions > 0 && !picks.has(c.key))
+        picks.set(c.key, { rel: c.rel, path: c.rel, mentions });
     });
   }
+  // Groups with a project config first: one file loads a whole project, so a package with
+  // many isolated test files does not push other packages past the cap.
   const all = [...picks.values()];
-  const chosen = all.slice(0, MAX_DEPENDENT_FILES);
-  const capped = all.length > MAX_DEPENDENT_FILES || walkCapped;
+  const ordered = [...all.filter((p) => !solo(p.rel)), ...all.filter((p) => solo(p.rel))];
+  // Kept files, new picks and the call's own files must fit the open-file limit together:
+  // a new open past it would close the oldest documents, the call's target among them.
+  const room = Math.max(0, MAX_OPEN_DOCS - OPEN_MARGIN - keep.length);
+  const chosen = ordered.slice(0, Math.min(MAX_DEPENDENT_FILES, room));
+  const tooMany = keep.length + all.length + OPEN_MARGIN > MAX_OPEN_DOCS;
 
-  if (chosen.length === 0) return { opened: 0, capped, ms: 0, ready: true };
-  for (const rel of chosen) await handle.open(join(root, rel));
+  const gone = new Set<string>();
+  if (chosen.length > 0) {
+    for (const { rel } of keep) {
+      try {
+        await handle.open(join(root, rel));
+      } catch (e) {
+        // Deleted since the read: nothing left to search there.
+        if (!(e instanceof MissingFileError)) throw e;
+        gone.add(rel);
+      }
+    }
+  }
+  let opened = 0;
+  for (const { rel } of chosen) {
+    try {
+      await handle.open(join(root, rel));
+      opened++;
+    } catch (e) {
+      if (!(e instanceof MissingFileError)) throw e;
+      gone.add(rel);
+    }
+  }
+  // A parallel call may still have closed some isolated files: those are not searched.
+  const lost = [...keep, ...chosen.filter((p) => solo(p.rel))].filter(
+    (f) => !gone.has(f.rel) && !handle.isOpen(join(root, f.rel)),
+  );
+  const unsearched = [...ordered.slice(chosen.length), ...lost].map(({ path, mentions }) => ({
+    path,
+    mentions,
+  }));
+  const capped = unsearched.length > 0 || walkCapped;
+  const base = { capped, walkCapped, unsearched, tooMany };
+
+  if (opened === 0) return { opened: 0, ms: 0, ready: true, ...base };
   const ready = await handle.waitReady(signal);
-  return { opened: chosen.length, capped, ms: ready.ms, ready: ready.ready };
+  return { opened, ms: ready.ms, ready: ready.ready, ...base };
 }

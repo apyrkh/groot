@@ -17,7 +17,7 @@
 - **THEN** the result is an error saying the name is unchanged, and nothing is written
 
 ### Requirement: Rename check and edit request
-The tool SHALL open the dependent projects of the symbol and wait for readiness before it asks for the edit, so cross-package uses are included. When the server supports `prepareRename`, the tool SHALL call it first, and a refusal SHALL give a clear "cannot rename here" error. When the server rejects `newName` or the rename, its message SHALL be returned as an error and nothing written.
+The tool SHALL open the dependent projects of the symbol and wait for readiness before it asks for the edit, so cross-package uses are included. When the server supports `prepareRename`, the tool SHALL call it first, and a refusal SHALL give a clear "cannot rename here" error. When the server rejects `newName` or the rename, its message SHALL be returned as an error and nothing written. When files that use the name lie in projects that are not loaded (see read-tools "Dependents before references"), a real rename SHALL refuse with a one-line reason that names the files (at most 5, with a count) and writes nothing; `dryRun` SHALL go on and show the same `not searched:` lines. The reason SHALL say how many repeat calls load the rest; when the files cannot all stay open at once, it SHALL say that repeat calls do not help and point to `dryRun` and a manual edit. When the walk limit was hit, the capped note SHALL be shown too. The schema is unchanged.
 
 #### Scenario: Not renameable position
 - **WHEN** the position is not a renameable symbol (a keyword, a string, whitespace)
