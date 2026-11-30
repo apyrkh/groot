@@ -1,0 +1,150 @@
+{
+  "3": {
+    "packages/core/src/index.ts": {
+      "kind": "not-a-ref",
+      "why": "the declaration itself (line 1, `export function computeTotal`); references leave the declaration out"
+    }
+  },
+  "8": {
+    "src/hono-base.ts": {
+      "kind": "not-a-ref",
+      "why": "comment: JSDoc `@throws {HTTPException}` at line 328; no code use"
+    },
+    "src/http-exception.ts": {
+      "kind": "not-a-ref",
+      "why": "the declaration (line 46) and doc comments (lines 3-51, the `@example` import and `throw` at 33 and 40 included); no code use"
+    },
+    "src/middleware/mount/index.ts": {
+      "kind": "not-a-ref",
+      "why": "comment: JSDoc `@throws {HTTPException}` at line 45; no code use"
+    }
+  },
+  "9": {
+    "src/client/client.ts": {
+      "kind": "not-a-ref",
+      "why": "other symbol: imports and calls `mergePath` from `./utils` (src/client/utils.ts), not the one in src/utils/url.ts"
+    },
+    "src/client/utils.test.ts": {
+      "kind": "not-a-ref",
+      "why": "other symbol: imports and tests `mergePath` from `./utils` (src/client/utils.ts)"
+    },
+    "src/client/utils.ts": {
+      "kind": "not-a-ref",
+      "why": "other symbol: declares the second `mergePath` (line 11)"
+    }
+  },
+  "20": {
+    "tests/test_abort_interrupt.py": {
+      "kind": "known-miss",
+      "why": "uses `click.ClickException` as a base class (line 116); groot's basedpyright settings turn off `autoSearchPaths`, so `import click` in tests/ does not resolve to src/click, and pyproject `[tool.pyright] include = [\"src\", \"tests/typing\"]` keeps tests/*.py out of the program"
+    },
+    "tests/test_termui.py": {
+      "kind": "known-miss",
+      "why": "uses `click.ClickException` in `pytest.raises` (lines 610, 616); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_testing.py": {
+      "kind": "known-miss",
+      "why": "imports `ClickException` from click.exceptions (line 11) and subclasses it (line 274); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_utils/test_style.py": {
+      "kind": "known-miss",
+      "why": "calls `click.ClickException(...)` (line 143); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    }
+  },
+  "21": {
+    "src/click/_termui_impl.py": {
+      "kind": "not-a-ref",
+      "why": "docstring: the words \"Context manager.\" (line 496), not the class"
+    },
+    "src/click/termui.py": {
+      "kind": "not-a-ref",
+      "why": "docstring: the words \"Context manager.\" (line 351), not the class"
+    },
+    "src/click/testing.py": {
+      "kind": "not-a-ref",
+      "why": "docstring: Sphinx role ``:class:`~click.Context` `` (line 657); no code use"
+    },
+    "tests/test_arguments.py": {
+      "kind": "known-miss",
+      "why": "calls `click.Context(...)` (lines 635, 780, 877, 888 and more); groot's basedpyright settings turn off `autoSearchPaths`, so `import click` in tests/ does not resolve to src/click, and pyproject `[tool.pyright] include = [\"src\", \"tests/typing\"]` keeps tests/*.py out of the program"
+    },
+    "tests/test_basic.py": {
+      "kind": "known-miss",
+      "why": "calls `click.Context(...)` (lines 57, 98); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_commands.py": {
+      "kind": "known-miss",
+      "why": "calls `click.Context(...)` (lines 465, 622, 644); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_context.py": {
+      "kind": "known-miss",
+      "why": "`from click import Context` (line 9), `click.Context(cli)` (line 299), `ctx: Context` annotations (line 406 and more); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_custom_classes.py": {
+      "kind": "known-miss",
+      "why": "subclasses `click.Context` (lines 9, 25, 57); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_defaults.py": {
+      "kind": "known-miss",
+      "why": "calls `click.Context(cmd)` (lines 196, 214) and subclasses it (line 422); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_deprecations.py": {
+      "kind": "known-miss",
+      "why": "calls `click.Context(...)` (line 65); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_formatting.py": {
+      "kind": "known-miss",
+      "why": "annotation `ctx: click.Context` (line 318; line 348 is a docstring); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_info_dict.py": {
+      "kind": "known-miss",
+      "why": "calls `click.Context(...)` (lines 254, 260, 341); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_options.py": {
+      "kind": "known-miss",
+      "why": "calls `click.Context(...)` (lines 71, 90, 683, 693 and more); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_parser.py": {
+      "kind": "known-miss",
+      "why": "calls `click.Context(...)` (line 28); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/test_types/test_Path.py": {
+      "kind": "known-miss",
+      "why": "calls `click.Context(...)` (line 60); same cause: `autoSearchPaths` off and tests/*.py outside pyright `include`"
+    },
+    "tests/typing/typing_aliased_group.py": {
+      "kind": "known-miss",
+      "why": "annotations `ctx: click.Context` (lines 11, 23); the file is in pyright `include`, but `autoSearchPaths` is off in groot's settings, so `import click` does not resolve to src/click"
+    },
+    "tests/typing/typing_prompt.py": {
+      "kind": "known-miss",
+      "why": "annotation `ctx: click.Context | None` (line 36); in pyright `include`, missed because `autoSearchPaths` is off, so `import click` does not resolve to src/click"
+    }
+  },
+  "27": {
+    "packages/core/src/index.ts": {
+      "kind": "not-a-ref",
+      "why": "the declaration itself (line 1, `export function computeTotal`); references leave the declaration out"
+    },
+    "scripts/check.mjs": {
+      "kind": "known-miss",
+      "why": "imports and calls `computeTotal` (lines 1, 3); the TS provider groups files by package.json, so `e2e/` (own tsconfig.json, no package.json) and `scripts/` share the root group; the dependents step opens one file per group (`e2e/total.e2e.ts` sorts first) and neither opens nor names `scripts/check.mjs`"
+    }
+  },
+  "28": {
+    "scripts/check.mjs": {
+      "kind": "known-miss",
+      "why": "imports and calls `computeTotal` (lines 1, 3); same cause as task 27: one opened file per package.json group, `e2e/total.e2e.ts` is opened and `scripts/check.mjs` is neither opened nor named"
+    }
+  },
+  "29": {
+    "packages/eslint-plugin/tests/docs.test.mts": {
+      "kind": "not-a-ref",
+      "why": "regex literal `/getParserServices(\\(...)/` (line 582) that checks rule docs as text; no code use"
+    },
+    "packages/utils/src/eslint-utils/index.ts": {
+      "kind": "not-a-ref",
+      "why": "module path string in `export * from './getParserServices'` (line 3); the barrel names no symbol"
+    }
+  }
+}
