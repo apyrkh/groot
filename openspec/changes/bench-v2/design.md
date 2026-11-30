@@ -104,5 +104,5 @@ The four C7 keys stay, over tasks 1-26. New keys: `v2` (tokens, requests and tur
 
 For the user (they touch the locked order, scope or positioning; not decided here):
 
-- **Real misses found by the first run.** If bench-v2 confirms silent misses (likely click `tests/` for `Context`, maybe in `tse`), should a `fix-<name>` item go in before `server-handle-split`? The D3 order is locked, so this change only records them as known misses and reports them.
+- **Real misses found by the first run (decided by the user on 2026-11-30).** Confirmed silent misses (likely click `tests/` for `Context`: click's `[tool.pyright] include = ["src", "tests/typing"]` keeps basedpyright from loading `tests/*.py`) are recorded here as `known-miss`. A `fix-<name>` item for them goes into D3 right after `bench-v2`, before `server-handle-split`. This change does not fix them.
 - **Headline metric.** Should `docs/BENCHMARKS.md` (and later the README) lead with requests and completeness instead of tokens? That is the D4 positioning question; this change keeps tokens first and waits for `ab-test`.
