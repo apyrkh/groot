@@ -7,7 +7,7 @@ import type {
 } from "../providers/types";
 import type { Runtime, SpawnedProcess } from "../runtime";
 import { parseCapabilities, type ServerCaps } from "./caps";
-import { CancelledError, LspClient, LspError } from "./client";
+import { CancelledError, LspClient, LspError, RequestTimeoutError } from "./client";
 import {
   DIAGNOSTICS_CAP_MS,
   DIAGNOSTICS_QUIET_MS,
@@ -40,6 +40,12 @@ export interface HandleTimeouts {
    * wait this long and pull again until two answers match. 0 turns the re-pull off.
    */
   diagSettleMs: number;
+  /**
+   * One LSP request (references, rename, hover ...) without an answer: after this long it is
+   * cancelled and fails with a `RequestTimeoutError`. Starts when the request is sent, so
+   * readiness waits and a server start are not counted. An engine may raise it (`requestMs`).
+   */
+  requestMs: number;
 }
 
 export const DEFAULT_TIMEOUTS: HandleTimeouts = {
@@ -49,6 +55,7 @@ export const DEFAULT_TIMEOUTS: HandleTimeouts = {
   diagQuietMs: DIAGNOSTICS_QUIET_MS,
   diagCapMs: DIAGNOSTICS_CAP_MS,
   diagSettleMs: 120,
+  requestMs: 90_000,
 };
 const SETTLE_ROUNDS = 3;
 /** Readiness pulls asked again after a "busy, ask again" error. */
@@ -264,7 +271,28 @@ export class ServerHandle {
 
   async request<T = unknown>(method: string, params?: unknown, signal?: AbortSignal): Promise<T> {
     await this.usable();
-    return (this.client as LspClient).request<T>(method, params, signal);
+    const ms = this.setup?.requestMs ?? this.timeouts.requestMs;
+    // Our own abort drives the cancel: the client sends `$/cancelRequest` and rejects.
+    const ac = new AbortController();
+    const onAbort = () => ac.abort();
+    if (signal?.aborted) ac.abort();
+    else signal?.addEventListener("abort", onAbort, { once: true });
+    let timedOut = false;
+    const timer = this.clock.setTimeout(() => {
+      timedOut = true;
+      ac.abort();
+    }, ms);
+    try {
+      return await (this.client as LspClient).request<T>(method, params, ac.signal);
+    } catch (e) {
+      if (timedOut && e instanceof CancelledError && !signal?.aborted) {
+        throw new RequestTimeoutError(method, ms);
+      }
+      throw e;
+    } finally {
+      this.clock.clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    }
   }
 
   notify(method: string, params?: unknown): void {

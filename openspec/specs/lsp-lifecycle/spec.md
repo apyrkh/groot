@@ -182,3 +182,10 @@ An engine MAY name the progress of a single request by its title (`EngineSetup.i
 #### Scenario: Other progress
 - **WHEN** the engine names no progress
 - **THEN** every progress counts, as before
+
+### Requirement: Request timeout
+Every LSP request sent through the handle SHALL have a timeout (`HandleTimeouts.requestMs`, default 90 s; an engine MAY set `EngineSetup.requestMs`). The timer SHALL start when the request is sent, so server start and readiness waits do not count. On timeout groot SHALL send `$/cancelRequest` and fail the request with a one-line error that names the method and the time, which the tool returns as its answer. A caller's own abort SHALL stay a cancel, not a timeout. The timeout SHALL NOT apply to the disk write of a rename.
+
+#### Scenario: Hung method
+- **WHEN** the server never answers one method
+- **THEN** that request fails with "<method> timed out after <time>", the server gets `$/cancelRequest`, and later requests still work

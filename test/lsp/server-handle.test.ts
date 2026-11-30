@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { rmSync, utimesSync, writeFileSync } from "node:fs";
-import { CancelledError } from "../../src/lsp/client";
+import { CancelledError, RequestTimeoutError } from "../../src/lsp/client";
 import { PullReadiness } from "../../src/lsp/pull-readiness";
 import { Readiness } from "../../src/lsp/readiness";
 import { ServerHandle } from "../../src/lsp/server-handle";
@@ -160,6 +160,30 @@ describe("cancel", () => {
     ac.abort();
     expect(await p.catch((e) => e)).toBeInstanceOf(CancelledError);
     expect((await state(h)).received).toContain("$/cancelRequest");
+  });
+});
+
+describe("request timeout", () => {
+  test("a hung method fails with a clear error, sends $/cancelRequest, later requests work", async () => {
+    const h = await start({}, {}, { requestMs: 150 });
+    const err = await h.request("fake/slow", { ms: 60_000 }).catch((e) => e);
+    expect(err).toBeInstanceOf(RequestTimeoutError);
+    expect(err).not.toBeInstanceOf(CancelledError);
+    expect((err as Error).message).toBe(
+      "fake/slow timed out after 150 ms; the server may be overloaded or stuck. Retry, or narrow the request.",
+    );
+    await sleep(100);
+    expect((await state(h)).received).toContain("$/cancelRequest");
+    expect(await h.request("fake/slow", { ms: 10 })).toBe("done");
+  });
+
+  test("a caller abort stays a cancel, not a timeout", async () => {
+    const h = await start({}, {}, { requestMs: 5000 });
+    const ac = new AbortController();
+    const p = h.request("fake/slow", { ms: 60_000 }, ac.signal);
+    await sleep(30);
+    ac.abort();
+    expect(await p.catch((e) => e)).toBeInstanceOf(CancelledError);
   });
 });
 

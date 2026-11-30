@@ -49,6 +49,8 @@ export interface EngineSetup {
   diagnosticsMayLag?(input: DiagnosticsPullInput): Promise<boolean>;
   /** Wait between those pulls when the server's file watcher is slower than the default. */
   diagnosticsSettleMs?: number;
+  /** Per-request timeout for a server that is slower than the default (`HandleTimeouts.requestMs`). */
+  requestMs?: number;
   /**
    * True for the title of a progress that belongs to one request (for example "Finding
    * references"), not to loading. Readiness then ignores that progress, so a request does not
