@@ -2,13 +2,23 @@
 // Usage: bun run build && bun bench/tokens.ts   (writes bench/results/tokens.json)
 // Tokenizer: gpt-tokenizer o200k_base. A proxy, not Claude's tokenizer.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { encode } from "gpt-tokenizer";
 import { copyFixture, repoRoot, startClient } from "./client";
+import {
+  type Completeness,
+  classify,
+  nextStep,
+  parseReferences,
+  parseRename,
+  rgFiles,
+  type TaskNotes,
+} from "./completeness";
 
 const honoDir = join(repoRoot, "spikes/.cache/hono");
 const clickDir = join(repoRoot, "spikes/.cache/click");
+const tseDir = join(repoRoot, "spikes/.cache/tse");
 // Python tasks need a language server: the repo's dev dependency, unless GROOT_PY_SERVER_PATH is set.
 const pyEnv = {
   GROOT_PY_SERVER_PATH:
@@ -64,9 +74,22 @@ function lineOf(cwd: string, file: string, re: RegExp): number {
   return i + 1;
 }
 
+/**
+ * One tool call of a flow. `tool` is a groot tool name, `rg`, `Read`, `Edit` or `tsc`. `turn` is
+ * the round the call goes out in: a new turn only when the call needs an earlier output.
+ */
 interface Step {
   call: string;
   output: string;
+  tool: string;
+  turn: number;
+}
+interface Flow {
+  tokens: number;
+  /** Tool calls: every page, repeat call, `rg`, Read and Edit. */
+  requests: number;
+  /** The highest turn. */
+  turns: number;
 }
 interface Result {
   id: number;
@@ -79,34 +102,161 @@ interface Result {
   grootSnippetsTokens: number;
   baselineTokens: number;
   ratio: number;
+  /** Counts per flow. The steps of `groot` and `baseline` are the arrays above. */
+  flows: { groot: Flow; baseline: Flow };
+  completeness?: TaskCompleteness;
 }
+type Client = Awaited<ReturnType<typeof startClient>>;
 const sum = (steps: Step[]) => steps.reduce((n, s) => n + tok(s.call) + tok(s.output), 0);
-const step = ([call, output]: [string, string]): Step => ({ call, output });
-const gcall = async (c: Awaited<ReturnType<typeof startClient>>, name: string, args: object) => ({
+const step = ([call, output]: [string, string], tool: string, turn = 1): Step => ({
+  call,
+  output,
+  tool,
+  turn,
+});
+const gcall = async (c: Client, name: string, args: object, turn = 1): Promise<Step> => ({
   call: `${name} ${JSON.stringify(args)}`,
   output: await c.call(name, args),
+  tool: name,
+  turn,
+});
+const flowOf = (steps: Step[]): Flow => ({
+  tokens: sum(steps),
+  requests: steps.length,
+  turns: steps.reduce((n, s) => Math.max(n, s.turn), 0),
 });
 
+/** Where a task's completeness check runs: the workspace, the name and the oracle's globs. */
+interface CheckCtx {
+  cwd: string;
+  name: string;
+  globs: readonly string[];
+}
+const TS_GLOBS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"].map((e) => `*${e}`);
+const PY_GLOBS = ["*.py", "*.pyi"];
+/** The final answer of a groot flow, for the completeness check. */
+interface Answer {
+  /** `rg -w` lines per file, taken before the first groot call (a rename changes the files). */
+  oracle: Map<string, string[]>;
+  found: Map<string, number>;
+  named: Set<string>;
+}
+
+/**
+ * The oracle of the completeness check: `rg -n -w` over the whole workspace with the task's
+ * globs (ignored files skipped), as lines per file. It is not part of any flow.
+ */
+function oracleOf({ cwd, name, globs }: CheckCtx): Map<string, string[]> {
+  const [, out] = rgMany(cwd, name, ["."], globs);
+  const files = new Map<string, string[]>();
+  for (const line of out.split("\n")) {
+    const m = /^\.\/(.+?):\d+:/.exec(line);
+    if (!m) continue;
+    const f = m[1] as string;
+    files.set(f, [...(files.get(f) ?? []), line.slice(2)]);
+  }
+  return files;
+}
+
+/**
+ * The groot flow of a references or rename task. It does what the answer says to reach a full
+ * answer: pages to the end (page 1, then the other pages together), and follows a `not
+ * searched` note: repeats the call up to the number it names (each answer in new turns), or runs
+ * one `rg -w` over the named files (over the workspace when some are not named).
+ */
+async function follow(
+  c: Client,
+  tool: "lsp_references" | "lsp_rename",
+  args: object,
+  ctx: CheckCtx,
+): Promise<{ steps: Step[]; answer: Answer; pages: Step[] }> {
+  const oracle = oracleOf(ctx);
+  const steps: Step[] = [];
+  let turn = 1;
+  const callAll = async () => {
+    const pages = [await gcall(c, tool, args, turn)];
+    if (tool === "lsp_references") {
+      const total = Number(/(\d+) refs? in/.exec(pages[0]?.output.split("\n")[0] ?? "")?.[1] ?? 0);
+      for (let offset = 30; offset < total; offset += 30)
+        pages.push(await gcall(c, tool, { ...args, offset }, turn + 1));
+    }
+    steps.push(...pages);
+    turn = pages.reduce((n, s) => Math.max(n, s.turn), 0) + 1;
+    const outs = pages.map((p) => p.output);
+    return {
+      pages,
+      parsed: tool === "lsp_references" ? parseReferences(outs) : parseRename(outs[0] as string),
+    };
+  };
+  let last = await callAll();
+  let repeats: number | undefined;
+  const named = new Set<string>();
+  for (;;) {
+    const { files } = last.parsed.unsearched;
+    const next = nextStep(last.parsed.unsearched, repeats);
+    if (next.do === "stop") break;
+    if (next.do === "repeat") {
+      repeats = next.left;
+      last = await callAll();
+      continue;
+    }
+    for (const f of files) named.add(f);
+    const [call, out] = rgMany(ctx.cwd, ctx.name, next.paths, next.wide ? ctx.globs : []);
+    steps.push({ call, output: out, tool: "rg", turn });
+    for (const f of rgFiles(out)) named.add(f.replace(/^\.\//, ""));
+    break;
+  }
+  for (const f of last.parsed.unsearched.files) named.add(f);
+  return { steps, answer: { oracle, found: last.parsed.files, named }, pages: last.pages };
+}
+
+/** `rg -n -w` over several paths, with globs. */
+function rgMany(
+  cwd: string,
+  pattern: string,
+  paths: readonly string[],
+  globs: readonly string[],
+): [string, string] {
+  const args = ["-n", "-H", "-w", "--sort", "path", ...globs.flatMap((g) => ["--glob", g])];
+  args.push(pattern, ...paths);
+  let out = "";
+  try {
+    out = execFileSync("rg", args, { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
+  } catch (e) {
+    out = (e as { stdout?: string }).stdout ?? "";
+  }
+  return [`rg ${args.join(" ")}`, out.trimEnd()];
+}
+
 // All references, paged with the default limit, as an agent does after "(showing 1-30)".
-async function refsAll(c: Awaited<ReturnType<typeof startClient>>, args: object): Promise<Step[]> {
-  const steps: Step[] = [await gcall(c, "lsp_references", args)];
-  const total = Number(/: (\d+) refs? in/.exec(steps[0]?.output ?? "")?.[1] ?? 0);
-  for (let offset = 30; offset < total; offset += 30)
-    steps.push(await gcall(c, "lsp_references", { ...args, offset }));
-  // Like for like with the v0.1 form: the same pages with snippets forced on.
+async function refsAll(
+  c: Client,
+  args: object,
+  ctx: CheckCtx,
+): Promise<{ steps: Step[]; answer: Answer }> {
+  const { steps, answer, pages } = await follow(c, "lsp_references", args, ctx);
+  const total = Number(/(\d+) refs? in/.exec(pages[0]?.output.split("\n")[0] ?? "")?.[1] ?? 0);
+  // Like for like with the v0.1 form: the pages of the final answer with snippets forced on.
   const snip: Step[] = [await gcall(c, "lsp_references", { ...args, snippets: true })];
   for (let offset = 30; offset < total; offset += 30)
     snip.push(await gcall(c, "lsp_references", { ...args, snippets: true, offset }));
   // Outputs only: v0.1 had snippets on by default, so its calls carried no `snippets` argument.
   const outs = (ss: Step[]) => ss.reduce((n, s) => n + tok(s.output), 0);
-  pendingSnippets = outs(snip) - outs(steps);
-  return steps;
+  pendingSnippets = outs(snip) - outs(pages);
+  return { steps, answer };
 }
 
 const results: Result[] = [];
 // Extra tokens of the snippets form for the references step of the task being recorded.
 let pendingSnippets = 0;
-function record(id: number, task: string, repo: string, groot: Step[], baseline: Step[]) {
+function record(
+  id: number,
+  task: string,
+  repo: string,
+  groot: Step[],
+  baseline: Step[],
+  answer?: Answer,
+) {
   const grootTokens = sum(groot);
   const baselineTokens = sum(baseline);
   const extra = pendingSnippets;
@@ -121,12 +271,80 @@ function record(id: number, task: string, repo: string, groot: Step[], baseline:
     grootSnippetsTokens: grootTokens + extra,
     baselineTokens,
     ratio: Number((baselineTokens / grootTokens).toFixed(2)),
+    flows: { groot: flowOf(groot), baseline: flowOf(baseline) },
+    ...(answer === undefined ? {} : { completeness: check(id, answer, baseline) }),
   });
+}
+
+const notesPath = join(repoRoot, "bench/completeness-notes.json");
+// Reviewed notes for `rg`-only files, by task id then file. A missing file means no notes.
+const allNotes: Record<string, TaskNotes> = existsSync(notesPath)
+  ? (JSON.parse(readFileSync(notesPath, "utf8")) as Record<string, TaskNotes>)
+  : {};
+
+interface TaskCompleteness extends Completeness {
+  /** Found files where `rg -w` has more lines than groot has refs or edits: [rg lines, groot]. */
+  lineGaps: Record<string, [number, number]>;
+}
+/** Up to 3 `rg` lines of each unexplained file, for the report. */
+const unexplainedLines = new Map<number, Map<string, string>>();
+
+/** The completeness check of one task: its oracle files sorted into classes (see `oracleOf`). */
+function check(id: number, answer: Answer, baseline: Step[]): TaskCompleteness {
+  const base = new Set<string>();
+  for (const s of baseline) if (s.tool === "rg") for (const f of rgFiles(s.output)) base.add(f);
+  const c = classify({
+    oracle: [...answer.oracle.keys()],
+    found: new Set(answer.found.keys()),
+    named: answer.named,
+    notes: allNotes[String(id)] ?? {},
+    baseline: base,
+  });
+  const lineGaps: Record<string, [number, number]> = {};
+  for (const f of c.found) {
+    const g = answer.found.get(f) ?? 0;
+    const r = answer.oracle.get(f)?.length ?? 0;
+    if (r > g) lineGaps[f] = [r, g];
+  }
+  unexplainedLines.set(
+    id,
+    new Map(c.unexplained.map((f) => [f, (answer.oracle.get(f) ?? []).slice(0, 3).join("\n")])),
+  );
+  return { ...c, lineGaps };
 }
 
 // One edit call per file with replace_all, the cheapest way an agent renames in a file.
 const editCall = (file: string, from: string, to: string) =>
   `Edit ${file} old_string=${JSON.stringify(from)} new_string=${JSON.stringify(to)} replace_all=true`;
+
+/** Rename baseline: one `rg` (turn 1), a Read of each file (turn 2), one Edit per file (turn 3). */
+function renameBaseline(cwd: string, from: string, to: string, [call, output]: [string, string]) {
+  const files = [...new Set(output.split("\n").map((l) => l.split(":")[0] as string))];
+  const base: Step[] = [{ call, output, tool: "rg", turn: 1 }];
+  for (const f of files) base.push(step(read(cwd, f, 1), "Read", 2));
+  for (const f of files)
+    base.push({
+      call: editCall(f, from, to),
+      output: "The file has been updated.",
+      tool: "Edit",
+      turn: 3,
+    });
+  return base;
+}
+
+/** A references task: the groot flow of `refsAll`, checked for completeness. */
+async function refsTask(
+  id: number,
+  task: string,
+  repo: string,
+  c: Client,
+  args: { file: string; line: number; symbol: string },
+  where: { cwd: string; globs: readonly string[] },
+  baseline: Step[],
+) {
+  const { steps, answer } = await refsAll(c, args, { ...where, name: args.symbol });
+  record(id, task, repo, steps, baseline, answer);
+}
 
 let schemaTokens = 0;
 const SCHEMA_BUDGET = 1800;
@@ -148,7 +366,7 @@ async function fixtures() {
       "single",
       [await gcall(cs, "lsp_definition", { file: "src/index.ts", line: 3, symbol: "add" })],
       // The rg hit line already holds the declaration, which is all groot returns.
-      [step(rg(single, "add", "src"))],
+      [step(rg(single, "add", "src"), "rg")],
     );
     // 2. hover / type
     record(
@@ -156,20 +374,18 @@ async function fixtures() {
       "type of `add` at a call site",
       "single",
       [await gcall(cs, "lsp_hover", { file: "src/index.ts", line: 3, symbol: "add" })],
-      [step(rg(single, "add", "src")), step(read(single, "src/math.ts", 1))],
+      [step(rg(single, "add", "src"), "rg"), step(read(single, "src/math.ts", 1), "Read", 2)],
     );
     // 3. references, cross-package
     const defLine = lineOf(mono, "packages/core/src/index.ts", /computeTotal/);
-    record(
+    await refsTask(
       3,
       "all references of `computeTotal` across 3 packages",
       "monorepo",
-      await refsAll(cm, {
-        file: "packages/core/src/index.ts",
-        line: defLine,
-        symbol: "computeTotal",
-      }),
-      [step(rg(mono, "computeTotal", "packages"))],
+      cm,
+      { file: "packages/core/src/index.ts", line: defLine, symbol: "computeTotal" },
+      { cwd: mono, globs: TS_GLOBS },
+      [step(rg(mono, "computeTotal", "packages"), "rg")],
     );
     // 4. diagnostics after an edit (the edit itself is not counted for either side)
     const mathPath = join(single, "src/math.ts");
@@ -190,7 +406,7 @@ async function fixtures() {
           files: ["src/math.ts", "src/index.ts", "src/other.ts"],
         }),
       ],
-      [{ call: "tsc --noEmit -p .", output: tscOut }],
+      [{ call: "tsc --noEmit -p .", output: tscOut, tool: "tsc", turn: 1 }],
     );
     // 11. diagnostics in a noisier small project: 7 extra clean files (9 clean in all) and three files with 21 old errors,
     // plus the same return-type edit. The baseline counts calls the same way as task 4.
@@ -243,34 +459,36 @@ async function fixtures() {
             ],
           }),
         ],
-        [{ call: "tsc --noEmit -p .", output: noisyOut }],
+        [{ call: "tsc --noEmit -p .", output: noisyOut, tool: "tsc", turn: 1 }],
       );
     } finally {
       cn.close();
     }
     // 5. rename across packages (applied). Baseline: rg + read each file + one edit per line.
-    const [rgCall, rgOut] = rg(mono, "computeTotal", "packages");
-    const files = [...new Set(rgOut.split("\n").map((l) => l.split(":")[0] as string))];
-    const base: Step[] = [{ call: rgCall, output: rgOut }];
-    for (const f of files) base.push(step(read(mono, f, 1)));
-    for (const f of files)
-      base.push({
-        call: editCall(f, "computeTotal", "sumItems"),
-        output: "The file has been updated.",
-      });
+    const base = renameBaseline(
+      mono,
+      "computeTotal",
+      "sumItems",
+      rg(mono, "computeTotal", "packages"),
+    );
+    const ren = await follow(
+      cm,
+      "lsp_rename",
+      {
+        file: "packages/core/src/index.ts",
+        line: defLine,
+        symbol: "computeTotal",
+        newName: "sumItems",
+      },
+      { cwd: mono, name: "computeTotal", globs: TS_GLOBS },
+    );
     record(
       5,
       "rename `computeTotal` to `sumItems` across 3 packages",
       "monorepo",
-      [
-        await gcall(cm, "lsp_rename", {
-          file: "packages/core/src/index.ts",
-          line: defLine,
-          symbol: "computeTotal",
-          newName: "sumItems",
-        }),
-      ],
+      ren.steps,
       base,
+      ren.answer,
     );
   } finally {
     cs.close();
@@ -288,7 +506,7 @@ async function hono() {
       "definition of `compose` from a call site",
       "hono",
       [await gcall(c, "lsp_definition", { file: base, line: composeLine, symbol: "compose" })],
-      [step(rg(honoDir, "compose", "src", ["--glob", "!*.test.*"]))],
+      [step(rg(honoDir, "compose", "src", ["--glob", "!*.test.*"]), "rg")],
     );
     const gpLine = lineOf(honoDir, base, /this\.getPath = /);
     // Occurrence 3 on the line is the imported `getPath` function, the one the baseline reads.
@@ -298,33 +516,39 @@ async function hono() {
       "hono",
       [await gcall(c, "lsp_hover", { file: base, line: gpLine, symbol: "getPath", occurrence: 3 })],
       [
-        step(rg(honoDir, "getPath", base)),
+        step(rg(honoDir, "getPath", base), "rg"),
         // The import points to utils/url.ts; find the declaration line there, then read it.
-        step(rg(honoDir, "getPath", "src/utils/url.ts")),
+        step(rg(honoDir, "getPath", "src/utils/url.ts"), "rg", 2),
         step(
           read(
             honoDir,
             "src/utils/url.ts",
             lineOf(honoDir, "src/utils/url.ts", /export const getPath =/),
           ),
+          "Read",
+          3,
         ),
       ],
     );
     const exLine = lineOf(honoDir, "src/http-exception.ts", /export class HTTPException/);
-    record(
+    await refsTask(
       8,
       "all references of class `HTTPException`",
       "hono",
-      await refsAll(c, { file: "src/http-exception.ts", line: exLine, symbol: "HTTPException" }),
-      [step(rg(honoDir, "HTTPException", "src"))],
+      c,
+      { file: "src/http-exception.ts", line: exLine, symbol: "HTTPException" },
+      { cwd: honoDir, globs: TS_GLOBS },
+      [step(rg(honoDir, "HTTPException", "src"), "rg")],
     );
     const mpLine = lineOf(honoDir, "src/utils/url.ts", /export const mergePath/);
-    record(
+    await refsTask(
       9,
       "all references of `mergePath` (two functions share the name)",
       "hono",
-      await refsAll(c, { file: "src/utils/url.ts", line: mpLine, symbol: "mergePath" }),
-      [step(rg(honoDir, "mergePath", "src"))],
+      c,
+      { file: "src/utils/url.ts", line: mpLine, symbol: "mergePath" },
+      { cwd: honoDir, globs: TS_GLOBS },
+      [step(rg(honoDir, "mergePath", "src"), "rg")],
     );
     // 12-13. outline vs a Read of the whole file (what an agent does to learn the file's shape).
     record(
@@ -332,14 +556,14 @@ async function hono() {
       "outline of a 564-line file (`hono-base.ts`) vs Read of the whole file",
       "hono",
       [await gcall(c, "outline", { file: base })],
-      [step(readAll(honoDir, base))],
+      [step(readAll(honoDir, base), "Read")],
     );
     record(
       13,
       "outline of a 798-line file (`context.ts`) vs Read of the whole file",
       "hono",
       [await gcall(c, "outline", { file: "src/context.ts" })],
-      [step(readAll(honoDir, "src/context.ts"))],
+      [step(readAll(honoDir, "src/context.ts"), "Read")],
     );
     // 14-15. symbol_brief vs the three calls an agent makes to learn a symbol: definition, hover and
     // the first page of references (the count and some users).
@@ -373,7 +597,7 @@ async function hono() {
         `find ${desc} \`${name}\` by name (no file known)`,
         "hono",
         [await gcall(c, "lsp_workspace_symbol", { query: name })],
-        [step(rg(honoDir, `${declRe}${name}`, "src"))],
+        [step(rg(honoDir, `${declRe}${name}`, "src"), "rg")],
       );
     await symbolOf(16, "HTTPException", "class");
     await symbolOf(17, "mergePath", "function");
@@ -414,7 +638,7 @@ async function hono() {
         "diagnostics after changing `getPath` return type (1 changed file, 1 dependent)",
         "hono",
         [await gcall(c, "lsp_diagnostics", { files: ["src/utils/url.ts", base] })],
-        [{ call: "tsc --noEmit -p tsconfig.build.json", output: out }],
+        [{ call: "tsc --noEmit -p tsconfig.build.json", output: out, tool: "tsc", turn: 1 }],
       );
     } finally {
       writeFileSync(urlPath, orig);
@@ -444,7 +668,7 @@ async function click() {
           symbol: "augment_usage_errors",
         }),
       ],
-      [step(rg(clickDir, "augment_usage_errors", "src"))],
+      [step(rg(clickDir, "augment_usage_errors", "src"), "rg")],
     );
     record(
       19,
@@ -452,26 +676,30 @@ async function click() {
       "click",
       [await gcall(c, "lsp_hover", { file: core, line: useLine, symbol: "augment_usage_errors" })],
       [
-        step(rg(clickDir, "augment_usage_errors", "src")),
-        step(read(clickDir, core, lineOf(clickDir, core, /^def augment_usage_errors/))),
+        step(rg(clickDir, "augment_usage_errors", "src"), "rg"),
+        step(read(clickDir, core, lineOf(clickDir, core, /^def augment_usage_errors/)), "Read", 2),
       ],
     );
     const exFile = "src/click/exceptions.py";
     const exLine = lineOf(clickDir, exFile, /^class ClickException/);
-    record(
+    await refsTask(
       20,
       "all references of class `ClickException`",
       "click",
-      await refsAll(c, { file: exFile, line: exLine, symbol: "ClickException" }),
-      [step(rg(clickDir, "ClickException", "src"))],
+      c,
+      { file: exFile, line: exLine, symbol: "ClickException" },
+      { cwd: clickDir, globs: PY_GLOBS },
+      [step(rg(clickDir, "ClickException", "src"), "rg")],
     );
     const ctxLine = lineOf(clickDir, core, /^class Context/);
-    record(
+    await refsTask(
       21,
       "all references of class `Context`",
       "click",
-      await refsAll(c, { file: core, line: ctxLine, symbol: "Context" }),
-      [step(rg(clickDir, "Context", "src"))],
+      c,
+      { file: core, line: ctxLine, symbol: "Context" },
+      { cwd: clickDir, globs: PY_GLOBS },
+      [step(rg(clickDir, "Context", "src"), "rg")],
     );
     for (const [id, file] of [
       [22, "src/click/parser.py"],
@@ -483,7 +711,7 @@ async function click() {
         `outline of a ${lines}-line file (\`${file.split("/").pop()}\`) vs Read of the whole file`,
         "click",
         [await gcall(c, "outline", { file })],
-        [step(readAll(clickDir, file))],
+        [step(readAll(clickDir, file), "Read")],
       );
     }
     const threeCalls = async (args: { file: string; line: number; symbol: string }) => [
@@ -504,7 +732,7 @@ async function click() {
       "find class `BadParameter` by name (no file known)",
       "click",
       [await gcall(c, "lsp_workspace_symbol", { query: "BadParameter" })],
-      [step(rg(clickDir, "(class|def) BadParameter", "src"))],
+      [step(rg(clickDir, "(class|def) BadParameter", "src"), "rg")],
     );
   } finally {
     c.close();
@@ -516,28 +744,153 @@ async function pythonFixture() {
   const dir = copyFixture("python");
   const c = await startClient(dir, "node", pyEnv);
   try {
-    const [rgCall, rgOut] = rg(dir, "apply_discount", ".", ["--glob", "*.py"]);
-    const files = [...new Set(rgOut.split("\n").map((l) => l.split(":")[0] as string))];
-    const base: Step[] = [{ call: rgCall, output: rgOut }];
-    for (const f of files) base.push(step(read(dir, f, 1)));
-    for (const f of files)
-      base.push({
-        call: editCall(f, "apply_discount", "discounted"),
-        output: "The file has been updated.",
-      });
+    const base = renameBaseline(
+      dir,
+      "apply_discount",
+      "discounted",
+      rg(dir, "apply_discount", ".", ["--glob", "*.py"]),
+    );
+    const ren = await follow(
+      c,
+      "lsp_rename",
+      {
+        file: "shop/pricing.py",
+        line: lineOf(dir, "shop/pricing.py", /^def apply_discount/),
+        symbol: "apply_discount",
+        newName: "discounted",
+      },
+      { cwd: dir, name: "apply_discount", globs: PY_GLOBS },
+    );
     record(
       26,
       "rename `apply_discount` to `discounted` across 3 files",
       "python",
-      [
-        await gcall(c, "lsp_rename", {
-          file: "shop/pricing.py",
-          line: lineOf(dir, "shop/pricing.py", /^def apply_discount/),
-          symbol: "apply_discount",
-          newName: "discounted",
-        }),
-      ],
+      ren.steps,
       base,
+      ren.answer,
+    );
+  } finally {
+    c.close();
+  }
+}
+
+/**
+ * Tasks 27-28: a copy of the monorepo fixture with tests in layouts that the TS provider does not
+ * know by name, each using `computeTotal`. Made at run time, so the test fixtures stay as they are.
+ */
+async function testLayouts() {
+  const dir = copyFixture("monorepo");
+  const put = (rel: string, text: string) => {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), text);
+  };
+  const json = (o: object) => `${JSON.stringify(o, null, 2)}\n`;
+  const use = (from: string, name: string) =>
+    `import { computeTotal } from "${from}";\n\nexport const ${name} = computeTotal([7]);\n`;
+  // A test folder with a test config that nothing links.
+  put(
+    "packages/app-a/tsconfig.test.json",
+    json({
+      extends: "./tsconfig.json",
+      compilerOptions: { noEmit: true },
+      include: ["src", "test"],
+    }),
+  );
+  put("packages/app-a/test/total.test.ts", use("../../core/src/index", "fromTest"));
+  // A `__tests__` folder left out of tsconfig.json, with no test config (a vitest-style layout).
+  const bConfig = join(dir, "packages/app-b/tsconfig.json");
+  const b = JSON.parse(readFileSync(bConfig, "utf8")) as Record<string, unknown>;
+  writeFileSync(bConfig, json({ ...b, exclude: ["src/__tests__"] }));
+  put("packages/app-b/src/__tests__/total.test.ts", use("../../../core/src/index", "fromUnit"));
+  // A root folder with its own tsconfig.json that nothing references.
+  put(
+    "e2e/tsconfig.json",
+    json({
+      compilerOptions: {
+        target: "ES2022",
+        module: "ESNext",
+        moduleResolution: "Bundler",
+        strict: true,
+        types: [],
+        noEmit: true,
+      },
+      include: ["."],
+    }),
+  );
+  put("e2e/total.e2e.ts", use("../packages/core/src/index", "fromE2e"));
+  // A plain script.
+  put("scripts/check.mjs", use("../packages/core/src/index.js", "fromScript"));
+
+  const c = await startClient(dir);
+  try {
+    const at = {
+      file: "packages/core/src/index.ts",
+      line: lineOf(dir, "packages/core/src/index.ts", /computeTotal/),
+      symbol: "computeTotal",
+    };
+    const where = { cwd: dir, globs: TS_GLOBS };
+    // The baselines search the whole copy: the layouts are spread over the workspace.
+    await refsTask(
+      27,
+      "all references of `computeTotal`, tests in 4 unknown layouts",
+      "layouts",
+      c,
+      at,
+      where,
+      [step(rg(dir, "computeTotal", "."), "rg")],
+    );
+    // A dry run lists the edits; `rg` lists the same lines.
+    const dry = await follow(
+      c,
+      "lsp_rename",
+      { ...at, newName: "sumItems", dryRun: true },
+      { ...where, name: "computeTotal" },
+    );
+    record(
+      28,
+      "rename `computeTotal` dry run, tests in 4 unknown layouts",
+      "layouts",
+      dry.steps,
+      [step(rg(dir, "computeTotal", "."), "rg")],
+      dry.answer,
+    );
+  } finally {
+    c.close();
+  }
+}
+
+/** Tasks 29-30 on typescript-eslint (about 19 packages), the large monorepo of S1 and S4. */
+async function tse() {
+  const c = await startClient(tseDir);
+  try {
+    const where = { cwd: tseDir, globs: TS_GLOBS };
+    const gps = "packages/utils/src/eslint-utils/getParserServices.ts";
+    await refsTask(
+      29,
+      "all references of `getParserServices` (barrel re-export, 3 packages)",
+      "tse",
+      c,
+      {
+        file: gps,
+        line: lineOf(tseDir, gps, /export function getParserServices/),
+        symbol: "getParserServices",
+      },
+      where,
+      [step(rg(tseDir, "getParserServices", "packages", ["--type", "ts"]), "rg")],
+    );
+    const pred = "packages/type-utils/src/predicates.ts";
+    await refsTask(
+      30,
+      "all references of `isTypeAnyType` (2 packages)",
+      "tse",
+      c,
+      {
+        file: pred,
+        line: lineOf(tseDir, pred, /export function isTypeAnyType/),
+        symbol: "isTypeAnyType",
+      },
+      where,
+      [step(rg(tseDir, "isTypeAnyType", "packages", ["--type", "ts"]), "rg")],
     );
   } finally {
     c.close();
@@ -546,25 +899,33 @@ async function pythonFixture() {
 
 const HONO_SHA = "717dc17cb80bff270ddc557614fe3c3e1b916a1f";
 const CLICK_SHA = "08b803cf32ceb2ae6a772c62d5da42757a897d44";
+const TSE_SHA = "904973196321a8b480ae4da7414c7dfbd2dbc9ac";
+const headOf = (dir: string) =>
+  execFileSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 await fixtures();
 if (existsSync(join(honoDir, "node_modules"))) {
-  const head = execFileSync("git", ["-C", honoDir, "rev-parse", "HEAD"], {
-    encoding: "utf8",
-  }).trim();
+  const head = headOf(honoDir);
   if (head !== HONO_SHA) throw new Error(`hono clone is at ${head}, expected ${HONO_SHA}`);
   await hono();
 } else console.error("hono clone missing: tasks 6-10 and 12-13 skipped (see spikes/README.md)");
 
 if (existsSync(join(clickDir, "pyproject.toml"))) {
-  const head = execFileSync("git", ["-C", clickDir, "rev-parse", "HEAD"], {
-    encoding: "utf8",
-  }).trim();
+  const head = headOf(clickDir);
   if (head !== CLICK_SHA) throw new Error(`click clone is at ${head}, expected ${CLICK_SHA}`);
   await click();
 } else console.error("click clone missing: tasks 18-25 skipped (see spikes/README.md)");
 await pythonFixture();
+await testLayouts();
+if (existsSync(join(tseDir, "node_modules"))) {
+  const head = headOf(tseDir);
+  if (head !== TSE_SHA) throw new Error(`tse clone is at ${head}, expected ${TSE_SHA}`);
+  await tse();
+} else console.error("typescript-eslint clone missing: tasks 29-30 skipped (see spikes/README.md)");
 
 results.sort((a, b) => a.id - b.id);
+// The C7 task set: its token numbers and summary keys stay comparable with earlier runs.
+const C7_LAST = 26;
+const c7 = results.filter((r) => r.id <= C7_LAST);
 function summarize() {
   const pick = (max: number) => results.filter((r) => r.id <= max);
   const f = (rs: Result[], key: "grootTokens" | "grootSnippetsTokens") => {
@@ -575,39 +936,137 @@ function summarize() {
   return {
     tasks1to11: f(pick(11), "grootTokens"),
     tasks1to11LikeForLike: f(pick(11), "grootSnippetsTokens"),
-    all: f(results, "grootTokens"),
-    allLikeForLike: f(results, "grootSnippetsTokens"),
+    all: f(c7, "grootTokens"),
+    allLikeForLike: f(c7, "grootSnippetsTokens"),
   };
 }
+
+type Side = "groot" | "baseline";
+const calls = (rs: Result[], side: Side) => ({
+  requests: rs.reduce((n, r) => n + r.flows[side].requests, 0),
+  turns: rs.reduce((n, r) => n + r.flows[side].turns, 0),
+});
+const checked = results.filter((r) => r.completeness !== undefined);
+const count = (
+  k: "found" | "named" | "explained" | "knownMiss" | "unexplained" | "grootOnly" | "stale",
+) => checked.reduce((n, r) => n + (r.completeness?.[k].length ?? 0), 0);
+// Notes of tasks that ran but have no completeness check are stale too.
+const ran = new Set(results.map((r) => String(r.id)));
+const orphanNotes = Object.keys(allNotes).filter(
+  (id) => ran.has(id) && !checked.some((r) => String(r.id) === id),
+);
 
 const out = {
   tokenizer: "gpt-tokenizer o200k_base (proxy, not Claude's tokenizer)",
   honoSha: HONO_SHA,
   clickSha: CLICK_SHA,
+  tseSha: TSE_SHA,
   // Paid once per session by groot, not per task. Not in the per-task counts.
   schemaTokens,
   schemaBudget: SCHEMA_BUDGET,
+  // Tasks 1-26 (the C7 set).
   totals: {
-    groot: results.reduce((n, r) => n + r.grootTokens, 0),
-    baseline: results.reduce((n, r) => n + r.baselineTokens, 0),
-    grootSnippets: results.reduce((n, r) => n + r.grootSnippetsTokens, 0),
+    groot: c7.reduce((n, r) => n + r.grootTokens, 0),
+    baseline: c7.reduce((n, r) => n + r.baselineTokens, 0),
+    grootSnippets: c7.reduce((n, r) => n + r.grootSnippetsTokens, 0),
   },
-  // C7 "overall ratio", with the schema paid once, in the current form and like for like (snippets form).
-  summary: summarize(),
+  // C7 "overall ratio" over tasks 1-26, with the schema paid once, in the current form and like for like (snippets form).
+  summary: {
+    ...summarize(),
+    // Requests and turns per side, summed over tasks.
+    requests: {
+      tasks1to26: { groot: calls(c7, "groot"), baseline: calls(c7, "baseline") },
+      all: { groot: calls(results, "groot"), baseline: calls(results, "baseline") },
+    },
+    // All tasks that ran; groot tokens with the schema once.
+    v2: (() => {
+      const g = results.reduce((n, r) => n + r.grootTokens, 0) + schemaTokens;
+      const b = results.reduce((n, r) => n + r.baselineTokens, 0);
+      return {
+        tasks: results.length,
+        groot: { tokens: g, ...calls(results, "groot") },
+        baseline: { tokens: b, ...calls(results, "baseline") },
+        ratio: Number((b / g).toFixed(2)),
+      };
+    })(),
+    // Files per class over the checked tasks.
+    completeness: {
+      tasks: checked.length,
+      oracle: checked.reduce((n, r) => n + (r.completeness?.oracle ?? 0), 0),
+      found: count("found"),
+      named: count("named"),
+      explained: count("explained"),
+      knownMiss: count("knownMiss"),
+      unexplained: count("unexplained"),
+      grootOnly: count("grootOnly"),
+      stale: count("stale"),
+      baselineMisses: checked.reduce(
+        (n, r) => n + (r.completeness?.baseline?.misses.length ?? 0),
+        0,
+      ),
+      baselineFalseHits: checked.reduce(
+        (n, r) => n + (r.completeness?.baseline?.falseHits.length ?? 0),
+        0,
+      ),
+    },
+  },
+  // The steps of flows.groot and flows.baseline are the `groot` and `baseline` arrays of each result.
   results,
 };
 writeFileSync(join(repoRoot, "bench/results/tokens.json"), `${JSON.stringify(out, null, 2)}\n`);
-console.log("| # | task | repo | groot | baseline | ratio |\n|---|---|---|---|---|---|");
-for (const r of results)
-  console.log(
-    `| ${r.id} | ${r.task} | ${r.repo} | ${r.grootTokens} | ${r.baselineTokens} | ${r.ratio}x |`,
-  );
 console.log(
-  `totals: groot ${out.totals.groot}, baseline ${out.totals.baseline}; tool schema once per session: ${schemaTokens}`,
+  "| # | task | repo | groot | baseline | ratio | groot req | groot turns | baseline req | baseline turns |",
 );
-console.log("with the schema once (groot, baseline, ratio):", JSON.stringify(out.summary));
+console.log("|---|---|---|---|---|---|---|---|---|---|");
+for (const r of results) {
+  const { groot: g, baseline: b } = r.flows;
+  console.log(
+    `| ${r.id} | ${r.task} | ${r.repo} | ${r.grootTokens} | ${r.baselineTokens} | ${r.ratio}x | ${g.requests} | ${g.turns} | ${b.requests} | ${b.turns} |`,
+  );
+}
+console.log(
+  `totals (tasks 1-${C7_LAST}): groot ${out.totals.groot}, baseline ${out.totals.baseline}; tool schema once per session: ${schemaTokens}`,
+);
+console.log("with the schema once (groot, baseline, ratio):", JSON.stringify(summarize()));
+console.log("requests and turns:", JSON.stringify(out.summary.requests));
+console.log("all tasks (v2):", JSON.stringify(out.summary.v2));
 console.log(`tool schema: ${schemaTokens} / ${SCHEMA_BUDGET} tokens`);
+
+// Completeness report.
+console.log(
+  "\n| # | oracle | found | named | explained | known miss | unexplained | groot-only | baseline misses | baseline false hits |",
+);
+console.log("|---|---|---|---|---|---|---|---|---|---|");
+for (const r of checked) {
+  const c = r.completeness as TaskCompleteness;
+  console.log(
+    `| ${r.id} | ${c.oracle} | ${c.found.length} | ${c.named.length} | ${c.explained.length} | ${c.knownMiss.length} | ${c.unexplained.length} | ${c.grootOnly.length} | ${c.baseline?.misses.length ?? 0} | ${c.baseline?.falseHits.length ?? 0} |`,
+  );
+}
+let failed = false;
+for (const r of checked) {
+  const c = r.completeness as TaskCompleteness;
+  const notes = allNotes[String(r.id)] ?? {};
+  for (const f of c.knownMiss) console.log(`task ${r.id}: known miss ${f} (${notes[f]?.why})`);
+  for (const f of c.grootOnly) console.log(`task ${r.id}: groot-only ${f}`);
+  for (const [f, [rgN, g]] of Object.entries(c.lineGaps))
+    console.log(`task ${r.id}: ${f}: ${rgN} rg lines, ${g} groot refs`);
+  for (const f of c.unexplained) {
+    failed = true;
+    console.error(`task ${r.id}: unexplained ${f}`);
+    for (const l of (unexplainedLines.get(r.id)?.get(f) ?? "").split("\n")) console.error(`  ${l}`);
+  }
+  for (const f of c.stale) {
+    failed = true;
+    console.error(`task ${r.id}: stale note ${f} (${notes[f]?.kind}: ${notes[f]?.why})`);
+  }
+}
+for (const id of orphanNotes) {
+  failed = true;
+  console.error(`task ${id}: has notes but no completeness check`);
+}
 if (schemaTokens > SCHEMA_BUDGET) {
   console.error("tool schema is over the budget");
-  process.exit(1);
+  failed = true;
 }
+if (failed) process.exit(1);
