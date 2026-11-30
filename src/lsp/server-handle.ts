@@ -155,8 +155,10 @@ export class ServerHandle {
   private readonly timeouts: HandleTimeouts;
   private state: State = "starting";
   private failure = "";
-  /** Set once a call got the failure error (a pending request or a gated call). */
+  /** Set once a call got the failure error (from `request` or the `usable` gate). */
   private failureShown = false;
+  /** Clock time of the last spawn (first start or restart). */
+  private launchAt = 0;
   private restarts = 0;
   /** Clock time of the last crash that was not during start. */
   private lastCrashAt = 0;
@@ -236,6 +238,11 @@ export class ServerHandle {
   /** The error text of a failed server (with the last stderr lines); "" if it did not fail. */
   get failureMessage(): string {
     return this.failure;
+  }
+
+  /** Clock time when the current (or last) server process was spawned. */
+  get launchedAt(): number {
+    return this.launchAt;
   }
 
   /** True once a call of this handle got the failure error. */
@@ -323,6 +330,11 @@ export class ServerHandle {
     } catch (e) {
       if (timedOut && e instanceof CancelledError && !signal?.aborted) {
         throw new RequestTimeoutError(method, ms);
+      }
+      // A call's request got the failure (pending at the crash). groot's own requests
+      // (a restart's initialize, a readiness pull) do not count.
+      if (this.state === "failed" && e instanceof Error && e.message === this.failure) {
+        this.failureShown = true;
       }
       throw e;
     } finally {
@@ -660,6 +672,7 @@ export class ServerHandle {
     if (signal?.aborted) throw new Error("groot is shutting down");
     const setup = this.setup;
     if (!setup) throw new Error(`${provider.id}: no engine prepared`);
+    this.launchAt = this.clock.now();
     const proc = runtime.spawn(setup.command, setup.args, {
       cwd: root,
       ...(setup.env ? { env: setup.env } : {}),
@@ -841,7 +854,6 @@ export class ServerHandle {
     const lines = this.lastStderr();
     this.failure = lines.length > 0 ? `${headline}\n${lines.join("\n")}` : headline;
     this.logger.error(`[lsp:${this.provider.id}] ${logText}; the server stays down`);
-    if ((this.client?.pendingCount ?? 0) > 0) this.failureShown = true;
     this.client?.failPending(new Error(this.failure));
     this.client?.close(new Error(this.failure));
   }

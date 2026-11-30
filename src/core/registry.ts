@@ -42,8 +42,6 @@ interface Entry {
   idleTimer: unknown;
   /** Set when the start promise resolves. */
   handle: ServerHandle | undefined;
-  /** Clock time when the entry was created (its server started). */
-  startedAt: number;
   /** Clock time of the creation or the last release. */
   lastUsedAt: number;
   /** Display name of the engine that runs or is being tried; "" before the first try. */
@@ -128,9 +126,9 @@ export class ProviderRegistry {
         entry.failureReturned = true;
         throw new Error(failed.failureMessage);
       }
-      // A call got the error, so this one replaces the dead server, unless that server
-      // was started only a short time ago: then the error comes again.
-      const age = this.clock.now() - entry.startedAt;
+      // A call got the error, so this one replaces the dead server, unless its last
+      // process (the first start or the restart) was spawned a short time ago.
+      const age = this.clock.now() - failed.launchedAt;
       if (age < this.backoffMs) {
         const wait = Math.ceil((this.backoffMs - age) / 1000);
         throw new Error(
@@ -140,7 +138,8 @@ export class ProviderRegistry {
       this.deps.logger.info(`[lsp:${provider.id}] replacing the failed server for ${keyRoot}`);
       this.entries.delete(key);
       this.cancelIdle(entry);
-      void failed.shutdown().catch(() => {});
+      // A call that still holds a lease keeps the failure text; its release shuts it down.
+      if (entry.inFlight === 0) void failed.shutdown().catch(() => {});
       entry = undefined;
     }
     if (!entry) {
@@ -173,7 +172,6 @@ export class ProviderRegistry {
         inFlight: 0,
         idleTimer: undefined,
         handle: undefined,
-        startedAt: this.clock.now(),
         lastUsedAt: this.clock.now(),
         engine: "",
         failureReturned: false,
@@ -214,7 +212,10 @@ export class ProviderRegistry {
         released = true;
         e.inFlight--;
         e.lastUsedAt = this.clock.now();
-        if (e.inFlight === 0) this.armIdle(e);
+        if (e.inFlight > 0) return;
+        if (this.entries.get(e.key) === e) this.armIdle(e);
+        // A replaced failed entry: the last lease shuts its handle down.
+        else if (handle.status === "failed") void handle.shutdown().catch(() => {});
       },
     };
   }

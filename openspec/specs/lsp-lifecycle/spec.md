@@ -119,7 +119,7 @@ A server with no call for 10 minutes SHALL be shut down. A server with a call in
 - **THEN** it is killed after 3 s and dispose still completes
 
 ### Requirement: Crash restart
-When a server exits without being asked, it SHALL be restarted once, re-initialized, its tracked open documents re-opened, and readiness waited for again. Requests in flight at the crash SHALL fail with a short error that says the server restarted. On a second crash close together (less than 5 minutes after the first) the server SHALL be failed, and each call on it SHALL return an error with the last stderr lines (at most 10). A crash after a healthy period of 5 minutes SHALL count as a first crash. Once a call got that error, the next call SHALL replace the failed server with a new start, unless the server was started less than 10 s before: then the call returns the error again, and says when a new start is tried. A failed start SHALL not be tried again for 10 s: a call in that time returns the start error and says when a new start is tried.
+When a server exits without being asked, it SHALL be restarted once, re-initialized, its tracked open documents re-opened, and readiness waited for again. Requests in flight at the crash SHALL fail with a short error that says the server restarted. On a second crash close together (less than 5 minutes after the first) the server SHALL be failed, and each call on it SHALL return an error with the last stderr lines (at most 10). A crash after a healthy period of 5 minutes SHALL count as a first crash. Once a call got that error, the next call SHALL replace the failed server with a new start, unless its last process (the first start or the restart) was spawned less than 10 s before: then the call returns the error again, and says when a new start is tried. A failed start SHALL not be tried again for 10 s: a call in that time returns the start error and says when a new start is tried.
 
 #### Scenario: First crash
 - **WHEN** the server process is killed after it opened a document
@@ -134,7 +134,7 @@ When a server exits without being asked, it SHALL be restarted once, re-initiali
 - **THEN** it is restarted again
 
 #### Scenario: Call after a failure
-- **WHEN** a call already got the failure error, the failed server was started more than 10 s before, and a call comes in
+- **WHEN** a call already got the failure error, the last process of the failed server was spawned more than 10 s before, and a call comes in
 - **THEN** the failed server is shut down and a new one starts
 
 #### Scenario: Failure between calls
