@@ -154,7 +154,13 @@ function engineFor(id: PyEngineId, found: Found): Engine {
       ctx.logger.info(`${id} ${version ?? "?"} (${found.source})`);
       // An npm script runs under groot's own runtime, so no `node` on PATH is needed.
       const js = real.endsWith(".js");
-      const analysis = { diagnosticMode: "workspace", typeCheckingMode: "standard" };
+      // The server reads a missing `autoSearchPaths` in a sent `analysis` section as false, so
+      // `src/` would be no import root and `import pkg` in tests/ would not resolve.
+      const analysis = {
+        diagnosticMode: "workspace",
+        typeCheckingMode: "standard",
+        autoSearchPaths: true,
+      };
       const settings: Record<string, unknown> = {
         python: { ...(python ? { pythonPath: python } : {}), analysis },
         [id]: { analysis },

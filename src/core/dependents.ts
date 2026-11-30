@@ -117,9 +117,10 @@ export async function scanTree(
  * server root for the identifier, opens one file per project that has no open document yet,
  * then waits for readiness again.
  *
- * An isolated file (see `LanguageProvider.isolatedDirs`) is seen by the server only while it
- * is open. Open ones that use the name are touched first, and new opens stay within the
- * open-file limit, so no needed document is closed; groups left out are reported as unsearched.
+ * An isolated file (see `LanguageProvider.fileScope`) is seen by the server only while it is
+ * open, so it is a group of its own. Open ones that use the name are touched first, and new
+ * opens stay within the open-file limit, so no needed document is closed; groups left out are
+ * reported as unsearched.
  */
 export async function openDependents(
   runtime: Runtime,
@@ -129,14 +130,24 @@ export async function openDependents(
 ): Promise<DependentsResult> {
   const { provider, root } = handle;
   const word = new RegExp(`(?<![\\w$])${escapeRegExp(identifier)}(?![\\w$])`, "g");
-  const { projectDirs, candidates, listings, walkCapped } = await scanTree(runtime, provider, root);
+  const scan = await scanTree(runtime, provider, root);
+  const { projectDirs, candidates, walkCapped } = scan;
 
   const isProjectDir = (dir: string) => projectDirs.has(dir);
-  const isolated = (await provider.isolatedDirs?.(runtime, root, listings)) ?? new Set<string>();
-  const keyOf = (rel: string) => provider.projectKey(rel, isProjectDir, (d) => isolated.has(d));
-  // A file whose group the isolated dirs changed is a group of its own.
-  const solo = (rel: string) =>
-    isolated.size > 0 && keyOf(rel) !== provider.projectKey(rel, isProjectDir);
+  const test = await provider.fileScope?.(runtime, root, scan);
+  // Memoized: a file is asked about more than once, and a test may walk its folders.
+  const scopes = new Map<string, boolean>();
+  const solo = (rel: string): boolean => {
+    if (!test) return false;
+    let isolated = scopes.get(rel);
+    if (isolated === undefined) {
+      isolated = test(rel) === "isolated";
+      scopes.set(rel, isolated);
+    }
+    return isolated;
+  };
+  const keyOf = (rel: string) =>
+    solo(rel) ? `solo:${rel}` : provider.projectKey(rel, isProjectDir);
 
   const mentionsIn = async (rel: string): Promise<number> => {
     const abs = join(root, rel);

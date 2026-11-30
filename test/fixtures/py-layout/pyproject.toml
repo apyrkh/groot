@@ -1,0 +1,13 @@
+[project]
+name = "pkg"
+version = "0.0.0"
+requires-python = ">=3.9"
+
+[tool.pyright]
+# Type-check the package and the typing tests only, like click.
+include = [
+    "src",
+    'tests/typing',  # typing tests
+]
+exclude = ["legacy"]
+typeCheckingMode = "standard"

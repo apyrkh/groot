@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { openDependents } from "../../src/core/dependents";
 import { ServerHandle } from "../../src/lsp/server-handle";
+import type { LanguageProvider } from "../../src/providers/types";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
 
@@ -156,14 +157,9 @@ describe("openDependents: files that stay unsearched", () => {
     env.file("t/c.fake", "Widget");
     env.file("t/d.fake", "nothing");
     const base = env.provider;
-    const provider = {
+    const provider: LanguageProvider = {
       ...base,
-      isolatedDirs: async () => new Set([""]),
-      projectKey: (
-        rel: string,
-        isProject: (d: string) => boolean,
-        isolated?: (d: string) => boolean,
-      ) => (isolated?.("") && rel.startsWith("t/") ? `:${rel}` : base.projectKey(rel, isProject)),
+      fileScope: async () => (rel) => (rel.startsWith("t/") ? "isolated" : undefined),
     };
     handle = await ServerHandle.start({
       runtime: env.runtime,
@@ -181,14 +177,9 @@ describe("openDependents: isolated files and the open-file limit", () => {
   /** Files under `t/` are isolated: each is a group of its own. */
   async function bootIsolated() {
     const base = env.provider;
-    const provider = {
+    const provider: LanguageProvider = {
       ...base,
-      isolatedDirs: async () => new Set([""]),
-      projectKey: (
-        rel: string,
-        isProject: (d: string) => boolean,
-        isolated?: (d: string) => boolean,
-      ) => (isolated?.("") && rel.startsWith("t/") ? `:${rel}` : base.projectKey(rel, isProject)),
+      fileScope: async () => (rel) => (rel.startsWith("t/") ? "isolated" : undefined),
     };
     handle = await ServerHandle.start({
       runtime: env.runtime,
@@ -258,5 +249,32 @@ describe("openDependents: isolated files and the open-file limit", () => {
     ]);
     // No kept file was closed.
     expect((await openDocs(h)).filter((p) => p.startsWith("t/"))).toHaveLength(48);
+  });
+});
+
+describe("openDependents: a one-group provider with isolated files", () => {
+  test("isolated files that use the name open although the group has an open document", async () => {
+    await start({ progress: [{ beginMs: 10, endMs: 50 }] });
+    env.file("a.fake", "Widget");
+    env.file("t/b.fake", "Widget");
+    env.file("t/c.fake", "use Widget");
+    env.file("t/d.fake", "nothing");
+    // Every file is in one group (like Python); `t/` files are isolated.
+    const provider: LanguageProvider = {
+      ...env.provider,
+      projectKey: () => "",
+      fileScope: async () => (rel) => (rel.startsWith("t/") ? "isolated" : undefined),
+    };
+    handle = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider,
+      root: env.root,
+    });
+    await handle.open(`${env.root}/a.fake`);
+    const r = await openDependents(env.runtime, handle, "Widget");
+    expect(r.opened).toBe(2);
+    expect((await openDocs(handle)).sort()).toEqual(["a.fake", "t/b.fake", "t/c.fake"]);
+    expect(r.unsearched).toEqual([]);
   });
 });

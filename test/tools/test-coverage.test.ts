@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
@@ -142,5 +142,60 @@ describe("a file in another git worktree", () => {
     cleanups.push(() => core.dispose());
     const wt = await core.run("lsp_references", at, { root: other.dir });
     expect(wt.text).toContain("computeTotal: 8 refs in 4 files");
+  }, 90_000);
+});
+
+/**
+ * The monorepo fixture plus two root folders that no package owns, as in the bench layouts: an
+ * `e2e/` folder with its own tsconfig.json, and a plain script under the root solution config
+ * (`files: []`).
+ */
+function setupRootLayouts() {
+  const fx = copyFixture("monorepo");
+  const put = (rel: string, text: string) => {
+    mkdirSync(dirname(join(fx.dir, rel)), { recursive: true });
+    writeFileSync(join(fx.dir, rel), text);
+  };
+  const use = (from: string, name: string) =>
+    `import { computeTotal } from "${from}";\n\nexport const ${name} = computeTotal([7]);\n`;
+  put(
+    "e2e/tsconfig.json",
+    JSON.stringify({
+      compilerOptions: {
+        target: "ES2022",
+        module: "ESNext",
+        moduleResolution: "Bundler",
+        strict: true,
+        types: [],
+        noEmit: true,
+      },
+      include: ["."],
+    }),
+  );
+  put("e2e/total.e2e.ts", use("../packages/core/src/index", "fromE2e"));
+  put("scripts/check.mjs", use("../packages/core/src/index.js", "fromScript"));
+  // A second plain file in the same root folder group: one open per group would miss it.
+  put("tools/report.ts", use("../packages/core/src/index", "fromTool"));
+  const core = createToolCore({
+    runtime,
+    logger,
+    providers: [createTsProvider({ logger })],
+    tools: allTools,
+  });
+  cleanups.push(() => fx.cleanup());
+  cleanups.push(() => core.dispose());
+  return (tool: string, args: Record<string, unknown>) => core.run(tool, args, { root: fx.dir });
+}
+
+describe("root folders that no package config owns", () => {
+  const core = { file: "packages/core/src/index.ts", line: 1, symbol: "computeTotal" };
+
+  test("references list the e2e file and the plain scripts", async () => {
+    const call = setupRootLayouts();
+    const r = await call("lsp_references", core);
+    expect(r.text).toContain("e2e/total.e2e.ts");
+    expect(r.text).toContain("scripts/check.mjs");
+    expect(r.text).toContain("tools/report.ts");
+    expect(r.text).not.toContain("not searched");
   }, 90_000);
 });

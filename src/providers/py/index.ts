@@ -1,5 +1,6 @@
 import type { Logger } from "../../logger";
 import type { Engine, LanguageProvider } from "../types";
+import { pyScopeOf, readPyPaths } from "./config";
 import { createPyEngines, type PyEngineId } from "./engines";
 import { pyImportLine, pyOutlineLabel } from "./outline";
 
@@ -59,6 +60,9 @@ export function createPyProvider(opts: PyProviderOptions): LanguageProvider {
     languageIdFor: (path) => LANGUAGE_IDS[extensionOf(path)],
     // One server analyzes the whole workspace as one project, whatever pyproject files it holds.
     projectKey: () => "",
+    // Files the server does not load (outside `include`, in `exclude`) it searches only while
+    // they are open: each is isolated, so the dependents step opens it when it uses the name.
+    fileScope: async (runtime, root) => pyScopeOf(await readPyPaths(runtime, root)),
     outlineLabel: pyOutlineLabel,
     importLine: pyImportLine,
     validateNewName(name) {

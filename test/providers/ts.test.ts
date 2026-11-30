@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { scanTree } from "../../src/core/dependents";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
 import type { EngineContext, LanguageProvider } from "../../src/providers/types";
@@ -82,6 +83,23 @@ describe("TS provider: files", () => {
     expect(p.projectKey("packages/b/src/deep/y.ts", has)).toBe("packages/b:build");
     expect(p.projectKey("src/root.ts", has)).toBe(":build");
     expect(p.projectKey("test/root.ts", has)).toBe(":spec");
+  });
+
+  test("project key: a folder with only a tsconfig.json or jsconfig.json is its own group", async () => {
+    expect(p.projectMarkers).toEqual(["package.json", "tsconfig.json", "jsconfig.json"]);
+    const root = newRoot();
+    put(join(root, "package.json"), "{}");
+    put(join(root, "tsconfig.json"), "{}");
+    put(join(root, "src/a.ts"));
+    put(join(root, "e2e/tsconfig.json"), "{}");
+    put(join(root, "e2e/total.e2e.ts"));
+    put(join(root, "site/jsconfig.json"), "{}");
+    put(join(root, "site/app.js"));
+    const scan = await scanTree(detectRuntime(), p, root);
+    const key = (rel: string) => p.projectKey(rel, (d) => scan.projectDirs.has(d));
+    expect(key("src/a.ts")).toBe(":build");
+    expect(key("e2e/total.e2e.ts")).toBe("e2e:build");
+    expect(key("site/app.js")).toBe("site:build");
   });
 
   test("ignored dirs and readiness config", () => {
