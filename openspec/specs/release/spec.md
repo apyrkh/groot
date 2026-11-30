@@ -17,7 +17,7 @@ The repo SHALL hold repeatable scripts for warm latency and for the token benchm
 - **THEN** it prints the schema tokens next to the 1,800 budget, writes both to the results JSON, and exits with an error when the schema is over the budget
 
 ### Requirement: Clean package
-`npm pack` SHALL contain only `dist`, `package.json`, the README, the license file and `skills/groot/SKILL.md`. `package.json` SHALL have complete metadata and the version of the current release (see "Version 0.2.0").
+`npm pack` SHALL contain only `dist`, `package.json`, the README, the license file and `skills/groot/SKILL.md`. `package.json` SHALL have complete metadata and the version of the current release (see "Version 0.2.1").
 
 #### Scenario: Pack contents
 - **WHEN** `npm pack --dry-run --json` runs after the build
@@ -44,12 +44,12 @@ The repo SHALL record, per C7 bullet, whether it is met, not met or pending the 
 - **WHEN** `bun bench/tokens.ts` runs
 - **THEN** the overall ratio with schemas is 1.8x or more and the tool schemas total 1800 tokens or less
 
-### Requirement: Version 0.2.0
-`package.json` and every place that reports the server version SHALL say 0.2.0.
+### Requirement: Version 0.2.1
+`package.json` and every place that reports the server version SHALL say 0.2.1. It is v0.2.0 plus the D2 trust fixes, and it is the first npm publish.
 
 #### Scenario: Server info
 - **WHEN** a client calls `initialize`
-- **THEN** `serverInfo.version` is 0.2.0
+- **THEN** `serverInfo.version` is 0.2.1
 
 ### Requirement: README for v0.2
 The README SHALL document all nine tools, Python setup, the tsgo engine, the benchmark table with caveats, and the guide and SKILL.md.

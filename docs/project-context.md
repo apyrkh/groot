@@ -1,9 +1,9 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.2.0 built, 2026-11-29 (all of C8 done; npm publish and the real-world smoke test are the user's steps). The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
-> **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (committed: bug fixes, no scope change) and v0.3 (planned: waits for the user's confirmation before it is locked). Part B is vision only — nothing in Part B is committed.**
-> **Current build order: D2**
+> **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
+> **Current build order: D3**
 
 ---
 
@@ -651,15 +651,15 @@ Rules: the same as A8.
 
 ## C9. Post-v0.2: Java (done: spike; provider moved to D3)
 
-- `java-spike` (S7) is done. The results are in C3, and the engine choice is the user's.
+- `java-spike` (S7) is done. The results are in C3, and the user chose jdtls on 2026-11-30.
 - `java-provider` moved to D3 (item 3), after the `server-handle-split` item.
 
 
 ---
 
-# PART D — v0.2.1 and v0.3 (planned)
+# PART D — v0.2.1 (done) and v0.3 (locked)
 
-> **Status.** v0.2.1 is committed: bug fixes, no scope change. v0.3 is planned and waits for the user's confirmation before it is locked. Part A rules still apply unless this part changes them.
+> **Status.** v0.2.1 is done (2026-11-30): bug fixes, no scope change, version 0.2.1. v0.3 was locked by the user on 2026-11-30. Part A rules still apply unless this part changes them.
 
 ## D1. Inputs
 
@@ -667,7 +667,7 @@ Rules: the same as A8.
 - The code defects in D2 were checked in `src/` on 2026-11-29.
 - The user's own setup is strong (`rg`, `fd`, and a CLAUDE.md that tells agents to use them). So savings measured there are a lower bound. Most users have plain grep, find and Read.
 
-## D2. v0.2.1 — trust fixes (committed)
+## D2. v0.2.1 — trust fixes (done)
 
 Rules: the same as A8. Each item is a `fix-<name>` branch and PR, ideally before the first npm publish.
 
@@ -679,13 +679,13 @@ Rules: the same as A8. Each item is a `fix-<name>` branch and PR, ideally before
 
 For all five: each fix has a test that fails before it, and `bun run check` and CI pass.
 
-## D3. v0.3 — re-plan (planned, not locked)
+## D3. v0.3 — build order (locked)
 
-Build order. `needs` shows the dependencies. Waits for the user's confirmation.
+Build order. `needs` shows the dependencies. The user confirmed this order on 2026-11-30. Rules: the same as A8.
 
 1. `bench-v2` (needs: —) — the benchmark also counts requests per task, and checks completeness against `rg -w`. It comes before any round-trip work.
 2. `server-handle-split` (needs: —) — split `server-handle.ts` (about 800 lines) into supervisor, diagnostics and readiness. It comes before Java, because Java touches all three.
-3. `java-provider` (needs: server-handle-split; S7 in C3) — a third `LanguageProvider`. The engine choice and the scope are the user's. S7 recommends jdtls. Use the S7 rule from C3:
+3. `java-provider` (needs: server-handle-split; S7 in C3) — a third `LanguageProvider`. Engine: jdtls (the user's choice, 2026-11-30, as S7 recommends). Use the S7 rule from C3:
    - Maven or Gradle root, JDK 21+.
    - Not bundled, like Python: found on PATH or through an env var, with an install hint.
    - `-data` in a cache keyed by root.
@@ -710,8 +710,9 @@ Build order. `needs` shows the dependencies. Waits for the user's confirmation.
 ## D4. Open decisions for the user
 
 - The §1 positioning and KPI change ("complete answers and safe refactors in few requests; tokens second"). Wait for the `ab-test` data, not the biased analysis.
-- The `java-provider` engine choice (S7 recommends jdtls) and its scope, including the S7 open questions in C3 (Gradle, the 63 s first run).
-- Confirm the D3 order, so v0.3 can be locked.
+- The `java-provider` open questions from S7 in C3 (Gradle, the 63 s first run). Raise them when `java-provider` is proposed.
+
+Decided on 2026-11-30: version 0.2.1 for the first npm publish; the D3 order as written; jdtls as the Java engine.
 - The pending points from the C7 results section (see "C7 results (v0.2.0, `release-v0-2`)"). They are not repeated here.
 
 ---
