@@ -1,0 +1,84 @@
+{
+ "date": "2026-11-29T23:36:25.371Z",
+ "phase": "rename",
+ "servers": {
+  "jdtls": {
+   "renameClass": {
+    "server": "jdtls",
+    "class_notDeclaring": {
+     "status": "ok",
+     "ms": 2659,
+     "textEdits": 2,
+     "resourceOps": [],
+     "shape": "changes"
+    },
+    "record_notDeclaring": {
+     "status": "ok",
+     "ms": 19,
+     "textEdits": 4,
+     "resourceOps": [],
+     "shape": "changes"
+    },
+    "class_declaringResourceOperations": {
+     "status": "ok",
+     "ms": 2627,
+     "textEdits": 2,
+     "resourceOps": [
+      "rename"
+     ],
+     "shape": "changes"
+    },
+    "record_declaringResourceOperations": {
+     "status": "ok",
+     "ms": 19,
+     "textEdits": 4,
+     "resourceOps": [
+      "rename"
+     ],
+     "shape": "changes"
+    }
+   }
+  },
+  "oracle": {
+   "renameClass": {
+    "server": "oracle",
+    "class_notDeclaring": {
+     "status": "ok",
+     "ms": 757,
+     "textEdits": 2,
+     "resourceOps": [
+      "rename"
+     ],
+     "shape": "documentChanges"
+    },
+    "record_notDeclaring": {
+     "status": "ok",
+     "ms": 61,
+     "textEdits": 1,
+     "resourceOps": [
+      "rename"
+     ],
+     "shape": "documentChanges"
+    },
+    "class_declaringResourceOperations": {
+     "status": "ok",
+     "ms": 630,
+     "textEdits": 2,
+     "resourceOps": [
+      "rename"
+     ],
+     "shape": "documentChanges"
+    },
+    "record_declaringResourceOperations": {
+     "status": "ok",
+     "ms": 145,
+     "textEdits": 1,
+     "resourceOps": [
+      "rename"
+     ],
+     "shape": "documentChanges"
+    }
+   }
+  }
+ }
+}

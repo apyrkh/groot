@@ -6,3 +6,4 @@ dist/
 .claude/worktrees/
 spikes/.cache/
 .test-build/
+spikes/results/*.partial.json

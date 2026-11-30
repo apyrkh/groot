@@ -1,0 +1,237 @@
+{
+ "date": "2026-11-29T23:26:11.653Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "projectJdk": "openjdk version \"25.0.5.1\" 2026-11-17",
+  "jdtls": "jdtls 1.63.0",
+  "oracleExtension": "27.0.1",
+  "bun": "1.4.4"
+ },
+ "runsPerServer": 3,
+ "phase": "fixture",
+ "servers": {
+  "jdtls": {
+   "server": "jdtls",
+   "checks": [
+    {
+     "name": "definition Describe.describe from compact file (JEP 512)",
+     "pass": true,
+     "ms": 1470,
+     "status": "ok"
+    },
+    {
+     "name": "definition of unnamed-class method greet",
+     "pass": true,
+     "ms": 11,
+     "status": "ok"
+    },
+    {
+     "name": "definition of Base ctor via super(...) after statements (JEP 513)",
+     "pass": true,
+     "ms": 8,
+     "status": "ok"
+    },
+    {
+     "name": "definition of List from `import module java.base` (JEP 511)",
+     "pass": false,
+     "ms": -1,
+     "status": "empty",
+     "got": "[]"
+    },
+    {
+     "name": "hover on List from `import module java.base` (JEP 511)",
+     "pass": true,
+     "ms": 291,
+     "status": "ok"
+    },
+    {
+     "name": "hover on ScopedValue (final in 25)",
+     "pass": true,
+     "ms": 106,
+     "status": "ok"
+    },
+    {
+     "name": "implementation of sealed Shape",
+     "pass": true,
+     "ms": 25,
+     "status": "ok"
+    },
+    {
+     "name": "references of record Circle (switch pattern)",
+     "pass": true,
+     "ms": 10,
+     "status": "ok"
+    },
+    {
+     "name": "rename of Derived.doubled",
+     "pass": true,
+     "ms": 99,
+     "status": "ok"
+    }
+   ],
+   "diagnostics": {
+    "files": 8,
+    "withErrors": 0,
+    "noPush": 0,
+    "falseErrors": [],
+    "perFile": [
+     {
+      "file": "src/main/java/Compact.java",
+      "errors": 0,
+      "total": 0
+     },
+     {
+      "file": "src/main/java/app/Base.java",
+      "errors": 0,
+      "total": 0
+     },
+     {
+      "file": "src/main/java/app/Circle.java",
+      "errors": 0,
+      "total": 0
+     },
+     {
+      "file": "src/main/java/app/Derived.java",
+      "errors": 0,
+      "total": 0
+     },
+     {
+      "file": "src/main/java/app/Describe.java",
+      "errors": 0,
+      "total": 0
+     },
+     {
+      "file": "src/main/java/app/Shape.java",
+      "errors": 0,
+      "total": 0
+     },
+     {
+      "file": "src/main/java/app/Square.java",
+      "errors": 0,
+      "total": 0
+     }
+    ],
+    "control": {
+     "errorsBefore": 0,
+     "errorsAfter": 1,
+     "ms": 604
+    }
+   },
+   "javacReference": "javac --release 25 compiles all 8 files with 0 errors (checked by hand)"
+  },
+  "oracle": {
+   "server": "oracle",
+   "checks": [
+    {
+     "name": "definition Describe.describe from compact file (JEP 512)",
+     "pass": true,
+     "ms": 4555,
+     "status": "ok"
+    },
+    {
+     "name": "definition of unnamed-class method greet",
+     "pass": true,
+     "ms": 2,
+     "status": "ok"
+    },
+    {
+     "name": "definition of Base ctor via super(...) after statements (JEP 513)",
+     "pass": true,
+     "ms": 31,
+     "status": "ok"
+    },
+    {
+     "name": "definition of List from `import module java.base` (JEP 511)",
+     "pass": true,
+     "ms": 84,
+     "status": "ok"
+    },
+    {
+     "name": "hover on List from `import module java.base` (JEP 511)",
+     "pass": true,
+     "ms": 571,
+     "status": "ok"
+    },
+    {
+     "name": "hover on ScopedValue (final in 25)",
+     "pass": true,
+     "ms": 654,
+     "status": "ok"
+    },
+    {
+     "name": "implementation of sealed Shape",
+     "pass": true,
+     "ms": 174,
+     "status": "ok"
+    },
+    {
+     "name": "references of record Circle (switch pattern)",
+     "pass": true,
+     "ms": 73,
+     "status": "ok"
+    },
+    {
+     "name": "rename of Derived.doubled",
+     "pass": true,
+     "ms": 99,
+     "status": "ok"
+    }
+   ],
+   "diagnostics": {
+    "files": 8,
+    "withErrors": 0,
+    "noPush": 0,
+    "falseErrors": [],
+    "perFile": [
+     {
+      "file": "src/main/java/Compact.java",
+      "errors": 0,
+      "total": 0
+     },
+     {
+      "file": "src/main/java/app/Base.java",
+      "errors": 0,
+      "total": 0
+     },
+     {
+      "file": "src/main/java/app/Circle.java",
+      "errors": 0,
+      "total": 1
+     },
+     {
+      "file": "src/main/java/app/Derived.java",
+      "errors": 0,
+      "total": 0
+     },
+     {
+      "file": "src/main/java/app/Describe.java",
+      "errors": 0,
+      "total": 1
+     },
+     {
+      "file": "src/main/java/app/Shape.java",
+      "errors": 0,
+      "total": 0
+     },
+     {
+      "file": "src/main/java/app/Square.java",
+      "errors": 0,
+      "total": 1
+     }
+    ],
+    "control": {
+     "errorsBefore": 0,
+     "errorsAfter": 0,
+     "ms": 20173
+    }
+   },
+   "javacReference": "javac --release 25 compiles all 8 files with 0 errors (checked by hand)"
+  }
+ }
+}

@@ -1,0 +1,2491 @@
+{
+ "date": "2026-11-29T23:01:46.738Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "projectJdk": "openjdk version \"25.0.5.1\" 2026-11-17",
+  "jdtls": "jdtls 1.63.0",
+  "oracleExtension": "27.0.1",
+  "bun": "1.4.4"
+ },
+ "runsPerServer": 3,
+ "phase": "repo",
+ "repo": {
+  "id": "log4j",
+  "javaFilesMain": 1378,
+  "modulesWithMainJava": 36,
+  "build": "maven"
+ },
+ "symbols": [
+  {
+   "kind": "interface",
+   "name": "MessageFactory",
+   "file": "log4j-api/src/main/java/org/apache/logging/log4j/message/MessageFactory.java",
+   "truthReferenceFiles": 58,
+   "truthModules": 9
+  },
+  {
+   "kind": "method",
+   "name": "ignoreExceptions",
+   "file": "log4j-core/src/main/java/org/apache/logging/log4j/core/Appender.java",
+   "truthReferenceFiles": 48,
+   "truthModules": 10
+  },
+  {
+   "kind": "class",
+   "name": "ThreadContext",
+   "file": "log4j-api/src/main/java/org/apache/logging/log4j/ThreadContext.java",
+   "truthReferenceFiles": 141,
+   "truthModules": 17
+  }
+ ],
+ "servers": {
+  "jdtls": {
+   "summary": {
+    "runs": 3,
+    "initializeMsMedian": 1325,
+    "coldStartToFirstCorrectMsMedian": 13206,
+    "readyWithinCap": 0,
+    "readyAtMsMedian": 16386,
+    "referencesAtReady": {
+     "correct": 0,
+     "of": 3
+    },
+    "rssAfterFirstAnswerMBMedian": 2027,
+    "rssAfterAllMBMedian": 1787,
+    "processGoneRuns": 3
+   },
+   "runs": [
+    {
+     "server": "jdtls",
+     "cold": true,
+     "initializeMs": 1442,
+     "serverInfo": {
+      "name": "JDT Language Server (Standard)",
+      "version": "1.63.0-SNAPSHOT"
+     },
+     "capabilities": {
+      "definitionProvider": true,
+      "typeDefinitionProvider": true,
+      "implementationProvider": true,
+      "referencesProvider": true,
+      "renameProvider": "options",
+      "hoverProvider": true,
+      "documentSymbolProvider": true,
+      "workspaceSymbolProvider": true,
+      "callHierarchyProvider": true,
+      "diagnosticProvider": false
+     },
+     "parsedPullDiagnostics": false,
+     "renamePrepare": true,
+     "readiness": {
+      "ready": false,
+      "waitedMs": 15000,
+      "atMs": 16504,
+      "capMs": 15000
+     },
+     "referencesAtReady": {
+      "ms": 8424,
+      "status": "ok",
+      "got": 55,
+      "truth": 57,
+      "missing": 2,
+      "extra": 0,
+      "missingSample": [
+       "log4j-api/src/main/java/org/apache/logging/log4j/message/DefaultFlowMessageFactory.java",
+       "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+      ],
+      "extraSample": []
+     },
+     "coldStartToFirstCorrectMs": 13721,
+     "firstAnswerPolls": 1,
+     "rssAfterFirstAnswerMB": 1729,
+     "symbols": [
+      {
+       "kind": "interface",
+       "references": {
+        "ms": 887,
+        "polls": 2,
+        "locations": 243,
+        "vsLoose": {
+         "got": 55,
+         "truth": 57,
+         "missing": 2,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/DefaultFlowMessageFactory.java",
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 55,
+         "truth": 47,
+         "missing": 1,
+         "extra": 9,
+         "missingSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+         ],
+         "extraSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/AbstractMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/FormattedMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/LocalizedMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/MessageFormatMessageFactory.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 9,
+        "got": 9
+       },
+       "prepareRename": {
+        "ms": 70,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 6496,
+        "status": "ok",
+        "edits": 56,
+        "files": 56,
+        "modules": 9
+       },
+       "typeDefinition": {
+        "ms": 5,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 74,
+        "status": "ok",
+        "chars": 785
+       },
+       "implementation": {
+        "ms": 314,
+        "status": "ok",
+        "locations": 15,
+        "got": 14,
+        "truth": 14,
+        "missing": 0,
+        "extra": 0,
+        "missingSample": [],
+        "extraSample": [],
+        "modules": 4
+       },
+       "callHierarchy": {
+        "ms": 5,
+        "status": "empty",
+        "incoming": -1
+       }
+      },
+      {
+       "kind": "method",
+       "references": {
+        "ms": 450,
+        "polls": 2,
+        "locations": 9,
+        "vsLoose": {
+         "got": 7,
+         "truth": 47,
+         "missing": 40,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/test/java/org/apache/logging/log4j/core/appender/SocketAppenderReconnectTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 7,
+         "truth": 44,
+         "missing": 38,
+         "extra": 1,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/test/java/org/apache/logging/log4j/core/appender/SocketAppenderReconnectTest.java"
+         ],
+         "extraSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/appender/AppenderLoggingException.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 10,
+        "got": 2
+       },
+       "prepareRename": {
+        "ms": 8,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 626,
+        "status": "ok",
+        "edits": 10,
+        "files": 10,
+        "modules": 3
+       },
+       "typeDefinition": {
+        "ms": 14,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 5,
+        "status": "ok",
+        "chars": 533
+       },
+       "implementation": {
+        "ms": 105,
+        "status": "ok",
+        "locations": 2,
+        "files": 2,
+        "modules": 2
+       },
+       "callHierarchy": {
+        "ms": 2,
+        "status": "ok",
+        "incoming": 8
+       }
+      },
+      {
+       "kind": "class",
+       "references": {
+        "ms": 1138,
+        "polls": 2,
+        "locations": 702,
+        "vsLoose": {
+         "got": 127,
+         "truth": 140,
+         "missing": 13,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/ThreadContextMapRule.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/ThreadContextStackRule.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/util/SortedArrayStringMap.java",
+          "log4j-core-its/src/test/java/org/apache/logging/log4j/core/async/perftest/MultiThreadPerfTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 127,
+         "truth": 106,
+         "missing": 3,
+         "extra": 24,
+         "missingSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/LoggerContext.java",
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/context/internal/GarbageFreeSortedArrayThreadContextMap.java",
+          "src/site/antora/modules/ROOT/examples/manual/api/LoggerNameTest.java"
+         ],
+         "extraSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/InitializesThreadContext.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/UsingAnyThreadContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/DefaultThreadContextStackTest.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/package-info.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 17,
+        "got": 16
+       },
+       "prepareRename": {
+        "ms": 22,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 385,
+        "status": "ok",
+        "edits": 128,
+        "files": 128,
+        "modules": 16
+       },
+       "typeDefinition": {
+        "ms": 1,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 19,
+        "status": "ok",
+        "chars": 805
+       },
+       "callHierarchy": {
+        "ms": 2,
+        "status": "ok",
+        "incoming": 0
+       }
+      }
+     ],
+     "documentSymbol": {
+      "ms": 2,
+      "status": "ok",
+      "symbols": 4,
+      "hierarchical": false
+     },
+     "workspaceSymbol": {
+      "ms": 17,
+      "status": "ok",
+      "results": 31,
+      "foundDecl": true
+     },
+     "diagnostics": {
+      "push": true,
+      "pull": false,
+      "pushAtMs": 14123,
+      "errors": 0,
+      "total": 0
+     },
+     "rssAfterAllMB": 1760,
+     "signals": {
+      "statusTypes": {
+       "Starting": 36,
+       "ProjectStatus": 1,
+       "Started": 1,
+       "ServiceReady": 1
+      },
+      "serviceReadyMs": 13010,
+      "firstProgressMs": 1401,
+      "progressBegin": 18,
+      "progressEnd": 18,
+      "lastProgressEndMs": 37156,
+      "indexedMessageMs": -1,
+      "firstPushMs": 14123,
+      "errorLogs": 0,
+      "pushedFiles": 459
+     },
+     "processGone3sAfterShutdown": true
+    },
+    {
+     "server": "jdtls",
+     "cold": true,
+     "initializeMs": 1310,
+     "serverInfo": {
+      "name": "JDT Language Server (Standard)",
+      "version": "1.63.0-SNAPSHOT"
+     },
+     "capabilities": {
+      "definitionProvider": true,
+      "typeDefinitionProvider": true,
+      "implementationProvider": true,
+      "referencesProvider": true,
+      "renameProvider": "options",
+      "hoverProvider": true,
+      "documentSymbolProvider": true,
+      "workspaceSymbolProvider": true,
+      "callHierarchyProvider": true,
+      "diagnosticProvider": false
+     },
+     "parsedPullDiagnostics": false,
+     "renamePrepare": true,
+     "readiness": {
+      "ready": false,
+      "waitedMs": 15000,
+      "atMs": 16372,
+      "capMs": 15000
+     },
+     "referencesAtReady": {
+      "ms": 8644,
+      "status": "ok",
+      "got": 55,
+      "truth": 57,
+      "missing": 2,
+      "extra": 0,
+      "missingSample": [
+       "log4j-api/src/main/java/org/apache/logging/log4j/message/DefaultFlowMessageFactory.java",
+       "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+      ],
+      "extraSample": []
+     },
+     "coldStartToFirstCorrectMs": 13206,
+     "firstAnswerPolls": 1,
+     "rssAfterFirstAnswerMB": 2043,
+     "symbols": [
+      {
+       "kind": "interface",
+       "references": {
+        "ms": 7088,
+        "polls": 2,
+        "locations": 243,
+        "vsLoose": {
+         "got": 55,
+         "truth": 57,
+         "missing": 2,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/DefaultFlowMessageFactory.java",
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 55,
+         "truth": 47,
+         "missing": 1,
+         "extra": 9,
+         "missingSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+         ],
+         "extraSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/AbstractMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/FormattedMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/LocalizedMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/MessageFormatMessageFactory.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 9,
+        "got": 9
+       },
+       "prepareRename": {
+        "ms": 58,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 356,
+        "status": "ok",
+        "edits": 56,
+        "files": 56,
+        "modules": 9
+       },
+       "typeDefinition": {
+        "ms": 5,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 76,
+        "status": "ok",
+        "chars": 785
+       },
+       "implementation": {
+        "ms": 42,
+        "status": "ok",
+        "locations": 15,
+        "got": 14,
+        "truth": 14,
+        "missing": 0,
+        "extra": 0,
+        "missingSample": [],
+        "extraSample": [],
+        "modules": 4
+       },
+       "callHierarchy": {
+        "ms": 4,
+        "status": "empty",
+        "incoming": -1
+       }
+      },
+      {
+       "kind": "method",
+       "references": {
+        "ms": 473,
+        "polls": 2,
+        "locations": 9,
+        "vsLoose": {
+         "got": 7,
+         "truth": 47,
+         "missing": 40,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/test/java/org/apache/logging/log4j/core/appender/SocketAppenderReconnectTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 7,
+         "truth": 44,
+         "missing": 38,
+         "extra": 1,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/test/java/org/apache/logging/log4j/core/appender/SocketAppenderReconnectTest.java"
+         ],
+         "extraSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/appender/AppenderLoggingException.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 10,
+        "got": 2
+       },
+       "prepareRename": {
+        "ms": 8,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 604,
+        "status": "ok",
+        "edits": 10,
+        "files": 10,
+        "modules": 3
+       },
+       "typeDefinition": {
+        "ms": 15,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 6,
+        "status": "ok",
+        "chars": 533
+       },
+       "implementation": {
+        "ms": 101,
+        "status": "ok",
+        "locations": 2,
+        "files": 2,
+        "modules": 2
+       },
+       "callHierarchy": {
+        "ms": 2,
+        "status": "ok",
+        "incoming": 8
+       }
+      },
+      {
+       "kind": "class",
+       "references": {
+        "ms": 1135,
+        "polls": 2,
+        "locations": 702,
+        "vsLoose": {
+         "got": 127,
+         "truth": 140,
+         "missing": 13,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/ThreadContextMapRule.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/ThreadContextStackRule.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/util/SortedArrayStringMap.java",
+          "log4j-core-its/src/test/java/org/apache/logging/log4j/core/async/perftest/MultiThreadPerfTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 127,
+         "truth": 106,
+         "missing": 3,
+         "extra": 24,
+         "missingSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/LoggerContext.java",
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/context/internal/GarbageFreeSortedArrayThreadContextMap.java",
+          "src/site/antora/modules/ROOT/examples/manual/api/LoggerNameTest.java"
+         ],
+         "extraSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/InitializesThreadContext.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/UsingAnyThreadContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/DefaultThreadContextStackTest.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/package-info.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 17,
+        "got": 16
+       },
+       "prepareRename": {
+        "ms": 22,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 416,
+        "status": "ok",
+        "edits": 128,
+        "files": 128,
+        "modules": 16
+       },
+       "typeDefinition": {
+        "ms": 1,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 17,
+        "status": "ok",
+        "chars": 805
+       },
+       "callHierarchy": {
+        "ms": 1,
+        "status": "ok",
+        "incoming": 0
+       }
+      }
+     ],
+     "documentSymbol": {
+      "ms": 2,
+      "status": "ok",
+      "symbols": 4,
+      "hierarchical": false
+     },
+     "workspaceSymbol": {
+      "ms": 25,
+      "status": "ok",
+      "results": 31,
+      "foundDecl": true
+     },
+     "diagnostics": {
+      "push": true,
+      "pull": false,
+      "pushAtMs": 13599,
+      "errors": 0,
+      "total": 0
+     },
+     "rssAfterAllMB": 2123,
+     "signals": {
+      "statusTypes": {
+       "Starting": 37,
+       "ProjectStatus": 1,
+       "Started": 1,
+       "ServiceReady": 1
+      },
+      "serviceReadyMs": 12494,
+      "firstProgressMs": 1277,
+      "progressBegin": 18,
+      "progressEnd": 18,
+      "lastProgressEndMs": 37067,
+      "indexedMessageMs": -1,
+      "firstPushMs": 13592,
+      "errorLogs": 0,
+      "pushedFiles": 459
+     },
+     "processGone3sAfterShutdown": true
+    },
+    {
+     "server": "jdtls",
+     "cold": true,
+     "initializeMs": 1325,
+     "serverInfo": {
+      "name": "JDT Language Server (Standard)",
+      "version": "1.63.0-SNAPSHOT"
+     },
+     "capabilities": {
+      "definitionProvider": true,
+      "typeDefinitionProvider": true,
+      "implementationProvider": true,
+      "referencesProvider": true,
+      "renameProvider": "options",
+      "hoverProvider": true,
+      "documentSymbolProvider": true,
+      "workspaceSymbolProvider": true,
+      "callHierarchyProvider": true,
+      "diagnosticProvider": false
+     },
+     "parsedPullDiagnostics": false,
+     "renamePrepare": true,
+     "readiness": {
+      "ready": false,
+      "waitedMs": 15000,
+      "atMs": 16386,
+      "capMs": 15000
+     },
+     "referencesAtReady": {
+      "ms": 9364,
+      "status": "ok",
+      "got": 55,
+      "truth": 57,
+      "missing": 2,
+      "extra": 0,
+      "missingSample": [
+       "log4j-api/src/main/java/org/apache/logging/log4j/message/DefaultFlowMessageFactory.java",
+       "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+      ],
+      "extraSample": []
+     },
+     "coldStartToFirstCorrectMs": 12683,
+     "firstAnswerPolls": 1,
+     "rssAfterFirstAnswerMB": 2027,
+     "symbols": [
+      {
+       "kind": "interface",
+       "references": {
+        "ms": 7681,
+        "polls": 2,
+        "locations": 243,
+        "vsLoose": {
+         "got": 55,
+         "truth": 57,
+         "missing": 2,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/DefaultFlowMessageFactory.java",
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 55,
+         "truth": 47,
+         "missing": 1,
+         "extra": 9,
+         "missingSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+         ],
+         "extraSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/AbstractMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/FormattedMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/LocalizedMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/MessageFormatMessageFactory.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 9,
+        "got": 9
+       },
+       "prepareRename": {
+        "ms": 78,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 422,
+        "status": "ok",
+        "edits": 56,
+        "files": 56,
+        "modules": 9
+       },
+       "typeDefinition": {
+        "ms": 5,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 93,
+        "status": "ok",
+        "chars": 785
+       },
+       "implementation": {
+        "ms": 57,
+        "status": "ok",
+        "locations": 15,
+        "got": 14,
+        "truth": 14,
+        "missing": 0,
+        "extra": 0,
+        "missingSample": [],
+        "extraSample": [],
+        "modules": 4
+       },
+       "callHierarchy": {
+        "ms": 4,
+        "status": "empty",
+        "incoming": -1
+       }
+      },
+      {
+       "kind": "method",
+       "references": {
+        "ms": 492,
+        "polls": 2,
+        "locations": 9,
+        "vsLoose": {
+         "got": 7,
+         "truth": 47,
+         "missing": 40,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/test/java/org/apache/logging/log4j/core/appender/SocketAppenderReconnectTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 7,
+         "truth": 44,
+         "missing": 38,
+         "extra": 1,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/test/java/org/apache/logging/log4j/core/appender/SocketAppenderReconnectTest.java"
+         ],
+         "extraSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/appender/AppenderLoggingException.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 10,
+        "got": 2
+       },
+       "prepareRename": {
+        "ms": 8,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 681,
+        "status": "ok",
+        "edits": 10,
+        "files": 10,
+        "modules": 3
+       },
+       "typeDefinition": {
+        "ms": 15,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 7,
+        "status": "ok",
+        "chars": 533
+       },
+       "implementation": {
+        "ms": 102,
+        "status": "ok",
+        "locations": 2,
+        "files": 2,
+        "modules": 2
+       },
+       "callHierarchy": {
+        "ms": 2,
+        "status": "ok",
+        "incoming": 8
+       }
+      },
+      {
+       "kind": "class",
+       "references": {
+        "ms": 1204,
+        "polls": 2,
+        "locations": 702,
+        "vsLoose": {
+         "got": 127,
+         "truth": 140,
+         "missing": 13,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/ThreadContextMapRule.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/ThreadContextStackRule.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/util/SortedArrayStringMap.java",
+          "log4j-core-its/src/test/java/org/apache/logging/log4j/core/async/perftest/MultiThreadPerfTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 127,
+         "truth": 106,
+         "missing": 3,
+         "extra": 24,
+         "missingSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/LoggerContext.java",
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/context/internal/GarbageFreeSortedArrayThreadContextMap.java",
+          "src/site/antora/modules/ROOT/examples/manual/api/LoggerNameTest.java"
+         ],
+         "extraSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/InitializesThreadContext.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/UsingAnyThreadContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/DefaultThreadContextStackTest.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/package-info.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 17,
+        "got": 16
+       },
+       "prepareRename": {
+        "ms": 22,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 420,
+        "status": "ok",
+        "edits": 128,
+        "files": 128,
+        "modules": 16
+       },
+       "typeDefinition": {
+        "ms": 1,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 18,
+        "status": "ok",
+        "chars": 805
+       },
+       "callHierarchy": {
+        "ms": 1,
+        "status": "ok",
+        "incoming": 0
+       }
+      }
+     ],
+     "documentSymbol": {
+      "ms": 2,
+      "status": "ok",
+      "symbols": 4,
+      "hierarchical": false
+     },
+     "workspaceSymbol": {
+      "ms": 15,
+      "status": "ok",
+      "results": 31,
+      "foundDecl": true
+     },
+     "diagnostics": {
+      "push": true,
+      "pull": false,
+      "pushAtMs": 13095,
+      "errors": 0,
+      "total": 0
+     },
+     "rssAfterAllMB": 1787,
+     "signals": {
+      "statusTypes": {
+       "Starting": 33,
+       "ProjectStatus": 1,
+       "Started": 1,
+       "ServiceReady": 1
+      },
+      "serviceReadyMs": 12015,
+      "firstProgressMs": 1291,
+      "progressBegin": 18,
+      "progressEnd": 18,
+      "lastProgressEndMs": 38653,
+      "indexedMessageMs": -1,
+      "firstPushMs": 13095,
+      "errorLogs": 0,
+      "pushedFiles": 459
+     },
+     "processGone3sAfterShutdown": true
+    },
+    {
+     "server": "jdtls",
+     "cold": false,
+     "initializeMs": 1544,
+     "serverInfo": {
+      "name": "JDT Language Server (Standard)",
+      "version": "1.63.0-SNAPSHOT"
+     },
+     "capabilities": {
+      "definitionProvider": true,
+      "typeDefinitionProvider": true,
+      "implementationProvider": true,
+      "referencesProvider": true,
+      "renameProvider": "options",
+      "hoverProvider": true,
+      "documentSymbolProvider": true,
+      "workspaceSymbolProvider": true,
+      "callHierarchyProvider": true,
+      "diagnosticProvider": false
+     },
+     "parsedPullDiagnostics": false,
+     "renamePrepare": true,
+     "readiness": {
+      "ready": true,
+      "waitedMs": 3007,
+      "atMs": 4609,
+      "capMs": 15000
+     },
+     "referencesAtReady": {
+      "ms": 1143,
+      "status": "ok",
+      "got": 55,
+      "truth": 57,
+      "missing": 2,
+      "extra": 0,
+      "missingSample": [
+       "log4j-api/src/main/java/org/apache/logging/log4j/message/DefaultFlowMessageFactory.java",
+       "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+      ],
+      "extraSample": []
+     },
+     "coldStartToFirstCorrectMs": 2693,
+     "firstAnswerPolls": 1,
+     "rssAfterFirstAnswerMB": 1449,
+     "symbols": [
+      {
+       "kind": "interface",
+       "references": {
+        "ms": 1073,
+        "polls": 2,
+        "locations": 243,
+        "vsLoose": {
+         "got": 55,
+         "truth": 57,
+         "missing": 2,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/DefaultFlowMessageFactory.java",
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 55,
+         "truth": 47,
+         "missing": 1,
+         "extra": 9,
+         "missingSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/tools/Generate.java"
+         ],
+         "extraSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/AbstractMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/FormattedMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/LocalizedMessageFactory.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/message/MessageFormatMessageFactory.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 9,
+        "got": 9
+       },
+       "prepareRename": {
+        "ms": 57,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 436,
+        "status": "ok",
+        "edits": 56,
+        "files": 56,
+        "modules": 9
+       },
+       "typeDefinition": {
+        "ms": 6,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 101,
+        "status": "ok",
+        "chars": 785
+       },
+       "implementation": {
+        "ms": 54,
+        "status": "ok",
+        "locations": 15,
+        "got": 14,
+        "truth": 14,
+        "missing": 0,
+        "extra": 0,
+        "missingSample": [],
+        "extraSample": [],
+        "modules": 4
+       },
+       "callHierarchy": {
+        "ms": 4,
+        "status": "empty",
+        "incoming": -1
+       }
+      },
+      {
+       "kind": "method",
+       "references": {
+        "ms": 497,
+        "polls": 2,
+        "locations": 9,
+        "vsLoose": {
+         "got": 7,
+         "truth": 47,
+         "missing": 40,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/test/java/org/apache/logging/log4j/core/appender/SocketAppenderReconnectTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 7,
+         "truth": 44,
+         "missing": 38,
+         "extra": 1,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/test/java/org/apache/logging/log4j/core/appender/SocketAppenderReconnectTest.java"
+         ],
+         "extraSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/appender/AppenderLoggingException.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 10,
+        "got": 2
+       },
+       "prepareRename": {
+        "ms": 14,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 822,
+        "status": "ok",
+        "edits": 10,
+        "files": 10,
+        "modules": 3
+       },
+       "typeDefinition": {
+        "ms": 18,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 7,
+        "status": "ok",
+        "chars": 533
+       },
+       "implementation": {
+        "ms": 132,
+        "status": "ok",
+        "locations": 2,
+        "files": 2,
+        "modules": 2
+       },
+       "callHierarchy": {
+        "ms": 2,
+        "status": "ok",
+        "incoming": 8
+       }
+      },
+      {
+       "kind": "class",
+       "references": {
+        "ms": 1610,
+        "polls": 2,
+        "locations": 702,
+        "vsLoose": {
+         "got": 127,
+         "truth": 140,
+         "missing": 13,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/ThreadContextMapRule.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/ThreadContextStackRule.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/util/SortedArrayStringMap.java",
+          "log4j-core-its/src/test/java/org/apache/logging/log4j/core/async/perftest/MultiThreadPerfTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 127,
+         "truth": 106,
+         "missing": 3,
+         "extra": 24,
+         "missingSample": [
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/LoggerContext.java",
+          "log4j-core/src/main/java/org/apache/logging/log4j/core/context/internal/GarbageFreeSortedArrayThreadContextMap.java",
+          "src/site/antora/modules/ROOT/examples/manual/api/LoggerNameTest.java"
+         ],
+         "extraSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/InitializesThreadContext.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/junit/UsingAnyThreadContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/DefaultThreadContextStackTest.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/package-info.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 17,
+        "got": 16
+       },
+       "prepareRename": {
+        "ms": 38,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 512,
+        "status": "ok",
+        "edits": 128,
+        "files": 128,
+        "modules": 16
+       },
+       "typeDefinition": {
+        "ms": 1,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 20,
+        "status": "ok",
+        "chars": 805
+       },
+       "callHierarchy": {
+        "ms": 2,
+        "status": "ok",
+        "incoming": 0
+       }
+      }
+     ],
+     "documentSymbol": {
+      "ms": 3,
+      "status": "ok",
+      "symbols": 4,
+      "hierarchical": false
+     },
+     "workspaceSymbol": {
+      "ms": 27,
+      "status": "ok",
+      "results": 31,
+      "foundDecl": true
+     },
+     "diagnostics": {
+      "push": true,
+      "pull": false,
+      "pushAtMs": 2950,
+      "errors": 0,
+      "total": 0
+     },
+     "rssAfterAllMB": 1510,
+     "signals": {
+      "statusTypes": {
+       "Starting": 4,
+       "ProjectStatus": 1,
+       "Started": 1,
+       "ServiceReady": 1
+      },
+      "serviceReadyMs": 1740,
+      "firstProgressMs": 1536,
+      "progressBegin": 14,
+      "progressEnd": 14,
+      "lastProgressEndMs": 12619,
+      "indexedMessageMs": -1,
+      "firstPushMs": 1883,
+      "errorLogs": 0,
+      "pushedFiles": 459
+     },
+     "processGone3sAfterShutdown": true,
+     "warm": true
+    }
+   ]
+  },
+  "oracle": {
+   "summary": {
+    "runs": 3,
+    "initializeMsMedian": 2002,
+    "coldStartToFirstCorrectMsMedian": 69397,
+    "readyWithinCap": 3,
+    "readyAtMsMedian": 4524,
+    "referencesAtReady": {
+     "correct": 0,
+     "of": 3
+    },
+    "rssAfterFirstAnswerMBMedian": 1269,
+    "rssAfterAllMBMedian": 1259,
+    "processGoneRuns": 3
+   },
+   "runs": [
+    {
+     "server": "oracle",
+     "cold": true,
+     "initializeMs": 2249,
+     "serverInfo": null,
+     "capabilities": {
+      "definitionProvider": true,
+      "typeDefinitionProvider": true,
+      "implementationProvider": true,
+      "referencesProvider": true,
+      "renameProvider": "options",
+      "hoverProvider": true,
+      "documentSymbolProvider": true,
+      "workspaceSymbolProvider": "options",
+      "callHierarchyProvider": "options",
+      "diagnosticProvider": false
+     },
+     "parsedPullDiagnostics": false,
+     "renamePrepare": true,
+     "readiness": {
+      "ready": true,
+      "waitedMs": 2438,
+      "atMs": 4747,
+      "capMs": 15000
+     },
+     "referencesAtReady": {
+      "ms": 2,
+      "status": "empty",
+      "got": 0,
+      "truth": 57,
+      "missing": 57,
+      "extra": 0,
+      "missingSample": [
+       "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+       "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+       "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+       "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+      ],
+      "extraSample": []
+     },
+     "coldStartToFirstCorrectMs": 69397,
+     "firstAnswerPolls": 258,
+     "rssAfterFirstAnswerMB": 1269,
+     "symbols": [
+      {
+       "kind": "interface",
+       "references": {
+        "ms": 3686,
+        "polls": 2,
+        "locations": 72,
+        "vsLoose": {
+         "got": 17,
+         "truth": 57,
+         "missing": 40,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 17,
+         "truth": 47,
+         "missing": 30,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+         ],
+         "extraSample": []
+        }
+       },
+       "modules": {
+        "truth": 9,
+        "got": 2
+       },
+       "prepareRename": {
+        "ms": 124,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 1101,
+        "status": "ok",
+        "edits": 116,
+        "files": 18,
+        "modules": 2
+       },
+       "typeDefinition": {
+        "ms": 4,
+        "status": "empty",
+        "count": 0
+       },
+       "hover": {
+        "ms": 252,
+        "status": "ok",
+        "chars": 280
+       },
+       "implementation": {
+        "ms": 680,
+        "status": "ok",
+        "locations": 11,
+        "got": 11,
+        "truth": 14,
+        "missing": 3,
+        "extra": 0,
+        "missingSample": [
+         "log4j-core-test/src/test/java/org/apache/logging/log4j/core/LoggerMessageFactoryCustomizationTest.java",
+         "log4j-slf4j-impl/src/main/java/org/apache/logging/slf4j/message/ThrowableConsumingMessageFactory.java",
+         "log4j-slf4j2-impl/src/main/java/org/apache/logging/slf4j/message/ThrowableConsumingMessageFactory.java"
+        ],
+        "extraSample": [],
+        "modules": 1
+       },
+       "callHierarchy": {
+        "ms": 2,
+        "status": "empty",
+        "incoming": -1
+       }
+      },
+      {
+       "kind": "method",
+       "references": {
+        "ms": 180248,
+        "polls": 349,
+        "locations": 0,
+        "vsLoose": {
+         "got": 0,
+         "truth": 47,
+         "missing": 47,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/ListAppender.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 0,
+         "truth": 44,
+         "missing": 44,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/ListAppender.java"
+         ],
+         "extraSample": []
+        }
+       },
+       "modules": {
+        "truth": 10,
+        "got": 0
+       },
+       "prepareRename": {
+        "ms": 181,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 105,
+        "status": "ok",
+        "edits": 1,
+        "files": 1,
+        "modules": 1
+       },
+       "typeDefinition": {
+        "ms": 58,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 0,
+        "status": "empty",
+        "chars": 2
+       },
+       "implementation": {
+        "ms": 154,
+        "status": "empty",
+        "locations": 0,
+        "files": 0,
+        "modules": 0
+       },
+       "callHierarchy": {
+        "ms": 6,
+        "status": "ok",
+        "incoming": 0
+       }
+      },
+      {
+       "kind": "class",
+       "references": {
+        "ms": 1350,
+        "polls": 2,
+        "locations": 18,
+        "vsLoose": {
+         "got": 8,
+         "truth": 140,
+         "missing": 132,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/MDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/NDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/LogEventWrapper.java",
+          "log4j-1.2-api/src/test/java/org/apache/log4j/config/MapRewriteAppenderTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 8,
+         "truth": 106,
+         "missing": 103,
+         "extra": 5,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/MDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/NDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/LogEventWrapper.java",
+          "log4j-1.2-api/src/test/java/org/apache/log4j/config/MapRewriteAppenderTest.java"
+         ],
+         "extraSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/DefaultThreadContextStack.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/MutableThreadContextStack.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/ReadOnlyThreadContextMap.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/ThreadContextMap.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 17,
+        "got": 1
+       },
+       "prepareRename": {
+        "ms": 82,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 223,
+        "status": "ok",
+        "edits": 36,
+        "files": 9,
+        "modules": 1
+       },
+       "typeDefinition": {
+        "ms": 3,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 0,
+        "status": "empty",
+        "chars": 2
+       },
+       "callHierarchy": {
+        "ms": 0,
+        "status": "empty",
+        "incoming": -1
+       }
+      }
+     ],
+     "documentSymbol": {
+      "ms": 4,
+      "status": "ok",
+      "symbols": 5,
+      "hierarchical": true
+     },
+     "workspaceSymbol": {
+      "ms": 160,
+      "status": "ok",
+      "results": 14,
+      "foundDecl": false
+     },
+     "diagnostics": {
+      "push": true,
+      "pull": false,
+      "pushAtMs": 81335,
+      "errors": 0,
+      "total": 0
+     },
+     "rssAfterAllMB": 1259,
+     "signals": {
+      "statusTypes": {},
+      "serviceReadyMs": -1,
+      "firstProgressMs": 4247,
+      "progressBegin": 40,
+      "progressEnd": 40,
+      "lastProgressEndMs": 72057,
+      "indexedMessageMs": 69641,
+      "firstPushMs": 53935,
+      "errorLogs": 0,
+      "pushedFiles": 2
+     },
+     "processGone3sAfterShutdown": true
+    },
+    {
+     "server": "oracle",
+     "cold": true,
+     "initializeMs": 2002,
+     "serverInfo": null,
+     "capabilities": {
+      "definitionProvider": true,
+      "typeDefinitionProvider": true,
+      "implementationProvider": true,
+      "referencesProvider": true,
+      "renameProvider": "options",
+      "hoverProvider": true,
+      "documentSymbolProvider": true,
+      "workspaceSymbolProvider": "options",
+      "callHierarchyProvider": "options",
+      "diagnosticProvider": false
+     },
+     "parsedPullDiagnostics": false,
+     "renamePrepare": true,
+     "readiness": {
+      "ready": true,
+      "waitedMs": 2455,
+      "atMs": 4524,
+      "capMs": 15000
+     },
+     "referencesAtReady": {
+      "ms": 2,
+      "status": "empty",
+      "got": 0,
+      "truth": 57,
+      "missing": 57,
+      "extra": 0,
+      "missingSample": [
+       "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+       "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+       "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+       "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+      ],
+      "extraSample": []
+     },
+     "coldStartToFirstCorrectMs": 69985,
+     "firstAnswerPolls": 261,
+     "rssAfterFirstAnswerMB": 1269,
+     "symbols": [
+      {
+       "kind": "interface",
+       "references": {
+        "ms": 3817,
+        "polls": 2,
+        "locations": 72,
+        "vsLoose": {
+         "got": 17,
+         "truth": 57,
+         "missing": 40,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 17,
+         "truth": 47,
+         "missing": 30,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+         ],
+         "extraSample": []
+        }
+       },
+       "modules": {
+        "truth": 9,
+        "got": 2
+       },
+       "prepareRename": {
+        "ms": 111,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 999,
+        "status": "ok",
+        "edits": 116,
+        "files": 18,
+        "modules": 2
+       },
+       "typeDefinition": {
+        "ms": 5,
+        "status": "empty",
+        "count": 0
+       },
+       "hover": {
+        "ms": 245,
+        "status": "ok",
+        "chars": 280
+       },
+       "implementation": {
+        "ms": 662,
+        "status": "ok",
+        "locations": 11,
+        "got": 11,
+        "truth": 14,
+        "missing": 3,
+        "extra": 0,
+        "missingSample": [
+         "log4j-core-test/src/test/java/org/apache/logging/log4j/core/LoggerMessageFactoryCustomizationTest.java",
+         "log4j-slf4j-impl/src/main/java/org/apache/logging/slf4j/message/ThrowableConsumingMessageFactory.java",
+         "log4j-slf4j2-impl/src/main/java/org/apache/logging/slf4j/message/ThrowableConsumingMessageFactory.java"
+        ],
+        "extraSample": [],
+        "modules": 1
+       },
+       "callHierarchy": {
+        "ms": 2,
+        "status": "empty",
+        "incoming": -1
+       }
+      },
+      {
+       "kind": "method",
+       "references": {
+        "ms": 180333,
+        "polls": 352,
+        "locations": 0,
+        "vsLoose": {
+         "got": 0,
+         "truth": 47,
+         "missing": 47,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/ListAppender.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 0,
+         "truth": 44,
+         "missing": 44,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/ListAppender.java"
+         ],
+         "extraSample": []
+        }
+       },
+       "modules": {
+        "truth": 10,
+        "got": 0
+       },
+       "prepareRename": {
+        "ms": 183,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 108,
+        "status": "ok",
+        "edits": 1,
+        "files": 1,
+        "modules": 1
+       },
+       "typeDefinition": {
+        "ms": 72,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 0,
+        "status": "empty",
+        "chars": 2
+       },
+       "implementation": {
+        "ms": 153,
+        "status": "empty",
+        "locations": 0,
+        "files": 0,
+        "modules": 0
+       },
+       "callHierarchy": {
+        "ms": 7,
+        "status": "ok",
+        "incoming": 0
+       }
+      },
+      {
+       "kind": "class",
+       "references": {
+        "ms": 1532,
+        "polls": 2,
+        "locations": 18,
+        "vsLoose": {
+         "got": 8,
+         "truth": 140,
+         "missing": 132,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/MDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/NDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/LogEventWrapper.java",
+          "log4j-1.2-api/src/test/java/org/apache/log4j/config/MapRewriteAppenderTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 8,
+         "truth": 106,
+         "missing": 103,
+         "extra": 5,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/MDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/NDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/LogEventWrapper.java",
+          "log4j-1.2-api/src/test/java/org/apache/log4j/config/MapRewriteAppenderTest.java"
+         ],
+         "extraSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/DefaultThreadContextStack.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/MutableThreadContextStack.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/ReadOnlyThreadContextMap.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/ThreadContextMap.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 17,
+        "got": 1
+       },
+       "prepareRename": {
+        "ms": 84,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 259,
+        "status": "ok",
+        "edits": 36,
+        "files": 9,
+        "modules": 1
+       },
+       "typeDefinition": {
+        "ms": 6,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 0,
+        "status": "empty",
+        "chars": 2
+       },
+       "callHierarchy": {
+        "ms": 0,
+        "status": "empty",
+        "incoming": -1
+       }
+      }
+     ],
+     "documentSymbol": {
+      "ms": 3,
+      "status": "ok",
+      "symbols": 5,
+      "hierarchical": true
+     },
+     "workspaceSymbol": {
+      "ms": 299,
+      "status": "ok",
+      "results": 14,
+      "foundDecl": false
+     },
+     "diagnostics": {
+      "push": true,
+      "pull": false,
+      "pushAtMs": 81954,
+      "errors": 0,
+      "total": 0
+     },
+     "rssAfterAllMB": 993,
+     "signals": {
+      "statusTypes": {},
+      "serviceReadyMs": -1,
+      "firstProgressMs": 4024,
+      "progressBegin": 40,
+      "progressEnd": 40,
+      "lastProgressEndMs": 72785,
+      "indexedMessageMs": 70008,
+      "firstPushMs": 54405,
+      "errorLogs": 0,
+      "pushedFiles": 2
+     },
+     "processGone3sAfterShutdown": true
+    },
+    {
+     "server": "oracle",
+     "cold": true,
+     "initializeMs": 1968,
+     "serverInfo": null,
+     "capabilities": {
+      "definitionProvider": true,
+      "typeDefinitionProvider": true,
+      "implementationProvider": true,
+      "referencesProvider": true,
+      "renameProvider": "options",
+      "hoverProvider": true,
+      "documentSymbolProvider": true,
+      "workspaceSymbolProvider": "options",
+      "callHierarchyProvider": "options",
+      "diagnosticProvider": false
+     },
+     "parsedPullDiagnostics": false,
+     "renamePrepare": true,
+     "readiness": {
+      "ready": true,
+      "waitedMs": 2386,
+      "atMs": 4415,
+      "capMs": 15000
+     },
+     "referencesAtReady": {
+      "ms": 2,
+      "status": "empty",
+      "got": 0,
+      "truth": 57,
+      "missing": 57,
+      "extra": 0,
+      "missingSample": [
+       "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+       "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+       "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+       "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+      ],
+      "extraSample": []
+     },
+     "coldStartToFirstCorrectMs": 68517,
+     "firstAnswerPolls": 255,
+     "rssAfterFirstAnswerMB": 1333,
+     "symbols": [
+      {
+       "kind": "interface",
+       "references": {
+        "ms": 3871,
+        "polls": 2,
+        "locations": 72,
+        "vsLoose": {
+         "got": 17,
+         "truth": 57,
+         "missing": 40,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 17,
+         "truth": 47,
+         "missing": 30,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+         ],
+         "extraSample": []
+        }
+       },
+       "modules": {
+        "truth": 9,
+        "got": 2
+       },
+       "prepareRename": {
+        "ms": 120,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 1089,
+        "status": "ok",
+        "edits": 116,
+        "files": 18,
+        "modules": 2
+       },
+       "typeDefinition": {
+        "ms": 5,
+        "status": "empty",
+        "count": 0
+       },
+       "hover": {
+        "ms": 259,
+        "status": "ok",
+        "chars": 280
+       },
+       "implementation": {
+        "ms": 669,
+        "status": "ok",
+        "locations": 11,
+        "got": 11,
+        "truth": 14,
+        "missing": 3,
+        "extra": 0,
+        "missingSample": [
+         "log4j-core-test/src/test/java/org/apache/logging/log4j/core/LoggerMessageFactoryCustomizationTest.java",
+         "log4j-slf4j-impl/src/main/java/org/apache/logging/slf4j/message/ThrowableConsumingMessageFactory.java",
+         "log4j-slf4j2-impl/src/main/java/org/apache/logging/slf4j/message/ThrowableConsumingMessageFactory.java"
+        ],
+        "extraSample": [],
+        "modules": 1
+       },
+       "callHierarchy": {
+        "ms": 2,
+        "status": "empty",
+        "incoming": -1
+       }
+      },
+      {
+       "kind": "method",
+       "references": {
+        "ms": 180173,
+        "polls": 345,
+        "locations": 0,
+        "vsLoose": {
+         "got": 0,
+         "truth": 47,
+         "missing": 47,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/ListAppender.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 0,
+         "truth": 44,
+         "missing": 44,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/ListAppender.java"
+         ],
+         "extraSample": []
+        }
+       },
+       "modules": {
+        "truth": 10,
+        "got": 0
+       },
+       "prepareRename": {
+        "ms": 183,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 111,
+        "status": "ok",
+        "edits": 1,
+        "files": 1,
+        "modules": 1
+       },
+       "typeDefinition": {
+        "ms": 71,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 0,
+        "status": "empty",
+        "chars": 2
+       },
+       "implementation": {
+        "ms": 163,
+        "status": "empty",
+        "locations": 0,
+        "files": 0,
+        "modules": 0
+       },
+       "callHierarchy": {
+        "ms": 8,
+        "status": "ok",
+        "incoming": 0
+       }
+      },
+      {
+       "kind": "class",
+       "references": {
+        "ms": 1554,
+        "polls": 2,
+        "locations": 18,
+        "vsLoose": {
+         "got": 8,
+         "truth": 140,
+         "missing": 132,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/MDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/NDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/LogEventWrapper.java",
+          "log4j-1.2-api/src/test/java/org/apache/log4j/config/MapRewriteAppenderTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 8,
+         "truth": 106,
+         "missing": 103,
+         "extra": 5,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/MDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/NDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/LogEventWrapper.java",
+          "log4j-1.2-api/src/test/java/org/apache/log4j/config/MapRewriteAppenderTest.java"
+         ],
+         "extraSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/DefaultThreadContextStack.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/MutableThreadContextStack.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/ReadOnlyThreadContextMap.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/ThreadContextMap.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 17,
+        "got": 1
+       },
+       "prepareRename": {
+        "ms": 93,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 273,
+        "status": "ok",
+        "edits": 36,
+        "files": 9,
+        "modules": 1
+       },
+       "typeDefinition": {
+        "ms": 6,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 0,
+        "status": "empty",
+        "chars": 2
+       },
+       "callHierarchy": {
+        "ms": 1,
+        "status": "empty",
+        "incoming": -1
+       }
+      }
+     ],
+     "documentSymbol": {
+      "ms": 4,
+      "status": "ok",
+      "symbols": 5,
+      "hierarchical": true
+     },
+     "workspaceSymbol": {
+      "ms": 181,
+      "status": "ok",
+      "results": 14,
+      "foundDecl": false
+     },
+     "diagnostics": {
+      "push": true,
+      "pull": false,
+      "pushAtMs": 80542,
+      "errors": 0,
+      "total": 0
+     },
+     "rssAfterAllMB": 1415,
+     "signals": {
+      "statusTypes": {},
+      "serviceReadyMs": -1,
+      "firstProgressMs": 3915,
+      "progressBegin": 40,
+      "progressEnd": 40,
+      "lastProgressEndMs": 71365,
+      "indexedMessageMs": 68541,
+      "firstPushMs": 52811,
+      "errorLogs": 0,
+      "pushedFiles": 2
+     },
+     "processGone3sAfterShutdown": true
+    },
+    {
+     "server": "oracle",
+     "cold": false,
+     "initializeMs": 1917,
+     "serverInfo": null,
+     "capabilities": {
+      "definitionProvider": true,
+      "typeDefinitionProvider": true,
+      "implementationProvider": true,
+      "referencesProvider": true,
+      "renameProvider": "options",
+      "hoverProvider": true,
+      "documentSymbolProvider": true,
+      "workspaceSymbolProvider": "options",
+      "callHierarchyProvider": "options",
+      "diagnosticProvider": false
+     },
+     "parsedPullDiagnostics": false,
+     "renamePrepare": true,
+     "readiness": {
+      "ready": true,
+      "waitedMs": 3516,
+      "atMs": 5491,
+      "capMs": 15000
+     },
+     "referencesAtReady": {
+      "ms": 2,
+      "status": "empty",
+      "got": 0,
+      "truth": 57,
+      "missing": 57,
+      "extra": 0,
+      "missingSample": [
+       "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+       "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+       "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+       "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+      ],
+      "extraSample": []
+     },
+     "coldStartToFirstCorrectMs": 4985,
+     "firstAnswerPolls": 1,
+     "rssAfterFirstAnswerMB": 518,
+     "symbols": [
+      {
+       "kind": "interface",
+       "references": {
+        "ms": 7858,
+        "polls": 10,
+        "locations": 72,
+        "vsLoose": {
+         "got": 17,
+         "truth": 57,
+         "missing": 40,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 17,
+         "truth": 47,
+         "missing": 30,
+         "extra": 0,
+         "missingSample": [
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLogger.java",
+          "log4j-api-test/src/main/java/org/apache/logging/log4j/test/TestLoggerContext.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/LoggerTest.java",
+          "log4j-api-test/src/test/java/org/apache/logging/log4j/spi/LoggerRegistryTest.java"
+         ],
+         "extraSample": []
+        }
+       },
+       "modules": {
+        "truth": 9,
+        "got": 2
+       },
+       "prepareRename": {
+        "ms": 166,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 275,
+        "status": "ok",
+        "edits": 1,
+        "files": 1,
+        "modules": 1
+       },
+       "typeDefinition": {
+        "ms": 4,
+        "status": "empty",
+        "count": 0
+       },
+       "hover": {
+        "ms": 694,
+        "status": "ok",
+        "chars": 280
+       },
+       "implementation": {
+        "ms": 816,
+        "status": "ok",
+        "locations": 11,
+        "got": 11,
+        "truth": 14,
+        "missing": 3,
+        "extra": 0,
+        "missingSample": [
+         "log4j-core-test/src/test/java/org/apache/logging/log4j/core/LoggerMessageFactoryCustomizationTest.java",
+         "log4j-slf4j-impl/src/main/java/org/apache/logging/slf4j/message/ThrowableConsumingMessageFactory.java",
+         "log4j-slf4j2-impl/src/main/java/org/apache/logging/slf4j/message/ThrowableConsumingMessageFactory.java"
+        ],
+        "extraSample": [],
+        "modules": 1
+       },
+       "callHierarchy": {
+        "ms": 4,
+        "status": "empty",
+        "incoming": -1
+       }
+      },
+      {
+       "kind": "method",
+       "references": {
+        "ms": 180030,
+        "polls": 284,
+        "locations": 0,
+        "vsLoose": {
+         "got": 0,
+         "truth": 47,
+         "missing": 47,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/ListAppender.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 0,
+         "truth": 44,
+         "missing": 44,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/AppenderAdapter.java",
+          "log4j-cassandra/src/main/java/org/apache/logging/log4j/cassandra/CassandraAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/InMemoryAppender.java",
+          "log4j-core-test/src/main/java/org/apache/logging/log4j/core/test/appender/ListAppender.java"
+         ],
+         "extraSample": []
+        }
+       },
+       "modules": {
+        "truth": 10,
+        "got": 0
+       },
+       "prepareRename": {
+        "ms": 164,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 68,
+        "status": "ok",
+        "edits": 1,
+        "files": 1,
+        "modules": 1
+       },
+       "typeDefinition": {
+        "ms": 53,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 0,
+        "status": "empty",
+        "chars": 2
+       },
+       "implementation": {
+        "ms": 222,
+        "status": "empty",
+        "locations": 0,
+        "files": 0,
+        "modules": 0
+       },
+       "callHierarchy": {
+        "ms": 8,
+        "status": "ok",
+        "incoming": 0
+       }
+      },
+      {
+       "kind": "class",
+       "references": {
+        "ms": 1493,
+        "polls": 2,
+        "locations": 18,
+        "vsLoose": {
+         "got": 8,
+         "truth": 140,
+         "missing": 132,
+         "extra": 0,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/MDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/NDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/LogEventWrapper.java",
+          "log4j-1.2-api/src/test/java/org/apache/log4j/config/MapRewriteAppenderTest.java"
+         ],
+         "extraSample": []
+        },
+        "vsStrict": {
+         "got": 8,
+         "truth": 106,
+         "missing": 103,
+         "extra": 5,
+         "missingSample": [
+          "log4j-1.2-api/src/main/java/org/apache/log4j/MDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/NDC.java",
+          "log4j-1.2-api/src/main/java/org/apache/log4j/bridge/LogEventWrapper.java",
+          "log4j-1.2-api/src/test/java/org/apache/log4j/config/MapRewriteAppenderTest.java"
+         ],
+         "extraSample": [
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/DefaultThreadContextStack.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/MutableThreadContextStack.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/ReadOnlyThreadContextMap.java",
+          "log4j-api/src/main/java/org/apache/logging/log4j/spi/ThreadContextMap.java"
+         ]
+        }
+       },
+       "modules": {
+        "truth": 17,
+        "got": 1
+       },
+       "prepareRename": {
+        "ms": 77,
+        "status": "ok"
+       },
+       "rename": {
+        "ms": 261,
+        "status": "ok",
+        "edits": 36,
+        "files": 9,
+        "modules": 1
+       },
+       "typeDefinition": {
+        "ms": 6,
+        "status": "ok",
+        "count": 1
+       },
+       "hover": {
+        "ms": 0,
+        "status": "empty",
+        "chars": 2
+       },
+       "callHierarchy": {
+        "ms": 0,
+        "status": "empty",
+        "incoming": -1
+       }
+      }
+     ],
+     "documentSymbol": {
+      "ms": 3,
+      "status": "ok",
+      "symbols": 5,
+      "hierarchical": true
+     },
+     "workspaceSymbol": {
+      "ms": 190,
+      "status": "ok",
+      "results": 14,
+      "foundDecl": false
+     },
+     "diagnostics": {
+      "push": true,
+      "pull": false,
+      "pushAtMs": 105681,
+      "errors": 0,
+      "total": 0
+     },
+     "rssAfterAllMB": 812,
+     "signals": {
+      "statusTypes": {},
+      "serviceReadyMs": -1,
+      "firstProgressMs": 4990,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "lastProgressEndMs": 104872,
+      "indexedMessageMs": 104477,
+      "firstPushMs": 8392,
+      "errorLogs": 0,
+      "pushedFiles": 2
+     },
+     "processGone3sAfterShutdown": true,
+     "warm": true
+    }
+   ]
+  }
+ }
+}
