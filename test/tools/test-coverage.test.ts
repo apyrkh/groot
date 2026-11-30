@@ -78,7 +78,7 @@ describe("a test config that tsconfig.json does not reference", () => {
     }
   }, 60_000);
 
-  test("past the open-file cap the rest is named as not searched", async () => {
+  test("past the 12-file dependents cap the rest is named as not searched", async () => {
     const { call } = setup({ extraTests: 14 });
     const refs = await call("lsp_references", { ...at, limit: 1 });
     expectGolden("refs-septests-unsearched", refs.text);
@@ -103,6 +103,22 @@ describe("a test config that tsconfig.json does not reference", () => {
     const second = await call("lsp_rename", args);
     expect(second.isError).toBeUndefined();
     expect(read("test/sub/m13.test.ts")).toContain("sumUp");
+  }, 90_000);
+});
+
+describe("more isolated test files than can stay open", () => {
+  test("a real rename refuses with no repeat advice; a dry run says to search as text", async () => {
+    const { call, read } = setup({ extraTests: 50 });
+    const args = { ...at, newName: "sumUp" };
+    const before = read("src/lib.ts");
+    const real = await call("lsp_rename", args);
+    expect(real.isError).toBe(true);
+    expect(real.text).toContain("more than can stay loaded at once");
+    expect(real.text).toContain("Repeat calls do not help");
+    expect(read("src/lib.ts")).toBe(before);
+    const refs = await call("lsp_references", { ...at, limit: 1 });
+    expect(refs.text).toContain("not searched: ");
+    expect(refs.text).toContain('too many separate projects use "computeTotal"');
   }, 90_000);
 });
 
