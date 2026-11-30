@@ -4,7 +4,7 @@ import { type HandleTimeouts, ServerHandle } from "../lsp/server-handle";
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { extname, resolve } from "./paths";
-import { realFilePath, resolveKeyRoot } from "./root-key";
+import { resolveKey } from "./root-key";
 
 export const DEFAULT_IDLE_MS = 600_000;
 /**
@@ -114,9 +114,14 @@ export class ProviderRegistry {
     if (this.disposed) throw new Error("groot is shutting down");
     const path = resolve(root, file);
     const provider = this.providerFor(path);
-    const keyRoot = await resolveKeyRoot(this.deps.runtime, provider, root, path);
-    // Resolved before the entry check: no await between that check and the entry's creation.
-    const startFile = await realFilePath(this.deps.runtime, path);
+    // The real file is the start file of a new server: no await between the entry check
+    // and the entry's creation.
+    const { keyRoot, realFile: startFile } = await resolveKey(
+      this.deps.runtime,
+      provider,
+      root,
+      path,
+    );
     const key = `${keyRoot}\0${provider.id}`;
     if (this.disposed) throw new Error("groot is shutting down");
 

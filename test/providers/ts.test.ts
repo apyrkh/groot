@@ -225,7 +225,7 @@ describe("TypeScript pick", () => {
     const path = (setup.initializationOptions as { tsserver: { path: string } }).tsserver.path;
     expect(path).toContain("node_modules/typescript-6/lib/tsserver.js");
     expect(t.logs.filter((l) => l.includes("warn:"))).toHaveLength(0);
-    expect(t.logs.join("")).toContain("workspace typescript 7.0.2 has no tsserver");
+    expect(t.logs.join("")).toContain("typescript 7.0.2 (workspace) has no tsserver");
     expect(t.logs.join("")).toContain("(bundled)");
   });
 
@@ -263,8 +263,31 @@ describe("TypeScript pick", () => {
     const setup = await engine?.prepare({ ...c.ctx, startFile });
     expect(setup?.statusDetail).toBe("TS 6.0.1 (workspace app/node_modules/typescript)");
     expect(c.logs.join("")).toContain("typescript 6.0.1 (workspace app/node_modules/typescript)");
-    // No start file, or a file elsewhere: only the root is checked.
-    expect((await ts(root).run()).statusDetail).toMatch(/\(bundled\)$/);
+  });
+
+  test("nested TS: a start file outside every package uses the only nested TS", async () => {
+    const root = withBin(newRoot());
+    putTs(join(root, "packages/app"), "6.0.1");
+    const detail = async (startFile?: string) => {
+      const c = ctxFor(root);
+      const ctx = startFile ? { ...c.ctx, startFile } : c.ctx;
+      const p = createTsProvider({ logger: quiet, serverPath: join(base, "x") });
+      const [engine] = await p.engines(ctx);
+      return (await engine?.prepare(ctx))?.statusDetail;
+    };
+    const nested = "TS 6.0.1 (workspace packages/app/node_modules/typescript)";
+    expect(await detail(join(root, "scripts/build.ts"))).toBe(nested);
+    expect(await detail()).toBe(nested);
+    // A start file outside the root: only the root and the folders below it are checked.
+    const outside = join(newRoot(), "lib");
+    putTs(outside, "4.9.5");
+    expect(await detail(join(outside, "a.ts"))).toBe(nested);
+    // Two nested installs and a start file in neither: no guess.
+    putTs(join(root, "web"), "5.9.3");
+    expect(await detail(join(root, "scripts/build.ts"))).toMatch(/\(bundled\)$/);
+    expect(await detail(join(root, "web/a.ts"))).toBe(
+      "TS 5.9.3 (workspace web/node_modules/typescript)",
+    );
   });
 
   test("nested TS: the closest one wins; a root TS is used for files outside the package", async () => {
@@ -292,8 +315,9 @@ describe("TypeScript pick", () => {
     const [engine] = await p.engines({ ...c.ctx, startFile });
     const setup = await engine?.prepare({ ...c.ctx, startFile });
     expect(setup?.statusDetail).toMatch(/\(bundled\)$/);
-    expect(c.logs.join("")).toContain("workspace typescript 7.0.2");
-    expect(c.logs.join("")).toContain("has no tsserver");
+    expect(c.logs.join("")).toContain(
+      "typescript 7.0.2 (workspace app/node_modules/typescript) has no tsserver",
+    );
   });
 
   test("no workspace TS uses bundled", async () => {
@@ -360,8 +384,11 @@ describe("tsgo engine", () => {
     const setup = await engines[0]?.prepare(ctx);
     expect(setup?.args).toEqual([script, "--lsp", "--stdio"]);
     expect(setup?.statusDetail).toBe("TS 7.0.2 (workspace app/node_modules/typescript)");
-    // Without the start file the root has no TypeScript: ts-ls only.
-    expect((await enginesFor(p, root)).map((e) => e.name)).toEqual(["typescript-language-server"]);
+    // Without the start file it is still the only TypeScript under the root.
+    expect((await enginesFor(p, root)).map((e) => e.name)).toEqual([
+      "tsgo",
+      "typescript-language-server",
+    ]);
   });
 
   test("workspace TS 7: tsc --lsp --stdio under the runtime, pull readiness, detail", async () => {

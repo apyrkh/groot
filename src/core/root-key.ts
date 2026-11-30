@@ -40,12 +40,22 @@ export async function resolveKeyRoot(
   root: string,
   file: string,
 ): Promise<string> {
+  return (await resolveKey(runtime, provider, root, file)).keyRoot;
+}
+
+/** `resolveKeyRoot` plus the realpath of the file, so callers do not resolve it twice. */
+export async function resolveKey(
+  runtime: Runtime,
+  provider: LanguageProvider,
+  root: string,
+  file: string,
+): Promise<{ keyRoot: string; realFile: string }> {
   const realRoot = await runtime.realpath(root);
   const realFile = await realFilePath(runtime, file);
-  if (isInside(realFile, realRoot)) return realRoot;
+  if (isInside(realFile, realRoot)) return { keyRoot: realRoot, realFile };
   const start = dirname(realFile);
   const git = await findUp(runtime, start, [".git"]);
-  if (git) return git;
+  if (git) return { keyRoot: git, realFile };
   const marker = await findUp(runtime, start, provider.rootMarkers);
-  return marker ?? start;
+  return { keyRoot: marker ?? start, realFile };
 }
