@@ -11,6 +11,8 @@ export interface ReadinessConfig {
 export interface EngineContext {
   /** Realpath of the workspace root of this server. */
   root: string;
+  /** Realpath of the file whose call started this server; a hint for where to look first. */
+  startFile?: string;
   runtime: Runtime;
   logger: Logger;
 }

@@ -4,7 +4,13 @@ import type { Runtime } from "../../runtime";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
 import { diskChangeNotifier } from "./disk-changes";
 import { tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
-import { majorOf, pickTypeScript, readPackage, workspaceTypeScript } from "./typescript";
+import {
+  majorOf,
+  pickTypeScript,
+  readPackage,
+  type TsSource,
+  workspaceTypeScript,
+} from "./typescript";
 
 export type TsEngineId = "ts-ls" | "vtsls" | "tsgo";
 
@@ -243,7 +249,7 @@ function vtsls(override: string | undefined): Engine {
 
 interface TsgoBinary extends Binary {
   version: string | undefined;
-  source: "workspace" | "PATH" | "override";
+  source: TsSource | "PATH" | "override";
 }
 
 /** The `typescript` package that owns a `.../typescript/bin/tsc`: its dir and version. */
@@ -286,7 +292,7 @@ async function tscCommand(ctx: EngineContext, pkgDir: string, script: string): P
 }
 
 /**
- * `tsc` of TypeScript 7+: override, the root's `node_modules/typescript`, then `PATH`.
+ * `tsc` of TypeScript 7+: override, the workspace TypeScript, then `PATH`.
  * A `tsc` of a TypeScript package starts its native binary directly (see `nativeTsc`).
  */
 async function findTsgo(ctx: EngineContext, override: string | undefined): Promise<TsgoBinary> {
@@ -302,7 +308,7 @@ async function findTsgo(ctx: EngineContext, override: string | undefined): Promi
   const ws = await workspaceTypeScript(ctx);
   const script = ws ? `${ws.dir}/bin/tsc` : undefined;
   if (ws && script && majorOf(ws.version) >= 7 && (await runtime.exists(script))) {
-    return { ...(await tscCommand(ctx, ws.dir, script)), version: ws.version, source: "workspace" };
+    return { ...(await tscCommand(ctx, ws.dir, script)), version: ws.version, source: ws.source };
   }
   const onPath = await runtime.which("tsc");
   if (onPath) {
@@ -312,7 +318,7 @@ async function findTsgo(ctx: EngineContext, override: string | undefined): Promi
     }
   }
   throw new Error(
-    `tsc of TypeScript 7 not found (checked ${ctx.root}/node_modules/typescript, PATH). Install it: npm i -D typescript@7`,
+    `tsc of TypeScript 7 not found (checked node_modules/typescript in and under ${ctx.root}, PATH). Install it: npm i -D typescript@7`,
   );
 }
 
