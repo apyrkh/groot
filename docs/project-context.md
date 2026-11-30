@@ -384,7 +384,7 @@ Raw data in `spikes/results/`. Scripts and pinned repos in `spikes/README.md`.
 
 ### Items
 
-1. `scaffold` (needs: —) — package with `bin`, strict tsconfig, lint, `bun run check`, runtime adapter, stderr logger, MCP stdio server with no tools, stdout purity test, CI on Bun and Node. Done when: `bunx` and `npx` start it and an MCP client lists zero tools.
+1. `scaffold` (needs: —) — package with `bin`, strict tsconfig, lint, `bun run verify`, runtime adapter, stderr logger, MCP stdio server with no tools, stdout purity test, CI on Bun and Node. Done when: `bunx` and `npx` start it and an MCP client lists zero tools.
 2. `engine-spikes` (needs: scaffold) — spikes S1–S3 (A7). Scripts go in `spikes/`, not in `src/`. Done when: results are written into A4/A7. A change of the default engine goes to the user.
 3. `lsp-core` (needs: engine-spikes) — A3 architecture (including the transport-agnostic core), the TS provider, the lifecycle part of A5, and a fake LSP server for tests. Done when: start, readiness, restart and exit are tested against the fake server and the real engine, and `ToolCore` has no MCP SDK imports and never reads `process.cwd()`.
 4. `document-sync` (needs: lsp-core) — the A2 resolution rules and the sync part of A5. Done when: tests cover outside edits, drifted lines, several matches on a line, and non-ASCII lines.
@@ -628,7 +628,7 @@ ts  /repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB
 Run on 2026-11-29: macOS arm64, Apple M3 Pro, Bun 1.4.4, Node 24.18.1, tokenizer `gpt-tokenizer` o200k_base (a proxy). Raw: `bench/results/tokens.json`, `bench/results/latency.json`.
 
 - **All A6 criteria on Bun and Node:** met.
-  - `bun run check`: 529 tests pass on Bun. The e2e test and the lifecycle harness pass with `GROOT_E2E_RUNTIMES=node` (stdout purity included).
+  - `bun run verify`: 529 tests pass on Bun. The e2e test and the lifecycle harness pass with `GROOT_E2E_RUNTIMES=node` (stdout purity included).
   - `bench/smoke-install.sh`: the packed tarball starts through `npx` and `bunx` with an empty HOME and empty caches, reports `groot-mcp 0.2.0`, lists 9 tools and answers a definition call. It runs in CI on Linux (Node 22 and 24) too.
   - Warm p50 is 1-33 ms (below, "Warm p50").
 - **Token benchmark, overall ratio at least 1.8x:** met on all 26 tasks, also like for like; the tasks 1-11 slice like for like is below 1.8x and is pending the user (see below). The 26 tasks cost 7022 tokens with groot against 49155 for the baselines. With the 1116-token schema paid once: 8138 vs 49155 (6.0x). Counted like for like (the reference tasks 3, 8, 9, 20, 21 in the v0.1 form, snippets on; outputs only, since v0.1 calls had no `snippets` argument): 11852 vs 49155 (4.1x).
@@ -695,7 +695,7 @@ Rules: the same as A8. Each item is a `fix-<name>` branch and PR, ideally before
 4. `nested-typescript` (needs: —) — the workspace TypeScript is looked up only at `<root>/node_modules/typescript`. Look it up from the file's folder up to the root. Keep one TS server per root. Done when: a fixture with TypeScript only in a nested package uses that TypeScript.
 5. `test-project-coverage` (needs: —) — references can miss test files when `tsconfig.json` does not reference `tsconfig.test.json` (one opened test file becomes an inferred project). Fix the grouping. Add a "not searched: <file> — N mentions" note. Make a real rename refuse or warn when such files exist. Add fixtures for a separate test tsconfig, a nested TS install and a worktree file. Done when: on the separate-test-tsconfig fixture, references include the test file or name it as not searched.
 
-For all five: each fix has a test that fails before it, and `bun run check` and CI pass.
+For all five: each fix has a test that fails before it, and `bun run verify` and CI pass.
 
 ## D3. v0.3 — build order (locked)
 
@@ -738,6 +738,7 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
 - The `java-provider` open questions from S7 and S7b in C3: the private repo run (anonymous numbers) and whether Oracle's server should be measured again on a repo with built modules. Gradle and the first-run time are answered in S7b (decided on 2026-11-30: bounded first-call wait, see D3). Raise the rest when `java-provider` is proposed.
 
 Decided on 2026-11-30: version 0.2.1 for the first npm publish; the D3 order as written; jdtls as the Java engine.
+- Later: switch lint and format from Biome to `bun lint` and `bun fmt` together when `bun lint` is in a stable Bun release. Port the architecture rules in `biome.json` (`no-restricted-imports` for `node:*` and the MCP SDK, `no-restricted-globals` for `Bun`/`process`, `no-console`, with the same per-folder overrides). Put the reformat commit in `.git-blame-ignore-revs`.
 - The pending points from the C7 results section (see "C7 results (v0.2.0, `release-v0-2`)"). They are not repeated here.
 
 ---

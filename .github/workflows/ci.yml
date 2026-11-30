@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: bun install --frozen-lockfile
-      - run: bun run check
+      - run: bun run verify
 
   e2e-node:
     runs-on: ubuntu-latest
