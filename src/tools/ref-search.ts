@@ -1,4 +1,5 @@
 import type { ToolContext } from "../core/tool-core";
+import { RequestTimeoutError } from "../lsp/client";
 import {
   type Located,
   type LspLocation,
@@ -60,9 +61,9 @@ export async function searchReferences(
         : handle
             .request<unknown>("textDocument/definition", found.params, ctx.signal)
             // A failed definition must not fail references: keep the unfiltered list.
-            // A cancel still stops the tool.
+            // A cancel or a timeout still stops the tool.
             .catch((e: unknown) => {
-              if (ctx.signal?.aborted) throw e;
+              if (ctx.signal?.aborted || e instanceof RequestTimeoutError) throw e;
               return undefined;
             }),
     ]);

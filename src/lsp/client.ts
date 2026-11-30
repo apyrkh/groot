@@ -24,6 +24,19 @@ export class CancelledError extends Error {
   }
 }
 
+/** A request got no answer in time and was cancelled. The message is shown to the agent. */
+export class RequestTimeoutError extends Error {
+  constructor(
+    readonly method: string,
+    readonly ms: number,
+  ) {
+    super(
+      `${method} timed out after ${ms % 1000 === 0 ? `${ms / 1000} s` : `${ms} ms`}; the server may be overloaded or stuck. Retry, or narrow the request.`,
+    );
+    this.name = "RequestTimeoutError";
+  }
+}
+
 export const METHOD_NOT_FOUND = -32601;
 const INTERNAL_ERROR = -32603;
 

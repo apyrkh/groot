@@ -7,7 +7,7 @@ import type {
 } from "../providers/types";
 import type { Runtime, SpawnedProcess } from "../runtime";
 import { parseCapabilities, type ServerCaps } from "./caps";
-import { CancelledError, LspClient, LspError } from "./client";
+import { CancelledError, LspClient, LspError, RequestTimeoutError } from "./client";
 import {
   DIAGNOSTICS_CAP_MS,
   DIAGNOSTICS_QUIET_MS,
@@ -40,6 +40,13 @@ export interface HandleTimeouts {
    * wait this long and pull again until two answers match. 0 turns the re-pull off.
    */
   diagSettleMs: number;
+  /**
+   * One LSP request (references, rename, hover ...) without an answer: after this long it is
+   * cancelled and fails with a `RequestTimeoutError`. Starts when the request is sent, so
+   * readiness waits and a server start are not counted. An engine may set its own
+   * (`requestMs`). 0 turns the timeout off.
+   */
+  requestMs: number;
 }
 
 export const DEFAULT_TIMEOUTS: HandleTimeouts = {
@@ -49,6 +56,11 @@ export const DEFAULT_TIMEOUTS: HandleTimeouts = {
   diagQuietMs: DIAGNOSTICS_QUIET_MS,
   diagCapMs: DIAGNOSTICS_CAP_MS,
   diagSettleMs: 120,
+  // Measured on hono (433 TS files): the slowest request (cold references or prepareRename
+  // on `Context`) took 1.9 s. Many MCP clients cut a tool call at 60 s (Codex CLI, Claude
+  // Desktop and other TS-SDK clients); Claude Code CLI waits much longer. 40 s plus the 15 s
+  // readiness cap stays under 60 s, so the agent gets this error, not the client's.
+  requestMs: 40_000,
 };
 const SETTLE_ROUNDS = 3;
 /** Readiness pulls asked again after a "busy, ask again" error. */
@@ -237,7 +249,10 @@ export class ServerHandle {
       try {
         return await own(query, (m, p) => this.request(m, p, signal));
       } catch (e) {
-        if (e instanceof CancelledError || signal?.aborted) throw e;
+        // After a timeout the fallback would wait as long again.
+        if (e instanceof CancelledError || e instanceof RequestTimeoutError || signal?.aborted) {
+          throw e;
+        }
         this.logger.debug(`[lsp:${this.provider.id}] engine workspace search failed: ${e}`);
       }
     }
@@ -264,7 +279,31 @@ export class ServerHandle {
 
   async request<T = unknown>(method: string, params?: unknown, signal?: AbortSignal): Promise<T> {
     await this.usable();
-    return (this.client as LspClient).request<T>(method, params, signal);
+    const ms = this.setup?.requestMs ?? this.timeouts.requestMs;
+    // Our own abort drives the cancel: the client sends `$/cancelRequest` and rejects.
+    const ac = new AbortController();
+    const onAbort = () => ac.abort();
+    if (signal?.aborted) ac.abort();
+    else signal?.addEventListener("abort", onAbort, { once: true });
+    let timedOut = false;
+    const timer =
+      ms > 0
+        ? this.clock.setTimeout(() => {
+            timedOut = true;
+            ac.abort();
+          }, ms)
+        : undefined;
+    try {
+      return await (this.client as LspClient).request<T>(method, params, ac.signal);
+    } catch (e) {
+      if (timedOut && e instanceof CancelledError && !signal?.aborted) {
+        throw new RequestTimeoutError(method, ms);
+      }
+      throw e;
+    } finally {
+      if (timer !== undefined) this.clock.clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    }
   }
 
   notify(method: string, params?: unknown): void {
@@ -308,9 +347,9 @@ export class ServerHandle {
     const client = this.client;
     // Fall back to push only when the server answered; a crash or a shutdown is the error.
     const fallBack = (e: unknown, what: string): void => {
-      if (e instanceof CancelledError || client !== this.client || this.state !== "running") {
-        throw e;
-      }
+      // A timeout is the answer too: a push wait after it would hide it.
+      const stop = e instanceof CancelledError || e instanceof RequestTimeoutError;
+      if (stop || client !== this.client || this.state !== "running") throw e;
       this.logger.debug(`[lsp:${this.provider.id}] ${what} failed, using push: ${e}`);
     };
     const setup = this.setup;
@@ -325,7 +364,7 @@ export class ServerHandle {
       try {
         return await lag(input);
       } catch (e) {
-        if (e instanceof CancelledError) throw e;
+        if (e instanceof CancelledError || e instanceof RequestTimeoutError) throw e;
         return true;
       }
     };
@@ -474,14 +513,23 @@ export class ServerHandle {
     if (!client) return;
     const token = pull.beginPull();
     // A pull that never gets an answer must not keep the server busy for every later call.
-    const timer = this.clock.setTimeout(() => pull.endPull(token), this.provider.readiness.capMs);
+    // At the cap it is cancelled too, so the request does not stay pending for good.
+    const cap = new AbortController();
+    const timer = this.clock.setTimeout(() => {
+      pull.endPull(token);
+      cap.abort();
+    }, this.provider.readiness.capMs);
     const done = () => {
       this.clock.clearTimeout(timer);
       pull.endPull(token);
     };
     const ask = (retries: number): void => {
       client
-        .request("textDocument/diagnostic", { textDocument: { uri: this.runtime.toFileUri(path) } })
+        .request(
+          "textDocument/diagnostic",
+          { textDocument: { uri: this.runtime.toFileUri(path) } },
+          cap.signal,
+        )
         .then(done, (e: unknown) => {
           // "Busy, ask again" is not an answer yet (ServerCancelled, ContentModified).
           const busy = e instanceof LspError && (e.code === -32802 || e.code === -32801);
