@@ -535,10 +535,28 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
 - **Proposed rule for `java-provider`** (proposal, not decided; the user decides):
   - Default engine: **jdtls**. Oracle's server is not offered in the first version: its cross-module answers are incomplete and its readiness signal is late.
   - Scope: Maven and Gradle roots (the nearest build file up from the file asked about), JDK 21+ to run the server (found through `JAVA_HOME` or `GROOT_JAVA_HOME`), not bundled, found on PATH or `GROOT_JDTLS_PATH`, with an install hint (`brew install jdtls`).
-  - `-data` under the cache folder, keyed by the root hash. Ready = `language/status` `ServiceReady`, then 500 ms of quiet; the first call after start waits for it with a longer cap than 15 s (60 s), and says so in its text.
+  - `-data` under the cache folder, keyed by the root hash. Ready = `language/status` `ServiceReady`, then 500 ms of quiet; the first call after start waits for it (bounded to 30 s, see the D3 rule decided on 2026-11-30; this replaces the 60 s idea) and says so in its text if still importing.
   - Provider must: forward file-change events to jdtls, declare `resourceOperations` and apply file renames, declare `classFileContentsSupport` and fetch `java/classFileContents` for library definitions, skip the "open dependents" step, and say which `.project`/`.classpath` files it creates.
-  - Open questions for the user: Gradle repos and the private repo run (the anonymous numbers), the 63 s first run, and whether Oracle should be re-measured on a repo whose modules are built.
+  - Open questions for the user: the private repo run (the anonymous numbers) and whether Oracle should be re-measured on a repo whose modules are built. Gradle and the first-run time: see S7b below, and the first-call rule in D3.
 - **C9 and C2.** No change to C2, C6, C8, §1, A4 or A5. The 2 GB of jdtls RSS (one server per root) supports keeping the daemon in v0.5.
+
+### Spike S7b. jdtls on a Gradle repo (2026-11-30): works, same rule as Maven
+
+- **Setup.** Same machine, jdtls 1.63.0 and JDK (`openjdk@25` through `JAVA_HOME`) as S7. Repo: mockito/mockito tag `v5.25.0`, commit `32938e6e79f1a650fff2ffe099a10b2c5cd7aee8`. Why: Kotlin DSL, 24 Gradle projects (27 Eclipse projects with the root and `build-logic`), 479 main Java files, and it built on JDK 25 with no toolchain download. Gradle 9.8.2 from the wrapper. Symbols: interface `MockMaker` (4 subprojects use it) and class `Mockito` (10 subprojects). Scripts: `spikes/s7-java.ts` (new `S7_LISTS=1` option that keeps the file lists), `spikes/s7b-classify.ts`; raw results `spikes/results/s7b-*.json`. Method as S7: 3 cold runs (new `-data` each time, warm `~/.gradle`), 1 warm run on the kept folder, and 1 first run with no `~/.gradle` at all.
+- **First run** (empty `~/.gradle`: Gradle distribution plus dependencies): `ServiceReady` at 129 s, first correct answer at 130.6 s. Maven on log4j was 63 s, so Gradle is about twice as slow the first time. RSS 2.6 GB.
+- **Cold and warm start** (spawn to first correct definition):
+  - Cold, warm caches: `ServiceReady` 4.5-4.8 s, first answer 6.3 s (3 runs, 6.25-6.28 s). `initialize` answers in 1.3 s.
+  - Warm (kept `-data`): `ServiceReady` 1.8 s, first answer 3.3 s.
+  - The shipped 500 ms quiet rule again fired late (16.3 s, the 15 s cap): `ServiceReady` is the signal to use, as in S7.
+- **RSS** (process tree): cold 2234 MB after the first answer and 2124 MB after all queries; warm 1109 and 1180 MB. The process tree was gone 3 s after `shutdown` in 5/5 runs. The `-data` folder is 407 MB.
+- **Import.** All 27 projects were imported (every subproject, `build-logic` and its `conventions`). 0 push diagnostics errors. One import error in the log, in each run: jdtls's own annotation-processor init script fails on `:mockito-core:annotationProcessor` with "Resolution ... was attempted without an exclusive lock" (Gradle 9.8; message "Could not fetch model of type 'Map'"). The import still finishes, and answers are complete; only the annotation-processor classpath is missing. `language/status` showed no error type (`Starting`, `ProjectStatus`, `Started`, `ServiceReady`). The first run has the same cause. No JDK was downloaded (`~/.gradle/jdks` does not exist).
+- **References** (3 cold runs and the warm run gave the same counts; truth = every file with the word from `rg -lw`, tests included; a miss is "prose" when every hit in the file is a comment, import or string):
+  - Interface `MockMaker`: 36 of 46 files; 1 of 4 subprojects with the word is covered (`mockito-core`). 9 of the 10 missing files are prose; 1 is real (a test in `extensions-tests`). So 1 of the 3 missing subprojects is a real miss; the other 2 have only prose hits. Rename `dryRun`: 37 edits in 37 files, 1 subproject.
+  - Class `Mockito`: 363 of 1014 files; 13 of 17 subprojects with the word are covered. 649 of the 651 missing files are prose (`Mockito` appears in Javadoc, imports and strings in most test files); 2 are real (tests in `junit-jupiter-parallel-tests`). Rename: 364 edits in 364 files, 13 subprojects.
+  - Test source sets are imported: 305 of the 363 `Mockito` hits are in test folders, across the integration-test subprojects.
+  - Rename took 0.2-0.5 s, references 1-8 s.
+- **Files written into the repo** (all hidden by mockito's own `.gitignore`; `git status` stayed clean): `.project` and `.settings/` in 27 folders, `.classpath` and `bin/` in 22, `.gradle/` in 18 folders, `build/` in 3 (`build-logic` and the root). The Gradle files come from jdtls running Gradle for the import, not from jdtls itself.
+- **Does Gradle change the S7 rule?** No. It makes the first-run case more important: 130 s, not 63 s. The 30 s bounded wait with a "repeat in 30 s" answer (D3) fits both. Add `.gradle/` and `build/` to the list of files groot must tell the user about. A project with a Gradle model error (annotation processors on Gradle 9.8) still answers, so groot should not treat a logged import error as "not ready".
 
 ## C4. Contract changes to v0.1 tools
 
@@ -693,11 +711,13 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
    - Maven or Gradle root, JDK 21+.
    - Not bundled, like Python: found on PATH or through an env var, with an install hint.
    - `-data` in a cache keyed by root.
-   - Ready on `ServiceReady`, with a longer cap.
+   - Ready on `ServiceReady`.
    - Forward file events.
    - Declare resource operations and class-file contents support.
-   - Keep lazy start with a long blocking wait and a progress note, so the A5 lazy-start rule stays (nothing starts at MCP init).
-   - Gradle is untested in S7.
+   - First-call wait (the user decided on 2026-11-30): the first call waits for readiness for up to 30 s. This is a provider setting. If the server is still importing, groot returns a normal answer, not an error. The answer says the import is running (the first run downloads dependencies and takes about 1-2 min) and asks the agent to repeat the call in 30 s. The import continues in the background. A repeated call waits up to 30 s again, and `lsp_status` shows the root as importing.
+   - Lazy start stays: nothing starts at MCP init (A5).
+   - Gradle works (S7b, mockito): same rule, no change. The first run took 130 s, so the repeat-the-call answer is expected there. Note that jdtls writes `.gradle/`, `build/`, `bin/` and the Eclipse files into the repo too.
+   - Completeness: S7b found 3 real reference misses (1 for `MockMaker` in `mockito-extensions/extensions-tests`, 2 for `Mockito` in the `mockito-integration-tests` JPMS module test projects). The cause was not checked. Done when: `bench-v2` has a mockito completeness task, and these files are `found` or `named`, or have a checked cause recorded as `known-miss`.
 5. `server-budget` (needs: server-handle-split) — a server cap with LRU eviction and an RSS budget (moved earlier from the v0.6 idea, because worktree flows start many servers). Also a scan cache per server, and readiness levels per tool (none / file / project).
 6. `one-call-answers` (needs: bench-v2) — options that save round trips:
    - `body` on `lsp_definition` and `symbol_brief` (capped).
@@ -714,7 +734,7 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
 ## D4. Open decisions for the user
 
 - The §1 positioning and KPI change ("complete answers and safe refactors in few requests; tokens second"). Wait for the `ab-test` data, not the biased analysis.
-- The `java-provider` open questions from S7 in C3 (Gradle, the 63 s first run). Raise them when `java-provider` is proposed.
+- The `java-provider` open questions from S7 and S7b in C3: the private repo run (anonymous numbers) and whether Oracle's server should be measured again on a repo with built modules. Gradle and the first-run time are answered in S7b (decided on 2026-11-30: bounded first-call wait, see D3). Raise the rest when `java-provider` is proposed.
 
 Decided on 2026-11-30: version 0.2.1 for the first npm publish; the D3 order as written; jdtls as the Java engine.
 - The pending points from the C7 results section (see "C7 results (v0.2.0, `release-v0-2`)"). They are not repeated here.

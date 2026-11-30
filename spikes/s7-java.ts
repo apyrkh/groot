@@ -199,7 +199,7 @@ async function runOnce(server: "jdtls" | "oracle", syms: JSym[], cold: boolean) 
       const loose = wordFiles(REPO, s.name, false).filter((f) => f !== s.file);
       const truth = wordFiles(REPO, s.name).filter((f) => f !== s.file);
       const files = refs.files.filter((f) => f !== s.file);
-      out.references = { ms: refs.ms, polls: refs.polls, locations: refs.count, vsLoose: cmp(files, loose), vsStrict: cmp(files, truth) };
+      out.references = { ms: refs.ms, polls: refs.polls, locations: refs.count, vsLoose: cmp(files, loose), vsStrict: cmp(files, truth), ...(process.env.S7_LISTS ? { gotFiles: files, looseFiles: loose, strictFiles: truth } : {}) };
       const modsT = new Set(truth.map((f) => moduleOf(REPO, f)));
       const modsG = new Set(files.map((f) => moduleOf(REPO, f)));
       out.modules = { truth: modsT.size, got: modsG.size };
