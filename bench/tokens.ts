@@ -9,9 +9,12 @@ import { copyFixture, repoRoot, startClient } from "./client";
 import {
   type Completeness,
   classify,
+  escapeRe,
+  followsNotes,
   nextStep,
   parseReferences,
   parseRename,
+  renameFiles,
   rgFiles,
   type TaskNotes,
 } from "./completeness";
@@ -28,8 +31,15 @@ const tok = (s: string) => encode(s).length;
 const WHOLE_FILE_MAX = 200;
 const WINDOW = 30;
 
-function rg(cwd: string, pattern: string, path: string, extra: string[] = []): [string, string] {
-  const args = ["-n", "-w", "--sort", "path", ...extra, pattern, path];
+/** One `rg -n -w`. The pattern is a name (escaped, so it is matched as text) unless `regex`. */
+function rg(
+  cwd: string,
+  pattern: string,
+  path: string,
+  extra: string[] = [],
+  regex = false,
+): [string, string] {
+  const args = ["-n", "-w", "--sort", "path", ...extra, regex ? pattern : escapeRe(pattern), path];
   let out = "";
   try {
     out = execFileSync("rg", args, { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
@@ -133,6 +143,7 @@ interface CheckCtx {
   globs: readonly string[];
 }
 const TS_GLOBS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"].map((e) => `*${e}`);
+const tsGlobArgs = TS_GLOBS.flatMap((g) => ["--glob", g]);
 const PY_GLOBS = ["*.py", "*.pyi"];
 /** The final answer of a groot flow, for the completeness check. */
 interface Answer {
@@ -191,7 +202,7 @@ async function follow(
   let last = await callAll();
   let repeats: number | undefined;
   const named = new Set<string>();
-  for (;;) {
+  while (followsNotes(tool, args)) {
     const { files } = last.parsed.unsearched;
     const next = nextStep(last.parsed.unsearched, repeats);
     if (next.do === "stop") break;
@@ -218,7 +229,7 @@ function rgMany(
   globs: readonly string[],
 ): [string, string] {
   const args = ["-n", "-H", "-w", "--sort", "path", ...globs.flatMap((g) => ["--glob", g])];
-  args.push(pattern, ...paths);
+  args.push(escapeRe(pattern), ...paths);
   let out = "";
   try {
     out = execFileSync("rg", args, { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
@@ -233,7 +244,7 @@ async function refsAll(
   c: Client,
   args: object,
   ctx: CheckCtx,
-): Promise<{ steps: Step[]; answer: Answer }> {
+): Promise<{ steps: Step[]; answer: Answer; snippetsExtra: number }> {
   const { steps, answer, pages } = await follow(c, "lsp_references", args, ctx);
   const total = Number(/(\d+) refs? in/.exec(pages[0]?.output.split("\n")[0] ?? "")?.[1] ?? 0);
   // Like for like with the v0.1 form: the pages of the final answer with snippets forced on.
@@ -242,13 +253,10 @@ async function refsAll(
     snip.push(await gcall(c, "lsp_references", { ...args, snippets: true, offset }));
   // Outputs only: v0.1 had snippets on by default, so its calls carried no `snippets` argument.
   const outs = (ss: Step[]) => ss.reduce((n, s) => n + tok(s.output), 0);
-  pendingSnippets = outs(snip) - outs(pages);
-  return { steps, answer };
+  return { steps, answer, snippetsExtra: outs(snip) - outs(pages) };
 }
 
 const results: Result[] = [];
-// Extra tokens of the snippets form for the references step of the task being recorded.
-let pendingSnippets = 0;
 function record(
   id: number,
   task: string,
@@ -256,11 +264,11 @@ function record(
   groot: Step[],
   baseline: Step[],
   answer?: Answer,
+  /** Extra tokens of the snippets form for the references step of this task. */
+  snippetsExtra = 0,
 ) {
   const grootTokens = sum(groot);
   const baselineTokens = sum(baseline);
-  const extra = pendingSnippets;
-  pendingSnippets = 0;
   results.push({
     id,
     task,
@@ -268,7 +276,7 @@ function record(
     groot,
     baseline,
     grootTokens,
-    grootSnippetsTokens: grootTokens + extra,
+    grootSnippetsTokens: grootTokens + snippetsExtra,
     baselineTokens,
     ratio: Number((baselineTokens / grootTokens).toFixed(2)),
     flows: { groot: flowOf(groot), baseline: flowOf(baseline) },
@@ -319,7 +327,7 @@ const editCall = (file: string, from: string, to: string) =>
 
 /** Rename baseline: one `rg` (turn 1), a Read of each file (turn 2), one Edit per file (turn 3). */
 function renameBaseline(cwd: string, from: string, to: string, [call, output]: [string, string]) {
-  const files = [...new Set(output.split("\n").map((l) => l.split(":")[0] as string))];
+  const files = renameFiles(output);
   const base: Step[] = [{ call, output, tool: "rg", turn: 1 }];
   for (const f of files) base.push(step(read(cwd, f, 1), "Read", 2));
   for (const f of files)
@@ -342,8 +350,11 @@ async function refsTask(
   where: { cwd: string; globs: readonly string[] },
   baseline: Step[],
 ) {
-  const { steps, answer } = await refsAll(c, args, { ...where, name: args.symbol });
-  record(id, task, repo, steps, baseline, answer);
+  const { steps, answer, snippetsExtra } = await refsAll(c, args, {
+    ...where,
+    name: args.symbol,
+  });
+  record(id, task, repo, steps, baseline, answer, snippetsExtra);
 }
 
 let schemaTokens = 0;
@@ -597,7 +608,7 @@ async function hono() {
         `find ${desc} \`${name}\` by name (no file known)`,
         "hono",
         [await gcall(c, "lsp_workspace_symbol", { query: name })],
-        [step(rg(honoDir, `${declRe}${name}`, "src"), "rg")],
+        [step(rg(honoDir, `${declRe}${escapeRe(name)}`, "src", [], true), "rg")],
       );
     await symbolOf(16, "HTTPException", "class");
     await symbolOf(17, "mergePath", "function");
@@ -732,7 +743,7 @@ async function click() {
       "find class `BadParameter` by name (no file known)",
       "click",
       [await gcall(c, "lsp_workspace_symbol", { query: "BadParameter" })],
-      [step(rg(clickDir, "(class|def) BadParameter", "src"), "rg")],
+      [step(rg(clickDir, "(class|def) BadParameter", "src", [], true), "rg")],
     );
   } finally {
     c.close();
@@ -876,7 +887,7 @@ async function tse() {
         symbol: "getParserServices",
       },
       where,
-      [step(rg(tseDir, "getParserServices", "packages", ["--type", "ts"]), "rg")],
+      [step(rg(tseDir, "getParserServices", "packages", tsGlobArgs), "rg")],
     );
     const pred = "packages/type-utils/src/predicates.ts";
     await refsTask(
@@ -890,7 +901,7 @@ async function tse() {
         symbol: "isTypeAnyType",
       },
       where,
-      [step(rg(tseDir, "isTypeAnyType", "packages", ["--type", "ts"]), "rg")],
+      [step(rg(tseDir, "isTypeAnyType", "packages", tsGlobArgs), "rg")],
     );
   } finally {
     c.close();

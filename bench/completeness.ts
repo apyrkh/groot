@@ -96,9 +96,14 @@ export function parseReferences(pages: readonly string[]): AnswerFiles {
     if (from !== seen + 1) throw new Error(`page starts at ${from}, expected ${seen + 1}`);
     let onPage = 0;
     let current: string | undefined;
-    for (const line of lines.slice(1)) {
-      if (line === "" || NOT_SEARCHED.test(line) || line.startsWith("(")) continue;
+    const body = lines.slice(1);
+    for (const [i, line] of body.entries()) {
+      if (line === "" || NOT_SEARCHED.test(line)) continue;
       if (/^\+\d+ more → offset=/.test(line) || line === "snippets=true for source lines") continue;
+      // A note is `(...)`; a path may start with `(` too (a route group), so a path line is
+      // told by its shape: positions after it (compact form) or a snippet line below it.
+      const isPath = !line.startsWith("(") || COMPACT.test(line) || SNIPPET.test(body[i + 1] ?? "");
+      if (!isPath) continue;
       if (SNIPPET.test(line)) {
         if (current === undefined) throw new Error(`snippet line before a path: ${line}`);
         files.set(current, (files.get(current) ?? 0) + 1);
@@ -142,7 +147,8 @@ export function parseRename(text: string): AnswerFiles {
   const files = new Map<string, number>();
   let edits = 0;
   for (const line of lines.slice(1)) {
-    if (line === "" || NOT_SEARCHED.test(line) || line.startsWith("(")) continue;
+    if (line === "" || NOT_SEARCHED.test(line)) continue;
+    if (line.startsWith("(") && !RENAME_FILE.test(line)) continue;
     const unlisted = RENAME_UNLISTED.exec(line);
     if (unlisted) throw new Error(`rename answer does not list ${unlisted[1]} files`);
     const f = RENAME_FILE.exec(line);
@@ -244,4 +250,24 @@ export function classify(input: ClassifyInput): Completeness {
     };
   }
   return out;
+}
+
+/** Regex-escapes a name, so `rg` matches it as text (a name may hold `$` or other regex characters). */
+export const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Whether an agent follows `not searched` notes after a call. An applied rename never does: with
+ * unsearched files groot refuses it (so there is no answer to follow), and a repeat call would
+ * rename again, after the old name is gone. A dry run and references do follow them.
+ */
+export const followsNotes = (tool: string, args: { dryRun?: boolean }) =>
+  tool !== "lsp_rename" || args.dryRun === true;
+
+/** Files of the lines of an `rg -n` output, in order, without empty lines (empty output: none). */
+export function renameFiles(output: string): string[] {
+  const files = output
+    .split("\n")
+    .filter((l) => l !== "")
+    .map((l) => l.split(":")[0] as string);
+  return [...new Set(files)];
 }

@@ -3,10 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   classify,
+  escapeRe,
+  followsNotes,
   nextStep,
   parseReferences,
   parseRename,
   parseUnsearched,
+  renameFiles,
   rgFiles,
 } from "../../bench/completeness";
 import { unsearchedNotes } from "../../src/core/notes";
@@ -248,5 +251,39 @@ describe("nextStep", () => {
       paths: ["."],
       wide: true,
     });
+  });
+});
+
+describe("review fixes", () => {
+  test("applied rename does not follow notes; dry run and references do", () => {
+    expect(followsNotes("lsp_rename", {})).toBe(false);
+    expect(followsNotes("lsp_rename", { dryRun: false })).toBe(false);
+    expect(followsNotes("lsp_rename", { dryRun: true })).toBe(true);
+    expect(followsNotes("lsp_references", {})).toBe(true);
+  });
+
+  test("paths that start with ( are kept (references, both forms)", () => {
+    const compact = "2 refs in 2 files\n(app)/page.ts  1:1\nsrc/a.ts  3:4";
+    expect([...parseReferences([compact]).files.keys()]).toEqual(["(app)/page.ts", "src/a.ts"]);
+    const snip = "1 ref in 1 file\n(app)/page.ts\n  4:2  foo()\n(+0 more)";
+    expect([...parseReferences([snip]).files.keys()]).toEqual(["(app)/page.ts"]);
+  });
+
+  test("a path that starts with ( is kept in a rename answer", () => {
+    const text =
+      "Would rename a → b: 2 edits in 1 file (dry run, nothing written)\n(app)/page.ts: 1:1, 2:2";
+    expect([...parseRename(text).files.keys()]).toEqual(["(app)/page.ts"]);
+  });
+
+  test("escapeRe matches names with regex characters as text", () => {
+    expect(escapeRe("$el")).toBe("\\$el");
+    expect(escapeRe("a.b(c)")).toBe("a\\.b\\(c\\)");
+    expect(escapeRe("computeTotal")).toBe("computeTotal");
+    expect(new RegExp(escapeRe("a+b")).test("a+b")).toBe(true);
+  });
+
+  test("renameFiles: empty rg output lists no files", () => {
+    expect(renameFiles("")).toEqual([]);
+    expect(renameFiles("a.ts:1:x\na.ts:2:y\n./b.ts:3:z")).toEqual(["a.ts", "./b.ts"]);
   });
 });
