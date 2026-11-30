@@ -277,7 +277,7 @@ describe("lsp_definition kinds on the monorepo fixture", () => {
 
 describe("lsp_definition kinds with the fake server", () => {
   async function run(scenario: Parameters<typeof makeEnv>[0], args: Record<string, unknown>) {
-    const env: TestEnv = makeEnv(scenario);
+    const env: TestEnv = makeEnv(scenario, { capMs: 300 });
     cleanups.push(() => env.cleanup());
     const core: ToolCore = createToolCore({
       runtime: env.runtime,
@@ -333,7 +333,7 @@ describe("lsp_definition kinds with the fake server", () => {
 
 describe("references with a failing definition request", () => {
   test("falls back to the unfiltered list", async () => {
-    const env: TestEnv = makeEnv({ definitionError: true });
+    const env: TestEnv = makeEnv({ definitionError: true }, { capMs: 300 });
     cleanups.push(() => env.cleanup());
     const core: ToolCore = createToolCore({
       runtime: env.runtime,

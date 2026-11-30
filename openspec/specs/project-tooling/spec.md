@@ -6,10 +6,10 @@ One command checks the whole repo, and CI runs the same checks on both supported
 ## Requirements
 
 ### Requirement: Single check command
-`bun run check` SHALL run typecheck, lint and tests, and fail if any of them fails.
+`bun run verify` SHALL run typecheck (`bun check`), lint and tests, and fail if any of them fails.
 
 #### Scenario: Clean repo
-- **WHEN** `bun run check` runs on a clean checkout after `bun install`
+- **WHEN** `bun run verify` runs on a clean checkout after `bun install`
 - **THEN** it exits with code 0
 
 ### Requirement: Strict TypeScript
@@ -17,7 +17,7 @@ The project SHALL compile with `strict` enabled and no emit during typecheck.
 
 #### Scenario: Type error
 - **WHEN** source code has a type error
-- **THEN** `bun run check` fails
+- **THEN** `bun run verify` fails
 
 ### Requirement: Runtime rules enforced by lint
 Lint SHALL forbid `console.log` and SHALL forbid imports of `node:*` and use of `Bun.*` outside the runtime adapter. Lint SHALL also forbid imports of `@modelcontextprotocol/*` outside the MCP front-end and the CLI entry.
@@ -35,7 +35,7 @@ Lint SHALL forbid `console.log` and SHALL forbid imports of `node:*` and use of 
 - **THEN** lint fails
 
 ### Requirement: CI on Bun and Node
-CI SHALL run on pull requests and pushes to `main`. It SHALL run `bun run check` on Bun, and the end-to-end tests and the core integration tests with Node as the runtime.
+CI SHALL run on pull requests and pushes to `main`. It SHALL run `bun run verify` on Bun, and the end-to-end tests and the core integration tests with Node as the runtime.
 
 #### Scenario: Pull request
 - **WHEN** a pull request is opened

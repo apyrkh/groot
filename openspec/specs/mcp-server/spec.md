@@ -102,7 +102,7 @@ The `tools/list` result (every tool's name, description and input schema, as JSO
 
 #### Scenario: New tool over budget
 - **WHEN** a tool is added and the total goes above 1,800 tokens
-- **THEN** `bun run check` fails
+- **THEN** `bun run verify` fails
 
 ### Requirement: Routing guide on every channel
 The server SHALL send the routing guide as `instructions` in the `initialize` result. It SHALL also list a prompt named `groot_guide` (`prompts/get` returns the guide as one user message) and a resource `groot://guide` (`resources/read` returns the guide as `text/markdown`). All channels SHALL return the same text, from one source in the code.

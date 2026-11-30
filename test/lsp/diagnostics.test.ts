@@ -337,7 +337,7 @@ describe("ServerHandle.diagnostics with an engine pull", () => {
     mayLag: ((input: DiagnosticsPullInput) => Promise<boolean>) | undefined,
     pullFn: Pull = standardPull,
   ) {
-    const env = makeEnv({ diag: { mode: "push" } });
+    const env = makeEnv({ diag: { mode: "push" } }, { capMs: 300 });
     const [base] = await env.provider.engines({} as never);
     if (!base) throw new Error("no engine");
     let pulls = 0;

@@ -13,7 +13,7 @@ Spike scripts and their dependencies SHALL live under `spikes/` with their own `
 - **THEN** both runs list the same files
 
 #### Scenario: Repo check
-- **WHEN** `bun run check` runs after this change
+- **WHEN** `bun run verify` runs after this change
 - **THEN** it passes and does not run or lint the spikes
 
 ### Requirement: Spikes are reproducible
