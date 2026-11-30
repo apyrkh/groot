@@ -86,7 +86,7 @@ For both strategies the wait SHALL be capped at 15 s; after the cap, the call go
 - **THEN** readiness is reached well before the cap (under 5 s) and a definition request returns the correct location
 
 ### Requirement: Open dependent projects
-Before a cross-project query, the core SHALL offer one step that scans the server's root for a whole-word identifier in the provider's file types (skipping the provider's ignored directories), groups the matching files by the provider's project key, opens one file per group that has no open document yet (capped at 12), and then waits for readiness again. It SHALL report how many files it opened and whether the cap cut the list.
+Before a cross-project query, the core SHALL offer one step that scans the server's root for a whole-word identifier in the provider's file types (skipping the provider's ignored directories), groups the matching files by the provider's project key, opens one file per group that has no open document yet (capped at 12), and then waits for readiness again. It SHALL report how many files it opened and whether the cap cut the list. A provider MAY mark files as isolated (a file the server sees only while it is open). Each isolated file SHALL be a group of its own, for any provider; the core SHALL NOT know why a file is isolated. The cap, the open-file limit and the `not searched` list SHALL treat isolated files the same way for every provider.
 
 #### Scenario: Monorepo references
 - **WHEN** a symbol in one package of the monorepo fixture is used in two other packages and the step runs before `references`
@@ -99,6 +99,10 @@ Before a cross-project query, the core SHALL offer one step that scans the serve
 #### Scenario: Cap
 - **WHEN** more than 12 projects match
 - **THEN** 12 files are opened and the result says the list was capped
+
+#### Scenario: Isolated files of a one-group provider
+- **WHEN** a provider puts every file in one group and marks 3 files as isolated, and 2 of them use the name
+- **THEN** those 2 files are opened, even though the group already has an open document
 
 ### Requirement: Idle shutdown
 A server with no call for 10 minutes SHALL be shut down. A server with a call in flight SHALL NOT be shut down. The next call after an idle shutdown SHALL start a new server.
