@@ -9,6 +9,7 @@ import { copyFixture, repoRoot, startClient } from "./client";
 import {
   type Completeness,
   classify,
+  nextStep,
   parseReferences,
   parseRename,
   rgFiles,
@@ -191,17 +192,16 @@ async function follow(
   let repeats: number | undefined;
   const named = new Set<string>();
   for (;;) {
-    const { way, files, more } = last.parsed.unsearched;
-    if (way === undefined) break;
-    if (way.kind === "repeat") {
-      repeats ??= way.calls;
-      if (repeats-- <= 0) break;
+    const { files } = last.parsed.unsearched;
+    const next = nextStep(last.parsed.unsearched, repeats);
+    if (next.do === "stop") break;
+    if (next.do === "repeat") {
+      repeats = next.left;
       last = await callAll();
       continue;
     }
     for (const f of files) named.add(f);
-    const where = more > 0 ? ["."] : files;
-    const [call, out] = rgMany(ctx.cwd, ctx.name, where, more > 0 ? ctx.globs : []);
+    const [call, out] = rgMany(ctx.cwd, ctx.name, next.paths, next.wide ? ctx.globs : []);
     steps.push({ call, output: out, tool: "rg", turn });
     for (const f of rgFiles(out)) named.add(f.replace(/^\.\//, ""));
     break;

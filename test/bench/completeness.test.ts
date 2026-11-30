@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   classify,
+  nextStep,
   parseReferences,
   parseRename,
   parseUnsearched,
@@ -217,4 +218,35 @@ describe("classify", () => {
 test("rgFiles reads paths from rg -n output", () => {
   const out = "./shop/a.py:1:x\n./shop/a.py:3:x\nsrc/b.ts:10:y";
   expect([...rgFiles(out)]).toEqual(["shop/a.py", "src/b.ts"]);
+});
+
+describe("nextStep", () => {
+  const u = (way: Parameters<typeof nextStep>[0]["way"], files: string[] = [], more = 0) => ({
+    files,
+    more,
+    way,
+  });
+  test("stops with no way-on line", () => {
+    expect(nextStep(u(undefined), undefined)).toEqual({ do: "stop" });
+  });
+  test("repeats up to the named number of calls, then stops", () => {
+    const n = u({ kind: "repeat", calls: 2 });
+    expect(nextStep(n, undefined)).toEqual({ do: "repeat", left: 1 });
+    expect(nextStep(n, 1)).toEqual({ do: "repeat", left: 0 });
+    expect(nextStep(n, 0)).toEqual({ do: "stop" });
+  });
+  test("runs rg over the named files", () => {
+    expect(nextStep(u({ kind: "text" }, ["a.ts", "b.ts"]), undefined)).toEqual({
+      do: "rg",
+      paths: ["a.ts", "b.ts"],
+      wide: false,
+    });
+  });
+  test("runs rg over the workspace when some files are not named", () => {
+    expect(nextStep(u({ kind: "text" }, ["a.ts"], 3), undefined)).toEqual({
+      do: "rg",
+      paths: ["."],
+      wide: true,
+    });
+  });
 });

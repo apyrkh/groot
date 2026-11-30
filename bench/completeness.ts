@@ -48,6 +48,23 @@ export function parseUnsearched(text: string): Unsearched {
   return out;
 }
 
+/** The next step after an answer with `not searched` notes. `left` is the repeat budget, once set. */
+export type NextStep =
+  | { do: "stop" }
+  | { do: "repeat"; left: number }
+  | { do: "rg"; paths: string[]; wide: boolean };
+
+/** Decides what an agent does after an answer: repeat the call, run one `rg -w`, or stop. */
+export function nextStep(u: Unsearched, left: number | undefined): NextStep {
+  if (u.way === undefined) return { do: "stop" };
+  if (u.way.kind === "repeat") {
+    const budget = left ?? u.way.calls;
+    return budget <= 0 ? { do: "stop" } : { do: "repeat", left: budget - 1 };
+  }
+  const wide = u.more > 0;
+  return { do: "rg", paths: wide ? ["."] : u.files, wide };
+}
+
 const REFS_HEADER = /(\d+) refs? in (\d+) files?(?: \(showing (\d+)(?:-(\d+))?\))?$/;
 const COMPACT = /^(\S.*?) {2}(\d+:\d+(?: \d+:\d+)*)$/;
 const SNIPPET = /^ {2}\d+:\d+/;
