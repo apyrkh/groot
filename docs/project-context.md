@@ -210,7 +210,7 @@ The default is **`typescript-language-server`**. `vtsls` is opt-in via `GROOT_TS
 - **Workspace TS by default.** It looks for the workspace `typescript` first, then the bundled one. This matches our "project first" rule. vtsls uses its bundled TS unless `vtsls.autoUseWorkspaceTsdk` is set.
 - **A useful startup signal.** It sends `$/typescriptVersion` after init, with the version and source (`workspace` / `bundled`). We log it, and it is the first readiness signal.
 - **Simple headless setup.** It is configured by `initializationOptions` (`tsserver.path`, `hostInfo: "groot-mcp"`, preferences). vtsls is configured through VS Code-style `workspace/configuration`.
-- **Documented code actions and commands.** These include `source.addMissingImports.ts`, `organizeImports`, and `_typescript.applyRenameFile`. That is a good base for v0.4.
+- **Documented code actions and commands.** These include `source.addMissingImports.ts`, `organizeImports`, and `_typescript.applyRenameFile`. That is a good base for v0.3.
 
 ### Why vtsls stays as an option
 
@@ -223,7 +223,7 @@ The default is **`typescript-language-server`**. `vtsls` is opt-in via `GROOT_TS
 - TypeScript 7 went GA on 2026-07-08. It is native, has no `tsserver.js`, and runs as an LSP via `tsc --lsp --stdio`. The command line is from community reports and is not yet in official docs.
 - Both servers above need TS ≤ 6.
 - **v0.1 rule:** if the workspace has `typescript@>=7`, use the bundled `typescript@6` and log a one-line warning.
-- A native `tsgo` engine is planned for v0.4.
+- A native `tsgo` engine is planned for v0.3.
 
 ### Bundled dependencies
 
@@ -411,12 +411,12 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
 
 ## C2. Decisions at this re-plan (taken with the user)
 
-- **Shared daemon + CLI: measure first.** Neither is in v0.2. The daemon stays in v0.6.
+- **Shared daemon + CLI: measure first.** Neither is in v0.2. The daemon stays in v0.5.
   - A daemon only removes *duplicate* servers on the same root. It does not make one server smaller.
   - Worktrees are separate roots (keys use `realpath`), so parallel agents on worktrees share nothing.
   - Claude Code subagents use the parent session's MCP servers, so one session runs one groot process. S5 checks this.
   - The TS 7 native engine may cut RSS in every session, which a daemon cannot do.
-  - **Reopen the daemon** (opt-in, MCP only, in v0.4) only if both are true: S4 shows the TS 7 engine does not halve RSS or cannot become the default, and S5 shows 2 or more groot servers on the same root in normal use.
+  - **Reopen the daemon** (opt-in, MCP only, in v0.3) only if both are true: S4 shows the TS 7 engine does not halve RSS or cannot become the default, and S5 shows 2 or more groot servers on the same root in normal use.
   - **No CLI front-end.** Without a warm daemon each call costs 1–8 s, and the Codex and Claude Code Linux sandboxes block Unix sockets from Bash. §1 does not change.
 - **`lsp_references` snippets: auto.** `snippets` stays a boolean. When it is not given, snippets are on when the whole result has 10 refs or fewer, and off above that. This uses the total count, not the page, so a long result keeps the compact form on every page. When they are off, the output uses a compact form (C4) and one hint line.
 - **Python provider stays in v0.2**, as the last item before the release. It is not bundled: groot finds it in the project venv (`.venv/bin`, `venv/bin`), then PATH. If none is found, the error says how to install it.
@@ -436,7 +436,7 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
   - correctness against ground truth, including cross-package references with and without opening dependents (A5 step 3);
   - readiness signals (`$/progress`, pull diagnostics);
   - behaviour on a TS 6 workspace.
-  The outcome is a proposed rule for the v0.4 `tsgo` engine (for example: default when the workspace has `typescript@>=7`). Moving the engine into v0.2 goes to the user.
+  The outcome is a proposed rule for the v0.3 `tsgo` engine (for example: default when the workspace has `typescript@>=7`). Moving the engine into v0.2 goes to the user.
 - **S7. Java language server.** Which server a future `java-provider` (C9) should use: jdtls or Oracle's NetBeans-based server. Same method as S1 and S4, on a pinned Maven multi-module repo and a Java 25 fixture. The outcome is a recommended default engine and a proposed scope rule for `java-provider`; the decision stays with the user.
 - **S5. Duplicate servers in real use.** A script (`bench/procs.ts`) lists running groot processes, their roots and their process-tree RSS. The user runs it during normal multi-session work for about a week. Record: the most groot processes at one time, how many share a root, total RSS, and whether subagents reuse the parent's process.
 
@@ -445,11 +445,11 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
 - **Workflow.** The user runs one Claude session per repo, or separate worktrees. Each root then has one session, so one groot server. Same-root duplicates cannot happen by design, and a week of samples would only confirm that.
 - **Subagents share the parent's process.** Test: Claude Code 2.1.332, headless (`claude -p`), groot as a stdio MCP server, on a copy of the single fixture. The parent and two parallel subagents each called `groot_status`, and the subagents also called `lsp_hover`. All three reported the same groot pid and the same single TS server (581 MB). `bench/procs.ts`, sampled every 2 s during the run (7 samples), never saw more than 1 groot process or 1 server for that root, and marked 0 roots `DUPLICATE`.
 - **Not checked:** other clients (Codex CLI, Cursor, Gemini CLI), Claude Code agent teams, and two different clients open on one repo.
-- **For C2.** The S5 half of the daemon reopen trigger is not met, so the daemon stays in v0.6 whatever S4 shows. The real memory cost for this workflow is one server per worktree, which a daemon cannot share. A lighter engine (S4) is what helps there.
+- **For C2.** The S5 half of the daemon reopen trigger is not met, so the daemon stays in v0.5 whatever S4 shows. The real memory cost for this workflow is one server per worktree, which a daemon cannot share. A lighter engine (S4) is what helps there.
 
 ### Spike S4 result (2026-11-29): tsgo is fast and correct, but does not halve RSS on both repos
 
-- **Setup.** TS 7.0.2 native server (`tsc --lsp --stdio`, started through `typescript7/bin/tsc`, one native process) against typescript-language-server 6.1.0 (TS 6.0.3). macOS arm64, Apple M3 Pro, 18 GB, Node 24.18.1 (the `node` that starts tsgo; the `versions.node` field in the JSON is Bun's Node-compat version), Bun 1.4.4. hono and typescript-eslint at the S1 pinned SHAs, the S1 ground truth (3 symbols per repo). 5 cold runs per engine per repo, engines alternated, medians. Scripts and raw results: `spikes/s4-tsgo.ts`, `spikes/results/s4-*.json` (paths redacted). One platform only; v0.4 must check Linux in CI.
+- **Setup.** TS 7.0.2 native server (`tsc --lsp --stdio`, started through `typescript7/bin/tsc`, one native process) against typescript-language-server 6.1.0 (TS 6.0.3). macOS arm64, Apple M3 Pro, 18 GB, Node 24.18.1 (the `node` that starts tsgo; the `versions.node` field in the JSON is Bun's Node-compat version), Bun 1.4.4. hono and typescript-eslint at the S1 pinned SHAs, the S1 ground truth (3 symbols per repo). 5 cold runs per engine per repo, engines alternated, medians. Scripts and raw results: `spikes/s4-tsgo.ts`, `spikes/results/s4-*.json` (paths redacted). One platform only; v0.3 must check Linux in CI.
 - **Cold start** (spawn to first correct definition):
   - hono: tsgo 131 ms, ts-ls 1294 ms.
   - typescript-eslint: tsgo 101 ms, ts-ls 983 ms.
@@ -466,22 +466,22 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
   - tsgo: 0 `$/progress`, 0 `workDoneProgress/create`, and 0 `publishDiagnostics` for opened source files (it only pushes empty diagnostics for tsconfig files; checked again by hand with a decoded-path match). The rule never becomes ready and waits the full 15 s cap, every time (5/5 runs, both repos). Answers were still complete after dependents (5/5), so the cap is wasted time, not wrong data.
   - Declaring the pull-diagnostics client capability (`tsgo+pullcap`) changes nothing: tsgo still pushes nothing for sources.
   - Pull diagnostics work without the client capability: `textDocument/diagnostic` for the opened file answered in 69 ms (hono) and 37 ms (typescript-eslint); for the dependents (`tsgo+pullrule`) 113 and 109 ms. `tsgo+pullrule` did not declare the client capability; `tsgo+pullcap` shows that declaring it changes nothing. With "ready = the pull answer" (`tsgo+pullrule`) the references after dependents were complete 5/5 on both repos. The smallest change is therefore: when the server has `diagnosticProvider` and sends no progress, ready = the answers to `textDocument/diagnostic` for the files groot just opened.
-  - **v0.4 engine requirement:** the `tsgo` engine must ship this pull-diagnostics readiness rule; with the shipped rule alone every first query waits the 15 s cap. This item does not change A5 or `src/lsp/readiness.ts`; the change belongs to the v0.4 engine work.
+  - **v0.3 engine requirement:** the `tsgo` engine must ship this pull-diagnostics readiness rule; with the shipped rule alone every first query waits the 15 s cap. This item does not change A5 or `src/lsp/readiness.ts`; the change belongs to the v0.3 engine work.
 - **TS 6 workspaces.** `tsc --noEmit -p` with TS 6.0.3 and TS 7.0.2 on hono (build, spec) and on build and spec of 3 typescript-eslint packages: no `TS5xxx` option or config errors from either, and tsgo sent no config warnings over LSP (its only error-type log per run is `error handling method 'exit': EOF` after `exit`, which is harmless). The error codes and counts are equal on 6 of 8 configs. The other 2: hono spec has 4 TS 7-only errors (2 unused `@ts-expect-error`, 2 overload mismatches, all in tests), and eslint-plugin build has the same total (1424) but 4 `TS2345` turned into 4 `TS2739`. The typescript-eslint packages were not built, so both versions report many `TS2307`/`TS6305` for missing project outputs; they do match. TS 7 is 3.6-6.3x faster on these configs (median 5.8x, one run each).
 - **TS 7 workspace and encoding** (`ts7-ws` copy with a line holding an astral character and an accented letter before the call):
   - Definition, references, `prepareRename`, rename and hover are correct on both engines. Columns are UTF-16 (38, not the UTF-8 offset 41). tsgo reports `positionEncoding: "utf-16"` and honours the client's `general.positionEncodings`.
   - ts-ls still falls back to its bundled TS 6 here, as in S1.
   - Capability shape differences: `textDocumentSync` is an object on tsgo (`{openClose, change: 2, save}`) and a number on ts-ls; tsgo adds `positionEncoding` and `diagnosticProvider`; ts-ls has `executeCommandProvider`. `parseCapabilities` handles all of them; the only parsed difference is `pullDiagnostics` (tsgo true, ts-ls false).
   - Hover is plaintext on tsgo (it takes the first format the client lists) and markdown on ts-ls.
-  - tsgo answers `shutdown` with `-32602 InvalidParams: expected no params, got null` if it carries `params: null` (rechecked by hand; with no `params` it answers `result: null`). groot's client already sends no params: `src/lsp/server-handle.ts:334` calls `client.request("shutdown")` and `:337` `client.notify("exit")` with no params; `src/lsp/client.ts:80` and `:99` put `params: undefined` in the message, and `JSON.stringify` (`src/lsp/framing.ts:8`) drops it. **v0.4 note:** keep it that way, and lock it with a test when the `tsgo` engine lands.
+  - tsgo answers `shutdown` with `-32602 InvalidParams: expected no params, got null` if it carries `params: null` (rechecked by hand; with no `params` it answers `result: null`). groot's client already sends no params: `src/lsp/server-handle.ts:334` calls `client.request("shutdown")` and `:337` `client.notify("exit")` with no params; `src/lsp/client.ts:80` and `:99` put `params: undefined` in the message, and `JSON.stringify` (`src/lsp/framing.ts:8`) drops it. **v0.3 note:** keep it that way, and lock it with a test when the `tsgo` engine lands.
   - Install size: tsgo 30 MB (4 MB package + 26 MB platform binary) vs ts-ls with TS 6 about 26 MB. Not decisive.
   - Clean exit: the process tree was gone 3 s after `shutdown` in 10/10 runs per engine.
-- **Proposed v0.4 `tsgo` engine rule** (proposal, not decided; the user decides):
+- **Proposed v0.3 `tsgo` engine rule** (proposal, not decided; the user decides):
   - Use tsgo when the workspace has `typescript@>=7`. Keep ts-ls otherwise, and offer `GROOT_TS_ENGINE=tsgo` as the opt-in for TS 6 workspaces. By the S4 aids, all conditions for "default for all workspaces" hold on macOS (0 missing, cold start 0.1x, no config errors, readiness works with one small change), so the default for TS 6 workspaces too can be decided after Linux CI.
   - Readiness for tsgo: the pull-diagnostics rule above. Keep opening dependents (A5 step 3); it is cheap with tsgo and needed on hono.
   - Add a fallback to ts-ls when tsgo fails to start.
-- **Found in `tsgo-engine` (v0.4 item).** With `includeDeclaration: false`, tsgo leaves out the import specifiers from references (single fixture `add`: 2 refs, ts-ls 4); with the declaration both list them. This is the raw `textDocument/references` answer of `tsc --lsp --stdio` 7.0.2, not groot. Rename edits are equal. Resolved after v0.2 item 5 (`fix-references-declaration`): groot now always asks with the declaration and drops the definition targets itself, so tsgo lists import lines like ts-ls, and the answer no longer depends on the position asked from (a real-repo eval showed ts-ls kept the declaration when asked from a use site).
-- **For C2: tsgo halves RSS vs ts-ls: no.** hono 300 MB vs 1574 MB (19%, yes); typescript-eslint 851 MB vs 1269 MB (67%, no). The aid "tsgo at 50% or less on both repos" fails on typescript-eslint. Per the S5 result the daemon stays in v0.6 whatever this says.
+- **Found in `tsgo-engine` (v0.3 item).** With `includeDeclaration: false`, tsgo leaves out the import specifiers from references (single fixture `add`: 2 refs, ts-ls 4); with the declaration both list them. This is the raw `textDocument/references` answer of `tsc --lsp --stdio` 7.0.2, not groot. Rename edits are equal. Resolved after v0.2 item 5 (`fix-references-declaration`): groot now always asks with the declaration and drops the definition targets itself, so tsgo lists import lines like ts-ls, and the answer no longer depends on the position asked from (a real-repo eval showed ts-ls kept the declaration when asked from a use site).
+- **For C2: tsgo halves RSS vs ts-ls: no.** hono 300 MB vs 1574 MB (19%, yes); typescript-eslint 851 MB vs 1269 MB (67%, no). The aid "tsgo at 50% or less on both repos" fails on typescript-eslint. Per the S5 result the daemon stays in v0.5 whatever this says.
 - **Recommendation for the user (not applied).** The aids ask for "default for all workspaces" and "halves RSS" together before suggesting that the engine moves into v0.2, and the second fails. So I do not recommend a move on these numbers. Cold start is 10x faster and the memory is 19-67%, so you may still want it earlier; that is your call. C2, C6, C8 and §1 are unchanged.
 
 ### Spike S6 result (2026-11-29): basedpyright is the default Python server, pyright the fallback
@@ -538,7 +538,7 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
   - `-data` under the cache folder, keyed by the root hash. Ready = `language/status` `ServiceReady`, then 500 ms of quiet; the first call after start waits for it with a longer cap than 15 s (60 s), and says so in its text.
   - Provider must: forward file-change events to jdtls, declare `resourceOperations` and apply file renames, declare `classFileContentsSupport` and fetch `java/classFileContents` for library definitions, skip the "open dependents" step, and say which `.project`/`.classpath` files it creates.
   - Open questions for the user: Gradle repos and the private repo run (the anonymous numbers), the 63 s first run, and whether Oracle should be re-measured on a repo whose modules are built.
-- **C9 and C2.** No change to C2, C6, C8, §1, A4 or A5. The 2 GB of jdtls RSS (one server per root) supports keeping the daemon in v0.6.
+- **C9 and C2.** No change to C2, C6, C8, §1, A4 or A5. The 2 GB of jdtls RSS (one server per root) supports keeping the daemon in v0.5.
 
 ## C4. Contract changes to v0.1 tools
 
@@ -591,8 +591,8 @@ ts  /repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB
 
 - No daemon, no CLI, no second bin, no `skill install` subcommand.
 - The TS 7 engine is the bounded `tsgo-engine` item (C8): default only for `typescript@>=7` workspaces. TS 6 workspaces keep ts-ls as the default.
-- No code actions, file rename or diagnostics delta (v0.4).
-- No Go or Rust, no polyglot auto-detect (v0.4). No tree-sitter. No config file; new env vars only for the Python engine (`GROOT_PY_ENGINE`, `GROOT_PY_SERVER_PATH`).
+- No code actions, file rename or diagnostics delta (v0.3).
+- No Go or Rust, no polyglot auto-detect (v0.3). No tree-sitter. No config file; new env vars only for the Python engine (`GROOT_PY_ENGINE`, `GROOT_PY_SERVER_PATH`).
 
 ## C7. Exit criteria
 
@@ -618,10 +618,10 @@ Run on 2026-11-29: macOS arm64, Apple M3 Pro, Bun 1.4.4, Node 24.18.1, tokenizer
   - Task 4 (small-fixture diagnostics): 0.56x, no worse than v0.1 (0.54x): met. Task 11 (noisier diagnostics): 1.03x: met.
 - **Each new tool beats its baseline:** met, with one expected exception accepted by the user (2026-11-29). `outline` wins on 4 of 4 tasks (10.4x to 19.9x), `symbol_brief` on 3 of 3 (2.8x to 4.2x). `lsp_workspace_symbol` loses to one declaration `rg` on hono: task 16 0.52x, task 17 1.01x (task 25 on click wins, 1.39x). I did not change the tasks or the baseline. Reasons to keep the tool anyway: it needs no regex and no guess of the declaration keyword, it has no tree walk, it gives the exact kind, it finds cross-package symbols with no open file, and it covers class members and re-exported names that the `rg` regex misses. The criterion text is unchanged. **User decision (2026-11-29):** the `lsp_workspace_symbol` loss is expected, not a gap. The tool is more precise, and in this exact scenario one `rg` line already gives the name, kind and place, so no tool can beat it on tokens.
 - **All tool schemas at or under 1,800 tokens:** met. 1116 tokens (nine tools), checked by `test/mcp/schema-budget.test.ts` and by the benchmark.
-- **tsgo:** met. `test/tools/tsgo.test.ts` and `test/providers/ts.test.ts` run the TS tools on a TS 7 workspace with the `tsgo` engine, and a broken tsgo binary falls back to ts-ls with one log line. The e2e check on Node passes. Linux CI for tsgo is the v0.4 gate (S4).
+- **tsgo:** met. `test/tools/tsgo.test.ts` and `test/providers/ts.test.ts` run the TS tools on a TS 7 workspace with the `tsgo` engine, and a broken tsgo binary falls back to ts-ls with one log line. The e2e check on Node passes. Linux CI for tsgo is the v0.3 gate (S4).
 - **Python:** met. `test/tools/python.test.ts` (goldens) and `test/providers/py.test.ts` run `lsp_*` and `outline` on `test/fixtures/python` with basedpyright; CI runs them. The architecture test keeps language names out of tool and core code.
 - **Warm p50 under 300 ms for every new tool:** met. `bun bench/latency.ts 30` on click: `outline` 2 ms, `symbol_brief` 5 ms, `lsp_workspace_symbol` 5 ms, `lsp_definition` with `kind` 4 ms (p95 at most 8 ms). On hono, `lsp_workspace_symbol` costs 10-20 ms after the first call, which loads one file per project (about 3.7 s for 16 projects, see BENCHMARKS.md). Older tools: p50 1-33 ms (hono rename dry run 33 ms, references 24 ms). Worst p95 132 ms (diagnostics on the single fixture). Single outliers up to 567 ms (the first call after a rename or references on a fresh project state).
-- **S4 and S5 results written in C3, and the Part B daemon gate updated:** met. S4 and S5 are in C3. The gate in Part B now has the data: S4 shows tsgo does not halve RSS on both repos, S5 shows no same-root duplicates, so the C2 trigger (both must hold) is not met and the daemon stays in v0.6. The week of S5 sampling was dropped in C3 (PR #1): with the user's workflow (one session per repo or per worktree) same-root duplicates cannot happen. Nothing to run.
+- **S4 and S5 results written in C3, and the Part B daemon gate updated:** met. S4 and S5 are in C3. The gate in Part B now has the data: S4 shows tsgo does not halve RSS on both repos, S5 shows no same-root duplicates, so the C2 trigger (both must hold) is not met and the daemon stays in v0.5. The week of S5 sampling was dropped in C3 (PR #1): with the user's workflow (one session per repo or per worktree) same-root duplicates cannot happen. Nothing to run.
 - **The user runs a real-world smoke test on one TS repo and one Python repo:** pending the user. Short steps:
   1. `bun run build` here, then in a TS repo: `claude mcp add groot -- node <path to this checkout>/dist/cli.js`. In a Python repo: `pip install basedpyright` into its venv first, and add the same MCP server.
   2. Ask the agent to: find a symbol by name (`lsp_workspace_symbol`), `outline` a large file, `symbol_brief` on a class, `lsp_references` on it, `lsp_definition` with `kind: implementation`, a `lsp_rename` with `dryRun`, and `lsp_diagnostics` after an edit. Then call `groot_status`.
@@ -671,13 +671,13 @@ Rules: the same as A8.
 
 Rules: the same as A8. Each item is a `fix-<name>` branch and PR, ideally before the first npm publish.
 
-1. `rename-cancel-safe` (needs: —) — tool-core races "cancelled" against a rename that keeps writing files. Make the disk write non-cancellable, and report what was written.
-2. `request-timeout` (needs: —) — there is no timeout for a single LSP request (only init, shutdown and diagnostics have one). A hung server hangs the tool call.
-3. `crash-reset` (needs: —) — `restarts` in server-handle is never reset, so two crashes in one session kill the server for good. Reset it after a healthy period. The registry replaces a failed handle.
-4. `nested-typescript` (needs: —) — the workspace TypeScript is looked up only at `<root>/node_modules/typescript`. Look it up from the file's folder up to the root. Keep one TS server per root.
-5. `test-project-coverage` (needs: —) — references can miss test files when `tsconfig.json` does not reference `tsconfig.test.json` (one opened test file becomes an inferred project). Fix the grouping. Add a "not searched: <file> — N mentions" note. Make a real rename refuse or warn when such files exist. Add fixtures for a separate test tsconfig, a nested TS install and a worktree file.
+1. `rename-cancel-safe` (needs: —) — tool-core races "cancelled" against a rename that keeps writing files. Make the disk write non-cancellable, and report what was written. Done when: a cancel during a rename never stops the writes half-way, and the answer lists the files written.
+2. `request-timeout` (needs: —) — there is no timeout for a single LSP request (only init, shutdown and diagnostics have one). A hung server hangs the tool call. Add a per-request timeout. Done when: a request to a hung server ends with a clear timeout error.
+3. `crash-reset` (needs: —) — `restarts` in server-handle is never reset, so two crashes in one session kill the server for good. Reset it after a healthy period. The registry replaces a failed handle. Done when: a server that crashed, then ran healthy, can restart again, and a failed handle is replaced on the next call.
+4. `nested-typescript` (needs: —) — the workspace TypeScript is looked up only at `<root>/node_modules/typescript`. Look it up from the file's folder up to the root. Keep one TS server per root. Done when: a fixture with TypeScript only in a nested package uses that TypeScript.
+5. `test-project-coverage` (needs: —) — references can miss test files when `tsconfig.json` does not reference `tsconfig.test.json` (one opened test file becomes an inferred project). Fix the grouping. Add a "not searched: <file> — N mentions" note. Make a real rename refuse or warn when such files exist. Add fixtures for a separate test tsconfig, a nested TS install and a worktree file. Done when: on the separate-test-tsconfig fixture, references include the test file or name it as not searched.
 
-Done when: each fix has a test that fails before it, and `bun run check` and CI pass.
+For all five: each fix has a test that fails before it, and `bun run check` and CI pass.
 
 ## D3. v0.3 — re-plan (planned, not locked)
 
@@ -685,13 +685,14 @@ Build order. `needs` shows the dependencies. Waits for the user's confirmation.
 
 1. `bench-v2` (needs: —) — the benchmark also counts requests per task, and checks completeness against `rg -w`. It comes before any round-trip work.
 2. `server-handle-split` (needs: —) — split `server-handle.ts` (about 800 lines) into supervisor, diagnostics and readiness. It comes before Java, because Java touches all three.
-3. `java-provider` (needs: server-handle-split; S7 in C3) — the engine choice is the user's. S7 recommends jdtls. Use the S7 rule from C3:
-   - Maven or Gradle root, JDK 21+, not bundled.
+3. `java-provider` (needs: server-handle-split; S7 in C3) — a third `LanguageProvider`. The engine choice and the scope are the user's. S7 recommends jdtls. Use the S7 rule from C3:
+   - Maven or Gradle root, JDK 21+.
+   - Not bundled, like Python: found on PATH or through an env var, with an install hint.
    - `-data` in a cache keyed by root.
    - Ready on `ServiceReady`, with a longer cap.
    - Forward file events.
    - Declare resource operations and class-file contents support.
-   - Keep lazy start with a long blocking wait and a progress note, so the lazy-start rule in §1 stays.
+   - Keep lazy start with a long blocking wait and a progress note, so the A5 lazy-start rule stays (nothing starts at MCP init).
    - Gradle is untested in S7.
 4. `server-budget` (needs: server-handle-split) — a server cap with LRU eviction and an RSS budget (moved earlier from the v0.6 idea, because worktree flows start many servers). Also a scan cache per server, and readiness levels per tool (none / file / project).
 5. `one-call-answers` (needs: bench-v2) — options that save round trips:
@@ -709,7 +710,8 @@ Build order. `needs` shows the dependencies. Waits for the user's confirmation.
 ## D4. Open decisions for the user
 
 - The §1 positioning and KPI change ("complete answers and safe refactors in few requests; tokens second"). Wait for the `ab-test` data, not the biased analysis.
-- The `java-provider` engine choice (S7 recommends jdtls).
+- The `java-provider` engine choice (S7 recommends jdtls) and its scope, including the S7 open questions in C3 (Gradle, the 63 s first run).
+- Confirm the D3 order, so v0.3 can be locked.
 - The pending points from the C7 results section (see "C7 results (v0.2.0, `release-v0-2`)"). They are not repeated here.
 
 ---
@@ -719,7 +721,7 @@ Build order. `needs` shows the dependencies. Waits for the user's confirmation.
 Each item shows its value and effort for agents: H = high, M = medium, L = low.
 Order is a proposal. Re-plan after the v0.1 token benchmark (done: see A6 results).
 
-Version labels in Part B shifted by one (old v0.3 is now v0.4, old v0.4 is v0.5, old v0.5 is v0.6) because Part D took v0.3. Locked text in §1, Part A and C1-C8 got only the label change. Java moved to D3 (`java-provider`).
+Version labels in Part B shifted by one because Part D took v0.3. Version labels in Parts A and C use the old numbering: old v0.3 = now v0.4, old v0.4 = v0.5, old v0.5 = v0.6. Java moved to D3 (`java-provider`).
 
 ## v0.2 — "Agent-native" (compound tools + proof of polyglot)
 
@@ -757,7 +759,7 @@ Version labels in Part B shifted by one (old v0.3 is now v0.4, old v0.4 is v0.5,
 
 - **Tree-sitter layer** [H/H]: instant outline and symbol candidates with no warm-up. Used when the LSP server is cold or missing, or for languages without a good LSP.
 - **`find_symbol`** [H/M]: tree-sitter finds candidates fast, then LSP confirms them semantically. One tool, two engines, with a `source: syntax | semantic` tag in the output.
-- **Java (jdtls)** [M/H]: heavy JVM start. Needs the readiness and memory work from v0.6.
+- **Java (jdtls)** [M/H]: heavy JVM start. Needs the readiness and memory work from v0.6. Moved to v0.3 as `java-provider` (D3).
 
 ## v0.6 — "Scale & isolation"
 
@@ -813,4 +815,4 @@ Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS 
 - Use the BMAD skills (e.g. `bmad-brainstorming`) to think about vision, scope or architecture. Write the outcome here.
 - Implementation details do not go here. They live in OpenSpec: the open changes, and `openspec/specs/` after they ship.
 - After a version ships, pick the next slice from Part B and add it as a new part with its own build order, in the same format as A8. Update "Current build order" at the top.
-- When Part B versions shift because a new part takes a version number, change only the labels, and say why at the top of Part B.
+- When Part B versions shift because a new part takes a version number, change only the labels in Part B and the new part. Do not change labels in locked parts; add a mapping note at the top of Part B instead.
