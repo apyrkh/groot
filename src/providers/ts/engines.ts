@@ -243,7 +243,7 @@ function vtsls(override: string | undefined): Engine {
 
 interface TsgoBinary extends Binary {
   version: string | undefined;
-  source: "workspace" | "PATH" | "override";
+  source: string;
 }
 
 /** The `typescript` package that owns a `.../typescript/bin/tsc`: its dir and version. */
@@ -302,7 +302,7 @@ async function findTsgo(ctx: EngineContext, override: string | undefined): Promi
   const ws = await workspaceTypeScript(ctx);
   const script = ws ? `${ws.dir}/bin/tsc` : undefined;
   if (ws && script && majorOf(ws.version) >= 7 && (await runtime.exists(script))) {
-    return { ...(await tscCommand(ctx, ws.dir, script)), version: ws.version, source: "workspace" };
+    return { ...(await tscCommand(ctx, ws.dir, script)), version: ws.version, source: ws.source };
   }
   const onPath = await runtime.which("tsc");
   if (onPath) {
@@ -312,7 +312,7 @@ async function findTsgo(ctx: EngineContext, override: string | undefined): Promi
     }
   }
   throw new Error(
-    `tsc of TypeScript 7 not found (checked ${ctx.root}/node_modules/typescript, PATH). Install it: npm i -D typescript@7`,
+    `tsc of TypeScript 7 not found (checked node_modules/typescript from ${ctx.startFile ?? ctx.root} up to ${ctx.root}, PATH). Install it: npm i -D typescript@7`,
   );
 }
 

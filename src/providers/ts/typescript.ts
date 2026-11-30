@@ -1,10 +1,12 @@
+import { dirname, isInside, relative } from "../../core/paths";
 import type { EngineContext } from "../types";
 
 export interface TsPick {
   /** Absolute path of `lib/tsserver.js`. */
   tsserverPath: string;
   version: string;
-  source: "workspace" | "bundled";
+  /** `workspace`, `workspace <relative path>` for a nested package, or `bundled`. */
+  source: string;
 }
 
 export interface PackageInfo {
@@ -37,13 +39,29 @@ export function majorOf(version: string | undefined): number {
   return version === undefined ? Number.NaN : Number.parseInt(version, 10);
 }
 
-/** The root's own `node_modules/typescript` directory and version, if it has one. */
+/**
+ * The first `node_modules/typescript` found from the folder of the file that started the
+ * server up to the root (the root alone when there is no such file). `source` is `workspace`
+ * for the root's own, else `workspace <path relative to the root>`.
+ */
 export async function workspaceTypeScript(
   ctx: EngineContext,
-): Promise<{ dir: string; version: string } | undefined> {
-  const dir = `${ctx.root}/node_modules/typescript`;
-  const version = await readVersion(ctx, dir);
-  return version === undefined ? undefined : { dir, version };
+): Promise<{ dir: string; version: string; source: string } | undefined> {
+  const { root, startFile } = ctx;
+  let from = startFile !== undefined && isInside(startFile, root) ? dirname(startFile) : root;
+  for (;;) {
+    const dir = `${from}/node_modules/typescript`;
+    const version = await readVersion(ctx, dir);
+    if (version !== undefined) {
+      return {
+        dir,
+        version,
+        source: from === root ? "workspace" : `workspace ${relative(root, dir)}`,
+      };
+    }
+    if (from === root) return undefined;
+    from = dirname(from);
+  }
 }
 
 /**
@@ -62,8 +80,8 @@ export async function pickTypeScript(ctx: EngineContext): Promise<TsPick> {
         `workspace typescript ${wsVersion} has no tsserver; using the bundled TypeScript 6`,
       );
     } else if (await runtime.exists(wsServer)) {
-      logger.info(`typescript ${wsVersion} (workspace)`);
-      return { tsserverPath: wsServer, version: wsVersion, source: "workspace" };
+      logger.info(`typescript ${wsVersion} (${ws.source})`);
+      return { tsserverPath: wsServer, version: wsVersion, source: ws.source };
     }
   }
   const bundledDir = runtime.resolvePackageDir("typescript-6");

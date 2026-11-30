@@ -15,7 +15,7 @@ The TS provider SHALL claim `.ts .tsx .mts .cts .js .jsx .mjs .cjs` and give eac
 ### Requirement: Engine choice
 The TS provider SHALL choose the engines for each root, in order; the first one that starts serves the root:
 
-- `GROOT_TS_ENGINE` unset or empty: `tsgo`, then `typescript-language-server`, when the root's `node_modules/typescript` has version 7 or later and `GROOT_TS_SERVER_PATH` is unset; otherwise `typescript-language-server` only.
+- `GROOT_TS_ENGINE` unset or empty: `tsgo`, then `typescript-language-server`, when the workspace TypeScript has version 7 or later and `GROOT_TS_SERVER_PATH` is unset; otherwise `typescript-language-server` only.
 - `GROOT_TS_ENGINE=tsgo`: `tsgo`, then `typescript-language-server`.
 - `GROOT_TS_ENGINE=ts-ls`: `typescript-language-server` only. `GROOT_TS_ENGINE=vtsls`: `vtsls` only.
 - Any other value SHALL log a one-line warning and be treated as unset.
@@ -36,8 +36,15 @@ The TS provider SHALL choose the engines for each root, in order; the first one 
 - **WHEN** `GROOT_TS_ENGINE=foo`
 - **THEN** a warning is logged and the default choice is used
 
+### Requirement: Workspace TypeScript
+The workspace TypeScript SHALL be the first `node_modules/typescript` found from the folder of the file whose call starts the server, up to the server root (the root's own when there is no such file). One server serves the root; if packages under it have different TypeScript versions, the file that starts the server decides. groot SHALL log one info line with the TypeScript version and source, and `groot_status` SHALL show the same source: `workspace` for the root's own, else `workspace <path relative to the root>`.
+
+#### Scenario: TypeScript only in a nested package
+- **WHEN** the root has no `node_modules/typescript` and the first call names a file in `app/`, which has one
+- **THEN** that TypeScript is used (and its `tsc` runs as tsgo when it is version 7 or later), and the source is `workspace app/node_modules/typescript`
+
 ### Requirement: Binary resolution
-The ts-ls and vtsls binary SHALL be found in this order: `GROOT_TS_SERVER_PATH`, the root's `node_modules/.bin`, `PATH`, then the bundled copy (`typescript-language-server` only). The `tsgo` binary SHALL be found in this order: `GROOT_TS_SERVER_PATH` (only with `GROOT_TS_ENGINE=tsgo`), the root's `node_modules/typescript` when its version is 7 or later, then a `tsc` on `PATH` whose package is TypeScript 7 or later. For a `tsc` of a TypeScript package, groot SHALL start the native binary of its platform package (`@typescript/typescript-<os>-<cpu>`, resolved from the package as Node does) directly, so the server is one process; when that is not found, it SHALL start the package's `bin/tsc` script through the runtime that runs groot. There is no bundled TypeScript 7. If no binary is found, the error SHALL be one line that names the engine and the places checked. When ts-ls runs as the fallback of `tsgo`, it SHALL NOT use `GROOT_TS_SERVER_PATH`.
+The ts-ls and vtsls binary SHALL be found in this order: `GROOT_TS_SERVER_PATH`, the root's `node_modules/.bin`, `PATH`, then the bundled copy (`typescript-language-server` only). The `tsgo` binary SHALL be found in this order: `GROOT_TS_SERVER_PATH` (only with `GROOT_TS_ENGINE=tsgo`), the workspace TypeScript when its version is 7 or later, then a `tsc` on `PATH` whose package is TypeScript 7 or later. For a `tsc` of a TypeScript package, groot SHALL start the native binary of its platform package (`@typescript/typescript-<os>-<cpu>`, resolved from the package as Node does) directly, so the server is one process; when that is not found, it SHALL start the package's `bin/tsc` script through the runtime that runs groot. There is no bundled TypeScript 7. If no binary is found, the error SHALL be one line that names the engine and the places checked. When ts-ls runs as the fallback of `tsgo`, it SHALL NOT use `GROOT_TS_SERVER_PATH`.
 
 #### Scenario: Project binary wins
 - **WHEN** the root has `node_modules/.bin/typescript-language-server`

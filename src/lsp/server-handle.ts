@@ -83,6 +83,8 @@ export interface ServerHandleDeps {
   provider: LanguageProvider;
   /** Realpath of the workspace root. */
   root: string;
+  /** Realpath of the file whose call starts the server. */
+  startFile?: string;
   clock?: Clock;
   timeouts?: Partial<HandleTimeouts>;
   /** Aborting it during start kills the process at once (used by dispose). */
@@ -144,6 +146,7 @@ export interface ServerStatusInfo {
 /** One running language server: process, JSON-RPC client, readiness, open documents. */
 export class ServerHandle {
   readonly root: string;
+  private readonly startFile: string | undefined;
   readonly provider: LanguageProvider;
   /** The engine's readiness strategy; chosen after the first `initialize`. */
   readiness: ReadinessTracker;
@@ -182,6 +185,7 @@ export class ServerHandle {
 
   private constructor(deps: ServerHandleDeps) {
     this.root = deps.root;
+    this.startFile = deps.startFile;
     this.provider = deps.provider;
     this.runtime = deps.runtime;
     this.logger = deps.logger;
@@ -585,8 +589,9 @@ export class ServerHandle {
    * warning, stops the process and tries the next engine.
    */
   private async startEngines(signal?: AbortSignal): Promise<void> {
-    const { provider, runtime, logger, root } = this;
-    const engines = await provider.engines({ root, runtime, logger });
+    const { provider, runtime, logger, root, startFile } = this;
+    const ctx = { root, runtime, logger, ...(startFile ? { startFile } : {}) };
+    const engines = await provider.engines(ctx);
     if (engines.length === 0) throw new Error(`${provider.id}: no engine to start`);
     for (let i = 0; i < engines.length; i++) {
       const engine = engines[i] as Engine;
@@ -596,7 +601,7 @@ export class ServerHandle {
       this.onEngine?.(engineName(engine));
       try {
         if (signal?.aborted) throw new Error("groot is shutting down");
-        this.setup = await engine.prepare({ root, runtime, logger });
+        this.setup = await engine.prepare(ctx);
         await this.launch(signal);
         this.fallbackLeft = false;
         this.chooseReadiness(this.setup);
