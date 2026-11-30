@@ -15,11 +15,11 @@ import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
+import { sleep } from "../fake-lsp/helpers";
 import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
 
 const base: Runtime = { ...detectRuntime(), writeStderr: () => {} };
-const logger = createLogger(base, "error");
 
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => {
@@ -28,10 +28,12 @@ afterEach(async () => {
 
 function setup(name: "single" | "monorepo", wrap?: (rt: Runtime) => Runtime) {
   const fx = copyFixture(name);
+  const runtime = wrap ? wrap(base) : base;
+  const log = createLogger(runtime, "info");
   const core = createToolCore({
-    runtime: wrap ? wrap(base) : base,
-    logger,
-    providers: [createTsProvider({ logger })],
+    runtime,
+    logger: log,
+    providers: [createTsProvider({ logger: log })],
     tools: allTools,
   });
   cleanups.push(() => fx.cleanup());
@@ -346,6 +348,73 @@ describe("lsp_rename safety", () => {
     expect(r.isError).toBe(true);
     expectGolden("rename-write-failure", r.text);
     expect(renames).toBeGreaterThanOrEqual(2);
+    expect(snapshot(fx.dir)).toEqual(before);
+    expect(leftovers(fx.dir)).toEqual([]);
+  }, 60_000);
+
+  test("a cancel during the write phase finishes every file and reports them", async () => {
+    const ac = new AbortController();
+    const lines: string[] = [];
+    let renames = 0;
+    const { fx, core, read } = setup("single", (rt) => ({
+      ...rt,
+      writeStderr: (t) => void lines.push(t),
+      rename: async (from, to) => {
+        if (++renames === 1) ac.abort(); // cancel arrives while the first file is replaced
+        return rt.rename(from, to);
+      },
+    }));
+    const r = await core.run(
+      "lsp_rename",
+      { file: "src/math.ts", line: 1, symbol: "add", newName: "plus" },
+      { root: fx.dir, signal: ac.signal },
+    );
+    expect(r.isError).toBeUndefined();
+    expect(r.text).toContain("(applied)");
+    expect(r.text).toContain("cancel arrived during the write");
+    expect(renames).toBeGreaterThanOrEqual(2);
+    const changed = Object.entries(snapshot(fx.dir)).filter(([, t]) => t.includes("plus"));
+    expect(changed.length).toBe(renames);
+    expect(read("src/math.ts")).toContain("plus");
+    const log = lines.find((l) => l.includes("cancelled during the write")) ?? "";
+    expect(log).toContain("src/math.ts");
+    expect(log).not.toContain(fx.dir);
+    expect(leftovers(fx.dir)).toEqual([]);
+  }, 60_000);
+
+  test("a cancel just before the write phase writes nothing", async () => {
+    const ac = new AbortController();
+    let calls = 0;
+    let abortAt = 0;
+    let writes = 0;
+    const { fx, core } = setup("single", (rt) => ({
+      ...rt,
+      realpath: async (p) => {
+        if (++calls === abortAt) ac.abort();
+        return rt.realpath(p);
+      },
+      writeFile: async (p, t, m) => {
+        writes++;
+        return rt.writeFile(p, t, m);
+      },
+    }));
+    const args = { file: "src/math.ts", line: 1, symbol: "add", newName: "plus" };
+    // Warm dry runs count the realpath calls of one rename. The last one is in the edit
+    // parse, after the server answered; only the plan runs between it and the write.
+    await core.run("lsp_rename", { ...args, dryRun: true }, { root: fx.dir });
+    calls = 0;
+    await core.run("lsp_rename", { ...args, dryRun: true }, { root: fx.dir });
+    const perRun = calls;
+    expect(perRun).toBeGreaterThan(0);
+    calls = 0;
+    abortAt = perRun;
+    const before = snapshot(fx.dir);
+    const r = await core.run("lsp_rename", args, { root: fx.dir, signal: ac.signal });
+    expect(r).toEqual({ text: "cancelled", isError: true });
+    expect(ac.signal.aborted).toBe(true);
+    await sleep(500); // the cancelled run goes on in the background up to the write phase
+    expect(calls).toBe(perRun);
+    expect(writes).toBe(0);
     expect(snapshot(fx.dir)).toEqual(before);
     expect(leftovers(fx.dir)).toEqual([]);
   }, 60_000);
