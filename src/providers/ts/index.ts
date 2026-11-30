@@ -2,6 +2,7 @@ import type { Logger } from "../../logger";
 import type { Engine, EngineContext, LanguageProvider } from "../types";
 import { createEngine, type TsEngineId } from "./engines";
 import { tsImportLine, tsOutlineLabel } from "./outline";
+import { isolatedTsDirs } from "./test-configs";
 import { majorOf, workspaceTypeScript } from "./typescript";
 
 const LANGUAGE_IDS: Record<string, string> = {
@@ -72,15 +73,18 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     ignoredDirs: ["node_modules", ".git", "dist", "build", "coverage"],
     readiness: { quietMs: 500, capMs: 15_000 },
     languageIdFor: (path) => LANGUAGE_IDS[extensionOf(path)],
-    projectKey(relPath, isProjectDir) {
+    projectKey(relPath, isProjectDir, isIsolated) {
       let dir = relPath.includes("/") ? relPath.slice(0, relPath.lastIndexOf("/")) : "";
       while (dir !== "" && !isProjectDir(dir)) {
         dir = dir.includes("/") ? dir.slice(0, dir.lastIndexOf("/")) : "";
       }
       const rel = dir === "" ? relPath : relPath.slice(dir.length + 1);
-      const kind = SPEC_FILE.test(rel) || SPEC_DIR.test(rel) ? "spec" : "build";
-      return `${dir}:${kind}`;
+      const spec = SPEC_FILE.test(rel) || SPEC_DIR.test(rel);
+      // Without a tsconfig that owns it, a test file is an inferred project of its own.
+      if (spec && isIsolated?.(dir)) return `${dir}:spec:${rel}`;
+      return `${dir}:${spec ? "spec" : "build"}`;
     },
+    isolatedDirs: (runtime, root, projectDirs) => isolatedTsDirs(runtime, root, projectDirs),
     auxiliaryFile: (relPath) => AUXILIARY_FILE.test(relPath),
     outlineLabel: tsOutlineLabel,
     importLine: tsImportLine,

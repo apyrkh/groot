@@ -1,0 +1,130 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createToolCore } from "../../src/core/tool-core";
+import { createLogger } from "../../src/logger";
+import { createTsProvider } from "../../src/providers/ts";
+import { detectRuntime } from "../../src/runtime";
+import { allTools } from "../../src/tools";
+import { copyFixture } from "../fixture-helpers";
+import { expectGolden } from "./golden";
+
+const runtime = { ...detectRuntime(), writeStderr: () => {} };
+const logger = createLogger(runtime, "error");
+
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => {
+  for (const c of cleanups.splice(0).reverse()) await c();
+});
+
+/** `sep-tests`: tsconfig.json leaves the tests out and does not reference tsconfig.test.json. */
+function setup(opts: { ts7?: boolean; extraTests?: number } = {}) {
+  const fx = copyFixture("sep-tests", opts.ts7 ? { ts7: true } : {});
+  for (let i = 0; i < (opts.extraTests ?? 0); i++) {
+    const n = String(i).padStart(2, "0");
+    writeFileSync(
+      join(fx.dir, `test/sub/m${n}.test.ts`),
+      `import { computeTotal } from "../../src/lib";\n\nexport const m${n} = computeTotal(${i}, 1);\n`,
+    );
+  }
+  const core = createToolCore({
+    runtime,
+    logger,
+    providers: [createTsProvider({ logger })],
+    tools: allTools,
+  });
+  cleanups.push(() => fx.cleanup());
+  cleanups.push(() => core.dispose());
+  const call = (tool: string, args: Record<string, unknown>) =>
+    core.run(tool, args, { root: fx.dir });
+  const read = (rel: string) => readFileSync(join(fx.dir, rel), "utf8");
+  return { fx, call, read };
+}
+
+const at = { file: "src/lib.ts", line: 1, symbol: "computeTotal" };
+
+describe("a test config that tsconfig.json does not reference", () => {
+  test("references find every test file", async () => {
+    const { call } = setup();
+    const r = await call("lsp_references", at);
+    expect(r.isError).toBeUndefined();
+    expectGolden("refs-septests", r.text);
+  }, 60_000);
+
+  test("references from a test file find the others", async () => {
+    const { call } = setup();
+    const r = await call("lsp_references", { ...at, file: "test/a.test.ts" });
+    expect(r.text).toContain("computeTotal: 8 refs in 4 files");
+    expect(r.text).toContain("test/sub/b.test.ts");
+  }, 60_000);
+
+  test("TypeScript 7 (tsgo): references find every test file", async () => {
+    const { call } = setup({ ts7: true });
+    const r = await call("lsp_references", at);
+    expect(r.text).toContain("computeTotal: 8 refs in 4 files");
+    expect(r.text).toContain("test/sub/b.test.ts");
+  }, 60_000);
+
+  test("rename dry run and rename cover every test file", async () => {
+    const { call, read } = setup();
+    const args = { ...at, newName: "sumUp" };
+    const dry = await call("lsp_rename", { ...args, dryRun: true });
+    expectGolden("rename-septests-dry", dry.text);
+    const real = await call("lsp_rename", args);
+    expect(real.isError).toBeUndefined();
+    for (const f of ["test/a.test.ts", "test/sub/b.test.ts", "src/c.spec.ts"]) {
+      expect(read(f)).not.toContain("computeTotal");
+      expect(read(f)).toContain("sumUp");
+    }
+  }, 60_000);
+
+  test("past the open-file cap the rest is named as not searched", async () => {
+    const { call } = setup({ extraTests: 14 });
+    const refs = await call("lsp_references", { ...at, limit: 1 });
+    expectGolden("refs-septests-unsearched", refs.text);
+  }, 90_000);
+
+  test("past the cap a dry run shows the note", async () => {
+    const { call } = setup({ extraTests: 14 });
+    const dry = await call("lsp_rename", { ...at, newName: "sumUp", dryRun: true });
+    expect(dry.isError).toBeUndefined();
+    expect(dry.text).toContain("not searched: test/sub/m13.test.ts — 2 mentions");
+  }, 90_000);
+
+  test("past the cap a real rename refuses, then works once the rest is loaded", async () => {
+    const { call, read } = setup({ extraTests: 14 });
+    const args = { ...at, newName: "sumUp" };
+    const before = read("src/lib.ts");
+    const first = await call("lsp_rename", args);
+    expect(first.isError).toBe(true);
+    expectGolden("rename-septests-refused", first.text);
+    expect(read("src/lib.ts")).toBe(before);
+    // The refused call loaded 12 files; the next one loads the rest.
+    const second = await call("lsp_rename", args);
+    expect(second.isError).toBeUndefined();
+    expect(read("test/sub/m13.test.ts")).toContain("sumUp");
+  }, 90_000);
+});
+
+describe("a file in another git worktree", () => {
+  // A worktree is a separate root with its own server. A call on the main root never
+  // searches it, and says nothing about it: this documents that.
+  test("is not searched from the main root, and not named either", async () => {
+    const main = setup();
+    const other = copyFixture("sep-tests");
+    cleanups.push(() => other.cleanup());
+    const r = await main.call("lsp_references", at);
+    expect(r.text).not.toContain(other.dir);
+    expect(r.text).not.toContain("not searched");
+    // Asked on the worktree's own root, it is a separate server with its own answer.
+    const core = createToolCore({
+      runtime,
+      logger,
+      providers: [createTsProvider({ logger })],
+      tools: allTools,
+    });
+    cleanups.push(() => core.dispose());
+    const wt = await core.run("lsp_references", at, { root: other.dir });
+    expect(wt.text).toContain("computeTotal: 8 refs in 4 files");
+  }, 90_000);
+});

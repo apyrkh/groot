@@ -1,3 +1,4 @@
+import type { UnsearchedFile } from "../core/dependents";
 import type { ToolContext } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
 import {
@@ -36,6 +37,8 @@ export interface RefSearch {
   /** Asks again (for a retry after a file was synced). */
   ask(): Promise<{ places: Place[]; defs: Place[] }>;
   warmingMs: number | undefined;
+  /** Files that use the name in projects that were not loaded (relative paths). */
+  unsearched: readonly UnsearchedFile[];
 }
 
 /**
@@ -83,9 +86,11 @@ export async function searchReferences(
   // second and third wait would only multiply the cap) or when there is no identifier.
   let warmingMs = found.server.warmingMs;
   let opened = 0;
+  let unsearched: readonly UnsearchedFile[] = [];
   if (warmingMs === undefined && found.symbol !== "") {
     const deps = await ctx.openDependents(handle, found.symbol);
     opened = deps.opened;
+    unsearched = deps.unsearched;
     if (!deps.ready) warmingMs = deps.ms;
   }
   let cur = await ask();
@@ -97,5 +102,5 @@ export async function searchReferences(
       if (same) break;
     }
   }
-  return { ...cur, ask, warmingMs };
+  return { ...cur, ask, warmingMs, unsearched };
 }

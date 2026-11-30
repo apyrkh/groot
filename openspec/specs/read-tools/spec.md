@@ -135,7 +135,7 @@ When a result range in a workspace source file that is not open no longer covers
 - **THEN** the answer shows the new line of the definition
 
 ### Requirement: Dependents before references
-`lsp_references` SHALL open one file per dependent project (see lifecycle) and wait for readiness before it queries. It SHALL repeat the query until two answers have the same count (at most 3 extra tries) when files were opened or the first answer was empty. When the first readiness wait hit its cap, or there is no identifier at the position, it SHALL skip this step and not wait again.
+`lsp_references` SHALL open one file per dependent project (see lifecycle) and wait for readiness before it queries. It SHALL repeat the query until two answers have the same count (at most 3 extra tries) when files were opened or the first answer was empty. When the first readiness wait hit its cap, or there is no identifier at the position, it SHALL skip this step and not wait again. When files that use the name lie in projects the step did not load (the 12-file cap), the answer SHALL end with `not searched: <file> — N mentions` lines (at most 5, one per unloaded project; comments and strings count, so the word is "mentions") and one line saying to repeat the call or run it from one of those files.
 
 #### Scenario: Monorepo
 - **WHEN** references are asked for a symbol of `core` on a cold server

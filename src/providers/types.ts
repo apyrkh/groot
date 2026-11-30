@@ -137,7 +137,22 @@ export interface LanguageProvider {
    * Groups files of one project, for opening one file per project.
    * `isProjectDir` tells whether a relative directory ("" is the root) holds a project marker.
    */
-  projectKey(relPath: string, isProjectDir: (relDir: string) => boolean): string;
+  projectKey(
+    relPath: string,
+    isProjectDir: (relDir: string) => boolean,
+    isIsolated?: (relDir: string) => boolean,
+  ): string;
+  /**
+   * Which of the project directories (relative, "" is the root) keep some files in a config
+   * that the main config does not load (for example a test config nobody references). A
+   * server may then see such a file only when that file is open, so `projectKey` gives each
+   * of them its own group and the dependents step opens every one that uses the name (bounded).
+   */
+  isolatedDirs?(
+    runtime: Runtime,
+    root: string,
+    projectDirs: ReadonlySet<string>,
+  ): Promise<ReadonlySet<string>>;
   /**
    * True for a file that a project config often leaves out (a tool config, a declaration
    * file). Opening it may load no project, so the workspace warm-up opens it only when its

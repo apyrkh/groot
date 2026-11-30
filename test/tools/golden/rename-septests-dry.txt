@@ -1,0 +1,6 @@
+Would rename computeTotal → sumUp: 9 edits in 5 files (dry run, nothing written)
+src/c.spec.ts: 1:10, 3:25
+src/index.ts: 1:10, 3:23
+src/lib.ts: 1:17
+test/a.test.ts: 1:10, 3:22
+test/sub/b.test.ts: 1:10, 3:22

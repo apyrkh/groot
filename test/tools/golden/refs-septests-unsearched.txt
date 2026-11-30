@@ -1,0 +1,9 @@
+computeTotal: 26 refs in 13 files (showing 1)
+src/c.spec.ts  1:10
++25 more → offset=1 · snippets=true for source lines
+not searched: test/sub/m09.test.ts — 2 mentions
+not searched: test/sub/m10.test.ts — 2 mentions
+not searched: test/sub/m11.test.ts — 2 mentions
+not searched: test/sub/m12.test.ts — 2 mentions
+not searched: test/sub/m13.test.ts — 2 mentions
+(repeat the call to load more, or run it from one of these files)

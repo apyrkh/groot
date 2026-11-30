@@ -1,4 +1,5 @@
 import type { ArgSpec } from "../core/args";
+import { unsearchedNotes } from "../core/notes";
 import type { ToolSpec } from "../core/tool-core";
 import { isResult, locate, type Place, positionArgs, staleFiles } from "./common";
 import { formatReferences, type RefItem } from "./format/references";
@@ -85,7 +86,7 @@ export const referencesTool: ToolSpec = {
         offset,
         snippets,
         snippetsHint: auto && !snippets,
-        notes: trailer(found.notes, warmingMs),
+        notes: trailer([...found.notes, ...unsearchedNotes(search.unsearched)], warmingMs),
       }),
     };
   },
