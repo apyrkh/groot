@@ -89,6 +89,15 @@ The four C7 keys stay, over tasks 1-26. New keys: `v2` (tokens, requests and tur
 - `tokens.ts` keeps its name and its results file; the new fields are added to the same JSON.
 - README unchanged; `docs/BENCHMARKS.md` gets the new columns and a completeness section.
 - No CI job for the bench.
+- Made while building:
+  - In the JSON, `flows.groot` and `flows.baseline` hold tokens, requests and turns only; their steps are the existing `groot` and `baseline` arrays, so the steps are not stored twice.
+  - The oracle runs before the groot flow, as `rg -n -w` (same file set as `rg -l -w`, plus the lines for the report), because an applied rename changes the files.
+  - `totals` also stays over tasks 1-26, like the four C7 keys.
+  - A text-search note is followed with one `rg -w` over the named files, or over the workspace when the note says `+N more`; the files it finds count as `named`.
+  - Tasks 27-28: the baselines search the whole copy (the layouts are spread over it); task 28 (a dry run) is compared with the same `rg`, not with Reads and Edits. Tasks 29-30: `rg --type ts` over `packages`.
+  - Notes for a task that ran but has no completeness check fail the run, like stale notes.
+  - Found files where `rg` has more lines than groot has refs are printed (information only); the others are not, to keep the report short.
+- First-run findings: the click lead held only in part. `include` is one cause; the other is that groot's engine settings turn off basedpyright's `autoSearchPaths`, so `import click` in `tests/` does not resolve at all (even in `tests/typing`, which `include` covers). A second miss showed up on task 27-28: `scripts/check.mjs`. Both are `known-miss` entries and the `fix-missed-refs` item in D3.
 
 ## Risks / Trade-offs
 

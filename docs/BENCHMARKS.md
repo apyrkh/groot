@@ -4,34 +4,38 @@
 
 Question: how many tokens does an agent spend on one navigation task with groot, compared with `grep + read`?
 
-| #   | Task                                   | Repo     | groot | Baseline | Baseline / groot |
-| --- | -------------------------------------- | -------- | ----- | -------- | ---------------- |
-| 1   | definition (call site)                 | single   | 42    | 95       | 2.26x            |
-| 2   | type / hover                           | single   | 33    | 154      | 4.67x            |
-| 3   | references, cross-package              | monorepo | 166   | 160      | 0.96x            |
-| 4   | diagnostics after an edit              | single   | 61    | 34       | 0.56x            |
-| 5   | rename across 3 packages               | monorepo | 109   | 487      | 4.47x            |
-| 6   | definition (call site)                 | hono     | 43    | 211      | 4.91x            |
-| 7   | type / hover of an imported function   | hono     | 43    | 682      | 15.86x           |
-| 8   | references, class (69 refs, 3 pages)   | hono     | 637   | 2052     | 3.22x            |
-| 9   | references, name shared by 2 functions | hono     | 166   | 1161     | 6.99x            |
-| 10  | diagnostics after an edit              | hono     | 257   | 273      | 1.06x            |
-| 11  | diagnostics, noisier small project (21 old errors, 9 clean files) | single+ | 613 | 634 | 1.03x |
-| 12  | outline of a 564-line file vs Read of the whole file | hono | 313 | 6238 | 19.93x |
-| 13  | outline of a 798-line file vs Read of the whole file | hono | 715 | 8412 | 11.77x |
-| 14  | symbol_brief of `compose` vs definition + hover + references | hono | 137 | 386 | 2.82x |
-| 15  | symbol_brief of class `HTTPException` vs definition + hover + references | hono | 122 | 509 | 4.17x |
-| 16  | find class `HTTPException` by name, no file known (`lsp_workspace_symbol` vs one declaration `rg`) | hono | 87 | 45 | 0.52x |
-| 17  | find function `mergePath` by name, no file known (same) | hono | 73 | 74 | 1.01x |
-| 18  | definition of `augment_usage_errors` from a call site | click | 42 | 60 | 1.43x |
-| 19  | type and docs of `augment_usage_errors` at a call site | click | 66 | 385 | 5.83x |
-| 20  | references, class `ClickException` (9 refs) | click | 181 | 158 | 0.87x |
-| 21  | references, class `Context` (3 pages) | click | 995 | 4164 | 4.18x |
-| 22  | outline of a 534-line file (`parser.py`) vs Read of the whole file | click | 412 | 6100 | 14.81x |
-| 23  | outline of a 1409-line file (`types.py`) vs Read of the whole file | click | 1534 | 15927 | 10.38x |
-| 24  | symbol_brief of class `ClickException` vs definition + hover + references | click | 69 | 265 | 3.84x |
-| 25  | find class `BadParameter` by name, no file known (`lsp_workspace_symbol` vs one declaration `rg`) | click | 23 | 32 | 1.39x |
-| 26  | rename across 3 files (Python fixture) | python | 83 | 457 | 5.51x |
+| #   | Task | Repo | groot | Baseline | Baseline / groot | groot req | groot turns | Baseline req | Baseline turns |
+| --- | ---- | ---- | ----- | -------- | ---------------- | --------- | ----------- | ------------ | -------------- |
+| 1 | definition (call site) | single | 42 | 95 | 2.26x | 1 | 1 | 1 | 1 |
+| 2 | type / hover | single | 33 | 154 | 4.67x | 1 | 1 | 2 | 2 |
+| 3 | references, cross-package | monorepo | 166 | 160 | 0.96x | 1 | 1 | 1 | 1 |
+| 4 | diagnostics after an edit | single | 61 | 34 | 0.56x | 1 | 1 | 1 | 1 |
+| 5 | rename across 3 packages | monorepo | 109 | 487 | 4.47x | 1 | 1 | 9 | 3 |
+| 6 | definition (call site) | hono | 43 | 211 | 4.91x | 1 | 1 | 1 | 1 |
+| 7 | type / hover of an imported function | hono | 43 | 682 | 15.86x | 1 | 1 | 3 | 3 |
+| 8 | references, class (69 refs, 3 pages) | hono | 637 | 2052 | 3.22x | 3 | 2 | 1 | 1 |
+| 9 | references, name shared by 2 functions | hono | 166 | 1161 | 6.99x | 1 | 1 | 1 | 1 |
+| 10 | diagnostics after an edit | hono | 257 | 273 | 1.06x | 1 | 1 | 1 | 1 |
+| 11 | diagnostics, noisier small project (21 old errors, 9 clean files) | single+ | 613 | 634 | 1.03x | 1 | 1 | 1 | 1 |
+| 12 | outline of a 564-line file vs Read of the whole file | hono | 313 | 6238 | 19.93x | 1 | 1 | 1 | 1 |
+| 13 | outline of a 798-line file vs Read of the whole file | hono | 715 | 8412 | 11.77x | 1 | 1 | 1 | 1 |
+| 14 | symbol_brief of `compose` vs definition + hover + references | hono | 137 | 386 | 2.82x | 1 | 1 | 3 | 1 |
+| 15 | symbol_brief of class `HTTPException` vs definition + hover + references | hono | 122 | 509 | 4.17x | 1 | 1 | 3 | 1 |
+| 16 | find class `HTTPException` by name, no file known (`lsp_workspace_symbol` vs one declaration `rg`) | hono | 87 | 45 | 0.52x | 1 | 1 | 1 | 1 |
+| 17 | find function `mergePath` by name, no file known (same) | hono | 73 | 74 | 1.01x | 1 | 1 | 1 | 1 |
+| 18 | definition of `augment_usage_errors` from a call site | click | 42 | 60 | 1.43x | 1 | 1 | 1 | 1 |
+| 19 | type and docs of `augment_usage_errors` at a call site | click | 66 | 385 | 5.83x | 1 | 1 | 2 | 2 |
+| 20 | references, class `ClickException` (9 refs) | click | 181 | 158 | 0.87x | 1 | 1 | 1 | 1 |
+| 21 | references, class `Context` (3 pages) | click | 995 | 4164 | 4.18x | 5 | 2 | 1 | 1 |
+| 22 | outline of a 534-line file (`parser.py`) vs Read of the whole file | click | 412 | 6100 | 14.81x | 1 | 1 | 1 | 1 |
+| 23 | outline of a 1409-line file (`types.py`) vs Read of the whole file | click | 1534 | 15927 | 10.38x | 1 | 1 | 1 | 1 |
+| 24 | symbol_brief of class `ClickException` vs definition + hover + references | click | 69 | 265 | 3.84x | 1 | 1 | 3 | 1 |
+| 25 | find class `BadParameter` by name, no file known (`lsp_workspace_symbol` vs one declaration `rg`) | click | 23 | 32 | 1.39x | 1 | 1 | 1 | 1 |
+| 26 | rename across 3 files (Python fixture) | python | 83 | 457 | 5.51x | 1 | 1 | 7 | 3 |
+| 27 | references, tests in 4 unknown layouts (generated) | layouts | 145 | 350 | 2.41x | 1 | 1 | 1 | 1 |
+| 28 | rename dry run, tests in 4 unknown layouts (generated) | layouts | 177 | 350 | 1.98x | 1 | 1 | 1 | 1 |
+| 29 | references of `getParserServices` (barrel re-export, 75 files, 6 pages) | tse | 2158 | 3857 | 1.79x | 6 | 2 | 1 | 1 |
+| 30 | references of `isTypeAnyType` (2 packages, 2 pages) | tse | 588 | 1305 | 2.22x | 2 | 2 | 1 | 1 |
 
 Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3198, baseline 20593 (6.4x fewer). With the two `symbol_brief` tasks (14-15), which compare with three groot calls: groot 3457, baseline 21488 (6.2x fewer). With the two `lsp_workspace_symbol` tasks (16-17), which are about a tie: groot 3617, baseline 21607 (6.0x fewer). groot also costs a one-time tool schema of 1116 tokens (nine tools; budget 1800, checked by a test and by the benchmark) per session. With it, tasks 1-11 cost 3286 tokens against 5943 (1.81x fewer), all 17 tasks cost 4733 (4.6x fewer), and all 26 tasks cost 8138 against 49155 (6.0x fewer). The `release-v0-2` change trimmed the schema from 1236 tokens by shortening argument and tool descriptions only (no task or baseline changed; `file` still says workspace-relative, `symbol` still says ±3 lines), which moved the tasks 1-11 ratio from 1.74x to 1.81x. The schema pays off after a few tasks, not on one.
 
@@ -39,13 +43,19 @@ Like for like (the reference tasks 3, 8, 9, 20 and 21 counted with snippets on, 
 
 Python tasks (18-26, `python-provider`; basedpyright 1.40.2, `pallets/click` at a pinned commit, and the Python fixture for the rename): groot 3405 tokens, baseline 27548 (8.1x fewer, no schema; the schema is the same 1116 tokens, because a provider adds no tool). Without the two `outline` tasks and the rename task (22, 23, 26), the six lookups cost 1376 against 5064 (3.7x). The tasks 1-17 numbers did not change (3617 against 21607), so the tasks 1-11 ratio is the 1.81x above. Task 20 loses to `rg` for the same reason as task 3: the name is unique and short.
 
+Requests and turns (`bench-v2`): a request is one tool call (every page, every repeat call, every `rg`, Read and Edit). A turn is one round of calls that go out together. Over tasks 1-26, groot makes 32 requests in 28 turns, the baseline 50 requests in 34 turns. groot needs more requests only for paged references (tasks 8 and 21: pages 2 and later go out together in turn 2). The baseline needs more for a type (rg, then Read), for rename (rg, Reads, Edits: 3 turns) and for `symbol_brief` (3 requests in 1 turn, so the brief saves requests but not waits). These numbers are for the scripted flows below, not for a live agent.
+
+Tasks 27-30 (`bench-v2`) are outside the C7 numbers above: groot 3068 tokens, baseline 5862. Over all 30 tasks, with the schema once: groot 11206 tokens, 42 requests, 34 turns; baseline 55017 tokens, 54 requests, 38 turns (4.91x fewer tokens; `summary.v2` in the JSON). Tasks 27-28 run on a copy of the monorepo fixture that the script makes, with a test file in four layouts that the TS provider does not know by name: `packages/app-a/test/` with a `tsconfig.test.json` that nothing links, `packages/app-b/src/__tests__/` left out of its `tsconfig.json`, a root `e2e/` folder with its own `tsconfig.json`, and a root `scripts/check.mjs`. Their baselines search the whole copy, and task 28 (a dry run) is compared with the same `rg`. Tasks 29-30 run on `typescript-eslint` (the S1 and S4 repo, at a pinned commit); their baselines are `rg --type ts` over `packages`. No task showed a `not searched` note, so no groot flow had a repeat call.
+
 v0.1 for comparison: tasks 1-10 cost 2968 tokens against 5309 (1.8x), with a 948-token schema. The `token-tweaks` change moved task 8 from 1547 to 637 and task 9 from 665 to 166 (compact references), and task 4 from 63 to 61.
 
 Method:
 
-- 26 fixed tasks, run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`.
-- Tasks 1-5 and 11 run on the test fixtures (a single package, a monorepo, and a copy of the single package with extra files). Tasks 6-10 and 12-17 run on `honojs/hono` at a pinned commit (see `spikes/README.md`). Tasks 18-25 run on `pallets/click` at a pinned commit, task 26 on the Python fixture. The script checks the commits, and starts the Python server from `GROOT_PY_SERVER_PATH` (default: the repo's `basedpyright` dev dependency). Click is read as source and not installed. The script checks each clone only when it exists, so a missing clone skips its tasks.
+- 30 fixed tasks, run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`. The C7 numbers (`totals` and the four keys `tasks1to11`, `tasks1to11LikeForLike`, `all`, `allLikeForLike` in `summary`) cover tasks 1-26 only, so they stay comparable with earlier runs.
+- Tasks 1-5 and 11 run on the test fixtures (a single package, a monorepo, and a copy of the single package with extra files). Tasks 6-10 and 12-17 run on `honojs/hono` at a pinned commit (see `spikes/README.md`). Tasks 18-25 run on `pallets/click` at a pinned commit, task 26 on the Python fixture. Tasks 27-28 run on a generated copy of the monorepo fixture, tasks 29-30 on `typescript-eslint` at a pinned commit. The script checks the commits, and starts the Python server from `GROOT_PY_SERVER_PATH` (default: the repo's `basedpyright` dev dependency). Click is read as source and not installed. The script checks each clone only when it exists, so a missing clone skips its tasks.
 - Count = the call text plus the output text, for every step, on both sides. For groot, the call text is the tool name and its JSON arguments.
+- Each task has two flows, `groot` and `baseline`, with tokens, requests and turns (`flows` in each result; its steps are the `groot` and `baseline` arrays). Each step has its tool and its turn. The turn rule: a step starts a new turn only when it needs an earlier output (a file list from `rg`, a total from a page header, a file that an Edit must read first). So paged references take 2 turns (page 1, then the other pages together), the rename baseline 3 (`rg`, Reads, Edits), the type baseline of task 7 3 (`rg`, `rg` in the imported file, Read), and the `symbol_brief` baseline 1 (three independent calls).
+- The groot flow does what the answer says to reach a full answer: it pages to the end, and when the answer ends with `not searched:` lines it repeats the call up to the number of calls the note names (each answer in new turns), or runs one `rg -w` over the named files when the note says to search them as text (over the workspace when some files are not named). These calls count.
 - The tokenizer is `gpt-tokenizer` (o200k_base). It is a proxy: Claude's tokenizer is different, so the absolute numbers are not Claude tokens. Use the ratios.
 - The baseline is a scripted, careful agent that gets the same answer as groot with as little reading as it can:
   - definition: `rg -n -w <name>`. The hit line already shows the declaration, which is all groot returns.
@@ -72,6 +82,36 @@ Caveats:
 - In task 9 the baseline also lists a second, unrelated `mergePath` and is wrong. groot returns only the right symbol. A real agent would read more to tell them apart; the script does not.
 - Small fixtures understate the gain. The baseline cost grows with file size; groot's output does not.
 - The baseline is optimistic for grep. A real agent often reads whole files and more files than the script does.
+
+## Completeness
+
+Question: does a references or rename answer list every file that uses the symbol? The benchmark checks this on every task whose answer is a set of places: 3, 5, 8, 9, 20, 21, 26, 27, 28, 29 and 30.
+
+- Oracle: `rg -n -w <name>` over the whole workspace (not only `src`), limited to the language's file globs (TS: the provider's extensions; Python: `*.py`, `*.pyi`), and to files `rg` does not ignore. It runs before the groot flow (a rename changes the files) and is not counted in any flow.
+- The groot file set is read from the final answer (all pages, all repeat calls). The parser checks it against the header (`N refs in M files`, `N edits in M files`), so a format change fails the run.
+- Each oracle file gets one class:
+  - **found**: the answer lists it;
+  - **named**: the answer names it as `not searched` (or the text search it asked for finds it);
+  - **explained**: `bench/completeness-notes.json` lists it for the task as `not-a-ref`, with a reason that names the hit (a comment, a docstring, a string, the declaration, another symbol with the same name);
+  - **known miss**: the notes file lists it as `known-miss`, with the cause;
+  - **unexplained**: none of these. The run prints the file with up to 3 `rg` lines and exits with an error.
+- A note that no longer matches an `rg`-only file of its task (for example a known miss that groot now finds) is stale, and the run exits with an error until the note is removed.
+- Files that groot lists and `rg` does not find (an alias, for example) are printed as groot-only, for information. So are found files where `rg` has more lines than groot has refs (comments, docstrings and the declaration make most of these).
+- The baseline flow is checked against the same oracle: its misses (files that use the symbol and that it does not list) and its false hits (explained files it lists) are reported, not gated.
+
+Result over the 11 tasks: 184 oracle files; 151 found, 0 named, 13 explained, 20 known misses, 0 unexplained, 0 groot-only, 0 stale notes. The baselines miss 18 files and list 13 that are not references.
+
+Known misses (confirmed real uses; the `fix-missed-refs` item in D3 of `docs/project-context.md` is to remove them):
+
+- Tasks 20 and 21 (click, Python): 4 and 14 files in `tests/` that use `ClickException` and `Context` (`click.Context(...)`, subclasses, annotations). groot's basedpyright settings send an `analysis` section without `autoSearchPaths`, which turns the setting off, so `import click` in `tests/` does not resolve to `src/click` (the basedpyright CLI adds `src` by itself). Also click's `[tool.pyright] include = ["src", "tests/typing"]` keeps `tests/*.py` out of the program. A copy with `extraPaths = ["src"]` finds the 2 `tests/typing` files; with `extraPaths` and no `include`, it finds all 14 test files for `Context` and all 4 for `ClickException`. The `rg` baselines miss these files too, because they search `src` only.
+- Tasks 27 and 28 (test layouts, TS): `scripts/check.mjs`. The TS provider groups files by `package.json`, so `e2e/` (its own `tsconfig.json`, no `package.json`) and `scripts/` share the root group. The step that opens dependent projects opens one file per group: it opens `e2e/total.e2e.ts` (first by path) and neither opens nor names `scripts/check.mjs`. Without the `e2e/` folder the script is found. The other three layouts are found.
+
+Limits:
+
+- File level only: a file that groot lists but with some uses missing is not caught. The per-file line counts are printed to make a big gap visible.
+- `rg -w` finds the original name only. Uses under another name (`export { a as b }`, `import { a as b }`) are not in the oracle; they show up as groot-only.
+- Comments, docstrings and strings that hold the name are in the oracle; the notes file explains them once per pinned commit.
+- The C7 baselines search `src` (or `packages`) only, so their misses include tests and other folders. They are reported, not changed.
 
 ## Latency
 

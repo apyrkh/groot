@@ -652,7 +652,7 @@ Rules: the same as A8.
 ## C9. Post-v0.2: Java (done: spike; provider moved to D3)
 
 - `java-spike` (S7) is done. The results are in C3, and the user chose jdtls on 2026-11-30.
-- `java-provider` moved to D3 (item 3), after the `server-handle-split` item.
+- `java-provider` moved to D3 (item 4), after the `server-handle-split` item.
 
 
 ---
@@ -684,8 +684,12 @@ For all five: each fix has a test that fails before it, and `bun run check` and 
 Build order. `needs` shows the dependencies. The user confirmed this order on 2026-11-30. Rules: the same as A8.
 
 1. `bench-v2` (needs: —) — the benchmark also counts requests per task, and checks completeness against `rg -w`. It comes before any round-trip work.
-2. `server-handle-split` (needs: —) — split `server-handle.ts` (about 800 lines) into supervisor, diagnostics and readiness. It comes before Java, because Java touches all three.
-3. `java-provider` (needs: server-handle-split; S7 in C3) — a third `LanguageProvider`. Engine: jdtls (the user's choice, 2026-11-30, as S7 recommends). Use the S7 rule from C3:
+2. `fix-missed-refs` (needs: bench-v2) — the first `bench-v2` run found real uses that references and rename miss with no `not searched` note. They are the `known-miss` entries in `bench/completeness-notes.json`. Added after `bench-v2` by the user's decision on 2026-11-30.
+   - **Python (tasks 20 and 21, click):** 4 test files that use `ClickException` and 14 that use `Context` (all in `tests/`, 2 of them in `tests/typing/`). Where: the settings that the Python engine sends (`src/providers/py/engines.ts`), and the Python provider. Likely causes, both checked on a copy of click: (a) groot sends an `analysis` section without `autoSearchPaths`, and basedpyright then turns it off, so `src` is not an import root and `import click` in `tests/` does not resolve (with `extraPaths = ["src"]` the 2 `tests/typing` files are found); (b) click's `[tool.pyright] include = ["src", "tests/typing"]` keeps `tests/*.py` out of the program (with `extraPaths` and no `include`, all 18 files are found). Fix (a) by sending `autoSearchPaths: true`. For (b), files outside the config's `include` that use the name must be searched (opened, bounded like the TS isolated files) or named as `not searched`.
+   - **TypeScript (tasks 27 and 28, test layouts):** `scripts/check.mjs`. Where: `projectKey` in the TS provider and the dependents step (`src/core/dependents.ts`). Cause: files are grouped by `package.json` only, so a root `e2e/` folder with its own `tsconfig.json` and the root `scripts/` share one group, and the step opens one file per group (`e2e/total.e2e.ts`); the script is neither opened nor named. Fix: a folder with its own `tsconfig.json` is a group of its own, and a file that no config owns is opened or named.
+   - Done when: `bun bench/tokens.ts` exits 0 on the pinned clones with every `known-miss` entry removed from `bench/completeness-notes.json` (the files are `found` or `named`); each cause has a test that fails before the fix; tasks 1-26 tokens stay equal, or each change is explained.
+3. `server-handle-split` (needs: —) — split `server-handle.ts` (about 800 lines) into supervisor, diagnostics and readiness. It comes before Java, because Java touches all three.
+4. `java-provider` (needs: server-handle-split; S7 in C3) — a third `LanguageProvider`. Engine: jdtls (the user's choice, 2026-11-30, as S7 recommends). Use the S7 rule from C3:
    - Maven or Gradle root, JDK 21+.
    - Not bundled, like Python: found on PATH or through an env var, with an install hint.
    - `-data` in a cache keyed by root.
@@ -694,15 +698,15 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
    - Declare resource operations and class-file contents support.
    - Keep lazy start with a long blocking wait and a progress note, so the A5 lazy-start rule stays (nothing starts at MCP init).
    - Gradle is untested in S7.
-4. `server-budget` (needs: server-handle-split) — a server cap with LRU eviction and an RSS budget (moved earlier from the v0.6 idea, because worktree flows start many servers). Also a scan cache per server, and readiness levels per tool (none / file / project).
-5. `one-call-answers` (needs: bench-v2) — options that save round trips:
+5. `server-budget` (needs: server-handle-split) — a server cap with LRU eviction and an RSS budget (moved earlier from the v0.6 idea, because worktree flows start many servers). Also a scan cache per server, and readiness levels per tool (none / file / project).
+6. `one-call-answers` (needs: bench-v2) — options that save round trips:
    - `body` on `lsp_definition` and `symbol_brief` (capped).
    - `context: N` and the enclosing function per reference.
    - Multi-file outline with end lines.
    - A bigger default page.
    - Name-only addressing (it is ambiguous when names repeat).
    - Measure each with `bench-v2`, and watch schema tokens.
-6. `ab-test` (needs: bench-v2, one-call-answers) — a real A/B test on 5-10 tasks, including a real JS/TS project, with two baselines:
+7. `ab-test` (needs: bench-v2, one-call-answers) — a real A/B test on 5-10 tasks, including a real JS/TS project, with two baselines:
    - **rich**: a setup like the user's (`rg`, `fd`, tool guidance). This is groot's hardest case.
    - **plain**: default tools, no guidance. This is what most users have.
    - Report both. Never mix them.

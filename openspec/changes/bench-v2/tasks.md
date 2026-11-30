@@ -25,6 +25,6 @@
 ## 5. Results and docs
 
 - [x] 5.1 Run `bun run build && bun bench/tokens.ts` with the hono, click and tse clones; compare tasks 1-26 tokens and the four C7 summary values with the committed `bench/results/tokens.json` (must be equal; report any difference); commit the new JSON
-- [ ] 5.2 `docs/BENCHMARKS.md`: add `req` and `turns` columns per side to the table, tasks 27-30, the turn rule, and a "Completeness" section (oracle, classes, notes file, known misses, limits: file level, aliases, baselines search `src` only); keep tokens first and the README unchanged; verify the numbers match the JSON
-- [ ] 5.3 If the run found known misses, add a `fix-<name>` item to `docs/project-context.md` D3 right after `bench-v2` and before `server-handle-split` (the user decided this on 2026-11-30), with what, where, the likely cause and a "Done when" that removes the `known-miss` entries; verify the text names each known miss
-- [ ] 5.4 `bun run check` passes (typecheck, lint, tests including `test/bench`)
+- [x] 5.2 `docs/BENCHMARKS.md`: add `req` and `turns` columns per side to the table, tasks 27-30, the turn rule, and a "Completeness" section (oracle, classes, notes file, known misses, limits: file level, aliases, baselines search `src` only); keep tokens first and the README unchanged; verify the numbers match the JSON
+- [x] 5.3 If the run found known misses, add a `fix-<name>` item to `docs/project-context.md` D3 right after `bench-v2` and before `server-handle-split` (the user decided this on 2026-11-30), with what, where, the likely cause and a "Done when" that removes the `known-miss` entries; verify the text names each known miss
+- [x] 5.4 `bun run check` passes (typecheck, lint, tests including `test/bench`)
