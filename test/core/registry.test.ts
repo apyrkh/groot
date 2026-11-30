@@ -20,7 +20,7 @@ afterEach(async () => {
   for (const d of extraDirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-function setup(scenario: Scenario = {}, over: { idleMs?: number } = {}) {
+function setup(scenario: Scenario = {}, over: { idleMs?: number; restartBackoffMs?: number } = {}) {
   env = makeEnv(scenario);
   let spawns = 0;
   const pids: number[] = [];
@@ -192,6 +192,135 @@ describe("registry", () => {
     ];
     await expect(s.reg.acquire(env.root, env.file("a.fake"))).rejects.toThrow("no binary");
     expect(s.reg.size).toBe(0);
+  });
+});
+
+describe("failed handle", () => {
+  const crashTwice = async (h: { pid: number | undefined; status: string }) => {
+    for (let i = 0; i < 2; i++) {
+      const pid = h.pid as number;
+      process.kill(pid, "SIGKILL");
+      await waitFor(
+        () => (i === 0 ? h.pid !== pid && h.status === "running" : h.status === "failed"),
+        5000,
+        "crash",
+      );
+    }
+  };
+
+  test("the next call after a failure starts a new server", async () => {
+    const s = setup({ stderrLines: ["boom line"] }, { restartBackoffMs: 0 });
+    const lease = await s.reg.acquire(env.root, env.file("a.fake"));
+    const failed = lease.handle;
+    await crashTwice(failed);
+    // The call that sees the failure gets the error with the stderr lines.
+    const err = (await failed.request("fake/state").catch((e) => e)) as Error;
+    expect(err.message).toContain("boom line");
+    lease.release();
+    const lease2 = await s.reg.acquire(env.root, env.file("a.fake"));
+    expect(lease2.handle).not.toBe(failed);
+    expect(lease2.handle.status).toBe("running");
+    expect(failed.status).toBe("stopped");
+    expect(s.reg.size).toBe(1);
+    lease2.release();
+  });
+
+  test("a lease held on the replaced server keeps the failure text until its release", async () => {
+    const s = setup({ stderrLines: ["boom line"] }, { restartBackoffMs: 0 });
+    const lease = await s.reg.acquire(env.root, env.file("a.fake"));
+    const failed = lease.handle;
+    await crashTwice(failed);
+    await failed.request("fake/state").catch(() => {});
+    const lease2 = await s.reg.acquire(env.root, env.file("a.fake"));
+    expect(lease2.handle).not.toBe(failed);
+    const err = (await failed.request("fake/state").catch((e) => e)) as Error;
+    expect(err.message).toContain("boom line");
+    lease.release();
+    await waitFor(() => failed.status === "stopped", 2000, "old handle stopped");
+    lease2.release();
+  });
+
+  test("a server that fails soon after its start is not started in a loop", async () => {
+    const s = setup({ stderrLines: ["boom line"] }, { restartBackoffMs: 60_000 });
+    const lease = await s.reg.acquire(env.root, env.file("a.fake"));
+    await crashTwice(lease.handle);
+    lease.release();
+    const spawns = s.spawns();
+    const first = (await s.reg.acquire(env.root, env.file("a.fake")).catch((e) => e)) as Error;
+    expect(first.message).toContain("boom line");
+    const err = (await s.reg.acquire(env.root, env.file("a.fake")).catch((e) => e)) as Error;
+    expect(err.message).toContain("boom line");
+    expect(err.message).toContain("tries a new start in");
+    expect(s.spawns()).toBe(spawns);
+  });
+
+  test("a failure no call saw is returned once, then the server is replaced", async () => {
+    const s = setup({ stderrLines: ["boom line"] }, { restartBackoffMs: 0 });
+    const lease = await s.reg.acquire(env.root, env.file("a.fake"));
+    const failed = lease.handle;
+    lease.release();
+    await crashTwice(failed);
+    const spawns = s.spawns();
+    const err = (await s.reg.acquire(env.root, env.file("a.fake")).catch((e) => e)) as Error;
+    expect(err.message).toContain("crashed twice");
+    expect(err.message).toContain("boom line");
+    expect(s.spawns()).toBe(spawns);
+    const lease2 = await s.reg.acquire(env.root, env.file("a.fake"));
+    expect(lease2.handle).not.toBe(failed);
+    expect(lease2.handle.status).toBe("running");
+    lease2.release();
+  });
+
+  test("two calls at once after a failure start one new server", async () => {
+    const s = setup({}, { restartBackoffMs: 0 });
+    const lease = await s.reg.acquire(env.root, env.file("a.fake"));
+    const failed = lease.handle;
+    await crashTwice(failed);
+    await failed.request("fake/state").catch(() => {});
+    lease.release();
+    const spawns = s.spawns();
+    const [a, b] = await Promise.all([
+      s.reg.acquire(env.root, env.file("a.fake")),
+      s.reg.acquire(env.root, env.file("a.fake")),
+    ]);
+    expect(a.handle).toBe(b.handle);
+    expect(a.handle).not.toBe(failed);
+    expect(s.spawns()).toBe(spawns + 1);
+    expect(s.reg.size).toBe(1);
+    a.release();
+    b.release();
+  });
+});
+
+describe("failed start backoff", () => {
+  const badEngine = (count: { n: number }) => async () => [
+    {
+      id: "bad",
+      prepare: async () => {
+        count.n++;
+        throw new Error("no binary");
+      },
+    },
+  ];
+
+  test("a call soon after a failed start gets the error without a new start", async () => {
+    const s = setup({}, { restartBackoffMs: 60_000 });
+    const count = { n: 0 };
+    env.provider.engines = badEngine(count);
+    await expect(s.reg.acquire(env.root, env.file("a.fake"))).rejects.toThrow("no binary");
+    const err = (await s.reg.acquire(env.root, env.file("a.fake")).catch((e) => e)) as Error;
+    expect(err.message).toContain("no binary");
+    expect(err.message).toContain("tries a new start in");
+    expect(count.n).toBe(1);
+  });
+
+  test("after the backoff a call tries the start again", async () => {
+    const s = setup({}, { restartBackoffMs: 0 });
+    const count = { n: 0 };
+    env.provider.engines = badEngine(count);
+    await expect(s.reg.acquire(env.root, env.file("a.fake"))).rejects.toThrow("no binary");
+    await expect(s.reg.acquire(env.root, env.file("a.fake"))).rejects.toThrow("no binary");
+    expect(count.n).toBe(2);
   });
 });
 

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { rmSync, utimesSync, writeFileSync } from "node:fs";
 import { CancelledError, RequestTimeoutError } from "../../src/lsp/client";
 import { PullReadiness } from "../../src/lsp/pull-readiness";
-import { Readiness } from "../../src/lsp/readiness";
+import { Readiness, systemClock } from "../../src/lsp/readiness";
 import { ServerHandle } from "../../src/lsp/server-handle";
 import type { Engine } from "../../src/providers/types";
 import { makeEnv, pidAlive, sleep, type TestEnv, waitFor } from "../fake-lsp/helpers";
@@ -310,6 +310,79 @@ describe("crash and restart", () => {
     expect(err.message.split("\n").length).toBeLessThanOrEqual(11);
     await sleep(200);
     expect(h.pid).toBe(second);
+  });
+
+  // Real timers, but `now()` can be moved: the crash-reset period is measured with it.
+  async function startShifted(crashResetMs?: number) {
+    env = makeEnv({ stderrLines: ["boom line"] });
+    const shift = { ms: 0 };
+    const h = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider: env.provider,
+      root: env.root,
+      clock: { ...systemClock, now: () => Date.now() + shift.ms },
+      timeouts: crashResetMs === undefined ? {} : { crashResetMs },
+    });
+    handles.push(h);
+    return { h, shift };
+  }
+  async function crashAndRecover(h: ServerHandle) {
+    const old = h.pid as number;
+    process.kill(old, "SIGKILL");
+    await waitFor(() => h.pid !== old && h.status === "running", 5000, "restart");
+  }
+
+  test("a crash after a healthy period restarts again", async () => {
+    const { h, shift } = await startShifted();
+    await crashAndRecover(h);
+    shift.ms += 300_000; // healthy for the default reset period
+    await crashAndRecover(h);
+    shift.ms += 300_000;
+    await crashAndRecover(h);
+    expect(await state(h)).toBeDefined();
+  });
+
+  test("two quick crashes still fail, with the stderr lines", async () => {
+    const { h, shift } = await startShifted();
+    await crashAndRecover(h);
+    shift.ms += 299_000; // just under the reset period
+    process.kill(h.pid as number, "SIGKILL");
+    await waitFor(() => h.status === "failed", 5000, "failed");
+    expect(h.failureMessage).toContain("crashed twice");
+    expect(h.failureMessage).toContain("boom line");
+  });
+
+  test("a timed-out request is not a crash: one crash after it still restarts", async () => {
+    const h = await start({}, {}, { requestMs: 150 });
+    const pid = h.pid as number;
+    const err = await h.request("fake/slow", { ms: 60_000 }).catch((e) => e);
+    expect(err).toBeInstanceOf(RequestTimeoutError);
+    expect(h.pid).toBe(pid);
+    expect(h.status).toBe("running");
+    await crashAndRecover(h);
+    expect(await state(h)).toBeDefined();
+  });
+
+  test("a second crash fails the pending request with the stderr lines", async () => {
+    const { h } = await startShifted();
+    await crashAndRecover(h);
+    expect(h.failureReported).toBe(false);
+    const p = h.request("fake/slow", { ms: 10_000 });
+    await sleep(50);
+    process.kill(h.pid as number, "SIGKILL");
+    const err = (await p.catch((e) => e)) as Error;
+    expect(err.message).toContain("crashed twice");
+    expect(err.message).toContain("boom line");
+    expect(h.failureReported).toBe(true);
+  });
+
+  test("crashResetMs 0 keeps the old rule", async () => {
+    const { h, shift } = await startShifted(0);
+    await crashAndRecover(h);
+    shift.ms += 10_000_000;
+    process.kill(h.pid as number, "SIGKILL");
+    await waitFor(() => h.status === "failed", 5000, "failed");
   });
 
   test("a restart that hangs in initialize fails and its process is killed", async () => {

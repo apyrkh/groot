@@ -47,6 +47,14 @@ export interface HandleTimeouts {
    * (`requestMs`). 0 turns the timeout off.
    */
   requestMs: number;
+  /**
+   * A crash counts as "the second one" only if the previous crash was less than this long
+   * ago. The A5 rule (restart once, fail on the second crash) is read as two crashes close
+   * together: a server that ran healthy for this long may be restarted again. 0 turns the
+   * reset off (the old behavior: two crashes in one session are final). A crash loop still
+   * stops at the second crash.
+   */
+  crashResetMs: number;
 }
 
 export const DEFAULT_TIMEOUTS: HandleTimeouts = {
@@ -61,6 +69,9 @@ export const DEFAULT_TIMEOUTS: HandleTimeouts = {
   // Desktop and other TS-SDK clients); Claude Code CLI waits much longer. 40 s plus the 15 s
   // readiness cap stays under 60 s, so the agent gets this error, not the client's.
   requestMs: 40_000,
+  // 5 minutes: long enough that a crash loop (seconds apart) never resets the count, short
+  // enough that one crash an hour does not wear the server out.
+  crashResetMs: 300_000,
 };
 const SETTLE_ROUNDS = 3;
 /** Readiness pulls asked again after a "busy, ask again" error. */
@@ -144,7 +155,13 @@ export class ServerHandle {
   private readonly timeouts: HandleTimeouts;
   private state: State = "starting";
   private failure = "";
+  /** Set once a call got the failure error (from `request` or the `usable` gate). */
+  private failureShown = false;
+  /** Clock time of the last spawn (first start or restart). */
+  private launchAt = 0;
   private restarts = 0;
+  /** Clock time of the last crash that was not during start. */
+  private lastCrashAt = 0;
   private restartPromise: Promise<void> = Promise.resolve();
   private setup: EngineSetup | undefined;
   /** The engine that runs (or is being tried during start). */
@@ -216,6 +233,21 @@ export class ServerHandle {
 
   get status(): State {
     return this.state;
+  }
+
+  /** The error text of a failed server (with the last stderr lines); "" if it did not fail. */
+  get failureMessage(): string {
+    return this.failure;
+  }
+
+  /** Clock time when the current (or last) server process was spawned. */
+  get launchedAt(): number {
+    return this.launchAt;
+  }
+
+  /** True once a call of this handle got the failure error. */
+  get failureReported(): boolean {
+    return this.failureShown;
   }
 
   /** Last stderr lines, oldest first. */
@@ -298,6 +330,11 @@ export class ServerHandle {
     } catch (e) {
       if (timedOut && e instanceof CancelledError && !signal?.aborted) {
         throw new RequestTimeoutError(method, ms);
+      }
+      // A call's request got the failure (pending at the crash). groot's own requests
+      // (a restart's initialize, a readiness pull) do not count.
+      if (this.state === "failed" && e instanceof Error && e.message === this.failure) {
+        this.failureShown = true;
       }
       throw e;
     } finally {
@@ -498,7 +535,10 @@ export class ServerHandle {
 
   private async usable(): Promise<void> {
     while (this.state === "restarting") await this.restartPromise;
-    if (this.state === "failed") throw new Error(this.failure);
+    if (this.state === "failed") {
+      this.failureShown = true;
+      throw new Error(this.failure);
+    }
     if (this.state === "stopped") throw new Error(`${this.provider.id} server is shut down`);
   }
 
@@ -632,6 +672,7 @@ export class ServerHandle {
     if (signal?.aborted) throw new Error("groot is shutting down");
     const setup = this.setup;
     if (!setup) throw new Error(`${provider.id}: no engine prepared`);
+    this.launchAt = this.clock.now();
     const proc = runtime.spawn(setup.command, setup.args, {
       cwd: root,
       ...(setup.env ? { env: setup.env } : {}),
@@ -771,6 +812,12 @@ export class ServerHandle {
       this.client?.failPending(new Error(`${id} server exited during start`));
       return;
     }
+    const now = this.clock.now();
+    const { crashResetMs } = this.timeouts;
+    if (this.restarts > 0 && crashResetMs > 0 && now - this.lastCrashAt >= crashResetMs) {
+      this.restarts = 0;
+    }
+    this.lastCrashAt = now;
     if (this.restarts >= 1) {
       this.fail(`${id} server crashed twice:`, `${id} server crashed twice`);
       return;
