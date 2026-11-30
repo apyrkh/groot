@@ -57,6 +57,12 @@ export interface ToolContext {
   toFileUri(path: string): string;
   /** Realpath of a path; the path itself when it cannot be resolved. */
   realpath(path: string): Promise<string>;
+  /**
+   * Runs a phase that must not be cut half-way (the disk write). Throws `CancelledError`
+   * when the signal is already aborted. A cancel during the phase waits for it to end; the
+   * tool then returns its own result, so the caller learns what was done.
+   */
+  uncancellable<T>(phase: () => Promise<T>): Promise<T>;
   /** Replaces files all-or-nothing, after checking each against its snapshot. */
   writeFiles(files: readonly FileWrite[]): Promise<WriteResult>;
   /** Read-only view of this process and its servers. Starts nothing and is not a use. */
@@ -162,6 +168,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     const signal = opts.signal ?? never;
     const leases: Lease[] = [];
     let onAbort: (() => void) | undefined;
+    let shielded = 0;
     try {
       const tool = table.get(name);
       if (!tool) return { text: unknownToolText(name, [...table.keys()]), isError: true };
@@ -178,6 +185,15 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         toFileUri: (path) => deps.runtime.toFileUri(path),
         realpath: (path) => deps.runtime.realpath(path).catch(() => path),
         status,
+        async uncancellable(phase) {
+          if (signal.aborted) throw new CancelledError();
+          shielded++;
+          try {
+            return await phase();
+          } finally {
+            shielded--;
+          }
+        },
         writeFiles: (files) => writeAll(deps.runtime, files),
         openDependents: (handle, identifier) =>
           openDependents(deps.runtime, handle, identifier, signal),
@@ -241,7 +257,10 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       const work = tool.run(ctx, checked.value);
       work.catch(() => {}); // an aborted run may still fail later; that is not unhandled
       const aborted = new Promise<ToolResult>((res) => {
-        onAbort = () => res({ text: CANCELLED_TEXT, isError: true });
+        // In an uncancellable phase the tool's own result is the answer.
+        onAbort = () => {
+          if (shielded === 0) res({ text: CANCELLED_TEXT, isError: true });
+        };
         signal.addEventListener("abort", onAbort, { once: true });
       });
       return await Promise.race([work, aborted]);

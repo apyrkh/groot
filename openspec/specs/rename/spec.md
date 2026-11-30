@@ -66,7 +66,7 @@ A rename of a symbol used in other packages of the workspace SHALL change every 
 - **THEN** the code stays valid: `{ x: y }`, and only the local alias is renamed
 
 ### Requirement: Pre-write guard
-Every file in the edit SHALL be synced through the document store. New texts SHALL be computed in memory from the synced snapshot (UTF-16 positions, edits applied from the end). Just before writing, the tool SHALL compare each file on disk with its snapshot (mtime, size and content). On any difference, the whole rename SHALL be aborted with nothing written and a message that names the file.
+Every file in the edit SHALL be synced through the document store. New texts SHALL be computed in memory from the synced snapshot (UTF-16 positions, edits applied from the end). Just before writing, the tool SHALL compare each file on disk with its snapshot (mtime, size and content). On any difference, the whole rename SHALL be aborted with nothing written and a message that names the file. The write phase SHALL NOT be cancellable: a cancel before it writes nothing, and a cancel during it lets all files finish, then the answer says the rename was applied and lists the files, and one line with the files is logged to stderr.
 
 #### Scenario: Not UTF-8, read-only or hard-linked
 - **WHEN** a touched file is not valid UTF-8, has no owner write bit, or has more than one hard link

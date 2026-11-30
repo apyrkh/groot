@@ -16,7 +16,7 @@ import { CancelledError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import { isResult, type Located, locate, positionArgs, toLocations } from "./common";
 import { formatRename, type RenameFile } from "./format/rename";
-import { trailer } from "./format/shared";
+import { displayPath, trailer } from "./format/shared";
 
 const renameArgs: readonly ArgSpec[] = [
   { name: "newName", type: "string", required: true, description: "New name" },
@@ -148,12 +148,23 @@ export const renameTool: ToolSpec = {
     const planned = await plan(handle, parsed.files, oldName, newName, versions);
     if ("error" in planned) return err(planned.error);
 
+    let cancelNote: string | undefined;
     if (!dryRun) {
-      // Past this point the write runs to the end: a cancel must not hide a written rename.
-      if (ctx.signal.aborted) throw new CancelledError();
-      const res = await ctx.writeFiles(planned.writes);
+      // The write phase is never cut: a cancel waits for it, and the answer says what was written.
+      const res = await ctx.uncancellable(async () => {
+        const r = await ctx.writeFiles(planned.writes);
+        if (r.ok) for (const w of planned.writes) await handle.sync(w.path).catch(() => {});
+        return r;
+      });
       if (!res.ok) return err(res.error.replaceAll(`${handle.root}/`, ""));
-      for (const w of planned.writes) await handle.sync(w.path).catch(() => {});
+      if (ctx.signal.aborted) {
+        const names = planned.files.map((f) => displayPath(handle.root, f.path));
+        // The client may ignore the answer of a cancelled call, so log it too.
+        ctx.logger.info(
+          `lsp_rename ${oldName} -> ${newName} was cancelled during the write and applied: ${names.join(", ")}`,
+        );
+        cancelNote = "(cancel arrived during the write; the rename was applied)";
+      }
     }
     return {
       text: formatRename({
@@ -162,7 +173,7 @@ export const renameTool: ToolSpec = {
         newName,
         files: planned.files,
         applied: !dryRun,
-        notes: trailer(notes, warmingMs),
+        notes: [...(cancelNote ? [cancelNote] : []), ...trailer(notes, warmingMs)],
       }),
     };
   },
