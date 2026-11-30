@@ -1,5 +1,6 @@
 import type { ArgSpec } from "../core/args";
 import type { ToolSpec } from "../core/tool-core";
+import { RequestTimeoutError } from "../lsp/client";
 import {
   isResult,
   type LspLocation,
@@ -88,7 +89,7 @@ export const definitionTool: ToolSpec = {
         askAt(found.params),
         ...sites.map((p) =>
           askAt(p).catch((e: unknown) => {
-            if (ctx.signal?.aborted) throw e;
+            if (ctx.signal?.aborted || e instanceof RequestTimeoutError) throw e;
             return [];
           }),
         ),
@@ -115,7 +116,7 @@ export const definitionTool: ToolSpec = {
           ctx.signal,
         )
         .catch((e: unknown) => {
-          if (ctx.signal?.aborted) throw e;
+          if (ctx.signal?.aborted || e instanceof RequestTimeoutError) throw e;
           return null;
         });
       const here = ctx.fromFileUri(found.params.textDocument.uri);

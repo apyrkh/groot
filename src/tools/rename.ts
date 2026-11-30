@@ -12,7 +12,7 @@ import {
   type TextEdit,
 } from "../core/workspace-edit";
 import type { FileWrite } from "../core/write-files";
-import { CancelledError } from "../lsp/client";
+import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import { isResult, type Located, locate, positionArgs, toLocations } from "./common";
 import { formatRename, type RenameFile } from "./format/rename";
@@ -103,7 +103,7 @@ export const renameTool: ToolSpec = {
           ctx.signal,
         );
       } catch (e) {
-        if (e instanceof CancelledError) throw e;
+        if (e instanceof CancelledError || e instanceof RequestTimeoutError) throw e;
         return err(`cannot rename here (${found.at.line}:${found.at.column}): ${message(e)}`);
       }
       if (prep === null || prep === undefined) {
@@ -126,7 +126,7 @@ export const renameTool: ToolSpec = {
     try {
       edit = await handle.request("textDocument/rename", { ...target.params, newName }, ctx.signal);
     } catch (e) {
-      if (e instanceof CancelledError) throw e;
+      if (e instanceof CancelledError || e instanceof RequestTimeoutError) throw e;
       return err(`rename refused by the server: ${message(e)}`);
     }
     if (edit === null || edit === undefined) {
@@ -210,7 +210,8 @@ async function declarationOf(
   try {
     result = await handle.request("textDocument/definition", found.params, ctx.signal);
   } catch (e) {
-    if (e instanceof CancelledError) throw e;
+    // A timed-out server would only time out again on the rename: stop with that error.
+    if (e instanceof CancelledError || e instanceof RequestTimeoutError) throw e;
     return here;
   }
   for (const loc of toLocations(result)) {

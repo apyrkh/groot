@@ -1,6 +1,7 @@
 import { basename, dirname, isInside, join, relative } from "../core/paths";
 import { splitLines } from "../core/position";
 import type { ToolContext, ToolSpec } from "../core/tool-core";
+import { RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import {
   isResult,
@@ -48,10 +49,11 @@ export const symbolBriefTool: ToolSpec = {
     const found = await locate(ctx, args);
     if (isResult(found)) return found;
     const { handle } = found.server;
-    // Every part but the definition is optional: a failure leaves it out. A cancel stops.
+    // Every part but the definition is optional: a failure leaves it out. A cancel or a
+    // timeout stops (a stuck server would only make the brief wait again, then hide it).
     const soft = async <T>(p: Promise<T>): Promise<T | undefined> =>
       p.catch((e: unknown) => {
-        if (ctx.signal.aborted) throw e;
+        if (ctx.signal.aborted || e instanceof RequestTimeoutError) throw e;
         return undefined;
       });
 

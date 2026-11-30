@@ -31,7 +31,7 @@ export class RequestTimeoutError extends Error {
     readonly ms: number,
   ) {
     super(
-      `${method} timed out after ${ms >= 1000 ? `${Math.round(ms / 1000)} s` : `${ms} ms`}; the server may be overloaded or stuck. Retry, or narrow the request.`,
+      `${method} timed out after ${ms % 1000 === 0 ? `${ms / 1000} s` : `${ms} ms`}; the server may be overloaded or stuck. Retry, or narrow the request.`,
     );
     this.name = "RequestTimeoutError";
   }

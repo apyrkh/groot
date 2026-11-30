@@ -177,6 +177,20 @@ describe("request timeout", () => {
     expect(await h.request("fake/slow", { ms: 10 })).toBe("done");
   });
 
+  test("a timed-out diagnostics pull is the answer, not hidden by a push wait", async () => {
+    const h = await start({ diag: { mode: "pull" }, pullDelayMs: 60_000 }, {}, { requestMs: 150 });
+    const file = env.file("a.fake");
+    await h.open(file);
+    const err = await h.diagnostics(file).catch((e) => e);
+    expect(err).toBeInstanceOf(RequestTimeoutError);
+    expect((err as Error).message).toStartWith("textDocument/diagnostic timed out after 150 ms");
+  });
+
+  test("0 turns the timeout off", async () => {
+    const h = await start({}, {}, { requestMs: 0 });
+    expect(await h.request("fake/slow", { ms: 50 })).toBe("done");
+  });
+
   test("a caller abort stays a cancel, not a timeout", async () => {
     const h = await start({}, {}, { requestMs: 5000 });
     const ac = new AbortController();
@@ -543,6 +557,8 @@ describe("pull-diagnostics readiness strategy", () => {
     const r = await h.waitReady();
     expect(r.ready).toBe(true);
     expect(r.ms).toBeLessThan(100);
+    // The unanswered pull is cancelled, not left pending.
+    expect((await state(h)).received).toContain("$/cancelRequest");
   });
 
   test("a busy answer (ServerCancelled) is asked again, not counted as ready", async () => {
