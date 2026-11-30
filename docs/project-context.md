@@ -1,9 +1,9 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.2.0 built, 2026-11-29 (all of C8 done; npm publish and the real-world smoke test are the user's steps). v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.2.0 built, 2026-11-29 (all of C8 done; npm publish and the real-world smoke test are the user's steps). The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
-> **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part B is vision only — nothing in Part B is committed.**
-> **Current build order: C9**
+> **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (committed: bug fixes, no scope change) and v0.3 (planned: waits for the user's confirmation before it is locked). Part B is vision only — nothing in Part B is committed.**
+> **Current build order: D2**
 
 ---
 
@@ -649,12 +649,70 @@ Rules: the same as A8.
 10. `python-provider` (needs: outline, definition-kinds, symbol-brief, workspace-symbol) — the second `LanguageProvider` (basedpyright or pyright; a short check picks the default). Done when: the C7 Python criteria hold, and CI runs the Python fixture.
 11. `release-v0-2` (needs: all above) — the C7 exit criteria, README, version 0.2.0. Done when: C7 holds. Publishing to npm is the user's step.
 
-## C9. Post-v0.2: Java (before v0.3)
+## C9. Post-v0.2: Java (done: spike; provider moved to D3)
 
-C8 is done. Java comes before v0.3. Rules: the same as A8.
+- `java-spike` (S7) is done. The results are in C3, and the engine choice is the user's.
+- `java-provider` moved to D3 (item 3), after the `server-handle-split` item.
 
-1. `java-spike` (needs: —) — spike S7: which Java language server to use (jdtls or Oracle's NetBeans-based server). Scripts in `spikes/`. Done when: the results are in C3 and the engine choice goes to the user.
-2. `java-provider` (needs: java-spike) — a third `LanguageProvider` for Java. Not bundled, like Python: found on PATH or through an env var, with an install hint. Its scope is set by the user after S7.
+
+---
+
+# PART D — v0.2.1 and v0.3 (planned)
+
+> **Status.** v0.2.1 is committed: bug fixes, no scope change. v0.3 is planned and waits for the user's confirmation before it is locked. Part A rules still apply unless this part changes them.
+
+## D1. Inputs
+
+- An outside analysis of groot was run on another repo. The user says its cost numbers are biased: that repo had a lot of recent Java backend work. So the TS/Java shares and the "0-1% saving" do not hold for a JS project. Those numbers are not evidence.
+- The code defects in D2 were checked in `src/` on 2026-11-29.
+- The user's own setup is strong (`rg`, `fd`, and a CLAUDE.md that tells agents to use them). So savings measured there are a lower bound. Most users have plain grep, find and Read.
+
+## D2. v0.2.1 — trust fixes (committed)
+
+Rules: the same as A8. Each item is a `fix-<name>` branch and PR, ideally before the first npm publish.
+
+1. `rename-cancel-safe` (needs: —) — tool-core races "cancelled" against a rename that keeps writing files. Make the disk write non-cancellable, and report what was written. Done when: a cancel during a rename never stops the writes half-way, and the answer lists the files written.
+2. `request-timeout` (needs: —) — there is no timeout for a single LSP request (only init, shutdown and diagnostics have one). A hung server hangs the tool call. Add a per-request timeout. Done when: a request to a hung server ends with a clear timeout error.
+3. `crash-reset` (needs: —) — `restarts` in server-handle is never reset, so two crashes in one session kill the server for good. Reset it after a healthy period. The registry replaces a failed handle. Done when: a server that crashed, then ran healthy, can restart again, and a failed handle is replaced on the next call.
+4. `nested-typescript` (needs: —) — the workspace TypeScript is looked up only at `<root>/node_modules/typescript`. Look it up from the file's folder up to the root. Keep one TS server per root. Done when: a fixture with TypeScript only in a nested package uses that TypeScript.
+5. `test-project-coverage` (needs: —) — references can miss test files when `tsconfig.json` does not reference `tsconfig.test.json` (one opened test file becomes an inferred project). Fix the grouping. Add a "not searched: <file> — N mentions" note. Make a real rename refuse or warn when such files exist. Add fixtures for a separate test tsconfig, a nested TS install and a worktree file. Done when: on the separate-test-tsconfig fixture, references include the test file or name it as not searched.
+
+For all five: each fix has a test that fails before it, and `bun run check` and CI pass.
+
+## D3. v0.3 — re-plan (planned, not locked)
+
+Build order. `needs` shows the dependencies. Waits for the user's confirmation.
+
+1. `bench-v2` (needs: —) — the benchmark also counts requests per task, and checks completeness against `rg -w`. It comes before any round-trip work.
+2. `server-handle-split` (needs: —) — split `server-handle.ts` (about 800 lines) into supervisor, diagnostics and readiness. It comes before Java, because Java touches all three.
+3. `java-provider` (needs: server-handle-split; S7 in C3) — a third `LanguageProvider`. The engine choice and the scope are the user's. S7 recommends jdtls. Use the S7 rule from C3:
+   - Maven or Gradle root, JDK 21+.
+   - Not bundled, like Python: found on PATH or through an env var, with an install hint.
+   - `-data` in a cache keyed by root.
+   - Ready on `ServiceReady`, with a longer cap.
+   - Forward file events.
+   - Declare resource operations and class-file contents support.
+   - Keep lazy start with a long blocking wait and a progress note, so the A5 lazy-start rule stays (nothing starts at MCP init).
+   - Gradle is untested in S7.
+4. `server-budget` (needs: server-handle-split) — a server cap with LRU eviction and an RSS budget (moved earlier from the v0.6 idea, because worktree flows start many servers). Also a scan cache per server, and readiness levels per tool (none / file / project).
+5. `one-call-answers` (needs: bench-v2) — options that save round trips:
+   - `body` on `lsp_definition` and `symbol_brief` (capped).
+   - `context: N` and the enclosing function per reference.
+   - Multi-file outline with end lines.
+   - A bigger default page.
+   - Name-only addressing (it is ambiguous when names repeat).
+   - Measure each with `bench-v2`, and watch schema tokens.
+6. `ab-test` (needs: bench-v2, one-call-answers) — a real A/B test on 5-10 tasks, including a real JS/TS project, with two baselines:
+   - **rich**: a setup like the user's (`rg`, `fd`, tool guidance). This is groot's hardest case.
+   - **plain**: default tools, no guidance. This is what most users have.
+   - Report both. Never mix them.
+
+## D4. Open decisions for the user
+
+- The §1 positioning and KPI change ("complete answers and safe refactors in few requests; tokens second"). Wait for the `ab-test` data, not the biased analysis.
+- The `java-provider` engine choice (S7 recommends jdtls) and its scope, including the S7 open questions in C3 (Gradle, the 63 s first run).
+- Confirm the D3 order, so v0.3 can be locked.
+- The pending points from the C7 results section (see "C7 results (v0.2.0, `release-v0-2`)"). They are not repeated here.
 
 ---
 
@@ -662,6 +720,8 @@ C8 is done. Java comes before v0.3. Rules: the same as A8.
 
 Each item shows its value and effort for agents: H = high, M = medium, L = low.
 Order is a proposal. Re-plan after the v0.1 token benchmark (done: see A6 results).
+
+Version labels in Part B shifted by one because Part D took v0.3. Version labels in Parts A and C use the old numbering: old v0.3 = now v0.4, old v0.4 = v0.5, old v0.5 = v0.6. Java moved to D3 (`java-provider`).
 
 ## v0.2 — "Agent-native" (compound tools + proof of polyglot)
 
@@ -685,27 +745,27 @@ Order is a proposal. Re-plan after the v0.1 token benchmark (done: see A6 result
   - How to page results.
   - Installed with `groot-mcp skill install` into `.claude/skills/`. Exposed as an MCP prompt or resource for other clients.
 
-## v0.3 — "Fix loop"
+## v0.4 — "Fix loop"
 
 - **`lsp_code_action`** [H/M]: list and apply quick fixes, auto-imports, `organizeImports`, `fixAll`. Same disk-apply and guard rules as rename.
 - **Diagnostics delta** [H/M]: after any groot edit, return only *new* and *fixed* diagnostics. This closes the edit → verify loop in one turn.
 - **File/module rename** [M/M]: `willRenameFiles` / `_typescript.applyRenameFile`, which updates imports. This needs resource operations.
 - **Go (gopls), Rust (rust-analyzer)** [H/M].
 - **Polyglot auto-detect** [M/L]: root markers (`go.mod`, `Cargo.toml`, `pyproject.toml`, `pom.xml` / `build.gradle`) map to providers. One root can have many languages.
-- **Native TS 7 engine** [M/M]: `tsc --lsp --stdio`. Make it the default when the workspace is on TS 7 and S1-style benchmarks agree. Moved to v0.2 as `tsgo-engine` (C8). Left for v0.3: tsgo as the default for TS 6 workspaces, after Linux CI.
+- **Native TS 7 engine** [M/M]: `tsc --lsp --stdio`. Make it the default when the workspace is on TS 7 and S1-style benchmarks agree. Moved to v0.2 as `tsgo-engine` (C8). Left for v0.4: tsgo as the default for TS 6 workspaces, after Linux CI.
 - **`offset` for `lsp_diagnostics`** [L/L]: page past the 50-per-file cap, the same way as `lsp_references` (one sorted list, errors first). Only if real use shows agents hitting the cap; the diagnostics delta covers most noisy files.
 
-## v0.4 — "Hybrid discovery"
+## v0.5 — "Hybrid discovery"
 
 - **Tree-sitter layer** [H/H]: instant outline and symbol candidates with no warm-up. Used when the LSP server is cold or missing, or for languages without a good LSP.
 - **`find_symbol`** [H/M]: tree-sitter finds candidates fast, then LSP confirms them semantically. One tool, two engines, with a `source: syntax | semantic` tag in the output.
-- **Java (jdtls)** [M/H]: heavy JVM start. Needs the readiness and memory work from v0.5.
+- **Java (jdtls)** [M/H]: heavy JVM start. Needs the readiness and memory work from v0.6. Moved to v0.3 as `java-provider` (D3).
 
-## v0.5 — "Scale & isolation"
+## v0.6 — "Scale & isolation"
 
 - **Multi-worktree isolation** [H/M]: parallel agents on `git worktree`s get separate servers keyed by realpath. Add a memory budget and LRU eviction of whole servers.
 - **File watcher** [M/M]: `didChangeWatchedFiles` for created and deleted files. It removes the stat cost on big open sets.
-- **Optional shared daemon** [M/H]: one warm server pool for many agent sessions over a local socket. It needs clear ownership and security rules. See the gated note below; it may move to v0.3.
+- **Optional shared daemon** [M/H]: one warm server pool for many agent sessions over a local socket. It needs clear ownership and security rules. See the gated note below; it may move to v0.4.
 
 ### Gated note: shared daemon + CLI (research 2026-11-29)
 
@@ -713,12 +773,12 @@ Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS 
 
 **Gate open:** RSS (S1: 0.8–1.4 GB per server, cold start ~1.1–1.3 s). The token benchmark is in (A6 and C7 results): the largest wins on definition, rename, outline and symbol_brief in big files, ties or small losses on references and diagnostics in small projects.
 
-**Data from S4 and S5 (C7 results, v0.2.0):** tsgo cuts cold start 10x but RSS only to 19% (hono) and 67% (typescript-eslint) of ts-ls, so "halves RSS" fails on one repo. S5 saw no same-root duplicates and subagents share the parent's process. The C2 trigger needs both, so it is not met and the daemon stays in v0.5.
+**Data from S4 and S5 (C7 results, v0.2.0):** tsgo cuts cold start 10x but RSS only to 19% (hono) and 67% (typescript-eslint) of ts-ls, so "halves RSS" fails on one repo. S5 saw no same-root duplicates and subagents share the parent's process. The C2 trigger needs both, so it is not met and the daemon stays in v0.6.
 
-**Decided at the post-v0.1 re-plan (C2): measure first.** No daemon and no CLI in v0.2. Spikes S4 and S5 (C3) give the data. The daemon moves to v0.3 (opt-in, MCP only) only on the C2 reopen trigger. The CLI is not planned. S5 is done (C3): Claude Code subagents share one groot process and no same-root duplicates were seen, so the trigger is not met.
+**Decided at the post-v0.1 re-plan (C2): measure first.** No daemon and no CLI in v0.2. Spikes S4 and S5 (C3) give the data. The daemon moves to v0.4 (opt-in, MCP only) only on the C2 reopen trigger. The CLI is not planned. S5 is done (C3): Claude Code subagents share one groot process and no same-root duplicates were seen, so the trigger is not met.
 
 - **Why:** a warm LSP shared by parallel sessions and subagents. Schema tokens are not the reason: the 5 v0.1 schemas cost ~1.0–1.3k tokens once per session, and Claude Code, Codex and Cursor already defer MCP schemas.
-- **If the gate opens (b):** move "Shared daemon + CLI" to v0.3.
+- **If the gate opens (b):** move "Shared daemon + CLI" to v0.4.
   - gopls `-remote=auto` model: one daemon per user, with roots keyed by realpath inside it.
   - A short socket path, mode 0700 (`$XDG_RUNTIME_DIR` or `$TMPDIR/groot-$UID/`; macOS allows at most 104 bytes), or a named pipe on Windows.
   - Version handshake: on a mismatch, start a version-suffixed daemon.
@@ -727,7 +787,7 @@ Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS 
   - Fall back to in-process when the socket is blocked. Codex and Claude Code Linux sandboxes block Unix sockets from Bash.
   - MCP stays the primary path. A CLI + bundled `SKILL.md` is the Bash-first option. Measured on macOS: a CLI call over a socket costs ~19 ms on Bun and ~32 ms on Node. `npx` per call is too slow.
 - **Needs the user (c):**
-  - moving the daemon earlier than v0.5;
+  - moving the daemon earlier than v0.6;
   - a second bin or CLI front-end, which changes §1 Positioning, Distribution, and "stdout is MCP only";
   - any daemon in v0.1 (not recommended).
 
@@ -755,3 +815,4 @@ Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS 
 - Use the BMAD skills (e.g. `bmad-brainstorming`) to think about vision, scope or architecture. Write the outcome here.
 - Implementation details do not go here. They live in OpenSpec: the open changes, and `openspec/specs/` after they ship.
 - After a version ships, pick the next slice from Part B and add it as a new part with its own build order, in the same format as A8. Update "Current build order" at the top.
+- When Part B versions shift because a new part takes a version number, change only the labels in Part B and the new part. Do not change labels in locked parts; add a mapping note at the top of Part B instead.
