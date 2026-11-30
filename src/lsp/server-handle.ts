@@ -231,6 +231,11 @@ export class ServerHandle {
     return handle;
   }
 
+  /** Id of the engine that serves this root, once one has started. */
+  get engineId(): string | undefined {
+    return this.engine?.id;
+  }
+
   get pid(): number | undefined {
     return this.proc?.pid;
   }

@@ -55,7 +55,7 @@ Config reading: `pyrightconfig.json` is JSON with comments, read with the existi
 ### 3. TS group key and config-less files
 
 - **Key:** the nearest folder with `package.json`, `tsconfig.json` or `jsconfig.json` (all three in `projectMarkers`), plus the spec/build split as today. tsserver picks a project by the nearest config, so this matches it. `package.json` stays: removing it would merge packages that have no config into a parent group, and splitting too much costs at most one extra open.
-- **Config-less files:** a second isolation rule. A file is isolated when no config owns it (rule 2 in the ts-provider spec): not its nearest config, not a referenced config whose folder holds the file, not an ancestor config (TypeScript 5.6 and later search ancestors). Ownership is decided only in clear cases: `files` without `include`/`extends`, an own `include` that misses the file, an `exclude` that matches it, JS without `allowJs`/`checkJs` in a config with no `extends`. Every unclear case counts as owned, so a wrong guess never turns a whole package into hundreds of isolated files.
+- **Config-less files:** a second isolation rule. A file is isolated when no config owns it (rule 2 in the ts-provider spec): not its nearest config, and not a referenced config whose folder holds the file. Ancestor configs do not count (changed after review): even when TypeScript 5.6 and later put the file in an ancestor's project, opening another file of the file's group loads only the nearest project, so the file is missed unless it is opened itself. Ownership is decided only in clear cases: `files` without `include`/`extends`, an own `include` that misses the file, an `exclude` that matches it, JS without `allowJs`/`checkJs` in a config with no `extends`. Every unclear case counts as owned, so a wrong guess never turns a whole package into hundreds of isolated files.
 - **No config in the whole root:** nothing is isolated (today's behavior). A plain JS repo with no `jsconfig.json` would otherwise isolate every file. That is outside the target (§1: medium and large TS repos).
 - The v0.2.1 rule (unlinked test config) stays as rule 1, unchanged, so its goldens and tests stay.
 
@@ -95,14 +95,15 @@ Glob matching (`*`, `**`, `?`; an entry matches the file or a folder above it, s
 
 ## Decisions without the user
 
-- Dot folders count as not loaded (basedpyright always adds `**/.*` to the excludes, checked in 1.40.2); the scan still skips the provider's ignored folders (venvs, `node_modules`, `site-packages`, caches), as today.
-- Only the server root's pyright config is read. `[tool.basedpyright]` wins over `[tool.pyright]`, as in basedpyright. With the `pyright` engine this can read the wrong table when both exist; the result is only extra opens or a missed isolation, as today.
+- Dot folders count as not loaded, also with no config (basedpyright always adds `**/.*` to the excludes, checked in 1.40.2; pyright adds it when no `exclude` is set); the scan still skips the provider's ignored folders (venvs, `node_modules`, `site-packages`, caches), as today.
+- Only the server root's pyright config is read. With basedpyright, `[tool.basedpyright]` wins over `[tool.pyright]`; with the `pyright` engine only `[tool.pyright]` is read. The core passes the engine id to the hook for this (after review). An empty `include` means the whole root, as in the servers.
+- Config paths match without case on macOS and Windows, as the servers do there (after review).
 - No TOML dependency: a small reader that keeps the values of the `tool.*` tables.
 - TS key adds `tsconfig.json` and `jsconfig.json` and keeps `package.json`.
 - TS config-less rule decides only clear cases; unclear means owned. A root with no TS/JS config at all keeps today's behavior.
 - `isolatedDirs` becomes the per-file `fileScope` hook; the v0.2.1 TS rule is kept as is inside it.
 - `parseJsonc` moves from `src/providers/ts/` to a shared provider helper, used by both providers.
-- A config entry matches a path when it matches the path or a folder above it, also for globs (pyright's rule). For a tsconfig `include` this can count a few more files as owned, which is the safe side.
+- A config entry matches a path when it matches the path or a folder above it, also for globs (pyright's rule), except in a tsconfig `include`, where a last part with a wildcard names files only (`src/*`), as in TypeScript (after review).
 
 ## Known limits
 
@@ -132,7 +133,7 @@ The C7 headline numbers in `docs/BENCHMARKS.md` (tasks 1-26, Python slice) chang
 - [Read cost of isolated files on every call] → bounded by the 50 000-file walk and the 1 MB file limit, as today; `server-budget` adds the scan cache.
 - [Over-splitting TS groups (for example tse test fixture folders with their own `tsconfig.json`)] → only folders whose files use the name are opened by the dependents step; the workspace warm-up may load a few more small projects (cap 16 per call).
 - [Wrong ownership guess in TS rule 2] → unclear cases count as owned, so the worst case is today's behavior; a false "isolated" costs one open.
-- [Older TypeScript without ancestor config search] → a file owned only by an ancestor config counts as owned, so it can still be missed on TS below 5.6. groot bundles TS 6, so this hits only a workspace TS below 5.6.
+- [A file owned only by an ancestor config] → it is isolated and opened itself (one extra open), on any TypeScript version.
 - [Opened Python test files show their own diagnostics] → only when `lsp_diagnostics` asks for them; no change to other answers.
 
 ## Open Questions

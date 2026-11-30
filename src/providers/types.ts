@@ -161,9 +161,15 @@ export interface LanguageProvider {
    * no project config owns), built once per step from the tree scan. The test gets a relative
    * path and answers `isolated`, or undefined for a file of its project group. An isolated file
    * is a group of its own, so the step opens every one that uses the name (bounded) and names
-   * the rest as not searched.
+   * the rest as not searched. `engineId` is the id of the engine that serves the root, when the
+   * rules differ between engines.
    */
-  fileScope?(runtime: Runtime, root: string, scan: ScanView): Promise<FileScopeTest>;
+  fileScope?(
+    runtime: Runtime,
+    root: string,
+    scan: ScanView,
+    engineId?: string,
+  ): Promise<FileScopeTest>;
   /**
    * True for a file that a project config often leaves out (a tool config, a declaration
    * file). Opening it may load no project, so the workspace warm-up opens it only when its

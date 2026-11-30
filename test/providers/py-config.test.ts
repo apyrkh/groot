@@ -61,6 +61,17 @@ notes = """
     expect(pyprojectPaths(text)).toEqual({ include: ["src"] });
   });
 
+  test("review: a multi-line string may end with extra quotes", () => {
+    const text = `[project]\ndescription = """Says "hi"""""\n\n[tool.pyright]\ninclude = ["src"]\n`;
+    expect(pyprojectPaths(text)).toEqual({ include: ["src"] });
+  });
+
+  test("review: the pyright engine reads only [tool.pyright]", () => {
+    const text = `[tool.basedpyright]\ninclude = ["src", "tests"]\n\n[tool.pyright]\ninclude = ["src"]\n`;
+    expect(pyprojectPaths(text)).toEqual({ include: ["src", "tests"] });
+    expect(pyprojectPaths(text, "pyright")).toEqual({ include: ["src"] });
+  });
+
   test("a missing table, an empty table, a broken file, a list of other values", () => {
     expect(pyprojectPaths(`[project]\nname = "x"\n`)).toBeUndefined();
     expect(pyprojectPaths(`[tool.pyright]\ntypeCheckingMode = "strict"\n`)).toEqual({});
@@ -113,7 +124,7 @@ describe("Python file scope", () => {
     expect(only(".ci/check.py")).toBe("isolated");
   });
 
-  test("no config, no lists, or an entry that cannot be read: nothing is marked", () => {
+  test("no config, no lists, or an entry that cannot be read: only dot folders are marked", () => {
     for (const paths of [
       undefined,
       {},
@@ -122,7 +133,27 @@ describe("Python file scope", () => {
     ]) {
       const s = pyScopeOf(paths);
       expect(s("tests/test_use.py")).toBeUndefined();
-      expect(s(".github/x.py")).toBeUndefined();
+      // review: the servers leave dot folders out also with no config.
+      expect(s(".github/x.py")).toBe("isolated");
     }
+  });
+
+  test("review: an empty include means the whole root", () => {
+    const s = pyScopeOf({ include: [] });
+    expect(s("tests/test_use.py")).toBeUndefined();
+    expect(s("src/a.py")).toBeUndefined();
+  });
+
+  test("review: pyright adds the dot-folder default only when no exclude is set", () => {
+    expect(pyScopeOf({ exclude: ["legacy"] }, { engineId: "pyright" })(".ci/x.py")).toBeUndefined();
+    expect(pyScopeOf({ include: ["src"] }, { engineId: "pyright" })(".ci/x.py")).toBe("isolated");
+    expect(pyScopeOf({ exclude: ["legacy"] }, { engineId: "basedpyright" })(".ci/x.py")).toBe(
+      "isolated",
+    );
+  });
+
+  test("review: case-insensitive paths on request", () => {
+    expect(pyScopeOf({ include: ["Src"] }, { ignoreCase: true })("src/a.py")).toBeUndefined();
+    expect(pyScopeOf({ include: ["Src"] })("src/a.py")).toBe("isolated");
   });
 });

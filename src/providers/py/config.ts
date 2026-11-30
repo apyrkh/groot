@@ -118,6 +118,11 @@ class Toml {
       const c = s[this.i] as string;
       if (multi ? s.startsWith(q.repeat(3), this.i) : c === q) {
         this.i += multi ? 3 : 1;
+        // Up to two more quotes right before the closing three are part of the text.
+        for (let k = 0; multi && k < 2 && s[this.i] === q; k++) {
+          out += q;
+          this.i++;
+        }
         return out;
       }
       if (!multi && (c === "\n" || c === "\r")) throw new TomlError("line end in string");
@@ -178,12 +183,16 @@ class Toml {
   }
 }
 
+/** The pyproject.toml tables an engine reads, first match wins. */
+const tablesOf = (engineId: string | undefined) =>
+  engineId === "pyright" ? ["tool.pyright"] : ["tool.basedpyright", "tool.pyright"];
+
 /**
- * The pyright lists of a pyproject.toml: the `[tool.basedpyright]` table when it is there (it
- * wins, as in basedpyright), else `[tool.pyright]`. Undefined when neither table is there, or
- * the file or the lists cannot be read.
+ * The pyright lists of a pyproject.toml: for basedpyright the `[tool.basedpyright]` table when it
+ * is there, else `[tool.pyright]`; for pyright only `[tool.pyright]`. Undefined when no such
+ * table is there, or the file or the lists cannot be read.
  */
-export function pyprojectPaths(text: string): PyPaths | undefined {
+export function pyprojectPaths(text: string, engineId?: string): PyPaths | undefined {
   let toml: Toml;
   try {
     toml = new Toml(text).parse();
@@ -191,7 +200,7 @@ export function pyprojectPaths(text: string): PyPaths | undefined {
     if (e instanceof TomlError) return undefined;
     throw e;
   }
-  for (const table of ["tool.basedpyright", "tool.pyright"]) {
+  for (const table of tablesOf(engineId)) {
     const prefix = `${table}.`;
     const keys = [...toml.values.keys()].filter((k) => k.startsWith(prefix));
     if (!toml.tables.has(table) && keys.length === 0) continue;
@@ -206,7 +215,11 @@ export function pyprojectPaths(text: string): PyPaths | undefined {
  * The pyright config of the server root: `pyrightconfig.json` when it exists, else the
  * pyproject.toml tables. Undefined when there is none or it cannot be read.
  */
-export async function readPyPaths(runtime: Runtime, root: string): Promise<PyPaths | undefined> {
+export async function readPyPaths(
+  runtime: Runtime,
+  root: string,
+  engineId?: string,
+): Promise<PyPaths | undefined> {
   let json: string | undefined;
   try {
     json = await runtime.readFile(join(root, "pyrightconfig.json"));
@@ -223,29 +236,39 @@ export async function readPyPaths(runtime: Runtime, root: string): Promise<PyPat
     }
   }
   try {
-    return pyprojectPaths(await runtime.readFile(join(root, "pyproject.toml")));
+    return pyprojectPaths(await runtime.readFile(join(root, "pyproject.toml")), engineId);
   } catch {
     return undefined;
   }
 }
 
-/** A folder whose name starts with a dot: basedpyright always adds `**\/.*` to the excludes. */
+/** A folder whose name starts with a dot: a default exclude of the servers (`**\/.*`). */
 const DOT_DIR = /(?:^|\/)\.[^/]*\//;
+
+export interface PyScopeOptions {
+  /** Engine that serves the root; `pyright` adds its default excludes only with no `exclude`. */
+  engineId?: string | undefined;
+  /** Match the config paths without case (macOS, Windows). */
+  ignoreCase?: boolean;
+}
 
 /**
  * The Python file scope from the root config: a file the server does not load (outside a set
  * `include`, matched by `exclude`, or under a dot folder) is isolated, as the server searches it
- * only while it is open. No config, no lists, or an entry that cannot be read: nothing is marked.
+ * only while it is open. An empty `include` means the whole root, as in the servers. Dot folders
+ * are a default exclude: basedpyright always adds it, pyright only when no `exclude` is set, so
+ * they count also with no config. A list with an entry that cannot be read marks no file.
  */
-export function pyScopeOf(paths: PyPaths | undefined): FileScopeTest {
-  const none: FileScopeTest = () => undefined;
-  if (!paths || (paths.include === undefined && paths.exclude === undefined)) return none;
-  const include = paths.include?.map((e) => configGlob("", e));
-  const exclude = (paths.exclude ?? []).map((e) => configGlob("", e));
-  if (include?.some((g) => g === undefined) || exclude.some((g) => g === undefined)) return none;
+export function pyScopeOf(paths: PyPaths | undefined, opts: PyScopeOptions = {}): FileScopeTest {
+  const glob = (e: string) => configGlob("", e, { ignoreCase: opts.ignoreCase === true });
+  const include = paths?.include?.length ? paths.include.map(glob) : undefined;
+  const exclude = (paths?.exclude ?? []).map(glob);
+  const readable = !include?.some((g) => g === undefined) && !exclude.some((g) => g === undefined);
+  const dotExcluded = opts.engineId !== "pyright" || exclude.length === 0;
   return (relPath) => {
+    if (dotExcluded && DOT_DIR.test(relPath)) return "isolated";
+    if (!readable) return undefined;
     const loaded =
-      !DOT_DIR.test(relPath) &&
       !exclude.some((g) => g?.test(relPath)) &&
       (include === undefined || include.some((g) => g?.test(relPath)));
     return loaded ? undefined : "isolated";

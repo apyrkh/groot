@@ -60,14 +60,32 @@ const segment = (part: string) =>
     )
     .join("");
 
+export interface GlobOptions {
+  /**
+   * A last part with a wildcard names files only (a tsconfig `include`: `src/*` holds the files
+   * of `src`, not those of its sub-folders). Default: it may name a folder too, as in pyright.
+   */
+  wildcardLeafIsFile?: boolean;
+  /** Match without case, as the servers do on a case-insensitive file system. */
+  ignoreCase?: boolean;
+}
+
+/** True on the platforms whose default file system ignores case (macOS, Windows). */
+export const caseInsensitivePlatform = (platform: string) =>
+  platform === "darwin" || platform === "win32";
+
 /**
  * Compiles one `include` / `exclude` entry of a config in the folder `base` (relative to the
  * root, "" is the root) into a test of root-relative paths. The entry may be a path or a glob
  * (`*` and `?` within one folder name, `**` for any folders). It matches a path when it names
- * the path or a folder above it. Undefined when the entry cannot be read: empty, absolute, or
- * above the root.
+ * the path or a folder above it (see `wildcardLeafIsFile`). Undefined when the entry cannot be
+ * read: empty, absolute, or above the root.
  */
-export function configGlob(base: string, entry: string): RegExp | undefined {
+export function configGlob(
+  base: string,
+  entry: string,
+  opts: GlobOptions = {},
+): RegExp | undefined {
   const raw = entry.replace(/\\/g, "/").trim();
   if (raw === "" || raw.startsWith("/") || /^[a-z]:/i.test(raw)) return undefined;
   const parts: string[] = base === "" ? [] : base.split("/");
@@ -80,12 +98,14 @@ export function configGlob(base: string, entry: string): RegExp | undefined {
     }
     parts.push(part);
   }
-  if (parts.length === 0) return /^/;
+  const flags = opts.ignoreCase ? "i" : "";
+  if (parts.length === 0) return new RegExp("^", flags);
   let re = "^";
   parts.forEach((part, i) => {
     const last = i === parts.length - 1;
     if (part === "**") re += last ? ".*" : "(?:[^/]+/)*";
     else re += segment(part) + (last ? "" : "/");
   });
-  return new RegExp(`${re}(?:/.*)?$`);
+  const leafIsFile = opts.wildcardLeafIsFile && /[*?]/.test(parts[parts.length - 1] as string);
+  return new RegExp(`${re}${leafIsFile ? "" : "(?:/.*)?"}$`, flags);
 }

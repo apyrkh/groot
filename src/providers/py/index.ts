@@ -1,4 +1,5 @@
 import type { Logger } from "../../logger";
+import { caseInsensitivePlatform } from "../config-files";
 import type { Engine, LanguageProvider } from "../types";
 import { pyScopeOf, readPyPaths } from "./config";
 import { createPyEngines, type PyEngineId } from "./engines";
@@ -62,7 +63,11 @@ export function createPyProvider(opts: PyProviderOptions): LanguageProvider {
     projectKey: () => "",
     // Files the server does not load (outside `include`, in `exclude`) it searches only while
     // they are open: each is isolated, so the dependents step opens it when it uses the name.
-    fileScope: async (runtime, root) => pyScopeOf(await readPyPaths(runtime, root)),
+    fileScope: async (runtime, root, _scan, engineId) =>
+      pyScopeOf(await readPyPaths(runtime, root, engineId), {
+        engineId,
+        ignoreCase: caseInsensitivePlatform(runtime.platform),
+      }),
     outlineLabel: pyOutlineLabel,
     importLine: pyImportLine,
     validateNewName(name) {

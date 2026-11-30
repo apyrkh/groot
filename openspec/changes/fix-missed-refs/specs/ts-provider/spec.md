@@ -6,15 +6,15 @@ For the "open dependent projects" step, the TS provider SHALL group files by the
 The provider SHALL mark a file as isolated (see lsp-lifecycle) in two cases. Reason: a file that no config owns is an inferred project of its own, which tsserver sees only while it is open.
 
 1. **Unlinked test config (v0.2.1).** When a package has `tsconfig.json` and a sibling test config (`tsconfig.<x>.json` where a dot- or dash-separated part is `test`, `tests`, `spec`, `specs`, `e2e`, `vitest`, `jest`, `unittest` or `testing`) that `tsconfig.json` does not link through a sibling path in `references` or `extends` (read as JSON with comments), and `tsconfig.json` leaves tests out (an `exclude` entry names tests, it has `files` or `extends` and no `include`, or its `include` misses a `test`, `tests`, `spec`, `e2e` or `__tests__` folder of the package), each test file of that package is isolated.
-2. **No config owns the file.** When the root holds at least one `tsconfig.json` or `jsconfig.json`, a file is isolated when no config owns it: not its nearest config, not a config that one of them links in `references` and whose folder holds the file, and not an ancestor config. A config owns a file unless it clearly leaves it out:
+2. **No config owns the file.** When the root holds at least one `tsconfig.json` or `jsconfig.json`, a file is isolated when no config owns it: not its nearest config, and not a config that it links in `references` (followed further) and whose folder holds the file. An ancestor config does not count: tsserver may put the file in that project (TypeScript 5.6 and later) or in an inferred one, and opening another file of the file's group loads neither, so the file must be opened itself. A config owns a file unless it clearly leaves it out:
    - it has `files` and no `include` and no `extends`, and `files` does not list the file (for example a solution config with `files: []`);
-   - it has its own `include` and no entry matches the file (a path, a folder above the file, or a glob with `*`, `**` or `?`);
+   - it has its own `include` and no entry matches the file (a path, a folder above the file, or a glob with `*`, `**` or `?`; a last part with a wildcard names files only, so `src/*` does not match `src/util/x.ts`);
    - an `exclude` entry matches the file;
    - the file is JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`), the config is a `tsconfig.json` with no `extends`, and `compilerOptions` sets neither `allowJs` nor `checkJs`.
 
    A config that cannot be read, an `extends` with no local `include`, or an entry that cannot be parsed counts as owning the file (today's behavior), so a wrong guess never isolates a whole package. A file with no config above it is isolated. When the root holds no `tsconfig.json` or `jsconfig.json` at all, no file is isolated by this rule.
 
-The rules read only config files of folders found by the tree scan (`tsconfig.json`, `jsconfig.json` and their test configs and linked configs), once per step.
+The rules read only config files of folders found by the tree scan (`tsconfig.json`, `jsconfig.json` and their test configs and linked configs), once per step. On macOS and Windows, config paths match without case, as tsserver does there.
 
 #### Scenario: Spec and build in one package
 - **WHEN** a package has `src/a.ts` and `src/a.test.ts` that both use the identifier

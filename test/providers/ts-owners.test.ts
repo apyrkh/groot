@@ -120,7 +120,8 @@ describe("TS rule 2: files that no config owns are isolated", () => {
     ).toEqual({ "a.ts": "-" });
   });
 
-  test("an ancestor config owns a file that the nearest config leaves out", async () => {
+  test("review: a file that only an ancestor config owns is isolated", async () => {
+    // Opening another file of its group loads the nearest project, not the ancestor's.
     expect(
       await scopes({
         "tsconfig.json": {},
@@ -128,7 +129,17 @@ describe("TS rule 2: files that no config owns are isolated", () => {
         "packages/a/src/x.ts": "",
         "packages/a/scripts/y.ts": "",
       }),
-    ).toEqual({ "packages/a/scripts/y.ts": "-", "packages/a/src/x.ts": "-" });
+    ).toEqual({ "packages/a/scripts/y.ts": "isolated", "packages/a/src/x.ts": "-" });
+  });
+
+  test("review: include `src/*` does not own the files of sub-folders", async () => {
+    expect(
+      await scopes({
+        "tsconfig.json": { include: ["src/*"] },
+        "src/a.ts": "",
+        "src/util/x.ts": "",
+      }),
+    ).toEqual({ "src/a.ts": "-", "src/util/x.ts": "isolated" });
   });
 
   test("a file with no config above it is isolated; a broken config owns its folder", async () => {

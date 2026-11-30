@@ -134,7 +134,7 @@ export async function openDependents(
   const { projectDirs, candidates, walkCapped } = scan;
 
   const isProjectDir = (dir: string) => projectDirs.has(dir);
-  const test = await provider.fileScope?.(runtime, root, scan);
+  const test = await provider.fileScope?.(runtime, root, scan, handle.engineId);
   // Memoized: a file is asked about more than once, and a test may walk its folders.
   const scopes = new Map<string, boolean>();
   const solo = (rel: string): boolean => {

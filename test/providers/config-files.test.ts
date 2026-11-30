@@ -47,6 +47,22 @@ describe("configGlob", () => {
     expect(m("packages/a", "..\\shared\\", "packages/shared/x.ts")).toBe(true);
   });
 
+  test("review: a wildcard last part of a tsconfig include names files only", () => {
+    const leaf = (entry: string, path: string) =>
+      configGlob("", entry, { wildcardLeafIsFile: true })?.test(path);
+    expect(leaf("src/*", "src/a.ts")).toBe(true);
+    expect(leaf("src/*", "src/util/x.ts")).toBe(false);
+    expect(leaf("src/**/*", "src/util/x.ts")).toBe(true);
+    expect(leaf("src", "src/util/x.ts")).toBe(true);
+    // Without the option (pyright, exclude lists) the match may be a folder.
+    expect(m("", "src/*", "src/util/x.ts")).toBe(true);
+  });
+
+  test("review: case-insensitive matching on request", () => {
+    expect(configGlob("", "Tests", { ignoreCase: true })?.test("tests/a.ts")).toBe(true);
+    expect(configGlob("", "Tests")?.test("tests/a.ts")).toBe(false);
+  });
+
   test("absolute, empty and above-the-root entries cannot be read", () => {
     expect(m("", "/abs/src", "src/a.py")).toBe("unreadable");
     expect(m("", "C:/src", "src/a.py")).toBe("unreadable");

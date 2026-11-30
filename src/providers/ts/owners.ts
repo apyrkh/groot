@@ -1,6 +1,6 @@
 import { join } from "../../core/paths";
 import type { Runtime } from "../../runtime";
-import { configGlob, parseJsonc, stringList } from "../config-files";
+import { caseInsensitivePlatform, configGlob, parseJsonc, stringList } from "../config-files";
 import type { ScanView } from "../types";
 
 const BATCH = 64;
@@ -45,7 +45,7 @@ function linkTarget(dir: string, link: string): string | undefined {
  * an `extends` with no local `include`, an entry that cannot be read) counts as owning the file,
  * so a wrong guess never isolates a whole package.
  */
-function compile(path: string, data: unknown): Config {
+function compile(path: string, data: unknown, ignoreCase: boolean): Config {
   const dir = parentOf(path);
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
     return { dir, owns: () => true, refs: [] };
@@ -60,22 +60,26 @@ function compile(path: string, data: unknown): Config {
     }
   }
   const extended = cfg.extends !== undefined;
+  const fold = (p: string) => (ignoreCase ? p.toLowerCase() : p);
   const files = Array.isArray(cfg.files)
-    ? new Set(stringList(cfg.files).map((f) => resolve(dir, f) ?? ""))
+    ? new Set(stringList(cfg.files).map((f) => fold(resolve(dir, f) ?? "")))
     : undefined;
+  // In an `include`, a last part with a wildcard names files only (`src/*`: not `src/a/x.ts`).
   const include = Array.isArray(cfg.include)
-    ? stringList(cfg.include).map((e) => configGlob(dir, e))
+    ? stringList(cfg.include).map((e) =>
+        configGlob(dir, e, { wildcardLeafIsFile: true, ignoreCase }),
+      )
     : undefined;
   // An entry that cannot be read makes the whole include unclear: it then owns every file.
   const known = include?.every((g) => g !== undefined) ? (include as RegExp[]) : undefined;
   const exclude = stringList(cfg.exclude)
-    .map((e) => configGlob(dir, e))
+    .map((e) => configGlob(dir, e, { ignoreCase }))
     .filter((g): g is RegExp => g !== undefined);
   const options = (cfg.compilerOptions ?? {}) as Record<string, unknown>;
   const noJs = !path.endsWith("jsconfig.json") && !extended && !options.allowJs && !options.checkJs;
 
   const owns = (rel: string): boolean => {
-    if (files?.has(rel)) return true;
+    if (files?.has(fold(rel))) return true;
     // A file list with nothing that adds files: a solution config (`files: []`) owns none.
     if (files !== undefined && include === undefined && !extended) return false;
     if (known && !known.some((g) => g.test(rel))) return false;
@@ -87,12 +91,13 @@ function compile(path: string, data: unknown): Config {
 }
 
 /**
- * Rule 2 of the TS file scope: a test for files that no config owns. tsserver gives such a file
- * an inferred project of its own, which it sees only while the file is open. A file is owned
- * when its nearest config, an ancestor config (TypeScript 5.6 and later search those), or a
- * config they link in `references` (followed further) whose folder holds the file owns it.
- * Undefined when the scan found no tsconfig.json or jsconfig.json at all: in a plain JS repo
- * every file would be isolated.
+ * Rule 2 of the TS file scope: a test for files that their nearest config does not load. A file
+ * is owned when its nearest config, or a config it links in `references` (followed further)
+ * whose folder holds the file, owns it. Any other file is isolated: tsserver puts it in an
+ * inferred project, or (TypeScript 5.6 and later) in the project of an ancestor config. Either
+ * way, opening another file of its group does not load that project, so the file must be opened
+ * itself. Undefined when the scan found no tsconfig.json or jsconfig.json at all: in a plain JS
+ * repo every file would be isolated.
  */
 export async function unownedTsFiles(
   runtime: Runtime,
@@ -106,6 +111,7 @@ export async function unownedTsFiles(
     if (name) primary.set(dir, dir === "" ? name : `${dir}/${name}`);
   }
   if (primary.size === 0) return undefined;
+  const ignoreCase = caseInsensitivePlatform(runtime.platform);
 
   // Read the folder configs, then the configs they link, level by level.
   const configs = new Map<string, Config>();
@@ -121,7 +127,7 @@ export async function unownedTsFiles(
           } catch {
             // Missing or broken: owns everything under its folder.
           }
-          const cfg = compile(path, data);
+          const cfg = compile(path, data, ignoreCase);
           configs.set(path, cfg);
           for (const r of cfg.refs) if (!configs.has(r) && !next.includes(r)) next.push(r);
         }),
@@ -130,8 +136,8 @@ export async function unownedTsFiles(
     level = next.filter((p) => !configs.has(p));
   }
 
-  // Per folder: the configs that may own its files (the folder configs above it, and the
-  // configs they link whose folder holds it). Memoized: many files share a folder.
+  // Per folder: the configs that may own its files (the nearest folder config, and the configs
+  // it links whose folder holds it). Memoized: many files share a folder.
   const candidates = new Map<string, Config[]>();
   const configsFor = (dir: string): Config[] => {
     const known = candidates.get(dir);
@@ -148,7 +154,10 @@ export async function unownedTsFiles(
     };
     for (let d: string | undefined = dir; d !== undefined; d = d === "" ? undefined : parentOf(d)) {
       const path = primary.get(d);
-      if (path) add(path);
+      if (path) {
+        add(path);
+        break;
+      }
     }
     candidates.set(dir, out);
     return out;
