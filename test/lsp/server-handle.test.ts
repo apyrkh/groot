@@ -353,6 +353,30 @@ describe("crash and restart", () => {
     expect(h.failureMessage).toContain("boom line");
   });
 
+  test("a timed-out request is not a crash: one crash after it still restarts", async () => {
+    const h = await start({}, {}, { requestMs: 150 });
+    const pid = h.pid as number;
+    const err = await h.request("fake/slow", { ms: 60_000 }).catch((e) => e);
+    expect(err).toBeInstanceOf(RequestTimeoutError);
+    expect(h.pid).toBe(pid);
+    expect(h.status).toBe("running");
+    await crashAndRecover(h);
+    expect(await state(h)).toBeDefined();
+  });
+
+  test("a second crash fails the pending request with the stderr lines", async () => {
+    const { h } = await startShifted();
+    await crashAndRecover(h);
+    expect(h.failureReported).toBe(false);
+    const p = h.request("fake/slow", { ms: 10_000 });
+    await sleep(50);
+    process.kill(h.pid as number, "SIGKILL");
+    const err = (await p.catch((e) => e)) as Error;
+    expect(err.message).toContain("crashed twice");
+    expect(err.message).toContain("boom line");
+    expect(h.failureReported).toBe(true);
+  });
+
   test("crashResetMs 0 keeps the old rule", async () => {
     const { h, shift } = await startShifted(0);
     await crashAndRecover(h);

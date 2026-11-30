@@ -10,6 +10,8 @@ export const DEFAULT_IDLE_MS = 600_000;
 /**
  * A failed server is replaced on the next call, but only if it lived at least this long.
  * Else a broken server (it crashes at once) would be started again by every call.
+ * A failed start is not tried again for this long either (an init timeout must not block
+ * every call).
  */
 export const DEFAULT_RESTART_BACKOFF_MS = 10_000;
 
@@ -46,6 +48,8 @@ interface Entry {
   lastUsedAt: number;
   /** Display name of the engine that runs or is being tried; "" before the first try. */
   engine: string;
+  /** Set when `acquire` threw the failure error of the failed handle. */
+  failureReturned: boolean;
 }
 
 /** A read-only view of one entry, for `groot_status`. */
@@ -62,6 +66,8 @@ export interface EntrySnapshot {
 
 export class ProviderRegistry {
   private readonly entries = new Map<string, Entry>();
+  /** The last failed start per key: its clock time and error text. */
+  private readonly failedStarts = new Map<string, { at: number; message: string }>();
   private readonly idleMs: number;
   private readonly backoffMs: number;
   private readonly clock: Clock;
@@ -116,14 +122,19 @@ export class ProviderRegistry {
 
     let entry = this.entries.get(key);
     if (entry?.handle?.status === "failed") {
-      // The call that saw the failure got its error. This one replaces the dead server,
-      // unless that server died soon after its start: then the error comes again.
       const failed = entry.handle;
+      // A5: the first call after a second crash gets the error with the stderr lines.
+      if (!failed.failureReported && !entry.failureReturned) {
+        entry.failureReturned = true;
+        throw new Error(failed.failureMessage);
+      }
+      // A call got the error, so this one replaces the dead server, unless that server
+      // was started only a short time ago: then the error comes again.
       const age = this.clock.now() - entry.startedAt;
       if (age < this.backoffMs) {
         const wait = Math.ceil((this.backoffMs - age) / 1000);
         throw new Error(
-          `${failed.failureMessage}\n(groot does not start it again for ${wait} s: it failed ${Math.round(age / 1000)} s after its start)`,
+          `${failed.failureMessage}\n(it failed soon after its start; groot tries a new start in ${wait} s)`,
         );
       }
       this.deps.logger.info(`[lsp:${provider.id}] replacing the failed server for ${keyRoot}`);
@@ -133,6 +144,16 @@ export class ProviderRegistry {
       entry = undefined;
     }
     if (!entry) {
+      const last = this.failedStarts.get(key);
+      if (last) {
+        const wait = last.at + this.backoffMs - this.clock.now();
+        if (wait > 0) {
+          throw new Error(
+            `${last.message}\n(groot tries a new start in ${Math.ceil(wait / 1000)} s)`,
+          );
+        }
+        this.failedStarts.delete(key);
+      }
       let made: Entry | undefined;
       const start = ServerHandle.start({
         ...this.deps,
@@ -155,6 +176,7 @@ export class ProviderRegistry {
         startedAt: this.clock.now(),
         lastUsedAt: this.clock.now(),
         engine: "",
+        failureReturned: false,
       };
       entry = made;
       this.entries.set(key, entry);
@@ -165,9 +187,12 @@ export class ProviderRegistry {
         },
         () => {},
       );
-      created.start.catch(() => {
-        // A failed start is not remembered: the next call tries again.
-        if (this.entries.get(key) === created) this.entries.delete(key);
+      created.start.catch((err: unknown) => {
+        // A failed start is not kept as an entry: a call after the backoff tries again.
+        if (this.entries.get(key) !== created) return;
+        this.entries.delete(key);
+        const message = err instanceof Error ? err.message : String(err);
+        if (!this.disposed) this.failedStarts.set(key, { at: this.clock.now(), message });
       });
     }
     const e = entry;

@@ -279,6 +279,8 @@ describe("lsp_workspace_symbol with the fake server", () => {
       logger: env.logger,
       providers: [env.provider, stray],
       tools: [workspaceSymbolTool],
+      // Each ask may try the failing start again.
+      restartBackoffMs: 0,
     });
     cleanups.push(() => core.dispose());
     const ask = () => core.run("lsp_workspace_symbol", { query: "Thing" }, { root: env.root });

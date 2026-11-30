@@ -97,6 +97,8 @@ export interface ToolCoreDeps {
   /** The tool table. */
   tools: readonly ToolSpec[];
   idleMs?: number;
+  /** See `RegistryDeps.restartBackoffMs`. */
+  restartBackoffMs?: number;
   clock?: Clock;
   timeouts?: Partial<HandleTimeouts>;
   /** The groot version shown by `groot_status`. Default `?`. */
@@ -119,6 +121,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     logger,
     providers: deps.providers,
     ...(deps.idleMs !== undefined ? { idleMs: deps.idleMs } : {}),
+    ...(deps.restartBackoffMs !== undefined ? { restartBackoffMs: deps.restartBackoffMs } : {}),
     ...(deps.clock ? { clock: deps.clock } : {}),
     ...(deps.timeouts ? { timeouts: deps.timeouts } : {}),
   });

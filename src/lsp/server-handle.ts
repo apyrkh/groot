@@ -155,6 +155,8 @@ export class ServerHandle {
   private readonly timeouts: HandleTimeouts;
   private state: State = "starting";
   private failure = "";
+  /** Set once a call got the failure error (a pending request or a gated call). */
+  private failureShown = false;
   private restarts = 0;
   /** Clock time of the last crash that was not during start. */
   private lastCrashAt = 0;
@@ -234,6 +236,11 @@ export class ServerHandle {
   /** The error text of a failed server (with the last stderr lines); "" if it did not fail. */
   get failureMessage(): string {
     return this.failure;
+  }
+
+  /** True once a call of this handle got the failure error. */
+  get failureReported(): boolean {
+    return this.failureShown;
   }
 
   /** Last stderr lines, oldest first. */
@@ -516,7 +523,10 @@ export class ServerHandle {
 
   private async usable(): Promise<void> {
     while (this.state === "restarting") await this.restartPromise;
-    if (this.state === "failed") throw new Error(this.failure);
+    if (this.state === "failed") {
+      this.failureShown = true;
+      throw new Error(this.failure);
+    }
     if (this.state === "stopped") throw new Error(`${this.provider.id} server is shut down`);
   }
 
@@ -831,6 +841,7 @@ export class ServerHandle {
     const lines = this.lastStderr();
     this.failure = lines.length > 0 ? `${headline}\n${lines.join("\n")}` : headline;
     this.logger.error(`[lsp:${this.provider.id}] ${logText}; the server stays down`);
+    if ((this.client?.pendingCount ?? 0) > 0) this.failureShown = true;
     this.client?.failPending(new Error(this.failure));
     this.client?.close(new Error(this.failure));
   }
