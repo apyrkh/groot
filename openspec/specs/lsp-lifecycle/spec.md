@@ -119,7 +119,7 @@ A server with no call for 10 minutes SHALL be shut down. A server with a call in
 - **THEN** it is killed after 3 s and dispose still completes
 
 ### Requirement: Crash restart
-When a server exits without being asked, it SHALL be restarted once, re-initialized, its tracked open documents re-opened, and readiness waited for again. Requests in flight at the crash SHALL fail with a short error that says the server restarted. On a second crash the key SHALL stay failed, and each call SHALL return an error with the last stderr lines (at most 10).
+When a server exits without being asked, it SHALL be restarted once, re-initialized, its tracked open documents re-opened, and readiness waited for again. Requests in flight at the crash SHALL fail with a short error that says the server restarted. On a second crash close together (less than 5 minutes after the first) the server SHALL be failed, and each call on it SHALL return an error with the last stderr lines (at most 10). A crash after a healthy period of 5 minutes SHALL count as a first crash. The next call after a failure SHALL replace the failed server with a new start, unless it failed less than 10 s after its own start: then the call returns the error again, and says when a new start is tried.
 
 #### Scenario: First crash
 - **WHEN** the server process is killed after it opened a document
@@ -128,6 +128,14 @@ When a server exits without being asked, it SHALL be restarted once, re-initiali
 #### Scenario: Second crash
 - **WHEN** the restarted server also exits on its own
 - **THEN** the next call returns an error with the server's last stderr lines and no new process starts
+
+#### Scenario: Crash after a healthy period
+- **WHEN** a restarted server ran for 5 minutes and then crashes
+- **THEN** it is restarted again
+
+#### Scenario: Call after a failure
+- **WHEN** a failed server had run for more than 10 s and a call comes in
+- **THEN** the failed server is shut down and a new one starts
 
 ### Requirement: Server output hygiene
 Server stderr SHALL always be read, logged to groot's stderr with an `[lsp:<id>]` prefix, and kept as the last 50 lines for crash errors. Nothing from a server SHALL reach groot's stdout.

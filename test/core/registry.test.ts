@@ -20,7 +20,7 @@ afterEach(async () => {
   for (const d of extraDirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-function setup(scenario: Scenario = {}, over: { idleMs?: number } = {}) {
+function setup(scenario: Scenario = {}, over: { idleMs?: number; restartBackoffMs?: number } = {}) {
   env = makeEnv(scenario);
   let spawns = 0;
   const pids: number[] = [];
@@ -192,6 +192,49 @@ describe("registry", () => {
     ];
     await expect(s.reg.acquire(env.root, env.file("a.fake"))).rejects.toThrow("no binary");
     expect(s.reg.size).toBe(0);
+  });
+});
+
+describe("failed handle", () => {
+  const crashTwice = async (h: { pid: number | undefined; status: string }) => {
+    for (let i = 0; i < 2; i++) {
+      const pid = h.pid as number;
+      process.kill(pid, "SIGKILL");
+      await waitFor(
+        () => (i === 0 ? h.pid !== pid && h.status === "running" : h.status === "failed"),
+        5000,
+        "crash",
+      );
+    }
+  };
+
+  test("the next call after a failure starts a new server", async () => {
+    const s = setup({ stderrLines: ["boom line"] }, { restartBackoffMs: 0 });
+    const lease = await s.reg.acquire(env.root, env.file("a.fake"));
+    const failed = lease.handle;
+    await crashTwice(failed);
+    // The call that sees the failure gets the error with the stderr lines.
+    const err = (await failed.request("fake/state").catch((e) => e)) as Error;
+    expect(err.message).toContain("boom line");
+    lease.release();
+    const lease2 = await s.reg.acquire(env.root, env.file("a.fake"));
+    expect(lease2.handle).not.toBe(failed);
+    expect(lease2.handle.status).toBe("running");
+    expect(failed.status).toBe("stopped");
+    expect(s.reg.size).toBe(1);
+    lease2.release();
+  });
+
+  test("a server that fails soon after its start is not started in a loop", async () => {
+    const s = setup({ stderrLines: ["boom line"] }, { restartBackoffMs: 60_000 });
+    const lease = await s.reg.acquire(env.root, env.file("a.fake"));
+    await crashTwice(lease.handle);
+    lease.release();
+    const spawns = s.spawns();
+    const err = (await s.reg.acquire(env.root, env.file("a.fake")).catch((e) => e)) as Error;
+    expect(err.message).toContain("boom line");
+    expect(err.message).toContain("does not start it again");
+    expect(s.spawns()).toBe(spawns);
   });
 });
 
