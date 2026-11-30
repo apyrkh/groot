@@ -8,6 +8,18 @@ export interface DirListing {
   dirs: readonly string[];
 }
 
+/** What the tree scan of the dependents step found, for `LanguageProvider.fileScope`. */
+export interface ScanView {
+  /** Relative directories ("" is the root) that hold a project marker. */
+  projectDirs: ReadonlySet<string>;
+  /** Entry names of each project directory. */
+  listings: ReadonlyMap<string, DirListing>;
+}
+
+/** `isolated`: the server sees the file only while it is open. */
+export type FileScope = "isolated";
+export type FileScopeTest = (relPath: string) => FileScope | undefined;
+
 /** Provider-owned readiness numbers; the rule itself lives in `lsp/readiness`. */
 export interface ReadinessConfig {
   quietMs: number;
@@ -143,23 +155,21 @@ export interface LanguageProvider {
    * Groups files of one project, for opening one file per project.
    * `isProjectDir` tells whether a relative directory ("" is the root) holds a project marker.
    */
-  projectKey(
-    relPath: string,
-    isProjectDir: (relDir: string) => boolean,
-    isIsolated?: (relDir: string) => boolean,
-  ): string;
+  projectKey(relPath: string, isProjectDir: (relDir: string) => boolean): string;
   /**
-   * Which of the project directories (relative, "" is the root) keep some files in a config
-   * that the main config does not load (for example a test config nobody references). A
-   * server may then see such a file only when that file is open, so `projectKey` gives each
-   * of them its own group and the dependents step opens every one that uses the name (bounded).
-   * `listings` holds the entry names of each project directory, from the tree scan.
+   * Which single files the server sees only while they are open (for example a test file that
+   * no project config owns), built once per step from the tree scan. The test gets a relative
+   * path and answers `isolated`, or undefined for a file of its project group. An isolated file
+   * is a group of its own, so the step opens every one that uses the name (bounded) and names
+   * the rest as not searched. `engineId` is the id of the engine that serves the root, when the
+   * rules differ between engines.
    */
-  isolatedDirs?(
+  fileScope?(
     runtime: Runtime,
     root: string,
-    listings: ReadonlyMap<string, DirListing>,
-  ): Promise<ReadonlySet<string>>;
+    scan: ScanView,
+    engineId?: string,
+  ): Promise<FileScopeTest>;
   /**
    * True for a file that a project config often leaves out (a tool config, a declaration
    * file). Opening it may load no project, so the workspace warm-up opens it only when its

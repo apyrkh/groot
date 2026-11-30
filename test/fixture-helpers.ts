@@ -16,7 +16,7 @@ export interface FixtureOptions {
 
 /** Copies a fixture to a fresh temp dir (so builds and servers leave no files in the repo). */
 export function copyFixture(
-  name: "single" | "monorepo" | "python" | "sep-tests",
+  name: "single" | "monorepo" | "python" | "sep-tests" | "py-layout",
   opts: FixtureOptions = {},
 ): { dir: string; cleanup(): void } {
   const base = realpathSync(mkdtempSync(join(tmpdir(), `groot-fx-${name}-`)));

@@ -88,9 +88,11 @@ describe("answer parsers on recorded outputs", () => {
     expect([...a.files.values()].reduce((n, k) => n + k, 0)).toBe(69);
   });
 
-  test("task 21: compact form, 5 pages", () => {
+  test("task 21: compact form, 7 pages", () => {
     const a = parseReferences(outputs(21));
-    expect(a.files.size).toBe(8);
+    expect(outputs(21)).toHaveLength(7);
+    expect(a.files.size).toBe(22);
+    expect(a.files.get("tests/test_context.py")).toBe(10);
     expect(a.files.get("src/click/core.py")).toBe(77);
   });
 

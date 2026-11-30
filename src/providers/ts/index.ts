@@ -2,6 +2,7 @@ import type { Logger } from "../../logger";
 import type { Engine, EngineContext, LanguageProvider } from "../types";
 import { createEngine, type TsEngineId } from "./engines";
 import { tsImportLine, tsOutlineLabel } from "./outline";
+import { unownedTsFiles } from "./owners";
 import { isolatedTsDirs } from "./test-configs";
 import { majorOf, workspaceTypeScript } from "./typescript";
 
@@ -27,6 +28,21 @@ const SPEC_FILE = /\.(test|spec)\.[^/]+$/;
 const SPEC_DIR = /(^|\/)(test|tests|__tests__)\//;
 /** Tool configs (`vite.config.ts`, `.eslintrc.cjs`) and declaration files. */
 const AUXILIARY_FILE = /(?:^|\/)(?:[^/]*\.config\.[^/.]+|\.[^/]+|[^/]*\.d\.[cm]?ts)$/;
+
+/** The nearest directory of `relPath` that holds a project marker ("" is the root). */
+function projectDirOf(relPath: string, isProjectDir: (relDir: string) => boolean): string {
+  let dir = relPath.includes("/") ? relPath.slice(0, relPath.lastIndexOf("/")) : "";
+  while (dir !== "" && !isProjectDir(dir)) {
+    dir = dir.includes("/") ? dir.slice(0, dir.lastIndexOf("/")) : "";
+  }
+  return dir;
+}
+
+/** A spec file of the project in `dir`: `*.test.*`, `*.spec.*`, or under a test folder. */
+function isSpec(relPath: string, dir: string): boolean {
+  const rel = dir === "" ? relPath : relPath.slice(dir.length + 1);
+  return SPEC_FILE.test(rel) || SPEC_DIR.test(rel);
+}
 
 export interface TsProviderOptions {
   /** Value of GROOT_TS_ENGINE. */
@@ -69,22 +85,33 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     id: "ts",
     extensions: Object.keys(LANGUAGE_IDS),
     rootMarkers: ["package.json", "tsconfig.json", "jsconfig.json"],
-    projectMarkers: ["package.json"],
+    projectMarkers: ["package.json", "tsconfig.json", "jsconfig.json"],
     ignoredDirs: ["node_modules", ".git", "dist", "build", "coverage"],
     readiness: { quietMs: 500, capMs: 15_000 },
     languageIdFor: (path) => LANGUAGE_IDS[extensionOf(path)],
-    projectKey(relPath, isProjectDir, isIsolated) {
-      let dir = relPath.includes("/") ? relPath.slice(0, relPath.lastIndexOf("/")) : "";
-      while (dir !== "" && !isProjectDir(dir)) {
-        dir = dir.includes("/") ? dir.slice(0, dir.lastIndexOf("/")) : "";
-      }
-      const rel = dir === "" ? relPath : relPath.slice(dir.length + 1);
-      const spec = SPEC_FILE.test(rel) || SPEC_DIR.test(rel);
-      // Without a tsconfig that owns it, a test file is an inferred project of its own.
-      if (spec && isIsolated?.(dir)) return `${dir}:spec:${rel}`;
-      return `${dir}:${spec ? "spec" : "build"}`;
+    projectKey(relPath, isProjectDir) {
+      const dir = projectDirOf(relPath, isProjectDir);
+      return `${dir}:${isSpec(relPath, dir) ? "spec" : "build"}`;
     },
-    isolatedDirs: (runtime, root, listings) => isolatedTsDirs(runtime, root, listings),
+    async fileScope(runtime, root, scan) {
+      const [testDirs, unowned] = await Promise.all([
+        isolatedTsDirs(runtime, root, scan.listings),
+        unownedTsFiles(runtime, root, scan),
+      ]);
+      const isProjectDir = (d: string) => scan.projectDirs.has(d);
+      // A file that no config owns is an inferred project of its own, seen only while open.
+      // `exclude` stays "isolated" (opened), not "excluded": in a tsconfig.json it mostly
+      // leaves tests out of the build, not vendored code.
+      return (relPath) => {
+        // Rule 1: a test file of a package whose tsconfig.json leaves the tests out and
+        // links no test config.
+        const dir = projectDirOf(relPath, isProjectDir);
+        if (testDirs.has(dir) && isSpec(relPath, dir)) return "isolated";
+        // Rule 2: no config owns the file.
+        if (unowned?.(relPath)) return "isolated";
+        return undefined;
+      };
+    },
     auxiliaryFile: (relPath) => AUXILIARY_FILE.test(relPath),
     outlineLabel: tsOutlineLabel,
     importLine: tsImportLine,

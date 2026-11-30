@@ -193,16 +193,18 @@ describe("Python engines: finding the server", () => {
     expect((await prepared(p, root)).setup.statusDetail).toBe("1.1.414 (venv)");
   });
 
-  test("settings: workspace analysis, and the venv python when there is one", async () => {
+  test("settings: workspace analysis with search paths, and the venv python when there is one", async () => {
     const root = newRoot();
     put(join(root, ".venv/bin/basedpyright-langserver"));
     const without = (await prepared(p, root)).setup;
-    expect(without.configuration("python")).toEqual({
-      analysis: { diagnosticMode: "workspace", typeCheckingMode: "standard" },
-    });
-    expect(without.configuration("basedpyright")).toEqual({
-      analysis: { diagnosticMode: "workspace", typeCheckingMode: "standard" },
-    });
+    // A sent `analysis` section without `autoSearchPaths` reads as false: `src/` is no import root.
+    const analysis = {
+      diagnosticMode: "workspace",
+      typeCheckingMode: "standard",
+      autoSearchPaths: true,
+    };
+    expect(without.configuration("python")).toEqual({ analysis });
+    expect(without.configuration("basedpyright")).toEqual({ analysis });
     expect(without.configuration("unknown")).toBeNull();
     put(join(root, ".venv/bin/python"));
     const withVenv = (await prepared(p, root)).setup;
@@ -230,6 +232,7 @@ describe("Python engines: finding the server", () => {
     expect(owned.setup.configuration("basedpyright.analysis")).toEqual({
       diagnosticMode: "workspace",
       typeCheckingMode: "standard",
+      autoSearchPaths: true,
     });
     const gone = createPyProvider({ logger: quiet, serverPath: join(base, "nope") });
     const [engine] = await engines(gone, root);

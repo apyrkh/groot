@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isolatedTsDirs, parseJsonc } from "../../src/providers/ts/test-configs";
+import { isolatedTsDirs } from "../../src/providers/ts/test-configs";
 import { detectRuntime } from "../../src/runtime";
 
 const runtime = detectRuntime();
@@ -85,15 +85,5 @@ describe("isolatedTsDirs", () => {
 
   test("a broken tsconfig.json is a plain package", async () => {
     expect(await isolated(`{ "include": [`)).toBe(false);
-  });
-});
-
-describe("parseJsonc", () => {
-  test("keeps // inside strings, drops comments and trailing commas", () => {
-    expect(parseJsonc(`{ "a": "http://x", /* c */ "b": [1, 2,], // d\n }`)).toEqual({
-      a: "http://x",
-      b: [1, 2],
-    });
-    expect(parseJsonc(`{ "exclude": ["a,]", "b",  // c\n ], }`)).toEqual({ exclude: ["a,]", "b"] });
   });
 });

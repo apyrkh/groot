@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createPyProvider } from "../../src/providers/py";
@@ -170,4 +172,65 @@ describe("Python fixture (basedpyright)", () => {
       `no Python language server found (checked ${await runtime.realpath(fx.dir)}/.venv/bin, ${await runtime.realpath(fx.dir)}/venv/bin, node_modules/.bin, PATH). Install it: pip install basedpyright (or npm i -D basedpyright)`,
     );
   }, 30_000);
+});
+
+/**
+ * `py-layout`: a `src/` layout whose pyright config includes `src` and `tests/typing` only and
+ * excludes `legacy`, like click, plus a script under a dot folder.
+ */
+function setupLayout() {
+  const fx = copyFixture("py-layout");
+  const core = createToolCore({
+    runtime,
+    logger,
+    providers: [createPyProvider({ logger, serverPath: repoPyServer })],
+    tools: allTools,
+  });
+  cleanups.push(() => fx.cleanup());
+  cleanups.push(() => core.dispose());
+  const call = (tool: string, args: Record<string, unknown>) =>
+    core.run(tool, args, { root: fx.dir });
+  const read = (rel: string) => readFileSync(join(fx.dir, rel), "utf8");
+  return { call, read };
+}
+
+const widget = { file: "src/pkg/core.py", line: 1, symbol: "Widget" };
+
+describe("Python src layout with a narrow config include", () => {
+  test("references: tests/typing resolves `import pkg` (search paths on)", async () => {
+    const { call } = setupLayout();
+    const r = await call("lsp_references", widget);
+    expect(r.text).toContain("tests/typing/t_typing.py");
+  }, 90_000);
+
+  test("references: files the server does not load are opened and listed", async () => {
+    const { call } = setupLayout();
+    const r = await call("lsp_references", widget);
+    // Outside include, matched by exclude, under a dot folder.
+    expect(r.text).toContain("tests/test_use.py");
+    expect(r.text).toContain("legacy/old.py");
+    expect(r.text).toContain(".ci/check.py");
+    expect(r.text).not.toContain("not searched");
+  }, 90_000);
+
+  test("goldens: references, rename dry run, then an applied rename edits every file", async () => {
+    const { call, read } = setupLayout();
+    const refs = await call("lsp_references", widget);
+    expectGolden("py-layout-references", refs.text);
+    const args = { ...widget, newName: "Gadget" };
+    const dry = await call("lsp_rename", { ...args, dryRun: true });
+    expectGolden("py-layout-rename-dry", dry.text);
+    const real = await call("lsp_rename", args);
+    expect(real.isError).toBeUndefined();
+    expectGolden("py-layout-rename", real.text);
+    for (const f of [
+      "tests/test_use.py",
+      "tests/typing/t_typing.py",
+      "legacy/old.py",
+      ".ci/check.py",
+    ]) {
+      expect(read(f)).not.toContain("Widget");
+      expect(read(f)).toContain("Gadget");
+    }
+  }, 90_000);
 });

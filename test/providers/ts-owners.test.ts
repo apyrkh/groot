@@ -1,0 +1,172 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { scanTree } from "../../src/core/dependents";
+import { createLogger } from "../../src/logger";
+import { createTsProvider } from "../../src/providers/ts";
+import { detectRuntime } from "../../src/runtime";
+
+const runtime = detectRuntime();
+const p = createTsProvider({
+  logger: createLogger({ ...runtime, writeStderr: () => {} }, "error"),
+});
+const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-tsown-")));
+afterAll(() => rmSync(base, { recursive: true, force: true }));
+
+let n = 0;
+/** Writes a tree (path -> text) and returns the TS file scope of each listed source file. */
+async function scopes(tree: Record<string, string | object>): Promise<Record<string, string>> {
+  const root = join(base, `r${n++}`);
+  for (const [rel, text] of Object.entries(tree)) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    writeFileSync(join(root, rel), typeof text === "string" ? text : JSON.stringify(text));
+  }
+  const scan = await scanTree(runtime, p, root);
+  const scope = await p.fileScope?.(runtime, root, scan);
+  const out: Record<string, string> = {};
+  for (const rel of [...scan.candidates].sort()) out[rel] = scope?.(rel) ?? "-";
+  return out;
+}
+
+describe("TS rule 2: files that no config owns are isolated", () => {
+  test("a solution config with files: [] owns nothing; its references own their files", async () => {
+    expect(
+      await scopes({
+        "package.json": "{}",
+        "tsconfig.json": { files: [], references: [{ path: "packages/a" }] },
+        "packages/a/package.json": "{}",
+        "packages/a/tsconfig.json": { include: ["src"] },
+        "packages/a/src/x.ts": "",
+        "scripts/check.mjs": "",
+        "tools/t.ts": "",
+      }),
+    ).toEqual({
+      "packages/a/src/x.ts": "-",
+      "scripts/check.mjs": "isolated",
+      "tools/t.ts": "isolated",
+    });
+  });
+
+  test("a referenced config file in the same folder", async () => {
+    expect(
+      await scopes({
+        "tsconfig.json": { files: [], references: [{ path: "./tsconfig.build.json" }] },
+        "tsconfig.build.json": { extends: "./tsconfig.base.json", include: ["src/**/*.ts"] },
+        "src/a.ts": "",
+        "src/deep/b.ts": "",
+        "bench/x.ts": "",
+      }),
+    ).toEqual({ "bench/x.ts": "isolated", "src/a.ts": "-", "src/deep/b.ts": "-" });
+  });
+
+  test("an own include that misses the file, and an exclude that matches it", async () => {
+    expect(
+      await scopes({
+        "tsconfig.json": { include: ["src"], exclude: ["src/gen", "**/*.skip.ts"] },
+        "src/a.ts": "",
+        "src/gen/g.ts": "",
+        "src/b.skip.ts": "",
+        "test/a.ts": "",
+      }),
+    ).toEqual({
+      "src/a.ts": "-",
+      "src/b.skip.ts": "isolated",
+      "src/gen/g.ts": "isolated",
+      "test/a.ts": "isolated",
+    });
+  });
+
+  test("files plus include: a file in either list is owned", async () => {
+    expect(
+      await scopes({
+        "tsconfig.json": { files: ["main.ts"], include: ["src"] },
+        "main.ts": "",
+        "src/a.ts": "",
+        "other.ts": "",
+      }),
+    ).toEqual({ "main.ts": "-", "other.ts": "isolated", "src/a.ts": "-" });
+  });
+
+  test("JavaScript needs allowJs or checkJs in a tsconfig.json with no extends", async () => {
+    expect(await scopes({ "tsconfig.json": {}, "a.js": "", "b.cjs": "", "c.ts": "" })).toEqual({
+      "a.js": "isolated",
+      "b.cjs": "isolated",
+      "c.ts": "-",
+    });
+    const allow = { compilerOptions: { allowJs: true } };
+    expect(await scopes({ "tsconfig.json": allow, "a.js": "" })).toEqual({ "a.js": "-" });
+    const check = { compilerOptions: { checkJs: true } };
+    expect(await scopes({ "tsconfig.json": check, "a.mjs": "" })).toEqual({ "a.mjs": "-" });
+    // An extends may turn allowJs on: unclear, so owned.
+    expect(await scopes({ "tsconfig.json": { extends: "./b.json" }, "a.js": "" })).toEqual({
+      "a.js": "-",
+    });
+    // A jsconfig.json is for JavaScript.
+    expect(await scopes({ "jsconfig.json": {}, "a.js": "" })).toEqual({ "a.js": "-" });
+  });
+
+  test("an extends with no local include owns its folder (unclear)", async () => {
+    expect(
+      await scopes({
+        "tsconfig.json": { extends: "../../tsconfig.base.json" },
+        "src/a.ts": "",
+        "test/a.ts": "",
+      }),
+    ).toEqual({ "src/a.ts": "-", "test/a.ts": "-" });
+    // files with an extends may inherit an include: unclear too.
+    expect(
+      await scopes({ "tsconfig.json": { extends: "./base.json", files: [] }, "a.ts": "" }),
+    ).toEqual({ "a.ts": "-" });
+  });
+
+  test("review: a file that only an ancestor config owns is isolated", async () => {
+    // Opening another file of its group loads the nearest project, not the ancestor's.
+    expect(
+      await scopes({
+        "tsconfig.json": {},
+        "packages/a/tsconfig.json": { include: ["src"] },
+        "packages/a/src/x.ts": "",
+        "packages/a/scripts/y.ts": "",
+      }),
+    ).toEqual({ "packages/a/scripts/y.ts": "isolated", "packages/a/src/x.ts": "-" });
+  });
+
+  test("review: include `src/*` does not own the files of sub-folders", async () => {
+    expect(
+      await scopes({
+        "tsconfig.json": { include: ["src/*"] },
+        "src/a.ts": "",
+        "src/util/x.ts": "",
+      }),
+    ).toEqual({ "src/a.ts": "-", "src/util/x.ts": "isolated" });
+  });
+
+  test("a file with no config above it is isolated; a broken config owns its folder", async () => {
+    expect(
+      await scopes({
+        "package.json": "{}",
+        "packages/a/tsconfig.json": "{ broken",
+        "packages/a/x.ts": "",
+        "scripts/x.js": "",
+      }),
+    ).toEqual({ "packages/a/x.ts": "-", "scripts/x.js": "isolated" });
+  });
+
+  test("a root with no tsconfig.json or jsconfig.json isolates nothing", async () => {
+    expect(
+      await scopes({
+        "package.json": "{}",
+        "src/a.js": "",
+        "packages/b/package.json": "{}",
+        "packages/b/b.ts": "",
+      }),
+    ).toEqual({ "packages/b/b.ts": "-", "src/a.js": "-" });
+  });
+
+  test("an unreadable include entry (above the root) counts as owning", async () => {
+    expect(await scopes({ "tsconfig.json": { include: ["../../x"] }, "a.ts": "" })).toEqual({
+      "a.ts": "-",
+    });
+  });
+});
