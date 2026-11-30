@@ -20,13 +20,14 @@ export interface DependentsResult {
   walkCapped: boolean;
   /**
    * Files that use the identifier, in projects that are not loaded after this step (cut by
-   * the 12-file cap, or closed by the open-file limit), with their mention counts. Relative
-   * paths: groups with a project config first, then by path.
+   * the 12-file cap or the open-file limit, or closed meanwhile), with their mention counts.
+   * Relative paths: groups with a project config first, then isolated files, by path.
    */
   unsearched: readonly UnsearchedFile[];
   /**
-   * True when more files must stay open at once than the open-file limit allows (one per
-   * isolated group), so repeat calls cannot load them all.
+   * True when more files must stay open at once than the open-file limit allows (the open
+   * isolated files that use the name plus one per unloaded group), so repeat calls cannot
+   * load them all.
    */
   tooMany: boolean;
   /** Time spent in the extra readiness wait, 0 when nothing was opened. */
@@ -117,8 +118,8 @@ export async function scanTree(
  * then waits for readiness again.
  *
  * An isolated file (see `LanguageProvider.isolatedDirs`) is seen by the server only while it
- * is open. Such files are touched first, so new opens close other documents, and any that the
- * open-file limit still closed are reported as unsearched.
+ * is open. Open ones that use the name are touched first, and new opens stay within the
+ * open-file limit, so no needed document is closed; groups left out are reported as unsearched.
  */
 export async function openDependents(
   runtime: Runtime,
@@ -183,9 +184,11 @@ export async function openDependents(
   // many isolated test files does not push other packages past the cap.
   const all = [...picks.values()];
   const ordered = [...all.filter((p) => !solo(p.rel)), ...all.filter((p) => solo(p.rel))];
-  const chosen = ordered.slice(0, MAX_DEPENDENT_FILES);
-  const soloTotal = keep.length + all.filter((p) => solo(p.rel)).length;
-  const tooMany = soloTotal + OPEN_MARGIN > MAX_OPEN_DOCS;
+  // Kept files, new picks and the call's own files must fit the open-file limit together:
+  // a new open past it would close the oldest documents, the call's target among them.
+  const room = Math.max(0, MAX_OPEN_DOCS - OPEN_MARGIN - keep.length);
+  const chosen = ordered.slice(0, Math.min(MAX_DEPENDENT_FILES, room));
+  const tooMany = keep.length + all.length + OPEN_MARGIN > MAX_OPEN_DOCS;
 
   const gone = new Set<string>();
   if (chosen.length > 0) {
@@ -199,19 +202,28 @@ export async function openDependents(
       }
     }
   }
-  for (const { rel } of chosen) await handle.open(join(root, rel));
-  // The open-file limit may still have closed some isolated files: those are not searched.
+  let opened = 0;
+  for (const { rel } of chosen) {
+    try {
+      await handle.open(join(root, rel));
+      opened++;
+    } catch (e) {
+      if (!(e instanceof MissingFileError)) throw e;
+      gone.add(rel);
+    }
+  }
+  // A parallel call may still have closed some isolated files: those are not searched.
   const lost = [...keep, ...chosen.filter((p) => solo(p.rel))].filter(
     (f) => !gone.has(f.rel) && !handle.isOpen(join(root, f.rel)),
   );
-  const unsearched = [...lost, ...ordered.slice(MAX_DEPENDENT_FILES)].map(({ path, mentions }) => ({
+  const unsearched = [...ordered.slice(chosen.length), ...lost].map(({ path, mentions }) => ({
     path,
     mentions,
   }));
   const capped = unsearched.length > 0 || walkCapped;
   const base = { capped, walkCapped, unsearched, tooMany };
 
-  if (chosen.length === 0) return { opened: 0, ms: 0, ready: true, ...base };
+  if (opened === 0) return { opened: 0, ms: 0, ready: true, ...base };
   const ready = await handle.waitReady(signal);
-  return { opened: chosen.length, ms: ready.ms, ready: ready.ready, ...base };
+  return { opened, ms: ready.ms, ready: ready.ready, ...base };
 }

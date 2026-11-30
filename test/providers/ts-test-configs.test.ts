@@ -64,8 +64,23 @@ describe("isolatedTsDirs", () => {
     const cfg = `{ "include": ["src"], "exclude": ["test"] }`;
     expect(await isolated(cfg, ["tsconfig.vitest.json"])).toBe(true);
     expect(await isolated(cfg, ["tsconfig.spec.node.json"])).toBe(true);
+    expect(await isolated(cfg, ["tsconfig.lib.node.spec.json"])).toBe(true);
+    expect(await isolated(cfg, ["tsconfig.unittest.json"])).toBe(true);
     expect(await isolated(cfg, ["tsconfig.latest.json"])).toBe(false);
     expect(await isolated(cfg, [])).toBe(false);
+  });
+
+  test("a link to a config in another folder does not count", async () => {
+    const cfg = `{ "files": [], "references": [{ "path": "../shared/tsconfig.test.json" }] }`;
+    expect(await isolated(cfg)).toBe(true);
+  });
+
+  test("an inherited include is treated as leaving tests out", async () => {
+    expect(await isolated(`{ "extends": "../../tsconfig.base.json" }`)).toBe(true);
+  });
+
+  test("a BOM before the JSON", async () => {
+    expect(await isolated(`\uFEFF{ "include": ["src"], "exclude": ["test"] }`)).toBe(true);
   });
 
   test("a broken tsconfig.json is a plain package", async () => {
@@ -79,5 +94,6 @@ describe("parseJsonc", () => {
       a: "http://x",
       b: [1, 2],
     });
+    expect(parseJsonc(`{ "exclude": ["a,]", "b",  // c\n ], }`)).toEqual({ exclude: ["a,]", "b"] });
   });
 });

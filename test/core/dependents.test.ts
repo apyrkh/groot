@@ -237,22 +237,26 @@ describe("openDependents: isolated files and the open-file limit", () => {
     expect((await openDocs(h)).filter((p) => p.startsWith("t/"))).toHaveLength(44);
   });
 
-  test("more isolated files than can stay open: the closed ones are unsearched, and tooMany", async () => {
+  test("more isolated files than can stay open: new opens stop at the limit, and tooMany", async () => {
     await start();
     env.file("proj.json", "{}");
     many(55);
     const h = await bootIsolated();
     for (let i = 0; i < 45; i++) await h.open(`${env.root}/t/f${String(i).padStart(2, "0")}.fake`);
     const r = await openDependents(env.runtime, h, "Widget");
-    expect(r.opened).toBe(10);
+    // 45 kept + 2 for the call's own files leave room for 3 new files.
+    expect(r.opened).toBe(3);
     expect(r.tooMany).toBe(true);
-    // 45 kept + 10 new is past the limit of 50: the 5 oldest were closed.
     expect(r.unsearched.map((f) => f.path)).toEqual([
-      "t/f00.fake",
-      "t/f01.fake",
-      "t/f02.fake",
-      "t/f03.fake",
-      "t/f04.fake",
+      "t/f48.fake",
+      "t/f49.fake",
+      "t/f50.fake",
+      "t/f51.fake",
+      "t/f52.fake",
+      "t/f53.fake",
+      "t/f54.fake",
     ]);
+    // No kept file was closed.
+    expect((await openDocs(h)).filter((p) => p.startsWith("t/"))).toHaveLength(48);
   });
 });
