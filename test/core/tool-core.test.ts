@@ -212,6 +212,135 @@ describe("ToolCore.run", () => {
     expect(r).toEqual({ text: "cancelled", isError: true });
   });
 
+  describe("uncancellable phase", () => {
+    const gate = () => {
+      let open = () => {};
+      const opened = new Promise<void>((r) => {
+        open = r;
+      });
+      return { open, opened };
+    };
+    /** A tool whose steps (before, in and after the phase) the test drives. */
+    function shielded(steps: {
+      before?: Promise<void>;
+      phase: (ctx: Parameters<ToolSpec["run"]>[0]) => Promise<string>;
+      after?: Promise<void>;
+    }): ToolSpec & { log: string[] } {
+      const log: string[] = [];
+      return {
+        name: "shielded",
+        description: "Uncancellable phase",
+        args: [],
+        log,
+        run: async (ctx) => {
+          await steps.before;
+          const r = await ctx.uncancellable(async () => {
+            log.push("phase");
+            return steps.phase(ctx);
+          });
+          await steps.after;
+          return { text: `${r} aborted=${ctx.signal.aborted}` };
+        },
+      };
+    }
+
+    test("a cancel during the phase waits for it and returns the tool's result", async () => {
+      const g = gate();
+      const t = shielded({ phase: () => g.opened.then(() => "wrote") });
+      const core = make([t]);
+      const ac = new AbortController();
+      const p = core.run("shielded", {}, { root: env.root, signal: ac.signal });
+      await sleep(20);
+      ac.abort();
+      await sleep(20);
+      g.open();
+      expect(await p).toEqual({ text: "wrote aborted=true" });
+    });
+
+    test("a cancel before the phase cancels, and the phase never runs", async () => {
+      const g = gate();
+      const t = shielded({ before: g.opened, phase: async () => "wrote" });
+      const core = make([t]);
+      const ac = new AbortController();
+      const p = core.run("shielded", {}, { root: env.root, signal: ac.signal });
+      ac.abort();
+      expect(await p).toEqual({ text: "cancelled", isError: true });
+      g.open();
+      await sleep(20);
+      expect(t.log).toEqual([]);
+    });
+
+    test("a cancel after the phase still cancels", async () => {
+      const g = gate();
+      const t = shielded({ phase: async () => "wrote", after: g.opened });
+      const core = make([t]);
+      const ac = new AbortController();
+      const p = core.run("shielded", {}, { root: env.root, signal: ac.signal });
+      await sleep(20);
+      ac.abort();
+      expect(await p).toEqual({ text: "cancelled", isError: true });
+      expect(t.log).toEqual(["phase"]);
+      g.open();
+    });
+
+    test("an error in the phase after a cancel is the answer", async () => {
+      const g = gate();
+      const t = shielded({
+        phase: async () => {
+          await g.opened;
+          throw new Error("disk full");
+        },
+      });
+      const core = make([t]);
+      const ac = new AbortController();
+      const p = core.run("shielded", {}, { root: env.root, signal: ac.signal });
+      await sleep(20);
+      ac.abort();
+      g.open();
+      expect(await p).toEqual({ text: "disk full", isError: true });
+    });
+
+    test("nested phases: the end of the inner one does not end the shield", async () => {
+      const inner = gate();
+      const outer = gate();
+      const t = shielded({
+        phase: async (ctx) => {
+          await ctx.uncancellable(() => inner.opened);
+          await outer.opened;
+          return "wrote";
+        },
+      });
+      const core = make([t]);
+      const ac = new AbortController();
+      const p = core.run("shielded", {}, { root: env.root, signal: ac.signal });
+      await sleep(20);
+      inner.open();
+      await sleep(20);
+      ac.abort();
+      outer.open();
+      expect(await p).toEqual({ text: "wrote aborted=true" });
+    });
+
+    test("the shield of one call does not cover another call", async () => {
+      const g = gate();
+      const t = shielded({ phase: () => g.opened.then(() => "wrote") });
+      const core = make([t, slow]);
+      const ac = new AbortController();
+      const shieldedRun = core.run("shielded", {}, { root: env.root });
+      await sleep(20);
+      const p = core.run(
+        "slow",
+        { file: env.file("a.fake") },
+        { root: env.root, signal: ac.signal },
+      );
+      await sleep(600);
+      ac.abort();
+      expect(await p).toEqual({ text: "cancelled", isError: true });
+      g.open();
+      expect(await shieldedRun).toEqual({ text: "wrote aborted=false" });
+    });
+  });
+
   test("calls after dispose return an error and never throw", async () => {
     const core = make([probe]);
     await core.dispose();

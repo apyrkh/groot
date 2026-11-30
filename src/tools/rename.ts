@@ -153,14 +153,22 @@ export const renameTool: ToolSpec = {
       // The write phase is never cut: a cancel waits for it, and the answer says what was written.
       const res = await ctx.uncancellable(async () => {
         const r = await ctx.writeFiles(planned.writes);
-        if (r.ok) for (const w of planned.writes) await handle.sync(w.path).catch(() => {});
+        if (r.ok) {
+          for (const w of planned.writes) {
+            await handle.sync(w.path).catch((e: unknown) => {
+              ctx.logger.warn(
+                `lsp_rename: sync after the write failed for ${displayPath(handle.root, w.path)}: ${message(e)}`,
+              );
+            });
+          }
+        }
         return r;
       });
       if (!res.ok) return err(res.error.replaceAll(`${handle.root}/`, ""));
       if (ctx.signal.aborted) {
         const names = planned.files.map((f) => displayPath(handle.root, f.path));
         // The client may ignore the answer of a cancelled call, so log it too.
-        ctx.logger.info(
+        ctx.logger.warn(
           `lsp_rename ${oldName} -> ${newName} was cancelled during the write and applied: ${names.join(", ")}`,
         );
         cancelNote = "(cancel arrived during the write; the rename was applied)";

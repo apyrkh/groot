@@ -60,7 +60,9 @@ export interface ToolContext {
   /**
    * Runs a phase that must not be cut half-way (the disk write). Throws `CancelledError`
    * when the signal is already aborted. A cancel during the phase waits for it to end; the
-   * tool then returns its own result, so the caller learns what was done.
+   * tool then returns its own result, so the caller learns what was done. Only the core's
+   * "cancelled" answer is held back: calls that take `signal` still abort inside the phase,
+   * so the phase must not use them. After a phase that saw a cancel, return at once.
    */
   uncancellable<T>(phase: () => Promise<T>): Promise<T>;
   /** Replaces files all-or-nothing, after checking each against its snapshot. */
@@ -254,8 +256,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         },
       };
 
-      const work = tool.run(ctx, checked.value);
-      work.catch(() => {}); // an aborted run may still fail later; that is not unhandled
+      // Listen before the tool starts, so an abort in its first steps is not missed.
       const aborted = new Promise<ToolResult>((res) => {
         // In an uncancellable phase the tool's own result is the answer.
         onAbort = () => {
@@ -263,6 +264,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         };
         signal.addEventListener("abort", onAbort, { once: true });
       });
+      const work = tool.run(ctx, checked.value);
+      work.catch(() => {}); // an aborted run may still fail later; that is not unhandled
       return await Promise.race([work, aborted]);
     } catch (e) {
       if (e instanceof CancelledError) return { text: CANCELLED_TEXT, isError: true };
