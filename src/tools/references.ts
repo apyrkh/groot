@@ -86,7 +86,10 @@ export const referencesTool: ToolSpec = {
         offset,
         snippets,
         snippetsHint: auto && !snippets,
-        notes: trailer([...found.notes, ...unsearchedNotes(search.unsearched)], warmingMs),
+        notes: trailer(
+          [...found.notes, ...unsearchedNotes(search.unsearched, found.symbol, search.tooMany)],
+          warmingMs,
+        ),
       }),
     };
   },

@@ -2,6 +2,12 @@ import type { Logger } from "../logger";
 import type { LspDiagnostic } from "../lsp/diagnostics";
 import type { Runtime } from "../runtime";
 
+/** Entry names of one directory, from the tree scan. */
+export interface DirListing {
+  files: readonly string[];
+  dirs: readonly string[];
+}
+
 /** Provider-owned readiness numbers; the rule itself lives in `lsp/readiness`. */
 export interface ReadinessConfig {
   quietMs: number;
@@ -147,11 +153,12 @@ export interface LanguageProvider {
    * that the main config does not load (for example a test config nobody references). A
    * server may then see such a file only when that file is open, so `projectKey` gives each
    * of them its own group and the dependents step opens every one that uses the name (bounded).
+   * `listings` holds the entry names of each project directory, from the tree scan.
    */
   isolatedDirs?(
     runtime: Runtime,
     root: string,
-    projectDirs: ReadonlySet<string>,
+    listings: ReadonlyMap<string, DirListing>,
   ): Promise<ReadonlySet<string>>;
   /**
    * True for a file that a project config often leaves out (a tool config, a declaration

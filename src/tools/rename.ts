@@ -1,6 +1,6 @@
 import type { ArgSpec } from "../core/args";
 import type { UnsearchedFile } from "../core/dependents";
-import { unsearchedNotes, unsearchedReason, warmingNote } from "../core/notes";
+import { unsearchedNotes, unsearchedRefusal, warmingNote } from "../core/notes";
 import { isInside } from "../core/paths";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
@@ -83,14 +83,13 @@ export const renameTool: ToolSpec = {
     if (warmingMs === undefined && found.symbol !== "") {
       const deps = await ctx.openDependents(handle, found.symbol);
       if (!deps.ready) warmingMs = deps.ms;
-      if (deps.capped && deps.unsearched.length === 0) notes.push(CAPPED_NOTE);
+      // The walk limit leaves files unread: the unsearched list cannot name them.
+      if (deps.walkCapped || (deps.capped && deps.unsearched.length === 0)) notes.push(CAPPED_NOTE);
       unsearched = deps.unsearched;
       if (unsearched.length > 0 && !dryRun) {
-        return err(
-          `rename not started: ${unsearched.length} file${unsearched.length === 1 ? "" : "s"} use${unsearched.length === 1 ? "s" : ""} "${found.symbol}" in projects that were not loaded, so the edit would be incomplete: ${unsearchedReason(unsearched)}. Repeat the call to load more projects, or use dryRun=true`,
-        );
+        return err(unsearchedRefusal(unsearched, found.symbol, deps.tooMany));
       }
-      notes.push(...unsearchedNotes(unsearched));
+      notes.push(...unsearchedNotes(unsearched, found.symbol, deps.tooMany));
     }
     if (warmingMs !== undefined && !dryRun) {
       return err(

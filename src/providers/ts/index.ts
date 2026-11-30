@@ -84,7 +84,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
       if (spec && isIsolated?.(dir)) return `${dir}:spec:${rel}`;
       return `${dir}:${spec ? "spec" : "build"}`;
     },
-    isolatedDirs: (runtime, root, projectDirs) => isolatedTsDirs(runtime, root, projectDirs),
+    isolatedDirs: (runtime, root, listings) => isolatedTsDirs(runtime, root, listings),
     auxiliaryFile: (relPath) => AUXILIARY_FILE.test(relPath),
     outlineLabel: tsOutlineLabel,
     importLine: tsImportLine,

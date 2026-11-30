@@ -6,4 +6,4 @@ not searched: test/sub/m10.test.ts — 2 mentions
 not searched: test/sub/m11.test.ts — 2 mentions
 not searched: test/sub/m12.test.ts — 2 mentions
 not searched: test/sub/m13.test.ts — 2 mentions
-(repeat the call to load more, or run it from one of these files)
+(repeat the call to load them, 1 more call)

@@ -1,3 +1,5 @@
+import { MAX_DEPENDENT_FILES } from "./dependents";
+
 /** Appended to a tool answer when the server was not ready at the cap. */
 export function warmingNote(elapsedMs: number): string {
   return `(server warming up, ${(elapsedMs / 1000).toFixed(1)}s — retry)`;
@@ -25,26 +27,49 @@ export function staleDiagnosticsNote(elapsedMs: number): string {
 
 export const MAX_UNSEARCHED_LISTED = 5;
 
+interface Unsearched {
+  path: string;
+  mentions: number;
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** How many more calls load the rest, at 12 files per call. */
+const callsLeft = (n: number) => plural(Math.ceil(n / MAX_DEPENDENT_FILES), "more call");
+
 /**
  * Files that use the name in projects that were not loaded. They are "mentions", not
  * references: a comment or a string counts too. The list is cut, with a count and the way to
- * search the rest: ask from one of the files, which loads its project.
+ * get the rest: repeat the call, or, when they cannot all be loaded at once, a text search.
  */
-export function unsearchedNotes(files: readonly { path: string; mentions: number }[]): string[] {
+export function unsearchedNotes(
+  files: readonly Unsearched[],
+  symbol: string,
+  tooMany: boolean,
+): string[] {
   if (files.length === 0) return [];
   const shown = files.slice(0, MAX_UNSEARCHED_LISTED);
-  const out = shown.map(
-    (f) => `not searched: ${f.path} — ${f.mentions} mention${f.mentions === 1 ? "" : "s"}`,
-  );
+  const out = shown.map((f) => `not searched: ${f.path} — ${plural(f.mentions, "mention")}`);
   const more = files.length - shown.length;
-  const hint = "repeat the call to load more, or run it from one of these files";
+  const hint = tooMany
+    ? `too many separate projects use "${symbol}" to keep loaded at once; search these files as text`
+    : `repeat the call to load them, ${callsLeft(files.length)}`;
   out.push(more > 0 ? `(+${more} more not searched; ${hint})` : `(${hint})`);
   return out;
 }
 
-/** One line for a refused rename: the files are named, the count says how many. */
-export function unsearchedReason(files: readonly { path: string; mentions: number }[]): string {
+/** The one-line reason of a refused rename: files named, a count, and the way on. */
+export function unsearchedRefusal(
+  files: readonly Unsearched[],
+  symbol: string,
+  tooMany: boolean,
+): string {
   const names = files.slice(0, MAX_UNSEARCHED_LISTED).map((f) => f.path);
   const more = files.length - names.length;
-  return `${names.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+  const list = `${names.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+  const n = files.length;
+  const uses = `${plural(n, "file")} use${n === 1 ? "s" : ""} "${symbol}"`;
+  return tooMany
+    ? `rename not started: ${uses} in separate projects, more than can stay loaded at once, so the edit would be incomplete: ${list}. Repeat calls do not help: use dryRun=true for the known edits and change the rest by hand`
+    : `rename not started: ${uses} in projects that are not loaded yet, so the edit would be incomplete: ${list}. Repeat the call to load them (${callsLeft(n)}), or use dryRun=true`;
 }
