@@ -1,0 +1,55 @@
+[
+ {
+  "kind": "interface",
+  "word": "MockMaker",
+  "truthLoose": 46,
+  "got": 36,
+  "missing": 10,
+  "missingProse": 9,
+  "missingReal": 1,
+  "realByAreaSub": {
+   "mockito-integration-tests/extensions-tests test": 1
+  },
+  "gotBySub": {
+   "mockito-core main": 28,
+   "mockito-core test": 8
+  },
+  "realSample": [
+   "mockito-integration-tests/extensions-tests/src/test/java/org/mockitousage/plugins/donotmockenforcer/DoNotmockEnforcerTest.java"
+  ]
+ },
+ {
+  "kind": "class",
+  "word": "Mockito",
+  "truthLoose": 1014,
+  "got": 363,
+  "missing": 651,
+  "missingProse": 649,
+  "missingReal": 2,
+  "realByAreaSub": {
+   "mockito-integration-tests/junit-jupiter-parallel-tests test": 2
+  },
+  "gotBySub": {
+   "mockito-core main": 52,
+   "mockito-core test": 262,
+   "mockito-extensions/mockito-junit-jupiter main": 1,
+   "mockito-extensions/mockito-junit-jupiter test": 3,
+   "mockito-extensions/mockito-proxy test": 1,
+   "mockito-integration-tests/extensions-tests test": 7,
+   "mockito-integration-tests/graalvm-tests test": 1,
+   "mockito-integration-tests/inline-mocks-tests test": 20,
+   "mockito-integration-tests/java-21-tests test": 2,
+   "mockito-integration-tests/junit-jupiter-extension-tests other": 1,
+   "mockito-integration-tests/junit-jupiter-extension-tests test": 1,
+   "mockito-integration-tests/memory-tests test": 1,
+   "mockito-integration-tests/module-named-tests test": 1,
+   "mockito-integration-tests/module-tests test": 4,
+   "mockito-integration-tests/osgi-tests other": 4,
+   "mockito-integration-tests/programmatic-tests test": 2
+  },
+  "realSample": [
+   "mockito-integration-tests/junit-jupiter-parallel-tests/src/test/java/org/mockito/NestedParallelTest.java",
+   "mockito-integration-tests/junit-jupiter-parallel-tests/src/test/java/org/mockito/ParallelBugTest.java"
+  ]
+ }
+]
