@@ -37,6 +37,7 @@ interface Opts {
   /** Replaces `processTreeRss`. */
   rss?: (pids: readonly number[]) => Promise<Map<number, number>>;
   fake?: FakeOptions;
+  idleMs?: number;
 }
 
 function setup(opts: Opts = {}) {
@@ -62,6 +63,7 @@ function setup(opts: Opts = {}) {
     clock,
     ...(opts.maxServers !== undefined ? { maxServers: opts.maxServers } : {}),
     ...(opts.memoryBudgetBytes !== undefined ? { memoryBudgetBytes: opts.memoryBudgetBytes } : {}),
+    ...(opts.idleMs !== undefined ? { idleMs: opts.idleMs } : {}),
   });
   const r = reg;
   const files = [repo(), repo(), repo()] as const;
@@ -230,5 +232,58 @@ describe("server budget", () => {
     expect(await again.handle.request("fake/state")).toBeDefined();
     again.release();
     expect(s.spawns()).toBe(3);
+  });
+});
+
+describe("stopped servers", () => {
+  const reasons = (r: ProviderRegistry) =>
+    r.stopped().map((x) => ({ root: x.keyRoot, at: x.at, reason: x.reason }));
+  const rootOf = (file: string) => file.slice(0, file.lastIndexOf("/"));
+
+  test("an idle stop and an eviction are recorded, newest first, with engine and reason", async () => {
+    const s = setup({ maxServers: 2, idleMs: 20 * MIN });
+    const [a, b, c] = s.files;
+    const pa = await s.use(a);
+    await s.clock.advance(3 * MIN);
+    await s.use(b);
+    await s.clock.advance(3 * MIN);
+    await s.use(c);
+    await waitFor(() => !pidAlive(pa), 3000, "eviction of a");
+    await s.clock.advance(20 * MIN); // b and c stop for idle time, b first
+    expect(reasons(s.reg)).toEqual([
+      { root: rootOf(c), at: 26 * MIN, reason: { kind: "idle" } },
+      { root: rootOf(b), at: 23 * MIN, reason: { kind: "idle" } },
+      { root: rootOf(a), at: 6 * MIN, reason: { kind: "cap", limit: 2 } },
+    ]);
+    expect(s.reg.stopped()[0]?.engine).toBe("fake-engine");
+    expect(s.reg.stopped()[0]?.provider.id).toBe("fake");
+  });
+
+  test("a new start of the same root removes its record", async () => {
+    const s = setup({ idleMs: MIN });
+    const [a] = s.files;
+    await s.use(a);
+    await s.clock.advance(MIN);
+    expect(s.reg.stopped()).toHaveLength(1);
+    await s.use(a);
+    expect(s.reg.stopped()).toEqual([]);
+  });
+
+  test("only the last five stops are kept", async () => {
+    const s = setup({ idleMs: MIN });
+    const files = [...s.files, repo(), repo(), repo(), repo()];
+    for (const f of files) {
+      const pid = await s.use(f);
+      await s.clock.advance(MIN);
+      await waitFor(() => !pidAlive(pid), 3000, "idle exit");
+    }
+    expect(reasons(s.reg).map((r) => r.root)).toEqual(files.slice(2).reverse().map(rootOf));
+  });
+
+  test("dispose is not recorded", async () => {
+    const s = setup();
+    await s.use(s.files[0]);
+    await s.reg.dispose();
+    expect(s.reg.stopped()).toEqual([]);
   });
 });

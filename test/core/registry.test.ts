@@ -225,6 +225,18 @@ describe("failed handle", () => {
     lease2.release();
   });
 
+  test("a replaced failed server is not recorded as stopped", async () => {
+    const s = setup({}, { restartBackoffMs: 0 });
+    const lease = await s.reg.acquire(env.root, env.file("a.fake"));
+    lease.release();
+    await crashTwice(lease.handle);
+    await s.reg.acquire(env.root, "a.fake").catch(() => {});
+    const again = await s.reg.acquire(env.root, "a.fake");
+    expect(again.handle).not.toBe(lease.handle);
+    again.release();
+    expect(s.reg.stopped()).toEqual([]);
+  });
+
   test("a lease held on the replaced server keeps the failure text until its release", async () => {
     const s = setup({ stderrLines: ["boom line"] }, { restartBackoffMs: 0 });
     const lease = await s.reg.acquire(env.root, env.file("a.fake"));

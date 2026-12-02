@@ -12,9 +12,9 @@
 
 ## 3. Stopped servers in `groot_status`
 
-- [ ] 3.1 The registry records idle stops and evictions (language, root, engine name, time, reason with its limit), keeps the 5 newest, drops a record when its key starts again, and does not record dispose or a replaced failed server; `snapshot()` returns them. Verify: registry tests for each rule (spec `server-status`, "Started again", "Only the last five").
-- [ ] 3.2 `StatusSnapshot.stopped` in `src/core/status.ts` and `tool-core` `status()`; the formatter prints the stopped lines after the running ones, newest first, after the no-server line when nothing runs. Verify: new golden files for idle, memory budget and server cap stops and for "All servers stopped"; existing goldens unchanged.
-- [ ] 3.3 Status still starts nothing and is not a use. Verify: the existing "Status does not count as use" test passes; a new test shows an idle stop line after the idle time.
+- [x] 3.1 The registry records idle stops and evictions (language, root, engine name, time, reason with its limit), keeps the 5 newest, drops a record when its key starts again, and does not record dispose or a replaced failed server; `snapshot()` returns them. Verify: registry tests for each rule (spec `server-status`, "Started again", "Only the last five").
+- [x] 3.2 `StatusSnapshot.stopped` in `src/core/status.ts` and `tool-core` `status()`; the formatter prints the stopped lines after the running ones, newest first, after the no-server line when nothing runs. Verify: new golden files for idle, memory budget and server cap stops and for "All servers stopped"; existing goldens unchanged.
+- [x] 3.3 Status still starts nothing and is not a use. Verify: the existing "Status does not count as use" test passes; a new test shows an idle stop line after the idle time.
 
 ## 4. Readiness level per tool
 

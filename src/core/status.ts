@@ -21,6 +21,22 @@ export interface ServerStatus {
   idleMs?: number;
 }
 
+/** Why a server was stopped (dispose and a replaced failed server are not recorded). */
+export type StopReason =
+  | { kind: "idle" }
+  | { kind: "memory"; budgetBytes: number }
+  | { kind: "cap"; limit: number };
+
+/** A server stopped for idle time or by the server budget. */
+export interface StoppedStatus {
+  language: string;
+  root: string;
+  engine: string;
+  /** Ms since the stop. */
+  ageMs: number;
+  reason: StopReason;
+}
+
 export interface StatusSnapshot {
   version: string;
   pid: number;
@@ -29,4 +45,6 @@ export interface StatusSnapshot {
   /** Home directory, shown as `~` in roots. */
   home?: string;
   servers: ServerStatus[];
+  /** The last stopped servers, newest first. */
+  stopped?: StoppedStatus[];
 }

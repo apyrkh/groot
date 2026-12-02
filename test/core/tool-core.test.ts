@@ -464,6 +464,7 @@ describe("ToolCore status", () => {
       pid: number;
       runtime: string;
       servers: { language: string; state: string; openDocs: number; idleMs?: number }[];
+      stopped?: { language: string; root: string; ageMs: number; reason: { kind: string } }[];
     };
 
   test("a fresh core starts nothing", async () => {
@@ -510,7 +511,16 @@ describe("ToolCore status", () => {
     expect(mid.servers[0]).toMatchObject({ language: "fake", openDocs: 1 });
     expect(mid.servers[0]?.idleMs).toBeGreaterThanOrEqual(250);
     await sleep(400); // 700 ms after the last use: gone, although status ran at 300 ms
-    expect((await snap(core)).servers).toEqual([]);
+    const after = await snap(core);
+    expect(after.servers).toEqual([]);
+    // The idle stop is listed.
+    expect(after.stopped).toHaveLength(1);
+    expect(after.stopped?.[0]).toMatchObject({
+      language: "fake",
+      root: env.root,
+      reason: { kind: "idle" },
+    });
+    expect(after.stopped?.[0]?.ageMs).toBeLessThan(400);
   });
 });
 

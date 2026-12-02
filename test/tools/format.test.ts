@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ServerStatus, StatusSnapshot } from "../../src/core/status";
+import type { ServerStatus, StatusSnapshot, StoppedStatus } from "../../src/core/status";
 import { formatDefinition } from "../../src/tools/format/definition";
 import {
   type FileSection,
@@ -452,5 +452,40 @@ describe("formatStatus", () => {
           ts({ root: "/Users/me/a", state: "restarting", rssBytes: 100 * MB, idleMs: 3_700_000 }),
         ),
       ),
+    ));
+  const stopped = (over: Partial<StoppedStatus>): StoppedStatus => ({
+    language: "ts",
+    root: "/Users/me/wt-a",
+    engine: "typescript-language-server",
+    ageMs: 180_000,
+    reason: { kind: "idle" },
+    ...over,
+  });
+  test("a server stopped for idle time", () =>
+    expectGolden(
+      "fmt-status-stopped-idle",
+      formatStatus({ ...snap(ts()), stopped: [stopped({ ageMs: 40_000 })] }),
+    ));
+  test("stopped by the memory budget and the server cap, newest first", () =>
+    expectGolden(
+      "fmt-status-stopped-budget",
+      formatStatus({
+        ...snap(ts()),
+        stopped: [
+          stopped({
+            root: "/work/b",
+            language: "java",
+            engine: "jdtls",
+            ageMs: 2 * 3_600_000 + 60_000,
+            reason: { kind: "cap", limit: 8 },
+          }),
+          stopped({ reason: { kind: "memory", budgetBytes: 4.5 * 1024 * MB } }),
+        ],
+      }),
+    ));
+  test("all servers stopped", () =>
+    expectGolden(
+      "fmt-status-all-stopped",
+      formatStatus({ ...snap(), stopped: [stopped({ ageMs: 12 * 60_000 })] }),
     ));
 });

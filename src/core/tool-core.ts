@@ -18,7 +18,7 @@ import { join, resolve } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry } from "./registry";
 import { realFilePath } from "./root-key";
-import type { ServerStatus, StatusSnapshot } from "./status";
+import type { ServerStatus, StatusSnapshot, StoppedStatus } from "./status";
 import { anchorFile, type WarmResult, warmProjects } from "./workspace";
 import { type FileWrite, type WriteResult, writeAll } from "./write-files";
 
@@ -200,6 +200,15 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         ...(e.inFlight === 0 ? { idleMs: Math.max(0, Math.round(now - e.lastUsedAt)) } : {}),
       };
     });
+    const stopped = registry.stopped().map(
+      (r): StoppedStatus => ({
+        language: r.provider.id,
+        root: r.keyRoot,
+        engine: r.engine,
+        ageMs: Math.max(0, Math.round(now - r.at)),
+        reason: r.reason,
+      }),
+    );
     const home = deps.runtime.getEnv("HOME");
     return {
       version: deps.version ?? "?",
@@ -208,6 +217,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       runtimeVersion: deps.runtime.version,
       ...(home ? { home } : {}),
       servers,
+      ...(stopped.length > 0 ? { stopped } : {}),
     };
   }
 

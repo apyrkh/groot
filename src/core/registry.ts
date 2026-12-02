@@ -5,6 +5,7 @@ import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { extname, resolve } from "./paths";
 import { resolveKey } from "./root-key";
+import type { StopReason } from "./status";
 
 export const DEFAULT_IDLE_MS = 600_000;
 /**
@@ -58,6 +59,19 @@ interface Entry {
   failureReturned: boolean;
 }
 
+/** A server the registry stopped, for `groot_status`. */
+export interface StoppedServer {
+  provider: LanguageProvider;
+  keyRoot: string;
+  engine: string;
+  /** Clock time of the stop. */
+  at: number;
+  reason: StopReason;
+}
+
+/** How many stops `groot_status` remembers. */
+const STOPPED_KEPT = 5;
+
 /** A read-only view of one entry, for `groot_status`. */
 export interface EntrySnapshot {
   provider: LanguageProvider;
@@ -74,6 +88,8 @@ export class ProviderRegistry {
   private readonly entries = new Map<string, Entry>();
   /** The last failed start per key: its clock time and error text. */
   private readonly failedStarts = new Map<string, { at: number; message: string }>();
+  /** The last stops, newest first, with their keys. */
+  private stops: (StoppedServer & { key: string })[] = [];
   private readonly idleMs: number;
   private readonly backoffMs: number;
   private readonly clock: Clock;
@@ -118,6 +134,11 @@ export class ProviderRegistry {
       handle: e.handle,
       engine: e.engine,
     }));
+  }
+
+  /** The last servers stopped for idle time or the budget, newest first. */
+  stopped(): StoppedServer[] {
+    return this.stops.map(({ key: _, ...rest }) => rest);
   }
 
   /** Clock time now (same clock as `lastUsedAt` and the readiness times). */
@@ -176,6 +197,8 @@ export class ProviderRegistry {
         }
         this.failedStarts.delete(key);
       }
+      // Started again: its stop is old news.
+      this.stops = this.stops.filter((r) => r.key !== key);
       let made: Entry | undefined;
       const start = ServerHandle.start({
         ...this.deps,
@@ -303,7 +326,7 @@ export class ProviderRegistry {
     if (cap > 0 && this.entries.size > cap) {
       for (const e of this.candidates(made)) {
         if (this.entries.size <= cap) break;
-        this.stop(e, `server cap ${cap}`);
+        this.stop(e, { kind: "cap", limit: cap });
       }
       if (this.entries.size > cap) {
         this.deps.logger.info(
@@ -334,7 +357,7 @@ export class ProviderRegistry {
     for (const b of bytes.values()) total += b;
     for (const e of this.candidates(made, bytes.keys())) {
       if (total <= budget) break;
-      this.stop(e, `memory budget ${budget}`);
+      this.stop(e, { kind: "memory", budgetBytes: budget });
       total -= bytes.get(e) ?? 0;
     }
     if (total > budget) {
@@ -345,10 +368,25 @@ export class ProviderRegistry {
   }
 
   /** Stops a server the way the idle timer does; the next call starts a new one. */
-  private stop(e: Entry, reason: string): void {
+  private stop(e: Entry, reason: StopReason): void {
     this.entries.delete(e.key);
     this.cancelIdle(e);
-    this.deps.logger.info(`[lsp:${e.provider.id}] ${reason}, shutting down ${e.keyRoot}`);
+    const why =
+      reason.kind === "idle"
+        ? "idle"
+        : reason.kind === "cap"
+          ? `server cap ${reason.limit}`
+          : `memory budget ${Math.round(reason.budgetBytes / 1048576)} MB`;
+    this.deps.logger.info(`[lsp:${e.provider.id}] ${why}, shutting down ${e.keyRoot}`);
+    const record = {
+      key: e.key,
+      provider: e.provider,
+      keyRoot: e.keyRoot,
+      engine: e.handle?.engineName || e.engine,
+      at: this.clock.now(),
+      reason,
+    };
+    this.stops = [record, ...this.stops.filter((r) => r.key !== e.key)].slice(0, STOPPED_KEPT);
     e.start.then(
       (h) => h.shutdown(),
       () => {},
@@ -365,7 +403,7 @@ export class ProviderRegistry {
     e.idleTimer = this.clock.setTimeout(() => {
       e.idleTimer = undefined;
       if (e.inFlight > 0 || this.entries.get(e.key) !== e) return;
-      this.stop(e, "idle");
+      this.stop(e, { kind: "idle" });
     }, this.idleMs);
   }
 }
