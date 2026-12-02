@@ -9,6 +9,7 @@ import { displayPath, trailer } from "./format/shared";
 export interface DocumentSymbol {
   name: string;
   kind: number;
+  range: LspRange;
   selectionRange: LspRange;
   children?: DocumentSymbol[];
 }
@@ -50,7 +51,7 @@ export const SYMBOL_KINDS: Record<number, string> = {
 };
 
 /** Bodies of these hold locals, which are not part of a file's shape. */
-const HAS_LOCALS = new Set(["function", "method", "constructor"]);
+export const HAS_LOCALS = new Set(["function", "method", "constructor"]);
 
 type Labeler = NonNullable<LanguageProvider["outlineLabel"]>;
 
@@ -64,6 +65,7 @@ export function toNodes(
     shown: string,
     kind: number,
     index: number,
+    range: LspRange,
     children: readonly DocumentSymbol[],
     parent: string | undefined,
   ): OutlineNode | undefined => {
@@ -73,20 +75,39 @@ export function toNodes(
     const kindLabel = custom ?? SYMBOL_KINDS[kind] ?? "symbol";
     return {
       line: index + 1,
+      // A server may send a range that does not hold the name: widen it.
+      startLine: Math.min(range.start.line, index) + 1,
+      endLine: Math.max(range.end.line, index) + 1,
       label: kindLabel,
       name: shown,
       children: HAS_LOCALS.has(kindLabel) ? [] : children.flatMap((c) => one(c, kindLabel)),
     };
   };
   const one = (s: DocumentSymbol, parent?: string): OutlineNode[] => {
-    const n = make(s.name, s.name, s.kind, s.selectionRange.start.line, s.children ?? [], parent);
+    const n = make(
+      s.name,
+      s.name,
+      s.kind,
+      s.selectionRange.start.line,
+      s.range ?? s.selectionRange,
+      s.children ?? [],
+      parent,
+    );
     return n ? [n] : [];
   };
   // A flat answer (SymbolInformation) has no tree: every symbol is top level.
   const nodes = raw.flatMap((s) => {
     if ("location" in s) {
       const shown = s.containerName ? `${s.containerName}.${s.name}` : s.name;
-      const n = make(s.name, shown, s.kind, s.location.range.start.line, [], undefined);
+      const n = make(
+        s.name,
+        shown,
+        s.kind,
+        s.location.range.start.line,
+        s.location.range,
+        [],
+        undefined,
+      );
       return n ? [n] : [];
     }
     return one(s);

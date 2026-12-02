@@ -1,0 +1,221 @@
+import { isInside } from "../core/paths";
+import { splitLines } from "../core/position";
+import type { ToolContext } from "../core/tool-core";
+import type { ServerHandle } from "../lsp/server-handle";
+import type { LspPosition, LspRange, Place } from "./common";
+import type { Body } from "./format/body";
+import type { OutlineNode } from "./format/outline";
+import {
+  type DocumentSymbol,
+  HAS_LOCALS,
+  SYMBOL_KINDS,
+  type SymbolInformation,
+  toNodes,
+} from "./outline";
+import { placeKey } from "./ref-search";
+
+export type RawSymbol = DocumentSymbol | SymbolInformation;
+
+export interface FileSymbols {
+  /** Text the server has for the file. */
+  text: string;
+  raw: readonly RawSymbol[];
+}
+
+/**
+ * Symbols of a file, synced in this server without a readiness wait (documentSymbol needs only
+ * the file). Undefined when the server has no documentSymbol, the file is not one this server
+ * holds, or the request fails or times out. A cancel throws.
+ */
+export async function fileSymbols(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  path: string,
+): Promise<FileSymbols | undefined> {
+  if (!holds(handle, path) || !handle.caps.documentSymbol) return undefined;
+  try {
+    const doc = await handle.sync(path);
+    const raw = await handle.request<RawSymbol[] | null>(
+      "textDocument/documentSymbol",
+      { textDocument: { uri: ctx.toFileUri(path) } },
+      ctx.signal,
+    );
+    return { text: doc.text, raw: raw ?? [] };
+  } catch (e) {
+    if (ctx.signal.aborted) throw e;
+    return undefined;
+  }
+}
+
+/** True when `path` is a workspace file of this server's language. */
+function holds(handle: ServerHandle, path: string): boolean {
+  return isInside(path, handle.root) && handle.provider.languageIdFor(path) !== undefined;
+}
+
+/** Letters, digits, `_`, `$`, `#`; dotted for a flat answer's `Container.name`. */
+const PLAIN = /^[\p{L}\p{N}_$#]+(?:\.[\p{L}\p{N}_$#]+)*$/u;
+
+/**
+ * Enclosing name of a 1-based line: the deepest outline node whose range holds it, skipping
+ * names that are not plain identifiers (`describe('x') callback`, `<function>`). A name
+ * declared more than once in the file is qualified by its containers (`Context.invoke`).
+ */
+export function enclosingNamer(
+  nodes: readonly OutlineNode[],
+): (line: number) => string | undefined {
+  const counts = new Map<string, number>();
+  const count = (ns: readonly OutlineNode[]) => {
+    for (const n of ns) {
+      counts.set(n.name, (counts.get(n.name) ?? 0) + 1);
+      count(n.children);
+    }
+  };
+  count(nodes);
+  return (line) => {
+    const chain: OutlineNode[] = [];
+    let level = nodes;
+    for (;;) {
+      // A flat answer has nested symbols side by side: the smallest range is the deepest.
+      let best: OutlineNode | undefined;
+      for (const n of level)
+        if (
+          n.startLine <= line &&
+          line <= n.endLine &&
+          (!best || n.endLine - n.startLine < best.endLine - best.startLine)
+        )
+          best = n;
+      if (!best) break;
+      chain.push(best);
+      level = best.children;
+    }
+    const named = chain.filter((n) => PLAIN.test(n.name));
+    const own = named.at(-1);
+    if (!own) return undefined;
+    return (counts.get(own.name) ?? 0) > 1 ? named.map((n) => n.name).join(".") : own.name;
+  };
+}
+
+/**
+ * Enclosing names of the places, keyed by `placeKey`. Places on import lines get none, and a
+ * file whose places are all on import lines is not asked for symbols. A failed symbols request
+ * leaves that file's names out.
+ */
+export async function enclosingNames(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  places: readonly Place[],
+  texts: ReadonlyMap<string, string>,
+): Promise<Map<string, string>> {
+  const isImport = handle.provider.importLine;
+  const byFile = new Map<string, Place[]>();
+  for (const p of places) {
+    if (p.external || !holds(handle, p.path)) continue;
+    const text = texts.get(p.path);
+    if (isImport && text !== undefined && isImport(splitLines(text), p.line - 1)) continue;
+    const list = byFile.get(p.path);
+    if (list) list.push(p);
+    else byFile.set(p.path, [p]);
+  }
+  const out = new Map<string, string>();
+  await Promise.all(
+    [...byFile].map(async ([path, list]) => {
+      const syms = await fileSymbols(ctx, handle, path);
+      if (!syms) return;
+      const nameOf = enclosingNamer(
+        toNodes(syms.raw, splitLines(syms.text), handle.provider.outlineLabel),
+      );
+      for (const p of list) {
+        const name = nameOf(p.line);
+        if (name !== undefined) out.set(placeKey(p), name);
+      }
+    }),
+  );
+  return out;
+}
+
+const holdsPos = (r: LspRange, p: LspPosition) =>
+  (r.start.line < p.line || (r.start.line === p.line && r.start.character <= p.character)) &&
+  (p.line < r.end.line || (p.line === r.end.line && p.character <= r.end.character));
+
+const span = (r: LspRange) => r.end.line - r.start.line;
+
+/**
+ * The symbol at a 0-based position: the deepest symbol (any depth) whose name range holds it;
+ * for a flat answer, the smallest range that holds it.
+ */
+export function symbolAt(
+  raw: readonly RawSymbol[],
+  pos: LspPosition,
+): { range: LspRange; members: boolean } | undefined {
+  let best: { range: LspRange; members: boolean; depth: number } | undefined;
+  const walk = (list: readonly RawSymbol[], depth: number) => {
+    for (const s of list) {
+      if ("location" in s) {
+        const r = s.location.range;
+        if (holdsPos(r, pos) && (!best || span(r) < span(best.range)))
+          best = { range: r, members: false, depth };
+        continue;
+      }
+      if (holdsPos(s.selectionRange, pos) && (!best || depth > best.depth)) {
+        const kids = s.children ?? [];
+        const label = SYMBOL_KINDS[s.kind] ?? "symbol";
+        best = {
+          range: s.range ?? s.selectionRange,
+          members: kids.length > 0 && !HAS_LOCALS.has(label),
+          depth,
+        };
+      }
+      walk(s.children ?? [], depth + 1);
+    }
+  };
+  walk(raw, 0);
+  return best && { range: best.range, members: best.members };
+}
+
+export type BodyPick =
+  | { index: number; body: Body }
+  | { index?: undefined; none: "symbol" | "library" };
+
+/**
+ * The body to print among the targets: the one whose symbol has the most lines (an
+ * implementation over overload signatures); ties go to the first. When none has a symbol,
+ * says why: every target is outside the workspace files (`library`), or the server has none.
+ */
+export async function pickBody(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  targets: readonly Place[],
+): Promise<BodyPick> {
+  const cache = new Map<string, Promise<FileSymbols | undefined>>();
+  const symbolsOf = (path: string) => {
+    let p = cache.get(path);
+    if (!p) {
+      p = fileSymbols(ctx, handle, path);
+      cache.set(path, p);
+    }
+    return p;
+  };
+  let pick: { index: number; body: Body } | undefined;
+  let local = false;
+  for (const [index, t] of targets.entries()) {
+    if (t.external || !holds(handle, t.path)) continue;
+    local = true;
+    const syms = await symbolsOf(t.path);
+    if (!syms) continue;
+    const sym = symbolAt(syms.raw, { line: t.line - 1, character: t.column - 1 });
+    if (!sym) continue;
+    const startLine = sym.range.start.line + 1;
+    const endLine = Math.max(startLine, sym.range.end.line + 1);
+    if (pick && endLine - startLine <= pick.body.endLine - pick.body.startLine) continue;
+    pick = {
+      index,
+      body: {
+        startLine,
+        endLine,
+        lines: splitLines(syms.text).slice(startLine - 1, endLine),
+        members: sym.members,
+      },
+    };
+  }
+  return pick ?? { none: local ? "symbol" : "library" };
+}

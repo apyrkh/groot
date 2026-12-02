@@ -1,7 +1,7 @@
 ## 1. Shared symbol helpers
 
-- [ ] 1.1 `OutlineNode` keeps `endLine` (range end); `toNodes` fills it; `formatOutline` ignores it. Verify: every outline golden is unchanged.
-- [ ] 1.2 New `src/tools/enclosing.ts`: symbols of a file through `handle.sync` + `documentSymbol` (soft: a failure or timeout gives none; a cancel still throws); the enclosing node of a place (deepest node whose range holds it, plain identifier names only); the qualified name when the plain name repeats in the file; the body symbol at a target (deepest raw symbol whose `selectionRange` holds it). No language names. Verify: unit tests on fixed `documentSymbol` JSON (nested class/method, a const arrow with an inner function of the same name, a callback named `describe('x') callback`, a SymbolInformation flat answer); the architecture test passes.
+- [x] 1.1 `OutlineNode` keeps `endLine` (range end); `toNodes` fills it; `formatOutline` ignores it. Verify: every outline golden is unchanged.
+- [x] 1.2 New `src/tools/enclosing.ts`: symbols of a file through `handle.sync` + `documentSymbol` (soft: a failure or timeout gives none; a cancel still throws); the enclosing node of a place (deepest node whose range holds it, plain identifier names only); the qualified name when the plain name repeats in the file; the body symbol at a target (deepest raw symbol whose `selectionRange` holds it). No language names. Verify: unit tests on fixed `documentSymbol` JSON (nested class/method, a const arrow with an inner function of the same name, a callback named `describe('x') callback`, a SymbolInformation flat answer); the architecture test passes.
 
 ## 2. `body` on `lsp_definition` and `symbol_brief`
 
