@@ -19,3 +19,4 @@ DeepStubbingTest
 SmartNullsStubbingTest
 StubbingReturnsSelfTest
 StubbingWithDelegateTest
+ThreadLocalTest

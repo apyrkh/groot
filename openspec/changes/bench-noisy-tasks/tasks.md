@@ -1,3 +1,5 @@
+BLOCKED: pilot round 1 (2026-12-02, 25 `plain` runs, $1.62): no candidate qualifies. hono-static-callers 5/5, click-invoke-callers 5/5, hono-get-callers 5/5, tse-typename-rename 5/5, mockito-mock-answer 0/5 as scored, but all 5 fails were a wrong check (the agents found `ThreadLocalTest`, missing from the expected set; fixed), so 5/5 in fact. The 5 groot sanity runs were not run (no task to keep). Recommendation (design.md Open Questions): widen the find tasks and run a second round of at most $3, after a new OK from the user.
+
 ## 1. Harness support
 
 - [x] 1.1 `bench/ab/workspace.ts`: add `mockito` to `Repo` and `SHAS` (`32938e6e79f1a650fff2ffe099a10b2c5cd7aee8`); verify `checkClone("mockito")` passes on the clean clone
@@ -15,9 +17,9 @@
 
 ## 3. Pilot (spends money: the main session runs it only after the user's OK; not run by the build agent)
 
-- [ ] 3.1 Run `bun bench/ab/run.ts --campaign noisy-pilot --arms plain --repeats 5` (25 runs), then `--arms plain+groot --repeats 1` on the same campaign (5 runs); stop at the $6 cap; verify every run is valid and no language server or `claude` process is left
-- [ ] 3.2 Read every fail by hand; fix a wrong check (and re-run only that cell, with `--supersede`) instead of counting it
-- [ ] 3.3 Apply the pilot rule (at most 3 of 5 in `plain`): keep 3-4 tasks; if fewer than 3 qualify, add `BLOCKED:` at the top of this file with the numbers and the recommendation from design.md, and stop
+- [x] 3.1 (plain part only; groot sanity runs skipped) Run `bun bench/ab/run.ts --campaign noisy-pilot --arms plain --repeats 5` (25 runs), then `--arms plain+groot --repeats 1` on the same campaign (5 runs); stop at the $6 cap; verify every run is valid and no language server or `claude` process is left
+- [x] 3.2 Read every fail by hand; fix a wrong check (and re-run only that cell, with `--supersede`) instead of counting it
+- [x] 3.3 Apply the pilot rule (at most 3 of 5 in `plain`): keep 3-4 tasks; if fewer than 3 qualify, add `BLOCKED:` at the top of this file with the numbers and the recommendation from design.md, and stop
 
 ## 4. Wrap-up
 

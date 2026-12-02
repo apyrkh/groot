@@ -1,0 +1,1140 @@
+{
+  "campaign": "noisy-pilot",
+  "date": "2026-12-02",
+  "agent": "Claude Code",
+  "versions": [
+    "2.1.334"
+  ],
+  "models": [
+    "sonnet"
+  ],
+  "efforts": [
+    "medium"
+  ],
+  "groot": {
+    "version": "0.3.0",
+    "commit": "175d3ed"
+  },
+  "repos": {
+    "hono": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+    "click": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "tse": "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
+    "mockito": "32938e6e79f1a650fff2ffe099a10b2c5cd7aee8"
+  },
+  "note": "Report by baseline: compare plain+groot only with plain, rich+groot only with rich.",
+  "caveats": [],
+  "stats": [
+    {
+      "task": "hono-static-callers",
+      "arm": "plain",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0372047,
+        "min": 0.0350457,
+        "max": 0.0781977
+      },
+      "turns": {
+        "median": 3,
+        "min": 3,
+        "max": 4
+      },
+      "toolCalls": {
+        "median": 2,
+        "min": 2,
+        "max": 3
+      },
+      "inputTokens": {
+        "median": 48525,
+        "min": 48167,
+        "max": 66254
+      },
+      "outputTokens": {
+        "median": 687,
+        "min": 596,
+        "max": 710
+      },
+      "wallSec": {
+        "median": 9.587,
+        "min": 9.276,
+        "max": 10.578
+      },
+      "toolMix": {
+        "Bash:grep": 11
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "click-invoke-callers",
+      "arm": "plain",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.046702099999999996,
+        "min": 0.0452293,
+        "max": 0.0530403
+      },
+      "turns": {
+        "median": 4,
+        "min": 4,
+        "max": 5
+      },
+      "toolCalls": {
+        "median": 3,
+        "min": 3,
+        "max": 4
+      },
+      "inputTokens": {
+        "median": 67182,
+        "min": 66383,
+        "max": 84054
+      },
+      "outputTokens": {
+        "median": 1120,
+        "min": 1044,
+        "max": 1226
+      },
+      "wallSec": {
+        "median": 14.374,
+        "min": 13.842,
+        "max": 16.839
+      },
+      "toolMix": {
+        "Bash:grep": 10,
+        "Bash:sed": 6
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "hono-get-callers",
+      "arm": "plain",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0563852,
+        "min": 0.052699699999999995,
+        "max": 0.05894520000000001
+      },
+      "turns": {
+        "median": 5,
+        "min": 4,
+        "max": 6
+      },
+      "toolCalls": {
+        "median": 4,
+        "min": 3,
+        "max": 5
+      },
+      "inputTokens": {
+        "median": 87597,
+        "min": 68988,
+        "max": 88132
+      },
+      "outputTokens": {
+        "median": 1279,
+        "min": 1198,
+        "max": 1331
+      },
+      "wallSec": {
+        "median": 17.052,
+        "min": 16.133,
+        "max": 17.405
+      },
+      "toolMix": {
+        "Bash:grep": 17,
+        "Bash:sed": 3
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "tse-typename-rename",
+      "arm": "plain",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.06040389999999999,
+        "min": 0.0496693,
+        "max": 0.0957487
+      },
+      "turns": {
+        "median": 7,
+        "min": 4,
+        "max": 7
+      },
+      "toolCalls": {
+        "median": 6,
+        "min": 3,
+        "max": 6
+      },
+      "inputTokens": {
+        "median": 102604,
+        "min": 67761,
+        "max": 144506
+      },
+      "outputTokens": {
+        "median": 1384,
+        "min": 1205,
+        "max": 2127
+      },
+      "wallSec": {
+        "median": 19.47,
+        "min": 13.661,
+        "max": 24.977
+      },
+      "toolMix": {
+        "Bash:grep": 11,
+        "Bash:git": 12,
+        "Bash:npx": 1,
+        "Bash:other": 2
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "mockito-mock-answer",
+      "arm": "plain",
+      "n": 5,
+      "pass": 0,
+      "costUsd": {
+        "median": 0.10691859999999999,
+        "min": 0.0986397,
+        "max": 0.1189804
+      },
+      "turns": {
+        "median": 5,
+        "min": 5,
+        "max": 7
+      },
+      "toolCalls": {
+        "median": 4,
+        "min": 4,
+        "max": 6
+      },
+      "inputTokens": {
+        "median": 114883,
+        "min": 111221,
+        "max": 169495
+      },
+      "outputTokens": {
+        "median": 2299,
+        "min": 2038,
+        "max": 2932
+      },
+      "wallSec": {
+        "median": 25.525,
+        "min": 22.611,
+        "max": 30.841
+      },
+      "toolMix": {
+        "Bash:grep": 21,
+        "Bash:sed": 1,
+        "Bash:cat": 1
+      },
+      "stops": {
+        "done": 5
+      }
+    }
+  ],
+  "runs": [
+    {
+      "id": "hono-static-callers.plain.r1",
+      "task": "hono-static-callers",
+      "arm": "plain",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0781977,
+      "usage": {
+        "input": 6,
+        "output": 687,
+        "cacheWrite": 17042,
+        "cacheRead": 31477
+      },
+      "wallMs": 10314,
+      "calls": {
+        "Bash:grep": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-invoke-callers.plain.r1",
+      "task": "click-invoke-callers",
+      "arm": "plain",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0504385,
+      "usage": {
+        "input": 8,
+        "output": 1044,
+        "cacheWrite": 8550,
+        "cacheRead": 57825
+      },
+      "wallMs": 14374,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-get-callers.plain.r1",
+      "task": "hono-get-callers",
+      "arm": "plain",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 6,
+      "toolCalls": 5,
+      "costUsd": 0.0540549,
+      "usage": {
+        "input": 10,
+        "output": 1331,
+        "cacheWrite": 8296,
+        "cacheRead": 75409
+      },
+      "wallMs": 17405,
+      "calls": {
+        "Bash:grep": 4,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-typename-rename.plain.r1",
+      "task": "tse-typename-rename",
+      "arm": "plain",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 7,
+      "toolCalls": 6,
+      "costUsd": 0.0670968,
+      "usage": {
+        "input": 14,
+        "output": 1384,
+        "cacheWrite": 10449,
+        "cacheRead": 114328
+      },
+      "wallMs": 22711,
+      "calls": {
+        "Bash:grep": 1,
+        "Bash:git": 4,
+        "Bash:npx": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "mockito-mock-answer.plain.r1",
+      "task": "mockito-mock-answer",
+      "arm": "plain",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": false,
+      "checkReason": "extra name: threadlocaltest",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.109535,
+      "usage": {
+        "input": 10,
+        "output": 2298,
+        "cacheWrite": 19243,
+        "cacheRead": 95630
+      },
+      "wallMs": 23633,
+      "calls": {
+        "Bash:grep": 4
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-typename-rename.plain.r2",
+      "task": "tse-typename-rename",
+      "arm": "plain",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 7,
+      "toolCalls": 6,
+      "costUsd": 0.055572,
+      "usage": {
+        "input": 12,
+        "output": 1205,
+        "cacheWrite": 8539,
+        "cacheRead": 93420
+      },
+      "wallMs": 16767,
+      "calls": {
+        "Bash:grep": 1,
+        "Bash:git": 5
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-invoke-callers.plain.r2",
+      "task": "click-invoke-callers",
+      "arm": "plain",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.045751400000000005,
+      "usage": {
+        "input": 8,
+        "output": 1131,
+        "cacheWrite": 7110,
+        "cacheRead": 59854
+      },
+      "wallMs": 13842,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-get-callers.plain.r2",
+      "task": "hono-get-callers",
+      "arm": "plain",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.057836200000000004,
+      "usage": {
+        "input": 10,
+        "output": 1254,
+        "cacheWrite": 9362,
+        "cacheRead": 78282
+      },
+      "wallMs": 17052,
+      "calls": {
+        "Bash:grep": 4
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "mockito-mock-answer.plain.r2",
+      "task": "mockito-mock-answer",
+      "arm": "plain",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": false,
+      "checkReason": "extra name: threadlocaltest",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 7,
+      "toolCalls": 6,
+      "costUsd": 0.1189804,
+      "usage": {
+        "input": 14,
+        "output": 2932,
+        "cacheWrite": 18637,
+        "cacheRead": 150844
+      },
+      "wallMs": 30841,
+      "calls": {
+        "Bash:grep": 5,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-static-callers.plain.r2",
+      "task": "hono-static-callers",
+      "arm": "plain",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0413943,
+      "usage": {
+        "input": 8,
+        "output": 596,
+        "cacheWrite": 7383,
+        "cacheRead": 58863
+      },
+      "wallMs": 10578,
+      "calls": {
+        "Bash:grep": 3
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-invoke-callers.plain.r3",
+      "task": "click-invoke-callers",
+      "arm": "plain",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.046702099999999996,
+      "usage": {
+        "input": 10,
+        "output": 1120,
+        "cacheWrite": 6943,
+        "cacheRead": 77101
+      },
+      "wallMs": 16839,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:sed": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "mockito-mock-answer.plain.r3",
+      "task": "mockito-mock-answer",
+      "arm": "plain",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": false,
+      "checkReason": "extra name: threadlocaltest",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 6,
+      "toolCalls": 5,
+      "costUsd": 0.10691859999999999,
+      "usage": {
+        "input": 12,
+        "output": 2299,
+        "cacheWrite": 17914,
+        "cacheRead": 122486
+      },
+      "wallMs": 25525,
+      "calls": {
+        "Bash:grep": 5
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-static-callers.plain.r3",
+      "task": "hono-static-callers",
+      "arm": "plain",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0360796,
+      "usage": {
+        "input": 6,
+        "output": 710,
+        "cacheWrite": 6186,
+        "cacheRead": 42236
+      },
+      "wallMs": 9587,
+      "calls": {
+        "Bash:grep": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-typename-rename.plain.r3",
+      "task": "tse-typename-rename",
+      "arm": "plain",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 7,
+      "toolCalls": 6,
+      "costUsd": 0.0957487,
+      "usage": {
+        "input": 14,
+        "output": 2127,
+        "cacheWrite": 15385,
+        "cacheRead": 129107
+      },
+      "wallMs": 24977,
+      "calls": {
+        "Bash:grep": 4,
+        "Bash:git": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-get-callers.plain.r3",
+      "task": "hono-get-callers",
+      "arm": "plain",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.052699699999999995,
+      "usage": {
+        "input": 8,
+        "output": 1317,
+        "cacheWrite": 8363,
+        "cacheRead": 60617
+      },
+      "wallMs": 16133,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "mockito-mock-answer.plain.r4",
+      "task": "mockito-mock-answer",
+      "arm": "plain",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": false,
+      "checkReason": "extra name: threadlocaltest",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.1035354,
+      "usage": {
+        "input": 10,
+        "output": 2517,
+        "cacheWrite": 17237,
+        "cacheRead": 93974
+      },
+      "wallMs": 26839,
+      "calls": {
+        "Bash:grep": 4
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-get-callers.plain.r4",
+      "task": "hono-get-callers",
+      "arm": "plain",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0563852,
+      "usage": {
+        "input": 10,
+        "output": 1198,
+        "cacheWrite": 9135,
+        "cacheRead": 78452
+      },
+      "wallMs": 16144,
+      "calls": {
+        "Bash:grep": 4
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-typename-rename.plain.r4",
+      "task": "tse-typename-rename",
+      "arm": "plain",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0496693,
+      "usage": {
+        "input": 8,
+        "output": 1238,
+        "cacheWrite": 7820,
+        "cacheRead": 59933
+      },
+      "wallMs": 13661,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:git": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-static-callers.plain.r4",
+      "task": "hono-static-callers",
+      "arm": "plain",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0372047,
+      "usage": {
+        "input": 6,
+        "output": 688,
+        "cacheWrite": 6514,
+        "cacheRead": 42567
+      },
+      "wallMs": 9330,
+      "calls": {
+        "Bash:grep": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-invoke-callers.plain.r4",
+      "task": "click-invoke-callers",
+      "arm": "plain",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0530403,
+      "usage": {
+        "input": 8,
+        "output": 1226,
+        "cacheWrite": 8649,
+        "cacheRead": 61683
+      },
+      "wallMs": 14855,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "mockito-mock-answer.plain.r5",
+      "task": "mockito-mock-answer",
+      "arm": "plain",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": false,
+      "checkReason": "extra name: threadlocaltest",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0986397,
+      "usage": {
+        "input": 10,
+        "output": 2038,
+        "cacheWrite": 17171,
+        "cacheRead": 95557
+      },
+      "wallMs": 22611,
+      "calls": {
+        "Bash:grep": 3,
+        "Bash:cat": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-static-callers.plain.r5",
+      "task": "hono-static-callers",
+      "arm": "plain",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0350457,
+      "usage": {
+        "input": 6,
+        "output": 649,
+        "cacheWrite": 6084,
+        "cacheRead": 42077
+      },
+      "wallMs": 9276,
+      "calls": {
+        "Bash:grep": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-typename-rename.plain.r5",
+      "task": "tse-typename-rename",
+      "arm": "plain",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 6,
+      "toolCalls": 5,
+      "costUsd": 0.06040389999999999,
+      "usage": {
+        "input": 12,
+        "output": 1692,
+        "cacheWrite": 8513,
+        "cacheRead": 94079
+      },
+      "wallMs": 19470,
+      "calls": {
+        "Bash:grep": 3,
+        "Bash:git": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-get-callers.plain.r5",
+      "task": "hono-get-callers",
+      "arm": "plain",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.05894520000000001,
+      "usage": {
+        "input": 10,
+        "output": 1279,
+        "cacheWrite": 9570,
+        "cacheRead": 78552
+      },
+      "wallMs": 17283,
+      "calls": {
+        "Bash:grep": 3,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-invoke-callers.plain.r5",
+      "task": "click-invoke-callers",
+      "arm": "plain",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0452293,
+      "usage": {
+        "input": 8,
+        "output": 1088,
+        "cacheWrite": 7081,
+        "cacheRead": 60093
+      },
+      "wallMs": 14145,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    }
+  ]
+}

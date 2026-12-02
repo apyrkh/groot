@@ -65,6 +65,7 @@ const MOCKITO_ANSWER_CLASSES = [
   "SmartNullsStubbingTest",
   "StubbingReturnsSelfTest",
   "StubbingWithDelegateTest",
+  "ThreadLocalTest",
 ];
 const HONO_STATIC_FILES = [
   "src/adapter/bun/serve-static.ts",
