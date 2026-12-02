@@ -46,11 +46,11 @@ A softened version ("rg is fine for a quick one-file check") still invites `rg`.
 
 ## Decisions without the user
 
-- Wording above; `SKILL.md` regenerated; guide test key-word list changed as in Decision 3. The budget stays at 250.
+- Wording above; `SKILL.md` regenerated; guide test key-word list changed as in Decision 3. The budget stays at 250. The guide test also checks `where X is used` and that "tiny repos" is absent; comment above the `lsp_references` line renamed to "the callers trigger".
 
-## Decisions the user must approve
+## Decisions by the user
 
-- Drop the tiny-repo sentence completely (recommended), or keep a softened one. Recommendation: drop; it is the only part of the guide that gives permission to use `rg`.
+- Drop the tiny-repo sentence completely, not softened (decided by the user). No open question remains.
 
 ## Risks / Trade-offs
 
