@@ -118,6 +118,18 @@ describe("tsOutlineLabel", () => {
       "function",
     );
   });
+  test("a function value whose parameters span lines is a function", () => {
+    const lines = [
+      "export const setMetric: SetMetric = (",
+      "  c: Context,",
+      "  n?: number",
+      ") => {",
+    ];
+    const at = (l: string[]) =>
+      tsOutlineLabel({ kind: 14, name: "setMetric", line: l[0] as string, lines: l, index: 0 });
+    expect(at(lines)).toBe("function");
+    expect(at(["const setMetric = foo(", "  a,", ")", "const x = (y) => y"])).toBe("const");
+  });
   test("a value that only holds an arrow is not a function", () => {
     expect(label("export const doubled = [1, 2].map((x) => x * 2);", "doubled", 14)).toBe("const");
     expect(label("const on = { click: () => 1 };", "on", 14)).toBe("const");

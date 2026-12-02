@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ToolContext } from "../../src/core/tool-core";
 import type { ServerHandle } from "../../src/lsp/server-handle";
+import { tsOutlineLabel } from "../../src/providers/ts/outline";
 import { enclosingNamer, pickBody, type RawSymbol, symbolAt } from "../../src/tools/enclosing";
 import { toNodes } from "../../src/tools/outline";
 
@@ -190,5 +191,22 @@ describe("pickBody", () => {
     expect(await pickBody(ctx, handle, [{ path: "/lib/x.x", line: 1, column: 1 }])).toEqual({
       none: "library",
     });
+  });
+});
+
+describe("enclosingNamer with a multi-line const arrow", () => {
+  test("a local const inside it is not the enclosing name", () => {
+    const lines = [
+      "export const setMetric: SetMetric = (",
+      "  c: Context,",
+      ") => {",
+      "  const metrics = c.get('metric')",
+      "}",
+    ];
+    const raw = [sym("setMetric", 14, 0, 0, 4, [sym("metrics", 14, 3, 3, 3)])];
+    const label = (l: { name: string; line: string; index: number; lines: readonly string[] }) =>
+      l.name === "setMetric" ? tsOutlineLabel({ kind: 14, ...l }) : undefined;
+    const at = enclosingNamer(toNodes(raw, lines, label));
+    expect(at(4)).toBe("setMetric");
   });
 });
