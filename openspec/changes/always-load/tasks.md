@@ -14,6 +14,6 @@
 
 ## 4. Docs and checks
 
-- [x] 4.1 README: one line that Claude Code 2.1.285 or later loads `lsp_rename` and `lsp_references` without `ToolSearch`, and that `"alwaysLoad": false` in the server config turns it off
+- [x] 4.1 README: one line that Claude Code 2.1.285 or later loads `lsp_rename` and `lsp_references` without `ToolSearch`, and that `"alwaysLoad": false` in the server config turns it off (2.1.287 or later)
 - [x] 4.2 Run `bun run verify`; verify it is green with the task 1.1 test count plus the new test
 - [x] 4.3 Stop any LSP or other processes left by the test runs
