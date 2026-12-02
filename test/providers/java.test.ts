@@ -69,6 +69,22 @@ describe("Java provider: files and names", () => {
     ]);
   });
 
+  test("the tree scan skips build beside a src folder (Gradle subproject, no build file)", async () => {
+    const root = join(base, "scan-sub");
+    for (const rel of [
+      "settings.gradle",
+      "core/src/main/java/a/A.java",
+      "core/build/generated/G.java",
+      "core/src/main/java/a/build/Foo.java",
+    ])
+      put(join(root, rel));
+    const scan = await scanTree(detectRuntime(), p, root);
+    expect([...scan.candidates].sort()).toEqual([
+      "core/src/main/java/a/A.java",
+      "core/src/main/java/a/build/Foo.java",
+    ]);
+  });
+
   test("claims .java, one project per root, markers and ignored dirs", () => {
     expect(p.extensions).toEqual([".java"]);
     expect(p.languageIdFor("/w/A.java")).toBe("java");

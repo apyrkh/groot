@@ -51,7 +51,7 @@ async function refusedPath(path: string, rules: EditRules): Promise<string | und
     path,
     rules.protectedDirs,
     rules.pathKind ? rules.protectedBeside : undefined,
-    async (p) => (await rules.pathKind?.(p)) === "file",
+    async (p) => rules.pathKind?.(p) ?? Promise.resolve(undefined),
   );
   if (bad !== undefined) {
     return `rename refused: the symbol is used in ${relative(rules.root, path)} (under ${bad}); groot does not edit that`;

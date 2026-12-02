@@ -263,7 +263,7 @@ async function declarationOf(
         path,
         protectedDirs,
         handle.provider.ignoredBesideBuildFile,
-        async (p) => (await ctx.pathKind(p)) === "file",
+        (p) => ctx.pathKind(p),
       )) !== undefined
     ) {
       continue;
