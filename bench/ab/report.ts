@@ -108,7 +108,7 @@ const fmt = (s: Spread, digits: number, n: number): string => {
 const sumKeys = (mix: Record<string, number>, pred: (k: string) => boolean) =>
   Object.entries(mix).reduce((n, [k, v]) => n + (pred(k) ? v : 0), 0);
 
-/** One markdown table for one baseline: the baseline arm and its `+groot` arm, per task. */
+/** One markdown table for one baseline: the baseline arm and its `+groot` and `+groot+instr` arms, per task. */
 export function baselineTable(stats: ArmStats[], base: "plain" | "rich"): string {
   const arms: Arm[] = [base, `${base}+groot`, `${base}+groot+instr`];
   const head =
