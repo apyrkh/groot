@@ -42,6 +42,23 @@ cp node_modules/groot-mcp/skills/groot/SKILL.md .claude/skills/groot/SKILL.md
 
 Without a local install, copy [skills/groot/SKILL.md](skills/groot/SKILL.md) from this repo. Other clients can read the `groot_guide` prompt or the `groot://guide` resource.
 
+Agents follow their own instruction file most. Paste this block into your `CLAUDE.md` or `AGENTS.md`, or append the shipped file:
+
+```sh
+cat node_modules/groot-mcp/skills/groot/agent-instructions.md >> CLAUDE.md
+```
+
+````md
+## Code navigation (groot MCP)
+
+When the groot tools are present, use them on code instead of text search:
+- `lsp_references`: who calls X, where X is used. Every use with its enclosing function, in one call.
+- `lsp_rename`: rename a symbol. Edits only the real symbol and lists the text mentions it left.
+- `lsp_definition` with `body: true`: read one function or class.
+- `outline`: what a large file holds.
+- `lsp_diagnostics`: after edits, with the changed files.
+````
+
 ## Tools
 
 | Tool | What it returns |

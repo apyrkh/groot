@@ -1,5 +1,26 @@
 import { describe, expect, test } from "bun:test";
-import { bashKey, checkStart, parseStream, type StartInfo } from "../../bench/ab/stream";
+import {
+  ALL_ARMS,
+  ARMS,
+  bashKey,
+  checkStart,
+  hasGroot,
+  hasInstr,
+  parseStream,
+  type StartInfo,
+} from "../../bench/ab/stream";
+
+describe("arms", () => {
+  test("the default set stays the four original arms; the instr arms are extra", () => {
+    expect(ARMS).toEqual(["plain", "plain+groot", "rich", "rich+groot"]);
+    expect(ALL_ARMS).toEqual([...ARMS, "plain+groot+instr", "rich+groot+instr"]);
+  });
+  test("instr arms have groot and the block", () => {
+    expect(ALL_ARMS.filter(hasInstr)).toEqual(["plain+groot+instr", "rich+groot+instr"]);
+    expect(hasGroot("plain+groot+instr")).toBe(true);
+    expect(hasGroot("rich")).toBe(false);
+  });
+});
 
 // Small synthetic transcripts in the stream-JSON shape (no real session data).
 const init = (over: Record<string, unknown> = {}) => ({

@@ -7,8 +7,8 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { GUIDE_LINES } from "../../src/guide";
-import { type Arm, checkStart, hasGroot, isRich, parseStream } from "./stream";
+import { GUIDE_LINES, INSTRUCTIONS_HEADER } from "../../src/guide";
+import { type Arm, checkStart, hasGroot, hasInstr, isRich, parseStream } from "./stream";
 
 export interface ProbeRequest {
   path: string;
@@ -208,6 +208,8 @@ export function judgeProbe(
   if (guide !== hasGroot(arm)) problems.push(`groot guide ${guide ? "present" : "missing"}`);
   const rich = all.includes(guidanceMarker);
   if (rich !== isRich(arm)) problems.push(`rich guidance ${rich ? "present" : "missing"}`);
+  const instr = all.includes(INSTRUCTIONS_HEADER);
+  if (instr !== hasInstr(arm)) problems.push(`instructions block ${instr ? "present" : "missing"}`);
   const result = main.map((r) => r.toolResult).join("\n");
   if (!result.includes("PROBE_END")) problems.push("scripted shell command did not finish");
   const rgHidden = /rg: command not found/.test(result) && /fd: command not found/.test(result);

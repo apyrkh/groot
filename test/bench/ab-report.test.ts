@@ -53,6 +53,8 @@ describe("aggregate and tables", () => {
     run("plain+groot", 0.1, { calls: { "groot:lsp_references": 2 } }),
     run("rich", 0.25),
     run("rich+groot", 0.15),
+    run("plain+groot+instr", 0.12),
+    run("rich+groot+instr", 0.14),
     run("rich+groot", 9, { valid: false, invalidReasons: ["MCP servers: x"] }),
   ];
   const stats = aggregate(runs);
@@ -78,6 +80,9 @@ describe("aggregate and tables", () => {
     expect(rich).toContain("| t | rich+groot | 1/1 | 0.15 |");
     expect(rich).not.toContain("| plain");
     expect(plain).toContain("| 2 / 0 / 0 / 0 |");
+    expect(plain).toContain("| t | plain+groot+instr | 1/1 | 0.12 |");
+    expect(plain).not.toContain("rich+groot+instr");
+    expect(rich).toContain("| t | rich+groot+instr | 1/1 | 0.14 |");
   });
 });
 
