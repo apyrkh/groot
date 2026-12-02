@@ -734,11 +734,23 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
    - **rich**: a setup like the user's (`rg`, `fd`, tool guidance). This is groot's hardest case.
    - **plain**: default tools, no guidance. This is what most users have.
    - Report both. Never mix them.
-   - Built (2026-12-02): the harness in `bench/ab/` (4 arms, isolation checked by a zero-cost probe and on every run's start event, budget ledger and cap, dry run), 8 tasks with automatic checks and a self-test, and the pilot (2 hono tasks × 4 arms × 1 repeat on `sonnet`: 8 of 8 pass, $0.49). The full run (160 runs, projected at about $10 and 0.5 h from the pilot, a low bound) waits for the user's OK on spend. See `docs/BENCHMARKS.md`.
+   - Built (2026-12-02): the harness in `bench/ab/` (4 arms, isolation checked by a zero-cost probe and on every run's start event, budget ledger and cap, dry run), 8 tasks with automatic checks and a self-test, and the pilot (2 hono tasks × 4 arms × 1 repeat on `sonnet`: 8 of 8 pass, $0.49). The full run (2026-12-02, 160 runs on `sonnet`, $8.38 API-equivalent) passed 153 of 160; the agents used groot only for renames, and groot saved no requests, tokens or $ on these tasks (the click groot cells had no Python server: a harness bug, fixed after the run). See `docs/BENCHMARKS.md`.
 
 ## D4. Open decisions for the user
 
 - The §1 positioning and KPI change ("complete answers and safe refactors in few requests; tokens second"). Wait for the `ab-test` data, not the biased analysis.
+  - `ab-test` data (full run, 2026-12-02; details in `docs/BENCHMARKS.md`, "Full run"). Input for this decision, not a decision. Each baseline on its own; 5 repeats per cell, so 1 turn or less than about 15% is noise:
+    - Plain: 37/40 pass with and without groot; $2.21 vs $2.13, 219 vs 217 turns, 3.90M vs 4.02M tokens (groot vs no groot, all 8 tasks).
+    - Rich: 40/40 with groot vs 39/40 without; $2.14 vs $1.90, 195 vs 183 turns, 3.64M vs 3.26M tokens. Most of the gap is `click-rename`, where groot had no Python server (harness bug). On the TS tasks only: 25/25 vs 24/25, $1.18 vs $1.09, 112 vs 114 turns, 1.88M vs 1.91M tokens.
+    - Find and explain tasks: the agents never called groot (0 of 50 runs with find, explain or fix tasks), so groot changed nothing but its fixed cost (about 300 tokens per request; $ +0-19% per task median).
+    - Refactors: 19 of 30 groot-arm rename runs called `lsp_rename`. On TS it was right the first time; the groot arms had 0 rename fails in 30 runs vs 2 in 30 without (both `hono-rename`: `sed \b` does nothing on macOS). Turns did not drop: the `ToolSearch` to load the tool and a follow-up edit for comments and test titles cancel the saved retry.
+    - What it says about the KPI: no evidence for "fewer requests" or "fewer tokens" on tasks of this size with `sonnet`. The one gain seen is safe renames. "Complete answers" was not tested, because the agent did not choose `lsp_references`: tool adoption, not answer quality, was the limit.
+  - Improvement ideas from the transcripts (proposals only, not built; each needs its own change):
+    - Guide: name the callers case as a trigger, for example "Who calls X, or where is X used: one `lsp_references` call gives every use with its enclosing function; grep needs extra reads for the names and can drop lines." In the two callers tasks every agent used `grep` or `rg`, then 1-3 more `awk`/`sed` calls to find the enclosing names.
+    - Guide: drop or soften "On tiny repos rg and tsc are fine". hono and click are not tiny, but the agents acted as if text search was enough; the line may give them a reason to skip groot.
+    - Guide: the `lsp_references` line talks about paging and snippets, not about when to use it. The agents loaded tools with `ToolSearch` `select:<name>`, so before the call they see only the tool names and the guide: the guide must carry the trigger, not the tool description.
+    - `lsp_rename` output: list the text mentions it did not change (comments, doc examples, test titles), like the `not searched` lines. 7 of 8 hono rename runs searched for them by hand after the rename.
+    - Bench: re-run the 30 click groot runs with the Python server (about $2), and add tasks where text search returns many false hits (common names, overloads across packages) to test groot's target case (§1 "Target").
 - The `java-provider` open questions from S7 and S7b in C3 (decided by the product owner on 2026-12-02): the private repo run (anonymous numbers) is not needed for this item and can be run later; Oracle's server is not measured again (jdtls is locked).
 
 Decided on 2026-11-30: version 0.2.1 for the first npm publish; the D3 order as written; jdtls as the Java engine. Changed on 2026-12-02 (the user asked to publish after D3): the first npm publish is 0.3.0, because main has all of D3.

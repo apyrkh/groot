@@ -5,12 +5,14 @@ import { type Arm, hasGroot, isRich } from "./stream";
 /** Harness settings: sandboxed shell, no auto memory. */
 export const SETTINGS = { sandbox: { enabled: true }, autoMemoryEnabled: false };
 
-/** The arm's MCP config: groot as the only server, or none. */
-export function mcpConfig(arm: Arm, cliPath: string): object {
+/**
+ * The arm's MCP config: groot as the only server, or none. `pyServer` is the Python language
+ * server for groot: a repo copy has no venv of its own, so without it Python calls fail.
+ */
+export function mcpConfig(arm: Arm, cliPath: string, pyServer: string): object {
   if (!hasGroot(arm)) return { mcpServers: {} };
-  return {
-    mcpServers: { groot: { command: "node", args: [cliPath], env: { GROOT_LOG: "error" } } },
-  };
+  const env = { GROOT_LOG: "error", GROOT_PY_SERVER_PATH: pyServer };
+  return { mcpServers: { groot: { command: "node", args: [cliPath], env } } };
 }
 
 export interface ArmInput {

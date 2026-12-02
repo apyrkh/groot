@@ -44,6 +44,8 @@ import {
 
 const abDir = import.meta.dir;
 const guidancePath = join(abDir, "rich-guidance.md");
+// groot's own dev dependency, as in bench/tokens.ts.
+const pyServerPath = join(repoRoot, "node_modules/.bin/basedpyright-langserver");
 const RUN_TIMEOUT_MS = 15 * 60_000;
 
 interface Preset {
@@ -184,7 +186,7 @@ function armFiles(dir: string, arm: Arm): { settingsPath: string; mcpPath: strin
   const settingsPath = join(dir, "settings.json");
   const mcpPath = join(dir, "mcp.json");
   writeFileSync(settingsPath, JSON.stringify(SETTINGS));
-  writeFileSync(mcpPath, JSON.stringify(mcpConfig(arm, cliPath)));
+  writeFileSync(mcpPath, JSON.stringify(mcpConfig(arm, cliPath, pyServerPath)));
   return { settingsPath, mcpPath };
 }
 
@@ -504,6 +506,8 @@ async function main(): Promise<number> {
   }
 
   for (const r of new Set(tasks.map((t) => t.repo))) checkClone(r);
+  if (!existsSync(pyServerPath))
+    throw new Error("basedpyright-langserver missing: run bun install");
   const groot = buildGroot();
   const version = claudeVersion();
   const ledger = readLedger(ledgerPath);
