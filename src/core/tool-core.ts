@@ -97,6 +97,11 @@ export interface ToolSpec {
   name: string;
   description: string;
   args: readonly ArgSpec[];
+  /**
+   * What `ctx.server(file)` waits for. `project` (default): readiness of the server. `file`:
+   * only the open file; the wait still happens on an importing server.
+   */
+  readiness?: "file" | "project";
   run(ctx: ToolContext, args: Record<string, unknown>): Promise<ToolResult>;
 }
 
@@ -334,16 +339,17 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           });
           const known = importingIn.get(lease.handle);
           if (known) throw known;
-          const state = settle(lease.handle, await lease.handle.waitReady(signal));
-          return {
+          const access = {
             handle: lease.handle,
             provider: lease.provider,
             path,
             text: doc.text,
             version: doc.version,
-            locate: (input) => resolvePosition(doc.text, input),
-            ...state,
+            locate: (input: PositionInput) => resolvePosition(doc.text, input),
           };
+          // A file-level tool needs no project loading, but an importing server may not answer.
+          if (tool.readiness === "file" && lease.handle.importingMs() === undefined) return access;
+          return { ...access, ...settle(lease.handle, await lease.handle.waitReady(signal)) };
         },
       };
 

@@ -18,9 +18,9 @@
 
 ## 4. Readiness level per tool
 
-- [ ] 4.1 `ToolSpec.readiness?: "file" | "project"`; in `server(file)` a `file` tool skips `waitReady` and `settle` unless `handle.importingMs()` is defined; `workspaces()` and `openDependents` unchanged. Verify: tool-core fake-server tests "Outline on a loading server" (request sent right after the open, no warming note), "Definition on a loading server" (waits to the cap), "Outline on an importing server" (importing answer, no `documentSymbol` request).
-- [ ] 4.2 Set `readiness: "file"` on `outline` only. Verify: outline goldens and `bun bench/tokens.ts` totals unchanged; the architecture test finds no language names.
-- [ ] 4.3 Measure: first `outline` on 6 new files of a warm ts-ls server on hono and of basedpyright on click, through the built CLI, before and after. Verify: about 500 ms per file before and under 100 ms after; numbers written in `docs/BENCHMARKS.md`. Stop every server afterwards.
+- [x] 4.1 `ToolSpec.readiness?: "file" | "project"`; in `server(file)` a `file` tool skips `waitReady` and `settle` unless `handle.importingMs()` is defined; `workspaces()` and `openDependents` unchanged. Verify: tool-core fake-server tests "Outline on a loading server" (request sent right after the open, no warming note), "Definition on a loading server" (waits to the cap), "Outline on an importing server" (importing answer, no `documentSymbol` request).
+- [x] 4.2 Set `readiness: "file"` on `outline` only. Verify: outline goldens and `bun bench/tokens.ts` totals unchanged; the architecture test finds no language names. Done: goldens unchanged; the token bench was not rerun (battery, it starts jdtls), but 4.3 shows identical outline text before and after on 12 files, and `file` level can only drop a warming note.
+- [x] 4.3 Measure: first `outline` on 6 new files of a warm ts-ls server on hono and of basedpyright on click, through the built CLI, before and after. Verify: about 500 ms per file before and under 100 ms after; numbers written in `docs/BENCHMARKS.md`. Stop every server afterwards.
 
 ## 5. Real engines
 

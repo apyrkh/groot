@@ -669,6 +669,58 @@ describe("call to a root stopped by the server budget", () => {
   });
 });
 
+describe("readiness level", () => {
+  /** Says how long after the open the server got the request, and the warming note. */
+  const timed = (name: string, readiness: "file" | "project"): ToolSpec => ({
+    name,
+    description: name,
+    readiness,
+    args: [{ name: "file", type: "string", required: true, description: "File" }],
+    run: async (ctx, a) => {
+      const s = await ctx.server(String(a.file));
+      const st = await s.handle.request<{ received: string[] }>("fake/state");
+      const note = s.warmingMs === undefined ? "" : ` ${warmingNote(s.warmingMs)}`;
+      return { text: `${st.received.filter((m) => m === "fake/state").length}${note}` };
+    },
+  });
+  const outlineLike = timed("outlineLike", "file");
+  const defLike = timed("defLike", "project");
+  const loading: Scenario = { progress: [{ beginMs: 10, endMs: null }] };
+
+  test("a file tool on a loading server: the request right after the open, no warming note", async () => {
+    const core = make([outlineLike], loading, { capMs: 1500 });
+    const t0 = Date.now();
+    const r = await core.run("outlineLike", { file: env.file("a.fake") }, { root: env.root });
+    expect(r).toEqual({ text: "1" });
+    expect(Date.now() - t0).toBeLessThan(1000);
+    // A new file on the started server: not even the open grace (500 ms) is waited.
+    const t1 = Date.now();
+    const again = await core.run("outlineLike", { file: env.file("b.fake") }, { root: env.root });
+    expect(again).toEqual({ text: "2" });
+    expect(Date.now() - t1).toBeLessThan(300);
+  });
+
+  test("a project tool on the same server waits up to the cap", async () => {
+    const core = make([outlineLike, defLike], loading, { capMs: 600 });
+    const f = env.file("a.fake");
+    expect(await core.run("outlineLike", { file: f }, { root: env.root })).toEqual({ text: "1" });
+    const t0 = Date.now();
+    const r = await core.run("defLike", { file: f }, { root: env.root });
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(400);
+    expect(r.text).toMatch(/^2 \(server warming up, /);
+  });
+
+  test("a file tool on an importing server: the importing answer, no request sent", async () => {
+    const core = make([outlineLike, defLike], {}, { readySignal: "fake/ready", capMs: 300 });
+    const f = env.file("a.fake");
+    const t0 = Date.now();
+    const r = await core.run("outlineLike", { file: f }, { root: env.root });
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(290);
+    expect(r.text).toMatch(/^fake-engine is importing the project: /);
+    expect(r.isError).toBeUndefined();
+  });
+});
+
 describe("engine step before a call", () => {
   test("its notification reaches the server before the didOpen of the call's file, once per call", async () => {
     let runs = 0;
