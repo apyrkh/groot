@@ -409,12 +409,15 @@ export class ServerHandle {
     const cut = Math.max(0, ceiling - ms);
     if (cut >= capMs) return this.ready.wait(signal);
     let r = await this.ready.wait(signal, cut);
-    // A timer may fire a few ms before the clock reaches the ceiling: wait out the rest, so a
-    // wait cut at the ceiling ends stuck. A restart during the wait leaves a long rest: no wait.
-    for (let i = 0; i < 3 && !r.ready; i++) {
+    // A timer can fire before the clock reaches the ceiling (timer ticks are whole ms, the clock
+    // is fractional): wait out the rest, so a wait cut at the ceiling ends stuck. Round the rest
+    // up to a whole ms: a sub-ms wait would fire early again. Each pass advances the clock, so the
+    // loop ends. A restart during the wait leaves a
+    // long rest: no wait.
+    while (!r.ready) {
       const rest = ceiling - (this.importingMs() ?? ceiling);
       if (rest <= 0 || rest > 20) break;
-      r = await this.ready.wait(signal, rest);
+      r = await this.ready.wait(signal, Math.ceil(rest));
     }
     return r;
   }
