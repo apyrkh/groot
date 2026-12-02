@@ -54,6 +54,7 @@ describe("drifted lines", () => {
     const msg = err(text, { line: 9, symbol: "target" });
     expect(msg).toContain('symbol "target" not found on line 9');
     expect(msg).toContain("Line 9: x");
+    expect(msg).toContain("lsp_workspace_symbol");
   });
 
   test("nearest line wins, later line wins a tie", () => {
