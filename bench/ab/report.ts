@@ -128,6 +128,29 @@ export function baselineTable(stats: ArmStats[], base: "plain" | "rich"): string
   return [head, ...rows].join("\n");
 }
 
+/** Per task, the runs that called at least one groot tool, and which tools (all valid runs given). */
+export function useRateTable(runs: RunRecord[]): string {
+  const head = "| task | runs using groot | groot tools (calls) |\n|---|---|---|";
+  const tasks = [...new Set(runs.filter((r) => r.valid).map((r) => r.task))];
+  const rows = tasks.map((task) => {
+    const rs = runs.filter((r) => r.valid && r.task === task);
+    const mix: Record<string, number> = {};
+    let used = 0;
+    for (const r of rs) {
+      const n = Object.entries({ ...r.calls, ...r.subCalls }).filter(([k]) =>
+        k.startsWith("groot:"),
+      );
+      if (n.length > 0) used++;
+      for (const [k, v] of n) mix[k] = (mix[k] ?? 0) + v;
+    }
+    const tools = Object.entries(mix)
+      .map(([k, v]) => `${k.slice(6)} ${v}`)
+      .join(", ");
+    return `| ${task} | ${used}/${rs.length} | ${tools || "-"} |`;
+  });
+  return [head, ...rows].join("\n");
+}
+
 /** The needles found in `text` (home path, user names, temp folders): empty means clean. */
 export function privacyScan(text: string, needles: string[]): string[] {
   return [...new Set(needles.filter((n) => n.trim().length >= 3 && text.includes(n)))];
