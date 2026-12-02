@@ -161,6 +161,6 @@ export function resolvePosition(text: string, input: PositionInput): Resolution 
   }
   return {
     ok: false,
-    error: `symbol "${symbol}" not found on line ${line} (searched ±${SEARCH_RADIUS} lines). Line ${line}: ${shown(given)}`,
+    error: `symbol "${symbol}" not found on line ${line} (searched ±${SEARCH_RADIUS} lines). Line unknown? Find the symbol by name with lsp_workspace_symbol. Line ${line}: ${shown(given)}`,
   };
 }

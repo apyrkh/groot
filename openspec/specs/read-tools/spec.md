@@ -14,7 +14,7 @@ The three read-only code intelligence tools: where a symbol is defined, what it 
 
 #### Scenario: Symbol not found
 - **WHEN** the symbol is not within 3 lines
-- **THEN** the result is an error with the line text and the tool does not query the server
+- **THEN** the result is an error that suggests `lsp_workspace_symbol` and ends with the line text, and the tool does not query the server
 
 #### Scenario: Warming
 - **WHEN** readiness hits its cap
