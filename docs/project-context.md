@@ -734,6 +734,7 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
    - **rich**: a setup like the user's (`rg`, `fd`, tool guidance). This is groot's hardest case.
    - **plain**: default tools, no guidance. This is what most users have.
    - Report both. Never mix them.
+   - Built (2026-12-02): the harness in `bench/ab/` (4 arms, isolation checked by a zero-cost probe and on every run's start event, budget ledger and cap, dry run), 8 tasks with automatic checks and a self-test, and the pilot (2 hono tasks × 4 arms × 1 repeat on `sonnet`: 8 of 8 pass, $0.49). The full run (160 runs, projected at about $10 and 0.5 h from the pilot, a low bound) waits for the user's OK on spend. See `docs/BENCHMARKS.md`.
 
 ## D4. Open decisions for the user
 

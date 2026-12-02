@@ -190,6 +190,63 @@ A scan of a large tree costs about 100 ms, so a call that comes less than 2 s af
 
 jdtls is ready exactly at its `ServiceReady` message, with no quiet period after it. Checked on mockito with a cold `-data` folder: references of `MockMaker` (36 files) and `Mockito` (366 files) asked right after the first answer that was not "importing" equal the counts asked 10 s later.
 
+## Agent A/B test
+
+Question: does a real agent with groot finish real tasks more often, or in fewer requests, tool calls, tokens and $, than the same agent without it? The token benchmark above scripts both flows; this test runs a model. Harness: `bench/ab/` (usage in the header of `bench/ab/run.ts`). Raw transcripts stay in `bench/ab/runs/` (git-ignored); the aggregate is `bench/results/ab-<campaign>.json`.
+
+Arms, two baselines, never pooled:
+
+- `plain`: no MCP server, no guidance, and `rg`/`fd` hidden from the shell (what most users have).
+- `plain+groot`: the same, plus groot. The only groot text the agent sees is groot's own MCP instructions.
+- `rich`: no MCP server, plus a short generic `rg`/`fd`/line-range guide (`bench/ab/rich-guidance.md`) through `--append-system-prompt`. This is groot's hardest case.
+- `rich+groot`: the rich arm plus groot.
+
+Isolation: every run is `claude -p` in a fresh copy-on-write copy of a pinned clone under the system temp folder, with `--setting-sources project,local`, `--strict-mcp-config`, `--disable-slash-commands`, the sandbox on, WebFetch and WebSearch off, and `acceptEdits` with `Bash` and `mcp__groot` allowed (anything else is denied, not prompted). The user's login is used as it is; no config file changes. How it was checked: `--probe` runs all four arms against a local fake API (no model call) and asserts no user instruction file, no skills, only the arm's tools, the rich text only in rich arms and groot's instructions only in groot arms; a control without `--setting-sources` fails it. Every real run also checks its start event (MCP servers, tool names, model) against its arm and stops as `invalid` on a mismatch.
+
+Tasks (8, on hono, typescript-eslint and click; the details are in `openspec/changes/ab-test/design.md`, Decision 6): 4 find or explain tasks with an `ANSWER:` block checked against a set or a number, 1 fix and 3 renames checked by script (diff guards, `tsc`, `vitest`, a Python AST check, `pytest`). 5 of 8 have a trap that text search falls into (a name defined twice, an overloaded method, a barrel re-export). `--self-test` proves that every check fails before the work and passes on its reference.
+
+Metrics per task and arm: pass k/n, then the median (min-max) of $, turns (model requests), tool calls, input+cache tokens, output tokens and wall time, and the tool mix. $ is Claude Code's `total_cost_usd` (with a subscription login it is the API-equivalent figure).
+
+Budget: a campaign cap with a ledger that survives restarts; each run gets `--max-budget-usd min(per-run cap, cap - spent - $0.30)`. The full campaign also needs `--confirm-spend`.
+
+### Pilot (2026-12-02)
+
+`hono-callers` and `hono-rename`, 4 arms, 1 repeat, Claude Code 2.1.334, `sonnet`, effort `medium`, groot 0.2.1. 8 runs, all valid, all pass, $0.49 of the $5 cap, no permission denials. Raw numbers: `bench/results/ab-pilot.json`.
+
+Plain baseline (`plain` vs `plain+groot`):
+
+| task | arm | pass | $ | turns | tool calls | input+cache tokens | output tokens | wall s | groot / rg / grep / Read calls |
+|---|---|---|---|---|---|---|---|---|---|
+| hono-rename | plain | 1/1 | 0.06 | 5 | 4 | 90,374 | 1,087 | 13 | 0 / 0 / 1 / 0 |
+| hono-rename | plain+groot | 1/1 | 0.09 | 6 | 5 | 89,976 | 973 | 14 | 1 / 0 / 2 / 0 |
+| hono-callers | plain | 1/1 | 0.05 | 6 | 5 | 102,327 | 1,236 | 13 | 0 / 0 / 3 / 0 |
+| hono-callers | plain+groot | 1/1 | 0.05 | 4 | 3 | 67,093 | 691 | 8 | 0 / 0 / 2 / 0 |
+
+Rich baseline (`rich` vs `rich+groot`):
+
+| task | arm | pass | $ | turns | tool calls | input+cache tokens | output tokens | wall s | groot / rg / grep / Read calls |
+|---|---|---|---|---|---|---|---|---|---|
+| hono-rename | rich | 1/1 | 0.09 | 4 | 3 | 70,694 | 781 | 9 | 0 / 1 / 0 / 0 |
+| hono-rename | rich+groot | 1/1 | 0.05 | 5 | 4 | 73,855 | 703 | 11 | 1 / 2 / 0 / 0 |
+| hono-callers | rich | 1/1 | 0.05 | 6 | 5 | 103,297 | 1,004 | 12 | 0 / 1 / 0 / 0 |
+| hono-callers | rich+groot | 1/1 | 0.05 | 4 | 3 | 70,217 | 834 | 9 | 0 / 1 / 0 / 0 |
+
+What the transcripts show (read by hand):
+
+- Every pass is a real pass. All 8 agents saw that `src/client/utils.ts` has its own `mergePath` and left it alone; 3 of the 4 `hono-callers` answers also named the recursive `mergePath` call, which the check accepts.
+- Both groot arms renamed with one `lsp_rename` call (after a `ToolSearch` that loads the deferred tool), then fixed the doc comments and test titles by hand. Both non-groot arms renamed with `perl` after a `sed \b` attempt that does nothing on macOS.
+- For `hono-callers`, neither groot arm used groot: one search and a few `sed` reads were enough.
+- No plain arm tried `rg`, so the hidden `rg` was never hit; they used `grep -rn` directly.
+
+Caveats:
+
+- 1 repeat per cell: the pilot checks the harness, isolation and cost. It says nothing about groot yet.
+- The pilot tasks are the two easiest (hono, one package). The full run adds the monorepo and Python tasks.
+- The machine ran on battery, not on power: wall times may be noisier.
+- Runs share the API prompt cache. The first run with a new prompt prefix (here the first two runs, `hono-rename` in `plain+groot` and `rich`) wrote about 16k cache tokens and read none; later runs read about 10k from the cache. This adds about $0.03-0.04 to such a run; the token totals do not change. In the full run, the shuffled order and the median over 5 repeats limit the effect.
+
+Full run (waits for the user's OK on spend): 8 tasks × 4 arms × 5 repeats = 160 runs. The dry run projects $9.75 and about 0.5 h from the pilot medians ($0.05 per find run, $0.07 per refactor run, about 0.2 min each). This is a low bound: it comes from the two hono tasks only.
+
 ## Duplicate servers (S5)
 
 Run `bun bench/procs.ts` while several sessions or subagents are busy. It lists each groot process with its client, its working directory and its language servers, with process-tree RSS, and marks a root that has 2 or more servers as `DUPLICATE`. To keep samples for a week, run `bun bench/procs.ts --json >> ~/groot-procs.jsonl` (one line per run). It needs `ps`, and `lsof` on macOS.

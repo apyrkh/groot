@@ -1,0 +1,13 @@
+diff --git a/src/utils/url.ts b/src/utils/url.ts
+index 07118c1..63f4e79 100644
+--- a/src/utils/url.ts
++++ b/src/utils/url.ts
+@@ -204,7 +204,7 @@ export const checkOptionalParameter = (path: string): string[] | null => {
+     in other cases it will return null
+   */
+ 
+-  if (path.charCodeAt(path.length - 1) !== 63 || !path.includes(':')) {
++  if (path.charCodeAt(path.length - 2) !== 63 || !path.includes(':')) {
+     return null
+   }
+ 

@@ -1,0 +1,148 @@
+diff --git a/src/hono-base.ts b/src/hono-base.ts
+index 668dcc3..3e0c67f 100644
+--- a/src/hono-base.ts
++++ b/src/hono-base.ts
+@@ -28,7 +28,7 @@ import type {
+ } from './types'
+ import { COMPOSED_HANDLER } from './utils/constants'
+ import { createMountedRequest } from './utils/mount'
+-import { getPath, getPathNoStrict, mergePath } from './utils/url'
++import { getPath, getPathNoStrict, joinPaths } from './utils/url'
+ 
+ const notFoundHandler: NotFoundHandler = (c) => {
+   return c.text('404 Not Found', 404)
+@@ -268,7 +268,7 @@ class Hono<
+     path: SubPath
+   ): Hono<E, S, MergePath<BasePath, SubPath>, MergePath<BasePath, SubPath>> {
+     const subApp = this.#clone()
+-    subApp._basePath = mergePath(this._basePath, path)
++    subApp._basePath = joinPaths(this._basePath, path)
+     return subApp
+   }
+ 
+@@ -398,15 +398,15 @@ class Hono<
+ 
+       await next()
+     }
+-    this.#addRoute(METHOD_NAME_ALL, mergePath(path, '*'), handler)
++    this.#addRoute(METHOD_NAME_ALL, joinPaths(path, '*'), handler)
+     return this
+   }
+ 
+   #addRoute(method: string, path: string, handler: H, baseRoutePath?: string): void {
+-    path = mergePath(this._basePath, path)
++    path = joinPaths(this._basePath, path)
+     const r: RouterRoute = {
+       basePath:
+-        baseRoutePath !== undefined ? mergePath(this._basePath, baseRoutePath) : this._basePath,
++        baseRoutePath !== undefined ? joinPaths(this._basePath, baseRoutePath) : this._basePath,
+       path,
+       method,
+       handler,
+@@ -527,7 +527,7 @@ class Hono<
+     input = input.toString()
+     return this.fetch(
+       new Request(
+-        /^https?:\/\//.test(input) ? input : `http://localhost${mergePath('/', input)}`,
++        /^https?:\/\//.test(input) ? input : `http://localhost${joinPaths('/', input)}`,
+         requestInit
+       ),
+       Env,
+diff --git a/src/utils/url.test.ts b/src/utils/url.test.ts
+index 58aa1c4..b0f24c5 100644
+--- a/src/utils/url.test.ts
++++ b/src/utils/url.test.ts
+@@ -7,7 +7,7 @@ import {
+   getQueryParam,
+   getQueryParams,
+   getQueryStrings,
+-  mergePath,
++  joinPaths,
+   splitPath,
+   splitRoutingPath,
+ } from './url'
+@@ -258,34 +258,34 @@ describe('url', () => {
+     })
+   })
+ 
+-  describe('mergePath', () => {
+-    it('mergePath', () => {
+-      expect(mergePath('/book', '/')).toBe('/book')
+-      expect(mergePath('/book/', '/')).toBe('/book/')
+-      expect(mergePath('/book', '/hey')).toBe('/book/hey')
+-      expect(mergePath('/book/', '/hey')).toBe('/book/hey')
+-      expect(mergePath('/book', '/hey/')).toBe('/book/hey/')
+-      expect(mergePath('/book/', '/hey/')).toBe('/book/hey/')
+-      expect(mergePath('/book', 'hey', 'say')).toBe('/book/hey/say')
+-      expect(mergePath('/book', '/hey/', '/say/')).toBe('/book/hey/say/')
+-      expect(mergePath('/book', '/hey/', '/say/', '/')).toBe('/book/hey/say/')
+-      expect(mergePath('/book', '/hey', '/say', '/')).toBe('/book/hey/say')
+-      expect(mergePath('/', '/book', '/hey', '/say', '/')).toBe('/book/hey/say')
++  describe('joinPaths', () => {
++    it('joinPaths', () => {
++      expect(joinPaths('/book', '/')).toBe('/book')
++      expect(joinPaths('/book/', '/')).toBe('/book/')
++      expect(joinPaths('/book', '/hey')).toBe('/book/hey')
++      expect(joinPaths('/book/', '/hey')).toBe('/book/hey')
++      expect(joinPaths('/book', '/hey/')).toBe('/book/hey/')
++      expect(joinPaths('/book/', '/hey/')).toBe('/book/hey/')
++      expect(joinPaths('/book', 'hey', 'say')).toBe('/book/hey/say')
++      expect(joinPaths('/book', '/hey/', '/say/')).toBe('/book/hey/say/')
++      expect(joinPaths('/book', '/hey/', '/say/', '/')).toBe('/book/hey/say/')
++      expect(joinPaths('/book', '/hey', '/say', '/')).toBe('/book/hey/say')
++      expect(joinPaths('/', '/book', '/hey', '/say', '/')).toBe('/book/hey/say')
+ 
+-      expect(mergePath('book', '/')).toBe('/book')
+-      expect(mergePath('book/', '/')).toBe('/book/')
+-      expect(mergePath('book', '/hey')).toBe('/book/hey')
+-      expect(mergePath('book', 'hey')).toBe('/book/hey')
+-      expect(mergePath('book', 'hey/')).toBe('/book/hey/')
++      expect(joinPaths('book', '/')).toBe('/book')
++      expect(joinPaths('book/', '/')).toBe('/book/')
++      expect(joinPaths('book', '/hey')).toBe('/book/hey')
++      expect(joinPaths('book', 'hey')).toBe('/book/hey')
++      expect(joinPaths('book', 'hey/')).toBe('/book/hey/')
+     })
+     it('Should be `/book`', () => {
+-      expect(mergePath('/', 'book')).toBe('/book')
++      expect(joinPaths('/', 'book')).toBe('/book')
+     })
+     it('Should be `/book`', () => {
+-      expect(mergePath('/', '/book')).toBe('/book')
++      expect(joinPaths('/', '/book')).toBe('/book')
+     })
+     it('Should be `/`', () => {
+-      expect(mergePath('/', '/')).toBe('/')
++      expect(joinPaths('/', '/')).toBe('/')
+     })
+   })
+ 
+diff --git a/src/utils/url.ts b/src/utils/url.ts
+index 07118c1..4c4fd9a 100644
+--- a/src/utils/url.ts
++++ b/src/utils/url.ts
+@@ -179,18 +179,18 @@ export const getPathNoStrict = (request: Request): string => {
+  * @param {string[]} ...paths - The paths to merge.
+  * @returns {string} The merged path.
+  * @example
+- * mergePath('/api', '/users') // '/api/users'
+- * mergePath('/api/', '/users') // '/api/users'
+- * mergePath('/api', '/') // '/api'
+- * mergePath('/api/', '/') // '/api/'
++ * joinPaths('/api', '/users') // '/api/users'
++ * joinPaths('/api/', '/users') // '/api/users'
++ * joinPaths('/api', '/') // '/api'
++ * joinPaths('/api/', '/') // '/api/'
+  */
+-export const mergePath: (...paths: string[]) => string = (
++export const joinPaths: (...paths: string[]) => string = (
+   base: string | undefined,
+   sub: string | undefined,
+   ...rest: string[]
+ ): string => {
+   if (rest.length) {
+-    sub = mergePath(sub as string, ...rest)
++    sub = joinPaths(sub as string, ...rest)
+   }
+   return `${base?.[0] === '/' ? '' : '/'}${base}${
+     sub === '/' ? '' : `${base?.at(-1) === '/' ? '' : '/'}${sub?.[0] === '/' ? sub.slice(1) : sub}`

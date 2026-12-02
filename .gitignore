@@ -7,3 +7,4 @@ dist/
 spikes/.cache/
 .test-build/
 spikes/results/*.partial.json
+bench/ab/runs/

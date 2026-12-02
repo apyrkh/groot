@@ -1,0 +1,675 @@
+{
+  "campaign": "pilot",
+  "date": "2026-12-02",
+  "agent": "Claude Code",
+  "versions": [
+    "2.1.334"
+  ],
+  "models": [
+    "sonnet"
+  ],
+  "efforts": [
+    "medium"
+  ],
+  "groot": {
+    "version": "0.2.1",
+    "commit": "0619df1"
+  },
+  "repos": {
+    "hono": "717dc17cb80bff270ddc557614fe3c3e1b916a1f"
+  },
+  "note": "Report by baseline: compare plain+groot only with plain, rich+groot only with rich.",
+  "caveats": [
+    "1 repeat per task and arm: the pilot checks the harness, isolation and cost; it says nothing yet about groot.",
+    "Ran on battery, not on power: wall times may be noisier.",
+    "Runs share the API prompt cache: the first run with a new prompt prefix paid about 16k cache-write tokens and read 0 (here hono-rename.plain+groot.r1 and hono-rename.rich.r1, the first two runs), later runs read about 10k from the cache. This moves $ by about $0.03-0.04 for such a run; the token totals are not affected."
+  ],
+  "stats": [
+    {
+      "task": "hono-rename",
+      "arm": "plain",
+      "n": 1,
+      "pass": 1,
+      "costUsd": {
+        "median": 0.0578578,
+        "min": 0.0578578,
+        "max": 0.0578578
+      },
+      "turns": {
+        "median": 5,
+        "min": 5,
+        "max": 5
+      },
+      "toolCalls": {
+        "median": 4,
+        "min": 4,
+        "max": 4
+      },
+      "inputTokens": {
+        "median": 90374,
+        "min": 90374,
+        "max": 90374
+      },
+      "outputTokens": {
+        "median": 1087,
+        "min": 1087,
+        "max": 1087
+      },
+      "wallSec": {
+        "median": 13.178,
+        "min": 13.178,
+        "max": 13.178
+      },
+      "toolMix": {
+        "Bash:grep": 1,
+        "Bash:sed": 1,
+        "Bash:git": 1,
+        "Bash:other": 1
+      },
+      "stops": {
+        "done": 1
+      }
+    },
+    {
+      "task": "hono-rename",
+      "arm": "plain+groot",
+      "n": 1,
+      "pass": 1,
+      "costUsd": {
+        "median": 0.0944222,
+        "min": 0.0944222,
+        "max": 0.0944222
+      },
+      "turns": {
+        "median": 6,
+        "min": 6,
+        "max": 6
+      },
+      "toolCalls": {
+        "median": 5,
+        "min": 5,
+        "max": 5
+      },
+      "inputTokens": {
+        "median": 89976,
+        "min": 89976,
+        "max": 89976
+      },
+      "outputTokens": {
+        "median": 973,
+        "min": 973,
+        "max": 973
+      },
+      "wallSec": {
+        "median": 13.729,
+        "min": 13.729,
+        "max": 13.729
+      },
+      "toolMix": {
+        "ToolSearch": 1,
+        "Bash:grep": 2,
+        "groot:lsp_rename": 1,
+        "Bash:sed": 1
+      },
+      "stops": {
+        "done": 1
+      }
+    },
+    {
+      "task": "hono-rename",
+      "arm": "rich",
+      "n": 1,
+      "pass": 1,
+      "costUsd": {
+        "median": 0.08805859999999999,
+        "min": 0.08805859999999999,
+        "max": 0.08805859999999999
+      },
+      "turns": {
+        "median": 4,
+        "min": 4,
+        "max": 4
+      },
+      "toolCalls": {
+        "median": 3,
+        "min": 3,
+        "max": 3
+      },
+      "inputTokens": {
+        "median": 70694,
+        "min": 70694,
+        "max": 70694
+      },
+      "outputTokens": {
+        "median": 781,
+        "min": 781,
+        "max": 781
+      },
+      "wallSec": {
+        "median": 9.255,
+        "min": 9.255,
+        "max": 9.255
+      },
+      "toolMix": {
+        "Bash:rg": 1,
+        "Bash:sed": 1,
+        "Bash:other": 1
+      },
+      "stops": {
+        "done": 1
+      }
+    },
+    {
+      "task": "hono-rename",
+      "arm": "rich+groot",
+      "n": 1,
+      "pass": 1,
+      "costUsd": {
+        "median": 0.047510500000000004,
+        "min": 0.047510500000000004,
+        "max": 0.047510500000000004
+      },
+      "turns": {
+        "median": 5,
+        "min": 5,
+        "max": 5
+      },
+      "toolCalls": {
+        "median": 4,
+        "min": 4,
+        "max": 4
+      },
+      "inputTokens": {
+        "median": 73855,
+        "min": 73855,
+        "max": 73855
+      },
+      "outputTokens": {
+        "median": 703,
+        "min": 703,
+        "max": 703
+      },
+      "wallSec": {
+        "median": 10.84,
+        "min": 10.84,
+        "max": 10.84
+      },
+      "toolMix": {
+        "ToolSearch": 1,
+        "Bash:rg": 2,
+        "groot:lsp_rename": 1
+      },
+      "stops": {
+        "done": 1
+      }
+    },
+    {
+      "task": "hono-callers",
+      "arm": "plain",
+      "n": 1,
+      "pass": 1,
+      "costUsd": {
+        "median": 0.054279600000000004,
+        "min": 0.054279600000000004,
+        "max": 0.054279600000000004
+      },
+      "turns": {
+        "median": 6,
+        "min": 6,
+        "max": 6
+      },
+      "toolCalls": {
+        "median": 5,
+        "min": 5,
+        "max": 5
+      },
+      "inputTokens": {
+        "median": 102327,
+        "min": 102327,
+        "max": 102327
+      },
+      "outputTokens": {
+        "median": 1236,
+        "min": 1236,
+        "max": 1236
+      },
+      "wallSec": {
+        "median": 12.796,
+        "min": 12.796,
+        "max": 12.796
+      },
+      "toolMix": {
+        "Bash:grep": 3,
+        "Bash:sed": 2
+      },
+      "stops": {
+        "done": 1
+      }
+    },
+    {
+      "task": "hono-callers",
+      "arm": "plain+groot",
+      "n": 1,
+      "pass": 1,
+      "costUsd": {
+        "median": 0.0476815,
+        "min": 0.0476815,
+        "max": 0.0476815
+      },
+      "turns": {
+        "median": 4,
+        "min": 4,
+        "max": 4
+      },
+      "toolCalls": {
+        "median": 3,
+        "min": 3,
+        "max": 3
+      },
+      "inputTokens": {
+        "median": 67093,
+        "min": 67093,
+        "max": 67093
+      },
+      "outputTokens": {
+        "median": 691,
+        "min": 691,
+        "max": 691
+      },
+      "wallSec": {
+        "median": 8.309,
+        "min": 8.309,
+        "max": 8.309
+      },
+      "toolMix": {
+        "Bash:grep": 2,
+        "Bash:sed": 1
+      },
+      "stops": {
+        "done": 1
+      }
+    },
+    {
+      "task": "hono-callers",
+      "arm": "rich",
+      "n": 1,
+      "pass": 1,
+      "costUsd": {
+        "median": 0.05018849999999999,
+        "min": 0.05018849999999999,
+        "max": 0.05018849999999999
+      },
+      "turns": {
+        "median": 6,
+        "min": 6,
+        "max": 6
+      },
+      "toolCalls": {
+        "median": 5,
+        "min": 5,
+        "max": 5
+      },
+      "inputTokens": {
+        "median": 103297,
+        "min": 103297,
+        "max": 103297
+      },
+      "outputTokens": {
+        "median": 1004,
+        "min": 1004,
+        "max": 1004
+      },
+      "wallSec": {
+        "median": 11.632,
+        "min": 11.632,
+        "max": 11.632
+      },
+      "toolMix": {
+        "Bash:rg": 1,
+        "Bash:sed": 4
+      },
+      "stops": {
+        "done": 1
+      }
+    },
+    {
+      "task": "hono-callers",
+      "arm": "rich+groot",
+      "n": 1,
+      "pass": 1,
+      "costUsd": {
+        "median": 0.04547709999999999,
+        "min": 0.04547709999999999,
+        "max": 0.04547709999999999
+      },
+      "turns": {
+        "median": 4,
+        "min": 4,
+        "max": 4
+      },
+      "toolCalls": {
+        "median": 3,
+        "min": 3,
+        "max": 3
+      },
+      "inputTokens": {
+        "median": 70217,
+        "min": 70217,
+        "max": 70217
+      },
+      "outputTokens": {
+        "median": 834,
+        "min": 834,
+        "max": 834
+      },
+      "wallSec": {
+        "median": 8.876,
+        "min": 8.876,
+        "max": 8.876
+      },
+      "toolMix": {
+        "Bash:rg": 1,
+        "Bash:sed": 2
+      },
+      "stops": {
+        "done": 1
+      }
+    }
+  ],
+  "runs": [
+    {
+      "id": "hono-rename.plain+groot.r1",
+      "task": "hono-rename",
+      "arm": "plain+groot",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 6,
+      "toolCalls": 5,
+      "costUsd": 0.0944222,
+      "usage": {
+        "input": 10,
+        "output": 973,
+        "cacheWrite": 19404,
+        "cacheRead": 70562
+      },
+      "wallMs": 13729,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 2,
+        "groot:lsp_rename": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-rename.rich.r1",
+      "task": "hono-rename",
+      "arm": "rich",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.08805859999999999,
+      "usage": {
+        "input": 8,
+        "output": 781,
+        "cacheWrite": 18760,
+        "cacheRead": 51926
+      },
+      "wallMs": 9255,
+      "calls": {
+        "Bash:rg": 1,
+        "Bash:sed": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-callers.rich.r1",
+      "task": "hono-callers",
+      "arm": "rich",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 6,
+      "toolCalls": 5,
+      "costUsd": 0.05018849999999999,
+      "usage": {
+        "input": 12,
+        "output": 1004,
+        "cacheWrite": 7640,
+        "cacheRead": 95645
+      },
+      "wallMs": 11632,
+      "calls": {
+        "Bash:rg": 1,
+        "Bash:sed": 4
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-callers.rich+groot.r1",
+      "task": "hono-callers",
+      "arm": "rich+groot",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.04547709999999999,
+      "usage": {
+        "input": 8,
+        "output": 834,
+        "cacheWrite": 7718,
+        "cacheRead": 62491
+      },
+      "wallMs": 8876,
+      "calls": {
+        "Bash:rg": 1,
+        "Bash:sed": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-callers.plain+groot.r1",
+      "task": "hono-callers",
+      "arm": "plain+groot",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0476815,
+      "usage": {
+        "input": 8,
+        "output": 691,
+        "cacheWrite": 8730,
+        "cacheRead": 58355
+      },
+      "wallMs": 8309,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-rename.plain.r1",
+      "task": "hono-rename",
+      "arm": "plain",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0578578,
+      "usage": {
+        "input": 10,
+        "output": 1087,
+        "cacheWrite": 9726,
+        "cacheRead": 80638
+      },
+      "wallMs": 13178,
+      "calls": {
+        "Bash:grep": 1,
+        "Bash:sed": 1,
+        "Bash:git": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-callers.plain.r1",
+      "task": "hono-callers",
+      "arm": "plain",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 6,
+      "toolCalls": 5,
+      "costUsd": 0.054279600000000004,
+      "usage": {
+        "input": 12,
+        "output": 1236,
+        "cacheWrite": 8119,
+        "cacheRead": 94196
+      },
+      "wallMs": 12796,
+      "calls": {
+        "Bash:grep": 3,
+        "Bash:sed": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-rename.rich+groot.r1",
+      "task": "hono-rename",
+      "arm": "rich+groot",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.047510500000000004,
+      "usage": {
+        "input": 8,
+        "output": 703,
+        "cacheWrite": 8482,
+        "cacheRead": 65365
+      },
+      "wallMs": 10840,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:rg": 2,
+        "groot:lsp_rename": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+// Pure: parses a Claude Code stream-JSON transcript (`claude -p --output-format stream-json`)
+// into run metrics, and checks the start event against the run's arm. No I/O.
+
+export type Arm = "plain" | "plain+groot" | "rich" | "rich+groot";
+export const ARMS: readonly Arm[] = ["plain", "plain+groot", "rich", "rich+groot"];
+export const hasGroot = (arm: Arm): boolean => arm.endsWith("+groot");
+export const isRich = (arm: Arm): boolean => arm.startsWith("rich");
+
+export interface StartInfo {
+  model: string;
+  version: string;
+  mcpServers: { name: string; status: string }[];
+  tools: string[];
+  plugins: { name: string; source: string }[];
+  skills: number;
+  slashCommands: string[];
+  sandbox: boolean;
+}
+
+export interface Usage {
+  input: number;
+  output: number;
+  cacheWrite: number;
+  cacheRead: number;
+}
+
+export type StopReason = "done" | "budget" | "error" | "timeout" | "none";
+
+export interface RunMetrics {
+  start: StartInfo | null;
+  /** Tool calls of the main agent by key: `Read`, `Bash:rg`, `groot:lsp_references`, ... */
+  calls: Record<string, number>;
+  /** Tool calls made inside subagents (assistant events with a parent tool id), by key. */
+  subCalls: Record<string, number>;
+  toolCalls: number;
+  turns: number;
+  durationMs: number;
+  costUsd: number;
+  usage: Usage;
+  stop: StopReason;
+  /** The result event's raw subtype and terminal reason, for the reader. */
+  stopDetail: string;
+  permissionDenials: number;
+  finalText: string;
+  traces: { bodyTrue: number; readAfterNav: number; referencePages: number };
+}
+
+// First shell words that get their own row; the rest go to `Bash:other`.
+const SHELL_WORDS = new Set(["rg", "grep", "fd", "find", "sed", "cat", "head", "git", "npx"]);
+
+/** The key of a shell command: its first word, after leading `cd <dir> &&` and env assignments. */
+export function bashKey(command: string): string {
+  let rest = command.trim();
+  for (;;) {
+    const cd = /^cd\s+\S+\s*(?:&&|;)\s*/.exec(rest);
+    if (!cd) break;
+    rest = rest.slice(cd[0].length);
+  }
+  const words = rest.split(/\s+/).filter((w) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w));
+  const first = (words[0] ?? "").replace(/^.*\//, "");
+  return `Bash:${SHELL_WORDS.has(first) ? first : "other"}`;
+}
+
+export function toolKey(name: string, input: Record<string, unknown>): string {
+  if (name === "Bash") return bashKey(typeof input.command === "string" ? input.command : "");
+  if (name.startsWith("mcp__groot__")) return `groot:${name.slice("mcp__groot__".length)}`;
+  if (name === "Task") return "Agent";
+  return name;
+}
+
+type Json = Record<string, unknown>;
+const obj = (v: unknown): Json => (v && typeof v === "object" ? (v as Json) : {});
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+function parseStart(e: Json): StartInfo {
+  const list = (v: unknown) => (Array.isArray(v) ? v : []);
+  return {
+    model: str(e.model),
+    version: str(e.claude_code_version),
+    mcpServers: list(e.mcp_servers).map((s) => ({
+      name: str(obj(s).name),
+      status: str(obj(s).status),
+    })),
+    tools: list(e.tools).map(str),
+    plugins: list(e.plugins).map((p) => ({ name: str(obj(p).name), source: str(obj(p).source) })),
+    skills: list(e.skills).length,
+    slashCommands: list(e.slash_commands).map(str),
+    sandbox: e.sandbox_enabled === true,
+  };
+}
+
+function stopOf(r: Json): StopReason {
+  const subtype = str(r.subtype);
+  const terminal = str(r.terminal_reason);
+  if (/budget/.test(subtype) || /budget/.test(terminal)) return "budget";
+  if (r.is_error === true || subtype !== "success") return "error";
+  return "done";
+}
+
+const sameFile = (readPath: string, file: string): boolean =>
+  file !== "" && (readPath === file || readPath.endsWith(`/${file.replace(/^\.\//, "")}`));
+
+export function parseStream(text: string): RunMetrics {
+  const m: RunMetrics = {
+    start: null,
+    calls: {},
+    subCalls: {},
+    toolCalls: 0,
+    turns: 0,
+    durationMs: 0,
+    costUsd: 0,
+    usage: { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 },
+    stop: "none",
+    stopDetail: "",
+    permissionDenials: 0,
+    finalText: "",
+    traces: { bodyTrue: 0, readAfterNav: 0, referencePages: 0 },
+  };
+  // The file of the main agent's last `lsp_definition` / `symbol_brief` call, until another call.
+  let navFile = "";
+  for (const line of text.split("\n")) {
+    if (!line.trim().startsWith("{")) continue;
+    let e: Json;
+    try {
+      e = JSON.parse(line) as Json;
+    } catch {
+      continue;
+    }
+    if (e.type === "system" && e.subtype === "init" && !m.start) m.start = parseStart(e);
+    else if (e.type === "assistant") {
+      const sub = typeof e.parent_tool_use_id === "string" && e.parent_tool_use_id !== "";
+      const content = obj(e.message).content;
+      for (const b of Array.isArray(content) ? content : []) {
+        const block = obj(b);
+        if (block.type !== "tool_use") continue;
+        const name = str(block.name);
+        const input = obj(block.input);
+        const key = toolKey(name, input);
+        const bucket = sub ? m.subCalls : m.calls;
+        bucket[key] = (bucket[key] ?? 0) + 1;
+        m.toolCalls++;
+        if (sub) continue;
+        if (key.startsWith("groot:") && input.body === true) m.traces.bodyTrue++;
+        if (key === "groot:lsp_references" && num(input.offset) > 0) m.traces.referencePages++;
+        if (key === "Read" && sameFile(str(input.file_path), navFile)) m.traces.readAfterNav++;
+        navFile =
+          key === "groot:lsp_definition" || key === "groot:symbol_brief" ? str(input.file) : "";
+      }
+    } else if (e.type === "result") {
+      const u = obj(e.usage);
+      m.turns = num(e.num_turns);
+      m.durationMs = num(e.duration_ms);
+      m.costUsd = num(e.total_cost_usd);
+      m.usage = {
+        input: num(u.input_tokens),
+        output: num(u.output_tokens),
+        cacheWrite: num(u.cache_creation_input_tokens),
+        cacheRead: num(u.cache_read_input_tokens),
+      };
+      m.stop = stopOf(e);
+      m.stopDetail = [str(e.subtype), str(e.terminal_reason)].filter(Boolean).join("/");
+      m.permissionDenials = Array.isArray(e.permission_denials) ? e.permission_denials.length : 0;
+      m.finalText = str(e.result);
+    }
+  }
+  return m;
+}
+
+/**
+ * Checks a session's start event against its arm. Returns the problems; empty means valid.
+ * `model` is the alias the run asked for (`sonnet`), matched inside the full model id.
+ */
+export function checkStart(start: StartInfo | null, arm: Arm, model: string): string[] {
+  if (!start) return ["no start event"];
+  const out: string[] = [];
+  const servers = start.mcpServers.map((s) => `${s.name}(${s.status})`);
+  if (hasGroot(arm)) {
+    if (servers.join(",") !== "groot(connected)") out.push(`MCP servers: ${servers.join(",")}`);
+    if (!start.tools.some((t) => t.startsWith("mcp__groot__"))) out.push("no groot tools");
+  } else if (servers.length > 0) out.push(`MCP servers: ${servers.join(",")}`);
+  const strayMcp = start.tools.filter(
+    (t) => t.startsWith("mcp__") && !(hasGroot(arm) && t.startsWith("mcp__groot__")),
+  );
+  if (strayMcp.length > 0) out.push(`MCP tools: ${strayMcp.join(",")}`);
+  const blocked = start.tools.filter((t) => t === "WebFetch" || t === "WebSearch" || t === "Skill");
+  if (blocked.length > 0) out.push(`tools that must be off: ${blocked.join(",")}`);
+  if (start.skills > 0) out.push(`skills: ${start.skills}`);
+  const slash = start.slashCommands.filter((c) => !(hasGroot(arm) && c.startsWith("mcp__groot__")));
+  if (slash.length > 0) out.push(`slash commands: ${slash.join(",")}`);
+  const userPlugins = start.plugins.filter((p) => !p.source.endsWith("@builtin"));
+  if (userPlugins.length > 0) out.push(`plugins: ${userPlugins.map((p) => p.name).join(",")}`);
+  if (!start.sandbox) out.push("sandbox off");
+  if (!start.model.includes(model)) out.push(`model ${start.model}, asked for ${model}`);
+  return out;
+}
