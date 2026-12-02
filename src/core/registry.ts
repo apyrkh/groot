@@ -229,6 +229,8 @@ export class ProviderRegistry {
       created.start.then(
         (h) => {
           created.handle = h;
+          // After the start: a start that fails stops no other server.
+          this.checkBudgetLater(created);
         },
         () => {},
       );
@@ -239,7 +241,6 @@ export class ProviderRegistry {
         const message = err instanceof Error ? err.message : String(err);
         if (!this.disposed) this.failedStarts.set(key, { at: this.clock.now(), message });
       });
-      this.checkBudgetLater(created);
     }
     const e = entry;
     e.inFlight++;
@@ -321,16 +322,25 @@ export class ProviderRegistry {
       .sort((a, b) => a.lastUsedAt - b.lastUsedAt);
   }
 
+  /** Entries with a live or starting process: a crashed server does not count. */
+  private liveCount(): number {
+    let n = 0;
+    for (const e of this.entries.values()) if (e.handle?.status !== "failed") n++;
+    return n;
+  }
+
   private async checkBudget(made: Entry): Promise<void> {
+    if (this.disposed) return;
     const cap = this.maxServers;
-    if (cap > 0 && this.entries.size > cap) {
+    if (cap > 0 && this.liveCount() > cap) {
       for (const e of this.candidates(made)) {
-        if (this.entries.size <= cap) break;
+        if (this.liveCount() <= cap) break;
         this.stop(e, { kind: "cap", limit: cap });
       }
-      if (this.entries.size > cap) {
+      const n = this.liveCount();
+      if (n > cap) {
         this.deps.logger.info(
-          `server cap ${cap} exceeded: ${this.entries.size} servers, none can be stopped now`,
+          `server cap ${cap} exceeded: ${n} servers, no more can be stopped now`,
         );
       }
     }
@@ -362,7 +372,7 @@ export class ProviderRegistry {
     }
     if (total > budget) {
       this.deps.logger.info(
-        `memory budget exceeded: servers use ${Math.round(total / 1048576)} MB, none can be stopped now`,
+        `memory budget exceeded: servers use ${Math.round(total / 1048576)} MB, no more can be stopped now`,
       );
     }
   }
@@ -386,7 +396,10 @@ export class ProviderRegistry {
       at: this.clock.now(),
       reason,
     };
-    this.stops = [record, ...this.stops.filter((r) => r.key !== e.key)].slice(0, STOPPED_KEPT);
+    // A crashed server is not an idle or budget stop: its failure stays the story.
+    if (e.handle?.status !== "failed") {
+      this.stops = [record, ...this.stops.filter((r) => r.key !== e.key)].slice(0, STOPPED_KEPT);
+    }
     e.start.then(
       (h) => h.shutdown(),
       () => {},

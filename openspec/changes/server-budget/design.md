@@ -30,7 +30,7 @@ See proposal.md (Why) for the measurements. Current state that shapes the approa
 
 ### 1. Where: the registry, at the start of a new server
 
-The registry checks the limits each time it creates a new entry (a new server start), and only then. The check runs in the background, chained so only one runs at a time; the new call does not wait for it. It never stops the new entry.
+The registry checks the limits each time a new entry's start succeeds, and only then (review fix: a start that fails stops nothing, and a crashed server is not counted against the cap). The check runs in the background, chained so only one runs at a time; the new call does not wait for it. It never stops the new entry.
 
 Why only at a start: in this registry a server count only grows at a start, and that is the worktree-flow trigger. A periodic check would spawn `ps` every interval on battery for little gain; the idle stop still covers servers that grow later.
 

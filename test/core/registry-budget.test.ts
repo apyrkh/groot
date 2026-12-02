@@ -218,6 +218,65 @@ describe("server budget", () => {
     expect(pidAlive(pa)).toBe(true);
   });
 
+  test("dispose during the ps wait: nothing is stopped or recorded after it", async () => {
+    let answer: ((m: Map<number, number>) => void) | undefined;
+    const s = setup({
+      memoryBudgetBytes: 1 * GB,
+      rss: () => new Promise((r) => (answer = r)),
+    });
+    const [a, b] = s.files;
+    const pa = await s.use(a);
+    await s.clock.advance(5 * MIN);
+    await s.use(b);
+    await waitFor(() => answer !== undefined, 3000, "ps call");
+    await s.reg.dispose();
+    answer?.(new Map([[pa, 3 * GB]]));
+    await settle();
+    expect(s.reg.stopped()).toEqual([]);
+    expect(env.logs.join("")).not.toContain("server budget check failed");
+  });
+
+  test("a failed check is a warning, and the next check still runs", async () => {
+    let calls = 0;
+    const s = setup({
+      memoryBudgetBytes: 1 * GB,
+      rss: async (pids) => {
+        calls++;
+        if (calls === 1) throw new Error("ps broke");
+        return new Map(pids.map((p) => [p, 3 * GB]));
+      },
+    });
+    const [a, b, c] = s.files;
+    const pa = await s.use(a);
+    await s.clock.advance(5 * MIN);
+    await s.use(b);
+    await waitFor(() => env.logs.join("").includes("server budget check failed"), 3000, "warn");
+    expect(pidAlive(pa)).toBe(true);
+    await s.clock.advance(5 * MIN);
+    await s.use(c);
+    await waitFor(() => !pidAlive(pa), 3000, "eviction of a");
+    expect(s.reg.stopped().map((r) => r.reason.kind)).toContain("memory");
+  });
+
+  test("a start that fails stops no other server", async () => {
+    const s = setup({ maxServers: 1 });
+    const [a, b] = s.files;
+    const pa = await s.use(a);
+    await s.clock.advance(5 * MIN);
+    env.provider.engines = async () => [
+      {
+        id: "bad",
+        prepare: async () => {
+          throw new Error("no binary");
+        },
+      },
+    ];
+    await expect(s.reg.acquire(env.root, b)).rejects.toThrow("no binary");
+    await settle();
+    expect(pidAlive(pa)).toBe(true);
+    expect(s.reg.stopped()).toEqual([]);
+  });
+
   test("a stopped root starts a new server on the next call", async () => {
     const s = setup({ maxServers: 1 });
     const [a, b] = s.files;

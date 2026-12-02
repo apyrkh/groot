@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { positionArgs } from "../../src/core/args";
 import { warmingNote } from "../../src/core/notes";
 import { createToolCore, type ToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
+import { ServerHandle } from "../../src/lsp/server-handle";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { makeEnv, pidAlive, sleep, type TestEnv } from "../fake-lsp/helpers";
 import type { FakeOptions } from "../fake-lsp/provider";
@@ -688,16 +689,19 @@ describe("readiness level", () => {
   const loading: Scenario = { progress: [{ beginMs: 10, endMs: null }] };
 
   test("a file tool on a loading server: the request right after the open, no warming note", async () => {
-    const core = make([outlineLike], loading, { capMs: 1500 });
-    const t0 = Date.now();
-    const r = await core.run("outlineLike", { file: env.file("a.fake") }, { root: env.root });
-    expect(r).toEqual({ text: "1" });
-    expect(Date.now() - t0).toBeLessThan(1000);
-    // A new file on the started server: not even the open grace (500 ms) is waited.
-    const t1 = Date.now();
-    const again = await core.run("outlineLike", { file: env.file("b.fake") }, { root: env.root });
-    expect(again).toEqual({ text: "2" });
-    expect(Date.now() - t1).toBeLessThan(300);
+    // No wall-time checks (slow CI): the readiness wait is never entered.
+    const wait = spyOn(ServerHandle.prototype, "waitReady");
+    try {
+      const core = make([outlineLike], loading, { capMs: 1500 });
+      const r = await core.run("outlineLike", { file: env.file("a.fake") }, { root: env.root });
+      expect(r).toEqual({ text: "1" });
+      // A new file on the started server: not even the open grace is waited.
+      const again = await core.run("outlineLike", { file: env.file("b.fake") }, { root: env.root });
+      expect(again).toEqual({ text: "2" });
+      expect(wait).not.toHaveBeenCalled();
+    } finally {
+      wait.mockRestore();
+    }
   });
 
   test("a project tool on the same server waits up to the cap", async () => {

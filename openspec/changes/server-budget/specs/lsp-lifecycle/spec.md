@@ -3,7 +3,7 @@
 ### Requirement: Server budget
 groot SHALL have two limits per process: a server cap (`GROOT_MAX_SERVERS`, default 8) and a memory budget (`GROOT_MEMORY_MB`, default a quarter of the machine's physical memory). `0` SHALL turn a limit off. A value that is not a whole number of 0 or more SHALL log a warning and use the default.
 
-Each time a new server starts, groot SHALL stop other servers, least recently used first, while the number of servers (the new one counted) is above the cap, or while the process-tree RSS of the other running servers, summed, is above the budget. The check SHALL NOT delay or refuse the call that starts the new server.
+Each time a new server has started (its start succeeded), groot SHALL stop other servers, least recently used first, while the number of servers (the new one counted, a crashed server not counted) is above the cap, or while the process-tree RSS of the other running servers, summed, is above the budget. The check SHALL NOT delay or refuse the call that starts the new server.
 
 A server SHALL NOT be stopped by this check when it is the new server, when it is still starting, when a call is using it, when its last use was less than 2 minutes ago, or when it is importing (its ready signal has not come). When no server can be stopped, the new server SHALL still start, and the limit is exceeded until a later check.
 
@@ -38,6 +38,10 @@ A server stopped by this check SHALL be shut down like an idle server. The next 
 #### Scenario: RSS not available
 - **WHEN** the RSS cannot be measured and the cap is not reached
 - **THEN** no server is stopped
+
+#### Scenario: Failed start
+- **WHEN** the cap is 1, the `/a` server is idle for 5 minutes, and the start of a server for `/b` fails
+- **THEN** the `/a` server keeps running and nothing is recorded as stopped
 
 #### Scenario: Call to a stopped root
 - **WHEN** the `/a` server was stopped by the check and a call for a file in `/a` comes later
