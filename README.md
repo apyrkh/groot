@@ -4,7 +4,7 @@
   ▀▟▙▀   I am Groot.
 ```
 
-A zero-config LSP-over-MCP server that gives coding agents compiler-grade navigation and safe renames at a fraction of the token cost.
+A zero-config LSP-over-MCP server that gives coding agents compiler-grade navigation and safe refactors.
 
 ## Quick start
 
@@ -24,8 +24,11 @@ Works on TypeScript, JavaScript, Python and Java projects. Needs Node 22+ or Bun
 
 ## Why groot
 
-- **Fewer tokens.** 6x fewer than `grep + read` over 26 tasks, tool schemas included. Up to 40x on renames ([details](docs/BENCHMARKS.md#tokens)).
-- **No grep false positives.** Follows barrel re-exports (`export *`) and TS path aliases. Skips shadowed locals and string literals with the same name.
+- **Safe refactors.** `lsp_rename` edits only the real symbol, follows barrel re-exports (`export *`) and TS path aliases, skips shadowed locals and string literals, and lists the text mentions it left (comments, test titles). On renames and multi-site callers, agents with groot used fewer tokens and turns in an A/B test ([details](docs/BENCHMARKS.md#rerun-with-instructions-2026-12-02)):
+  - click rename: $0.14 to $0.09, tokens -36%.
+  - tse rename: 7 to 4 turns.
+  - hono callers: tokens -29%, correct 5/5 against 3/5 without groot.
+- **Smaller tool output.** Tool output is 5.4x smaller than `grep + read` over 26 tasks, tool schemas included. This is tool output only, not whole agent tasks ([details](docs/BENCHMARKS.md#tokens)).
 - **Fast.** Warm calls take under 35 ms (p50). A cold start takes about 1.5 s, and up to 8 s on a big monorepo.
 - **Easy to call, any client.** Agents pass `file + line + symbol`, with no exact columns. Works in Claude Code, Codex CLI, Gemini CLI and Cursor.
 
@@ -86,7 +89,7 @@ add → src/math.ts:1:17
 src/hono-base.ts  31:36 · basePath 271:24 · #addRoute 406:12 409:39
 ```
 
-## Benchmark
+## Benchmark: tool output
 
 groot output against a scripted `grep + read` baseline, tokens per task (`bun bench/tokens.ts`; gpt-tokenizer o200k_base, a proxy). Ratio = baseline / groot.
 
@@ -102,7 +105,7 @@ groot output against a scripted `grep + read` baseline, tokens per task (`bun be
 | find a class by name vs one `rg` | hono | 87 | 45 | 0.5x |
 | diagnostics after an edit | small project | 61 | 34 | 0.6x |
 
-Total over 26 tasks: 9207 tokens with groot, including the 1161-token tool schema paid once per session, against 49525 (5.4x fewer). groot loses or ties when `rg` or `tsc` already gives a short answer in a small project; it targets medium and large repos. Method and all tasks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Total over 26 tasks: 9207 tokens with groot, including the 1161-token tool schema paid once per session, against 49525 (5.4x smaller). Method, whole-task results and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Configuration & limits
 
