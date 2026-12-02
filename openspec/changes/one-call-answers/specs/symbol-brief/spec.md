@@ -1,0 +1,60 @@
+## MODIFIED Requirements
+
+### Requirement: Tool and input
+groot SHALL offer a tool named `symbol_brief` with the common position input of the read tools (`file` required; `line`, `symbol`, `column`, `occurrence` optional, as in the position-resolution spec) and an optional boolean `body` (default false), the same argument as on `lsp_definition`.
+
+#### Scenario: Schema
+- **WHEN** a client lists tools
+- **THEN** `symbol_brief` has `file` as its only required property, and a boolean `body`
+
+### Requirement: Output shape
+The first line SHALL be `<symbol> — <kind>, <path>:<line>:<col>` for the declaration (the first definition target; paths relative to the workspace root, absolute when outside it); `<kind>, ` is left out when the kind is unknown, and ` (+N more definitions)` is added when the server returns more than one target. Then, each on its own line indented two spaces, the signature (the hover's first block on one line, at most 200 characters) and the first documentation line (at most 120 characters, no `@tag` lines); either is left out when there is none. The last line SHALL be `N refs in M files · callers: <path>:<line> <name>, … (+K)`: at most 5 callers sorted by path and position, `<line>` the first call site in that caller, `(+K)` the callers not shown. With no references it SHALL be `0 refs`. No definition SHALL print `no definition found for <symbol> at <line>:<col>`.
+
+With `body: true`, the body SHALL be chosen and printed as for `lsp_definition` (same symbol rule over the definition targets, same 60-line cap and cut line, same `(no body: …)` notes): the first line SHALL end with ` (lines <a>-<b>)`, and the body lines SHALL take the place of the signature line, after the documentation line and before the refs line.
+
+#### Scenario: Function with callers
+- **WHEN** the symbol is a function with doc comment, used in several files
+- **THEN** the output has the header, the signature, the doc line, and the refs and callers line
+
+#### Scenario: Declaration is not a reference
+- **WHEN** the tool is asked from a use site, an import line or the declaration
+- **THEN** the declaration is not counted and the output is the same
+
+#### Scenario: Hover at the declaration
+- **WHEN** the tool is asked from an import line
+- **THEN** the signature is that of the declaration, not an alias line
+
+#### Scenario: Declaration outside the workspace
+- **WHEN** the declaration is in a file the server of the call cannot hold (outside its root, for example a library of the TypeScript install)
+- **THEN** no other server is started, and the hover is taken at the call site
+
+#### Scenario: No definition
+- **WHEN** the server returns no definition target
+- **THEN** the output is the `no definition found` line
+
+#### Scenario: Brief with body
+- **WHEN** `body` is true for a documented 12-line function with callers
+- **THEN** the output is the header with `(lines a-b)`, the doc line, the 12 body lines, and the refs and callers line
+
+### Requirement: Callers
+Callers SHALL come from call hierarchy (`textDocument/prepareCallHierarchy`, then `callHierarchy/incomingCalls`) asked at the declaration, after the dependent projects were opened. Two calls from one caller are one caller. A caller that is a file or module is shown as `(top level)`. When the server has no call hierarchy support, or prepare returns nothing (a type, interface or variable), or the engine's call hierarchy sees one project only and a reference lies in another, the line SHALL be `uses: <path>:<line> <name>, …` with one reference of each of the first 5 files (path order) and `(+K)` for the files not shown. That reference is the first one that is not on an import line when the provider can tell import lines, else the first one. `<name>` is its enclosing name, chosen as in `lsp_references`; it is left out when the reference has none.
+
+#### Scenario: Call hierarchy
+- **WHEN** the server supports call hierarchy and the symbol is a function
+- **THEN** the callers are the enclosing functions of the call sites
+
+#### Scenario: Fallback
+- **WHEN** the server has no call hierarchy, or the symbol is an interface
+- **THEN** the line starts with `uses:` and lists reference sites
+
+#### Scenario: Uses skip imports
+- **WHEN** the line is `uses:` and a file imports the symbol and uses it later
+- **THEN** that file is shown at the later use, not at the import line
+
+#### Scenario: Uses have names
+- **WHEN** the line is `uses:` and a use is inside function `boot`
+- **THEN** that item is `<path>:<line> boot`
+
+#### Scenario: Cross-package
+- **WHEN** the callers are in another package of a monorepo that has no open file
+- **THEN** the dependent project is opened first; an engine whose call hierarchy sees one project only gives `uses:`, any other lists the callers
