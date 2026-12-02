@@ -455,7 +455,9 @@ function supersede(): void {
     const raw = join(runsDir, id);
     if (existsSync(raw)) {
       mkdirSync(join(runsDir, "superseded"), { recursive: true });
-      renameSync(raw, join(runsDir, "superseded", id));
+      // A second supersede of the same cell must not hit the first one's folder.
+      const dest = join(runsDir, "superseded", id);
+      renameSync(raw, existsSync(dest) ? `${dest}.${at.replace(/[:.]/g, "-")}` : dest);
     }
   }
   const moved = lines.filter(isOld);
