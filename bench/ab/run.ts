@@ -7,6 +7,9 @@
 //   bun bench/ab/run.ts --dry-run --campaign pilot  no model: the plan, commands and estimate
 //   bun bench/ab/run.ts --campaign pilot            real runs (spends money or plan usage)
 //   bun bench/ab/run.ts --report --campaign pilot   rebuild bench/results/ab-pilot.json from the records
+//   bun bench/ab/run.ts --supersede --campaign full --tasks a --arms b
+//                                                   no model: mark the finished runs of these cells
+//                                                   for a re-run (the ledger keeps their $)
 // Options: --tasks a,b  --arms plain,rich  --repeats N  --model sonnet  --effort medium
 //          --cap 5  --per-run-cap 1.5  --seed s  --confirm-spend (required for the full campaign)
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -17,6 +20,7 @@ import {
   mkdtempSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -25,7 +29,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { cliPath, repoRoot } from "../client";
 import { buildArm, cleanEnv, mcpConfig, SETTINGS, SHIM_SCRIPT } from "./arms";
-import { appendLedger, MARGIN_USD, nextRunCap, readLedger, spentUsd } from "./budget";
+import { appendLedger, doneIds, MARGIN_USD, nextRunCap, readLedger, spentUsd } from "./budget";
 import { judgeProbe, probeEnv, runClaude, startFakeApi } from "./probe";
 import { aggregate, baselineTable, median, privacyScan, type RunRecord } from "./report";
 import { selfTest } from "./selftest";
@@ -44,6 +48,8 @@ import {
 
 const abDir = import.meta.dir;
 const guidancePath = join(abDir, "rich-guidance.md");
+// groot's own dev dependency, as in bench/tokens.ts.
+const pyServerPath = join(repoRoot, "node_modules/.bin/basedpyright-langserver");
 const RUN_TIMEOUT_MS = 15 * 60_000;
 
 interface Preset {
@@ -74,6 +80,7 @@ const { values: opt } = parseArgs({
     seed: { type: "string" },
     "dry-run": { type: "boolean", default: false },
     "self-test": { type: "boolean", default: false },
+    supersede: { type: "boolean", default: false },
     probe: { type: "boolean", default: false },
     report: { type: "boolean", default: false },
     "confirm-spend": { type: "boolean", default: false },
@@ -184,7 +191,7 @@ function armFiles(dir: string, arm: Arm): { settingsPath: string; mcpPath: strin
   const settingsPath = join(dir, "settings.json");
   const mcpPath = join(dir, "mcp.json");
   writeFileSync(settingsPath, JSON.stringify(SETTINGS));
-  writeFileSync(mcpPath, JSON.stringify(mcpConfig(arm, cliPath)));
+  writeFileSync(mcpPath, JSON.stringify(mcpConfig(arm, cliPath, pyServerPath)));
   return { settingsPath, mcpPath };
 }
 
@@ -416,6 +423,57 @@ function writeReport(meta: { groot: { version: string; commit: string } } | null
   console.error(`wrote ${resultsPath}`);
 }
 
+// ---- supersede ----
+
+/**
+ * Marks the finished runs of the selected cells for a re-run (for example after a harness fix):
+ * appends a $0 `superseded` ledger entry per run (the old entry and its $ stay), moves its record
+ * to `records-superseded.jsonl` and its raw folder to `superseded/`. The next real run of the same
+ * selection runs these cells again; the report then holds only the new runs.
+ */
+function supersede(): void {
+  const ledger = readLedger(ledgerPath);
+  const done = doneIds(ledger);
+  const ids = new Set(
+    plan()
+      .map((i) => i.id)
+      .filter((id) => done.has(id)),
+  );
+  if (ids.size === 0) {
+    console.error("supersede: no finished run in this selection");
+    return;
+  }
+  const lines = readFileSync(recordsPath, "utf8")
+    .split("\n")
+    .filter((l) => l.trim());
+  const isOld = (l: string) => ids.has((JSON.parse(l) as RunRecord).id);
+  const at = new Date().toISOString();
+  for (const id of ids) {
+    const old = ledger.findLast((e) => e.id === id);
+    if (!old) continue;
+    appendLedger(ledgerPath, { ...old, costUsd: 0, status: "superseded", at });
+    const raw = join(runsDir, id);
+    if (existsSync(raw)) {
+      mkdirSync(join(runsDir, "superseded"), { recursive: true });
+      // A second supersede of the same cell must not hit the first one's folder.
+      const dest = join(runsDir, "superseded", id);
+      renameSync(raw, existsSync(dest) ? `${dest}.${at.replace(/[:.]/g, "-")}` : dest);
+    }
+  }
+  const moved = lines.filter(isOld);
+  writeFileSync(join(runsDir, "records-superseded.jsonl"), moved.map((l) => `${l}\n`).join(""), {
+    flag: "a",
+  });
+  writeFileSync(
+    recordsPath,
+    lines
+      .filter((l) => !isOld(l))
+      .map((l) => `${l}\n`)
+      .join(""),
+  );
+  console.error(`supersede: ${ids.size} runs marked for a re-run (${moved.length} records moved)`);
+}
+
 // ---- probe ----
 
 async function probe(): Promise<boolean> {
@@ -502,8 +560,14 @@ async function main(): Promise<number> {
     writeReport(null);
     return 0;
   }
+  if (opt.supersede) {
+    supersede();
+    return 0;
+  }
 
   for (const r of new Set(tasks.map((t) => t.repo))) checkClone(r);
+  if (!existsSync(pyServerPath))
+    throw new Error("basedpyright-langserver missing: run bun install");
   const groot = buildGroot();
   const version = claudeVersion();
   const ledger = readLedger(ledgerPath);
@@ -514,7 +578,7 @@ async function main(): Promise<number> {
     );
   }
   // Invalid runs count nowhere, so a resume runs them again.
-  const done = new Set(ledger.filter((e) => e.status !== "invalid").map((e) => e.id));
+  const done = doneIds(ledger);
   const items = plan();
   const todo = items.filter((i) => !done.has(i.id));
   const spent = spentUsd(ledger);
@@ -552,6 +616,9 @@ async function main(): Promise<number> {
         `    cwd: fresh copy of ${it.task.repo} @ ${SHAS[it.task.repo].slice(0, 7)}${it.task.setup ? " + setup commit" : ""}`,
       );
       console.log(`    env: ${envText}`);
+      if (hasGroot(it.arm)) {
+        console.log(`    mcp: ${JSON.stringify(mcpConfig(it.arm, cliPath, pyServerPath))}`);
+      }
       console.log(`    claude ${cmd.args.map(quote).join(" ")}`);
     }
     console.log(`\n${estimate(todo)}`);

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   appendLedger,
+  doneIds,
   type LedgerEntry,
   nextRunCap,
   readLedger,
@@ -50,5 +51,27 @@ describe("ledger", () => {
     expect(again.map((e) => e.id)).toEqual(["a", "b"]);
     expect(spentUsd(again)).toBe(3.25);
     expect(nextRunCap(5, spentUsd(again), 1.5)).toBe(1.45);
+  });
+});
+
+describe("doneIds", () => {
+  const e = (id: string, status: string, costUsd = 0.1): LedgerEntry => ({
+    ...entry(id, costUsd),
+    status,
+  });
+  test("the last entry per id decides: invalid and superseded runs run again", () => {
+    const ledger = [
+      e("a", "pass"),
+      e("b", "fail"),
+      e("c", "invalid"),
+      e("d", "pass"),
+      e("d", "superseded", 0),
+      e("f", "fail"),
+      e("f", "superseded", 0),
+      e("f", "pass"),
+    ];
+    expect([...doneIds(ledger)].sort()).toEqual(["a", "b", "f"]);
+    // A superseded run's $ stays in the spend.
+    expect(spentUsd(ledger)).toBeCloseTo(0.6);
   });
 });

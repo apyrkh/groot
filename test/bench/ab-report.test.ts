@@ -158,11 +158,16 @@ describe("buildArm", () => {
   });
 
   test("MCP config: groot only in groot arms", () => {
-    expect(mcpConfig("plain", "/g/cli.js")).toEqual({ mcpServers: {} });
-    expect(mcpConfig("rich", "/g/cli.js")).toEqual({ mcpServers: {} });
-    expect(mcpConfig("rich+groot", "/g/cli.js")).toEqual({
+    expect(mcpConfig("plain", "/g/cli.js", "/g/py")).toEqual({ mcpServers: {} });
+    expect(mcpConfig("rich", "/g/cli.js", "/g/py")).toEqual({ mcpServers: {} });
+    // The Python server is passed: a repo copy has no venv, so groot would find none (full run).
+    expect(mcpConfig("rich+groot", "/g/cli.js", "/g/py")).toEqual({
       mcpServers: {
-        groot: { command: "node", args: ["/g/cli.js"], env: { GROOT_LOG: "error" } },
+        groot: {
+          command: "node",
+          args: ["/g/cli.js"],
+          env: { GROOT_LOG: "error", GROOT_PY_SERVER_PATH: "/g/py" },
+        },
       },
     });
   });
