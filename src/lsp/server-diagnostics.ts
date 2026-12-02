@@ -67,6 +67,8 @@ export class ServerDiagnostics {
   /** `publishDiagnostics` of a new client. */
   attach(client: LspClient): void {
     client.onNotification("textDocument/publishDiagnostics", (params) => {
+      // A late publish of a dead client is old.
+      if (client !== this.server.client) return;
       const uri = (params as { uri?: string } | null)?.uri;
       if (!uri?.startsWith("file:")) return;
       let path: string;
