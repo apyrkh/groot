@@ -122,6 +122,21 @@ Why pass the supervisor (as a narrow `Pick`) and not callbacks: the moved code r
 
 ### Decisions without the user
 
+The product owner approved these on 2026-12-02, on the user's delegation. The three open questions of the proposal were decided with their defaults:
+
+1. New files `server-supervisor.ts`, `server-readiness.ts`, `server-diagnostics.ts`; the pure `readiness.ts` and `diagnostics.ts` stay unchanged.
+2. Tests stay as they are and go through the facade; no test file changes. Splitting test files is out of scope.
+3. Core and tools keep using only `ServerHandle`.
+
+Made during the build (inside the boundaries above):
+
+- The supervisor keeps its state in private fields and shows it through read-only getters: `state`, `caps`, `setup`, `engine`, `client`, `pid`, `failureMessage`, `launchedAt`, `failureReported` (the last three have the facade's names, so the facade only forwards them).
+- `ServerSupervisor.start` sets `running` at its end, as `ServerHandle.start` did; the facade then calls `ready.choose(sup.setup, sup.caps)`. Only promise steps lie between them (Decision 3).
+- `ServerReadiness` gets the provider's `quietMs` and `capMs` as numbers, not the provider.
+- `server-handle.ts` re-exports `engineName`, so its exports stay the same.
+
+Earlier, in the proposal:
+
 - File names `server-supervisor.ts`, `server-diagnostics.ts`, `server-readiness.ts`, with `ServerHandle` as the facade that callers keep using.
 - The modules get the supervisor as a narrow `Pick` type, not callbacks or copies.
 - Timeouts are split by owner (`SupervisorTimeouts`, `DiagnosticsTimeouts`); `HandleTimeouts` extends both, so `Partial<HandleTimeouts>` callers do not change.

@@ -18,6 +18,6 @@
 
 ## 5. Clean-up and checks
 
-- [ ] 5.1 Check that `server-handle.ts` keeps only the facade part (design.md Decision 1), that no sub-module imports `server-handle.ts`, and that no file in `src/core/` or `src/tools/` changed; verify with `git diff --stat main -- src/core src/tools` (empty) and `rg "server-handle" src/lsp`
-- [ ] 5.2 Run `bun run verify`; verify it is green with the same test count as task 1.1 and `git diff --stat main -- test` is empty
-- [ ] 5.3 Stop any LSP or other processes left by the test runs
+- [x] 5.1 Check that `server-handle.ts` keeps only the facade part (design.md Decision 1), that no sub-module imports `server-handle.ts`, and that no file in `src/core/` or `src/tools/` changed; verify with `git diff --stat main -- src/core src/tools` (empty) and `rg "server-handle" src/lsp`
+- [x] 5.2 Run `bun run verify`; verify it is green with the same test count as task 1.1 and `git diff --stat main -- test` is empty
+- [x] 5.3 Stop any LSP or other processes left by the test runs
