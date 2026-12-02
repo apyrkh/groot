@@ -17,16 +17,19 @@ test("the guide names the key tools and arguments", () => {
     "lsp_rename",
     "lsp_diagnostics",
     "groot_status",
-    "limit",
-    "offset",
-    "snippets",
+    "lsp_references",
+    "who calls",
+    "where X is used",
     "body",
     "enclosing function",
     "file + line + symbol",
-    "rg",
   ]) {
     expect(GUIDE).toContain(word);
   }
+});
+
+test("the guide gives no reason to skip groot", () => {
+  expect(GUIDE).not.toContain("tiny repos");
 });
 
 test("SKILL.md matches the guide source (run `bun run gen:skill`)", () => {

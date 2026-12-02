@@ -7,7 +7,7 @@ export const GUIDE_BUDGET = 250;
 
 export const GUIDE_LINES: readonly string[] = [
   // When
-  "Use groot tools instead of grep or Read on medium and large repos: path aliases, barrel re-exports, overloaded names, multi-file renames. On tiny repos rg and tsc are fine.",
+  "Use groot tools instead of grep or Read on medium and large repos: path aliases, barrel re-exports, overloaded names, multi-file renames.",
   // Addressing
   "Address a symbol with file + line + symbol. No exact column needed.",
   // Reading
@@ -15,8 +15,8 @@ export const GUIDE_LINES: readonly string[] = [
   "To read a function or class, call lsp_definition with body: true instead of Read. It takes kind: type or implementation.",
   "To learn what a symbol is and who uses it, call symbol_brief instead of definition + hover + references; body: true adds the source.",
   "To find a symbol by name when you have no file, call lsp_workspace_symbol.",
-  // References: names, paging and snippets
-  "lsp_references groups refs by enclosing function and pages with limit and offset. It shows source lines for 10 refs or fewer in total; snippets: true or false forces them.",
+  // References: the callers trigger
+  "To find who calls X or where X is used, call lsp_references: every use with its enclosing function in one call. grep needs extra reads for the names and can drop lines.",
   // Edits
   "To rename, call lsp_rename (dryRun: true to preview) instead of Read + Edit.",
   "After edits, call lsp_diagnostics with the files you changed.",
