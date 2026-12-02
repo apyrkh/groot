@@ -110,6 +110,8 @@ describe("noisy tasks", () => {
       "extra path: src/d.ts",
     );
     expect(checkPaths("src/a.ts", want).pass).toBe(false);
+    // Prose with a slash is not a path; an absolute path into the copy is read as repo-relative.
+    expect(checkPaths("ANSWER:\n/tmp/ab-x/src/a.ts\nsrc/b/c.ts and/or N/A", want).pass).toBe(true);
   });
 
   test("hono-get-callers is the five functions, nothing more", () => {
@@ -133,6 +135,8 @@ describe("noisy tasks", () => {
     expect(check("mockito-mock-answer", names).pass).toBe(true);
     const files = names.replace(/^(\w+Test)$/gm, "$1.java");
     expect(check("mockito-mock-answer", files).pass).toBe(true);
+    const withLines = names.replace(/^(\w+Test)$/gm, "$1.java:42");
+    expect(check("mockito-mock-answer", withLines).pass).toBe(true);
     expect(check("mockito-mock-answer", `${names}DeepStubReturnsEnumJava21Test\n`).pass).toBe(
       false,
     );

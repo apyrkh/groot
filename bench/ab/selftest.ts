@@ -62,7 +62,8 @@ async function websiteRenameCase(t: Task): Promise<SelfTestRow> {
     const r = t.check(ws.dir, "");
     const row = {
       task: id,
-      ok: !r.pass,
+      // Must fail on the website guard, not on an earlier step.
+      ok: !r.pass && r.reason.startsWith("changed: packages/website"),
       startReason: "",
       refReason: r.reason.split("\n")[0] ?? "",
       checkMs: 0,

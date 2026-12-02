@@ -32,12 +32,17 @@ const c = await startClient(join(cache, t.repo), "node", {
 });
 try {
   const args = { file: t.file, line: t.line, symbol: t.symbol, limit: 200, snippets: true };
-  for (let i = 0; i < 40; i++) {
+  let done = false;
+  for (let i = 0; i < 40 && !done; i++) {
     const out = await c.call("lsp_references", args, 120_000);
-    if (/is importing the project/.test(out)) continue;
+    if (/is importing the project/.test(out)) {
+      await new Promise((r) => setTimeout(r, 5_000));
+      continue;
+    }
     console.log(out);
-    break;
+    done = true;
   }
+  if (!done) throw new Error("the project is still importing after 40 tries");
 } finally {
   c.close();
 }

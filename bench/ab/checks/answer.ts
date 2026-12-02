@@ -37,7 +37,7 @@ export function lineName(line: string): string | null {
       .replace(/(?<=\w)#/, ".")
       .replace(/^#/, "")
       .replace(/\(\)$/, "")
-      .replace(/\.java$/i, "")
+      .replace(/\.java(?::\d+)*$/i, "")
       .toLowerCase();
     if (/^[a-z_][\w.]*$/.test(name)) return name;
   }
@@ -101,25 +101,24 @@ export function checkMentions(text: string, patterns: RegExp[]): CheckResult {
     : { pass: false, reason: `missing: ${missing.map(String).join(", ")}` };
 }
 
-/** The answer is exactly this set of repo-relative paths (backticks, `./` and `:line` ignored). */
+/**
+ * The answer is exactly this set of repo-relative paths. Only file paths (with an extension)
+ * count, so prose like "and/or" is ignored; backticks, `./`, `:line` and an absolute prefix that
+ * ends in an expected path are ignored too.
+ */
 export function checkPaths(text: string, expected: string[]): CheckResult {
   const lines = answerLines(text);
   if (!lines || lines.length === 0) return { pass: false, reason: "no ANSWER block" };
+  const want = new Set(expected);
   const got = new Set<string>();
   for (const line of lines) {
-    const tok = line
-      .replace(/[`*]/g, " ")
-      .match(/[\w@./-]+\/[\w@./-]+/g)
-      ?.at(0);
-    if (!tok) continue;
-    got.add(
-      tok
-        .replace(/^(?:\.\/)+/, "")
-        .replace(/(?::\d+)+$/, "")
-        .replace(/[.,;:]+$/, ""),
-    );
+    const toks = line.replace(/[`*]/g, " ").match(/[\w@./-]*\/[\w@./-]*\.[A-Za-z]\w*/g) ?? [];
+    for (const raw of toks) {
+      const tok = raw.replace(/^(?:\.\/)+/, "");
+      const abs = tok.startsWith("/") ? expected.find((p) => tok.endsWith(`/${p}`)) : undefined;
+      got.add(abs ?? tok);
+    }
   }
-  const want = new Set(expected);
   const missing = [...want].filter((p) => !got.has(p));
   if (missing.length > 0) return { pass: false, reason: `missing: ${missing.join(", ")}` };
   const extra = [...got].filter((p) => !want.has(p));

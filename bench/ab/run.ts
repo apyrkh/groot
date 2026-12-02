@@ -561,12 +561,17 @@ async function probe(): Promise<boolean> {
   return ok;
 }
 
-/** Stops before a Java run in a groot arm when no jdtls launcher is configured or on PATH. */
-function checkJdtls(): void {
+/**
+ * Stops before a Java run in a groot arm when no jdtls launcher is configured or on PATH. A dry
+ * run only warns, so the plan and estimate still print.
+ */
+function checkJdtls(dry: boolean): void {
   if (!plan().some((i) => hasGroot(i.arm) && i.task.repo === "mockito")) return;
   const path = process.env.GROOT_JDTLS_PATH;
   if (path ? existsSync(path) : spawnSync("which", ["jdtls"]).status === 0) return;
-  throw new Error("jdtls not found (GROOT_JDTLS_PATH, PATH): cannot run Java tasks in groot arms");
+  const msg = "jdtls not found (GROOT_JDTLS_PATH, PATH): cannot run Java tasks in groot arms";
+  if (dry) console.error(`warning: ${msg}`);
+  else throw new Error(msg);
 }
 
 // ---- main ----
@@ -596,7 +601,7 @@ async function main(): Promise<number> {
   for (const r of new Set(tasks.map((t) => t.repo))) checkClone(r);
   if (!existsSync(pyServerPath))
     throw new Error("basedpyright-langserver missing: run bun install");
-  checkJdtls();
+  checkJdtls(opt["dry-run"] === true);
   const groot = buildGroot();
   const version = claudeVersion();
   const ledger = readLedger(ledgerPath);

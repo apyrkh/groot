@@ -1,7 +1,7 @@
 // Script checks over the files an agent left in its copy: diff guards, typecheck, the repo's own
 // tests, and an AST check for click. Each returns pass or fail with the first reason.
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as ts from "typescript-6";
 import { clickPython, git } from "../workspace";
@@ -170,9 +170,10 @@ const TSE_RENAME_PACKAGES = ["packages/type-utils", "packages/eslint-plugin"];
  */
 export function checkTseTypeNameRename(dir: string): CheckResult {
   const files = () =>
-    git(dir, ["ls-files", ...TSE_RENAME_PACKAGES])
+    // Tracked and new files that exist now: the agent may also rename getTypeName.ts.
+    git(dir, ["ls-files", "--cached", "--others", "--exclude-standard", ...TSE_RENAME_PACKAGES])
       .split("\n")
-      .filter((f) => /\.tsx?$/.test(f));
+      .filter((f) => /\.tsx?$/.test(f) && existsSync(join(dir, f)));
   return all([
     () => {
       const left = files().filter((f) => codeCount(read(dir, f), "getTypeName") > 0);
@@ -181,7 +182,11 @@ export function checkTseTypeNameRename(dir: string): CheckResult {
     () => {
       const exported = files()
         .filter((f) => f.startsWith("packages/type-utils/src/"))
-        .some((f) => /export\s+function\s+getTypeNameOf\b/.test(read(dir, f)));
+        .some((f) =>
+          /export\s+(?:function|const|let)\s+getTypeNameOf\b|export\s*\{[^}]*\bgetTypeNameOf\b/.test(
+            read(dir, f),
+          ),
+        );
       return exported ? ok : fail("type-utils does not export getTypeNameOf");
     },
     () => {
