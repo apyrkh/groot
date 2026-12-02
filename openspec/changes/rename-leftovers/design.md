@@ -18,7 +18,7 @@
 - Classifying mentions (comment, string, test title, untyped call). That needs language knowledge; the list shows the source line and the agent sees what it is.
 - Editing those mentions (the tool does not guess).
 - Searching non-source files (README, docs, config). Only files the provider claims. Docs in Markdown stay out; the evidence is about comments and tests.
-- Changing the safety-check refusal on a common name (see "Decisions the user must approve").
+- Changing the safety-check refusal on a common name (see "Decisions by the user").
 - New tool arguments, a `leftovers: false` switch, or a provider hook.
 
 ## Decisions
@@ -33,7 +33,7 @@
 - It runs on the text before the write, so positions match and no file is read twice for the same state.
 - A cancelled call, or a read error on one file, drops that file or the whole list; the rename result is never affected. When the walk limit cut the scan, one note says the list may be incomplete (the existing capped note covers dependents, this one is for the list).
 
-Per line, not per match: a line with two mentions is one entry. Order: path, then line. The list is a pure function of the files, so output is deterministic.
+Per line, not per match: a line with two mentions is one entry. Order: lines in files that the rename also edits come first, then the other files; inside each group by path, then line. The list is a pure function of the files and the edits, so output is deterministic.
 
 ### 2. Where language details live
 
@@ -52,7 +52,7 @@ test/context.test.ts:40: it('Context should ...', () => {
 +2 more in 1 file
 ````
 
-- Cap: 10 lines, 100 characters per line (cut with `…`), leading space trimmed. Total lines and files always counted. These numbers are a first guess to be checked against the hono and click runs; they sit in constants next to `MAX_FILES`.
+- Cap: 10 lines, 100 characters per line (cut with `…`), leading space trimmed. Total lines and files always counted. Lines from edited files come first (Decision 1), so a few real misses next to edits are not hidden by many lines in unrelated files. These numbers are a first guess to be checked against the hono and click runs; they sit in constants next to `MAX_FILES`.
 - Nothing is printed when the count is 0.
 - `dryRun` prints the same list.
 
@@ -68,11 +68,11 @@ Search calls (`rg`, `grep`, `sed`) after a rename: now 7 of 8 hono runs and all 
 
 - Line-based, whole-word, source files only, cap 10 lines and 100 characters, shown on dry run too, list placed before the notes, no argument added.
 
-## Decisions the user must approve
+## Decisions by the user
 
-- Source files only (no `.md`, no config). Recommendation: yes; add Markdown later only if a run asks for it.
-- Cap 10 lines. On click `invoke` the list may fill with `runner.invoke(` lines and hide the 4 real ones. Recommendation: ship the cap, check the click run in `ab-rerun`, and tune from data. Alternative: sort lines in files that also had edits first (no language detail, small rule). Say if you want that now.
-- The safety-check refusal on a common name (2 click runs lost a call) is not part of this change. The leftovers list does not fix it. Recommendation: leave it for a later item, only if `ab-rerun` shows it again.
+- Source files only (no `.md`, no config). Markdown may come later, only if a run asks for it.
+- Ordering under the cap: lines in files that the rename also edits come first, then the rest (each group by path, then line). Reason: on click `invoke` the many `runner.invoke(` lines in other files must not hide the 4 `ctx.invoke` lines next to edits. No language detail is needed.
+- The safety-check refusal on a common name (2 click runs lost a call) is not part of this change. A later item only if `ab-rerun` shows it again.
 
 ## Risks / Trade-offs
 

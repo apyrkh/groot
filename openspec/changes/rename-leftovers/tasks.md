@@ -5,7 +5,7 @@
 ## 2. Search
 
 - [ ] 2.1 Move the whole-word regex of `src/core/dependents.ts` into a shared `wordRegex(identifier)` (same pattern); verify the dependents tests pass with no edit
-- [ ] 2.2 Create `src/core/mentions.ts` with the pure line search (`mentionsInText(text, regex, editedSet)` returning 1-based `{line, text}` entries) and `findMentions` (design.md Decision 1: `scanTree`, size limit, edited places skipped, signal respected); verify `bun check` passes
+- [ ] 2.2 Create `src/core/mentions.ts` with the pure line search (`mentionsInText(text, regex, editedSet)` returning 1-based `{line, text}` entries) and `findMentions` (design.md Decision 1: `scanTree`, size limit, edited places skipped, lines in edited files first, signal respected); verify `bun check` passes
 - [ ] 2.3 Add `findMentions` to `ToolContext` and wire it in `tool-core.ts` next to `openDependents`; verify `bun check` passes and `test/architecture.test.ts` is green (no runtime use in tools)
 
 ## 3. Output
@@ -15,7 +15,7 @@
 
 ## 4. Tests
 
-- [ ] 4.1 Unit tests for `mentionsInText` and `findMentions`: edited places skipped, whole-word only (`Foo` vs `FooBar`), a line with two matches counts once, oversize file skipped, abort
+- [ ] 4.1 Unit tests for `mentionsInText` and `findMentions`: edited places skipped, whole-word only (`Foo` vs `FooBar`), a line with two matches counts once, oversize file skipped, abort, lines in edited files come before other files
 - [ ] 4.2 Add a TS case to the rename tests: a comment and a test title keep the old name; verify the golden output
 - [ ] 4.3 Add a Python case: an untyped call `x.name(` stays; verify the golden output
 - [ ] 4.4 Verify that existing rename goldens that have no leftover mention are unchanged (the block is absent)
