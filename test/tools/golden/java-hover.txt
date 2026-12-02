@@ -1,0 +1,2 @@
+double demo.app.Main.total(List<Shape> shapes)
+Source: *[app](file://<root>/app/src/main/java/demo/app/Main.java#8)*

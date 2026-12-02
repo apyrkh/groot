@@ -46,3 +46,37 @@ jobs:
           GROOT_E2E_RUNTIMES: node
       - name: Packed tarball through npx and bunx (empty HOME and caches)
         run: bash bench/smoke-install.sh
+
+  # Real jdtls on the Maven fixture (opt-in locally with GROOT_TEST_JAVA=1).
+  java:
+    runs-on: ubuntu-latest
+    env:
+      JDTLS_VERSION: "1.63.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: m2-${{ hashFiles('test/fixtures/java/**/pom.xml') }}
+      - uses: actions/cache@v4
+        id: jdtls
+        with:
+          path: ~/jdtls
+          key: jdtls-${{ env.JDTLS_VERSION }}
+      - name: Download jdtls
+        if: steps.jdtls.outputs.cache-hit != 'true'
+        run: |
+          base="https://download.eclipse.org/jdtls/milestones/${JDTLS_VERSION}"
+          file="$(curl -fsSL "${base}/latest.txt")"
+          mkdir -p ~/jdtls
+          curl -fsSL "${base}/${file}" | tar -xz -C ~/jdtls
+      - run: bun install --frozen-lockfile
+      - name: Java goldens and provider tests
+        run: GROOT_JDTLS_PATH="$HOME/jdtls/bin/jdtls" bun test test/tools/java.test.ts test/providers/java.test.ts
+        env:
+          GROOT_TEST_JAVA: "1"

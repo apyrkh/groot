@@ -52,7 +52,7 @@ The engine SHALL send the same settings in `initializationOptions.settings` and 
 - **THEN** the server counts as ready at `ServiceReady`, not before
 
 ### Requirement: File events
-Before each call the engine SHALL send `workspace/didChangeWatchedFiles` for `.java` files and build files (`pom.xml`, `*.gradle`, `*.gradle.kts`) created, changed or deleted on disk since the last call, found by comparing a scan of the root with the last scan. Open documents and the provider's ignored folders SHALL be skipped. The scan SHALL stop at 50 000 files; past that, no events are sent and the log says so once. If the build measurement finds that one scan of a large Java repo (mockito, or a tree of about 50 000 files) takes more than about 100 ms, the scan SHALL be skipped when the last scan of the same root was less than 2 s ago.
+Before each call the engine SHALL send `workspace/didChangeWatchedFiles` for `.java` files and build files (`pom.xml`, `*.gradle`, `*.gradle.kts`) created, changed or deleted on disk since the last call, found by comparing a scan of the root with the last scan. Open documents and the provider's ignored folders SHALL be skipped. The scan SHALL stop at 50 000 files; past that, no events are sent and the log says so once. Because one scan of a large tree costs about 100 ms (measured in the build), the scan SHALL be skipped when the last scan of the same root was less than 2 s ago. jdtls applies file events in a background job, so a call right after an event may still miss the change; a later call sees it.
 
 #### Scenario: New file on disk
 - **WHEN** a new class that uses a symbol is written to disk after the server started, and references are asked
@@ -71,7 +71,7 @@ Before each call the engine SHALL send `workspace/didChangeWatchedFiles` for `.j
 
 #### Scenario: Library definition
 - **WHEN** `lsp_definition` is asked for `List` in a fixture file
-- **THEN** the target is shown as `java.base/java.util/List.class:<line>:<col>` with the source line of the declaration
+- **THEN** the target is shown as `java.base/java.util/List.class:<line>:<col>` (or `List.java` when the JDK has its sources) with the source line of the declaration
 
 #### Scenario: Bad name
 - **WHEN** a rename asks for `class` or `2x`

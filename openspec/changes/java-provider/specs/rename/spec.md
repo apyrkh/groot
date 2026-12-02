@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Edit validation
-The tool SHALL accept `changes` and `documentChanges` with text edits. When an edit has `documentChanges`, the tool SHALL use only them and ignore `changes` (the LSP rule; jdtls sends both). It SHALL also accept a file rename operation when the engine asked for file renames (groot then declares `documentChanges` and the resource operations `create`, `rename` and `delete`, because jdtls sends a file rename only when all three are declared). A file rename SHALL be accepted only when its source is an existing file, both paths are inside the root and not in an ignored directory, and the target does not exist. Text edits of a renamed file MAY name its old or its new path; both SHALL apply to its content. The tool SHALL refuse the whole rename, with a clear message and no write, when the edit holds a create or delete operation, a file rename that breaks a rule above or comes from an engine that did not ask for it, a file outside the workspace root, or a file under `node_modules`, `.git` or another ignored directory, or when edits of one file overlap.
+The tool SHALL accept `changes` and `documentChanges` with text edits. When an edit has `documentChanges`, the tool SHALL use only them and ignore `changes` (the LSP rule; jdtls sends both). It SHALL also accept a file rename operation when the engine asked for file renames (groot then declares `documentChanges` and the resource operations `create`, `rename` and `delete`, because jdtls sends a file rename only when all three are declared). A file rename SHALL be accepted only when its source is an existing file, both paths are inside the root and not in an ignored directory, and the target does not exist. Text edits of a renamed file MAY name its old or its new path; both SHALL apply to its content. An edit that covers several uses at once (jdtls merges the edits of a file into one wide edit) SHALL be split into one edit per use when its only change is the old name to the new name at whole-identifier places; any other edit SHALL still have to replace exactly the old name. The tool SHALL refuse the whole rename, with a clear message and no write, when the edit holds a create or delete operation, a file rename that breaks a rule above or comes from an engine that did not ask for it, a file outside the workspace root, or a file under `node_modules`, `.git` or another ignored directory, or when edits of one file overlap.
 
 #### Scenario: Resource operation
 - **WHEN** the server answers with a file create, or with a file rename although the engine did not ask for file renames
@@ -10,6 +10,10 @@ The tool SHALL accept `changes` and `documentChanges` with text edits. When an e
 #### Scenario: File rename
 - **WHEN** an engine that asked for file renames answers with text edits for `Base.java` and `Derived.java` and a rename of `Base.java` to `Root.java`
 - **THEN** the edits are applied and `Base.java` is replaced by `Root.java` with the edited content
+
+#### Scenario: Wide edit
+- **WHEN** the server sends one edit from the import of `Base` to its use 2 lines below, whose new text differs only in `Base` → `Root` at those two places
+- **THEN** the rename applies two edits, and the output lists both positions
 
 #### Scenario: Target exists
 - **WHEN** the file rename target already exists

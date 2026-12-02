@@ -1,4 +1,5 @@
 import { isInside, relative } from "./paths";
+import { isIdent } from "./position";
 
 // Pure handling of an LSP WorkspaceEdit: parse, validate, apply to text. No I/O.
 
@@ -236,6 +237,66 @@ export function applyEdits(text: string, located: readonly Located[]): string {
   let out = text;
   for (const e of [...located].reverse()) {
     out = out.slice(0, e.start) + e.newText.replace(/\r\n|\r|\n/g, eol) + out.slice(e.end);
+  }
+  return out;
+}
+
+function positionAt(starts: readonly number[], offset: number): LspPos {
+  let line = 0;
+  while (line + 1 < starts.length && (starts[line + 1] as number) <= offset) line++;
+  return { line, character: offset - (starts[line] as number) };
+}
+
+/**
+ * Splits an edit that covers several uses of `oldName` (some servers merge the edits of one file
+ * into one wide edit) into one edit per use, when the only change in it is `oldName` to `newName`
+ * at whole-identifier places. Other edits are kept as they are, so the caller's checks still see
+ * them.
+ */
+export function splitWideEdits(
+  text: string,
+  edits: readonly TextEdit[],
+  oldName: string,
+  newName: string,
+): TextEdit[] {
+  const starts = lineStarts(text);
+  const eol = eolOf(text);
+  const out: TextEdit[] = [];
+  for (const e of edits) {
+    const at = locateEdits(text, [e])?.[0];
+    const old = at ? text.slice(at.start, at.end) : oldName;
+    if (!at || old === oldName || oldName === "") {
+      out.push(e);
+      continue;
+    }
+    const uses: number[] = [];
+    for (let i = old.indexOf(oldName); i >= 0; i = old.indexOf(oldName, i + oldName.length)) {
+      const before = old[i - 1] ?? (at.start > 0 ? text[at.start - 1] : undefined);
+      const after = old[i + oldName.length] ?? text[at.end];
+      if ((before && isIdent(before)) || (after && isIdent(after))) continue;
+      uses.push(i);
+    }
+    let renamed = "";
+    let from = 0;
+    for (const i of uses) {
+      renamed += old.slice(from, i) + newName;
+      from = i + oldName.length;
+    }
+    renamed += old.slice(from);
+    if (uses.length === 0 || renamed !== e.newText.replace(/\r\n|\r|\n/g, eol)) {
+      out.push(e);
+      continue;
+    }
+    for (const i of uses) {
+      const start = at.start + i;
+      out.push({
+        range: {
+          start: positionAt(starts, start),
+          end: positionAt(starts, start + oldName.length),
+        },
+        newText: newName,
+      });
+    }
   }
   return out;
 }

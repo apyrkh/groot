@@ -4,6 +4,7 @@ import {
   eolOf,
   locateEdits,
   parseWorkspaceEdit,
+  splitWideEdits,
   type TextEdit,
 } from "../../src/core/workspace-edit";
 
@@ -212,5 +213,33 @@ describe("applying edits", () => {
 
   test("a position past the line end is clamped", () => {
     expect(run("ab\ncd", [edit(0, 1, 99, "Z")])).toBe("aZ\ncd");
+  });
+});
+
+describe("splitWideEdits", () => {
+  const text = "import a.Base;\r\n\r\nclass C extends Base { BaseX y; }\r\n";
+  const wide = (newText: string): TextEdit => ({
+    range: { start: { line: 0, character: 9 }, end: { line: 2, character: 20 } },
+    newText,
+  });
+
+  test("a wide edit that only renames whole-word uses becomes one edit per use", () => {
+    expect(splitWideEdits(text, [wide("Root;\n\nclass C extends Root")], "Base", "Root")).toEqual([
+      edit(0, 9, 13, "Root"),
+      edit(2, 16, 20, "Root"),
+    ]);
+  });
+
+  test("other wide edits and exact edits are kept as they are", () => {
+    const changed = wide("Root;\n\nclass D extends Root");
+    expect(splitWideEdits(text, [changed], "Base", "Root")).toEqual([changed]);
+    const exact = edit(2, 16, 20, "Root");
+    expect(splitWideEdits(text, [exact], "Base", "Root")).toEqual([exact]);
+    // `BaseX` is another identifier: renaming it would not match the server's text.
+    const partial: TextEdit = {
+      range: { start: { line: 2, character: 16 }, end: { line: 2, character: 27 } },
+      newText: "Root { RootX",
+    };
+    expect(splitWideEdits(text, [partial], "Base", "Root")).toEqual([partial]);
   });
 });

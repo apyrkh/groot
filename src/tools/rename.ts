@@ -10,6 +10,7 @@ import {
   locateEdits,
   parseWorkspaceEdit,
   protectedSegment,
+  splitWideEdits,
   type TextEdit,
 } from "../core/workspace-edit";
 import type { FileWrite } from "../core/write-files";
@@ -301,7 +302,9 @@ async function plan(
         error: `rename aborted, nothing written: ${rel} changed while the edit was computed (retry)`,
       };
     }
-    const located = locateEdits(snap.text, f.edits);
+    // A wide edit that only renames uses inside it becomes one edit per use.
+    const edits = splitWideEdits(snap.text, f.edits, oldName, newName);
+    const located = locateEdits(snap.text, edits);
     if (!located) {
       return {
         error: `rename aborted, nothing written: the edit does not fit ${rel} (changed on disk? retry)`,
@@ -329,8 +332,8 @@ async function plan(
     });
     listed.push({
       path: f.path,
-      positions: f.edits.map(at),
-      kept: f.edits.filter((e) => e.newText !== newName).map(at),
+      positions: edits.map(at),
+      kept: edits.filter((e) => e.newText !== newName).map(at),
       ...(f.moveTo !== undefined ? { moveTo: f.moveTo } : {}),
     });
   }
