@@ -1,9 +1,20 @@
 // Pure: parses a Claude Code stream-JSON transcript (`claude -p --output-format stream-json`)
 // into run metrics, and checks the start event against the run's arm. No I/O.
 
-export type Arm = "plain" | "plain+groot" | "rich" | "rich+groot";
+export type Arm =
+  | "plain"
+  | "plain+groot"
+  | "rich"
+  | "rich+groot"
+  | "plain+groot+instr"
+  | "rich+groot+instr";
+/** The default arms of a campaign. */
 export const ARMS: readonly Arm[] = ["plain", "plain+groot", "rich", "rich+groot"];
-export const hasGroot = (arm: Arm): boolean => arm.endsWith("+groot");
+/** Every arm: for validation, the probe and the report. */
+export const ALL_ARMS: readonly Arm[] = [...ARMS, "plain+groot+instr", "rich+groot+instr"];
+export const hasGroot = (arm: Arm): boolean => arm.includes("+groot");
+/** The arm adds groot's instructions block as the project `CLAUDE.md`. */
+export const hasInstr = (arm: Arm): boolean => arm.endsWith("+instr");
 export const isRich = (arm: Arm): boolean => arm.startsWith("rich");
 
 export interface StartInfo {

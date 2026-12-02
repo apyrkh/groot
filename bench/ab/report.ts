@@ -1,6 +1,6 @@
 // Pure: aggregates A/B run records per task and arm, renders the two baseline tables, and scans
 // committed output for private data. Invalid runs are left out of every number.
-import { ARMS, type Arm, type StopReason, type Usage } from "./stream";
+import { ALL_ARMS, type Arm, type StopReason, type Usage } from "./stream";
 
 export interface RunRecord {
   id: string;
@@ -69,7 +69,7 @@ export function aggregate(runs: RunRecord[]): ArmStats[] {
   const tasks = [...new Set(valid.map((r) => r.task))];
   const out: ArmStats[] = [];
   for (const task of tasks) {
-    for (const arm of ARMS) {
+    for (const arm of ALL_ARMS) {
       const rs = valid.filter((r) => r.task === task && r.arm === arm);
       if (rs.length === 0) continue;
       const toolMix: Record<string, number> = {};
@@ -108,9 +108,9 @@ const fmt = (s: Spread, digits: number, n: number): string => {
 const sumKeys = (mix: Record<string, number>, pred: (k: string) => boolean) =>
   Object.entries(mix).reduce((n, [k, v]) => n + (pred(k) ? v : 0), 0);
 
-/** One markdown table for one baseline: the baseline arm and its `+groot` arm, per task. */
+/** One markdown table for one baseline: the baseline arm and its `+groot` and `+groot+instr` arms, per task. */
 export function baselineTable(stats: ArmStats[], base: "plain" | "rich"): string {
-  const arms: Arm[] = [base, `${base}+groot`];
+  const arms: Arm[] = [base, `${base}+groot`, `${base}+groot+instr`];
   const head =
     "| task | arm | pass | $ | turns | tool calls | input+cache tokens | output tokens | wall s | groot / rg / grep / Read calls |\n" +
     "|---|---|---|---|---|---|---|---|---|---|";

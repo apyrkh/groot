@@ -39,3 +39,24 @@ description: Use groot LSP tools (outline, symbol_brief, lsp_workspace_symbol, l
 ${GUIDE}
 `;
 }
+
+export const INSTRUCTIONS_BUDGET = 150;
+export const INSTRUCTIONS_HEADER = "## Code navigation (groot MCP)";
+
+/** Rules for a user's own `CLAUDE.md` or `AGENTS.md`: tool name first, then the case. */
+export const INSTRUCTION_LINES: readonly string[] = [
+  "`lsp_references`: who calls X, where X is used. Every use with its enclosing function, in one call.",
+  "`lsp_rename`: rename a symbol. Edits only the real symbol and lists the text mentions it left.",
+  "`lsp_definition` with `body: true`: read one function or class.",
+  "`outline`: what a large file holds.",
+  "`lsp_diagnostics`: after edits, with the changed files.",
+];
+
+/** Contents of `skills/groot/agent-instructions.md`, also pasted into the README. */
+export function renderInstructions(): string {
+  return `${INSTRUCTIONS_HEADER}
+
+When the groot tools are present, use them on code instead of text search:
+${INSTRUCTION_LINES.map((l) => `- ${l}`).join("\n")}
+`;
+}

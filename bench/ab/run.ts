@@ -33,9 +33,10 @@ import { appendLedger, doneIds, MARGIN_USD, nextRunCap, readLedger, spentUsd } f
 import { judgeProbe, probeEnv, runClaude, startFakeApi } from "./probe";
 import { aggregate, baselineTable, median, privacyScan, type RunRecord } from "./report";
 import { selfTest } from "./selftest";
-import { ARMS, type Arm, checkStart, hasGroot, parseStream } from "./stream";
+import { ALL_ARMS, ARMS, type Arm, checkStart, hasGroot, hasInstr, parseStream } from "./stream";
 import { type Kind, TASKS, type Task, taskById } from "./tasks";
 import {
+  addInstructions,
   checkClone,
   cleanup,
   git,
@@ -44,6 +45,7 @@ import {
   SHAS,
   TEMP_PREFIX,
   workDiff,
+  writeInstructions,
 } from "./workspace";
 
 const abDir = import.meta.dir;
@@ -95,7 +97,7 @@ if (!preset) {
 const taskIds = opt.tasks ? opt.tasks.split(",") : preset.tasks;
 const tasks = taskIds.map(taskById);
 const arms = (opt.arms ? opt.arms.split(",") : [...ARMS]) as Arm[];
-for (const a of arms) if (!ARMS.includes(a)) throw new Error(`unknown arm ${a}`);
+for (const a of arms) if (!ALL_ARMS.includes(a)) throw new Error(`unknown arm ${a}`);
 const repeats = Number(opt.repeats ?? preset.repeats);
 const capUsd = Number(opt.cap ?? preset.cap);
 const perRunCapUsd = Number(opt["per-run-cap"] ?? preset.perRunCap);
@@ -255,6 +257,7 @@ async function runOne(
   const ws = makeCopy(it.task.repo);
   try {
     it.task.setup?.(ws.dir);
+    if (hasInstr(it.arm)) addInstructions(ws.dir);
     const files = armFiles(runDir, it.arm);
     const cmd = buildArm({
       arm: it.arm,
@@ -489,11 +492,12 @@ async function probe(): Promise<boolean> {
   let ok = true;
   try {
     const cases: { arm: Arm; label: string; control: boolean }[] = [
-      ...ARMS.map((arm) => ({ arm, label: arm, control: false })),
+      ...ALL_ARMS.map((arm) => ({ arm, label: arm, control: false })),
       { arm: "plain" as Arm, label: "control: plain without --setting-sources", control: true },
     ];
     for (const c of cases) {
       api.requests.length = 0;
+      if (hasInstr(c.arm)) writeInstructions(ws.dir);
       const files = armFiles(join(cfgDir, c.label.replace(/\W+/g, "-")), c.arm);
       const cmd = buildArm({
         arm: c.arm,
@@ -613,7 +617,7 @@ async function main(): Promise<number> {
         `[${++n}] ${it.id}  (task ${it.task.id}, arm ${it.arm}, repeat ${it.repeat}, ${model}, ${effort})`,
       );
       console.log(
-        `    cwd: fresh copy of ${it.task.repo} @ ${SHAS[it.task.repo].slice(0, 7)}${it.task.setup ? " + setup commit" : ""}`,
+        `    cwd: fresh copy of ${it.task.repo} @ ${SHAS[it.task.repo].slice(0, 7)}${it.task.setup ? " + setup commit" : ""}${hasInstr(it.arm) ? " + CLAUDE.md (agent-instructions.md, committed)" : ""}`,
       );
       console.log(`    env: ${envText}`);
       if (hasGroot(it.arm)) {

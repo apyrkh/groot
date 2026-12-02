@@ -1,7 +1,7 @@
 // Run workspaces: a copy-on-write copy of a pinned clone in a fresh temp folder, the task's setup
 // committed there, and cleanup (leftover processes, the folder) after the run.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { repoRoot } from "../client";
@@ -85,6 +85,21 @@ export function makeCopy(repo: Repo): Workspace {
 export function applyAndCommit(dir: string, patch: string, message: string): void {
   git(dir, ["apply", "--whitespace=nowarn", patch]);
   git(dir, ["commit", "-q", "-a", "-m", message]);
+}
+
+/** The file groot ships for a user's `CLAUDE.md`. */
+export const instructionsPath = join(repoRoot, "skills/groot/agent-instructions.md");
+
+/** Writes the instructions block as `CLAUDE.md` in the copy (not committed). */
+export function writeInstructions(dir: string): void {
+  copyFileSync(instructionsPath, join(dir, "CLAUDE.md"));
+}
+
+/** As `writeInstructions`, and commits it, so `workDiff` shows only the agent's work. */
+export function addInstructions(dir: string): void {
+  writeInstructions(dir);
+  git(dir, ["add", "CLAUDE.md"]);
+  git(dir, ["commit", "-q", "-m", "add agent instructions"]);
 }
 
 export function applyPatch(dir: string, patch: string, reverse = false): void {
