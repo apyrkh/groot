@@ -1,8 +1,8 @@
 ## 1. Limits and defaults
 
-- [ ] 1.1 `Runtime.totalMemoryBytes` (`node:os` `totalmem()` in `src/runtime/node.ts`; Bun inherits). Verify: `test/runtime-adapter.test.ts` checks it is a positive number on both runtimes; the architecture test still passes (no `node:*` outside the adapter).
-- [ ] 1.2 Pure `src/core/budget.ts`: parse `GROOT_MAX_SERVERS` and `GROOT_MEMORY_MB` (whole number ≥ 0, `0` = off, else warn and default), defaults 8 and a quarter of `totalMemoryBytes`. Verify: unit tests for unset, `0`, a number, `lots`, `-1`, `1.5`, and the default from a given memory size (spec `lsp-lifecycle`, "Invalid value", "Limits off").
-- [ ] 1.3 `cli.ts` passes the parsed limits through `ToolCoreDeps` to `RegistryDeps` (`maxServers`, `memoryBudgetBytes`, and `minEvictIdleMs` for tests, default 2 minutes). Verify: `bun check` passes; the e2e test still starts and answers.
+- [x] 1.1 `Runtime.totalMemoryBytes` (`node:os` `totalmem()` in `src/runtime/node.ts`; Bun inherits). Verify: `test/runtime-adapter.test.ts` checks it is a positive number on both runtimes; the architecture test still passes (no `node:*` outside the adapter).
+- [x] 1.2 Pure `src/core/budget.ts`: parse `GROOT_MAX_SERVERS` and `GROOT_MEMORY_MB` (whole number ≥ 0, `0` = off, else warn and default), defaults 8 and a quarter of `totalMemoryBytes`. Verify: unit tests for unset, `0`, a number, `lots`, `-1`, `1.5`, and the default from a given memory size (spec `lsp-lifecycle`, "Invalid value", "Limits off").
+- [x] 1.3 `cli.ts` passes the parsed limits through `ToolCoreDeps` to `RegistryDeps` (`maxServers`, `memoryBudgetBytes`, and `minEvictIdleMs` for tests, default 2 minutes). Verify: `bun check` passes; the e2e test still starts and answers.
 
 ## 2. Eviction in the registry
 

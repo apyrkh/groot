@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { detectRuntime } from "../src/runtime";
+import { createBunRuntime } from "../src/runtime/bun";
+import { createNodeRuntime } from "../src/runtime/node";
 
 const rt = detectRuntime();
 const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-rt-")));
@@ -134,6 +136,13 @@ describe("runtime adapter: spawn", () => {
 describe("runtime adapter: process info", () => {
   test("version matches the runtime", () => {
     expect(rt.version).toBe(rt.name === "bun" ? Bun.version : process.versions.node);
+  });
+
+  test("totalMemoryBytes is a positive number on both runtimes", () => {
+    for (const r of [createNodeRuntime(), createBunRuntime()]) {
+      expect(Number.isFinite(r.totalMemoryBytes)).toBe(true);
+      expect(r.totalMemoryBytes).toBeGreaterThan(0);
+    }
   });
 
   test("processTreeRss counts the children of a pid", async () => {

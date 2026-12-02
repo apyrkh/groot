@@ -101,6 +101,8 @@ export interface Runtime {
    * not found is missing from the map; on Windows or on error the map is empty.
    */
   processTreeRss(pids: readonly number[]): Promise<Map<number, number>>;
+  /** Physical memory of the machine in bytes. */
+  readonly totalMemoryBytes: number;
   /** Directory of an installed dependency of groot, or undefined. */
   resolvePackageDir(name: string): string | undefined;
 }

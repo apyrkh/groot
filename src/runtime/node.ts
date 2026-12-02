@@ -12,6 +12,7 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
+import { totalmem } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parsePs, treeRss } from "./ps";
@@ -211,6 +212,7 @@ export function createNodeRuntime(): Runtime {
     toFileUri: (path) => pathToFileURL(path).href.replaceAll("@", "%40"),
     fromFileUri: (uri) => fileURLToPath(uri),
     processTreeRss: (pids) => processTreeRss(pids),
+    totalMemoryBytes: totalmem(),
     resolvePackageDir: (name) => {
       // Walk up from this file: works in src/ (dev), dist/ and under npx.
       let dir = dirname(fileURLToPath(import.meta.url));

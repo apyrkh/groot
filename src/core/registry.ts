@@ -14,6 +14,8 @@ export const DEFAULT_IDLE_MS = 600_000;
  * every call).
  */
 export const DEFAULT_RESTART_BACKOFF_MS = 10_000;
+/** The server budget never stops a server used less than this long ago. */
+export const DEFAULT_MIN_EVICT_IDLE_MS = 120_000;
 
 export interface RegistryDeps {
   runtime: Runtime;
@@ -24,6 +26,12 @@ export interface RegistryDeps {
   restartBackoffMs?: number;
   clock?: Clock;
   timeouts?: Partial<HandleTimeouts>;
+  /** Server cap (the new server counted); 0 or missing = off. */
+  maxServers?: number;
+  /** Process-tree RSS budget of the running servers; 0 or missing = off. */
+  memoryBudgetBytes?: number;
+  /** See `DEFAULT_MIN_EVICT_IDLE_MS`. */
+  minEvictIdleMs?: number;
 }
 
 /** A use of one server. Release it when the call is done, so idle timing can start. */

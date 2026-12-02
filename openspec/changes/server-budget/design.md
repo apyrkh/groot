@@ -1,3 +1,5 @@
+**Approved** by the product owner (on the user's delegation) on 2026-12-02, with no changes.
+
 ## Context
 
 See proposal.md (Why) for the measurements. Current state that shapes the approach:

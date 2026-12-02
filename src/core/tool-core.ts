@@ -116,6 +116,10 @@ export interface ToolCoreDeps {
   restartBackoffMs?: number;
   clock?: Clock;
   timeouts?: Partial<HandleTimeouts>;
+  /** Server budget; see `RegistryDeps`. Missing = off. */
+  maxServers?: number;
+  memoryBudgetBytes?: number;
+  minEvictIdleMs?: number;
   /** The groot version shown by `groot_status`. Default `?`. */
   version?: string;
 }
@@ -154,6 +158,9 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     ...(deps.restartBackoffMs !== undefined ? { restartBackoffMs: deps.restartBackoffMs } : {}),
     ...(deps.clock ? { clock: deps.clock } : {}),
     ...(deps.timeouts ? { timeouts: deps.timeouts } : {}),
+    ...(deps.maxServers !== undefined ? { maxServers: deps.maxServers } : {}),
+    ...(deps.memoryBudgetBytes !== undefined ? { memoryBudgetBytes: deps.memoryBudgetBytes } : {}),
+    ...(deps.minEvictIdleMs !== undefined ? { minEvictIdleMs: deps.minEvictIdleMs } : {}),
   });
   const table = new Map(tools.map((t) => [t.name, t]));
 
