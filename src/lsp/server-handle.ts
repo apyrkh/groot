@@ -290,6 +290,12 @@ export class ServerHandle {
     }
   }
 
+  /** A hover text after the engine's `EngineSetup.cleanHover`, if any. */
+  cleanHover(text: string): string {
+    const clean = this.sup.setup?.cleanHover;
+    return clean ? clean(text) : text;
+  }
+
   /** See `EngineSetup.fileRenames`. */
   get fileRenames(): boolean {
     return this.sup.setup?.fileRenames === true;
@@ -383,7 +389,17 @@ export class ServerHandle {
     const ceiling = this.provider.readiness.importCeilingMs;
     if (ms === undefined || ceiling === undefined) return this.ready.wait(signal);
     const { capMs } = this.provider.readiness;
-    return this.ready.wait(signal, Math.min(capMs, Math.max(0, ceiling - ms)));
+    const cut = Math.max(0, ceiling - ms);
+    if (cut >= capMs) return this.ready.wait(signal);
+    let r = await this.ready.wait(signal, cut);
+    // A timer may fire a few ms before the clock reaches the ceiling: wait out the rest, so a
+    // wait cut at the ceiling ends stuck. A restart during the wait leaves a long rest: no wait.
+    for (let i = 0; i < 3 && !r.ready; i++) {
+      const rest = ceiling - (this.importingMs() ?? ceiling);
+      if (rest <= 0 || rest > 20) break;
+      r = await this.ready.wait(signal, rest);
+    }
+    return r;
   }
 
   /** `shutdown`, `exit`, wait, then SIGKILL. Safe to call twice. */

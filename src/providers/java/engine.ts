@@ -1,4 +1,4 @@
-import { basename } from "../../core/paths";
+import { basename, isInside, relative } from "../../core/paths";
 import { getSection } from "../config-files";
 import { diskChangeNotifier } from "../disk-changes";
 import type { Engine, EngineContext, EngineSetup } from "../types";
@@ -74,6 +74,33 @@ export function jdtLabel(uri: string): string | undefined {
   }
 }
 
+const HOVER_LINK = /\[([^\]]*)\]\(((?:file|jdt):[^)\s]*)\)/g;
+
+/**
+ * jdtls hovers link the source (`Source: *[app](file:///abs/...#8)*`). A `file:` target inside
+ * the root becomes root-relative; any other target (outside the root, `jdt:` jar paths) is
+ * dropped and only the label stays, so no absolute path reaches the answer.
+ */
+export function relativeHoverLinks(
+  text: string,
+  root: string,
+  fromFileUri: (uri: string) => string,
+): string {
+  return text.replace(HOVER_LINK, (_all, label: string, target: string) => {
+    if (!target.startsWith("file:")) return label;
+    const hash = target.indexOf("#");
+    const fragment = hash < 0 ? "" : target.slice(hash);
+    let path: string;
+    try {
+      path = fromFileUri(hash < 0 ? target : target.slice(0, hash));
+    } catch {
+      return label;
+    }
+    if (path === root || !isInside(path, root)) return label;
+    return `[${label}](${relative(root, path)}${fragment})`;
+  });
+}
+
 export interface JdtlsOptions {
   /** GROOT_JDTLS_PATH: the jdtls launcher. */
   serverPath?: string | undefined;
@@ -135,6 +162,7 @@ export function jdtls(opts: JdtlsOptions): Engine {
         requestMs: 25_000,
         beforeCall: diskChangeNotifier(ctx, JAVA_SCAN),
         fileRenames: true,
+        cleanHover: (text) => relativeHoverLinks(text, ctx.root, (uri) => runtime.fromFileUri(uri)),
         async externalSource(uri, request) {
           const label = jdtLabel(uri);
           if (label === undefined) return undefined;

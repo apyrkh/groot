@@ -102,7 +102,7 @@ export const symbolBriefTool: ToolSpec = {
             ),
           )
         : undefined;
-      const parts = splitHover(hover ? hoverText(hover) : "");
+      const parts = splitHover(hover ? handle.cleanHover(hoverText(hover)) : "");
       if (parts.signature === "" && ext.text !== undefined) {
         parts.signature = clip(lineAt(ext.text, def.line - 1), 200);
       }
@@ -140,7 +140,7 @@ export const symbolBriefTool: ToolSpec = {
         : undefined,
     ]);
 
-    const parts = splitHover(hover ? hoverText(hover) : "");
+    const parts = splitHover(hover ? handle.cleanHover(hoverText(hover)) : "");
     // No hover: the declaration's own line.
     const signature =
       parts.signature !== "" ? parts.signature : clip(lineAt(declText, def.line - 1), 200);

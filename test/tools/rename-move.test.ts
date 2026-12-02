@@ -37,6 +37,18 @@ const openTool: ToolSpec = {
   },
 };
 
+/** The notifications the fake server got, in order. */
+const receivedTool: ToolSpec = {
+  name: "received",
+  description: "",
+  args: [],
+  async run(ctx) {
+    const { handle } = await ctx.server("Use.fake");
+    const s = await handle.request<{ received: string[] }>("fake/state");
+    return { text: JSON.stringify(s.received) };
+  },
+};
+
 function setup(fileRenames: boolean) {
   const env = makeEnv(
     { renameEdit: edit, diagnosticsMs: 0 },
@@ -49,7 +61,7 @@ function setup(fileRenames: boolean) {
     runtime: env.runtime,
     logger: env.logger,
     providers: [env.provider],
-    tools: [...allTools, openTool],
+    tools: [...allTools, openTool, receivedTool],
   });
   cleanups.push(() => core.dispose());
   const run = (tool: string, args: Record<string, unknown>) =>
@@ -77,6 +89,11 @@ test("a file rename from the server moves the file with the text edits", async (
 
   // The server has the new path open, not the old one.
   expect((await run("open", {})).text).toBe("Root.fake,Use.fake");
+  // It also heard of the move as file events, between the close and the open.
+  const seen: string[] = JSON.parse((await run("received", {})).text);
+  const at = seen.indexOf("workspace/didChangeWatchedFiles");
+  expect(at).toBeGreaterThan(seen.lastIndexOf("textDocument/didClose"));
+  expect(seen.indexOf("textDocument/didOpen", at)).toBeGreaterThan(at);
 }, 20_000);
 
 test("the client declares the resource operations only for an engine that asks", async () => {

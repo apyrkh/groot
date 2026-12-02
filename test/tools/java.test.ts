@@ -33,8 +33,9 @@ const call = (tool: string, args: Record<string, unknown>) =>
 async function golden(name: string, tool: string, args: Record<string, unknown>, isError = false) {
   const res = await call(tool, args);
   expect(Boolean(res.isError)).toBe(isError);
-  // jdtls hovers link the source module with an absolute URI.
-  expectGolden(`java-${name}`, res.text.replaceAll(fx.dir, "<root>"));
+  // No absolute path in any answer (jdtls hovers link the source with one; the engine cleans it).
+  expect(res.text).not.toContain(fx.dir);
+  expectGolden(`java-${name}`, res.text);
   return res.text;
 }
 

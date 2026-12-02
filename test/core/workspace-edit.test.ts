@@ -48,6 +48,12 @@ describe("parseWorkspaceEdit", () => {
       rules,
     );
     expect(r.ok && r.files.map((f) => f.path)).toEqual(["/w/a.ts"]);
+    // An empty documentChanges does not hide the changes.
+    const empty = await parseWorkspaceEdit(
+      { changes: { "file:///w/b.ts": [edit(0, 0, 1)] }, documentChanges: [] },
+      rules,
+    );
+    expect(empty.ok && empty.files.map((f) => f.path)).toEqual(["/w/b.ts"]);
   });
 
   describe("file renames", () => {

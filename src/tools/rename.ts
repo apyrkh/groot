@@ -95,7 +95,7 @@ export const renameTool: ToolSpec = {
     if (found.server.importStuck && !dryRun) {
       // The core adds the stuck-import note to this answer.
       return err(
-        "rename not started: the server has not finished importing the project, the edit could be incomplete (dryRun=true shows what is known now)",
+        "rename not started: the server has not finished importing the project, so the edit could be incomplete. Use dryRun=true to see the edits known now, or retry after the import finishes (groot_status)",
       );
     }
     if (warmingMs !== undefined && !dryRun) {
@@ -172,8 +172,17 @@ export const renameTool: ToolSpec = {
         const r = await ctx.writeFiles(planned.writes);
         if (r.ok) {
           for (const w of planned.writes) {
-            // A moved file: the old path is gone (the sync closes it), the new one opens.
-            if (w.moveTo !== undefined) await handle.sync(w.path).catch(() => {});
+            // A moved file: the old path is gone (the sync closes it), the new one opens. A server
+            // without its own file watcher also hears of the move as file events.
+            if (w.moveTo !== undefined) {
+              await handle.sync(w.path).catch(() => {});
+              handle.notify("workspace/didChangeWatchedFiles", {
+                changes: [
+                  { uri: ctx.toFileUri(w.path), type: 3 },
+                  { uri: ctx.toFileUri(w.moveTo), type: 1 },
+                ],
+              });
+            }
             const path = w.moveTo ?? w.path;
             await handle.sync(path).catch((e: unknown) => {
               ctx.logger.warn(

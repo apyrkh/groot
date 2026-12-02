@@ -52,6 +52,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       JDTLS_VERSION: "1.63.0"
+      JDTLS_FILE: jdt-language-server-1.63.0-202610191322.tar.gz
+      JDTLS_SHA256: b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -67,14 +69,15 @@ jobs:
         id: jdtls
         with:
           path: ~/jdtls
-          key: jdtls-${{ env.JDTLS_VERSION }}
+          key: ${{ env.JDTLS_FILE }}
+      # Pinned build and checksum: no `latest.txt` lookup.
       - name: Download jdtls
         if: steps.jdtls.outputs.cache-hit != 'true'
         run: |
-          base="https://download.eclipse.org/jdtls/milestones/${JDTLS_VERSION}"
-          file="$(curl -fsSL "${base}/latest.txt")"
+          curl -fsSLo "$RUNNER_TEMP/jdtls.tar.gz" "https://download.eclipse.org/jdtls/milestones/${JDTLS_VERSION}/${JDTLS_FILE}"
+          echo "${JDTLS_SHA256}  $RUNNER_TEMP/jdtls.tar.gz" | sha256sum -c -
           mkdir -p ~/jdtls
-          curl -fsSL "${base}/${file}" | tar -xz -C ~/jdtls
+          tar -xzf "$RUNNER_TEMP/jdtls.tar.gz" -C ~/jdtls
       - run: bun install --frozen-lockfile
       - name: Java goldens and provider tests
         run: GROOT_JDTLS_PATH="$HOME/jdtls/bin/jdtls" bun test test/tools/java.test.ts test/providers/java.test.ts

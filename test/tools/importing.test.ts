@@ -101,7 +101,7 @@ test("rename on a stuck import writes nothing; dry run shows the edit, with the 
   const r = await call("lsp_rename", args);
   expect(r.isError).toBe(true);
   expect(r.text).toBe(
-    "rename not started: the server has not finished importing the project, the edit could be incomplete (dryRun=true shows what is known now)\n(fake-engine has not finished importing after 0 min; results may be incomplete)",
+    "rename not started: the server has not finished importing the project, so the edit could be incomplete. Use dryRun=true to see the edits known now, or retry after the import finishes (groot_status)\n(fake-engine has not finished importing after 0 min; results may be incomplete)",
   );
   expect(readFileSync(file, "utf8")).toBe("alpha\nalpha\n");
   const dry = await call("lsp_rename", { ...args, dryRun: true });

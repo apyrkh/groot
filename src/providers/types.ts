@@ -143,6 +143,11 @@ export interface EngineSetup {
     uri: string,
     request: (method: string, params: unknown) => Promise<unknown>,
   ): Promise<{ label: string; text: string } | undefined>;
+  /**
+   * Rewrites a hover text before it is shown (for example a link to an absolute file path).
+   * Used by `lsp_hover` and `symbol_brief`.
+   */
+  cleanHover?(text: string): string;
   /** Engine-specific notifications (for example a version notice). */
   onNotification?(method: string, params: unknown): void;
 }

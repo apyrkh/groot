@@ -5,7 +5,13 @@ import { dirname, join } from "node:path";
 import { ProviderRegistry } from "../../src/core/registry";
 import { createLogger } from "../../src/logger";
 import { createJavaProvider } from "../../src/providers/java";
-import { dataDir, fnv1a64, JAVA_SCAN, jdtLabel } from "../../src/providers/java/engine";
+import {
+  dataDir,
+  fnv1a64,
+  JAVA_SCAN,
+  jdtLabel,
+  relativeHoverLinks,
+} from "../../src/providers/java/engine";
 import { createPyProvider } from "../../src/providers/py";
 import { createTsProvider } from "../../src/providers/ts";
 import type { EngineContext, EngineSetup } from "../../src/providers/types";
@@ -185,6 +191,50 @@ describe("Java engine: discovery and setup", () => {
     expect(asked).toEqual([["java/classFileContents", { uri }]]);
     expect(await setup.externalSource?.("zip:///a.jar!/x", request)).toBeUndefined();
     expect(await setup.externalSource?.(uri, async () => null)).toBeUndefined();
+  });
+
+  test("hover: the source link is root-relative, never absolute", async () => {
+    const setup = await prepare({}, { which: async () => "/bin/jdtls" });
+    const hover = "double demo.Main.total()\nSource: *[app](file:///w/repo/app/src/Main.java#8)*";
+    expect(setup.cleanHover?.(hover)).toBe(
+      "double demo.Main.total()\nSource: *[app](app/src/Main.java#8)*",
+    );
+  });
+});
+
+describe("Java hover links", () => {
+  const fromUri = (uri: string) => decodeURIComponent(uri.replace(/^file:\/\//, ""));
+  const root = "/w/my repo";
+
+  test("inside the root: relative, fragment kept; encoded paths decoded", () => {
+    expect(relativeHoverLinks("*[app](file:///w/my%20repo/app/A.java#3)*", root, fromUri)).toBe(
+      "*[app](app/A.java#3)*",
+    );
+    expect(relativeHoverLinks("[a](file:///w/my%20repo/a/B.java)", root, fromUri)).toBe(
+      "[a](a/B.java)",
+    );
+  });
+
+  test("outside the root, the root itself, jdt and bad URIs: label only", () => {
+    const bad = () => {
+      throw new Error("bad");
+    };
+    expect(relativeHoverLinks("[x](file:///elsewhere/A.java#1)", root, fromUri)).toBe("x");
+    expect(relativeHoverLinks("[x](file:///w/my%20repo-2/A.java)", root, fromUri)).toBe("x");
+    expect(relativeHoverLinks("[x](file:///w/my%20repo)", root, fromUri)).toBe("x");
+    expect(
+      relativeHoverLinks(
+        "[List](jdt://contents/rt.jar/java.util/List.class?=a/%2Fusr)",
+        root,
+        fromUri,
+      ),
+    ).toBe("List");
+    expect(relativeHoverLinks("[x](file:///w/my%20repo/A.java)", root, bad)).toBe("x");
+  });
+
+  test("other links and text: unchanged", () => {
+    const text = "See [docs](https://example.com/a) and `[a](b)`; Source: plain";
+    expect(relativeHoverLinks(text, root, fromUri)).toBe(text);
   });
 });
 

@@ -97,7 +97,7 @@ Alternative: one Java-shaped hook (`java?: {...}`). Rejected: the core must not 
 
 - Always (fake server, fast): `SignalReadiness` unit tests; fake-server scenarios for the signal (new `Scenario.notifications` with times), the importing answer and its repeat, workspace search with one importing server, `beforeCall` order, the throwing `choose`; `parseWorkspaceEdit` and `writeAll` with moves and rollback; rename output with a file line; disk-changes with options; Java provider unit tests (discovery, missing hint, `GROOT_JAVA_HOME`, data folder, name rule).
 - Real jdtls, only with `GROOT_TEST_JAVA=1`: goldens on `test/fixtures/java` (Maven, modules `core` and `app`) for every tool, the public class rename on a copy, a new file found after a disk write, the library definition, no Eclipse files in the fixture. `XDG_CACHE_HOME` points at a temp folder; `afterAll` disposes the core, and the test checks no jdtls child is left.
-- CI job `java`: `actions/setup-java` (temurin 21), jdtls 1.63.0 tarball from `download.eclipse.org/jdtls/milestones/1.63.0/` (file name from its `latest.txt`), `actions/cache` for `~/.m2` keyed by the fixture poms, `GROOT_TEST_JAVA=1 bun test test/tools/java.test.ts test/providers/java.test.ts`.
+- CI job `java`: `actions/setup-java` (temurin 21), jdtls 1.63.0 tarball `jdt-language-server-1.63.0-202610191322.tar.gz` from `download.eclipse.org/jdtls/milestones/1.63.0/`, pinned by name and SHA-256, `actions/cache` for `~/.m2` keyed by the fixture poms, `GROOT_TEST_JAVA=1 bun test test/tools/java.test.ts test/providers/java.test.ts`.
 
 ### 9. Benchmark
 

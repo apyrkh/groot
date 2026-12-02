@@ -28,7 +28,7 @@
 
 - [x] 4.1 `test/fixtures/java`: Maven parent with modules `core` (interface `Shape`, public class `Base`) and `app` (implementations, cross-module uses, a `List` use); `.gitignore` for `target/`. Verify: jdtls imports both modules in the Java tests (4.2), with no Maven install needed.
 - [x] 4.2 `test/tools/java.test.ts` (runs only with `GROOT_TEST_JAVA=1`): goldens for every tool, the public class rename on a copy (file moved, uses edited), a new file found after a disk write, the library definition, no `.project`/`.classpath`/`.settings` in the fixture, temp `XDG_CACHE_HOME`, dispose in `afterAll` and assert no jdtls child is left. Verify: `GROOT_TEST_JAVA=1 bun test test/tools/java.test.ts` passes locally; `pgrep java` is empty after it.
-- [ ] 4.3 CI job `java` (temurin 21, jdtls 1.63.0 tarball from eclipse.org via `latest.txt`, `~/.m2` cache, `GROOT_TEST_JAVA=1`). Verify: the job is green on the PR. (Job added in the build; not run yet: there is no PR. Check it at ship.)
+- [ ] 4.3 CI job `java` (temurin 21, jdtls 1.63.0 tarball pinned by file name and SHA-256, `~/.m2` cache, `GROOT_TEST_JAVA=1`). Verify: the job is green on the PR. (Job added in the build; not run yet: there is no PR. Check it at ship.)
 - [x] 4.4 `bun run verify` without `GROOT_TEST_JAVA` starts no JVM. Verify: run it and check `pgrep java` during and after.
 
 ## 5. Benchmark and completeness

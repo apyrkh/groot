@@ -93,7 +93,7 @@ const CLIENT_CAPABILITIES = {
 };
 
 /**
- * For an engine that asks for file renames. jdtls sends a file rename only when all three
+ * For an engine that asks for file renames. Some servers send a file rename only when all three
  * resource operations are declared; groot applies renames and refuses create and delete.
  */
 const FILE_RENAME_CAPABILITIES = {

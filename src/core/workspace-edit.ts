@@ -78,7 +78,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
     documentChanges?: Record<string, unknown>[];
   };
   const renames: { oldUri: string; newUri: string }[] = [];
-  if (!we.documentChanges)
+  if (!we.documentChanges?.length)
     for (const [uri, edits] of Object.entries(we.changes ?? {})) add(uri, edits);
   for (const dc of we.documentChanges ?? []) {
     if (dc.kind === "rename" && rules.fileRenames) {
