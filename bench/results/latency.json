@@ -1,48 +1,48 @@
 {
-  "runs": 30,
+  "runs": 20,
   "node": "v24.18.1",
   "rows": [
     {
       "repo": "single",
       "tool": "lsp_definition",
       "p50": 1,
-      "p95": 2,
-      "max": 5
+      "p95": 3,
+      "max": 3
     },
     {
       "repo": "single",
       "tool": "lsp_hover",
       "p50": 1,
-      "p95": 1,
-      "max": 1
+      "p95": 5,
+      "max": 5
     },
     {
       "repo": "single",
       "tool": "lsp_references",
-      "p50": 1,
-      "p95": 3,
-      "max": 4
+      "p50": 3,
+      "p95": 5,
+      "max": 5
     },
     {
       "repo": "single",
       "tool": "lsp_diagnostics",
       "p50": 2,
-      "p95": 132,
-      "max": 135
+      "p95": 134,
+      "max": 134
     },
     {
       "repo": "single",
       "tool": "lsp_rename",
       "p50": 2,
-      "p95": 7,
-      "max": 510
+      "p95": 512,
+      "max": 512
     },
     {
       "repo": "monorepo",
       "tool": "lsp_definition",
       "p50": 1,
-      "p95": 2,
-      "max": 5
+      "p95": 6,
+      "max": 6
     },
     {
       "repo": "monorepo",
@@ -54,74 +54,81 @@
     {
       "repo": "monorepo",
       "tool": "lsp_references",
-      "p50": 2,
-      "p95": 8,
-      "max": 509
+      "p50": 4,
+      "p95": 501,
+      "max": 501
     },
     {
       "repo": "monorepo",
       "tool": "lsp_diagnostics",
       "p50": 1,
       "p95": 1,
+      "max": 1
+    },
+    {
+      "repo": "monorepo",
+      "tool": "lsp_rename",
+      "p50": 2,
+      "p95": 3,
+      "max": 3
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_definition",
+      "p50": 1,
+      "p95": 3,
+      "max": 3
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_hover",
+      "p50": 1,
+      "p95": 2,
       "max": 2
     },
     {
-      "repo": "monorepo",
-      "tool": "lsp_rename",
-      "p50": 2,
-      "p95": 2,
-      "max": 3
+      "repo": "hono",
+      "tool": "lsp_references",
+      "p50": 163,
+      "p95": 438,
+      "max": 438
     },
     {
       "repo": "hono",
+      "tool": "symbol_brief",
+      "p50": 67,
+      "p95": 69,
+      "max": 69
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_diagnostics",
+      "p50": 3,
+      "p95": 7,
+      "max": 7
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_rename",
+      "p50": 35,
+      "p95": 569,
+      "max": 569
+    },
+    {
+      "repo": "click",
       "tool": "lsp_definition",
-      "p50": 1,
-      "p95": 2,
+      "p50": 2,
+      "p95": 5,
       "max": 5
     },
     {
-      "repo": "hono",
-      "tool": "lsp_hover",
-      "p50": 1,
-      "p95": 1,
-      "max": 1
-    },
-    {
-      "repo": "hono",
-      "tool": "lsp_references",
-      "p50": 24,
-      "p95": 32,
-      "max": 458
-    },
-    {
-      "repo": "hono",
-      "tool": "lsp_diagnostics",
-      "p50": 3,
-      "p95": 6,
+      "repo": "click",
+      "tool": "lsp_definition",
+      "p50": 7,
+      "p95": 11,
       "max": 11
     },
     {
-      "repo": "hono",
-      "tool": "lsp_rename",
-      "p50": 33,
-      "p95": 38,
-      "max": 567
-    },
-    {
-      "repo": "click",
-      "tool": "lsp_definition",
-      "p50": 1,
-      "p95": 2,
-      "max": 3
-    },
-    {
-      "repo": "click",
-      "tool": "lsp_definition",
-      "p50": 4,
-      "p95": 7,
-      "max": 8
-    },
-    {
       "repo": "click",
       "tool": "lsp_hover",
       "p50": 1,
@@ -131,44 +138,51 @@
     {
       "repo": "click",
       "tool": "lsp_references",
-      "p50": 3,
-      "p95": 4,
-      "max": 4
+      "p50": 12,
+      "p95": 15,
+      "max": 15
+    },
+    {
+      "repo": "click",
+      "tool": "lsp_references (Context)",
+      "p50": 22,
+      "p95": 25,
+      "max": 25
     },
     {
       "repo": "click",
       "tool": "lsp_diagnostics",
       "p50": 3,
-      "p95": 4,
-      "max": 4
+      "p95": 5,
+      "max": 5
     },
     {
       "repo": "click",
       "tool": "lsp_rename",
-      "p50": 3,
-      "p95": 8,
-      "max": 517
+      "p50": 7,
+      "p95": 525,
+      "max": 525
     },
     {
       "repo": "click",
       "tool": "outline",
       "p50": 2,
-      "p95": 2,
-      "max": 2
+      "p95": 3,
+      "max": 3
     },
     {
       "repo": "click",
       "tool": "symbol_brief",
-      "p50": 5,
-      "p95": 6,
-      "max": 6
+      "p50": 12,
+      "p95": 16,
+      "max": 16
     },
     {
       "repo": "click",
       "tool": "lsp_workspace_symbol",
-      "p50": 5,
-      "p95": 8,
-      "max": 8
+      "p50": 6,
+      "p95": 9,
+      "max": 9
     }
   ]
 }

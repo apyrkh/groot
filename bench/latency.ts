@@ -16,6 +16,8 @@ const pyEnv = {
 interface Case {
   tool: string;
   args: object;
+  /** Row name when a tool has two cases. */
+  label?: string;
 }
 interface Row {
   repo: string;
@@ -44,7 +46,7 @@ async function measure(repo: string, cwd: string, cases: Case[], env: Record<str
       }
       rows.push({
         repo,
-        tool: k.tool,
+        tool: k.label ?? k.tool,
         p50: Math.round(pct(ts, 50)),
         p95: Math.round(pct(ts, 95)),
         max: Math.round(Math.max(...ts)),
@@ -88,6 +90,7 @@ if (existsSync(join(honoDir, "node_modules"))) {
     { tool: "lsp_definition", args: common("src/hono-base.ts", 469, "compose") },
     { tool: "lsp_hover", args: common("src/hono-base.ts", 469, "compose") },
     { tool: "lsp_references", args: common("src/http-exception.ts", 46, "HTTPException") },
+    { tool: "symbol_brief", args: common("src/http-exception.ts", 46, "HTTPException") },
     { tool: "lsp_diagnostics", args: { files: ["src/hono-base.ts", "src/utils/url.ts"] } },
     {
       tool: "lsp_rename",
@@ -117,6 +120,12 @@ if (existsSync(join(clickDir, "pyproject.toml"))) {
       },
       { tool: "lsp_hover", args: use },
       { tool: "lsp_references", args: common(exc, 35, "ClickException") },
+      // 195 refs in 22 files: a page of 100 with enclosing names.
+      {
+        tool: "lsp_references",
+        args: common(core, 236, "Context"),
+        label: "lsp_references (Context)",
+      },
       { tool: "lsp_diagnostics", args: { files: [exc, "src/click/parser.py"] } },
       {
         tool: "lsp_rename",
