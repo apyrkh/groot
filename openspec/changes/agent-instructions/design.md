@@ -21,38 +21,27 @@
 
 ## Decisions
 
-### 1. The block: trigger lines with a short reason (recommended, 141 tokens)
+### 1. The block: tool name first, then the case and what it gives (decided by the user)
 
 ```
 ## Code navigation (groot MCP)
 
 When the groot tools are present, use them on code instead of text search:
-- Who calls X, where X is used: `lsp_references`, not `rg`/grep. One call gives every use with its enclosing function; grep misses or adds lines.
-- Rename a symbol: `lsp_rename`, not `sed`. It edits only the real symbol and lists the text mentions it left.
-- Read one function or class: `lsp_definition` with `body: true`, not Read.
-- What a large file holds: `outline`, not Read.
-- After edits: `lsp_diagnostics` with the changed files.
+- `lsp_references`: who calls X, where X is used. Every use with its enclosing function, in one call.
+- `lsp_rename`: rename a symbol. Edits only the real symbol and lists the text mentions it left.
+- `lsp_definition` with `body: true`: read one function or class.
+- `outline`: what a large file holds.
+- `lsp_diagnostics`: after edits, with the changed files.
 ```
 
-Alternative: one short line in the style the user suggested (81 tokens):
+Why this form:
+- The `ab-test` problem was not that agents did not know the tools. `ToolSearch` loaded `lsp_references` in 5 runs and the agent still did not call it; agents judged `grep` "good enough". So the two rules with evidence (callers, rename) say what the tool gives; the other three stay bare to keep it short.
+- No "not `rg`", "not `sed`" per line (the user's call): the case in the agent's words ("who calls X") already marks the moment, and a negation can prime the habit it names. The contrast with text search is said once, in the second line.
+- Tool name first (the user's call): a person who reads the pasted file sees the tools at a glance; the agent still meets the case in the same line.
+- Dropped: the one-line form (81 tokens) and the first draft with "not X" per line. If `ab-rerun` shows no gain, the block is a one-place source change (Decision 2).
 
-```
-## Code navigation (groot MCP)
-
-- Prefer groot tools over text search on code when present: `lsp_references` (who calls X, where X is used), `lsp_rename` (renames), `lsp_definition` with `body: true` (read one function), `outline` (what a file holds), `lsp_diagnostics` (after edits).
-```
-
-Why the trigger lines are recommended:
-- The `ab-test` problem was not that agents did not know the tools. `ToolSearch` loaded `lsp_references` in 5 runs and the agent still did not call it; agents judged `grep` "good enough". A reason ("grep misses or adds lines", "edits only the real symbol") answers that judgment. A bare "prefer" line does not.
-- The user's own one-line style works for `rg` because models already know why `rg` beats grep. They do not know why groot beats grep, so the block must say it, once, for the two cases with evidence (callers: the `grep -v test` misses; renames: the `sed \b` no-ops and the overloaded `mergePath`).
-- Trigger lines start with the task in the agent's words ("who calls X"), which is how the agent meets the case; the one-liner starts with the tool name.
-- Cost: 60 tokens more per request in the `+instr` arms. §1 accepts some tokens for precision.
-- Reasons only on the two rules with evidence; the other three stay bare to keep it short.
-
-If `ab-rerun` shows no gain, the alternative is a one-line source change (Decision 2 keeps both forms cheap to swap); it is not a second arm in this change, to keep the rerun small.
-
-Notes for both forms:
-- Each rule names the task in the agent's words and the habit it replaces. The habits come from the `ab-test` transcripts: `grep`/`rg` plus `awk`/`sed` for callers, `sed`/`perl` for renames, Read for bodies.
+Notes:
+- Each rule names the task in the agent's words. The habits it targets come from the `ab-test` transcripts: `grep`/`rg` plus `awk`/`sed` for callers, `sed`/`perl` for renames, Read for bodies.
 - "When they are present" keeps the block safe in a session where groot is not connected.
 - Plain names, no `mcp__groot__` prefix: every client shows the tool under its own name, and the server guide already uses plain names (the agents found the tools with them).
 - Left out on purpose: `symbol_brief`, `lsp_workspace_symbol`, `lsp_hover`, `groot_status`, addressing. The server guide covers them; the block names only the cases with transcript evidence or a direct shell rival.
@@ -61,7 +50,7 @@ Notes for both forms:
 ### 2. No drift: one small source, generated copies, tests (chosen over reusing the guide lines)
 
 Options:
-- **A. Reuse `GUIDE_LINES`** (the block = a header + a subset of guide lines). No new text, but the guide lines are written as "To X, call Y ..." sentences for a server; the user wants "prefer X over Y" one-liners. It would also put the same text twice into every request (server instructions + CLAUDE.md).
+- **A. Reuse `GUIDE_LINES`** (the block = a header + a subset of guide lines). No new text, but the guide lines are written as "To X, call Y ..." sentences for a server; the user wants short rules that start with the tool name. It would also put the same text twice into every request (server instructions + CLAUDE.md).
 - **B. A separate, deliberately tiny source** (`INSTRUCTION_LINES` in `src/guide.ts`, next to the guide), with tests. Chosen.
 
 How B stays in sync:
@@ -88,25 +77,26 @@ About 60 lines over 5 files, no new mechanism:
 
 ## Decisions without the user
 
-- The block wording above (trigger lines with a reason, recommended over the one-line form), the 150-token budget, the file name and the README placement.
+- The 150-token budget, the file name and the README placement.
 - Option B for drift, with the four tests.
 - Two `+instr` arms, not one: they cost nothing until a campaign names them, and `ab-rerun` can pick.
 
 ## Decisions by the user
 
 - Style (the user, 2026-12-02): keep the block short and concise. The user suggested a few one-line rules that map a task to a groot tool versus `rg`/`sed`, like the "Environment" section of the user's own global instruction file ("Prefer these CLI tools over slower defaults when present: `rg` (grep), `fd` (find), ..."). Inspiration only: nothing personal is copied.
-- Form (the user, 2026-12-02, follow-up): the one-line style is a suggestion, not a must; propose the form that works better for agents, with the short style as the alternative, and let the A/B arm measure it. Done in Decision 1 (trigger lines with a reason recommended; the one-liner is the alternative).
+- Form (the user, 2026-12-02, follow-up, superseded by the next two): the one-line style is a suggestion, not a must; propose the form that works better for agents, with the short style as the alternative, and let the A/B arm measure it.
+- No negations (the user, 2026-12-02): no "not `rg`/grep" or "not `sed`" per rule; say what the tool does and gives. The contrast with text search stays once, in the second line.
+- Tool name first (the user, 2026-12-02): each rule starts with the backticked tool name, then the case, then what it gives. The user approved the final block in Decision 1 as written.
 
 ## Risks / Trade-offs
 
 - `--setting-sources project,local` might not load a project `CLAUDE.md` in `-p` mode. The probe checks it before any spend; if it fails, the fallback is `--append-system-prompt` with the block, recorded as a weaker test of the real setup.
 - A `CLAUDE.md` in the copy is also "project instructions" for the model, which may change its general behavior, not only tool choice. That is the real setup a user has, so it is the right thing to measure.
-- Two channels with similar triggers add about 141 tokens per request in the `+instr` arms. §1 accepts some tokens for precision; `ab-rerun` measures the cost.
+- Two channels with similar triggers add about 140 tokens per request in the `+instr` arms. §1 accepts some tokens for precision; `ab-rerun` measures the cost.
 - The block may still not change behavior. Then `ab-rerun` says so, and the D5 question after item 6 (refactor-only groot) gets its data.
 
 ## Open Questions
 
 - **Header text**: "Code navigation (groot MCP)" or no header (users paste under their own)? Recommendation: keep it; it makes the pasted block easy to find and remove.
-- **Form**: trigger lines with a reason (141 tokens) or the one-line form (81 tokens)? Recommendation: trigger lines (Decision 1); swap to the one-liner only if `ab-rerun` shows no gain.
 - **Imperative strength**: "use them ... instead of" or "always use"? Recommendation: keep "use ... instead of"; a stronger word is a later change if `ab-rerun` shows low use.
 - **Both `+instr` arms in `ab-rerun`, or only `rich+groot+instr`?** Recommendation: both in the small rerun; `rich+groot+instr` is the user's real setup, `plain+groot+instr` the common one.

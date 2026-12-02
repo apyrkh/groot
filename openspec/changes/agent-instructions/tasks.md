@@ -2,7 +2,7 @@
 
 - [ ] 1.1 Add `INSTRUCTION_LINES` and `renderInstructions()` to `src/guide.ts` with the design's block; verify with a unit test that the render starts with the header and holds one line per rule
 - [ ] 1.2 Extend `scripts/gen-skill.ts` to also write `skills/groot/agent-instructions.md`; run `bun run gen:skill` and verify the file exists and `SKILL.md` is unchanged
-- [ ] 1.3 Tests in `test/mcp/guide.test.ts`: the file equals the render; at most 150 tokens; every backticked tool name is in `allTools` and in `GUIDE`; the rules name `lsp_references` with "who calls", `lsp_rename` with `sed`, `lsp_definition` with `body: true`, `outline`, `lsp_diagnostics`; verify each fails when the source is changed by hand, then restore
+- [ ] 1.3 Tests in `test/mcp/guide.test.ts`: the file equals the render; at most 150 tokens; every backticked tool name is in `allTools` and in `GUIDE`; each rule starts with its tool name: `lsp_references` with "who calls", `lsp_rename` with "rename", `lsp_definition` with `body: true`, `outline`, `lsp_diagnostics`; no rule line holds a negation ("not `" or ", not "); verify each fails when the source is changed by hand, then restore
 - [ ] 1.4 README "Teach your agent": add the block verbatim with one line on where to paste it and the copy command for the shipped file; a test checks the README contains the render; verify `bun test test/mcp/guide.test.ts` passes
 - [ ] 1.5 `npm pack --dry-run` lists `skills/groot/agent-instructions.md`
 
