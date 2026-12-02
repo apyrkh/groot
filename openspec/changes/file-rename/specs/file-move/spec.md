@@ -1,0 +1,105 @@
+## Purpose
+
+`lsp_move_file`: move or rename one source file and update every import the language server knows of, applied to disk with the same safety rules as `lsp_rename`.
+
+## ADDED Requirements
+
+### Requirement: Input
+`lsp_move_file` SHALL take `file` (the file to move, absolute or relative to the root), `newPath` (its new path, absolute or relative to the root) and `dryRun` (default false). Before anything is sent to the server, the tool SHALL refuse with an input error and no write when:
+- `file` is not an existing file, or is a folder (folder moves are not supported);
+- `file` or `newPath` is outside the workspace root, or under `.git` or an ignored directory of the provider;
+- `newPath` equals `file`, or already exists;
+- the provider of `file` does not claim `newPath` (the new name keeps a source extension of the same language);
+- the move changes only the letter case of an existing path (the same two-step advice as `lsp_rename`).
+
+#### Scenario: Folder
+- **WHEN** `file` is a folder
+- **THEN** the result is an error that says only files can be moved, and nothing is written
+
+#### Scenario: Target exists
+- **WHEN** `newPath` already exists
+- **THEN** the result is an error naming `newPath`, and nothing is written
+
+#### Scenario: Other language
+- **WHEN** `file` is `src/a.ts` and `newPath` is `src/a.py`
+- **THEN** the result is an input error, and nothing is sent to the server
+
+### Requirement: Support check
+The tool SHALL use the server only when it declared `workspace/willRenameFiles` support in its capabilities. Otherwise it SHALL return a one-line error that names the engine, says that it cannot update imports for a file move, and advises to move the file by hand and run `lsp_diagnostics`; nothing SHALL be written. An engine MAY refuse a kind of move it is known to get wrong, with a one-line reason; the tool SHALL return that reason as the error and write nothing. The tool itself SHALL hold no language rules for this.
+
+#### Scenario: Server without support
+- **WHEN** the Python root is served by `pyright`, which has no `willRenameFiles`
+- **THEN** the result is an error that names `pyright` and says the move is not supported, and no file changes
+
+#### Scenario: Move to another folder on basedpyright
+- **WHEN** a Python file is moved to another folder and `basedpyright` serves the root
+- **THEN** the result is the engine's error (only a rename in the same folder is supported), and no file changes
+
+#### Scenario: New package on jdtls
+- **WHEN** a Java file is moved into a folder that does not exist
+- **THEN** the result is the engine's error (the target package folder must exist), and no file changes
+
+### Requirement: Edit request and checks
+The tool SHALL open the dependent projects of the file and wait for readiness the same way `lsp_rename` does, using the old file name without extension as the name to look for; files in projects that are not loaded SHALL make a real move refuse and a `dryRun` list them as `not searched:`, as in `lsp_rename`. It SHALL then send `workspace/willRenameFiles` with the one old and new URI. A `null` answer or an edit with no text edits SHALL mean "no import to update". The edit SHALL pass the same checks as an `lsp_rename` edit (root, ignored directories, overlaps, `documentChanges` wins over `changes`), and any file operation in it (create, rename, delete) SHALL refuse the whole move. Text edits of the moved file MAY name its old or its new path; both SHALL apply to its content. Unlike `lsp_rename`, an edit SHALL NOT have to replace one identifier: import paths change in many forms.
+
+#### Scenario: Importers updated
+- **WHEN** `src/util/math.ts`, imported as `./util/math` and `../util/math` and re-exported by `src/index.ts`, is moved to `src/lib/sum.ts`
+- **THEN** the three import paths become `./lib/sum`, `../lib/sum` and `./lib/sum`, and the file is at the new path
+
+#### Scenario: No importers
+- **WHEN** the server answers `null` or an empty edit
+- **THEN** the file is moved, and the output says 0 edits
+
+#### Scenario: File operation in the edit
+- **WHEN** the server's edit holds a file create
+- **THEN** the result is an error naming the operation, and no file changes
+
+### Requirement: Write order and rollback
+A real move SHALL write in this order: create the missing folders of `newPath`; check every file against its snapshot (the pre-write guard of `lsp_rename`, the moved file included); write each edited file and the moved file (at `newPath`, with its edits) atomically; remove the old path last. If any step fails, the files already replaced SHALL be restored, `newPath` and the folders the tool created SHALL be removed, the old path SHALL keep its content, and the result SHALL be an error that names the failing file. The old folder SHALL stay, even when it becomes empty. The write phase SHALL NOT be cancellable, as in `lsp_rename`. BOM, line endings and file mode SHALL be kept.
+
+#### Scenario: Concurrent edit
+- **WHEN** an importer changes on disk after the edit was computed and before the write
+- **THEN** no file is written, the moved file is still at its old path, and the result names the changed file
+
+#### Scenario: Write failure
+- **WHEN** the replace of an importer fails after the first importer was written
+- **THEN** the first importer has its old content, `newPath` and any new folder do not exist, the old file is unchanged, and the result is an error
+
+### Requirement: Sync after the move
+After a real move, the server SHALL hear of it: a `workspace/didChangeWatchedFiles` with the old path deleted and the new path created, a `workspace/didRenameFiles` when the server declared it, the old path closed and the new path opened, and every edited file synced (`didChange`). A failure in this step SHALL NOT undo the write: the answer SHALL say the move was applied and add one note to run `lsp_diagnostics`, and one warning line SHALL be logged to stderr.
+
+#### Scenario: Follow-up call
+- **WHEN** `lsp_diagnostics` is called on an importer after a move
+- **THEN** it reports no "cannot find module" error for the moved file
+
+### Requirement: Output format
+The output SHALL start with `Moved <old> → <new>: N edit(s) in M file(s) (applied)`, or `Would move <old> → <new>: N edit(s) in M file(s) (dry run, nothing written)` for `dryRun`, with paths relative to the root. One line per edited file SHALL follow, in path order: `<path>: <line>:<col>, ...` with 1-based positions in the text before the move (the old path for the moved file). The caps of `lsp_rename` SHALL apply (30 files, 8 positions per file, each cut says how many are left). With 0 edits, the first line SHALL end in `0 edits (applied)` (or the dry run state) and no file lines follow. The text mentions list and the notes SHALL come last. `dryRun` SHALL write nothing and touch no file. Golden tests SHALL lock the format.
+
+#### Scenario: Applied
+- **WHEN** a move with 3 edits in 3 files is applied
+- **THEN** the output is
+  ```
+  Moved src/util/math.ts → src/lib/sum.ts: 3 edits in 3 files (applied)
+  src/app.ts: 1:22
+  src/deep/x.ts: 1:22
+  src/index.ts: 1:16
+  ```
+
+#### Scenario: Dry run
+- **WHEN** `dryRun` is true
+- **THEN** the first line starts with `Would move`, the file lines are the same as for a real run, and no file, folder or mtime changes
+
+### Requirement: Text mentions not updated
+After the edit is planned, the tool SHALL scan the files the provider claims, with the scan rules of the `lsp_rename` mentions list (ignored directories, size limit, before the write, no new dependency, language-neutral). It SHALL look for the old module path as a whole word: the old parent folder name and the old file name without extension, joined by `/` or `.` (so `util/math`, `util.mathx`, `app.util.MathX`). When the file name without extension changes, it SHALL look for that name alone instead. A match inside an edit range SHALL be skipped. The list SHALL use the `lsp_rename` format and caps, with the header `text mentions not updated (N lines in M files):`. A file at the root (no parent folder in the root) SHALL use the name alone. Nothing SHALL be printed when there is no mention.
+
+#### Scenario: Comment left
+- **WHEN** `src/app.ts` has the comment `// see util/math for add` and `src/util/math.ts` is moved
+- **THEN** the output ends with `text mentions not updated (1 line in 1 file):` and `src/app.ts:2: // see util/math for add`
+
+#### Scenario: Importer outside the project
+- **WHEN** a file outside the server's projects imports `../../src/utils/url` and the server returns no edit for it
+- **THEN** that import line is listed as a text mention
+
+#### Scenario: Pure move in Java
+- **WHEN** `app/util/MathX.java` moves to `app/lib/MathX.java` and other files use `MathX.add(...)`
+- **THEN** those uses are not listed (only `app.util.MathX` or `util/MathX` forms are searched)

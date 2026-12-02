@@ -1,0 +1,263 @@
+[
+  {
+    "server": "pyright",
+    "serverInfo": null,
+    "staticFileOperations": null,
+    "dynamicRegistrations": [],
+    "move": {
+      "error": "Unhandled method workspace/willRenameFiles"
+    },
+    "inPlace": {
+      "error": "Unhandled method workspace/willRenameFiles"
+    },
+    "folder": {
+      "error": "Unhandled method workspace/willRenameFiles"
+    }
+  },
+  {
+    "server": "ts-ls",
+    "serverInfo": null,
+    "staticFileOperations": {
+      "willRename": {
+        "filters": [
+          {
+            "scheme": "file",
+            "pattern": {
+              "glob": "**/*.{ts,js,jsx,tsx,mjs,mts,cjs,cts}",
+              "matches": "file"
+            }
+          },
+          {
+            "scheme": "file",
+            "pattern": {
+              "glob": "**",
+              "matches": "folder"
+            }
+          }
+        ]
+      }
+    },
+    "dynamicRegistrations": [],
+    "lonely": {
+      "ms": 25,
+      "raw": "object",
+      "edit": []
+    },
+    "move": {
+      "ms": 2,
+      "raw": "object",
+      "edit": [
+        "src/app.ts: 1:22 \"./util/math\"\u2192\"./lib/sum\"",
+        "src/index.ts: 1:16 \"./util/math\"\u2192\"./lib/sum\"",
+        "src/deep/x.ts: 1:22 \"../util/math\"\u2192\"../lib/sum\""
+      ]
+    },
+    "inPlace": {
+      "ms": 1,
+      "raw": "object",
+      "edit": [
+        "src/app.ts: 1:22 \"./util/math\"\u2192\"./util/arith\"",
+        "src/index.ts: 1:16 \"./util/math\"\u2192\"./util/arith\"",
+        "src/deep/x.ts: 1:22 \"../util/math\"\u2192\"../util/arith\""
+      ]
+    },
+    "folder": {
+      "ms": 1,
+      "raw": "object",
+      "edit": [
+        "src/app.ts: 1:22 \"./util/math\"\u2192\"./helpers/math\"",
+        "src/index.ts: 1:16 \"./util/math\"\u2192\"./helpers/math\"",
+        "src/deep/x.ts: 1:22 \"../util/math\"\u2192\"../helpers/math\""
+      ]
+    }
+  },
+  {
+    "server": "tsgo",
+    "serverInfo": {
+      "name": "typescript-go",
+      "version": "7.0.2"
+    },
+    "staticFileOperations": {
+      "willRename": {
+        "filters": [
+          {
+            "scheme": "file",
+            "pattern": {
+              "glob": "**/*.{ts,tsx,js,jsx,cts,cjs,mts,mjs,json}"
+            }
+          }
+        ]
+      }
+    },
+    "dynamicRegistrations": [],
+    "lonely": {
+      "ms": 12,
+      "raw": "null",
+      "edit": null
+    },
+    "move": {
+      "ms": 2,
+      "raw": "object",
+      "edit": [
+        "src/deep/x.ts: 1:22 \"../util/math\"\u2192\"../lib/sum\"",
+        "src/app.ts: 1:22 \"./util/math\"\u2192\"./lib/sum\"",
+        "src/index.ts: 1:16 \"./util/math\"\u2192\"./lib/sum\""
+      ]
+    },
+    "inPlace": {
+      "ms": 1,
+      "raw": "object",
+      "edit": [
+        "src/deep/x.ts: 1:22 \"../util/math\"\u2192\"../util/arith\"",
+        "src/app.ts: 1:22 \"./util/math\"\u2192\"./util/arith\"",
+        "src/index.ts: 1:16 \"./util/math\"\u2192\"./util/arith\""
+      ]
+    },
+    "folder": {
+      "ms": 9,
+      "raw": "object",
+      "edit": [
+        "src/app.ts: 1:22 \"./util/math\"\u2192\"./helpers/math\"",
+        "src/index.ts: 1:16 \"./util/math\"\u2192\"./helpers/math\"",
+        "src/deep/x.ts: 1:22 \"../util/math\"\u2192\"../helpers/math\""
+      ]
+    }
+  },
+  {
+    "server": "basedpyright",
+    "serverInfo": {
+      "name": "basedpyright",
+      "version": "1.40.2"
+    },
+    "staticFileOperations": {
+      "willRename": {
+        "filters": [
+          {
+            "pattern": {
+              "glob": "**/*"
+            }
+          }
+        ]
+      }
+    },
+    "dynamicRegistrations": [],
+    "lonely": {
+      "ms": 10,
+      "raw": "object",
+      "edit": [
+        "pkg/app.py: ",
+        "pkg/deep/x.py: ",
+        "pkg/util/near.py: ",
+        "pkg/util/mathx.py: ",
+        "pkg/__init__.py: ",
+        "pkg/deep/__init__.py: ",
+        "pkg/lib/__init__.py: ",
+        "pkg/util/__init__.py: "
+      ]
+    },
+    "move": {
+      "ms": 3,
+      "raw": "object",
+      "edit": [
+        "pkg/app.py: 1:15 \"mathx\"\u2192\"summ\"; 2:22 \"mathx\"\u2192\"summ\"; 3:17 \"mathx\"\u2192\"summ\"; 5:21 \"mathx\"\u2192\"summ\"; 5:48 \"mathx\"\u2192\"summ\"",
+        "pkg/deep/x.py: ",
+        "pkg/util/near.py: 1:7 \"mathx\"\u2192\"summ\"",
+        "pkg/util/mathx.py: ",
+        "pkg/__init__.py: ",
+        "pkg/deep/__init__.py: ",
+        "pkg/lib/__init__.py: ",
+        "pkg/util/__init__.py: "
+      ]
+    },
+    "inPlace": {
+      "ms": 2,
+      "raw": "object",
+      "edit": [
+        "pkg/app.py: 1:15 \"mathx\"\u2192\"arith\"; 2:22 \"mathx\"\u2192\"arith\"; 3:17 \"mathx\"\u2192\"arith\"; 5:21 \"mathx\"\u2192\"arith\"; 5:48 \"mathx\"\u2192\"arith\"",
+        "pkg/deep/x.py: ",
+        "pkg/util/near.py: 1:7 \"mathx\"\u2192\"arith\"",
+        "pkg/util/mathx.py: ",
+        "pkg/__init__.py: ",
+        "pkg/deep/__init__.py: ",
+        "pkg/lib/__init__.py: ",
+        "pkg/util/__init__.py: "
+      ]
+    },
+    "folder": {
+      "ms": 2,
+      "raw": "object",
+      "edit": [
+        "pkg/app.py: 1:10 \"util\"\u2192\"helpers\"; 2:10 \"util\"\u2192\"helpers\"; 3:12 \"util\"\u2192\"helpers\"; 5:43 \"util\"\u2192\"helpers\"",
+        "pkg/deep/x.py: ",
+        "pkg/util/near.py: ",
+        "pkg/util/mathx.py: ",
+        "pkg/__init__.py: ",
+        "pkg/deep/__init__.py: ",
+        "pkg/lib/__init__.py: ",
+        "pkg/util/__init__.py: "
+      ]
+    }
+  },
+  {
+    "server": "jdtls",
+    "serverInfo": {
+      "name": "JDT Language Server (Standard)",
+      "version": "1.63.0-SNAPSHOT"
+    },
+    "staticFileOperations": {
+      "willRename": {
+        "filters": [
+          {
+            "pattern": {
+              "glob": "**/*.java",
+              "matches": "file"
+            },
+            "scheme": "file"
+          },
+          {
+            "pattern": {
+              "glob": "**",
+              "matches": "folder"
+            },
+            "scheme": "file"
+          }
+        ]
+      }
+    },
+    "dynamicRegistrations": [],
+    "lonely": {
+      "ms": 218,
+      "raw": "object",
+      "edit": [
+        "src/main/java/app/deep/X.java: 1:9 \"app.deep\"\u2192\"app.lib\""
+      ]
+    },
+    "move": {
+      "ms": 28,
+      "raw": "object",
+      "edit": [
+        "src/main/java/app/App.java: 3:1 \"import app.util.MathX;\"\u2192\"import app.lib.MathX;\"",
+        "src/main/java/app/deep/X.java: 4:14 \"app.util.\"\u2192\"app.lib.\"",
+        "src/main/java/app/util/MathX.java: 1:9 \"app.util\"\u2192\"app.lib\""
+      ]
+    },
+    "inPlace": {
+      "ms": 18,
+      "raw": "object",
+      "edit": [
+        "src/main/java/app/App.java: 3:17 \"<multi-line>\"\u2192\"Arith;\\n\\npublic class App {\\n  int three = Arith\"",
+        "src/main/java/app/util/MathX.java: 3:14 \"MathX\"\u2192\"Arith\"",
+        "src/main/java/app/deep/X.java: 4:23 \"MathX\"\u2192\"Arith\""
+      ]
+    },
+    "folder": {
+      "ms": 42,
+      "raw": "object",
+      "edit": [
+        "src/main/java/app/App.java: 3:1 \"import app.util.MathX;\"\u2192\"import app.helpers.MathX;\"",
+        "src/main/java/app/deep/X.java: 4:14 \"app.util\"\u2192\"app.helpers\"",
+        "src/main/java/app/util/MathX.java: 1:9 \"app.util\"\u2192\"app.helpers\""
+      ]
+    }
+  }
+]
