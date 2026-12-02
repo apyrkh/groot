@@ -61,6 +61,10 @@ export interface ServerStatusInfo {
   pid: number | undefined;
   engine: string;
   detail?: string;
+  /** Set while a server with a ready signal has not sent it: ms since it started. */
+  importingMs?: number;
+  /** True when `importingMs` passed the provider's import ceiling. */
+  importStuck?: boolean;
 }
 
 /** One running language server: process, JSON-RPC client, readiness, open documents. */
@@ -76,6 +80,7 @@ export class ServerHandle {
   private readonly ready: ServerReadiness;
   private readonly docs: DocumentStore;
   private readonly diags: ServerDiagnostics;
+  private beforeRun: Promise<void> | undefined;
 
   private constructor(deps: ServerHandleDeps) {
     this.root = deps.root;
@@ -147,7 +152,13 @@ export class ServerHandle {
   static async start(deps: ServerHandleDeps): Promise<ServerHandle> {
     const handle = new ServerHandle(deps);
     await handle.sup.start(deps.signal);
-    handle.ready.choose(handle.sup.setup as EngineSetup, handle.sup.caps);
+    try {
+      handle.ready.choose(handle.sup.setup as EngineSetup, handle.sup.caps);
+    } catch (e) {
+      // The process runs already and nobody else holds this handle.
+      await handle.shutdown().catch(() => {});
+      throw e;
+    }
     return handle;
   }
 
@@ -194,9 +205,32 @@ export class ServerHandle {
     return this.sup.lastStderr(n);
   }
 
+  /** Display name of the engine; "" before one started. */
+  get engineName(): string {
+    const engine = this.sup.engine;
+    return engine ? engineName(engine) : "";
+  }
+
+  /**
+   * Ms since the server started (or restarted) while its engine's ready signal has not come;
+   * undefined for a ready server or an engine with no signal.
+   */
+  importingMs(): number | undefined {
+    if (!this.ready.signalled || this.ready.tracker.isReady()) return undefined;
+    return Math.max(0, this.clock.now() - this.ready.tracker.busySince());
+  }
+
+  /** True when the import runs longer than the provider's import ceiling. */
+  get importStuck(): boolean {
+    const ms = this.importingMs();
+    const ceiling = this.provider.readiness.importCeilingMs;
+    return ms !== undefined && ceiling !== undefined && ms >= ceiling;
+  }
+
   /** Read-only view for `groot_status`. */
   statusInfo(): ServerStatusInfo {
     const { state, engine, setup } = this.sup;
+    const importingMs = state === "running" ? this.importingMs() : undefined;
     return {
       state,
       ready: this.ready.tracker.isReady(),
@@ -206,6 +240,7 @@ export class ServerHandle {
       pid: state === "running" ? this.sup.pid : undefined,
       engine: engine ? engineName(engine) : "",
       ...(setup?.statusDetail ? { detail: setup.statusDetail } : {}),
+      ...(importingMs !== undefined ? { importingMs, importStuck: this.importStuck } : {}),
     };
   }
 
@@ -239,6 +274,26 @@ export class ServerHandle {
   /** See `EngineSetup.implementationFromUseSites`. */
   get implementationFromUseSites(): boolean {
     return this.sup.setup?.implementationFromUseSites === true;
+  }
+
+  /**
+   * The engine's step before a call (see `EngineSetup.beforeCall`); calls that overlap share
+   * one run. A failing step is logged, not thrown: the call goes on without it.
+   */
+  beforeCall(): Promise<void> {
+    const step = this.sup.setup?.beforeCall;
+    if (!step) return Promise.resolve();
+    this.beforeRun ??= (async () => {
+      try {
+        await this.sup.usable();
+        await step({ notify: (m, p) => this.notify(m, p), isOpen: (p) => this.isOpen(p) });
+      } catch (e) {
+        this.logger.warn(`[lsp:${this.provider.id}] before-call step failed: ${e}`);
+      } finally {
+        this.beforeRun = undefined;
+      }
+    })();
+    return this.beforeRun;
   }
 
   openPaths(): string[] {
@@ -294,10 +349,17 @@ export class ServerHandle {
     return this.diags.read(path, version, signal);
   }
 
-  /** Waits for readiness up to the provider's cap. Rejects with CancelledError on abort. */
+  /**
+   * Waits for readiness up to the provider's cap, and never past the import ceiling while the
+   * ready signal is missing. Rejects with CancelledError on abort.
+   */
   async waitReady(signal?: AbortSignal): Promise<ReadinessResult> {
     await this.sup.usable();
-    return this.ready.wait(signal);
+    const ms = this.importingMs();
+    const ceiling = this.provider.readiness.importCeilingMs;
+    if (ms === undefined || ceiling === undefined) return this.ready.wait(signal);
+    const { capMs } = this.provider.readiness;
+    return this.ready.wait(signal, Math.min(capMs, Math.max(0, ceiling - ms)));
   }
 
   /** `shutdown`, `exit`, wait, then SIGKILL. Safe to call twice. */

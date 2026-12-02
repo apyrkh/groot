@@ -383,6 +383,27 @@ describe("formatStatus", () => {
         snap(ts({ state: "warming", warmingMs: 3400, rssBytes: 640 * MB, idleMs: 2000 })),
       ),
     ));
+  test("importing, and stuck past the ceiling", () => {
+    const java = (over: Partial<ServerStatus>): ServerStatus => ({
+      language: "java",
+      root: "/Users/me/repo",
+      engine: "jdtls",
+      detail: "PATH",
+      state: "importing",
+      rssBytes: 640 * MB,
+      openDocs: 1,
+      idleMs: 2000,
+      ...over,
+    });
+    expect(formatStatus(snap(java({ importingMs: 45_200 }))).split("\n")[1]).toBe(
+      "java  ~/repo  jdtls · PATH · importing 45s · 640 MB · 1 open · idle 2s",
+    );
+    expect(
+      formatStatus(snap(java({ importingMs: 6 * 60_000 + 5000, importStuck: true }))).split(
+        "\n",
+      )[1],
+    ).toBe("java  ~/repo  jdtls · PATH · importing 6m (stuck?) · 640 MB · 1 open · idle 2s");
+  });
   test("starting", () =>
     expectGolden(
       "fmt-status-starting",

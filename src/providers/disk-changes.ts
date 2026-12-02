@@ -1,33 +1,41 @@
-import type { DiagnosticsPullInput, EngineContext } from "../types";
+import type { DiagnosticsPullInput, EngineContext } from "./types";
 
 /** On the first scan there is no earlier one: files changed this recently are sent. */
 export const FIRST_SCAN_RECENT_MS = 2000;
-/** Above this many files the scan stops, and diagnostics settle with a fixed wait instead. */
-export const MAX_SCAN_FILES = 5000;
 const BATCH = 64;
-/** Files that can be in a TS program or change it (sources, declarations, tsconfig, package.json). */
-const WATCHED = /\.(?:[cm]?[jt]sx?|json)$/;
-/** The provider's ignored dirs. Dot dirs are skipped too, as TypeScript's `**` wildcard skips them. */
-const SKIPPED = new Set(["node_modules", "dist", "build", "coverage"]);
+
+/** What the scan needs from the caller: send a notification, and skip open documents. */
+export type DiskChangeInput = Pick<DiagnosticsPullInput, "notify" | "isOpen">;
+
+export interface DiskChangeOptions {
+  /** True for a file name the server cares about. */
+  watched(name: string): boolean;
+  /** Directory names not entered. Dot dirs are always skipped. */
+  skipped: ReadonlySet<string>;
+  /** Above this many watched files the scan stops and sends nothing. */
+  maxFiles: number;
+}
 
 const CREATED = 1;
 const CHANGED = 2;
 const DELETED = 3;
 
 /**
- * For a server that learns of disk edits only from its own file watcher (tsgo: about 150 ms
- * late, more under load). Before each diagnostics pull this scans the root, compares it with
- * the last scan and sends the difference as `workspace/didChangeWatchedFiles`, so the pull
- * already answers for those edits. Open documents are skipped: groot syncs them itself.
+ * For a server that learns of disk edits late (tsgo's own watcher: about 150 ms) or not at all
+ * (a server that relies on the client's watcher). This scans the root, compares it with the
+ * last scan and sends the difference as `workspace/didChangeWatchedFiles`. Open documents are
+ * skipped: groot syncs them itself.
  *
- * The returned check gives true ("may lag": settle with a wait) only when the scan hit the
- * file cap. Calls that overlap share one scan.
+ * The returned check gives true ("may lag") only when the scan hit the file cap; the cap is
+ * logged once. Calls that overlap share one scan.
  */
 export function diskChangeNotifier(
   ctx: EngineContext,
-): (input: DiagnosticsPullInput) => Promise<boolean> {
+  opts: DiskChangeOptions,
+): (input: DiskChangeInput) => Promise<boolean> {
   let known: Map<string, string> | undefined;
   let running: Promise<boolean> | undefined;
+  let capLogged = false;
 
   async function listFiles(): Promise<string[] | undefined> {
     const { runtime } = ctx;
@@ -47,9 +55,11 @@ export function diskChangeNotifier(
         for (const { dir, entries } of lists) {
           for (const e of entries) {
             if (e.isDirectory) {
-              if (!SKIPPED.has(e.name) && !e.name.startsWith(".")) next.push(`${dir}/${e.name}`);
-            } else if (e.isFile && WATCHED.test(e.name)) {
-              if (files.push(`${dir}/${e.name}`) > MAX_SCAN_FILES) return undefined;
+              if (!opts.skipped.has(e.name) && !e.name.startsWith(".")) {
+                next.push(`${dir}/${e.name}`);
+              }
+            } else if (e.isFile && opts.watched(e.name)) {
+              if (files.push(`${dir}/${e.name}`) > opts.maxFiles) return undefined;
             }
           }
         }
@@ -59,11 +69,13 @@ export function diskChangeNotifier(
     return files;
   }
 
-  async function scan(input: DiagnosticsPullInput): Promise<boolean> {
+  async function scan(input: DiskChangeInput): Promise<boolean> {
     const { runtime } = ctx;
     const files = await listFiles();
     if (!files) {
       known = undefined;
+      if (!capLogged) ctx.logger.info(`disk scan: more than ${opts.maxFiles} files, no events`);
+      capLogged = true;
       return true;
     }
     const stats = await Promise.all(files.map((p) => runtime.stat(p).catch(() => null)));

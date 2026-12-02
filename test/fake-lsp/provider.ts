@@ -1,5 +1,5 @@
 import { dirname, join } from "node:path";
-import type { Engine, LanguageProvider } from "../../src/providers/types";
+import type { Engine, EngineSetup, LanguageProvider } from "../../src/providers/types";
 import type { Scenario } from "./server";
 
 const defaultServerPath = () => join(dirname(import.meta.path), "server.ts");
@@ -17,6 +17,12 @@ export interface FakeOptions {
   ignoreProgressTitles?: string[];
   /** Engines tried before the fake engine (for fallback tests). */
   before?: Engine[];
+  /** Ready-signal strategy: ready on this notification when its params have `ready: true`. */
+  readySignal?: string;
+  /** The provider's import ceiling (with `readySignal`). */
+  importCeilingMs?: number;
+  /** Changes the engine setup (for example a getter that throws). */
+  wrapSetup?: (setup: EngineSetup) => EngineSetup;
 }
 
 /** Test-only provider for `.fake` files. It proves the provider interface has no TS in it. */
@@ -26,20 +32,31 @@ export function createFakeProvider(
 ): LanguageProvider {
   const engine: Engine = {
     id: "fake-engine",
-    prepare: async () => ({
-      command: "bun",
-      args: [opts.serverPath ?? defaultServerPath()],
-      env: { FAKE_LSP: JSON.stringify(scenario) },
-      configuration: (section) => ({ section }),
-      ...(opts.readiness ? { readiness: opts.readiness } : {}),
-      ...(opts.workspaceSymbolPerProject ? { workspaceSymbolPerProject: true } : {}),
-      ...(opts.ignoreProgressTitles
-        ? {
-            ignoreProgress: (t: string | undefined) =>
-              opts.ignoreProgressTitles?.includes(t ?? "") === true,
-          }
-        : {}),
-    }),
+    prepare: async () => {
+      const setup: EngineSetup = {
+        command: "bun",
+        args: [opts.serverPath ?? defaultServerPath()],
+        env: { FAKE_LSP: JSON.stringify(scenario) },
+        configuration: (section) => ({ section }),
+        ...(opts.readiness ? { readiness: opts.readiness } : {}),
+        ...(opts.workspaceSymbolPerProject ? { workspaceSymbolPerProject: true } : {}),
+        ...(opts.ignoreProgressTitles
+          ? {
+              ignoreProgress: (t: string | undefined) =>
+                opts.ignoreProgressTitles?.includes(t ?? "") === true,
+            }
+          : {}),
+        ...(opts.readySignal
+          ? {
+              readySignal: {
+                method: opts.readySignal,
+                test: (p: unknown) => (p as { ready?: boolean } | null)?.ready === true,
+              },
+            }
+          : {}),
+      };
+      return opts.wrapSetup ? opts.wrapSetup(setup) : setup;
+    },
   };
   return {
     id: "fake",
@@ -47,7 +64,11 @@ export function createFakeProvider(
     rootMarkers: ["fake.root"],
     projectMarkers: ["proj.json"],
     ignoredDirs: ["node_modules", ".git"],
-    readiness: { quietMs: opts.quietMs ?? 100, capMs: opts.capMs ?? 3000 },
+    readiness: {
+      quietMs: opts.quietMs ?? 100,
+      capMs: opts.capMs ?? 3000,
+      ...(opts.importCeilingMs !== undefined ? { importCeilingMs: opts.importCeilingMs } : {}),
+    },
     languageIdFor: (p) => (p.endsWith(".fake") ? "fake" : undefined),
     projectKey(relPath, isProjectDir) {
       let dir = relPath.includes("/") ? relPath.slice(0, relPath.lastIndexOf("/")) : "";

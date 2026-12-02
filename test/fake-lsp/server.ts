@@ -71,6 +71,8 @@ export interface Scenario {
   definitionError?: boolean;
   /** Like tsgo: `shutdown` and `exit` with a `params` member are rejected and logged. */
   strictParams?: boolean;
+  /** Notifications sent this many ms after `initialized` (for example a ready signal). */
+  notifications?: { method: string; params: unknown; ms: number }[];
 }
 
 interface Params {
@@ -344,6 +346,9 @@ function onNotification(method: string, params: Params): void {
 }
 
 function afterInitialized(): void {
+  for (const n of scenario.notifications ?? []) {
+    setTimeout(() => void send({ method: n.method, params: n.params }), n.ms);
+  }
   (scenario.progress ?? []).forEach((p, i) => {
     const token = `tok${i}`;
     setTimeout(() => {

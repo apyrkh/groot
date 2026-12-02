@@ -5,6 +5,24 @@ export function warmingNote(elapsedMs: number): string {
   return `(server warming up, ${(elapsedMs / 1000).toFixed(1)}s — retry)`;
 }
 
+/**
+ * A call reached a server that is still importing its build (its ready signal has not come)
+ * and nothing was sent. Not a failure: the message is the answer.
+ */
+export class ImportingError extends Error {
+  constructor(engine: string, elapsedMs: number, capMs: number) {
+    super(
+      `${engine} is importing the project: ${Math.round(elapsedMs / 1000)} s so far. A first import downloads dependencies and can take minutes. Nothing was searched yet; repeat this call in ${Math.round(capMs / 1000)} s.`,
+    );
+    this.name = "ImportingError";
+  }
+}
+
+/** Added to an answer when the import passed the provider's ceiling without its ready signal. */
+export function importStuckNote(engine: string, elapsedMs: number): string {
+  return `(${engine} has not finished importing after ${Math.floor(elapsedMs / 60_000)} min; results may be incomplete)`;
+}
+
 export function unknownToolText(name: string, known: readonly string[]): string {
   return known.length > 0
     ? `unknown tool "${name}" (known: ${known.join(", ")})`

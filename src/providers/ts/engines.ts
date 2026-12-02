@@ -1,8 +1,8 @@
 import { dirname } from "../../core/paths";
 import type { LspDiagnostic } from "../../lsp/diagnostics";
 import type { Runtime } from "../../runtime";
+import { diskChangeNotifier } from "../disk-changes";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
-import { diskChangeNotifier } from "./disk-changes";
 import { tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
 import {
   majorOf,
@@ -322,6 +322,17 @@ async function findTsgo(ctx: EngineContext, override: string | undefined): Promi
   );
 }
 
+/**
+ * Files that can be in a TS program or change it (sources, declarations, tsconfig,
+ * package.json). Dot dirs are skipped, as TypeScript's `**` wildcard skips them. Above the cap,
+ * diagnostics settle with a fixed wait instead.
+ */
+export const TSGO_SCAN = {
+  watched: (name: string) => /\.(?:[cm]?[jt]sx?|json)$/.test(name),
+  skipped: new Set(["node_modules", "dist", "build", "coverage"]),
+  maxFiles: 5000,
+};
+
 /** Wait between tsgo diagnostics pulls when the disk scan hit its cap; above its watcher delay. */
 export const TSGO_SETTLE_MS = 250;
 
@@ -344,7 +355,7 @@ function tsgo(override: string | undefined): Engine {
         args: [...bin.prefix, "--lsp", "--stdio"],
         configuration: () => null,
         readiness: "pull-diagnostics",
-        diagnosticsMayLag: diskChangeNotifier(ctx),
+        diagnosticsMayLag: diskChangeNotifier(ctx, TSGO_SCAN),
         // Only for a root over the scan cap: its watcher saw back-to-back edits about 145 ms late.
         diagnosticsSettleMs: TSGO_SETTLE_MS,
       };

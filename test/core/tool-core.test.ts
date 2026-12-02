@@ -6,6 +6,7 @@ import { createToolCore, type ToolCore, type ToolSpec } from "../../src/core/too
 import { createLogger } from "../../src/logger";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { makeEnv, sleep, type TestEnv } from "../fake-lsp/helpers";
+import type { FakeOptions } from "../fake-lsp/provider";
 import type { Scenario } from "../fake-lsp/server";
 
 let env: TestEnv;
@@ -82,7 +83,7 @@ const locate: ToolSpec = {
   },
 };
 
-function make(tools: ToolSpec[], scenario: Scenario = {}, opts: { capMs?: number } = {}) {
+function make(tools: ToolSpec[], scenario: Scenario = {}, opts: FakeOptions = {}) {
   env = makeEnv(scenario, { quietMs: 50, ...opts });
   const core = createToolCore({
     runtime: env.runtime,
@@ -509,5 +510,113 @@ describe("ToolCore status", () => {
     expect(mid.servers[0]?.idleMs).toBeGreaterThanOrEqual(250);
     await sleep(400); // 700 ms after the last use: gone, although status ran at 300 ms
     expect((await snap(core)).servers).toEqual([]);
+  });
+});
+
+describe("importing answer", () => {
+  /** Asks a request of the server and says whether the server saw it. */
+  const refs: ToolSpec = {
+    name: "refs",
+    description: "References",
+    args: [{ name: "file", type: "string", required: true, description: "File" }],
+    run: async (ctx, a) => {
+      const s = await ctx.server(String(a.file));
+      const st = await s.handle.request<{ received: string[] }>("fake/state");
+      return {
+        text: `refs ok, requests before: ${st.received.filter((m) => m === "fake/state").length - 1}`,
+      };
+    },
+  };
+  const seen: ToolSpec = {
+    name: "seen",
+    description: "Requests the server got",
+    args: [],
+    run: async (ctx) => {
+      const s = await ctx.status();
+      return { text: JSON.stringify(s.servers.map((x) => x.state)) };
+    },
+  };
+  const signalAt = (ms: number): Scenario => ({
+    notifications: [{ method: "fake/ready", params: { ready: true }, ms }],
+  });
+
+  test("first call during the import: a normal answer, nothing sent; the repeat call works", async () => {
+    const core = make([refs, seen], signalAt(450), { readySignal: "fake/ready", capMs: 300 });
+    const f = env.file("a.fake");
+    const t0 = Date.now();
+    const r = await core.run("refs", { file: f }, { root: env.root });
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(290);
+    expect(r.isError).toBeUndefined();
+    expect(r.text).toMatch(
+      /^fake-engine is importing the project: 0 s so far\. A first import downloads dependencies and can take minutes\. Nothing was searched yet; repeat this call in 0 s\.$/,
+    );
+    expect(JSON.parse((await core.run("seen", {}, { root: env.root })).text)).toEqual([
+      "importing",
+    ]);
+    // The signal comes during the repeat call's wait.
+    const again = await core.run("refs", { file: f }, { root: env.root });
+    expect(again).toEqual({ text: "refs ok, requests before: 0" });
+  });
+
+  test("a call past the import ceiling sends its request and adds the note", async () => {
+    const core = make(
+      [refs, seen],
+      {},
+      {
+        readySignal: "fake/ready",
+        capMs: 2000,
+        importCeilingMs: 400,
+      },
+    );
+    const f = env.file("a.fake");
+    const t0 = Date.now();
+    const r = await core.run("refs", { file: f }, { root: env.root });
+    // Started below the ceiling: waited only up to it, not the whole cap.
+    expect(Date.now() - t0).toBeLessThan(1500);
+    expect(r.isError).toBeUndefined();
+    expect(r.text).toBe(
+      "refs ok, requests before: 0\n(fake-engine has not finished importing after 0 min; results may be incomplete)",
+    );
+    const t1 = Date.now();
+    const again = await core.run("refs", { file: f }, { root: env.root });
+    expect(Date.now() - t1).toBeLessThan(300); // no wait past the ceiling
+    expect(again.text).toStartWith("refs ok, requests before: 1\n(fake-engine has not finished");
+    expect(JSON.parse((await core.run("seen", {}, { root: env.root })).text)).toEqual([
+      "importing",
+    ]);
+  });
+});
+
+describe("engine step before a call", () => {
+  test("its notification reaches the server before the didOpen of the call's file, once per call", async () => {
+    let runs = 0;
+    const listed: ToolSpec = {
+      name: "listed",
+      description: "Methods the server got",
+      args: [{ name: "file", type: "string", required: true, description: "File" }],
+      run: async (ctx, a) => {
+        await ctx.server(String(a.file));
+        const s = await ctx.server(String(a.file));
+        const st = await s.handle.request<{ received: string[] }>("fake/state");
+        return { text: st.received.filter((m) => m !== "fake/state").join(",") };
+      },
+    };
+    const core = make(
+      [listed],
+      { diagnosticsMs: 0 },
+      {
+        wrapSetup: (setup) => ({
+          ...setup,
+          beforeCall: async (input) => {
+            runs++;
+            expect(input.isOpen("/nope")).toBe(false);
+            input.notify("fake/before", {});
+          },
+        }),
+      },
+    );
+    const r = await core.run("listed", { file: env.file("a.fake") }, { root: env.root });
+    expect(r.text).toBe("initialize,initialized,fake/before,textDocument/didOpen");
+    expect(runs).toBe(1);
   });
 });

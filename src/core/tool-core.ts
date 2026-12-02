@@ -7,7 +7,7 @@ import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
 import { type DependentsResult, openDependents, scanTree } from "./dependents";
-import { CANCELLED_TEXT, unknownToolText } from "./notes";
+import { CANCELLED_TEXT, ImportingError, importStuckNote, unknownToolText } from "./notes";
 import { join, resolve } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry } from "./registry";
@@ -29,6 +29,11 @@ export interface ServerAccess {
   path: string;
   /** Set when readiness hit its cap: elapsed ms. Use `warmingNote(ms)`. */
   warmingMs?: number;
+  /**
+   * Set when the server's import passed its ceiling without the ready signal: the note the
+   * core adds to the answer. Results may be incomplete.
+   */
+  importStuck?: string;
   /** Text the server has for this file now (no BOM), and its LSP version. */
   text: string;
   version: number;
@@ -43,6 +48,8 @@ export interface WorkspaceAccess {
   warm: WarmResult;
   /** Set when readiness hit its cap: elapsed ms. Use `warmingNote(ms)`. */
   warmingMs?: number;
+  /** See `ServerAccess.importStuck`. */
+  importStuck?: string;
 }
 
 export interface ToolContext {
@@ -114,6 +121,21 @@ export interface ToolCore {
 
 const never = new AbortController().signal;
 
+/**
+ * What a call does with a server that was not ready at the end of its wait: a warming time, a
+ * stuck-import note, or (still importing below the ceiling) an `ImportingError` that becomes
+ * the answer.
+ */
+function notReady(
+  handle: ServerHandle,
+  waitedMs: number,
+): { warmingMs?: number; importStuck?: string } {
+  const importing = handle.importingMs();
+  if (importing === undefined) return { warmingMs: waitedMs };
+  if (handle.importStuck) return { importStuck: importStuckNote(handle.engineName, importing) };
+  throw new ImportingError(handle.engineName, importing, handle.provider.readiness.capMs);
+}
+
 export function createToolCore(deps: ToolCoreDeps): ToolCore {
   const { logger, tools } = deps;
   const registry = new ProviderRegistry({
@@ -142,9 +164,11 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         info.state === "restarting"
           ? "restarting"
           : info.state === "running"
-            ? info.ready || info.openDocs === 0
-              ? "ready"
-              : "warming"
+            ? info.importingMs !== undefined
+              ? "importing"
+              : info.ready || info.openDocs === 0
+                ? "ready"
+                : "warming"
             : "failed";
       const bytes = info.pid === undefined ? undefined : rss.get(info.pid);
       return {
@@ -153,6 +177,9 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         ...(info.detail ? { detail: info.detail } : {}),
         state,
         ...(state === "warming" ? { warmingMs } : {}),
+        ...(info.importingMs !== undefined
+          ? { importingMs: info.importingMs, importStuck: info.importStuck === true }
+          : {}),
         ...(bytes !== undefined ? { rssBytes: bytes } : {}),
         openDocs: info.openDocs,
         ...(e.inFlight === 0 ? { idleMs: Math.max(0, Math.round(now - e.lastUsedAt)) } : {}),
@@ -174,6 +201,27 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     const leases: Lease[] = [];
     let onAbort: (() => void) | undefined;
     let shielded = 0;
+    /** Lines the core adds to the tool's answer (stuck imports, importing servers left out). */
+    const callNotes = new Set<string>();
+    /** Servers found importing in this call: one wait per call, not one per file. */
+    const importingIn = new Map<ServerHandle, ImportingError>();
+    /** The engine's step before a call, once per server and call. */
+    const before = new Map<ServerHandle, Promise<void>>();
+    const beforeCall = (handle: ServerHandle) => {
+      const run = before.get(handle) ?? handle.beforeCall();
+      before.set(handle, run);
+      return run;
+    };
+    const settle = (handle: ServerHandle, ready: { ready: boolean; ms: number }) => {
+      try {
+        const state = ready.ready ? {} : notReady(handle, ready.ms);
+        if (state.importStuck) callNotes.add(state.importStuck);
+        return state;
+      } catch (e) {
+        if (e instanceof ImportingError) importingIn.set(handle, e);
+        throw e;
+      }
+    };
     try {
       const tool = table.get(name);
       if (!tool) return { text: unknownToolText(name, [...table.keys()]), isError: true };
@@ -206,6 +254,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           const realRoot = await deps.runtime.realpath(opts.root);
           const found: WorkspaceAccess[] = [];
           let failure: unknown;
+          let importing: ImportingError | undefined;
           const scans = [];
           for (const provider of deps.providers) {
             const scan = await scanTree(deps.runtime, provider, realRoot);
@@ -219,34 +268,40 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
             try {
               const lease = await registry.acquire(opts.root, join(realRoot, anchor));
               leases.push(lease);
+              await beforeCall(lease.handle);
               const warm = await warmProjects(lease.handle, scan, signal);
               // The warm-up waited already when it opened files; one wait per call is enough.
               const ready = warm.opened > 0 ? warm : await lease.handle.waitReady(signal);
-              found.push({
-                handle: lease.handle,
-                provider: lease.provider,
-                warm,
-                ...(ready.ready ? {} : { warmingMs: ready.ms }),
-              });
+              const state = settle(lease.handle, ready);
+              found.push({ handle: lease.handle, provider: lease.provider, warm, ...state });
             } catch (e) {
               if (e instanceof CancelledError || signal.aborted) throw e;
+              if (e instanceof ImportingError) {
+                importing ??= e;
+                callNotes.add(e.message);
+                continue;
+              }
               logger.warn(`workspace search: ${provider.id} failed: ${e}`);
               failure ??= e;
             }
           }
+          if (found.length === 0 && importing) throw importing;
           if (found.length === 0 && failure !== undefined) throw failure;
           return found;
         },
         async server(file) {
           const lease = await registry.acquire(opts.root, file);
           leases.push(lease);
+          await beforeCall(lease.handle);
           // The server is rooted at a realpath, so documents are keyed by realpath too.
           const path = await realFilePath(deps.runtime, resolve(opts.root, file));
           const doc = await lease.handle.sync(path).catch((e: unknown) => {
             // Name the file as the agent gave it, not as a realpath.
             throw e instanceof MissingFileError ? new Error(`${e.reason}: ${file}`) : e;
           });
-          const ready = await lease.handle.waitReady(signal);
+          const known = importingIn.get(lease.handle);
+          if (known) throw known;
+          const state = settle(lease.handle, await lease.handle.waitReady(signal));
           return {
             handle: lease.handle,
             provider: lease.provider,
@@ -254,7 +309,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
             text: doc.text,
             version: doc.version,
             locate: (input) => resolvePosition(doc.text, input),
-            ...(ready.ready ? {} : { warmingMs: ready.ms }),
+            ...state,
           };
         },
       };
@@ -269,9 +324,13 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       });
       const work = tool.run(ctx, checked.value);
       work.catch(() => {}); // an aborted run may still fail later; that is not unhandled
-      return await Promise.race([work, aborted]);
+      const result = await Promise.race([work, aborted]);
+      if (callNotes.size === 0 || result.text === CANCELLED_TEXT) return result;
+      return { ...result, text: [result.text, ...callNotes].join("\n") };
     } catch (e) {
       if (e instanceof CancelledError) return { text: CANCELLED_TEXT, isError: true };
+      // Not a failure: the server is importing, and the text says when to ask again.
+      if (e instanceof ImportingError) return { text: e.message };
       const message = e instanceof Error ? e.message : String(e);
       logger.error(`tool ${name} failed: ${message}`);
       return { text: message, isError: true };

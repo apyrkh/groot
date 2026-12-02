@@ -4,6 +4,7 @@ import { CancelledError, type LspClient, LspError } from "./client";
 import { PullReadiness } from "./pull-readiness";
 import { type Clock, Readiness, type ReadinessResult, type ReadinessTracker } from "./readiness";
 import type { ServerSupervisor } from "./server-supervisor";
+import { SignalReadiness } from "./signal-readiness";
 
 /** Readiness pulls asked again after a "busy, ask again" error. */
 const PULL_RETRIES = 3;
@@ -15,7 +16,7 @@ export interface ServerReadinessDeps {
   capMs: number;
   toFileUri(path: string): string;
   /** Read live: a restart replaces the client. */
-  server: Pick<ServerSupervisor, "client">;
+  server: Pick<ServerSupervisor, "client" | "launchedAt">;
 }
 
 /**
@@ -26,10 +27,14 @@ export class ServerReadiness {
   private readonly clock: Clock;
   private readonly capMs: number;
   private readonly toFileUri: (path: string) => string;
-  private readonly server: Pick<ServerSupervisor, "client">;
+  private readonly server: Pick<ServerSupervisor, "client" | "launchedAt">;
   private _tracker: ReadinessTracker;
   /** Set when the engine uses the pull-diagnostics readiness strategy. */
   private pullReadiness: PullReadiness | undefined;
+  /** Set when the engine uses the ready-signal strategy. */
+  private signalReadiness: SignalReadiness | undefined;
+  /** The ready signal came before `choose` made the tracker. */
+  private earlySignal = false;
 
   constructor(deps: ServerReadinessDeps) {
     this.clock = deps.clock;
@@ -44,9 +49,18 @@ export class ServerReadiness {
     return this._tracker;
   }
 
+  /** True when the engine has the ready-signal strategy. */
+  get signalled(): boolean {
+    return this.signalReadiness !== undefined;
+  }
+
   /** Picks the strategy after the first `initialize`. */
   choose(setup: EngineSetup, caps: ServerCaps): void {
-    if (setup.readiness === "pull-diagnostics" && caps.pullDiagnostics) {
+    if (setup.readySignal) {
+      this.signalReadiness = new SignalReadiness(this.clock, this.server.launchedAt);
+      if (this.earlySignal) this.signalReadiness.signal();
+      this._tracker = this.signalReadiness;
+    } else if (setup.readiness === "pull-diagnostics" && caps.pullDiagnostics) {
       this.pullReadiness = new PullReadiness(this.clock);
       this._tracker = this.pullReadiness;
     }
@@ -54,6 +68,14 @@ export class ServerReadiness {
 
   /** `$/progress` of a new client. */
   attach(client: LspClient, setup: EngineSetup): void {
+    const ready = setup.readySignal;
+    if (ready) {
+      client.onNotification(ready.method, (params) => {
+        if (client !== this.server.client || !ready.test(params)) return;
+        if (this.signalReadiness) this.signalReadiness.signal();
+        else this.earlySignal = true;
+      });
+    }
     const requestTokens = new Set<string>();
     client.onNotification("$/progress", (params) => {
       // A late message of a dead client must not keep the new server busy.
@@ -122,12 +144,16 @@ export class ServerReadiness {
 
   /** Drops the old server's progress and pulls. */
   reset(): void {
+    this.earlySignal = false;
     this._tracker.reset();
   }
 
-  /** Waits for readiness up to the provider's cap. Rejects with CancelledError on abort. */
-  async wait(signal?: AbortSignal): Promise<ReadinessResult> {
-    const wait = this._tracker.waitReady(this.capMs);
+  /**
+   * Waits for readiness up to the provider's cap, or `capMs` when given. Rejects with
+   * CancelledError on abort.
+   */
+  async wait(signal?: AbortSignal, capMs = this.capMs): Promise<ReadinessResult> {
+    const wait = this._tracker.waitReady(capMs);
     if (!signal) return wait;
     if (signal.aborted) throw new CancelledError();
     return new Promise<ReadinessResult>((resolve, reject) => {

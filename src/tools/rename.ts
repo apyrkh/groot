@@ -91,6 +91,12 @@ export const renameTool: ToolSpec = {
       }
       notes.push(...unsearchedNotes(unsearched, found.symbol, deps.tooMany));
     }
+    if (found.server.importStuck && !dryRun) {
+      // The core adds the stuck-import note to this answer.
+      return err(
+        "rename not started: the server has not finished importing the project, the edit could be incomplete (dryRun=true shows what is known now)",
+      );
+    }
     if (warmingMs !== undefined && !dryRun) {
       return err(
         `rename not started: the server is still warming up, the edit could be incomplete. ${warmingNote(warmingMs)} (dryRun=true shows what is known now)`,
