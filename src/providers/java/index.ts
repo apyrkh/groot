@@ -31,6 +31,8 @@ export interface JavaProviderOptions {
 export function createJavaProvider(opts: JavaProviderOptions): LanguageProvider {
   return {
     id: "java",
+    label: "Java",
+    engineLinks: [{ name: "jdtls", url: "https://github.com/eclipse-jdtls/eclipse.jdt.ls" }],
     extensions: [".java"],
     rootMarkers: MARKERS,
     projectMarkers: MARKERS,

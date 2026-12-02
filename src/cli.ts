@@ -2,6 +2,7 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import pkg from "../package.json" with { type: "json" };
 import { parseServerLimits } from "./core/budget";
+import { presentProviders } from "./core/present";
 import { createToolCore } from "./core/tool-core";
 import { createLogger, parseLogLevel } from "./logger";
 import { createRootResolver } from "./mcp/roots";
@@ -44,15 +45,20 @@ async function main(): Promise<void> {
     runtime.totalMemoryBytes,
     logger,
   );
+  const providers = [provider, pyProvider, javaProvider];
   const core = createToolCore({
     runtime,
     logger,
-    providers: [provider, pyProvider, javaProvider],
+    providers,
     tools: allTools,
     version: pkg.version,
     ...limits,
   });
-  const server = createServer(core, (s) => createRootResolver(s, runtime, logger));
+  const server = createServer(
+    core,
+    (s) => createRootResolver(s, runtime, logger),
+    await presentProviders(runtime, runtime.cwd(), providers),
+  );
 
   let closing = false;
   const shutdown = (reason: string) => {

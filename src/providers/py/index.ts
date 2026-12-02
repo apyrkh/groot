@@ -1,6 +1,6 @@
 import type { Logger } from "../../logger";
 import { caseInsensitivePlatform } from "../config-files";
-import type { Engine, LanguageProvider } from "../types";
+import type { Engine, EngineLink, LanguageProvider } from "../types";
 import { pyScopeOf, readPyPaths } from "./config";
 import { createPyEngines, type PyEngineId } from "./engines";
 import { pyImportLine, pyOutlineLabel } from "./outline";
@@ -39,8 +39,14 @@ export function createPyProvider(opts: PyProviderOptions): LanguageProvider {
     if (ENGINE_IDS.includes(opts.engine)) id = opts.engine as PyEngineId;
     else opts.logger.warn(`unknown GROOT_PY_ENGINE "${opts.engine}", using the default`);
   }
+  const links: Record<PyEngineId, EngineLink> = {
+    basedpyright: { name: "basedpyright", url: "https://github.com/DetachHead/basedpyright" },
+    pyright: { name: "pyright", url: "https://github.com/microsoft/pyright" },
+  };
   return {
     id: "py",
+    label: "Python",
+    engineLinks: [links[id ?? "basedpyright"]],
     extensions: Object.keys(LANGUAGE_IDS),
     rootMarkers: ["pyproject.toml", "pyrightconfig.json", "setup.py", "setup.cfg"],
     projectMarkers: ["pyproject.toml", "pyrightconfig.json", "setup.py"],

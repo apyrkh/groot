@@ -12,7 +12,8 @@ import {
 import pkg from "../../package.json" with { type: "json" };
 import { toJsonSchema } from "../core/args";
 import type { ToolCore } from "../core/tool-core";
-import { GUIDE, PROMPT_NAME, RESOURCE_URI } from "../guide";
+import { PROMPT_NAME, RESOURCE_URI, renderServerInstructions } from "../guide";
+import type { LanguageProvider } from "../providers/types";
 import type { RootResolver } from "./roots";
 
 /** MCP "resource not found" error code (not in the SDK enum). */
@@ -35,10 +36,15 @@ export type McpCore = Pick<ToolCore, "tools" | "run">;
  * Builds the MCP server. `makeRoots` gets the server so it can ask the client for roots.
  * `tools/list` comes from the core's tool table; `tools/call` goes through `core.run`.
  */
-export function createServer(core: McpCore, makeRoots: (server: Server) => RootResolver): Server {
+export function createServer(
+  core: McpCore,
+  makeRoots: (server: Server) => RootResolver,
+  active: readonly Pick<LanguageProvider, "label" | "engineLinks">[] = [],
+): Server {
+  const guide = renderServerInstructions(active);
   const server = new Server(
     { name: "groot-mcp", version: pkg.version },
-    { capabilities: { tools: {}, prompts: {}, resources: {} }, instructions: GUIDE },
+    { capabilities: { tools: {}, prompts: {}, resources: {} }, instructions: guide },
   );
   const roots = makeRoots(server);
 
@@ -52,7 +58,7 @@ export function createServer(core: McpCore, makeRoots: (server: Server) => RootR
       throw new McpError(ErrorCode.InvalidParams, `unknown prompt "${request.params.name}"`);
     }
     return {
-      messages: [{ role: "user" as const, content: { type: "text" as const, text: GUIDE } }],
+      messages: [{ role: "user" as const, content: { type: "text" as const, text: guide } }],
     };
   });
   server.setRequestHandler(ListResourcesRequestSchema, async () => ({
@@ -69,7 +75,7 @@ export function createServer(core: McpCore, makeRoots: (server: Server) => RootR
     if (request.params.uri !== RESOURCE_URI) {
       throw new McpError(RESOURCE_NOT_FOUND, `unknown resource "${request.params.uri}"`);
     }
-    return { contents: [{ uri: RESOURCE_URI, mimeType: "text/markdown", text: GUIDE }] };
+    return { contents: [{ uri: RESOURCE_URI, mimeType: "text/markdown", text: guide }] };
   });
 
   server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {

@@ -1,5 +1,5 @@
 import type { Logger } from "../../logger";
-import type { Engine, EngineContext, LanguageProvider } from "../types";
+import type { Engine, EngineContext, EngineLink, LanguageProvider } from "../types";
 import { createEngine, type TsEngineId } from "./engines";
 import { tsImportLine, tsOutlineLabel } from "./outline";
 import { unownedTsFiles } from "./owners";
@@ -81,8 +81,19 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     return majorOf(ws?.version) >= 7 ? [tsgo, tsLsFallback] : [tsLs];
   }
 
+  const links: Record<TsEngineId, EngineLink> = {
+    "ts-ls": {
+      name: "typescript-language-server",
+      url: "https://github.com/typescript-language-server/typescript-language-server",
+    },
+    vtsls: { name: "vtsls", url: "https://github.com/yioneko/vtsls" },
+    tsgo: { name: "tsgo", url: "https://github.com/microsoft/typescript-go" },
+  };
+
   return {
     id: "ts",
+    label: "TypeScript",
+    engineLinks: id ? [links[id]] : [links["ts-ls"], links.tsgo],
     extensions: Object.keys(LANGUAGE_IDS),
     rootMarkers: ["package.json", "tsconfig.json", "jsconfig.json"],
     projectMarkers: ["package.json", "tsconfig.json", "jsconfig.json"],
