@@ -44,10 +44,7 @@ export function createServer(
   const guide = renderServerInstructions(active);
   const server = new Server(
     { name: "groot-mcp", version: pkg.version },
-    {
-      capabilities: { tools: {}, prompts: {}, resources: {} },
-      instructions: renderServerInstructions(active),
-    },
+    { capabilities: { tools: {}, prompts: {}, resources: {} }, instructions: guide },
   );
   const roots = makeRoots(server);
 
