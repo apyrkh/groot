@@ -31,7 +31,7 @@ After the header, there SHALL be one line per server known to the registry, sort
 - `language`: the provider id (`ts`).
 - `root`: the server's root as an absolute path, with the home directory shown as `~`.
 - `engine`: the engine's display name; `detail`: the engine's status detail, when it gives one.
-- `state`: `ready`, `warming <N>s` (seconds since the server last became busy), `starting`, `restarting`, or `failed`.
+- `state`: `ready`, `warming <N>s` (seconds since the server last became busy), `importing <N>s` (a server with the ready-signal strategy whose signal has not come; seconds since it started or restarted), `importing <M>m (stuck?)` (the same, at or past the provider's import ceiling; whole minutes), `starting`, `restarting`, or `failed`.
 - `rss`: the RSS of the server's process tree (the server and all its children), as `<N> MB` below 1 GB and `<N.N> GB` from 1 GB; `RSS ?` when it cannot be measured.
 - `n open`: the number of documents groot has open in that server.
 - `idle`: `idle <N>s` below one minute, `idle <N>m` from one minute, or `busy` while a call uses the server.
@@ -45,6 +45,14 @@ A server that is still starting SHALL show only language, root, engine and `star
 #### Scenario: Warming server
 - **WHEN** a server became busy 3 seconds ago and has not finished loading
 - **THEN** its state is `warming 3s`
+
+#### Scenario: Importing server
+- **WHEN** a jdtls server started 45 seconds ago and has not sent its ready signal
+- **THEN** its line is `java  ~/repo  jdtls · PATH · importing 45s · <rss> · 1 open · idle <N>s`, also when no document is open
+
+#### Scenario: Stuck import
+- **WHEN** a jdtls server started 6 minutes ago, has not sent its ready signal, and the provider's import ceiling is 5 minutes
+- **THEN** its state is `importing 6m (stuck?)`
 
 #### Scenario: RSS not available
 - **WHEN** the process-tree RSS cannot be measured

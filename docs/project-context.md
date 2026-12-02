@@ -708,8 +708,8 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
    - Done when: `bun bench/tokens.ts` exits 0 on the pinned clones with every `known-miss` entry removed from `bench/completeness-notes.json` (the files are `found` or `named`); each cause has a test that fails before the fix; tasks 1-26 tokens stay equal, or each change is explained.
    - Built (2026-11-30) as the minimal version the user chose: Python sends `autoSearchPaths: true`; Python files the server does not load (outside `include`, matched by `exclude`, or under a dot folder) and TS files that no config owns are isolated and opened like the v0.2.1 test files (bounded, `not searched` past the cap); TS groups split at `package.json`, `tsconfig.json` and `jsconfig.json`. No named-only category, no git listing, no change to the walk. Known limits: plain JS repos with no config, and committed vendored code (see `docs/BENCHMARKS.md`).
 3. `server-handle-split` (done; needs: —) — split `server-handle.ts` (about 800 lines) into supervisor, diagnostics and readiness. It comes before Java, because Java touches all three.
-4. `java-provider` (built 2026-12-02, in review; needs: server-handle-split; S7 in C3) — a third `LanguageProvider`. Engine: jdtls (the user's choice, 2026-11-30, as S7 recommends). Use the S7 rule from C3:
-   - Maven or Gradle root, JDK 21+.
+4. `java-provider` (done 2026-12-02, PR #30; needs: server-handle-split; S7 in C3) — a third `LanguageProvider`. Engine: jdtls (the user's choice, 2026-11-30, as S7 recommends). Use the S7 rule from C3:
+   - Maven or Gradle root, JDK 21+ (jdtls 1.63 needs JDK 25, found at ship).
    - Not bundled, like Python: found on PATH or through an env var, with an install hint.
    - `-data` in a cache keyed by root.
    - Ready on `ServiceReady`.
