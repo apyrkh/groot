@@ -795,7 +795,7 @@ Build order. `needs` shows the dependencies. Rules: the same as A8.
 2. `file-rename` (needs: —) — a tool that moves or renames a file or module and updates every import, through the language server (`workspace/willRenameFiles`), on TypeScript, Python and Java. Same safety rules as `lsp_rename`: edits only what the server returns, and lists the text mentions it left. The proposal states which servers support it and the output format. Measure: an A/B task with a file move in a medium repo, with and without groot.
 3. Code actions (organize imports, extract function): not planned. Only if a task or a user asks for it.
 
-Small fixes: `fix-ready-flake` — `test/lsp/server-handle.test.ts` "the wait stops at the import ceiling" failed once in a full local `bun run verify` (2026-12-03; `importStuck` was false), then passed 5 of 5 alone. A timing race in the test or the handle.
+Small fixes: `fix-ready-flake` — `test/lsp/server-handle.test.ts` "the wait stops at the import ceiling" failed once in a full local `bun run verify` (2026-12-03; `importStuck` was false), then passed 5 of 5 alone. A timing race in the test or the handle. Done: the retry waits `Math.ceil(rest)` ms.
 
 Still waiting for the user since v0.2: the real-world smoke test (one TypeScript repo, one Python repo).
 
