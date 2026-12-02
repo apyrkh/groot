@@ -141,36 +141,48 @@ const span = (r: LspRange) => r.end.line - r.start.line;
 
 /**
  * The symbol at a 0-based position: the deepest symbol (any depth) whose name range holds it;
- * for a flat answer, the smallest range that holds it.
+ * for a flat answer, the smallest range that holds it. A one-line symbol whose siblings have
+ * the same name and kind (an overload signature, when the server lists each one) gives the
+ * largest of them: the implementation.
  */
 export function symbolAt(
   raw: readonly RawSymbol[],
   pos: LspPosition,
 ): { range: LspRange; members: boolean } | undefined {
-  let best: { range: LspRange; members: boolean; depth: number } | undefined;
+  let flat: LspRange | undefined;
+  let best: { sym: DocumentSymbol; siblings: readonly RawSymbol[]; depth: number } | undefined;
   const walk = (list: readonly RawSymbol[], depth: number) => {
     for (const s of list) {
       if ("location" in s) {
         const r = s.location.range;
-        if (holdsPos(r, pos) && (!best || span(r) < span(best.range)))
-          best = { range: r, members: false, depth };
+        if (holdsPos(r, pos) && (!flat || span(r) < span(flat))) flat = r;
         continue;
       }
-      if (holdsPos(s.selectionRange, pos) && (!best || depth > best.depth)) {
-        const kids = s.children ?? [];
-        const label = SYMBOL_KINDS[s.kind] ?? "symbol";
-        best = {
-          range: s.range ?? s.selectionRange,
-          members: kids.length > 0 && !HAS_LOCALS.has(label),
-          depth,
-        };
-      }
+      if (holdsPos(s.selectionRange, pos) && (!best || depth > best.depth))
+        best = { sym: s, siblings: list, depth };
       walk(s.children ?? [], depth + 1);
     }
   };
   walk(raw, 0);
-  return best && { range: best.range, members: best.members };
+  if (!best) return flat && { range: flat, members: false };
+  let sym = best.sym;
+  if (span(rangeOf(sym)) === 0)
+    for (const o of best.siblings)
+      if (
+        !("location" in o) &&
+        o.name === sym.name &&
+        o.kind === sym.kind &&
+        span(rangeOf(o)) > span(rangeOf(sym))
+      )
+        sym = o;
+  const label = SYMBOL_KINDS[sym.kind] ?? "symbol";
+  return {
+    range: rangeOf(sym),
+    members: (sym.children ?? []).length > 0 && !HAS_LOCALS.has(label),
+  };
 }
+
+const rangeOf = (s: DocumentSymbol): LspRange => s.range ?? s.selectionRange;
 
 export type BodyPick =
   | { index: number; body: Body }

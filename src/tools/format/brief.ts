@@ -1,3 +1,4 @@
+import { type Body, bodyLines, bodySpan, type NoBody, noBodyNote } from "./body";
 import { clip, displayPath, forSymbol, joinLines } from "./shared";
 
 export const BRIEF_CALLERS = 5;
@@ -66,6 +67,10 @@ export interface BriefInput {
   via: "callers" | "uses";
   /** All of them, sorted; the formatter shows the first BRIEF_CALLERS. */
   callers: readonly BriefCaller[];
+  /** The symbol's source (`body: true`), printed instead of the signature. */
+  body?: Body | undefined;
+  /** `body: true` found no body. */
+  noBody?: NoBody | undefined;
   notes?: readonly string[];
 }
 
@@ -79,9 +84,13 @@ export function formatBrief(input: BriefInput): string {
   }
   const where = `${displayPath(root, def.path)}:${def.line}:${def.column ?? 1}`;
   const more = input.moreDefs > 0 ? ` (+${input.moreDefs} more definitions)` : "";
-  out.push(`${symbol} — ${input.kind ? `${input.kind}, ` : ""}${where}${more}`);
-  if (input.signature !== "") out.push(`  ${input.signature}`);
+  const { body } = input;
+  out.push(
+    `${symbol} — ${input.kind ? `${input.kind}, ` : ""}${where}${more}${body ? bodySpan(body) : ""}`,
+  );
+  if (!body && input.signature !== "") out.push(`  ${input.signature}`);
   if (input.doc !== "") out.push(`  ${input.doc}`);
+  if (body) out.push(...bodyLines(body));
   const { refs, files } = input;
   let last =
     refs === 0
@@ -100,6 +109,7 @@ export function formatBrief(input: BriefInput): string {
     }
   }
   out.push(last);
+  if (input.noBody) out.push(noBodyNote(input.noBody));
   out.push(...(input.notes ?? []));
   return joinLines(out);
 }

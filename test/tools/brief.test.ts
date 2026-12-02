@@ -83,6 +83,22 @@ describe("formatBrief", () => {
         notes: ["(server was still warming up)"],
       }),
     ));
+  const body = (n: number) => ({
+    startLine: 42,
+    endLine: 41 + n,
+    lines: [
+      "export function parseConfig(raw: string, opts?: ParseOptions): Config {",
+      ...Array.from({ length: n - 2 }, (_, i) => `  step${i}(raw);`),
+      "}",
+    ],
+    members: false,
+  });
+  test("body: span, doc line, body instead of the signature", () =>
+    expectGolden("fmt-brief-body", formatBrief({ ...base, body: body(12) })));
+  test("body over the cap", () =>
+    expectGolden("fmt-brief-body-cap", formatBrief({ ...base, body: body(70) })));
+  test("no body", () =>
+    expectGolden("fmt-brief-body-none", formatBrief({ ...base, noBody: "symbol" })));
   test("no definition", () =>
     expectGolden("fmt-brief-nodef", formatBrief({ ...base, def: undefined })));
 });

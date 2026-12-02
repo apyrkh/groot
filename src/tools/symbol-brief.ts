@@ -1,3 +1,4 @@
+import { bodyArg } from "../core/args";
 import { basename, dirname, isInside, join, relative } from "../core/paths";
 import { splitLines } from "../core/position";
 import type { ToolContext, ToolSpec } from "../core/tool-core";
@@ -14,7 +15,9 @@ import {
   staleFiles,
   withExternal,
 } from "./common";
+import { pickBody } from "./enclosing";
 import { BRIEF_CALLERS, type BriefCaller, formatBrief, splitHover } from "./format/brief";
+import { MAX_DEFINITIONS } from "./format/definition";
 import type { OutlineNode } from "./format/outline";
 import { clip, identifierAt, lineAt, trailer } from "./format/shared";
 import { hoverText } from "./hover";
@@ -45,7 +48,7 @@ function flatten(nodes: readonly OutlineNode[]): OutlineNode[] {
 export const symbolBriefTool: ToolSpec = {
   name: "symbol_brief",
   description: "Signature, doc line, ref count, callers of a symbol.",
-  args: [...positionArgs],
+  args: [...positionArgs, bodyArg],
   async run(ctx, args) {
     const found = await locate(ctx, args);
     if (isResult(found)) return found;
@@ -84,6 +87,13 @@ export const symbolBriefTool: ToolSpec = {
         text: formatBrief({ ...base, signature: "", doc: "", via: "uses", callers: [] }),
       };
     const uses = () => firstUsePerFile(handle, places, texts);
+    // Same rule as lsp_definition: the largest symbol among the definition targets.
+    const pick =
+      args.body === true
+        ? await pickBody(ctx, handle, search.defs.slice(0, MAX_DEFINITIONS))
+        : undefined;
+    const body =
+      pick?.index !== undefined ? { body: pick.body } : pick ? { noBody: pick.none } : {};
 
     // Hover and kind at the declaration, not at a call site (an import gives an alias line).
     // The declaration file is opened in this server without a second readiness wait. A file
@@ -107,7 +117,14 @@ export const symbolBriefTool: ToolSpec = {
         parts.signature = clip(lineAt(ext.text, def.line - 1), 200);
       }
       return {
-        text: formatBrief({ ...base, def: ext.place, ...parts, via: "uses", callers: uses() }),
+        text: formatBrief({
+          ...base,
+          def: ext.place,
+          ...parts,
+          via: "uses",
+          callers: uses(),
+          ...body,
+        }),
       };
     }
 
@@ -163,6 +180,7 @@ export const symbolBriefTool: ToolSpec = {
         via: calls ? "callers" : "uses",
         // All of them: the formatter shows the first few and counts the rest.
         callers: calls ?? uses(),
+        ...body,
       }),
     };
   },

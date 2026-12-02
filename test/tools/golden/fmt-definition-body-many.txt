@@ -1,0 +1,8 @@
+parse → a.ts:1:17
+  export function parse(x: string): A;
+parse → a.ts:2:17
+  export function parse(x: number): B;
+parse → a.ts:3:17 (lines 3-5)
+  export function parse(x: unknown) {
+    return x;
+  }

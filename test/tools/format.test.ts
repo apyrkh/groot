@@ -77,6 +77,97 @@ describe("formatDefinition", () => {
       formatDefinition({ ...base, targets: targets.slice(0, 1) }),
     );
   });
+  describe("body", () => {
+    const fn = [
+      "export const compose = <E extends Env = Env>(",
+      "  middleware: [Handler][],",
+      "): ((context: Context, next?: Next) => Promise<Context>) => {",
+      "",
+      "  return (context, next) => dispatch(0)\t ",
+      "}",
+    ];
+    const body = (startLine: number, lines: string[], members = false) => ({
+      startLine,
+      endLine: startLine + lines.length - 1,
+      lines,
+      members,
+    });
+    const at = { line: 3, column: 5 };
+    test("a function: span on the arrow line, plain lines, blank kept", () =>
+      expectGolden(
+        "fmt-definition-body",
+        formatDefinition({
+          root,
+          symbol: "compose",
+          at,
+          targets: [{ ...t("/w/src/compose.ts", 15, 14, fn[0] as string), body: body(15, fn) }],
+        }),
+      ));
+    const long = Array.from(
+      { length: 75 },
+      (_, i) => `  line${i} ${"x".repeat(i === 2 ? 250 : 3)}`,
+    );
+    test("over the cap: 60 lines, then the cut line", () =>
+      expectGolden(
+        "fmt-definition-body-cap",
+        formatDefinition({
+          root,
+          symbol: "run",
+          at,
+          targets: [{ ...t("/w/a.ts", 10, 1, "function run() {"), body: body(10, long) }],
+        }),
+      ));
+    test("a class over the cap: the cut line offers outline", () =>
+      expectGolden(
+        "fmt-definition-body-cap-class",
+        formatDefinition({
+          root,
+          symbol: "Box",
+          at,
+          targets: [{ ...t("/w/a.ts", 10, 7, "class Box {"), body: body(10, long, true) }],
+        }),
+      ));
+    test("no symbol at the target", () =>
+      expectGolden(
+        "fmt-definition-body-none",
+        formatDefinition({
+          root,
+          symbol: "x",
+          at,
+          targets: [t("/w/a.ts", 2, 7, "const x = 1;")],
+          noBody: "symbol",
+          notes: ["(resolved at line 2)"],
+        }),
+      ));
+    test("library source", () =>
+      expectGolden(
+        "fmt-definition-body-library",
+        formatDefinition({
+          root,
+          symbol: "List",
+          at,
+          targets: [t("java.util.List", 1, 1, "public interface List<E> extends Collection<E> {")],
+          noBody: "library",
+        }),
+      ));
+    test("several targets: the body on one, the others one line", () =>
+      expectGolden(
+        "fmt-definition-body-many",
+        formatDefinition({
+          root,
+          symbol: "parse",
+          at,
+          targets: [
+            t("/w/a.ts", 1, 17, "export function parse(x: string): A;"),
+            t("/w/a.ts", 2, 17, "export function parse(x: number): B;"),
+            {
+              ...t("/w/a.ts", 3, 17, "export function parse(x: unknown) {"),
+              body: body(3, ["export function parse(x: unknown) {", "  return x;", "}"]),
+            },
+          ],
+        }),
+      ));
+  });
   test("no type definition, no implementations", () => {
     const base = { root, symbol: "x", at: { line: 4, column: 9 }, targets: [] };
     expectGolden("fmt-definition-type-none", formatDefinition({ ...base, kind: "type" }));

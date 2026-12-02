@@ -1,4 +1,4 @@
-import type { ArgSpec } from "../core/args";
+import { type ArgSpec, bodyArg } from "../core/args";
 import type { ToolSpec } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
 import {
@@ -13,6 +13,7 @@ import {
   toPlace,
   withExternal,
 } from "./common";
+import { pickBody } from "./enclosing";
 import {
   type DefinitionKind,
   type DefinitionTarget,
@@ -41,6 +42,7 @@ const definitionArgs: readonly ArgSpec[] = [
     default: 0,
     description: "Targets to skip",
   },
+  bodyArg,
 ];
 
 const METHODS: Record<DefinitionKind, string> = {
@@ -180,6 +182,11 @@ export const definitionTool: ToolSpec = {
       ...p,
       lineText: i >= offset && i < offset + size ? lineAt(texts.get(p.path) ?? "", p.line - 1) : "",
     }));
+    const shown = places.slice(offset, offset + size);
+    const body =
+      args.body === true && shown.length > 0 ? await pickBody(ctx, handle, shown) : undefined;
+    if (body?.index !== undefined)
+      (targets[offset + body.index] as DefinitionTarget).body = body.body;
     return {
       text: formatDefinition({
         root: handle.root,
@@ -188,6 +195,7 @@ export const definitionTool: ToolSpec = {
         targets,
         kind,
         offset,
+        ...(body?.index === undefined && body ? { noBody: body.none } : {}),
         notes: trailer(found.notes, warmingMs),
       }),
     };

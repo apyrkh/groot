@@ -5,10 +5,10 @@
 
 ## 2. `body` on `lsp_definition` and `symbol_brief`
 
-- [ ] 2.1 Formatter: the arrow line with `(lines a-b)`, plain body lines indented two spaces and cut at 200 characters, the 60-line cap with `+K more lines → Read lines a-b` (` or outline` when the symbol has members), the two `(no body: …)` notes. Verify: new goldens `fmt-definition-body`, `-body-cap`, `-body-cap-class`, `-body-none`, `-body-library`, `-body-many` (body on the largest target, others one line); existing definition goldens unchanged.
-- [ ] 2.2 `lsp_definition`: the `body` argument (description "Source of the definition, instead of Read"), the largest-symbol rule over the shown targets, the target file synced without a second readiness wait; every `kind`. Verify: TS fixture tests for a function, an arrow function in a const, a class, a method and an imported function from another package; a fake-server test that the readiness wait is not repeated.
-- [ ] 2.3 `symbol_brief`: the same argument and rule over the definition targets; body after the doc line, in place of the signature. Verify: goldens `fmt-brief-body`, `fmt-brief-body-cap`; the TS fixture test.
-- [ ] 2.4 Python and overloads. Verify: Python fixture tests for a decorated function (range includes the decorator) and an `@overload` function (body of the implementation); a TS fixture with overloads on ts-ls and on tsgo (body of the implementation, or the rule adjusted and recorded in design.md if an engine lists symbols otherwise).
+- [x] 2.1 Formatter: the arrow line with `(lines a-b)`, plain body lines indented two spaces and cut at 200 characters, the 60-line cap with `+K more lines → Read lines a-b` (` or outline` when the symbol has members), the two `(no body: …)` notes. Verify: new goldens `fmt-definition-body`, `-body-cap`, `-body-cap-class`, `-body-none`, `-body-library`, `-body-many` (body on the largest target, others one line); existing definition goldens unchanged.
+- [x] 2.2 `lsp_definition`: the `body` argument (description "Source of the definition, instead of Read"), the largest-symbol rule over the shown targets, the target file synced without a second readiness wait; every `kind`. Verify: TS fixture tests for a function, an arrow function in a const, a class, a method and an imported function from another package; a fake-server test that the readiness wait is not repeated.
+- [x] 2.3 `symbol_brief`: the same argument and rule over the definition targets; body after the doc line, in place of the signature. Verify: goldens `fmt-brief-body`, `fmt-brief-body-cap`; the TS fixture test.
+- [x] 2.4 Python and overloads. Verify: Python fixture tests for a decorated function (range includes the decorator) and an `@overload` function (body of the implementation); a TS fixture with overloads on ts-ls and on tsgo (body of the implementation, or the rule adjusted and recorded in design.md if an engine lists symbols otherwise).
 
 ## 3. Enclosing names and the default page
 

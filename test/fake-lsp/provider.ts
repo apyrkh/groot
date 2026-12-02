@@ -26,6 +26,8 @@ export interface FakeOptions {
   wrapSetup?: (setup: EngineSetup) => EngineSetup;
   /** The provider's `ignoredBesideBuildFile`. */
   ignoredBeside?: BesideRule;
+  /** The provider's `importLine`: lines that start with `import `. */
+  importLine?: boolean;
 }
 
 /** Test-only provider for `.fake` files. It proves the provider interface has no TS in it. */
@@ -68,6 +70,9 @@ export function createFakeProvider(
     projectMarkers: ["proj.json"],
     ignoredDirs: ["node_modules", ".git"],
     ...(opts.ignoredBeside ? { ignoredBesideBuildFile: opts.ignoredBeside } : {}),
+    ...(opts.importLine
+      ? { importLine: (lines: readonly string[], i: number) => /^import /.test(lines[i] ?? "") }
+      : {}),
     readiness: {
       quietMs: opts.quietMs ?? 100,
       capMs: opts.capMs ?? 3000,

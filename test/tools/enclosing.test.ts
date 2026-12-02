@@ -100,6 +100,19 @@ describe("symbolAt", () => {
     expect(symbolAt(raw, { line: 5, character: 0 })).toBeUndefined();
   });
 
+  test("a one-line overload signature gives the largest same-name sibling", () => {
+    const over = [
+      sym("pick", 12, 0, 0, 0),
+      sym("pick", 12, 1, 1, 1),
+      sym("pick", 12, 2, 2, 5),
+      sym("other", 12, 6, 6, 9),
+    ];
+    expect(symbolAt(over, { line: 0, character: 5 })?.range).toEqual(range(2, 5));
+    // A multi-line symbol keeps its own range.
+    const props = [sym("x", 6, 0, 0, 2), sym("x", 6, 3, 3, 8)];
+    expect(symbolAt(props, { line: 0, character: 4 })?.range).toEqual(range(0, 2));
+  });
+
   test("a flat answer: the smallest range", () => {
     const flat: RawSymbol[] = [
       { name: "A", kind: 5, location: { range: range(0, 10) } },
