@@ -21,6 +21,6 @@
 
 ## 4. Wrap-up
 
-- [ ] 4.1 `noisy` preset with the 5 tasks in `run.ts` (`noisy-pilot` stays, so the results file rebuilds); `--self-test --campaign noisy` passes
-- [ ] 4.2 `docs/BENCHMARKS.md` "Agent A/B test": a "Noisy tasks pilot" section with per-task plain pass, $ and turns, and the decision; `bench/results/ab-noisy-pilot.json` passes the privacy scan
-- [ ] 4.3 `docs/project-context.md` D5: item 5 built, item 6 reshaped; `bun run verify` passes
+- [x] 4.1 `noisy` preset with the 5 tasks in `run.ts` (`noisy-pilot` stays, so the results file rebuilds); `--self-test --campaign noisy` passes
+- [x] 4.2 `docs/BENCHMARKS.md` "Agent A/B test": a "Noisy tasks pilot" section with per-task plain pass, $ and turns, and the decision; `bench/results/ab-noisy-pilot.json` passes the privacy scan
+- [x] 4.3 `docs/project-context.md` D5: item 5 built, item 6 reshaped; `bun run verify` passes
