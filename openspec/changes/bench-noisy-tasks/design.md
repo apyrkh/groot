@@ -82,6 +82,12 @@ Not chosen: the `createProgram` alias in typescript-eslint (16 mentions, one `rg
 - The pilot reading "at most 3 of 5"; `plain` only; one groot sanity run each; cap $6.
 - `checkPaths` as a new check, because file answers cannot use `checkNames`.
 
+## Ground truth (task 2.1, checked with `bench/ab/truth.ts`)
+
+- `hono-get-callers`, `click-invoke-callers`, `hono-static-callers`: `lsp_references` gives exactly the expected sets of Decision 1. One display quirk: for `Context.get` in `setMetric`, groot names the enclosing function `metrics` (the local const); the expected name stays `setMetric`.
+- `mockito-mock-answer`: 20 test classes in `mockito-core/src/test`, not about 18 (list in `ref/mockito-mock-answer.answer.txt`). `lsp_references` also returns Javadoc `{@link Mockito#mock(Class, Answer)}` hits in `Mockito.java` and `ReturnsSmartNulls.java` (main code, out of scope) and one test class in another module (`mockito-integration-tests/java-21-tests`, `DeepStubReturnsEnumJava21Test`), which the prompt scope (`mockito-core/src/test`) excludes. An `rg` check for other second arguments found only `withSettings()` and a string name (other overloads). The prompt's "Give the class names" is read by `checkNames` also with `.java` suffix (added).
+- `tse-typename-rename`: `packages/type-utils/src/index.ts` has `export * from './getTypeName'` (a module path); the check ignores string contents, so the file name may stay.
+
 ## Risks / Trade-offs
 
 - 5 runs is a small sample: a 3/5 task may be 4/5 next time. The rule is about filtering out easy tasks, not about a precise rate; `ab-rerun` repeats them.

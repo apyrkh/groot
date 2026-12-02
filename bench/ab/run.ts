@@ -28,7 +28,7 @@ import { homedir, tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { cliPath, repoRoot } from "../client";
-import { buildArm, cleanEnv, mcpConfig, SETTINGS, SHIM_SCRIPT } from "./arms";
+import { buildArm, cleanEnv, javaEnvOf, mcpConfig, SETTINGS, SHIM_SCRIPT } from "./arms";
 import { appendLedger, doneIds, MARGIN_USD, nextRunCap, readLedger, spentUsd } from "./budget";
 import { judgeProbe, probeEnv, runClaude, startFakeApi } from "./probe";
 import { aggregate, baselineTable, median, privacyScan, type RunRecord } from "./report";
@@ -52,6 +52,7 @@ const abDir = import.meta.dir;
 const guidancePath = join(abDir, "rich-guidance.md");
 // groot's own dev dependency, as in bench/tokens.ts.
 const pyServerPath = join(repoRoot, "node_modules/.bin/basedpyright-langserver");
+const javaEnv = javaEnvOf(process.env);
 const RUN_TIMEOUT_MS = 15 * 60_000;
 
 interface Preset {
@@ -60,9 +61,23 @@ interface Preset {
   cap: number;
   perRunCap: number;
 }
+// Design Decision 3 of bench-noisy-tasks: the five candidates; the kept ones become `noisy`.
+const NOISY_CANDIDATES = [
+  "hono-get-callers",
+  "click-invoke-callers",
+  "mockito-mock-answer",
+  "tse-typename-rename",
+  "hono-static-callers",
+];
 const PRESETS: Record<string, Preset> = {
   pilot: { tasks: ["hono-callers", "hono-rename"], repeats: 1, cap: 5, perRunCap: 1.5 },
-  full: { tasks: TASKS.map((t) => t.id), repeats: 5, cap: 100, perRunCap: 1.5 },
+  "noisy-pilot": { tasks: NOISY_CANDIDATES, repeats: 5, cap: 6, perRunCap: 1.5 },
+  full: {
+    tasks: TASKS.filter((t) => !NOISY_CANDIDATES.includes(t.id)).map((t) => t.id),
+    repeats: 5,
+    cap: 100,
+    perRunCap: 1.5,
+  },
 };
 
 // Design Decision 11, used until a campaign has real costs: $ and minutes per run by task kind.
@@ -193,7 +208,7 @@ function armFiles(dir: string, arm: Arm): { settingsPath: string; mcpPath: strin
   const settingsPath = join(dir, "settings.json");
   const mcpPath = join(dir, "mcp.json");
   writeFileSync(settingsPath, JSON.stringify(SETTINGS));
-  writeFileSync(mcpPath, JSON.stringify(mcpConfig(arm, cliPath, pyServerPath)));
+  writeFileSync(mcpPath, JSON.stringify(mcpConfig(arm, cliPath, pyServerPath, javaEnv)));
   return { settingsPath, mcpPath };
 }
 
@@ -545,6 +560,14 @@ async function probe(): Promise<boolean> {
   return ok;
 }
 
+/** Stops before a Java run in a groot arm when no jdtls launcher is configured or on PATH. */
+function checkJdtls(): void {
+  if (!plan().some((i) => hasGroot(i.arm) && i.task.repo === "mockito")) return;
+  const path = process.env.GROOT_JDTLS_PATH;
+  if (path ? existsSync(path) : spawnSync("which", ["jdtls"]).status === 0) return;
+  throw new Error("jdtls not found (GROOT_JDTLS_PATH, PATH): cannot run Java tasks in groot arms");
+}
+
 // ---- main ----
 
 async function main(): Promise<number> {
@@ -572,6 +595,7 @@ async function main(): Promise<number> {
   for (const r of new Set(tasks.map((t) => t.repo))) checkClone(r);
   if (!existsSync(pyServerPath))
     throw new Error("basedpyright-langserver missing: run bun install");
+  checkJdtls();
   const groot = buildGroot();
   const version = claudeVersion();
   const ledger = readLedger(ledgerPath);
@@ -621,7 +645,9 @@ async function main(): Promise<number> {
       );
       console.log(`    env: ${envText}`);
       if (hasGroot(it.arm)) {
-        console.log(`    mcp: ${JSON.stringify(mcpConfig(it.arm, cliPath, pyServerPath))}`);
+        console.log(
+          `    mcp: ${JSON.stringify(mcpConfig(it.arm, cliPath, pyServerPath, javaEnv))}`,
+        );
       }
       console.log(`    claude ${cmd.args.map(quote).join(" ")}`);
     }

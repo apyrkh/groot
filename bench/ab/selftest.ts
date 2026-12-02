@@ -1,5 +1,7 @@
 // The no-model self-test: for each task, setup on a fresh copy, the check must fail on the start
 // state (answer tasks: on an empty reply), then pass on the reference solution.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Task } from "./tasks";
 import { cleanup, makeCopy } from "./workspace";
 
@@ -42,5 +44,35 @@ export async function selfTest(tasks: Task[]): Promise<SelfTestRow[]> {
       await cleanup(ws);
     }
   }
+  const rename = tasks.find((t) => t.id === "tse-typename-rename");
+  if (rename) rows.push(await websiteRenameCase(rename));
   return rows;
+}
+
+/** An extra case: the reference patch plus a renamed website `getTypeName` must fail the check. */
+async function websiteRenameCase(t: Task): Promise<SelfTestRow> {
+  const id = `${t.id}+website`;
+  const ws = makeCopy(t.repo);
+  try {
+    t.reference(ws.dir);
+    for (const f of ["utils.ts", "DataRenderer.tsx"]) {
+      const path = join(ws.dir, "packages/website/src/components/ast", f);
+      writeFileSync(path, readFileSync(path, "utf8").replace(/\bgetTypeName\b/g, "getTypeNameOf"));
+    }
+    const r = t.check(ws.dir, "");
+    const row = {
+      task: id,
+      ok: !r.pass,
+      startReason: "",
+      refReason: r.reason.split("\n")[0] ?? "",
+      checkMs: 0,
+    };
+    console.error(`${row.ok ? "ok  " : "FAIL"} ${id.padEnd(14)} fails as wanted: ${row.refReason}`);
+    return row;
+  } catch (e) {
+    console.error(`FAIL ${id}: ${(e as Error).message}`);
+    return { task: id, ok: false, startReason: "", refReason: String(e), checkMs: 0 };
+  } finally {
+    await cleanup(ws);
+  }
 }

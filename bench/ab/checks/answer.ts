@@ -37,6 +37,7 @@ export function lineName(line: string): string | null {
       .replace(/(?<=\w)#/, ".")
       .replace(/^#/, "")
       .replace(/\(\)$/, "")
+      .replace(/\.java$/i, "")
       .toLowerCase();
     if (/^[a-z_][\w.]*$/.test(name)) return name;
   }
@@ -98,4 +99,30 @@ export function checkMentions(text: string, patterns: RegExp[]): CheckResult {
   return missing.length === 0
     ? { pass: true, reason: "ok" }
     : { pass: false, reason: `missing: ${missing.map(String).join(", ")}` };
+}
+
+/** The answer is exactly this set of repo-relative paths (backticks, `./` and `:line` ignored). */
+export function checkPaths(text: string, expected: string[]): CheckResult {
+  const lines = answerLines(text);
+  if (!lines || lines.length === 0) return { pass: false, reason: "no ANSWER block" };
+  const got = new Set<string>();
+  for (const line of lines) {
+    const tok = line
+      .replace(/[`*]/g, " ")
+      .match(/[\w@./-]+\/[\w@./-]+/g)
+      ?.at(0);
+    if (!tok) continue;
+    got.add(
+      tok
+        .replace(/^(?:\.\/)+/, "")
+        .replace(/(?::\d+)+$/, "")
+        .replace(/[.,;:]+$/, ""),
+    );
+  }
+  const want = new Set(expected);
+  const missing = [...want].filter((p) => !got.has(p));
+  if (missing.length > 0) return { pass: false, reason: `missing: ${missing.join(", ")}` };
+  const extra = [...got].filter((p) => !want.has(p));
+  if (extra.length > 0) return { pass: false, reason: `extra path: ${extra.join(", ")}` };
+  return { pass: true, reason: "ok" };
 }

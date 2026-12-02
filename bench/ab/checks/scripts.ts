@@ -152,6 +152,70 @@ export function checkTseRename(dir: string): CheckResult {
   ]);
 }
 
+/** Uses of `word` in code lines (as `codeLinesWith`: comments and string contents ignored). */
+export function codeCount(text: string, word: string): number {
+  const re = new RegExp(`\\b${word}\\b`, "g");
+  let n = 0;
+  for (const line of codeLinesWith(text, word)) {
+    n += (line.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g, "''").match(re) ?? []).length;
+  }
+  return n;
+}
+
+const TSE_RENAME_PACKAGES = ["packages/type-utils", "packages/eslint-plugin"];
+
+/**
+ * `getTypeName` of type-utils renamed to `getTypeNameOf` in type-utils and eslint-plugin, and
+ * the unrelated `getTypeName` of packages/website left alone. Module paths (strings) are free.
+ */
+export function checkTseTypeNameRename(dir: string): CheckResult {
+  const files = () =>
+    git(dir, ["ls-files", ...TSE_RENAME_PACKAGES])
+      .split("\n")
+      .filter((f) => /\.tsx?$/.test(f));
+  return all([
+    () => {
+      const left = files().filter((f) => codeCount(read(dir, f), "getTypeName") > 0);
+      return left.length === 0 ? ok : fail(`getTypeName left in: ${left.join(", ")}`);
+    },
+    () => {
+      const exported = files()
+        .filter((f) => f.startsWith("packages/type-utils/src/"))
+        .some((f) => /export\s+function\s+getTypeNameOf\b/.test(read(dir, f)));
+      return exported ? ok : fail("type-utils does not export getTypeNameOf");
+    },
+    () => {
+      // Every file that used the old name now uses the new one as often.
+      for (const f of files()) {
+        let before: string;
+        try {
+          before = git(dir, ["show", `HEAD:${f}`]);
+        } catch {
+          continue; // a new file
+        }
+        const want = codeCount(before, "getTypeName");
+        const now = codeCount(read(dir, f), "getTypeNameOf");
+        if (now < want) return fail(`${f}: ${now} getTypeNameOf, want ${want}`);
+      }
+      return ok;
+    },
+    () => {
+      const changed = git(dir, ["diff", "--name-only", "HEAD", "--", "packages"])
+        .split("\n")
+        .filter((f) => /\.tsx?$/.test(f));
+      const bad = changed.filter((f) => {
+        try {
+          return syntaxErrors(f, read(dir, f)) > 0;
+        } catch {
+          return false; // deleted file
+        }
+      });
+      return bad.length === 0 ? ok : fail(`syntax errors in: ${bad.join(", ")}`);
+    },
+    unchanged(dir, "packages/website"),
+  ]);
+}
+
 // Python AST check for click-rename: Context has run_command and no invoke; Command and Group
 // keep invoke.
 const CLICK_AST = `

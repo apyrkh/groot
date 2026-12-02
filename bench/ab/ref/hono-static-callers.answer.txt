@@ -1,0 +1,4 @@
+ANSWER:
+src/adapter/bun/serve-static.ts
+src/adapter/deno/serve-static.ts
+src/adapter/cloudflare-workers/serve-static.ts
