@@ -1,4 +1,5 @@
 import { dirname, join } from "node:path";
+import type { BesideRule } from "../../src/core/ignored";
 import type { Engine, EngineSetup, LanguageProvider } from "../../src/providers/types";
 import type { Scenario } from "./server";
 
@@ -23,6 +24,8 @@ export interface FakeOptions {
   importCeilingMs?: number;
   /** Changes the engine setup (for example a getter that throws). */
   wrapSetup?: (setup: EngineSetup) => EngineSetup;
+  /** The provider's `ignoredBesideBuildFile`. */
+  ignoredBeside?: BesideRule;
 }
 
 /** Test-only provider for `.fake` files. It proves the provider interface has no TS in it. */
@@ -64,6 +67,7 @@ export function createFakeProvider(
     rootMarkers: ["fake.root"],
     projectMarkers: ["proj.json"],
     ignoredDirs: ["node_modules", ".git"],
+    ...(opts.ignoredBeside ? { ignoredBesideBuildFile: opts.ignoredBeside } : {}),
     readiness: {
       quietMs: opts.quietMs ?? 100,
       capMs: opts.capMs ?? 3000,

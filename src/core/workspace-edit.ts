@@ -1,5 +1,5 @@
 import { type BesideRule, ignoredSegment } from "./ignored";
-import { basename, isInside, relative } from "./paths";
+import { basename, extname, isInside, relative } from "./paths";
 import { isIdent } from "./position";
 
 // Pure handling of an LSP WorkspaceEdit: parse, validate, apply to text. No I/O.
@@ -36,17 +36,6 @@ export interface EditRules {
   fileRenames?: boolean;
   /** What is at a path, for the file rename checks. */
   pathKind?(path: string): Promise<"file" | "dir" | undefined>;
-}
-
-/** The first path segment below `root` that is one of `dirs`, if any. */
-export function protectedSegment(
-  root: string,
-  path: string,
-  dirs: readonly string[],
-): string | undefined {
-  return relative(root, path)
-    .split("/")
-    .find((s) => dirs.includes(s));
 }
 
 const key = (e: TextEdit) =>
@@ -136,16 +125,16 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
         error: `rename refused: ${what}, which is not an existing file (folder renames are not supported)`,
       };
     }
-    if ((await rules.pathKind?.(to)) !== undefined) {
+    const toKind = await rules.pathKind?.(to);
+    if (toKind !== undefined) {
       // The same file on a case-insensitive file system (macOS, Windows): Foo to FOO.
-      const caseOnly =
-        from !== to &&
-        from.toLowerCase() === to.toLowerCase() &&
-        (await rules.pathKind?.(to)) === "file";
+      const caseOnly = toKind === "file" && from !== to && from.toLowerCase() === to.toLowerCase();
+      const name = basename(to);
+      const stem = name.slice(0, name.length - extname(name).length);
       return {
         ok: false,
         error: caseOnly
-          ? `rename refused: ${what}, which changes only the letter case, and ${basename(to)} exists. On a case-insensitive file system (macOS, Windows) that is the same file. Nothing was written. Rename in two steps instead: first to a temporary name (for example ${basename(to)}Tmp), then to the final name`
+          ? `rename refused: ${what}, which changes only the letter case, and ${name} exists. On a case-insensitive file system (macOS, Windows) that is the same file. Nothing was written. Rename in two steps instead: first to a temporary name (for example ${stem}Tmp), then to the final name`
           : `rename refused: ${what}, but ${relative(rules.root, to)} exists`,
       };
     }

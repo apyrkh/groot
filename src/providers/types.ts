@@ -128,8 +128,8 @@ export interface EngineSetup {
   /**
    * Runs once per tool call before the call opens its file and waits: for example tell a server
    * that has no file watcher of its own about disk changes (`input.notify`). Overlapping calls
-   * share one run. A `true` result means the step could not do its job (for example the root has
-   * too many files to scan): the answer then says file changes are not tracked.
+   * share one run. A number result is the file cap the step hit (the root has more files than
+   * that to scan): the answer then says file changes are not tracked.
    */
   beforeCall?(input: Pick<DiagnosticsPullInput, "notify" | "isOpen">): Promise<unknown>;
   /**

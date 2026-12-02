@@ -24,8 +24,8 @@ export function importStuckNote(engine: string, elapsedMs: number): string {
 }
 
 /** Added when the pre-call disk scan is off for a root because the root is too large. */
-export function untrackedNote(): string {
-  return "(file changes are not tracked for this root: it has more than 50k files, so edits made outside groot may be missing; results may be stale)";
+export function untrackedNote(maxFiles: number): string {
+  return `(file changes are not tracked for this root: it has more than ${maxFiles} files, so edits made outside groot may be missing; results may be stale)`;
 }
 
 export function unknownToolText(name: string, known: readonly string[]): string {

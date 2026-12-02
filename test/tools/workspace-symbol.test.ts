@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { MAX_WARM_PROJECTS } from "../../src/core/workspace";
@@ -183,11 +184,15 @@ describe("lsp_workspace_symbol with the fake server", () => {
 
   function make(
     scenario: Scenario,
-    opts: { perProject?: boolean; projects?: number; files?: number } = {},
+    opts: { perProject?: boolean; projects?: number; files?: number; beside?: boolean } = {},
   ) {
     env = makeEnv(
       { diagnosticsMs: 0, ...scenario },
-      { quietMs: 50, workspaceSymbolPerProject: opts.perProject === true },
+      {
+        quietMs: 50,
+        workspaceSymbolPerProject: opts.perProject === true,
+        ...(opts.beside ? { ignoredBeside: { dirs: ["out"], files: ["make.file"] } } : {}),
+      },
     );
     for (let i = 0; i < (opts.projects ?? 0); i++) {
       const dir = `pkg${String(i).padStart(2, "0")}`;
@@ -242,6 +247,27 @@ describe("lsp_workspace_symbol with the fake server", () => {
       "Thing  class  pkg00/src/f0.fake:1\nThing.size  property  pkg00/src/f0.fake:3\nNoRange  function  pkg00/src/f0.fake",
     );
     expect(root).toBeTruthy();
+  });
+
+  test("a folder named like build output is skipped only beside a build file", async () => {
+    const symbols: NonNullable<Scenario["workspaceSymbol"]> = [];
+    const { ask, root } = make({ workspaceSymbol: symbols }, { projects: 1, beside: true });
+    const outside = realpathSync(mkdtempSync(join(tmpdir(), "groot-wsym-out-")));
+    cleanups.push(() => rmSync(outside, { recursive: true, force: true }));
+    for (const dir of [root, outside]) {
+      writeFileSync(join(dir, "make.file"), "");
+      mkdirSync(join(dir, "out"));
+    }
+    mkdirSync(join(root, "pkg00/src/out"));
+    for (const [name, path] of [
+      ["Gen", join(root, "out/g.fake")],
+      ["Src", join(root, "pkg00/src/out/s.fake")],
+      ["Far", join(outside, "out/f.fake")],
+    ] as const) {
+      writeFileSync(path, "x\n");
+      symbols.push({ name, kind: 5, line: 0, uri: runtime.toFileUri(path) });
+    }
+    expect((await ask("x")).text).toBe("Src  class  pkg00/src/out/s.fake:1");
   });
 
   test("limit cuts and says how to get more", async () => {

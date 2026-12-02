@@ -218,8 +218,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     const beforeCall = (handle: ServerHandle) => {
       const run =
         before.get(handle) ??
-        handle.beforeCall().then((untracked) => {
-          if (untracked) callNotes.add(untrackedNote());
+        handle.beforeCall().then((cap) => {
+          if (cap !== undefined) callNotes.add(untrackedNote(cap));
         });
       before.set(handle, run);
       return run;

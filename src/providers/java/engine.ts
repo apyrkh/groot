@@ -144,6 +144,7 @@ export function jdtls(opts: JdtlsOptions): Engine {
       }
       const data = dataDir(ctx.root, { get: (n) => runtime.getEnv(n), platform: runtime.platform });
       ctx.logger.info(`jdtls ${found.bin} (${found.source}), data ${data}`);
+      const scan = diskChangeNotifier(ctx, JAVA_SCAN);
       return {
         statusDetail: found.source,
         command: found.bin,
@@ -160,7 +161,8 @@ export function jdtls(opts: JdtlsOptions): Engine {
         },
         // The 30 s readiness cap plus this stay under the 60 s cut of many MCP clients.
         requestMs: 25_000,
-        beforeCall: diskChangeNotifier(ctx, JAVA_SCAN),
+        // True from the scan means it hit the cap: report the cap, for the answer's note.
+        beforeCall: async (input) => ((await scan(input)) ? JAVA_SCAN.maxFiles : undefined),
         fileRenames: true,
         cleanHover: (text) => relativeHoverLinks(text, ctx.root, (uri) => runtime.fromFileUri(uri)),
         async externalSource(uri, request) {

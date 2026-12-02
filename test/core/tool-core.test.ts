@@ -620,7 +620,7 @@ describe("engine step before a call", () => {
     expect(runs).toBe(1);
   });
 
-  test("a step that returns true adds one untracked-files note, once per call", async () => {
+  test("a step that returns its file cap adds one untracked-files note, once per call", async () => {
     const listed: ToolSpec = {
       name: "listed",
       description: "Opens a file twice",
@@ -634,12 +634,12 @@ describe("engine step before a call", () => {
     const core = make(
       [listed],
       { diagnosticsMs: 0 },
-      { wrapSetup: (setup) => ({ ...setup, beforeCall: async () => true }) },
+      { wrapSetup: (setup) => ({ ...setup, beforeCall: async () => 1234 }) },
     );
     const r = await core.run("listed", { file: env.file("a.fake") }, { root: env.root });
     expect(r.text.split("\n")[0]).toBe("ok");
     expect(
-      r.text.match(/file changes are not tracked for this root: it has more than 50k files/g),
+      r.text.match(/file changes are not tracked for this root: it has more than 1234 files/g),
     ).toHaveLength(1);
   });
 });

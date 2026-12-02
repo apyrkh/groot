@@ -1,4 +1,4 @@
-import { join, relative } from "./paths";
+import { isInside, join, relative } from "./paths";
 
 /**
  * Folders that are ignored only next to a build file (a Java package named `build` is source).
@@ -15,7 +15,7 @@ export function ignoredBeside(
   name: string,
   siblings: Iterable<string>,
 ): boolean {
-  if (!rule || !rule.dirs.includes(name)) return false;
+  if (!rule?.dirs.includes(name)) return false;
   for (const s of siblings) if (rule.files.includes(s)) return true;
   return false;
 }
@@ -31,12 +31,14 @@ export async function ignoredSegment(
   rule: BesideRule | undefined,
   exists: (path: string) => Promise<boolean>,
 ): Promise<string | undefined> {
+  // Outside the root, `relative` keeps the absolute path: its segments start at "/".
+  const base = isInside(path, root) ? root : "/";
   const segments = relative(root, path).split("/");
   for (let i = 0; i < segments.length; i++) {
     const s = segments[i] as string;
     if (dirs.includes(s)) return s;
     if (rule?.dirs.includes(s)) {
-      const parent = join(root, ...segments.slice(0, i));
+      const parent = join(base, ...segments.slice(0, i));
       for (const f of rule.files) if (await exists(join(parent, f))) return s;
     }
   }

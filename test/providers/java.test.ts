@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { scanTree } from "../../src/core/dependents";
 import { ProviderRegistry } from "../../src/core/registry";
 import { createLogger } from "../../src/logger";
 import { createJavaProvider } from "../../src/providers/java";
@@ -51,6 +52,23 @@ async function prepare(
 const p = createJavaProvider({ logger: quiet });
 
 describe("Java provider: files and names", () => {
+  test("the tree scan skips target and build only beside a build file", async () => {
+    const root = join(base, "scan");
+    for (const rel of [
+      "pom.xml",
+      "target/generated-sources/G.java",
+      "build/B.java",
+      "src/main/java/a/build/Foo.java",
+      "src/main/java/a/target/Bar.java",
+    ])
+      put(join(root, rel));
+    const scan = await scanTree(detectRuntime(), p, root);
+    expect([...scan.candidates].sort()).toEqual([
+      "src/main/java/a/build/Foo.java",
+      "src/main/java/a/target/Bar.java",
+    ]);
+  });
+
   test("claims .java, one project per root, markers and ignored dirs", () => {
     expect(p.extensions).toEqual([".java"]);
     expect(p.languageIdFor("/w/A.java")).toBe("java");
@@ -141,6 +159,20 @@ describe("Java engine: discovery and setup", () => {
     expect(signal?.test({ type: "Started", message: "Init..." })).toBe(false);
     expect(signal?.test({ type: "ServiceReady", message: "ServiceReady" })).toBe(true);
     expect(setup.beforeCall).toBeDefined();
+  });
+
+  test("before a call: the disk scan gives its file cap when the root is too large", async () => {
+    const many = Array.from({ length: JAVA_SCAN.maxFiles + 1 }, (_, i) => ({
+      name: `F${i}.java`,
+      isFile: true,
+      isDirectory: false,
+    }));
+    const input = { notify: () => {}, isOpen: () => false };
+    const which = async (b: string) => (b === "jdtls" ? "/bin/jdtls" : undefined);
+    const big = await prepare({}, { which, readdir: async () => many });
+    expect(await big.beforeCall?.(input)).toBe(JAVA_SCAN.maxFiles);
+    const small = await prepare({}, { which, readdir: async () => [] });
+    expect(await small.beforeCall?.(input)).toBeUndefined();
   });
 
   test("override: used when it exists, named when it does not", async () => {

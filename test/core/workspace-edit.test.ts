@@ -130,15 +130,11 @@ describe("parseWorkspaceEdit", () => {
       );
       expect(!r.ok && r.error).toContain("changes only the letter case");
       expect(!r.ok && r.error).toContain("two steps");
+      expect(!r.ok && r.error).toContain("for example BASETmp");
     });
 
     test("a folder named like build output is protected only beside a build file", async () => {
-      const files = new Set([
-        "/w/pom.xml",
-        "/w/build/Gen.java",
-        "/w/src/build/Foo.java",
-        "/w/src/build/Foo.java",
-      ]);
+      const files = new Set(["/w/pom.xml", "/w/build/Gen.java", "/w/src/build/Foo.java"]);
       const beside = {
         ...rules,
         protectedBeside: { dirs: ["build"], files: ["pom.xml"] },

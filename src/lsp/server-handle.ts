@@ -80,7 +80,7 @@ export class ServerHandle {
   private readonly ready: ServerReadiness;
   private readonly docs: DocumentStore;
   private readonly diags: ServerDiagnostics;
-  private beforeRun: Promise<boolean> | undefined;
+  private beforeRun: Promise<number | undefined> | undefined;
 
   private constructor(deps: ServerHandleDeps) {
     this.root = deps.root;
@@ -308,22 +308,23 @@ export class ServerHandle {
 
   /**
    * The engine's step before a call (see `EngineSetup.beforeCall`); calls that overlap share
-   * one run. A failing step is logged, not thrown: the call goes on without it. True when the
-   * step reports that it could not do its job (`true` result): the answer then gets a note.
+   * one run. A failing step is logged, not thrown: the call goes on without it. Gives the file
+   * cap the step hit (a number result), for the answer's note.
    */
-  beforeCall(): Promise<boolean> {
+  beforeCall(): Promise<number | undefined> {
     const step = this.sup.setup?.beforeCall;
-    if (!step) return Promise.resolve(false);
+    if (!step) return Promise.resolve(undefined);
     this.beforeRun ??= (async () => {
       try {
         await this.sup.usable();
-        return (
-          (await step({ notify: (m, p) => this.notify(m, p), isOpen: (p) => this.isOpen(p) })) ===
-          true
-        );
+        const r = await step({
+          notify: (m, p) => this.notify(m, p),
+          isOpen: (p) => this.isOpen(p),
+        });
+        return typeof r === "number" ? r : undefined;
       } catch (e) {
         this.logger.warn(`[lsp:${this.provider.id}] before-call step failed: ${e}`);
-        return false;
+        return undefined;
       } finally {
         this.beforeRun = undefined;
       }
