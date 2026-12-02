@@ -41,3 +41,20 @@ These exist after the `scaffold` item:
 - **Language details:** only in a `LanguageProvider` or an `Engine`. Never in tool or core code.
 - **Decisions and scope:** do not change a locked decision or the v0.1 scope without the user.
 - **Branches:** never commit to `main`. All work goes through a pull request.
+
+## Dogfood
+
+groot runs on this repo through the project `.mcp.json` (server `groot`, it overrides a user-scope `groot`). It starts `node dist/cli.js`, so build first:
+
+- Fresh clone: run `bun install && bun run verify` once, then restart Claude Code or reconnect with `/mcp`. Without `dist/cli.js` the server fails to start.
+- After code changes: run `bun run verify` and reconnect to use the new build.
+- For Java runs, export `GROOT_JAVA_HOME` in the shell. Do not commit it.
+
+## Code navigation (groot MCP)
+
+When the groot tools are present, use them on code instead of text search:
+- `lsp_references`: who calls X, where X is used. Every use with its enclosing function, in one call.
+- `lsp_rename`: rename a symbol. Edits only the real symbol and lists the text mentions it left.
+- `lsp_definition` with `body: true`: read one function or class.
+- `outline`: what a large file holds.
+- `lsp_diagnostics`: after edits, with the changed files.
