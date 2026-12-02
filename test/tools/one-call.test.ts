@@ -49,11 +49,15 @@ function setup(scenario: Scenario, files: Record<string, string>, opts: FakeOpti
   cleanups.push(() => core.dispose());
   const call = (tool: string, args: Record<string, unknown>) =>
     core.run(tool, args, { root: env.root });
-  const symbolFiles = async () =>
-    (
-      JSON.parse((await call("fake_state", { file: "a.fake" })).text) as { symbolUris: string[] }
-    ).symbolUris.map((u) => u.slice(u.lastIndexOf("/") + 1));
-  return { env, call, symbolFiles };
+  const state = async () =>
+    JSON.parse((await call("fake_state", { file: "a.fake" })).text) as {
+      symbolUris: string[];
+      openDocs: string[];
+    };
+  const base = (u: string) => u.slice(u.lastIndexOf("/") + 1);
+  const symbolFiles = async () => (await state()).symbolUris.map(base);
+  const openFiles = async () => (await state()).openDocs.map(base);
+  return { env, call, symbolFiles, openFiles };
 }
 
 const B_TEXT = "zero\none\ntwo\n    def target():\n        body1\n        body2\nafter\n";
@@ -142,7 +146,7 @@ describe("enclosing names with the fake server", () => {
   const args = { file: "a.fake", line: 1, symbol: "one", limit: 2, snippets: false };
 
   test("symbols for the page's files only, none for an import-only file", async () => {
-    const { call, symbolFiles } = setup(
+    const { call, symbolFiles, openFiles } = setup(
       {
         referencesIn,
         documentSymbolByFile: { "c.fake": [sym("fn", 12, 1, 1, 2)], "d.fake": [] },
@@ -155,6 +159,8 @@ describe("enclosing names with the fake server", () => {
       "one: 3 refs in 3 files (showing 1-2)\nb.fake  1:8\nc.fake  fn 3:3\n+1 more → offset=2",
     );
     expect(await symbolFiles()).toEqual(["c.fake"]);
+    // The file was opened for its symbols only, and closed again.
+    expect(await openFiles()).toEqual(["a.fake"]);
   }, 20_000);
 
   test("a failed symbols request leaves the names out", async () => {

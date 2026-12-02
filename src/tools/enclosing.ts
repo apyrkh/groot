@@ -23,9 +23,11 @@ export interface FileSymbols {
 }
 
 /**
- * Symbols of a file, synced in this server without a readiness wait (documentSymbol needs only
- * the file). Undefined when the server has no documentSymbol, the file is not one this server
- * holds, or the request fails or times out. A cancel throws.
+ * Symbols of a file, borrowed in this server without a readiness wait (documentSymbol needs only
+ * the file): a file that was not open is closed again, so a look at many files neither fills
+ * the open-file limit nor closes the call's own documents. Undefined when the server has no
+ * documentSymbol, the file is not one this server holds, or the request fails or times out. A
+ * cancel throws.
  */
 export async function fileSymbols(
   ctx: ToolContext,
@@ -34,13 +36,17 @@ export async function fileSymbols(
 ): Promise<FileSymbols | undefined> {
   if (!holds(handle, path) || !handle.caps.documentSymbol) return undefined;
   try {
-    const doc = await handle.sync(path);
-    const raw = await handle.request<RawSymbol[] | null>(
-      "textDocument/documentSymbol",
-      { textDocument: { uri: ctx.toFileUri(path) } },
-      ctx.signal,
-    );
-    return { text: doc.text, raw: raw ?? [] };
+    const { doc, release } = await handle.borrow(path);
+    try {
+      const raw = await handle.request<RawSymbol[] | null>(
+        "textDocument/documentSymbol",
+        { textDocument: { uri: ctx.toFileUri(path) } },
+        ctx.signal,
+      );
+      return { text: doc.text, raw: raw ?? [] };
+    } finally {
+      await release();
+    }
   } catch (e) {
     if (ctx.signal.aborted) throw e;
     return undefined;
@@ -130,19 +136,18 @@ export async function enclosingNames(
     else byFile.set(p.path, [p]);
   }
   const out = new Map<string, string>();
-  await Promise.all(
-    [...byFile].map(async ([path, list]) => {
-      const syms = await fileSymbols(ctx, handle, path);
-      if (!syms) return;
-      const nameOf = enclosingNamer(
-        toNodes(syms.raw, splitLines(syms.text), handle.provider.outlineLabel),
-      );
-      for (const p of list) {
-        const name = nameOf(p.line);
-        if (name !== undefined) out.set(placeKey(p), name);
-      }
-    }),
-  );
+  // One file at a time: each borrowed file is closed before the next one is opened.
+  for (const [path, list] of byFile) {
+    const syms = await fileSymbols(ctx, handle, path);
+    if (!syms) continue;
+    const nameOf = enclosingNamer(
+      toNodes(syms.raw, splitLines(syms.text), handle.provider.outlineLabel),
+    );
+    for (const p of list) {
+      const name = nameOf(p.line);
+      if (name !== undefined) out.set(placeKey(p), name);
+    }
+  }
   return out;
 }
 

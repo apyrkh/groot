@@ -13,7 +13,8 @@ export interface SyncedDoc {
 
 /** Sends the LSP notifications. Called with the store state already updated. */
 export interface DocumentSink {
-  open(path: string, doc: SyncedDoc): void;
+  /** `borrowed`: opened for a look only (see `DocumentStore.borrow`). */
+  open(path: string, doc: SyncedDoc, borrowed: boolean): void;
   change(path: string, doc: SyncedDoc): void;
   close(path: string): void;
 }
@@ -65,6 +66,8 @@ interface Stat {
 export class DocumentStore {
   /** Insertion order is use order: the first key is the least recently used. */
   private readonly docs = new Map<string, Entry>();
+  /** Documents opened by `borrow` and not yet released or synced for good. */
+  private readonly borrowed = new Set<string>();
   private tail: Promise<unknown> = Promise.resolve();
   private readonly max: number;
   private readonly coarseMs: number;
@@ -124,12 +127,44 @@ export class DocumentStore {
    * the target: later syncs never change it.
    */
   sync(path: string, languageId: string): Promise<SyncedDoc> {
-    const run = this.tail.then(() => this.doSync(path, languageId));
+    const run = this.tail.then(() => {
+      // A sync keeps the document open: a pending `release` no longer closes it.
+      this.borrowed.delete(path);
+      return this.doSync(path, languageId, false);
+    });
     this.tail = run.catch(() => {});
     return run;
   }
 
-  private async doSync(path: string, languageId: string): Promise<SyncedDoc> {
+  /**
+   * `sync` for a look at a file (its symbols, say). A file that was not open is opened past the
+   * open-file limit, so no open document is closed for it, and `release` closes it again; the
+   * sink is told it is borrowed. An open file is synced as usual and `release` does nothing.
+   * Borrow one file at a time: each one is a document over the limit until it is released.
+   */
+  borrow(path: string, languageId: string): Promise<{ doc: SyncedDoc; release(): Promise<void> }> {
+    const run = this.tail.then(async () => {
+      const lend = !this.docs.has(path);
+      const doc = await this.doSync(path, languageId, lend);
+      if (!lend) return { doc, release: async () => {} };
+      this.borrowed.add(path);
+      return { doc, release: () => this.giveBack(path) };
+    });
+    this.tail = run.catch(() => {});
+    return run;
+  }
+
+  private giveBack(path: string): Promise<void> {
+    const run = this.tail.then(async () => {
+      if (!this.borrowed.delete(path)) return;
+      await this.gate();
+      this.drop(path);
+    });
+    this.tail = run.catch(() => {});
+    return run;
+  }
+
+  private async doSync(path: string, languageId: string, lend: boolean): Promise<SyncedDoc> {
     const target = await this.runtime.stat(path);
     if (!target?.isFile) {
       await this.gate();
@@ -156,7 +191,7 @@ export class DocumentStore {
       // catches a same-size edit that kept its old mtime (`cp -p`, `rsync -t`, `touch -r`).
       await this.refreshIfChanged(path, target, true);
     } else {
-      await this.openNew(path, languageId, target);
+      await this.openNew(path, languageId, target, lend);
     }
     const entry = this.docs.get(path);
     // Deleted between stat and read: already closed by the refresh.
@@ -197,7 +232,7 @@ export class DocumentStore {
     this.sink.change(path, e);
   }
 
-  private async openNew(path: string, languageId: string, st: Stat): Promise<void> {
+  private async openNew(path: string, languageId: string, st: Stat, lend: boolean): Promise<void> {
     const readAt = this.now();
     let raw: string;
     try {
@@ -207,7 +242,7 @@ export class DocumentStore {
     }
     await this.gate();
     // A concurrent restart or earlier step cannot have added it: sync steps are serial.
-    while (this.docs.size >= this.max) {
+    while (!lend && this.docs.size >= this.max) {
       const oldest = this.docs.keys().next().value as string;
       this.drop(oldest);
     }
@@ -222,10 +257,11 @@ export class DocumentStore {
       readAt,
     };
     this.docs.set(path, e);
-    this.sink.open(path, e);
+    this.sink.open(path, e, lend);
   }
 
   private drop(path: string): void {
+    this.borrowed.delete(path);
     if (!this.docs.delete(path)) return;
     this.sink.close(path);
   }

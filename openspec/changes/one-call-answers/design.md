@@ -171,6 +171,7 @@ Approved by the product owner (the user delegated product decisions) on 2026-12-
   - Overlapping siblings in the outline tree (basedpyright lists `self.side` beside `__init__`, flat answers list methods beside their class): a callable node wins, then the smallest range.
   - A name with a parameter list (jdtls: `total(List<Shape>)`, `Base(String)`) is cut to its identifier for the enclosing name. Names with quotes in the list (`it('x')`) are not, so test callbacks stay skipped.
   - Body lines keep their indentation (only trailing spaces are cut), so a copied line still matches the file.
+  - Files opened for symbols are borrowed, not kept open: `DocumentStore.borrow` opens a file that was not open past the open-file limit (no open document is closed for it), skips the open grace of readiness, and closes it right after the `documentSymbol` answer; names are asked one file at a time. ts-ls answers `documentSymbol` only for open files, so a look without `didOpen` is not possible. Kept open, a 100-ref page filled the 50-document limit: the first bench run showed task 17 (`lsp_workspace_symbol`) with "the open-file limit is reached", and it would also close the files that keep dependent projects loaded.
 - Skipping names on import lines (and so the symbols request for import-only files).
 - The guide wording (draft below; 245 tokens with the name-addressing clause, which moves to `name-addressing`):
   - "Address a symbol with file + line + symbol; no column needed." (unchanged)
