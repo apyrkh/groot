@@ -169,7 +169,7 @@ describe("outside edits to files groot never opened", () => {
     writeFileSync(other, `// one\n${await Bun.file(other).text()}`);
     const refs = await call("lsp_references", { file: "src/math.ts", line: 3, symbol: "add" });
     expect(refs.text).toContain("src/other.ts\n  2:10  import { add, ZERO }");
-    expect(refs.text).toContain("4:21  export const next = add(ZERO, 5);");
+    expect(refs.text).toContain("4:21  in next: export const next = add(ZERO, 5);");
   }, 60_000);
 });
 

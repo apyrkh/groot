@@ -11,6 +11,8 @@ export interface RefItem {
   column: number;
   /** Source line; used only when snippets are on. */
   lineText?: string;
+  /** Enclosing function or member; undefined at top level or when unknown. */
+  name?: string;
 }
 
 export interface ReferencesInput {
@@ -56,19 +58,27 @@ export function formatReferences(input: ReferencesInput): string {
         }
         const pos = `${r.line}:${r.column}`;
         const snip = r.lineText !== undefined ? clip(r.lineText, SNIPPET_MAX) : "";
-        out.push(snip === "" ? `  ${pos}` : `  ${pos.padEnd(width)}  ${snip}`);
+        const text = `${r.name ? `in ${r.name}: ` : ""}${snip}`.trimEnd();
+        out.push(text === "" ? `  ${pos}` : `  ${pos.padEnd(width)}  ${text}`);
       }
     } else {
-      // Compact: one line per file, `<path>  <pos> <pos>`.
+      // Compact: one line per file; runs of refs with the same enclosing name, joined with
+      // ` · `: `<path>  <pos> · <name> <pos> <pos>`.
       const lines: string[] = [];
       let current: string | undefined;
+      let run: string | undefined;
       for (const r of page) {
         const pos = `${r.line}:${r.column}`;
+        const named = r.name ? `${r.name} ${pos}` : pos;
         if (r.path !== current) {
           current = r.path;
-          lines.push(`${displayPath(root, r.path)}  ${pos}`);
-        } else {
+          run = r.name;
+          lines.push(`${displayPath(root, r.path)}  ${named}`);
+        } else if (r.name === run) {
           lines[lines.length - 1] += ` ${pos}`;
+        } else {
+          run = r.name;
+          lines[lines.length - 1] += ` · ${named}`;
         }
       }
       out.push(...lines);

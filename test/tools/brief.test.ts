@@ -65,6 +65,15 @@ describe("formatBrief", () => {
         callers: base.callers.map((c) => ({ path: c.path, line: c.line })),
       }),
     ));
+  test("uses with enclosing names", () =>
+    expectGolden(
+      "fmt-brief-uses-names",
+      formatBrief({
+        ...base,
+        via: "uses",
+        callers: base.callers.map((c, i) => (i % 2 === 0 ? c : { path: c.path, line: c.line })),
+      }),
+    ));
   test("no refs", () =>
     expectGolden("fmt-brief-none", formatBrief({ ...base, refs: 0, files: 0, callers: [] })));
   test("refs but no callers", () =>

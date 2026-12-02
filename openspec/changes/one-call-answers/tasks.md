@@ -12,11 +12,11 @@
 
 ## 3. Enclosing names and the default page
 
-- [ ] 3.1 `DEFAULT_LIMIT` 100 for `lsp_references` (max stays 200). Verify: existing refs goldens updated only where the page changes; a fixture test where 69-ref-like data fits one page.
-- [ ] 3.2 Formatter: compact runs joined with ` · `, `in <name>: ` in the snippets form, names left out when unknown. Verify: goldens `fmt-refs-names` (module-level run first, named runs, a qualified name, a module-level run after a named one), `fmt-refs-names-snippets`; the paging and hint lines unchanged.
-- [ ] 3.3 `lsp_references`: names for the refs of the page only; no symbols request for a file whose page refs are all on import lines; names never fail the call. Verify: a fake-server test counts `documentSymbol` requests (none for an import-only file, one per other file, none for files of other pages); a fake-server test where `documentSymbol` errors gives the answer without names.
-- [ ] 3.4 `symbol_brief` `uses:` items get names. Verify: golden `fmt-brief-uses-names`; the existing `fmt-brief-uses` stays valid for uses with no name.
-- [ ] 3.5 Real engines. Verify: TS (ts-ls and tsgo) and Python fixture tests show names for a function, a method (qualified when repeated) and a module-level import; `GROOT_TEST_JAVA=1` Java goldens (`java-references`, `java-brief`) updated in the CI Java job or on power, not on battery.
+- [x] 3.1 `DEFAULT_LIMIT` 100 for `lsp_references` (max stays 200). Verify: existing refs goldens updated only where the page changes; a fixture test where 69-ref-like data fits one page.
+- [x] 3.2 Formatter: compact runs joined with ` · `, `in <name>: ` in the snippets form, names left out when unknown. Verify: goldens `fmt-refs-names` (module-level run first, named runs, a qualified name, a module-level run after a named one), `fmt-refs-names-snippets`; the paging and hint lines unchanged.
+- [x] 3.3 `lsp_references`: names for the refs of the page only; no symbols request for a file whose page refs are all on import lines; names never fail the call. Verify: a fake-server test counts `documentSymbol` requests (none for an import-only file, one per other file, none for files of other pages); a fake-server test where `documentSymbol` errors gives the answer without names.
+- [x] 3.4 `symbol_brief` `uses:` items get names. Verify: golden `fmt-brief-uses-names`; the existing `fmt-brief-uses` stays valid for uses with no name.
+- [x] 3.5 Real engines. Verify: TS (ts-ls and tsgo) and Python fixture tests show names for a function, a method (qualified when repeated) and a module-level import; `GROOT_TEST_JAVA=1` Java goldens (`java-references`, `java-brief`) updated in the CI Java job or on power, not on battery. Done: `java-references` updated by reasoning (jdtls names `total(List<Shape>)` cut to `total`), to be confirmed by the CI Java job; `java-brief` unchanged (callers come from call hierarchy).
 - [ ] 3.6 Latency. Verify: `bun bench/latency.ts` on hono and click with the new default page: warm p50 under 300 ms for `lsp_references` and `symbol_brief`; numbers in `docs/BENCHMARKS.md`. Stop every server afterwards.
 
 ## 4. Name in a file without `line`

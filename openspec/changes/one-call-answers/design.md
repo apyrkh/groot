@@ -165,6 +165,12 @@ Approved by the product owner (the user delegated product decisions) on 2026-12-
 
 - The body cap of 60 lines, the 200-character line cut, and the largest-symbol rule among targets.
 - The compact run form with ` · `, the `in <name>:` snippet prefix, and qualifying only repeated names.
+- Made while building:
+  - Outline nodes keep the first line of the symbol's range as well as the last (not only `endLine`), so a reference in a Python decorator or on a declaration's first line belongs to that symbol.
+  - Overloads: ts-ls and tsgo answer a call site with the one matching overload signature only, so the largest-target rule alone would print a one-line signature. A one-line symbol whose siblings have the same name and kind is replaced by the largest of them (the implementation); the header keeps the target's position and the `(lines a-b)` span shows the implementation's lines. Python overload stubs have no symbol, and the rule over the targets already picks the implementation.
+  - Overlapping siblings in the outline tree (basedpyright lists `self.side` beside `__init__`, flat answers list methods beside their class): a callable node wins, then the smallest range.
+  - A name with a parameter list (jdtls: `total(List<Shape>)`, `Base(String)`) is cut to its identifier for the enclosing name. Names with quotes in the list (`it('x')`) are not, so test callbacks stay skipped.
+  - Body lines keep their indentation (only trailing spaces are cut), so a copied line still matches the file.
 - Skipping names on import lines (and so the symbols request for import-only files).
 - The guide wording (draft below; 245 tokens with the name-addressing clause, which moves to `name-addressing`):
   - "Address a symbol with file + line + symbol; no column needed." (unchanged)

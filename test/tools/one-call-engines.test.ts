@@ -1,5 +1,5 @@
-// `body: true` on lsp_definition and symbol_brief, on the real engines. The source file is
-// added to a copy of the fixture, so the other fixture goldens do not change.
+// `body: true` and enclosing names on the real engines. The source files are added to a copy
+// of the fixture, so the other fixture goldens do not change.
 import { afterEach, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -70,11 +70,31 @@ def pick(x):
 result = double(2) + pick(1)
 `;
 
+const TS_NAMES = `import { add } from "./math";
+
+export function sum3(a: number): number {
+  return add(add(a, 1), 2);
+}
+
+export class A {
+  run(): number {
+    return add(1, 2);
+  }
+}
+
+export class B {
+  run(): number {
+    return add(3, 4);
+  }
+}
+`;
+
 function setup(
   name: "single" | "monorepo" | "python",
   provider: LanguageProvider,
   files: Record<string, string>,
   ts7 = false,
+  body = true,
 ) {
   const fx = copyFixture(name, { ts7 });
   for (const [rel, text] of Object.entries(files)) writeFileSync(join(fx.dir, rel), text);
@@ -82,7 +102,7 @@ function setup(
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => core.dispose());
   return async (tool: string, args: Record<string, unknown>) => {
-    const res = await core.run(tool, { ...args, body: true }, { root: fx.dir });
+    const res = await core.run(tool, body ? { ...args, body: true } : args, { root: fx.dir });
     expect(res.isError).toBeUndefined();
     return res.text;
   };
@@ -136,5 +156,52 @@ describe("body on the real engines", () => {
       await call("symbol_brief", { file: "shop/body.py", line: 23, symbol: "double" }),
     ];
     expectGolden("py-body", out.join("\n---\n"));
+  }, 90_000);
+});
+
+async function tsNames(ts7: boolean) {
+  const call = setup(
+    "single",
+    createTsProvider({ logger }),
+    { "src/names.ts": TS_NAMES },
+    ts7,
+    false,
+  );
+  const refs = { file: "src/math.ts", line: 1, symbol: "add" };
+  return [
+    await call("lsp_references", { ...refs, snippets: false }),
+    await call("lsp_references", { ...refs, snippets: true, limit: 4, offset: 2 }),
+  ].join("\n---\n");
+}
+
+describe("enclosing names on the real engines", () => {
+  test("ts-ls: function, repeated method, const, import line", async () => {
+    expectGolden("ts-ls-names", await tsNames(false));
+  }, 90_000);
+
+  test("tsgo: the same", async () => {
+    expectGolden("tsgo-names", await tsNames(true));
+  }, 90_000);
+
+  test("basedpyright: repeated methods are qualified, imports have no name", async () => {
+    const call = setup(
+      "python",
+      createPyProvider({ logger, serverPath: repoPyServer }),
+      {},
+      false,
+      false,
+    );
+    expectGolden(
+      "py-names",
+      [
+        await call("lsp_references", {
+          file: "shop/shapes.py",
+          line: 9,
+          symbol: "side",
+          snippets: false,
+        }),
+        await call("lsp_references", { file: "shop/shapes.py", line: 1, symbol: "Shape" }),
+      ].join("\n---\n"),
+    );
   }, 90_000);
 });

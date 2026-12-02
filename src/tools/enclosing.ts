@@ -54,6 +54,21 @@ function holds(handle: ServerHandle, path: string): boolean {
 
 /** Letters, digits, `_`, `$`, `#`; dotted for a flat answer's `Container.name`. */
 const PLAIN = /^[\p{L}\p{N}_$#]+(?:\.[\p{L}\p{N}_$#]+)*$/u;
+/** A name with its parameter types, as some servers send it: `total(List<Shape>)`. */
+const WITH_PARAMS = /^([\p{L}\p{N}_$#]+)\([^'"`]*\)$/u;
+
+const callable = (n: OutlineNode) => HAS_LOCALS.has(n.label);
+
+function better(n: OutlineNode, than: OutlineNode): boolean {
+  if (callable(n) !== callable(than)) return callable(n);
+  return n.endLine - n.startLine < than.endLine - than.startLine;
+}
+
+/** The plain name of a node, or undefined when it has none. */
+function plainName(n: OutlineNode): string | undefined {
+  const name = WITH_PARAMS.exec(n.name)?.[1] ?? n.name;
+  return PLAIN.test(name) ? name : undefined;
+}
 
 /**
  * Enclosing name of a 1-based line: the deepest outline node whose range holds it, skipping
@@ -66,7 +81,8 @@ export function enclosingNamer(
   const counts = new Map<string, number>();
   const count = (ns: readonly OutlineNode[]) => {
     for (const n of ns) {
-      counts.set(n.name, (counts.get(n.name) ?? 0) + 1);
+      const name = plainName(n);
+      if (name !== undefined) counts.set(name, (counts.get(name) ?? 0) + 1);
       count(n.children);
     }
   };
@@ -75,23 +91,20 @@ export function enclosingNamer(
     const chain: OutlineNode[] = [];
     let level = nodes;
     for (;;) {
-      // A flat answer has nested symbols side by side: the smallest range is the deepest.
+      // Siblings may overlap: a flat answer lists nested symbols side by side, and a server may
+      // list an attribute set inside a method beside that method. A callable wins, then the
+      // smallest range.
       let best: OutlineNode | undefined;
       for (const n of level)
-        if (
-          n.startLine <= line &&
-          line <= n.endLine &&
-          (!best || n.endLine - n.startLine < best.endLine - best.startLine)
-        )
-          best = n;
+        if (n.startLine <= line && line <= n.endLine && (!best || better(n, best))) best = n;
       if (!best) break;
       chain.push(best);
       level = best.children;
     }
-    const named = chain.filter((n) => PLAIN.test(n.name));
+    const named = chain.flatMap((n) => plainName(n) ?? []);
     const own = named.at(-1);
-    if (!own) return undefined;
-    return (counts.get(own.name) ?? 0) > 1 ? named.map((n) => n.name).join(".") : own.name;
+    if (own === undefined) return undefined;
+    return (counts.get(own) ?? 0) > 1 ? named.join(".") : own;
   };
 }
 

@@ -258,6 +258,21 @@ describe("formatReferences", () => {
     expectGolden("fmt-refs-auto-last", formatReferences({ ...auto, limit: 2, offset: 4 }));
     expectGolden("fmt-refs-auto-all", formatReferences({ ...auto, limit: 30, offset: 0 }));
   });
+  test("enclosing names: runs in the compact form, a prefix with snippets", () => {
+    const f = "/w/src/app.ts";
+    const named: RefItem[] = [
+      { path: f, line: 3, column: 10, lineText: "import { parseConfig } from './config'" },
+      { path: f, line: 12, column: 9, name: "run", lineText: "const a = parseConfig(x)" },
+      { path: f, line: 14, column: 3, name: "run", lineText: "parseConfig(y)" },
+      { path: f, line: 30, column: 5, name: "App.start", lineText: "parseConfig(z)" },
+      { path: f, line: 41, column: 1, lineText: "export default parseConfig" },
+      { path: f, line: 50, column: 7, name: "run", lineText: "" },
+      { path: "/w/src/b.ts", line: 2, column: 1, name: "main", lineText: "parseConfig()" },
+    ];
+    const args = { ...base, refs: named, limit: 30, offset: 0 };
+    expectGolden("fmt-refs-names", formatReferences({ ...args, snippets: false }));
+    expectGolden("fmt-refs-names-snippets", formatReferences(args));
+  });
   test("explicit false has no hint", () => {
     expect(formatReferences({ ...base, snippets: false, limit: 30, offset: 0 })).not.toContain(
       "snippets=true",

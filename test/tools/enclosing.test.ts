@@ -63,6 +63,26 @@ describe("enclosingNamer", () => {
     expect(at(12)).toBe("suite");
   });
 
+  test("overlapping siblings: a method wins over an attribute set inside it", () => {
+    const at = namer([
+      sym("Square", 5, 0, 0, 10, [sym("__init__", 6, 1, 1, 3), sym("side", 13, 2, 2, 2)]),
+    ]);
+    expect(at(3)).toBe("__init__");
+  });
+
+  test("a name with parameter types is cut to the identifier", () => {
+    const at = namer([
+      sym("Main", 5, 0, 0, 20, [
+        sym("total(List<Shape>)", 6, 1, 1, 5),
+        sym("Main(String)", 9, 6, 6, 8),
+        sym("it('x')", 12, 9, 9, 10),
+      ]),
+    ]);
+    expect(at(2)).toBe("total");
+    expect(at(7)).toBe("Main.Main");
+    expect(at(10)).toBe("Main");
+  });
+
   test("a flat answer: the smallest range that holds the line", () => {
     const info = (name: string, a: number, b: number, containerName?: string): RawSymbol => ({
       name,

@@ -126,3 +126,66 @@ describe("body with the fake server", () => {
     ]);
   }, 20_000);
 });
+
+describe("enclosing names with the fake server", () => {
+  const files = {
+    "a.fake": "one two\n",
+    "b.fake": "import one\n",
+    "c.fake": "x\nfn:\n  one\n",
+    "d.fake": "one\n",
+  };
+  const referencesIn = [
+    { file: "b.fake", line: 0, character: 7 },
+    { file: "c.fake", line: 2, character: 2 },
+    { file: "d.fake", line: 0 },
+  ];
+  const args = { file: "a.fake", line: 1, symbol: "one", limit: 2, snippets: false };
+
+  test("symbols for the page's files only, none for an import-only file", async () => {
+    const { call, symbolFiles } = setup(
+      {
+        referencesIn,
+        documentSymbolByFile: { "c.fake": [sym("fn", 12, 1, 1, 2)], "d.fake": [] },
+      },
+      files,
+      { importLine: true },
+    );
+    const res = await call("lsp_references", args);
+    expect(res.text).toBe(
+      "one: 3 refs in 3 files (showing 1-2)\nb.fake  1:8\nc.fake  fn 3:3\n+1 more → offset=2",
+    );
+    expect(await symbolFiles()).toEqual(["c.fake"]);
+  }, 20_000);
+
+  test("a failed symbols request leaves the names out", async () => {
+    const { call } = setup({ referencesIn, documentSymbolError: true }, files, {
+      importLine: true,
+    });
+    const res = await call("lsp_references", args);
+    expect(res.isError).toBeUndefined();
+    expect(res.text.split("\n")[2]).toBe("c.fake  3:3");
+  }, 20_000);
+
+  test("symbol_brief uses: the enclosing name, not the import line", async () => {
+    const { call } = setup(
+      { referencesIn, documentSymbolByFile: { "c.fake": [sym("fn", 12, 1, 1, 2)] } },
+      files,
+      { importLine: true },
+    );
+    const res = await call("symbol_brief", { file: "a.fake", line: 1, symbol: "one" });
+    expect(res.text.split("\n").at(-1)).toBe(
+      "3 refs in 3 files · uses: b.fake:1, c.fake:3 fn, d.fake:1",
+    );
+  }, 20_000);
+});
+
+test("default page: 69 refs fit on one page", async () => {
+  const many = "one\n".repeat(69);
+  const referencesIn = Array.from({ length: 69 }, (_, line) => ({ file: "m.fake", line }));
+  const { call } = setup({ referencesIn }, { "a.fake": "one\n", "m.fake": many });
+  const res = await call("lsp_references", { file: "a.fake", line: 1, symbol: "one" });
+  const lines = res.text.split("\n");
+  expect(lines[0]).toBe("one: 69 refs in 1 file");
+  expect(lines).toHaveLength(3);
+  expect(lines[2]).toBe("snippets=true for source lines");
+}, 20_000);

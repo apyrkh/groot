@@ -1,0 +1,3 @@
+parseConfig: 7 refs in 2 files
+src/app.ts  3:10 · run 12:9 14:3 · App.start 30:5 · 41:1 · run 50:7
+src/b.ts  main 2:1
