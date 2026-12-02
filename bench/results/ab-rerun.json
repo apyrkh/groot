@@ -13,7 +13,7 @@
   ],
   "groot": {
     "version": "0.3.0",
-    "commit": "87be23d"
+    "commit": "b93735a"
   },
   "repos": {
     "hono": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
@@ -295,49 +295,6 @@
       }
     },
     {
-      "task": "hono-get-callers",
-      "arm": "plain+groot+instr",
-      "n": 5,
-      "pass": 0,
-      "costUsd": {
-        "median": 0.0466264,
-        "min": 0.046146,
-        "max": 0.047316300000000006
-      },
-      "turns": {
-        "median": 5,
-        "min": 5,
-        "max": 5
-      },
-      "toolCalls": {
-        "median": 4,
-        "min": 4,
-        "max": 4
-      },
-      "inputTokens": {
-        "median": 89566,
-        "min": 88860,
-        "max": 89702
-      },
-      "outputTokens": {
-        "median": 809,
-        "min": 739,
-        "max": 837
-      },
-      "wallSec": {
-        "median": 17.785,
-        "min": 16.564,
-        "max": 18.23
-      },
-      "toolMix": {
-        "Bash:grep": 15,
-        "groot:lsp_references": 5
-      },
-      "stops": {
-        "done": 5
-      }
-    },
-    {
       "task": "hono-static-callers",
       "arm": "plain+groot+instr",
       "n": 5,
@@ -378,6 +335,50 @@
       },
       "stops": {
         "done": 5
+      }
+    },
+    {
+      "task": "hono-get-callers",
+      "arm": "plain+groot+instr",
+      "n": 5,
+      "pass": 4,
+      "costUsd": {
+        "median": 0.0460271,
+        "min": 0.0302638,
+        "max": 0.0467825
+      },
+      "turns": {
+        "median": 5,
+        "min": 2,
+        "max": 5
+      },
+      "toolCalls": {
+        "median": 4,
+        "min": 2,
+        "max": 4
+      },
+      "inputTokens": {
+        "median": 88644,
+        "min": 17140,
+        "max": 89602
+      },
+      "outputTokens": {
+        "median": 726,
+        "min": 74,
+        "max": 836
+      },
+      "wallSec": {
+        "median": 16.703,
+        "min": 5.298,
+        "max": 18.664
+      },
+      "toolMix": {
+        "Bash:grep": 13,
+        "groot:lsp_references": 5
+      },
+      "stops": {
+        "done": 4,
+        "budget": 1
       }
     }
   ],
@@ -603,42 +604,6 @@
       }
     },
     {
-      "id": "hono-get-callers.plain+groot+instr.r1",
-      "task": "hono-get-callers",
-      "arm": "plain+groot+instr",
-      "repeat": 1,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": false,
-      "checkReason": "extra name: metrics",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 5,
-      "toolCalls": 4,
-      "costUsd": 0.0468503,
-      "usage": {
-        "input": 10,
-        "output": 809,
-        "cacheWrite": 7637,
-        "cacheRead": 81923
-      },
-      "wallMs": 17088,
-      "calls": {
-        "Bash:grep": 3,
-        "groot:lsp_references": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "hono-static-callers.plain+groot+instr.r1",
       "task": "hono-static-callers",
       "arm": "plain+groot+instr",
@@ -773,42 +738,6 @@
       "wallMs": 14008,
       "calls": {
         "Bash:grep": 1,
-        "groot:lsp_references": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "hono-get-callers.plain+groot+instr.r2",
-      "task": "hono-get-callers",
-      "arm": "plain+groot+instr",
-      "repeat": 2,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": false,
-      "checkReason": "extra name: metrics",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 5,
-      "toolCalls": 4,
-      "costUsd": 0.046333000000000006,
-      "usage": {
-        "input": 10,
-        "output": 757,
-        "cacheWrite": 7638,
-        "cacheRead": 81910
-      },
-      "wallMs": 18230,
-      "calls": {
-        "Bash:grep": 3,
         "groot:lsp_references": 1
       },
       "subCalls": {},
@@ -957,42 +886,6 @@
         "Bash:grep": 3,
         "groot:lsp_references": 1,
         "Bash:sed": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "hono-get-callers.plain+groot+instr.r3",
-      "task": "hono-get-callers",
-      "arm": "plain+groot+instr",
-      "repeat": 3,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": false,
-      "checkReason": "extra name: metrics",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 5,
-      "toolCalls": 4,
-      "costUsd": 0.0466264,
-      "usage": {
-        "input": 10,
-        "output": 837,
-        "cacheWrite": 7526,
-        "cacheRead": 81324
-      },
-      "wallMs": 17785,
-      "calls": {
-        "Bash:grep": 3,
-        "groot:lsp_references": 1
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -1439,42 +1332,6 @@
       }
     },
     {
-      "id": "hono-get-callers.plain+groot+instr.r4",
-      "task": "hono-get-callers",
-      "arm": "plain+groot+instr",
-      "repeat": 4,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": false,
-      "checkReason": "extra name: metrics",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 5,
-      "toolCalls": 4,
-      "costUsd": 0.046146,
-      "usage": {
-        "input": 10,
-        "output": 739,
-        "cacheWrite": 7636,
-        "cacheRead": 81920
-      },
-      "wallMs": 16564,
-      "calls": {
-        "Bash:grep": 3,
-        "groot:lsp_references": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "click-rename.plain+groot+instr.r4",
       "task": "click-rename",
       "arm": "plain+groot+instr",
@@ -1575,42 +1432,6 @@
         "Bash:grep": 2,
         "groot:lsp_rename": 1,
         "Bash:sed": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "hono-get-callers.plain+groot+instr.r5",
-      "task": "hono-get-callers",
-      "arm": "plain+groot+instr",
-      "repeat": 5,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": false,
-      "checkReason": "extra name: metrics",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 5,
-      "toolCalls": 4,
-      "costUsd": 0.047316300000000006,
-      "usage": {
-        "input": 10,
-        "output": 834,
-        "cacheWrite": 7689,
-        "cacheRead": 82003
-      },
-      "wallMs": 17906,
-      "calls": {
-        "Bash:grep": 3,
-        "groot:lsp_references": 1
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -1833,6 +1654,186 @@
         "Bash:git": 1,
         "Bash:sed": 1,
         "Bash:other": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-get-callers.plain+groot+instr.r1",
+      "task": "hono-get-callers",
+      "arm": "plain+groot+instr",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0460271,
+      "usage": {
+        "input": 10,
+        "output": 726,
+        "cacheWrite": 7639,
+        "cacheRead": 81911
+      },
+      "wallMs": 16703,
+      "calls": {
+        "Bash:grep": 3,
+        "groot:lsp_references": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-get-callers.plain+groot+instr.r2",
+      "task": "hono-get-callers",
+      "arm": "plain+groot+instr",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0462789,
+      "usage": {
+        "input": 10,
+        "output": 836,
+        "cacheWrite": 7445,
+        "cacheRead": 81189
+      },
+      "wallMs": 18664,
+      "calls": {
+        "Bash:grep": 3,
+        "groot:lsp_references": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-get-callers.plain+groot+instr.r3",
+      "task": "hono-get-callers",
+      "arm": "plain+groot+instr",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0467825,
+      "usage": {
+        "input": 10,
+        "output": 798,
+        "cacheWrite": 7647,
+        "cacheRead": 81945
+      },
+      "wallMs": 16881,
+      "calls": {
+        "Bash:grep": 3,
+        "groot:lsp_references": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-get-callers.plain+groot+instr.r4",
+      "task": "hono-get-callers",
+      "arm": "plain+groot+instr",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0445269,
+      "usage": {
+        "input": 10,
+        "output": 665,
+        "cacheWrite": 7435,
+        "cacheRead": 81169
+      },
+      "wallMs": 16571,
+      "calls": {
+        "Bash:grep": 3,
+        "groot:lsp_references": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-get-callers.plain+groot+instr.r5",
+      "task": "hono-get-callers",
+      "arm": "plain+groot+instr",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": false,
+      "checkReason": "no ANSWER block",
+      "stop": "budget",
+      "stopDetail": "error_max_budget_usd/budget_exhausted",
+      "turns": 2,
+      "toolCalls": 2,
+      "costUsd": 0.0302638,
+      "usage": {
+        "input": 2,
+        "output": 74,
+        "cacheWrite": 6218,
+        "cacheRead": 10920
+      },
+      "wallMs": 5298,
+      "calls": {
+        "Bash:grep": 1,
+        "groot:lsp_references": 1
       },
       "subCalls": {},
       "permissionDenials": 0,

@@ -13,6 +13,13 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const FUNCTION_VALUE =
   /^\s*(?::.*?)?=\s*(?:async\s+)?(?:function\b|(?:<[^>]*>\s*)?(?:\([^()]*(?:\([^()]*\)[^()]*)*\)|[\w$]+)\s*(?::[^=]*)?=>)/;
 
+/** Lines after the declaration line that a function value's parameters may span. */
+const VALUE_LOOKAHEAD = 20;
+
+/** The rest of the declaration line plus the next lines, for a function value split over lines. */
+const valueText = (sym: OutlineSymbol, rest: string) =>
+  [rest, ...sym.lines.slice(sym.index + 1, sym.index + 1 + VALUE_LOOKAHEAD)].join("\n");
+
 /** LSP SymbolKind Property and Field. */
 const PROPERTY = 7;
 const FIELD = 8;
@@ -55,12 +62,14 @@ export function tsOutlineLabel(sym: OutlineSymbol): string | null | undefined {
     // tsgo says property for an accessor (ts-ls: method); an arrow-valued member is callable.
     if (new RegExp(`(?:^|\\s)(?:get|set)\\s+${name}\\s*\\(`).test(sym.line)) return "method";
     const member = new RegExp(`(?:^|\\s)${name}[?!]?(?![\\w$])(.*)`).exec(sym.line);
-    return member && FUNCTION_VALUE.test(member[1] as string) ? "method" : undefined;
+    return member && FUNCTION_VALUE.test(valueText(sym, member[1] as string))
+      ? "method"
+      : undefined;
   }
   const m = new RegExp(`${DECLARATION.source}${name}(?![\\w$])(.*)`).exec(sym.line);
   if (!m) return undefined;
   const keyword = (m[1] as string).replace("*", "");
   if (keyword === "const" || keyword === "let" || keyword === "var")
-    return FUNCTION_VALUE.test(m[2] as string) ? "function" : keyword;
+    return FUNCTION_VALUE.test(valueText(sym, m[2] as string)) ? "function" : keyword;
   return keyword === "module" ? "namespace" : keyword;
 }

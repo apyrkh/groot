@@ -361,7 +361,7 @@ Caveats:
 
 ### Rerun with instructions (2026-12-02)
 
-8 tasks, 5 runs each, arm `plain+groot+instr` (groot plus the CLAUDE.md block), `sonnet`, Claude Code 2.1.334. 40 runs, $2.48 of $3, all valid. Plain baselines are the stored pilot and full runs. Raw data: `bench/results/ab-rerun.json`; report: `bun bench/ab/run.ts --report --campaign rerun`.
+8 tasks, 5 runs each, arm `plain+groot+instr` (groot plus the CLAUDE.md block), `sonnet`, Claude Code 2.1.334. 40 runs, all valid; $2.69 of $3 with the `hono-get-callers` re-run (see notes). Plain baselines are the stored pilot and full runs. Raw data: `bench/results/ab-rerun.json`; report: `bun bench/ab/run.ts --report --campaign rerun`.
 
 Groot use rate (runs with at least one groot call):
 
@@ -384,15 +384,15 @@ Total: 32/40 runs used groot. Median per task, plain then with groot:
 - `hono-rename`: same cost, turns 5 and tokens 89k to 91k. Pass 4/5 to 5/5.
 - `hono-static-callers`: worse with groot. Turns 3 to 5, $0.04 to 0.05.
 - `mockito-mock-answer`, `click-invoke-callers`: groot was used in 1 run each, so the differences are not groot's effect (mockito tokens 115k to 143k, click-invoke tokens 67k to 54k).
-- `hono-get-callers`: $0.06 to 0.05, turns 5 to 5, pass 5/5 to 0/5 (see below).
+- `hono-get-callers` (re-run after the fix): $0.06 to 0.05, turns 5 to 5, pass 5/5 to 4/5 (see below).
 
 Notes:
 
 - **mockito plain baseline.** The stored json shows 0/5 for plain. That was a wrong check, fixed in #43. The real result is 5/5.
-- **`hono-get-callers` 0/5 is a groot bug.** In `src/middleware/timing/timing.ts`, `export const setMetric = (...) => { const metrics = c.get('metric') ... }`. `lsp_references` names the enclosing symbol `metrics` (a local const whose value is a call, not a function) instead of `setMetric`. All 5 runs trusted it ("extra name: metrics"). A separate fix follows.
+- **`hono-get-callers` 0/5 was a groot bug.** In `src/middleware/timing/timing.ts`, `export const setMetric = (...) => { const metrics = c.get('metric') ... }`. `lsp_references` names the enclosing symbol `metrics` (a local const whose value is a call, not a function) instead of `setMetric`. All 5 runs trusted it ("extra name: metrics") and failed. Fixed in `fix-enclosing-name` (the arrow's parameters were on the next lines). The cell was re-run with the fix: 4/5 pass. The 5th run hit the campaign cap (stop `budget`, no ANSWER block), so it is not a wrong answer. Extra cost $0.21.
 - **`click-invoke-callers` 1 fail** ("extra name: pass_obj") is an agent mistake: `pass_obj` does not call `invoke`.
 
-Reading, with the rule fixed in advance (D5 item 6): use rate is above 50%, so adoption is no longer the main problem. Savings of 2 turns or 15% are seen on the refactor tasks (`click-rename`, `tse-typename-rename`) and on `hono-callers` tokens, not on the small find tasks. So groot saved on two of the three renames (`hono-rename` was neutral) and on `hono-callers` tokens (not $), and is neutral or slightly worse on the small find tasks. Correctness is better where plain sometimes failed (`hono-callers`, `hono-rename`), and worse on `hono-get-callers` only because of the naming bug. 5 runs per cell: one sample, one model, one client.
+Reading, with the rule fixed in advance (D5 item 6): use rate is above 50%, so adoption is no longer the main problem. Savings of 2 turns or 15% are seen on the refactor tasks (`click-rename`, `tse-typename-rename`) and on `hono-callers` tokens, not on the small find tasks. So groot saved on two of the three renames (`hono-rename` was neutral) and on `hono-callers` tokens (not $), and is neutral or slightly worse on the small find tasks. Correctness is better where plain sometimes failed (`hono-callers`, `hono-rename`), and `hono-get-callers` was worse only because of the naming bug (4/5 after the fix). 5 runs per cell: one sample, one model, one client.
 
 ## Duplicate servers (S5)
 
