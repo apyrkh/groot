@@ -185,8 +185,13 @@ export const definitionTool: ToolSpec = {
     const shown = places.slice(offset, offset + size);
     const body =
       args.body === true && shown.length > 0 ? await pickBody(ctx, handle, shown) : undefined;
-    if (body?.index !== undefined)
-      (targets[offset + body.index] as DefinitionTarget).body = body.body;
+    if (body?.index !== undefined) {
+      // The row names the symbol whose lines it shows (an overload's implementation).
+      const t = targets[offset + body.index] as DefinitionTarget;
+      t.body = body.body;
+      t.line = body.place.line;
+      t.column = body.place.column;
+    }
     return {
       text: formatDefinition({
         root: handle.root,

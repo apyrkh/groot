@@ -6,7 +6,8 @@
 `lsp_definition` SHALL take an optional boolean `body` (default false). Its description SHALL say in a few words that it returns the source of the definition instead of a Read. With `body: true`:
 
 - The body target is the shown target whose symbol has the most lines; ties go to the first. A target's symbol is the deepest `textDocument/documentSymbol` entry of the target file (any depth) whose `selectionRange` holds the target position. The target file SHALL be synced without a second readiness wait.
-- The body target's arrow line SHALL end with ` (lines <a>-<b>)`, the symbol's `range`, and its source line SHALL be replaced by the lines of that range, each indented two spaces, with no line numbers, each cut at 200 characters with `…`.
+- When the symbol at a one-line target has same-name, same-kind siblings (an overload signature that the server lists beside the implementation), the largest of them (the implementation) is the target's symbol.
+- The body target's arrow line SHALL end with ` (lines <a>-<b>)`, the symbol's `range`, and its position SHALL be that of the symbol whose lines are shown (the implementation's name for an overload signature). Its source line SHALL be replaced by the lines of that range, each indented two spaces, with no line numbers, each cut at 200 characters with `…`.
 - At most 60 body lines SHALL be printed. When the range is longer, the next line SHALL be `  +<K> more lines → Read lines <a>-<b>` for the lines not shown, with ` or outline` added when the symbol has members.
 - The other targets SHALL keep the two-line form.
 - When no shown target has a symbol, the answer SHALL be the one without `body`, followed by `(no body: the server has no symbol at the definition)`. A target outside the workspace files (a non-file URI) SHALL get `(no body: library source)` instead.
@@ -36,6 +37,10 @@
 #### Scenario: Overloads
 - **WHEN** `body` is true and the server returns an overload signature and the implementation as targets
 - **THEN** the body is that of the implementation, and the signature target keeps its one-line form
+
+#### Scenario: Overload signature only
+- **WHEN** `body` is true and the server returns only the matching overload signature, and the implementation follows it in the file
+- **THEN** the arrow line gives the implementation's position and `(lines a-b)` of the implementation, and its lines follow
 
 #### Scenario: No symbol at the target
 - **WHEN** `body` is true and the target file has no document symbol at the target

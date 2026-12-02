@@ -8,9 +8,9 @@ groot SHALL offer a tool named `symbol_brief` with the common position input of 
 - **THEN** `symbol_brief` has required properties `file` and `line`, no other required property, and a boolean `body`
 
 ### Requirement: Output shape
-The first line SHALL be `<symbol> — <kind>, <path>:<line>:<col>` for the declaration (the first definition target; paths relative to the workspace root, absolute when outside it); `<kind>, ` is left out when the kind is unknown, and ` (+N more definitions)` is added when the server returns more than one target. Then, each on its own line indented two spaces, the signature (the hover's first block on one line, at most 200 characters) and the first documentation line (at most 120 characters, no `@tag` lines); either is left out when there is none. The last line SHALL be `N refs in M files · callers: <path>:<line> <name>, … (+K)`: at most 5 callers sorted by path and position, `<line>` the first call site in that caller, `(+K)` the callers not shown. With no references it SHALL be `0 refs`. No definition SHALL print `no definition found for <symbol> at <line>:<col>`.
+The first line SHALL be `<symbol> — <kind>, <path>:<line>:<col>` for the declaration (the first definition target; paths relative to the workspace root, absolute when outside it); `<kind>, ` is left out when the kind is unknown, and ` (+N more definitions)` is added when the server returns more than one target. Then, each on its own line indented two spaces, the signature (the hover's first block on one line, at most 200 characters) and the first documentation line (at most 120 characters, no `@tag` lines, no markdown rule lines such as `---`); either is left out when there is none. The last line SHALL be `N refs in M files · callers: <path>:<line> <name>, … (+K)`: at most 5 callers sorted by path and position, `<line>` the first call site in that caller, `(+K)` the callers not shown. With no references it SHALL be `0 refs`. No definition SHALL print `no definition found for <symbol> at <line>:<col>`.
 
-With `body: true`, the body SHALL be chosen and printed as for `lsp_definition` (same symbol rule over the definition targets, same 60-line cap and cut line, same `(no body: …)` notes): the first line SHALL end with ` (lines <a>-<b>)`, and the body lines SHALL take the place of the signature line, after the documentation line and before the refs line.
+With `body: true`, the body SHALL be chosen and printed as for `lsp_definition` (same symbol rule over the definition targets, same 60-line cap and cut line, same `(no body: …)` notes): the first line SHALL end with ` (lines <a>-<b>)`, its position SHALL be that of the symbol whose lines are shown (another definition target, or an overload's implementation), and the body lines SHALL take the place of the signature line, after the documentation line and before the refs line. The kind, documentation line and callers stay those of the first definition target.
 
 #### Scenario: Function with callers
 - **WHEN** the symbol is a function with doc comment, used in several files
@@ -35,6 +35,14 @@ With `body: true`, the body SHALL be chosen and printed as for `lsp_definition` 
 #### Scenario: Brief with body
 - **WHEN** `body` is true for a documented 12-line function with callers
 - **THEN** the output is the header with `(lines a-b)`, the doc line, the 12 body lines, and the refs and callers line
+
+#### Scenario: Brief body from another target
+- **WHEN** `body` is true and the largest symbol is not at the first definition target (overload stubs before the implementation)
+- **THEN** the header gives the position of the implementation, whose lines `(lines a-b)` and the body show
+
+#### Scenario: Markdown rule is not the doc line
+- **WHEN** the hover puts a markdown rule (`---`) between the signature block and the docs
+- **THEN** the doc line is the first docs line after the rule, or none
 
 ### Requirement: Callers
 Callers SHALL come from call hierarchy (`textDocument/prepareCallHierarchy`, then `callHierarchy/incomingCalls`) asked at the declaration, after the dependent projects were opened. Two calls from one caller are one caller. A caller that is a file or module is shown as `(top level)`. When the server has no call hierarchy support, or prepare returns nothing (a type, interface or variable), or the engine's call hierarchy sees one project only and a reference lies in another, the line SHALL be `uses: <path>:<line> <name>, …` with one reference of each of the first 5 files (path order) and `(+K)` for the files not shown. That reference is the first one that is not on an import line when the provider can tell import lines, else the first one. `<name>` is its enclosing name, chosen as in `lsp_references`; it is left out when the reference has none.

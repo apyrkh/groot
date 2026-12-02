@@ -131,6 +131,11 @@ describe("splitHover", () => {
     expect(splitHover("```ts\nconst x: 1\n```\n\n@deprecated").doc).toBe("");
     expect(splitHover("")).toEqual({ signature: "", doc: "" });
   });
+  test("a markdown rule is not the doc line", () => {
+    const text = "```python\n(function) def double(n: int) -> int\n```\n---\nTwice n.";
+    expect(splitHover(text).doc).toBe("Twice n.");
+    expect(splitHover("```python\nclass Shape()\n```\n---").doc).toBe("");
+  });
 });
 
 describe("symbol_brief on the TS fixtures", () => {

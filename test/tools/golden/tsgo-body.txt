@@ -19,7 +19,7 @@ bump → src/body.ts:10:3 (lines 10-13)
       return this.count;
     }
 ---
-pick → src/body.ts:17:17 (lines 18-20)
+pick → src/body.ts:18:17 (lines 18-20)
   export function pick(x: string | number): string | number {
     return x;
   }
@@ -34,3 +34,9 @@ add — function, src/math.ts:1:17 (lines 1-3)
     return a + b;
   }
 7 refs in 3 files · callers: src/body.ts:4 twice, src/body.ts:11 bump, src/index.ts:3 (top level), src/other.ts:3 (top level)
+---
+pick — function, src/body.ts:18:17 (lines 18-20)
+  export function pick(x: string | number): string | number {
+    return x;
+  }
+3 refs in 1 file · callers: src/body.ts:22 (top level)

@@ -100,8 +100,17 @@ export const symbolBriefTool: ToolSpec = {
       args.body === true
         ? await pickBody(ctx, handle, search.defs.slice(0, MAX_DEFINITIONS))
         : undefined;
+    // With a body, the header names the symbol whose lines are shown (another target, or an
+    // overload's implementation); hover, kind and callers stay those of the first target.
     const body =
-      pick?.index !== undefined ? { body: pick.body } : pick ? { noBody: pick.none } : {};
+      pick?.index !== undefined
+        ? {
+            body: pick.body,
+            def: { path: pick.place.path, line: pick.place.line, column: pick.place.column },
+          }
+        : pick
+          ? { noBody: pick.none }
+          : {};
 
     // Hover and kind at the declaration, not at a call site (an import gives an alias line).
     // The declaration file is opened in this server without a second readiness wait. A file

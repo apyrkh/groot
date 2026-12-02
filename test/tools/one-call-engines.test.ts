@@ -122,6 +122,8 @@ async function tsBodies(ts7: boolean) {
   const out: string[] = [];
   for (const args of tsCalls) out.push(await call("lsp_definition", args));
   out.push(await call("symbol_brief", { file: "src/index.ts", line: 3, symbol: "add" }));
+  // Overloads: the header names the implementation, whose lines the body shows.
+  out.push(await call("symbol_brief", { file: "src/body.ts", line: LAST, symbol: "pick" }));
   return out.join("\n---\n");
 }
 
@@ -154,6 +156,7 @@ describe("body on the real engines", () => {
       await call("lsp_definition", { file: "shop/body.py", line: 23, symbol: "double" }),
       await call("lsp_definition", { file: "shop/body.py", line: 23, symbol: "pick" }),
       await call("symbol_brief", { file: "shop/body.py", line: 23, symbol: "double" }),
+      await call("symbol_brief", { file: "shop/body.py", line: 23, symbol: "pick" }),
     ];
     expectGolden("py-body", out.join("\n---\n"));
   }, 90_000);

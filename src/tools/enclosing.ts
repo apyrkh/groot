@@ -161,12 +161,12 @@ const span = (r: LspRange) => r.end.line - r.start.line;
  * The symbol at a 0-based position: the deepest symbol (any depth) whose name range holds it;
  * for a flat answer, the smallest range that holds it. A one-line symbol whose siblings have
  * the same name and kind (an overload signature, when the server lists each one) gives the
- * largest of them: the implementation.
+ * largest of them: the implementation, with `at` its name's position.
  */
 export function symbolAt(
   raw: readonly RawSymbol[],
   pos: LspPosition,
-): { range: LspRange; members: boolean } | undefined {
+): { range: LspRange; members: boolean; at?: LspPosition; name?: string } | undefined {
   let flat: LspRange | undefined;
   let best: { sym: DocumentSymbol; siblings: readonly RawSymbol[]; depth: number } | undefined;
   const walk = (list: readonly RawSymbol[], depth: number) => {
@@ -197,19 +197,23 @@ export function symbolAt(
   return {
     range: rangeOf(sym),
     members: (sym.children ?? []).length > 0 && !HAS_LOCALS.has(label),
+    ...(sym !== best.sym ? { at: sym.selectionRange.start, name: sym.name } : {}),
   };
 }
 
 const rangeOf = (s: DocumentSymbol): LspRange => s.range ?? s.selectionRange;
 
 export type BodyPick =
-  | { index: number; body: Body }
+  | { index: number; body: Body; place: Place }
   | { index?: undefined; none: "symbol" | "library" };
 
 /**
  * The body to print among the targets: the one whose symbol has the most lines (an
- * implementation over overload signatures); ties go to the first. When none has a symbol,
- * says why: every target is outside the workspace files (`library`), or the server has none.
+ * implementation over overload signatures); ties go to the first. `place` is where that
+ * symbol is: the target, or the implementation's name when an overload signature gave way to
+ * it, so a header with `place` names the symbol whose lines are shown. When none has a
+ * symbol, says why: every target is outside the workspace files (`library`), or the server
+ * has none.
  */
 export async function pickBody(
   ctx: ToolContext,
@@ -225,7 +229,7 @@ export async function pickBody(
     }
     return p;
   };
-  let pick: { index: number; body: Body } | undefined;
+  let pick: { index: number; body: Body; place: Place } | undefined;
   let local = false;
   for (const [index, t] of targets.entries()) {
     if (t.external || !holds(handle, t.path)) continue;
@@ -237,15 +241,34 @@ export async function pickBody(
     const startLine = sym.range.start.line + 1;
     const endLine = Math.max(startLine, sym.range.end.line + 1);
     if (pick && endLine - startLine <= pick.body.endLine - pick.body.startLine) continue;
+    const lines = splitLines(syms.text);
     pick = {
       index,
+      place: sym.at ? { ...t, ...nameAt(lines, sym.at, sym.name ?? "") } : t,
       body: {
         startLine,
         endLine,
-        lines: splitLines(syms.text).slice(startLine - 1, endLine),
+        lines: lines.slice(startLine - 1, endLine),
         members: sym.members,
       },
     };
   }
   return pick ?? { none: local ? "symbol" : "library" };
+}
+
+/**
+ * 1-based place of `name` on the line of `start`, at or after it (some servers start the name
+ * range at the declaration's first column); `start` itself when the name is not there.
+ */
+function nameAt(
+  lines: readonly string[],
+  start: LspPosition,
+  name: string,
+): { line: number; column: number } {
+  const text = lines[start.line] ?? "";
+  let i = name === "" ? -1 : text.indexOf(name, start.character);
+  const ident = /[\p{L}\p{N}_$]/u;
+  while (i >= 0 && (ident.test(text[i - 1] ?? "") || ident.test(text[i + name.length] ?? "")))
+    i = text.indexOf(name, i + 1);
+  return { line: start.line + 1, column: (i >= 0 ? i : start.character) + 1 };
 }

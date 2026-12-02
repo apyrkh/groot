@@ -351,4 +351,15 @@ describe("borrow", () => {
     await lent.release();
     expect(store.has(b)).toBe(true);
   });
+
+  test("two borrows of one file share it: the last release closes it", async () => {
+    const a = file("a");
+    const { store } = setup();
+    const [one, two] = await Promise.all([store.borrow(a, "text"), store.borrow(a, "text")]);
+    await one.release();
+    await one.release();
+    expect(store.has(a)).toBe(true);
+    await two.release();
+    expect(store.has(a)).toBe(false);
+  });
 });

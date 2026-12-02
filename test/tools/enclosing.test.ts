@@ -127,10 +127,19 @@ describe("symbolAt", () => {
       sym("pick", 12, 2, 2, 5),
       sym("other", 12, 6, 6, 9),
     ];
-    expect(symbolAt(over, { line: 0, character: 5 })?.range).toEqual(range(2, 5));
-    // A multi-line symbol keeps its own range.
+    // `at` names the implementation, so a header can point at the lines it shows.
+    expect(symbolAt(over, { line: 0, character: 5 })).toEqual({
+      range: range(2, 5),
+      members: false,
+      at: { line: 2, character: 4 },
+      name: "pick",
+    });
+    // A multi-line symbol keeps its own range, and has no `at`.
     const props = [sym("x", 6, 0, 0, 2), sym("x", 6, 3, 3, 8)];
-    expect(symbolAt(props, { line: 0, character: 4 })?.range).toEqual(range(0, 2));
+    expect(symbolAt(props, { line: 0, character: 4 })).toEqual({
+      range: range(0, 2),
+      members: false,
+    });
   });
 
   test("a flat answer: the smallest range", () => {

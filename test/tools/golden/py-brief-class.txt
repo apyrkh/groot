@@ -1,4 +1,4 @@
 Shape — class, shop/shapes.py:1:7
   class Shape()
-  ---
+  A shape with an area.
 4 refs in 2 files · callers: none

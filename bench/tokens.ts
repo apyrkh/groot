@@ -150,6 +150,12 @@ interface Result {
   /** Counts per flow. The steps of `groot`, `baseline` and `before` are the arrays above. */
   flows: { groot: Flow; baseline: Flow; before?: Flow };
   completeness?: TaskCompleteness;
+  /**
+   * Set when the row was not run now: its tasks were skipped (Java without jdtls), so the row
+   * of an earlier run is kept and says which run and what changed since. Such rows are left
+   * out of every sum and check but `summary.java`, which says so too.
+   */
+  earlierRun?: string;
 }
 type Client = Awaited<ReturnType<typeof startClient>>;
 const sum = (steps: Step[]) => steps.reduce((n, s) => n + tok(s.call) + tok(s.output), 0);
@@ -1132,26 +1138,41 @@ if (existsSync(join(tseDir, "node_modules"))) {
   if (head !== TSE_SHA) throw new Error(`tse clone is at ${head}, expected ${TSE_SHA}`);
   await tse();
 } else console.error("typescript-eslint clone missing: tasks 29-30 skipped (see spikes/README.md)");
+const tokensPath = join(repoRoot, "bench/results/tokens.json");
 if (!existsSync(join(mockitoDir, "settings.gradle.kts"))) {
   console.error("mockito clone missing: tasks 31-32 skipped (see spikes/README.md)");
+  keepEarlierJava();
 } else if (!hasJdtls()) {
   console.error("jdtls not found (GROOT_JDTLS_PATH, PATH): tasks 31-32 skipped");
+  keepEarlierJava();
 } else {
   const head = headOf(mockitoDir);
   if (head !== MOCKITO_SHA) throw new Error(`mockito clone is at ${head}, expected ${MOCKITO_SHA}`);
   await mockito();
 }
 
+/** Java skipped: keep the Java rows of the last results file, marked as from an earlier run. */
+function keepEarlierJava() {
+  if (!existsSync(tokensPath)) return;
+  const old = (JSON.parse(readFileSync(tokensPath, "utf8")) as { results: Result[] }).results;
+  for (const r of old.filter((x) => x.repo === "mockito")) {
+    results.push({ ...r, earlierRun: r.earlierRun ?? "an earlier run (Java skipped since)" });
+    console.error(`task ${r.id}: kept from ${r.earlierRun ?? "an earlier run"}`);
+  }
+}
+
 results.sort((a, b) => a.id - b.id);
+// Rows of this run; rows kept from an earlier run are only in `results` and `summary.java`.
+const fresh = results.filter((r) => r.earlierRun === undefined);
 // The C7 task set: its token numbers and summary keys stay comparable with earlier runs.
 const C7_LAST = 26;
-const c7 = results.filter((r) => r.id <= C7_LAST);
+const c7 = fresh.filter((r) => r.id <= C7_LAST);
 // The one-call tasks (D3 item 6) are summed in their own key only.
 const ONE_CALL = new Set([33, 34, 35, 37, 38]);
-const oneCall = results.filter((r) => ONE_CALL.has(r.id));
-const main = results.filter((r) => !ONE_CALL.has(r.id));
+const oneCall = fresh.filter((r) => ONE_CALL.has(r.id));
+const main = fresh.filter((r) => !ONE_CALL.has(r.id));
 function summarize() {
-  const pick = (max: number) => results.filter((r) => r.id <= max);
+  const pick = (max: number) => fresh.filter((r) => r.id <= max);
   const f = (rs: Result[], key: "grootTokens" | "grootSnippetsTokens") => {
     const g = rs.reduce((n, r) => n + r[key], 0) + schemaTokens;
     const b = rs.reduce((n, r) => n + r.baselineTokens, 0);
@@ -1170,12 +1191,12 @@ const calls = (rs: Result[], side: Side) => ({
   requests: rs.reduce((n, r) => n + r.flows[side].requests, 0),
   turns: rs.reduce((n, r) => n + r.flows[side].turns, 0),
 });
-const checked = results.filter((r) => r.completeness !== undefined);
+const checked = fresh.filter((r) => r.completeness !== undefined);
 const count = (
   k: "found" | "named" | "explained" | "knownMiss" | "unexplained" | "grootOnly" | "stale",
 ) => checked.reduce((n, r) => n + (r.completeness?.[k].length ?? 0), 0);
 // Notes of tasks that ran but have no completeness check are stale too.
-const ran = new Set(results.map((r) => String(r.id)));
+const ran = new Set(fresh.map((r) => String(r.id)));
 const orphanNotes = Object.keys(allNotes).filter(
   (id) => ran.has(id) && !checked.some((r) => String(r.id) === id),
 );
@@ -1228,12 +1249,20 @@ const out = {
       };
       return { groot: flow("groot"), before: flow("before"), baseline: flow("baseline") };
     })(),
-    // The Java tasks (31-32, mockito with jdtls); groot tokens without the schema.
+    // The Java tasks (31-32, mockito with jdtls); groot tokens without the schema. `earlierRun`
+    // when the rows are kept from an earlier run.
     java: (() => {
       const rs = results.filter((r) => r.repo === "mockito");
       const g = rs.reduce((n, r) => n + r.grootTokens, 0);
       const b = rs.reduce((n, r) => n + r.baselineTokens, 0);
-      return { tasks: rs.length, groot: g, baseline: b, ratio: g ? Number((b / g).toFixed(2)) : 0 };
+      const earlier = rs.find((r) => r.earlierRun !== undefined)?.earlierRun;
+      return {
+        tasks: rs.length,
+        groot: g,
+        baseline: b,
+        ratio: g ? Number((b / g).toFixed(2)) : 0,
+        ...(earlier !== undefined ? { earlierRun: earlier } : {}),
+      };
     })(),
     // Files per class over the checked tasks.
     completeness: {
@@ -1259,7 +1288,7 @@ const out = {
   // The steps of flows.groot and flows.baseline are the `groot` and `baseline` arrays of each result.
   results,
 };
-writeFileSync(join(repoRoot, "bench/results/tokens.json"), `${JSON.stringify(out, null, 2)}\n`);
+writeFileSync(tokensPath, `${JSON.stringify(out, null, 2)}\n`);
 console.log(
   "| # | task | repo | groot | baseline | ratio | groot req | groot turns | baseline req | baseline turns |",
 );
@@ -1267,7 +1296,7 @@ console.log("|---|---|---|---|---|---|---|---|---|---|");
 for (const r of results) {
   const { groot: g, baseline: b } = r.flows;
   console.log(
-    `| ${r.id} | ${r.task} | ${r.repo} | ${r.grootTokens} | ${r.baselineTokens} | ${r.ratio}x | ${g.requests} | ${g.turns} | ${b.requests} | ${b.turns} |`,
+    `| ${r.id} | ${r.task}${r.earlierRun ? ` (from ${r.earlierRun})` : ""} | ${r.repo} | ${r.grootTokens} | ${r.baselineTokens} | ${r.ratio}x | ${g.requests} | ${g.turns} | ${b.requests} | ${b.turns} |`,
   );
 }
 console.log(

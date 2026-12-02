@@ -4,11 +4,14 @@ import { clip, displayPath, forSymbol, joinLines } from "./shared";
 export const BRIEF_CALLERS = 5;
 const SIGNATURE_MAX = 200;
 const DOC_MAX = 120;
+/** A markdown thematic break: `---`, `***`, `___`, spaces allowed between the marks. */
+const RULE = /^([-*_])(?:\s*\1){2,}$/;
 
 /**
  * Signature and first doc line of a hover text. The signature is the first code block, else
  * the first paragraph, on one line. The doc line is the first line after it that is not a tag
- * line (`@param`, `*@param*`). Engines differ in markdown, so both shapes are accepted.
+ * line (`@param`, `*@param*`) or a markdown rule (`---`). Engines differ in markdown, so both
+ * shapes are accepted.
  */
 export function splitHover(text: string): { signature: string; doc: string } {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
@@ -30,7 +33,7 @@ export function splitHover(text: string): { signature: string; doc: string } {
   }
   const doc = rest
     .map((l) => l.trim())
-    .find((l) => l !== "" && !/^\*?@/.test(l) && !/^(```|~~~)/.test(l));
+    .find((l) => l !== "" && !/^\*?@/.test(l) && !/^(```|~~~)/.test(l) && !RULE.test(l));
   return {
     signature: clip(sig.map((l) => l.trim()).join(" "), SIGNATURE_MAX),
     doc: clip(doc ?? "", DOC_MAX),

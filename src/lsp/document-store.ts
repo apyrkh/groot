@@ -66,8 +66,8 @@ interface Stat {
 export class DocumentStore {
   /** Insertion order is use order: the first key is the least recently used. */
   private readonly docs = new Map<string, Entry>();
-  /** Documents opened by `borrow` and not yet released or synced for good. */
-  private readonly borrowed = new Set<string>();
+  /** Documents opened by `borrow` and not yet released or synced for good: open loans each. */
+  private readonly borrowed = new Map<string, number>();
   private tail: Promise<unknown> = Promise.resolve();
   private readonly max: number;
   private readonly coarseMs: number;
@@ -140,15 +140,23 @@ export class DocumentStore {
    * `sync` for a look at a file (its symbols, say). A file that was not open is opened past the
    * open-file limit, so no open document is closed for it, and `release` closes it again; the
    * sink is told it is borrowed. An open file is synced as usual and `release` does nothing.
+   * Concurrent borrows of the same file share it: the last `release` closes it.
    * Borrow one file at a time: each one is a document over the limit until it is released.
    */
   borrow(path: string, languageId: string): Promise<{ doc: SyncedDoc; release(): Promise<void> }> {
     const run = this.tail.then(async () => {
-      const lend = !this.docs.has(path);
+      const loans = this.borrowed.get(path);
+      const lend = loans !== undefined || !this.docs.has(path);
       const doc = await this.doSync(path, languageId, lend);
       if (!lend) return { doc, release: async () => {} };
-      this.borrowed.add(path);
-      return { doc, release: () => this.giveBack(path) };
+      this.borrowed.set(path, (loans ?? 0) + 1);
+      let returned = false;
+      const release = () => {
+        if (returned) return Promise.resolve();
+        returned = true;
+        return this.giveBack(path);
+      };
+      return { doc, release };
     });
     this.tail = run.catch(() => {});
     return run;
@@ -156,7 +164,13 @@ export class DocumentStore {
 
   private giveBack(path: string): Promise<void> {
     const run = this.tail.then(async () => {
-      if (!this.borrowed.delete(path)) return;
+      const loans = this.borrowed.get(path);
+      if (loans === undefined) return;
+      if (loans > 1) {
+        this.borrowed.set(path, loans - 1);
+        return;
+      }
+      this.borrowed.delete(path);
       await this.gate();
       this.drop(path);
     });
