@@ -34,6 +34,8 @@ export interface Scenario {
   /** Ignore `exit` as well (needs SIGKILL). */
   ignoreExit?: boolean;
   stderrLines?: string[];
+  /** Written to stderr as is, without a newline. */
+  stderrRaw?: string;
   /** Write this many bytes of 100-byte lines to stderr at start. */
   stderrFloodBytes?: number;
   /** Write replies in chunks of this many bytes. */
@@ -120,6 +122,7 @@ if (scenario.stderrFloodBytes) {
   for (let i = 0; i < scenario.stderrFloodBytes; i += 100) process.stderr.write(line);
 }
 for (const l of scenario.stderrLines ?? []) process.stderr.write(`${l}\n`);
+if (scenario.stderrRaw) process.stderr.write(scenario.stderrRaw);
 
 function diagFor(text: string) {
   return text.split("\n").flatMap((l, line) =>

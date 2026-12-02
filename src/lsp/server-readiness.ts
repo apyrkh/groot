@@ -56,6 +56,8 @@ export class ServerReadiness {
   attach(client: LspClient, setup: EngineSetup): void {
     const requestTokens = new Set<string>();
     client.onNotification("$/progress", (params) => {
+      // A late message of a dead client must not keep the new server busy.
+      if (client !== this.server.client) return;
       const p = params as {
         token?: string | number;
         value?: { kind?: string; title?: string };

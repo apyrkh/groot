@@ -441,7 +441,10 @@ export class ServerSupervisor {
         partial = "";
       }
     });
-    proc.onExit(() => push(partial));
+    proc.onExit(() => {
+      partial += decoder.decode();
+      push(partial.replace(/\r$/, ""));
+    });
   }
 
   private onProcessExit(proc: SpawnedProcess, code: number | null, signal: string | null): void {
