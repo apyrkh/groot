@@ -1,7 +1,8 @@
 // Ground truth for the noisy find tasks, no model: groot's `lsp_references` on each symbol, for a
 // by-hand review (the reference answers in `ref/` are written from it).
 // Usage: bun run build && bun bench/ab/truth.ts <hono-get|click-invoke|mockito-mock|hono-static>
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { extname, join } from "node:path";
 import { repoRoot, startClient } from "../client";
 import { javaEnvOf } from "./arms";
 
@@ -23,6 +24,29 @@ const TARGETS: Record<string, { repo: string; file: string; line: number; symbol
   },
 };
 
+/** Word matches of the symbol that are not among the refs: for by-hand review (a server can miss some). */
+function printUnlisted(t: { repo: string; file: string; symbol: string }, refsOut: string): void {
+  const listed = new Set<string>();
+  let file = "";
+  for (const l of refsOut.split("\n")) {
+    const m = /^\s+(\d+):\d+/.exec(l);
+    if (m) listed.add(`${file}:${m[1]}`);
+    else if (/^\S/.test(l)) file = l.trim();
+  }
+  const rg = spawnSync(
+    "rg",
+    ["-nw", "--no-heading", "-g", `*${extname(t.file)}`, "--", t.symbol, "."],
+    { cwd: join(cache, t.repo), encoding: "utf8", maxBuffer: 1 << 28 },
+  );
+  const rest = rg.stdout
+    .split("\n")
+    .filter((l) => l && !listed.has(/^\.\/(.+?:\d+):/.exec(l)?.[1] ?? l));
+  console.log(
+    `\n== Text mentions of "${t.symbol}" NOT among the refs (${rest.length}), for review ==`,
+  );
+  for (const l of rest) console.log(l.slice(0, 200));
+}
+
 const id = process.argv[2] ?? "";
 const t = TARGETS[id];
 if (!t) throw new Error(`usage: truth.ts <${Object.keys(TARGETS).join("|")}>`);
@@ -40,6 +64,7 @@ try {
       continue;
     }
     console.log(out);
+    printUnlisted(t, out);
     done = true;
   }
   if (!done) throw new Error("the project is still importing after 40 tries");
