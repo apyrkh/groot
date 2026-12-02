@@ -8,7 +8,7 @@ Current state that shapes the design:
 - `lsp_references` prints a compact line per file (`path  12:9 48:3`) above 10 refs, source lines at 10 or fewer. Page size 30, max 200.
 - `outline` builds its tree with `toNodes` (provider `outlineLabel`, no locals of functions) from `documentSymbol`, and keeps only the start line of each symbol.
 - `symbol_brief` already opens the declaration file with `handle.sync` (no second readiness wait) and asks `documentSymbol` there.
-- `locate` (tools/common.ts) resolves `file + line + symbol` on the synced text (position-resolution spec). `line` is required by the schema.
+- `locate` (tools/common.ts) resolves `file + line + symbol` on the synced text (position-resolution spec). `line` is required by the schema, and stays so in this change.
 - Budgets: tool schemas 1114 tokens today (limit 1800); routing guide 235 tokens (limit 250).
 
 ## Goals / Non-Goals
@@ -107,54 +107,35 @@ Alternatives:
 
 **Why 100, not 200:** 200 would also put tasks 21 and 29 on one page, but saves only about 64 tokens there, and doubles the first page for an agent that wanted a sample (task 21: about 565 → 1066 tokens). The count and 5 callers are `symbol_brief`'s job. The maximum stays 200, so a call can still ask for it.
 
-### 4. Name in a file, without `line`: kept, file-scoped only
+### 4. Name in a file, without `line`: split out
 
-**What:** `line` becomes optional for all position tools. With no `line`, `symbol` names a symbol declared in `file`: the `outline` nodes of the file (all depths) whose container chain ends with `symbol` at a dot boundary (`invoke` matches `Context.invoke`; `Context.invoke` matches only that one). An exact full-chain match wins when there is exactly one. Then:
+Section 4 (name addressing within a file) is split out to a later change `name-addressing`, waiting for the user's decision on the locked §1 Symbol addressing row; product owner recommends yes.
 
-- one match: resolve at the node's name (its selection start);
-- several: an error answer (`isError: true`) that lists every match with line, kind and chain, and nothing is picked:
+The design measured for it, kept here for that change: `line` optional for all position tools; with no `line`, `symbol` names a symbol declared in `file`, matched on the `outline` nodes by container chain (`invoke` matches `Context.invoke`), an exact full-chain match wins; several matches fail and list every candidate with line and kind; none lists the lines where the name occurs. Data: it makes Decision 2 actionable in one call: a references answer prints `Context.invoke`, and `lsp_definition {file, symbol: "Context.invoke", body: true}` returns that body. Today this takes `outline` (303-707 tokens on the bench files) or `rg -n` first, then the call: 2 turns. Example (click): `Context.invoke` by `rg -n "def invoke"` + an exact Read is 810 tokens, 2 requests, 2 turns; by name with `body` about 450 / 1 / 1 (estimated from the body size). Ambiguity is real (68 of 190 hono files and 11 of 17 click files repeat a name), so it is never resolved silently; the qualified form that references print resolves uniquely by construction, except two declarations with the same chain (overloads that the server lists twice), which list both.
 
-  ````
-  invoke: 3 declarations in src/click/core.py — pass line, or Class.name
-    884  method Context.invoke
-    1423  method Command.invoke
-    2043  method Group.invoke
-  ````
-
-- none: if the name occurs as a whole word in the file, an error that lists up to 10 of those lines (`pass one as line`); else `<symbol> is not in <file>`.
-
-`column` and `occurrence` need `line`; without it they are an error. With `line`, nothing changes.
-
-**Why:** it makes Decision 2 actionable in one call: a references answer prints `Context.invoke`, and `lsp_definition {file, symbol: "Context.invoke", body: true}` returns that body. Today this takes `outline` (303-707 tokens on the bench files) or `rg -n` first, then the call: 2 turns. Example (click): `Context.invoke` by `rg -n "def invoke"` + an exact Read is 810 tokens, 2 requests, 2 turns; by name with `body` about 450 / 1 / 1 (estimated from the body size). Ambiguity is real (68 of 190 hono files and 11 of 17 click files repeat a name), so it is never resolved silently; the qualified form that references print resolves uniquely by construction, except two declarations with the same chain (overloads that the server lists twice), which list both.
-
-**Schema cost:** `line` leaves `required` (-10 tokens) and the `symbol` description says the new use (+25): net about +15 tokens over the five tools.
-
-**Cut: lookup with no file.** `workspace/symbol` sees only loaded projects on ts-ls (S2) and the warm-up is capped, so a "unique" match can be wrong with no sign of it. `lsp_workspace_symbol` already does this in one call and lists all matches.
+Cut in any case: lookup with no file. `workspace/symbol` sees only loaded projects on ts-ls (S2) and the warm-up is capped, so a "unique" match can be wrong with no sign of it. `lsp_workspace_symbol` already does this in one call and lists all matches.
 
 ### 5. Cut: `context: N` per reference
 
-No bench task needs lines around a reference. It multiplies the output by 2N+1 (N = 2 on task 20: about 900 tokens instead of 204) and adds a parameter. The enclosing name (Decision 2), the snippet line, and the body by name (Decisions 1 and 4) cover "from where". A Read of a window at the printed position remains for the rare case.
+No bench task needs lines around a reference. It multiplies the output by 2N+1 (N = 2 on task 20: about 900 tokens instead of 204) and adds a parameter. The enclosing name (Decision 2), the snippet line, and the body (Decision 1) cover "from where". A Read of a window at the printed position remains for the rare case.
 
 ### 6. Cut: multi-file `outline` and end lines
 
 - Multi-file: no bench task needs several outlines, and an agent can send several `outline` calls in one turn already. It would save requests, not turns, and change the `outline` schema.
-- End lines: +12% to +15% tokens on every outline (hono-base 303 → 339, context 707 → 809, parser 402 → 450, types 1524 → 1732). The start line of the next symbol already bounds a Read window, and `body` by name replaces the "outline, then Read a function" step.
+- End lines: +12% to +15% tokens on every outline (hono-base 303 → 339, context 707 → 809, parser 402 → 450, types 1524 → 1732). The start line of the next symbol already bounds a Read window, and `body` replaces the Read of a function once its line is known.
 
 ### 7. Shared code
 
-- `src/tools/outline.ts`: `OutlineNode` keeps `column` (selection start) and `endLine` (range end) from `documentSymbol`; `formatOutline` ignores them, so `outline` output does not change.
+- `src/tools/outline.ts`: `OutlineNode` keeps `endLine` (range end) from `documentSymbol`; `formatOutline` ignores it, so `outline` output does not change. (The selection column was for name addressing only.)
 - New `src/tools/enclosing.ts`: symbols of a file through `handle.sync` + `documentSymbol` (soft: a failure leaves names out), the enclosing node of a place, the qualified name, the body range at a target. Language details stay in the providers' `outlineLabel` and `importLine`.
-- `src/tools/common.ts` `locate`: the name-in-file path.
-- `src/core/args.ts`: `line` not required; `symbol` description.
 
 ### 8. Benchmark
 
-New tasks (ids after the Java tasks), each with `groot` and `baseline` flows and, where the old groot path differs, a `groot-before` flow (allowed by the benchmark spec):
+New tasks (ids after the Java tasks), each with `groot` and `baseline` flows and, where the old groot path differs, a `groot-before` flow (allowed by the benchmark spec). Task 36 (body by name) moves to `name-addressing`:
 
 - 33 (hono): body of `compose` from its call site. groot: `lsp_definition` with `body`; before: `lsp_definition` + Read; baseline: `rg` + Read.
 - 34 (hono): body and users of `mergePath`. groot: `symbol_brief` with `body`; before: `symbol_brief` + Read; baseline: `rg` + Read.
 - 35 (click): body of `augment_usage_errors` from its call site, as 33.
-- 36 (click): body of `Context.invoke` by name in `src/click/core.py`. groot: `lsp_definition` with no line and `body`; before: `outline` + `lsp_definition` + Read; baseline: `rg -n "def invoke"` + Read.
 - 37 (hono) and 38 (click): which functions use `mergePath` and `augment_usage_errors`. groot: `lsp_references`; baseline: `git grep -n -p -w` (prints the enclosing function line per hit, a fair "rich" baseline).
 
 The references flow pages by the header's range, not a fixed 30. The compact-form parser (`bench/completeness.ts`) learns the runs. Task 32 (Java) stays and is run by CI or on power only.
@@ -169,21 +150,24 @@ The user delegated product decisions for this item. The product owner (an LLM co
 
 - The loop is find → read body → callers → edit; a whole-file Read to see a short function is the main waste to remove.
 - Defaults over options: a cheap, almost-always-useful thing is the default (enclosing names); an expensive thing is an option whose description says when to use it (`body`).
-- Schema tokens are paid every session: each parameter must earn its place; prefer one well-named parameter (one `body` on both tools; no `context`, no `enclosing` flag). Measured before and after: 1114 → 1184.
+- Schema tokens are paid every session: each parameter must earn its place; prefer one well-named parameter (one `body` on both tools; no `context`, no `enclosing` flag). Measured before and after: 1114 → 1184 with name addressing; about 1169 without it (its share was about +15).
 - Truncation always says what was cut and how to get the rest (body cap line).
-- Name addressing only with explicit ambiguity, else cut: kept for a file (candidates listed), cut with no file.
+- Name addressing only with explicit ambiguity, else cut: kept for a file (candidates listed), cut with no file. Split out to `name-addressing` (see Decision 4).
 - Bigger page decided from data: 100.
 - Measure on TS and Python, skip Java on battery; add bench tasks where the bench could not measure (tasks 33-38).
 - Cut any option the data does not support: `context: N`, multi-file outline, end lines, no-file lookup.
+
+### Approval
+
+Approved by the product owner (the user delegated product decisions) on 2026-12-02, except section 4 (name addressing), which changes the locked §1 "Symbol addressing" row and needs the user: split out as described in Decision 4.
 
 ### Decisions without the user
 
 - The body cap of 60 lines, the 200-character line cut, and the largest-symbol rule among targets.
 - The compact run form with ` · `, the `in <name>:` snippet prefix, and qualifying only repeated names.
 - Skipping names on import lines (and so the symbols request for import-only files).
-- Name-in-file matching by container chain, the error shapes, and the 10-line limit of the "occurs on lines" list.
-- The guide wording (draft below fits: 245 tokens):
-  - "Address a symbol with file + line + symbol; no column needed. Without line, symbol is a name declared in file (Class.method for a member)."
+- The guide wording (draft below; 245 tokens with the name-addressing clause, which moves to `name-addressing`):
+  - "Address a symbol with file + line + symbol; no column needed." (unchanged)
   - "Call outline before a Read of a large file; depth: 1 for the top level only."
   - "To read a function or class, call lsp_definition with body: true instead of Read. kind: type or implementation."
   - "To learn what a symbol is and who uses it, call symbol_brief (body: true adds the source)."
@@ -194,7 +178,7 @@ The user delegated product decisions for this item. The product owner (an LLM co
 
 ## Risks / Trade-offs
 
-- **§1 "Symbol addressing" is a locked decision.** Decision 4 adds a mode; the locked `file + line + symbol` form is unchanged. D3 item 6 (locked by the user) lists name-only addressing, but the §1 row text would need a clause. This is the one question for the user (top of tasks.md); Decision 4 is a separate task group and can be dropped without touching the rest.
+- **§1 "Symbol addressing" is a locked decision.** Decision 4 would add a mode to it, so it is split out to `name-addressing` and waits for the user. Nothing in this change touches addressing.
 - **Python worst case for names** (+50% on task 21). Accepted: still far below `rg` (4164), and the page change pays part of it. The `ab-test` will show if agents ignore names; then they can move behind `snippets`-style auto rules with data.
 - **Latency:** names add about 4-9 ms per new file on a TS page; a 100-ref page can span 30+ files (about 200-300 ms cold). The warm p50 limit (300 ms) is checked with `bench/latency.ts`. Requests are soft: a failure or timeout leaves names out, never fails the call.
 - **More open documents:** names and bodies open files in the server (`didOpen`), like references already do for snippets' disk reads. The server budget (item 5) already bounds memory.

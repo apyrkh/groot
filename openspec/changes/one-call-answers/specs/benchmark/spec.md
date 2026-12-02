@@ -6,10 +6,9 @@ The benchmark SHALL include tasks for the one-call options, on the pinned hono a
 - 33: body of `compose` from its call site in `src/hono-base.ts` (`lsp_definition` with `body`);
 - 34: body and users of `mergePath` in `src/utils/url.ts` (`symbol_brief` with `body`);
 - 35: body of `augment_usage_errors` from its call site in `src/click/core.py` (`lsp_definition` with `body`);
-- 36: body of `Context.invoke`, addressed by name in `src/click/core.py` with no `line` (`lsp_definition` with `body`);
 - 37 and 38: the functions that use `mergePath` (hono) and `augment_usage_errors` (click) (`lsp_references`).
 
-Tasks 33-36 SHALL have a `groot-before` flow with the calls the agent needs without this change (the same groot call without `body`, plus a Read of the body's lines; for task 36 an `outline` first). Their baseline SHALL be `rg -n -w` and a Read by the bench's read rule. The baseline of tasks 37 and 38 SHALL be `git grep -n -p -w <name>`, which prints the enclosing function line of each hit. The tokens of these tasks SHALL be summed in a new summary key only.
+Tasks 33-35 SHALL have a `groot-before` flow with the calls the agent needs without this change (the same groot call without `body`, plus a Read of the body's lines). Their baseline SHALL be `rg -n -w` and a Read by the bench's read rule. The baseline of tasks 37 and 38 SHALL be `git grep -n -p -w <name>`, which prints the enclosing function line of each hit. The tokens of these tasks SHALL be summed in a new summary key only.
 
 The references flow SHALL page by the range in the answer's header, not by a fixed page size.
 

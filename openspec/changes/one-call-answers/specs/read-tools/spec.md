@@ -1,24 +1,5 @@
 ## MODIFIED Requirements
 
-### Requirement: Common input and notes
-`lsp_definition`, `lsp_hover` and `lsp_references` SHALL take `file`, `line`, `symbol`, `column` and `occurrence` as in the position-resolution spec. Only `file` SHALL be required by the schema; without `line`, `symbol` names a symbol declared in `file` (position-resolution, "Name in a file without line"). Resolution notes (`(resolved at line N)`, `(N more on line: cols ...)`) SHALL be printed on their own line after the answer. A resolution error SHALL be returned as `isError: true`. When the server was not ready at its cap, the answer SHALL end with the warming note and SHALL NOT be a silent empty answer.
-
-#### Scenario: Drifted line
-- **WHEN** the symbol is two lines away from the given line
-- **THEN** the answer is correct and ends with `(resolved at line N)`
-
-#### Scenario: Symbol not found
-- **WHEN** the symbol is not within 3 lines
-- **THEN** the result is an error with the line text and the tool does not query the server
-
-#### Scenario: Warming
-- **WHEN** readiness hits its cap
-- **THEN** the answer ends with `(server warming up, Ns — retry)`
-
-#### Scenario: Schema
-- **WHEN** a client lists the tools
-- **THEN** each of the three tools has `file` as its only required property
-
 ### Requirement: lsp_definition output
 `lsp_definition` SHALL print `<symbol> → <path>:<line>:<col>` and, on the next line, the trimmed source line of the definition (at most 120 characters). Paths are relative to the workspace root; a path outside the root is printed absolute. Several definitions SHALL be listed, at most 5 per page, followed by `+N more → offset=<next>`. No result SHALL print `no definition found for <symbol> at <line>:<col>`.
 
@@ -143,7 +124,3 @@ When refs remain, a line SHALL say `+K more → offset=<next>`. When auto turned
 #### Scenario: Import-only file
 - **WHEN** every reference of a file on the page is on an import line
 - **THEN** the file gets no `documentSymbol` request and its positions have no name
-
-#### Scenario: Names resolve back
-- **WHEN** an agent passes a printed enclosing name as `symbol`, with the same `file` and no `line`, to `lsp_definition`
-- **THEN** it resolves to that enclosing symbol, unless the file declares the same qualified name twice, in which case the candidates are listed
