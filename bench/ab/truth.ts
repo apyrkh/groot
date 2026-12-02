@@ -42,6 +42,7 @@ function printUnlisted(
     ["-nw", "--no-heading", "-g", `*${extname(t.file)}`, "--", t.symbol, "."],
     { cwd: join(cache, t.repo), encoding: "utf8", maxBuffer: 1 << 28 },
   );
+  if (rg.error) throw new Error(`rg failed (is ripgrep installed?): ${rg.error.message}`);
   const rest = rg.stdout
     .split("\n")
     .filter((l) => l && !listed.has(/^\.\/(.+?:\d+):/.exec(l)?.[1] ?? l));
