@@ -166,8 +166,16 @@ describe("Java engine: discovery and setup", () => {
     expect(setup.requestMs).toBe(25_000);
     expect(setup.fileRenames).toBe(true);
     expect(setup.configuration("java.configuration.updateBuildConfiguration")).toBe("automatic");
+    expect(setup.configuration("java.import.gradle.arguments")).toEqual([
+      "-Dorg.gradle.daemon.idletimeout=60000",
+    ]);
     expect(setup.initializationOptions).toEqual({
-      settings: { java: { configuration: { updateBuildConfiguration: "automatic" } } },
+      settings: {
+        java: {
+          configuration: { updateBuildConfiguration: "automatic" },
+          import: { gradle: { arguments: ["-Dorg.gradle.daemon.idletimeout=60000"] } },
+        },
+      },
       extendedClientCapabilities: { classFileContentsSupport: true },
     });
     const signal = setup.readySignal;

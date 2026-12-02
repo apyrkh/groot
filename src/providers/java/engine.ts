@@ -36,8 +36,12 @@ export const JAVA_SCAN = {
 const NO_METADATA = "--jvm-arg=-Djava.import.generatesMetadataFilesAtProjectRoot=false";
 
 const SETTINGS = {
-  // A build file change re-imports with no prompt.
-  java: { configuration: { updateBuildConfiguration: "automatic" } },
+  java: {
+    // A build file change re-imports with no prompt.
+    configuration: { updateBuildConfiguration: "automatic" },
+    // The Gradle daemon jdtls starts outlives groot: a short idle timeout (default 3 h) ends it.
+    import: { gradle: { arguments: ["-Dorg.gradle.daemon.idletimeout=60000"] } },
+  },
 };
 
 const JDT_CONTENTS = "jdt://contents/";

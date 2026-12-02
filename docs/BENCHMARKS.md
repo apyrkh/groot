@@ -184,11 +184,15 @@ A scan of a large tree costs about 100 ms, so a call that comes less than 2 s af
 
 ### Benchmark tasks (31-32)
 
-`bun bench/tokens.ts` runs them when `spikes/.cache/mockito` is cloned (see `spikes/README.md`) and jdtls is found (`GROOT_JDTLS_PATH` or PATH); else it skips them and keeps their rows from the last `bench/results/tokens.json`, marked with `earlierRun` (which run, and what changed since). Rows with `earlierRun` count only in `summary.java`, which carries the same field; every other sum and the completeness check use the rows of the current run. `GROOT_JAVA_HOME` is passed on (measured with JDK 25, jdtls 1.63.0). Before the tasks, a warm-up repeats a call until the answer is not "importing"; it is not counted. The first import of mockito took about 30 s here with a warm `~/.gradle`; a first run with an empty `~/.gradle` took 130 s in S7b. For Gradle builds jdtls starts a Gradle daemon, which stays after groot stops jdtls (Gradle's own idle timeout); stop it with `pkill -f GradleDaemon` or `./gradlew --stop`.
+`bun bench/tokens.ts` runs them when `spikes/.cache/mockito` is cloned (see `spikes/README.md`) and jdtls is found (`GROOT_JDTLS_PATH` or PATH); else it skips them and keeps their rows from the last `bench/results/tokens.json`, marked with `earlierRun` (which run, and what changed since). Rows with `earlierRun` count only in `summary.java`, which carries the same field; every other sum and the completeness check use the rows of the current run. `GROOT_JAVA_HOME` is passed on (measured with JDK 25, jdtls 1.63.0). Before the tasks, a warm-up repeats a call until the answer is not "importing"; it is not counted. The first import of mockito took about 30 s here with a warm `~/.gradle`; a first run with an empty `~/.gradle` took 130 s in S7b. For Gradle builds jdtls starts a Gradle daemon; groot passes `-Dorg.gradle.daemon.idletimeout=60000`, so the daemon exits 1 minute after jdtls stops (Gradle's default is 3 h).
 
 ### Ready signal
 
 jdtls is ready exactly at its `ServiceReady` message, with no quiet period after it. Checked on mockito with a cold `-data` folder: references of `MockMaker` (36 files) and `Mockito` (366 files) asked right after the first answer that was not "importing" equal the counts asked 10 s later.
+
+### Known limit: references in AssertJ lambdas
+
+jdtls `textDocument/references` misses references inside lambdas whose target type is AssertJ's `ThrowingCallable` (`assertThatThrownBy`, `catchThrowableOfType`; e.g. mockito `ThreadLocalTest`). Lambdas in JUnit `assertThrows` are found. groot cannot fix this; `bench/ab/truth.ts` also prints the text mentions that are not refs, for a by-hand check.
 
 ## Agent A/B test
 
