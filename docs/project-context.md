@@ -1,6 +1,6 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.3.0 built, 2026-12-02 (all D3 items, PRs #28-#35; version 0.3.0 is the first npm publish, the user's step). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
 > **Current build order: D3**
@@ -741,7 +741,7 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
 - The §1 positioning and KPI change ("complete answers and safe refactors in few requests; tokens second"). Wait for the `ab-test` data, not the biased analysis.
 - The `java-provider` open questions from S7 and S7b in C3 (decided by the product owner on 2026-12-02): the private repo run (anonymous numbers) is not needed for this item and can be run later; Oracle's server is not measured again (jdtls is locked).
 
-Decided on 2026-11-30: version 0.2.1 for the first npm publish; the D3 order as written; jdtls as the Java engine.
+Decided on 2026-11-30: version 0.2.1 for the first npm publish; the D3 order as written; jdtls as the Java engine. Changed on 2026-12-02 (the user asked to publish after D3): the first npm publish is 0.3.0, because main has all of D3.
 - Later: switch lint and format from Biome to `bun lint` and `bun fmt` together when `bun lint` is in a stable Bun release. Port the architecture rules in `biome.json` (`no-restricted-imports` for `node:*` and the MCP SDK, `no-restricted-globals` for `Bun`/`process`, `no-console`, with the same per-folder overrides). Put the reformat commit in `.git-blame-ignore-revs`.
 - The pending points from the C7 results section (see "C7 results (v0.2.0, `release-v0-2`)"). They are not repeated here.
 
