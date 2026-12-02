@@ -383,7 +383,7 @@ Total: 32/40 runs used groot. Median per task, plain then with groot:
 - `hono-callers`: tokens 100k to 71k, turns 6 to 5, $0.04 to 0.05. Pass 3/5 to 5/5.
 - `hono-rename`: same cost, turns 5 and tokens 89k to 91k. Pass 4/5 to 5/5.
 - `hono-static-callers`: worse with groot. Turns 3 to 5, $0.04 to 0.05.
-- `mockito-mock-answer`, `click-invoke-callers`: no change (groot was used in 1 run each).
+- `mockito-mock-answer`, `click-invoke-callers`: groot was used in 1 run each, so the differences are not groot's effect (mockito tokens 115k to 143k, click-invoke tokens 67k to 54k).
 - `hono-get-callers`: $0.06 to 0.05, turns 5 to 5, pass 5/5 to 0/5 (see below).
 
 Notes:
@@ -392,7 +392,7 @@ Notes:
 - **`hono-get-callers` 0/5 is a groot bug.** In `src/middleware/timing/timing.ts`, `export const setMetric = (...) => { const metrics = c.get('metric') ... }`. `lsp_references` names the enclosing symbol `metrics` (a local const whose value is a call, not a function) instead of `setMetric`. All 5 runs trusted it ("extra name: metrics"). A separate fix follows.
 - **`click-invoke-callers` 1 fail** ("extra name: pass_obj") is an agent mistake: `pass_obj` does not call `invoke`.
 
-Reading, with the rule fixed in advance (D5 item 6): use rate is above 50%, so adoption is no longer the main problem. Savings of 2 turns or 15% are seen on the refactor tasks (`click-rename`, `tse-typename-rename`) and on `hono-callers` tokens, not on the small find tasks. So groot helps on renames and multi-site callers, and is neutral or slightly worse on small find tasks. Correctness is better where plain sometimes failed (`hono-callers`, `hono-rename`), and worse on `hono-get-callers` only because of the naming bug. 5 runs per cell: one sample, one model, one client.
+Reading, with the rule fixed in advance (D5 item 6): use rate is above 50%, so adoption is no longer the main problem. Savings of 2 turns or 15% are seen on the refactor tasks (`click-rename`, `tse-typename-rename`) and on `hono-callers` tokens, not on the small find tasks. So groot saved on two of the three renames (`hono-rename` was neutral) and on `hono-callers` tokens (not $), and is neutral or slightly worse on the small find tasks. Correctness is better where plain sometimes failed (`hono-callers`, `hono-rename`), and worse on `hono-get-callers` only because of the naming bug. 5 runs per cell: one sample, one model, one client.
 
 ## Duplicate servers (S5)
 

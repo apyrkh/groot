@@ -18,4 +18,4 @@ D5 items 1-5 are merged: always-load tools, guide triggers, the instructions blo
 ## Impact
 
 - `bench/ab/run.ts` (preset with default arms, report branch), `bench/ab/report.ts` (`useRateTable`).
-- No change in `src/`. No spec delta: the bench harness has no spec.
+- No change in `src/`. One added requirement in the `benchmark` spec.

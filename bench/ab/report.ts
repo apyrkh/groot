@@ -137,7 +137,8 @@ export function useRateTable(runs: RunRecord[]): string {
     const mix: Record<string, number> = {};
     let used = 0;
     for (const r of rs) {
-      const n = Object.entries({ ...r.calls, ...r.subCalls }).filter(([k]) =>
+      // Entries, not a spread: the same tool may appear in both maps.
+      const n = [...Object.entries(r.calls), ...Object.entries(r.subCalls)].filter(([k]) =>
         k.startsWith("groot:"),
       );
       if (n.length > 0) used++;
