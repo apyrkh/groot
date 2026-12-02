@@ -60,7 +60,9 @@ When a call waits for a server with the ready-signal strategy and the cap passes
 
 `<engine> is importing the project: <N> s so far. A first import downloads dependencies and can take minutes. Nothing was searched yet; repeat this call in <cap> s.`
 
-`<N>` is the time since the server started (or restarted); `<cap>` is the provider's cap in seconds. The server SHALL keep importing in the background, and a repeated call SHALL wait up to the cap again. `lsp_rename` SHALL write nothing. In `lsp_diagnostics` with several files, a file of an importing server SHALL show this text in its section, and the call SHALL be an error only when every file failed for another reason. In `lsp_workspace_symbol`, an importing server SHALL be left out and the text added as a note; when every server is importing, the text SHALL be the whole answer. Tool and core code SHALL NOT name a language in this text.
+`<N>` is the time since the server started (or restarted); `<cap>` is the provider's cap in seconds. The server SHALL keep importing in the background, and a repeated call SHALL wait up to the cap again.
+
+A provider MAY set an import ceiling (5 minutes for Java). When the signal has not come by the ceiling, measured from the server's start (or restart), groot SHALL stop giving the importing answer: a call SHALL NOT wait past the ceiling, SHALL send its requests, and SHALL add one note line to its answer: `(<engine> has not finished importing after <M> min; results may be incomplete)`, with `<M>` in whole minutes. `lsp_rename` SHALL still write nothing in that state and SHALL say why with the note; with `dryRun=true` it SHALL show the edit. `lsp_rename` SHALL write nothing. In `lsp_diagnostics` with several files, a file of an importing server SHALL show this text in its section, and the call SHALL be an error only when every file failed for another reason. In `lsp_workspace_symbol`, an importing server SHALL be left out and the text added as a note; when every server is importing, the text SHALL be the whole answer. Tool and core code SHALL NOT name a language in this text.
 
 #### Scenario: First call during import
 - **WHEN** `lsp_references` is called on a server whose signal comes 50 s after start, with a 30 s cap
@@ -69,6 +71,14 @@ When a call waits for a server with the ready-signal strategy and the cap passes
 #### Scenario: Repeat call
 - **WHEN** the same call is repeated 30 s later and the signal comes 20 s into the wait
 - **THEN** the call returns the normal references answer
+
+#### Scenario: Call near the ceiling
+- **WHEN** a call starts 4 min 50 s after start, with a 30 s cap and a 5 min ceiling, and the signal never comes
+- **THEN** the call waits about 10 s, sends its request, and the answer ends with `(<engine> has not finished importing after 5 min; results may be incomplete)`
+
+#### Scenario: Stuck import
+- **WHEN** `lsp_references` is called 6 minutes after start and the signal never came
+- **THEN** the call does not wait, the server gets the references request, and the answer has the normal references output and the note with `after 6 min`
 
 #### Scenario: Workspace search with one importing server
 - **WHEN** `lsp_workspace_symbol` runs in a repo where the TS server is ready and the Java server is importing

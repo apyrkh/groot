@@ -129,12 +129,21 @@ Decided by the product owner while proposing (inside the locked decisions):
 17. Real-jdtls tests are opt-in locally (`GROOT_TEST_JAVA=1`) to keep `verify` fast and the battery free; CI always runs them. Gradle is covered by the mockito benchmark, not by a CI fixture (a Gradle import downloads a distribution of more than 100 MB).
 18. Java bench: two references tasks; the `Mockito` oracle is limited to the subproject with the S7b misses, because about 650 files name `Mockito` only in imports, Javadoc or strings.
 
+Amendments by the product owner when approving the proposal (2026-12-02):
+
+19. **Stuck import ceiling.** New optional provider setting `ReadinessConfig.importCeilingMs`, next to `capMs`; 5 minutes for Java. When the ready signal has not come `importCeilingMs` after the server started (or restarted), groot stops answering "importing": the call does not wait any more (the wait is cut so it never runs past the ceiling), sends its requests, and the answer gets one note line: `(<engine> has not finished importing after <N> min; results may be incomplete)`. `groot_status` shows `importing <N>m (stuck?)`. How it is built:
+    - `ServerHandle.importingMs()` (time since start while the signal is missing) and `ServerHandle.importStuck`; `waitReady` caps its wait at `min(capMs, ceiling - elapsed)` while importing.
+    - `tool-core`: after a wait that is not ready on an importing server, `ImportingError` below the ceiling; at or past it, the access gets `importStuck` (the note) and the core appends the note to the tool's answer once per call, so no tool formatter changes.
+    - `lsp_rename` treats a stuck import like a warming server: it writes nothing (an incomplete rename breaks code) and says so with the note; `dryRun=true` works.
+    - Fake-server tests: a call past the ceiling sends its request and has the note; a call that starts just before the ceiling waits only up to it; the status line.
+20. **Disk scan cost.** Task 3.5 measures the per-call scan on a large Java repo (the mockito clone, and a synthetic tree of about 50 000 files when no bigger clone is at hand). If one scan there costs more than about 100 ms, the shared scan is skipped when the last scan for that root was less than 2 s ago. Nothing more elaborate (no watcher, no cache across roots).
+
 ## Risks / Trade-offs
 
-- [jdtls never sends `ServiceReady` (a broken build)] → Every call answers "importing" with a growing time, so the agent sees it and can fall back to `rg`. S7b showed that a Gradle model error still ends with `ServiceReady`. A restart (crash) resets it.
+- [jdtls never sends `ServiceReady` (a broken build)] → Calls answer "importing" for up to 5 minutes (the import ceiling, Decision 19); after that they send their requests with a "may be incomplete" note, and `groot_status` shows `(stuck?)`. S7b showed that a Gradle model error still ends with `ServiceReady`. A restart (crash) resets it.
 - [A build-file change re-imports after ready; requests queue meanwhile] → The tracker stays ready; a queued request is bounded by the 25 s request timeout, whose error says to retry.
 - [Two groot processes on one root share one `-data` folder, with no lock (checked)] → Accepted: S5 sampling found no duplicate servers per root. Revisit with the daemon (v0.5) or `server-budget`.
-- [Disk scan cost on very large repos, about 10 ms per 1000 files per call] → Measured on mockito in the build (task 3.5); the 50 000 cap bounds it.
+- [Disk scan cost on very large repos, about 10 ms per 1000 files per call] → Measured on mockito and a large tree in the build (task 3.5); the 50 000 cap bounds it, and a scan over about 100 ms there turns on the 2 s skip (Decision 20).
 - [Workspace root below the build root (opened in a module folder)] → jdtls may import nothing (S7 check 8). Documented in the README; not detected.
 - [`-data` folders grow, 250-400 MB per root] → The README names the folder; `groot_status` is unchanged. Cleanup is later work.
 - [jdtls writes `target/`, `bin/`, `.gradle/`, `build/` into the repo] → Usually ignored by the repo's own `.gitignore`; the README says so.

@@ -45,14 +45,14 @@ The server SHALL get a `-data` folder per root, outside the repo: `<cache>/groot
 - **THEN** no `.project`, `.classpath` or `.settings/` appears in the fixture
 
 ### Requirement: Engine settings
-The engine SHALL send the same settings in `initializationOptions.settings` and in `workspace/configuration` answers, with `java.configuration.updateBuildConfiguration: automatic` (a build file change re-imports with no prompt). It SHALL declare `extendedClientCapabilities.classFileContentsSupport`. It SHALL use the ready-signal strategy on `language/status` with type `ServiceReady`, a readiness cap of 30 s, and a request timeout of 25 s (cap plus request stay under the 60 s cut of many MCP clients).
+The engine SHALL send the same settings in `initializationOptions.settings` and in `workspace/configuration` answers, with `java.configuration.updateBuildConfiguration: automatic` (a build file change re-imports with no prompt). It SHALL declare `extendedClientCapabilities.classFileContentsSupport`. It SHALL use the ready-signal strategy on `language/status` with type `ServiceReady`, a readiness cap of 30 s, an import ceiling of 5 minutes, and a request timeout of 25 s (cap plus request stay under the 60 s cut of many MCP clients).
 
 #### Scenario: Ready on ServiceReady
 - **WHEN** jdtls sends progress and `language/status` messages and then `ServiceReady`
 - **THEN** the server counts as ready at `ServiceReady`, not before
 
 ### Requirement: File events
-Before each call the engine SHALL send `workspace/didChangeWatchedFiles` for `.java` files and build files (`pom.xml`, `*.gradle`, `*.gradle.kts`) created, changed or deleted on disk since the last call, found by comparing a scan of the root with the last scan. Open documents and the provider's ignored folders SHALL be skipped. The scan SHALL stop at 50 000 files; past that, no events are sent and the log says so once.
+Before each call the engine SHALL send `workspace/didChangeWatchedFiles` for `.java` files and build files (`pom.xml`, `*.gradle`, `*.gradle.kts`) created, changed or deleted on disk since the last call, found by comparing a scan of the root with the last scan. Open documents and the provider's ignored folders SHALL be skipped. The scan SHALL stop at 50 000 files; past that, no events are sent and the log says so once. If the build measurement finds that one scan of a large Java repo (mockito, or a tree of about 50 000 files) takes more than about 100 ms, the scan SHALL be skipped when the last scan of the same root was less than 2 s ago.
 
 #### Scenario: New file on disk
 - **WHEN** a new class that uses a symbol is written to disk after the server started, and references are asked
