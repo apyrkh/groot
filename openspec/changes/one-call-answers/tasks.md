@@ -25,7 +25,7 @@ Split out to a later change `name-addressing` (design Decision 4); no tasks here
 
 ## 5. Guide and schema
 
-- [ ] 5.1 Guide lines from design.md ("Decisions without the user"); regenerate `skills/groot/SKILL.md`. Verify: guide budget test (at most 250 tokens), topics test updated per the agent-guide delta, SKILL.md sync test.
+- [x] 5.1 Guide lines from design.md ("Decisions without the user"); regenerate `skills/groot/SKILL.md`. Verify: guide budget test (at most 250 tokens), topics test updated per the agent-guide delta, SKILL.md sync test.
 - [ ] 5.2 Schema: `lsp_references` description "All uses of a symbol, by file and enclosing function, paged.". Verify: the schema budget test passes; `tools/list` measured at about 1169 tokens (1114 before), written in `docs/BENCHMARKS.md`.
 
 ## 6. Benchmark

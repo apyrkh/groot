@@ -12,11 +12,11 @@ export const GUIDE_LINES: readonly string[] = [
   "Address a symbol with file + line + symbol. No exact column needed.",
   // Reading
   "To see what a large file holds, call outline before Read; use depth: 1 for the top level only.",
-  "To learn what a symbol is and who uses it, call symbol_brief instead of definition + hover + references.",
+  "To read a function or class, call lsp_definition with body: true instead of Read. It takes kind: type or implementation.",
+  "To learn what a symbol is and who uses it, call symbol_brief instead of definition + hover + references; body: true adds the source.",
   "To find a symbol by name when you have no file, call lsp_workspace_symbol.",
-  "lsp_definition takes kind: type (type of a value) or implementation (classes of an interface).",
-  // Paging and snippets
-  "lsp_references pages with limit and offset. It shows source lines for 10 refs or fewer in total; pass snippets: true or false to force them on or off.",
+  // References: names, paging and snippets
+  "lsp_references groups refs by enclosing function and pages with limit and offset. It shows source lines for 10 refs or fewer in total; snippets: true or false forces them.",
   // Edits
   "To rename, call lsp_rename (dryRun: true to preview) instead of Read + Edit.",
   "After edits, call lsp_diagnostics with the files you changed.",
