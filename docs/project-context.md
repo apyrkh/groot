@@ -1,9 +1,9 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.4.0 built, 2026-12-02 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; npm publish is the user's step). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.4.0 built, 2026-12-02 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
-> **Current build order: D5** (D3 is done; D5 was planned on 2026-12-02 from the `ab-test` data and an independent review)
+> **Current build order: D6** (D5 is done and 0.4.0 is on npm; D6 was planned on 2026-12-03 from the `ab-rerun` data)
 
 ---
 
@@ -781,6 +781,23 @@ Build order. `needs` shows the dependencies. Rules: the same as A8.
 7. `claims-update` (needs: ab-rerun) — README and §1 say only what was measured. **Built (the user decided on 2026-12-02):** the README leads with refactors (`lsp_rename` edits only the real symbol and lists the text mentions it left; rerun numbers for click rename, tse rename and hono callers), keeps the smaller-output claim labeled as tool output, and claims nothing for small lookups. All tools stay (no refactor-only).
 
 Postponed (no data asks for them now): `name-addressing` (no transcript showed the line number as a barrier); most of Part B (Go/Rust, tree-sitter, `find_symbol`, daemon, plugin API, config file, diagnostics delta, which Claude Code already does). Next candidates after D5, because they fit "safe refactors": file and module rename, code actions.
+
+---
+
+## D6. v0.5 — safe refactors (planned 2026-12-03)
+
+Why: the `ab-rerun` data (D5 item 6) shows groot's value is safe refactors and multi-site callers, not small lookups. Agents used groot in 32 of 40 runs, but only 1 of 5 on the Java and Python callers tasks (`mockito-mock-answer`, `click-invoke-callers`), against 5 of 5 on TypeScript. 0.4.0 is on npm (2026-12-02). The user agreed to this order on 2026-12-03.
+
+Build order. `needs` shows the dependencies. Rules: the same as A8.
+
+0. `dogfood` (needs: —) — groot runs on its own repo: a project `.mcp.json` that starts `node dist/cli.js` (built by `bun run verify`), and the agent instructions block from `skills/groot/agent-instructions.md` in `CLAUDE.md`. The user asked for it on 2026-12-03. Measure: none; it is daily real use while building D6.
+1. `callers-adoption` (needs: —) — read the saved `ab-rerun` transcripts of `mockito-mock-answer` and `click-invoke-callers` ($0, no new runs) and find why agents chose `grep` over `lsp_references` there. Fix only on a clear cause, and only in the guide or the instructions (no per-language gap lists). Measure: a small re-run of those two tasks only if there is a fix; spend needs the user's OK.
+2. `file-rename` (needs: —) — a tool that moves or renames a file or module and updates every import, through the language server (`workspace/willRenameFiles`), on TypeScript, Python and Java. Same safety rules as `lsp_rename`: edits only what the server returns, and lists the text mentions it left. The proposal states which servers support it and the output format. Measure: an A/B task with a file move in a medium repo, with and without groot.
+3. Code actions (organize imports, extract function): not planned. Only if a task or a user asks for it.
+
+Small fixes: `fix-ready-flake` — `test/lsp/server-handle.test.ts` "the wait stops at the import ceiling" failed once in a full local `bun run verify` (2026-12-03; `importStuck` was false), then passed 5 of 5 alone. A timing race in the test or the handle.
+
+Still waiting for the user since v0.2: the real-world smoke test (one TypeScript repo, one Python repo).
 
 ---
 
