@@ -24,6 +24,8 @@ export function toolList(tools: McpCore["tools"]) {
     name: t.name,
     description: t.description,
     inputSchema: toJsonSchema(t.args),
+    // Claude Code loads these upfront; other clients ignore the key.
+    ...(t.alwaysLoad ? { _meta: { "anthropic/alwaysLoad": true } } : {}),
   }));
 }
 

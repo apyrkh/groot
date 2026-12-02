@@ -102,6 +102,8 @@ export interface ToolSpec {
    * only the open file; the wait still happens on an importing server.
    */
   readiness?: "file" | "project";
+  /** Ask clients that defer tool schemas to load this tool upfront. */
+  alwaysLoad?: boolean;
   run(ctx: ToolContext, args: Record<string, unknown>): Promise<ToolResult>;
 }
 

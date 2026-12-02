@@ -43,6 +43,7 @@ const referenceArgs: readonly ArgSpec[] = [
 export const referencesTool: ToolSpec = {
   name: "lsp_references",
   description: "All uses of a symbol, by file and enclosing function, paged.",
+  alwaysLoad: true,
   args: [...positionArgs, ...referenceArgs],
   async run(ctx, args) {
     const found = await locate(ctx, args);
