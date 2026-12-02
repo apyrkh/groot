@@ -10,6 +10,7 @@ import {
   locateEdits,
   parseWorkspaceEdit,
   protectedSegment,
+  splitWideEdits,
   type TextEdit,
 } from "../core/workspace-edit";
 import type { FileWrite } from "../core/write-files";
@@ -91,6 +92,12 @@ export const renameTool: ToolSpec = {
       }
       notes.push(...unsearchedNotes(unsearched, found.symbol, deps.tooMany));
     }
+    if (found.server.importStuck && !dryRun) {
+      // The core adds the stuck-import note to this answer.
+      return err(
+        "rename not started: the server has not finished importing the project, so the edit could be incomplete. Use dryRun=true to see the edits known now, or retry after the import finishes (groot_status)",
+      );
+    }
     if (warmingMs !== undefined && !dryRun) {
       return err(
         `rename not started: the server is still warming up, the edit could be incomplete. ${warmingNote(warmingMs)} (dryRun=true shows what is known now)`,
@@ -148,6 +155,8 @@ export const renameTool: ToolSpec = {
       protectedDirs,
       fromFileUri: (u) => ctx.fromFileUri(u),
       realpath: (p) => ctx.realpath(p),
+      fileRenames: handle.fileRenames,
+      pathKind: (p) => ctx.pathKind(p),
     });
     if (!parsed.ok) return err(parsed.error);
     if (parsed.files.length === 0)
@@ -163,9 +172,21 @@ export const renameTool: ToolSpec = {
         const r = await ctx.writeFiles(planned.writes);
         if (r.ok) {
           for (const w of planned.writes) {
-            await handle.sync(w.path).catch((e: unknown) => {
+            // A moved file: the old path is gone (the sync closes it), the new one opens. A server
+            // without its own file watcher also hears of the move as file events.
+            if (w.moveTo !== undefined) {
+              await handle.sync(w.path).catch(() => {});
+              handle.notify("workspace/didChangeWatchedFiles", {
+                changes: [
+                  { uri: ctx.toFileUri(w.path), type: 3 },
+                  { uri: ctx.toFileUri(w.moveTo), type: 1 },
+                ],
+              });
+            }
+            const path = w.moveTo ?? w.path;
+            await handle.sync(path).catch((e: unknown) => {
               ctx.logger.warn(
-                `lsp_rename: sync after the write failed for ${displayPath(handle.root, w.path)}: ${message(e)}`,
+                `lsp_rename: sync after the write failed for ${displayPath(handle.root, path)}: ${message(e)}`,
               );
             });
           }
@@ -290,7 +311,9 @@ async function plan(
         error: `rename aborted, nothing written: ${rel} changed while the edit was computed (retry)`,
       };
     }
-    const located = locateEdits(snap.text, f.edits);
+    // A wide edit that only renames uses inside it becomes one edit per use.
+    const edits = splitWideEdits(snap.text, f.edits, oldName, newName);
+    const located = locateEdits(snap.text, edits);
     if (!located) {
       return {
         error: `rename aborted, nothing written: the edit does not fit ${rel} (changed on disk? retry)`,
@@ -310,6 +333,7 @@ async function plan(
       bom: snap.bom,
       mtimeMs: snap.mtimeMs,
       size: snap.size,
+      ...(f.moveTo !== undefined ? { moveTo: f.moveTo } : {}),
     });
     const at = (e: TextEdit) => ({
       line: e.range.start.line + 1,
@@ -317,8 +341,9 @@ async function plan(
     });
     listed.push({
       path: f.path,
-      positions: f.edits.map(at),
-      kept: f.edits.filter((e) => e.newText !== newName).map(at),
+      positions: edits.map(at),
+      kept: edits.filter((e) => e.newText !== newName).map(at),
+      ...(f.moveTo !== undefined ? { moveTo: f.moveTo } : {}),
     });
   }
   return { writes, files: listed };

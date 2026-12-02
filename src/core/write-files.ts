@@ -11,6 +11,8 @@ export interface FileWrite {
   /** Stat of the snapshot. */
   mtimeMs: number;
   size: number;
+  /** Write the new content here instead, and remove `path` (a file rename). Must not exist. */
+  moveTo?: string;
 }
 
 export type WriteResult = { ok: true } | { ok: false; error: string };
@@ -23,10 +25,13 @@ let counter = 0;
 
 /**
  * All-or-nothing replace of several files.
- * 1. Guard: every file must still equal its snapshot (mtime, size, content); else nothing is written.
- * 2. Every new content goes to a temp file in the file's directory, with the old mode.
- * 3. Each temp is renamed over its file, after one more stat check of that file.
- * A failure in 2 or 3 removes the temps and restores the files already replaced.
+ * 1. Guard: every file must still equal its snapshot (mtime, size, content), and a `moveTo`
+ *    target must not exist; else nothing is written.
+ * 2. Every new content goes to a temp file in the target's directory, with the old mode.
+ * 3. Each temp is renamed over its file (or onto its new path), after one more stat check.
+ * 4. The old paths of moved files are removed, last.
+ * A failure in 2-4 removes the temps, restores the files already replaced, removes new paths
+ * and restores removed old paths.
  */
 export async function writeAll(
   runtime: Runtime,
@@ -49,6 +54,9 @@ export async function writeAll(
     // Replacing the file would silently drop write protection or split the hard links.
     if ((st.mode & 0o200) === 0) return refused(f.path, "is read-only");
     if (st.nlink > 1) return refused(f.path, "has hard links (a replace would split them)");
+    if (f.moveTo !== undefined && (await runtime.stat(f.moveTo))) {
+      return refused(f.moveTo, "exists (the server wants to rename a file to it)");
+    }
     modes.set(f.path, st.mode);
   }
 
@@ -60,7 +68,7 @@ export async function writeAll(
   };
   try {
     for (const f of files) {
-      const tmp = tempFor(f.path);
+      const tmp = tempFor(f.moveTo ?? f.path);
       temps.set(f.path, tmp);
       await runtime.writeFile(tmp, full(f.newText, f.bom), modes.get(f.path));
     }
@@ -77,12 +85,16 @@ export async function writeAll(
       if (!st?.isFile || st.mtimeMs !== f.mtimeMs || st.size !== f.size) {
         throw new ChangedError(f.path);
       }
-      await runtime.rename(temps.get(f.path) as string, f.path);
+      const target = f.moveTo ?? f.path;
+      if (f.moveTo !== undefined && (await runtime.stat(f.moveTo)))
+        throw new ChangedError(f.moveTo);
+      await runtime.rename(temps.get(f.path) as string, target);
       temps.delete(f.path);
       done.push(f);
-      const after = await runtime.stat(f.path);
+      const after = await runtime.stat(target);
       if (after) doneStat.set(f.path, { mtimeMs: after.mtimeMs, size: after.size });
     }
+    for (const f of files) if (f.moveTo !== undefined) await runtime.remove(f.path);
     return { ok: true };
   } catch (e) {
     await cleanTemps();
@@ -119,8 +131,17 @@ async function restore(
   const tmp = tempFor(f.path);
   try {
     // Someone edited the file after our write: their change wins, report it.
-    const now = await runtime.stat(f.path);
+    const now = await runtime.stat(f.moveTo ?? f.path);
     if (wrote && (!now || now.mtimeMs !== wrote.mtimeMs || now.size !== wrote.size)) return false;
+    if (f.moveTo !== undefined) {
+      // The old path may be gone already (step 4): bring it back, then drop the new path.
+      if (!(await runtime.stat(f.path))) {
+        await runtime.writeFile(tmp, full(f.oldText, f.bom), mode);
+        await runtime.rename(tmp, f.path);
+      }
+      await runtime.remove(f.moveTo);
+      return true;
+    }
     await runtime.writeFile(tmp, full(f.oldText, f.bom), mode);
     await runtime.rename(tmp, f.path);
     return true;

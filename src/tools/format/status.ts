@@ -22,7 +22,12 @@ function showIdle(ms: number | undefined): string {
 }
 
 function showState(s: ServerStatus): string {
-  return s.state === "warming" ? `warming ${Math.round((s.warmingMs ?? 0) / 1000)}s` : s.state;
+  if (s.state === "warming") return `warming ${Math.round((s.warmingMs ?? 0) / 1000)}s`;
+  if (s.state !== "importing") return s.state;
+  const ms = s.importingMs ?? 0;
+  return s.importStuck
+    ? `importing ${Math.floor(ms / 60_000)}m (stuck?)`
+    : `importing ${Math.round(ms / 1000)}s`;
 }
 
 function serverLine(s: ServerStatus, home: string | undefined): string {

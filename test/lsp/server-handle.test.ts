@@ -794,3 +794,99 @@ describe("shutdown message shape", () => {
     expect(logs).not.toContain("did not exit in time");
   });
 });
+
+describe("ready signal", () => {
+  const signalAt = (ms: number) => ({
+    notifications: [{ method: "fake/ready", params: { ready: true }, ms }],
+  });
+
+  test("ready at the signal, not at the end of progress; later progress changes nothing", async () => {
+    const h = await start(
+      {
+        progress: [
+          { beginMs: 0, endMs: 50 },
+          { beginMs: 600, endMs: null },
+        ],
+        ...signalAt(400),
+      },
+      { quietMs: 50, readySignal: "fake/ready" },
+    );
+    await h.open(env.file("a.fake"));
+    const t0 = Date.now();
+    expect((await h.waitReady()).ready).toBe(true);
+    const took = Date.now() - t0;
+    expect(took).toBeGreaterThanOrEqual(250);
+    await sleep(400); // the never-ending progress began
+    expect(h.readiness.isReady()).toBe(true);
+    expect(h.importingMs()).toBeUndefined();
+  });
+
+  test("a notification that fails the test does not count", async () => {
+    const h = await start(
+      { notifications: [{ method: "fake/ready", params: { ready: false }, ms: 0 }] },
+      { readySignal: "fake/ready", capMs: 300 },
+    );
+    const r = await h.waitReady();
+    expect(r).toEqual({ ready: false, ms: 300 });
+    expect(h.importingMs()).toBeGreaterThanOrEqual(300);
+  });
+
+  test("a signal before the strategy is set up still counts", async () => {
+    // Sent right after `initialized`, before `start` returns in most runs; counts either way.
+    const h = await start(signalAt(0), { readySignal: "fake/ready" });
+    await waitFor(() => h.readiness.isReady(), 2000, "ready");
+  });
+
+  test("after a restart: not ready until the new process sends the signal", async () => {
+    const h = await start(signalAt(0), { readySignal: "fake/ready", capMs: 2000 });
+    expect((await h.waitReady()).ready).toBe(true);
+    const old = h.pid;
+    process.kill(old as number, "SIGKILL");
+    await waitFor(() => h.status === "restarting" || h.pid !== old, 2000, "restart begins");
+    expect(h.readiness.isReady()).toBe(false);
+    expect((await h.waitReady()).ready).toBe(true);
+  });
+
+  test("the wait stops at the import ceiling", async () => {
+    const h = await start({}, { readySignal: "fake/ready", capMs: 2000, importCeilingMs: 300 });
+    const t0 = Date.now();
+    expect((await h.waitReady()).ready).toBe(false);
+    expect(Date.now() - t0).toBeLessThan(1000);
+    expect(h.importStuck).toBe(true);
+    expect(h.statusInfo()).toMatchObject({ importStuck: true });
+  });
+});
+
+describe("start cleanup", () => {
+  test("a throwing readiness setup fails the start and stops the process", async () => {
+    let pid: number | undefined;
+    env = makeEnv(
+      {},
+      {
+        wrapSetup: (setup) =>
+          Object.defineProperty(setup, "readiness", {
+            get() {
+              throw new Error("bad readiness");
+            },
+          }),
+      },
+    );
+    const runtime = {
+      ...env.runtime,
+      spawn: (...a: Parameters<typeof env.runtime.spawn>) => {
+        const p = env.runtime.spawn(...a);
+        pid = p.pid;
+        return p;
+      },
+    };
+    const err = await ServerHandle.start({
+      runtime,
+      logger: env.logger,
+      provider: env.provider,
+      root: env.root,
+    }).catch((e: Error) => e);
+    expect((err as Error).message).toBe("bad readiness");
+    expect(pid).toBeDefined();
+    await waitFor(() => !pidAlive(pid), 3000, "process exit");
+  });
+});

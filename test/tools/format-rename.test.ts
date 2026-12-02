@@ -1,4 +1,4 @@
-import { describe, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { formatRename } from "../../src/tools/format/rename";
 import { expectGolden } from "./golden";
 
@@ -14,6 +14,23 @@ describe("rename formatter", () => {
     expectGolden(
       "fmt-rename-one",
       formatRename({ root: "/w", oldName: "a", newName: "b", files: files(1), applied: true }),
+    );
+  });
+  test("a file rename adds a file line after the list, before the notes", () => {
+    expect(
+      formatRename({
+        root: "/w",
+        oldName: "Base",
+        newName: "Root",
+        files: [
+          { path: "/w/src/app/Base.java", positions: pos(1), moveTo: "/w/src/app/Root.java" },
+          { path: "/w/src/app/Use.java", positions: pos(2) },
+        ],
+        applied: true,
+        notes: ["(note)"],
+      }),
+    ).toBe(
+      "Renamed Base → Root: 3 edits in 2 files (applied)\nsrc/app/Base.java: 1:3\nsrc/app/Use.java: 1:3, 2:3\nfile src/app/Base.java → src/app/Root.java\n(note)",
     );
   });
   test("dry run with notes", () => {

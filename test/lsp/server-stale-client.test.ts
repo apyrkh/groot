@@ -17,7 +17,7 @@ function stubClient() {
 describe("messages of a dead client", () => {
   test("a stale $/progress begin does not keep readiness busy", async () => {
     const clock = new FakeClock();
-    const server = { client: undefined as LspClient | undefined };
+    const server = { client: undefined as LspClient | undefined, launchedAt: 0 };
     const ready = new ServerReadiness({
       clock,
       quietMs: 50,
@@ -41,7 +41,7 @@ describe("messages of a dead client", () => {
 
   test("a stale publish does not reach the cache", () => {
     const clock = new FakeClock();
-    const server = { client: undefined as LspClient | undefined };
+    const server = { client: undefined as LspClient | undefined, launchedAt: 0 };
     let published = 0;
     const diags = new ServerDiagnostics({
       clock,

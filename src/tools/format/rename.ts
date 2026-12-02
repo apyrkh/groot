@@ -13,6 +13,8 @@ export interface RenameFile {
    * stays there, so code that uses that name is not renamed.
    */
   kept?: readonly { line: number; column: number }[];
+  /** Absolute new path when the rename also renames this file. */
+  moveTo?: string;
 }
 
 export interface RenameInput {
@@ -46,6 +48,11 @@ export function formatRename(input: RenameInput): string {
     const rest = files.slice(MAX_FILES);
     const n = rest.reduce((s, f) => s + f.positions.length, 0);
     out.push(`+${plural(rest.length, "more file")} (${plural(n, "edit")}) not listed`);
+  }
+  for (const f of files) {
+    if (f.moveTo !== undefined) {
+      out.push(`file ${displayPath(root, f.path)} → ${displayPath(root, f.moveTo)}`);
+    }
   }
   const kept = files.flatMap((f) =>
     (f.kept ?? []).map((p) => `${displayPath(root, f.path)}:${p.line}:${p.column}`),

@@ -1,0 +1,12 @@
+Shape: 8 refs in 3 files
+app/src/main/java/demo/app/Main.java
+  4:8    import demo.core.Shape;
+  8:28   static double total(List<Shape> shapes) {
+  10:10  for (Shape s : shapes) {
+  16:25  static boolean isBase(Shape s) {
+  21:10  List<Shape> shapes = List.of(new Circle(1), new Square(2));
+app/src/main/java/demo/app/Square.java
+  3:8    import demo.core.Shape;
+  5:32   public class Square implements Shape {
+core/src/main/java/demo/core/Base.java
+  4:39   public abstract class Base implements Shape {

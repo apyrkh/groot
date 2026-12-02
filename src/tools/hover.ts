@@ -34,7 +34,7 @@ export const hoverTool: ToolSpec = {
       text: formatHover({
         symbol: found.symbol,
         at: found.at,
-        text: hoverText(raw),
+        text: found.server.handle.cleanHover(hoverText(raw)),
         notes: trailer(found.notes, found.server.warmingMs),
       }),
     };

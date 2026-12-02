@@ -71,10 +71,22 @@ export interface Scenario {
   definitionError?: boolean;
   /** Like tsgo: `shutdown` and `exit` with a `params` member are rejected and logged. */
   strictParams?: boolean;
+  /** Notifications sent this many ms after `initialized` (for example a ready signal). */
+  notifications?: { method: string; params: unknown; ms: number }[];
+  /**
+   * Answer `textDocument/rename` with this WorkspaceEdit; `{root}` in strings becomes the root
+   * URI. `prepareRename` then answers the range of the word at the position.
+   */
+  renameEdit?: unknown;
+  /** Answer `textDocument/definition` with a location in this URI (line 3, col 5). */
+  definitionUri?: string;
 }
 
 interface Params {
   textDocument: { uri: string; languageId: string; version?: number; text?: string };
+  position?: { line: number; character: number };
+  rootUri?: string;
+  capabilities?: unknown;
   contentChanges?: { text: string }[];
   ms?: number;
   item: { uri: string };
@@ -94,6 +106,8 @@ const openDocs = new Map<string, string>();
 const docState = new Map<string, { version: number; text: string }>();
 let requestCount = 0;
 let configReply: unknown;
+let rootUri = "";
+let clientCaps: unknown;
 let firstOpen = true;
 const cancelled = new Set<number | string>();
 const decoder = new FrameDecoder();
@@ -177,6 +191,8 @@ function callItem(uri: string, name: string, line: number, kind = 12) {
 async function onRequest(id: number | string, method: string, params: Params): Promise<void> {
   received.push(method);
   if (method === "initialize") {
+    rootUri = params.rootUri ?? "";
+    clientCaps = params.capabilities;
     if (scenario.initDelayMs) await sleep(scenario.initDelayMs);
     const sync = scenario.sync === "object" ? { openClose: true, change: 2 } : 1;
     await send({
@@ -215,7 +231,33 @@ async function onRequest(id: number | string, method: string, params: Params): P
         await send({ id, error: { code: -32603, message: "definition failed" } });
         break;
       }
+      if (scenario.definitionUri) {
+        const range = { start: { line: 3, character: 4 }, end: { line: 3, character: 8 } };
+        await send({ id, result: [{ uri: scenario.definitionUri, range }] });
+        break;
+      }
       await send({ id, result: [location(params.textDocument.uri, 0)] });
+      break;
+    case "textDocument/prepareRename": {
+      const pos = params.position ?? { line: 0, character: 0 };
+      const line = (docState.get(params.textDocument.uri)?.text ?? "").split("\n")[pos.line] ?? "";
+      let a = pos.character;
+      let b = pos.character;
+      while (a > 0 && /\w/.test(line[a - 1] ?? "")) a--;
+      while (/\w/.test(line[b] ?? "")) b++;
+      await send({
+        id,
+        result: { start: { line: pos.line, character: a }, end: { line: pos.line, character: b } },
+      });
+      break;
+    }
+    case "textDocument/rename":
+      await send({
+        id,
+        result: JSON.parse(
+          JSON.stringify(scenario.renameEdit ?? null).replaceAll("{root}", rootUri),
+        ),
+      });
       break;
     case "textDocument/typeDefinition":
     case "textDocument/implementation":
@@ -295,6 +337,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
           openDocs: [...openDocs.keys()],
           docs: Object.fromEntries(docState),
           configReply,
+          clientCaps,
           pid: process.pid,
         },
       });
@@ -344,6 +387,9 @@ function onNotification(method: string, params: Params): void {
 }
 
 function afterInitialized(): void {
+  for (const n of scenario.notifications ?? []) {
+    setTimeout(() => void send({ method: n.method, params: n.params }), n.ms);
+  }
   (scenario.progress ?? []).forEach((p, i) => {
     const token = `tok${i}`;
     setTimeout(() => {

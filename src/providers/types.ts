@@ -24,6 +24,11 @@ export type FileScopeTest = (relPath: string) => FileScope | undefined;
 export interface ReadinessConfig {
   quietMs: number;
   capMs: number;
+  /**
+   * With a ready signal (`EngineSetup.readySignal`): time after the start when a missing signal
+   * counts as a stuck import. Calls then stop waiting and get a "may be incomplete" note.
+   */
+  importCeilingMs?: number;
 }
 
 export interface EngineContext {
@@ -86,6 +91,13 @@ export interface EngineSetup {
    */
   readiness?: "pull-diagnostics";
   /**
+   * Ready-signal strategy: the server is ready once a notification `method` passes `test`
+   * (for example the end of a build import), and stays ready until a restart. Wins over
+   * `readiness`. A call that hits the cap before the signal gets the importing answer and sends
+   * nothing to the server.
+   */
+  readySignal?: { method: string; test(params: unknown): boolean };
+  /**
    * True when the server finds implementations in other projects only when asked from a file
    * that uses the symbol. `lsp_definition` with `kind: implementation` then also asks from the
    * first use in other files (bounded).
@@ -112,6 +124,30 @@ export interface EngineSetup {
     query: string,
     request: (method: string, params: unknown) => Promise<unknown>,
   ): Promise<unknown[]>;
+  /**
+   * Runs once per tool call before the call opens its file and waits: for example tell a server
+   * that has no file watcher of its own about disk changes (`input.notify`). Overlapping calls
+   * share one run.
+   */
+  beforeCall?(input: Pick<DiagnosticsPullInput, "notify" | "isOpen">): Promise<unknown>;
+  /**
+   * True to declare `documentChanges` and the resource operations; `lsp_rename` then applies a
+   * file rename the server adds to its edit (for example a class rename that renames its file).
+   */
+  fileRenames?: boolean;
+  /**
+   * Short label and text of a definition target that is not a `file:` URI (for example a
+   * library class), or undefined when the engine cannot read it. `request` talks to the server.
+   */
+  externalSource?(
+    uri: string,
+    request: (method: string, params: unknown) => Promise<unknown>,
+  ): Promise<{ label: string; text: string } | undefined>;
+  /**
+   * Rewrites a hover text before it is shown (for example a link to an absolute file path).
+   * Used by `lsp_hover` and `symbol_brief`.
+   */
+  cleanHover?(text: string): string;
   /** Engine-specific notifications (for example a version notice). */
   onNotification?(method: string, params: unknown): void;
 }

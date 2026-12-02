@@ -36,6 +36,8 @@ Question: how many tokens does an agent spend on one navigation task with groot,
 | 28 | rename dry run, tests in 4 unknown layouts (generated) | layouts | 192 | 350 | 1.82x | 1 | 1 | 1 | 1 |
 | 29 | references of `getParserServices` (barrel re-export, 75 files, 6 pages) | tse | 2158 | 3888 | 1.80x | 6 | 2 | 1 | 1 |
 | 30 | references of `isTypeAnyType` (2 packages, 2 pages) | tse | 588 | 1336 | 2.27x | 2 | 2 | 1 | 1 |
+| 31 | references of interface `MockMaker` (Gradle, 24 subprojects, 115 refs, 4 pages) | mockito | 1411 | 6031 | 4.27x | 4 | 2 | 1 | 1 |
+| 32 | references of class `Mockito` (1275 refs in 366 files, 43 pages) | mockito | 16706 | 107151 | 6.41x | 43 | 2 | 1 | 1 |
 
 Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3198, baseline 20593 (6.4x fewer). With the two `symbol_brief` tasks (14-15), which compare with three groot calls: groot 3457, baseline 21488 (6.2x fewer). With the two `lsp_workspace_symbol` tasks (16-17), which are about a tie: groot 3617, baseline 21607 (6.0x fewer). groot also costs a one-time tool schema of 1116 tokens (nine tools; budget 1800, checked by a test and by the benchmark) per session. With it, tasks 1-11 cost 3286 tokens against 5943 (1.81x fewer), all 17 tasks cost 4733 (4.6x fewer), and all 26 tasks cost 8582 against 49137 (5.7x fewer; 6.0x before `fix-missed-refs`, see below). The `release-v0-2` change trimmed the schema from 1236 tokens by shortening argument and tool descriptions only (no task or baseline changed; `file` still says workspace-relative, `symbol` still says ±3 lines), which moved the tasks 1-11 ratio from 1.74x to 1.81x. The schema pays off after a few tasks, not on one.
 
@@ -60,7 +62,7 @@ v0.1 for comparison: tasks 1-10 cost 2968 tokens against 5309 (1.8x), with a 948
 
 Method:
 
-- 30 fixed tasks, run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`. The C7 numbers (`totals` and the four keys `tasks1to11`, `tasks1to11LikeForLike`, `all`, `allLikeForLike` in `summary`) cover tasks 1-26 only, so they stay comparable with earlier runs.
+- 32 fixed tasks, run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`. The C7 numbers (`totals` and the four keys `tasks1to11`, `tasks1to11LikeForLike`, `all`, `allLikeForLike` in `summary`) cover tasks 1-26 only, so they stay comparable with earlier runs.
 - Tasks 1-5 and 11 run on the test fixtures (a single package, a monorepo, and a copy of the single package with extra files). Tasks 6-10 and 12-17 run on `honojs/hono` at a pinned commit (see `spikes/README.md`). Tasks 18-25 run on `pallets/click` at a pinned commit, task 26 on the Python fixture. Tasks 27-28 run on a generated copy of the monorepo fixture, tasks 29-30 on `typescript-eslint` at a pinned commit. The script checks the commits, and starts the Python server from `GROOT_PY_SERVER_PATH` (default: the repo's `basedpyright` dev dependency). Click is read as source and not installed. The script checks each clone only when it exists, so a missing clone skips its tasks.
 - Count = the call text plus the output text, for every step, on both sides. For groot, the call text is the tool name and its JSON arguments.
 - Each task has two flows, `groot` and `baseline`, with tokens, requests and turns (`flows` in each result; its steps are the `groot` and `baseline` arrays). Each step has its tool and its turn. The turn rule: a step starts a new turn only when it needs an earlier output (a file list from `rg`, a total from a page header, a file that an Edit must read first). So paged references take 2 turns (page 1, then the other pages together), the rename baseline 3 (`rg`, Reads, Edits), the type baseline of task 7 3 (`rg`, `rg` in the imported file, Read), and the `symbol_brief` baseline 1 (three independent calls).
@@ -110,6 +112,11 @@ Question: does a references or rename answer list every file that uses the symbo
 
 Result over the 11 tasks: 184 oracle files; 171 found, 0 named, 13 explained, 0 known misses, 0 unexplained, 0 groot-only, 0 stale notes. The baselines miss 18 files and list 13 that are not references.
 
+With the Java tasks 31 and 32 (13 tasks): 233 oracle files; 209 found, 24 explained, 0 named, 0 known misses, 0 unexplained. The 3 real misses of S7b are closed:
+
+- Task 32 (`Mockito`, the check limited to `mockito-integration-tests/junit-jupiter-parallel-tests`): `NestedParallelTest.java` and `ParallelBugTest.java` are found. The check is limited to that subproject because about 650 files name `Mockito` only in imports, Javadoc or strings.
+- Task 31 (`MockMaker`): `DoNotmockEnforcerTest.java` (extensions-tests) names `MockMaker` only in a block comment, so it is `not-a-ref`. S7b counted it as real because its check saw no comment marker on that line. The other 10 `rg`-only files are Javadoc, comments, strings and the declaration.
+
 The first `bench-v2` run had 20 known misses. `fix-missed-refs` (D3 item 2) removed them all:
 
 - Tasks 20 and 21 (click, Python): 4 and 14 files in `tests/`. groot now sends `autoSearchPaths: true` (a sent `analysis` section without it turned it off, so `import click` in `tests/` did not resolve to `src/click`). Python files that the server does not load (outside the pyright `include`, matched by `exclude`, or under a dot folder) are now opened when they use the name, like the TS test files of v0.2.1: within the 12-file cap, with a `not searched` note and a rename refusal past it. The `rg` baselines still miss these files, because they search `src` only.
@@ -127,6 +134,29 @@ Limits:
 ## Latency
 
 Warm p50 per tool is 1-3 ms on the fixtures, and at most 33 ms on hono (references and rename dry run), on Node 24. On Python (`pallets/click`, basedpyright 1.40.2) it is 1-5 ms for every tool, with `outline`, `symbol_brief`, `lsp_workspace_symbol` and `lsp_definition` with `kind: implementation` (the second `lsp_definition` row) included. These were 515 ms at first: basedpyright reports each references or implementation request as a progress, which made the next call wait a quiet period. The Python engine now tells readiness to ignore that progress (`ignoreProgress`). Raw numbers: `bench/results/latency.json` (`bun bench/latency.ts`). The first call in a project is cold: expect about 1.5 s on hono and up to 8 s on a large monorepo. The tool says "server warming up" and asks you to retry when it takes longer than 15 s.
+
+## Java
+
+### Disk scan per call
+
+jdtls has no file watcher of its own, so before each call groot scans the root for `.java` and build files and sends what changed. Cost of one scan (p50 of 10, after a first scan, Apple M3 Pro, `bun`):
+
+| tree | p50 |
+|---|---|
+| mockito (1016 `.java`) | 4 ms |
+| log4j (2578 `.java`) | 13 ms |
+| synthetic, 49 500 `.java` in 990 folders | 91-95 ms |
+| synthetic, 36 000 `.java` and 12 000 other files in 3000 deep folders | 98 ms |
+
+A scan of a large tree costs about 100 ms, so a call that comes less than 2 s after the last scan of the same root reuses it (the change reaches jdtls with the next call). The scan stops at 50 000 files; past that, jdtls gets no file events.
+
+### Benchmark tasks (31-32)
+
+`bun bench/tokens.ts` runs them when `spikes/.cache/mockito` is cloned (see `spikes/README.md`) and jdtls is found (`GROOT_JDTLS_PATH` or PATH); else it skips them. `GROOT_JAVA_HOME` is passed on (measured with JDK 25, jdtls 1.63.0). Before the tasks, a warm-up repeats a call until the answer is not "importing"; it is not counted. The first import of mockito took about 30 s here with a warm `~/.gradle`; a first run with an empty `~/.gradle` took 130 s in S7b. For Gradle builds jdtls starts a Gradle daemon, which stays after groot stops jdtls (Gradle's own idle timeout); stop it with `pkill -f GradleDaemon` or `./gradlew --stop`.
+
+### Ready signal
+
+jdtls is ready exactly at its `ServiceReady` message, with no quiet period after it. Checked on mockito with a cold `-data` folder: references of `MockMaker` (36 files) and `Mockito` (366 files) asked right after the first answer that was not "importing" equal the counts asked 10 s later.
 
 ## Duplicate servers (S5)
 

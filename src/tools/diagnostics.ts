@@ -1,5 +1,5 @@
 import type { ArgSpec } from "../core/args";
-import { staleDiagnosticsNote } from "../core/notes";
+import { ImportingError, staleDiagnosticsNote } from "../core/notes";
 import type { ServerAccess, ToolSpec } from "../core/tool-core";
 import { CancelledError } from "../lsp/client";
 import {
@@ -45,7 +45,7 @@ export const diagnosticsTool: ToolSpec = {
     const filter = args.severity as SeverityFilter;
 
     // Sync every file first, so the version we wait for is the final one.
-    type Slot = { file: string; server?: ServerAccess; error?: string };
+    type Slot = { file: string; server?: ServerAccess; error?: string; importing?: boolean };
     const slots: Slot[] = [];
     const seen = new Set<string>();
     for (const file of files) {
@@ -56,7 +56,9 @@ export const diagnosticsTool: ToolSpec = {
         slots.push({ file, server });
       } catch (e) {
         if (e instanceof CancelledError) throw e;
-        slots.push({ file, error: reasonOf(e, file) });
+        // An importing server is not a failure: its text says when to ask again.
+        if (e instanceof ImportingError) slots.push({ file, error: e.message, importing: true });
+        else slots.push({ file, error: reasonOf(e, file) });
       }
     }
 
@@ -85,6 +87,7 @@ export const diagnosticsTool: ToolSpec = {
       filter,
       trailer([], warming > 0 ? warming : undefined),
     );
-    return { text, ...(sections.every((s) => s.error !== undefined) ? { isError: true } : {}) };
+    const failed = sections.every((s) => s.error !== undefined) && !slots.some((s) => s.importing);
+    return { text, ...(failed ? { isError: true } : {}) };
   },
 };

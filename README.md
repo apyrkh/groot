@@ -20,7 +20,7 @@ Any MCP client:
 { "mcpServers": { "groot": { "command": "npx", "args": ["-y", "groot-mcp"] } } }
 ```
 
-Works on TypeScript, JavaScript and Python projects. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses the client's workspace root, or the current directory.
+Works on TypeScript, JavaScript, Python and Java projects. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses the client's workspace root, or the current directory.
 
 ## Why groot
 
@@ -92,8 +92,12 @@ Total over 26 tasks: 8582 tokens with groot, including the 1116-token tool schem
   ```
 
   groot looks in `.venv/bin`, `venv/bin`, `node_modules/.bin`, then `PATH`. `GROOT_PY_ENGINE` picks the server and `GROOT_PY_SERVER_PATH` sets its binary. `pyright` has no `kind: implementation`.
-- Languages: TypeScript, JavaScript and Python. Mixed repos work: each file goes to the language of its extension. Windows is not tested.
-- Rename writes nothing if a file changed since groot read it. It refuses file renames and edits outside the workspace or in `node_modules`.
+- Java: groot does not bundle a server. Install jdtls (`brew install jdtls`, or a release from download.eclipse.org/jdtls); it needs a JDK 25+ (older jdtls releases run on 21) and `python3`. groot looks at `GROOT_JDTLS_PATH`, then `PATH`. `GROOT_JAVA_HOME` sets the JDK that runs jdtls (else `JAVA_HOME`). Open the repo at its build root (the folder with the root `pom.xml` or `settings.gradle`), so all modules are imported.
+  - The first call starts the Maven or Gradle import, which can take minutes. Until it ends, calls answer "importing … repeat this call in 30 s" and `groot_status` shows `importing`. After 5 minutes calls go on and say the results may be incomplete.
+  - jdtls has no file watcher: groot tells it about disk changes before a call (at most once in 2 s). A file written just before a call may show up only in the next call.
+  - jdtls keeps its workspace in the user cache (`~/Library/Caches/groot-mcp/jdtls/` on macOS, else `$XDG_CACHE_HOME` or `~/.cache`), 250-400 MB per repo; a kept folder makes the next start fast. The import writes build output (`target/`, `build/`, `bin/`, `.gradle/`) into the repo; Gradle builds also start a Gradle daemon that stays after groot stops (`./gradlew --stop`).
+- Languages: TypeScript, JavaScript, Python and Java. Mixed repos work: each file goes to the language of its extension. Windows is not tested.
+- Rename writes nothing if a file changed since groot read it. It refuses file operations (except the file rename of a Java class rename) and edits outside the workspace or in `node_modules`.
 - groot runs the language server from your project's `node_modules`. That is as trusted as running your project.
 
 The full list of limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).

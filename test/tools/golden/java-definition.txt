@@ -1,0 +1,3 @@
+Shape → core/src/main/java/demo/core/Shape.java:4:18
+  public interface Shape {
+(resolved at line 10)

@@ -109,3 +109,17 @@ export function configGlob(
   const leafIsFile = opts.wildcardLeafIsFile && /[*?]/.test(parts[parts.length - 1] as string);
   return new RegExp(`${re}${leafIsFile ? "" : "(?:/.*)?"}$`, flags);
 }
+
+/** Reads `a.b.c` from a nested settings object (a `workspace/configuration` answer). */
+export function getSection(
+  settings: Record<string, unknown>,
+  section: string | undefined,
+): unknown {
+  if (section === undefined) return settings;
+  let cur: unknown = settings;
+  for (const part of section.split(".")) {
+    if (typeof cur !== "object" || cur === null || !(part in cur)) return null;
+    cur = (cur as Record<string, unknown>)[part];
+  }
+  return cur;
+}

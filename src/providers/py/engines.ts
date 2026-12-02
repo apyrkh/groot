@@ -1,4 +1,5 @@
 import { dirname } from "../../core/paths";
+import { getSection } from "../config-files";
 import type { Engine, EngineContext, EngineSetup } from "../types";
 
 export type PyEngineId = "basedpyright" | "pyright";
@@ -175,17 +176,6 @@ function engineFor(id: PyEngineId, found: Found): Engine {
       };
     },
   };
-}
-
-/** Reads `a.b.c` from a nested settings object. */
-function getSection(settings: Record<string, unknown>, section: string | undefined): unknown {
-  if (section === undefined) return settings;
-  let cur: unknown = settings;
-  for (const part of section.split(".")) {
-    if (typeof cur !== "object" || cur === null || !(part in cur)) return null;
-    cur = (cur as Record<string, unknown>)[part];
-  }
-  return cur;
 }
 
 /** An engine whose start explains how to install a server, for a project that has none. */

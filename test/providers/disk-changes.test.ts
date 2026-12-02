@@ -11,7 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createLogger } from "../../src/logger";
-import { diskChangeNotifier, MAX_SCAN_FILES } from "../../src/providers/ts/disk-changes";
+import { diskChangeNotifier } from "../../src/providers/disk-changes";
+import { TSGO_SCAN } from "../../src/providers/ts/engines";
 import type { DiagnosticsPullInput, EngineContext } from "../../src/providers/types";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 
@@ -47,7 +48,7 @@ function setup(over: Partial<Runtime> = {}) {
     uri: "",
     isOpen: (p) => open.has(p),
   };
-  const check = diskChangeNotifier(ctx);
+  const check = diskChangeNotifier(ctx, TSGO_SCAN);
   const uri = (rel: string) => runtime.toFileUri(join(root, rel));
   return { root, check: () => check(input), sent, open, uri };
 }
@@ -107,7 +108,7 @@ describe("disk change notifier", () => {
   });
 
   test("over the file cap: may lag, nothing sent", async () => {
-    const many = Array.from({ length: MAX_SCAN_FILES + 1 }, (_, i) => ({
+    const many = Array.from({ length: TSGO_SCAN.maxFiles + 1 }, (_, i) => ({
       name: `f${i}.ts`,
       isFile: true,
       isDirectory: false,
@@ -115,5 +116,38 @@ describe("disk change notifier", () => {
     const t = setup({ readdir: async () => many });
     expect(await t.check()).toBe(true);
     expect(t.sent).toHaveLength(0);
+  });
+
+  test("minIntervalMs: a scan soon after the last one is skipped, a later one runs", async () => {
+    let reads = 0;
+    let time = 1000;
+    const real = detectRuntime();
+    const root = join(base, `r${n++}`);
+    mkdirSync(root);
+    const runtime: Runtime = {
+      ...real,
+      writeStderr: () => {},
+      readdir: (p) => {
+        reads++;
+        return real.readdir(p);
+      },
+    };
+    const check = diskChangeNotifier(
+      { root, runtime, logger: createLogger(runtime, "error") },
+      { ...TSGO_SCAN, minIntervalMs: 2000, now: () => time },
+    );
+    const sent: unknown[] = [];
+    const input = { notify: (_m: string, p: unknown) => void sent.push(p), isOpen: () => false };
+    await check(input);
+    expect(reads).toBe(1);
+    put(join(root, "a.ts"));
+    time += 1999;
+    await check(input);
+    expect(reads).toBe(1);
+    expect(sent).toHaveLength(0);
+    time += 1;
+    await check(input);
+    expect(reads).toBe(2);
+    expect(sent).toHaveLength(1);
   });
 });
