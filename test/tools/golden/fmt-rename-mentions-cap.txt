@@ -1,0 +1,15 @@
+Would rename Ctx → Context: 1 edit in 1 file (dry run, nothing written)
+src/f00.ts: 1:3
+text mentions not renamed (25 lines in 6 files):
+src/f00.ts:3: ctx.Ctx()
+test/t0.ts:1: runner.Ctx(0)
+test/t0.ts:11: runner.Ctx(1)
+test/t0.ts:21: runner.Ctx(2)
+test/t0.ts:31: runner.Ctx(3)
+test/t0.ts:41: runner.Ctx(4)
+test/t1.ts:1: runner.Ctx(5)
+test/t1.ts:11: runner.Ctx(6)
+test/t1.ts:21: runner.Ctx(7)
+test/t1.ts:31: runner.Ctx(8)
++15 more in 4 files
+(text search stopped at the walk limit; more mentions may exist)

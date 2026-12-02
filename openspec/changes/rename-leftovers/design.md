@@ -67,6 +67,18 @@ Search calls (`rg`, `grep`, `sed`) after a rename: now 7 of 8 hono runs and all 
 ## Decisions without the user
 
 - Line-based, whole-word, source files only, cap 10 lines and 100 characters, shown on dry run too, list placed before the notes, no argument added.
+- `findMentions` takes the edited files' text from the planned writes (no second read). On an applied rename, a listed line of an edited file is shown from the text after the write, so the agent can edit it as it is on disk. A file the rename moves is shown at its new path.
+- `wordRegex` stays exported from `dependents.ts` (no new module): `mentions.ts` already imports `scanTree` from there.
+- The walk-limit case adds one line after the list: `(text search stopped at the walk limit; more mentions may exist)`. Only when there is a list; with no list the existing capped note already covers it.
+- A second tree walk is kept: it costs 9 ms on hono and 4 ms on click (task 5.1), so reusing the dependents scan is not worth the extra plumbing.
+- The `rename-barrel` golden now lists the 2 lines of `src/user.ts` that still use the kept name `add`. That is the intended output, not a regression.
+
+## Measurements (task 5.1, pinned clones, dry run)
+
+- hono `mergePath` → `joinPaths`: 28 edits in 3 files; 20 lines in 5 files listed (6 in the 2 edited files first: test titles and doc examples; then other files, e.g. `src/client/client.ts`, which has its own `mergePath`). Search alone: 9 ms; whole dry run 553 ms.
+- click `Context.invoke` → `run_command`: 10 edits in 4 files; 553 lines in 23 files (`invoke` is also an English word and the name of `Command.invoke` and `CliRunner.invoke`). Search alone: 4 ms.
+  - The real misses are `src/click/decorators.py:63` and `tests/test_commands.py:12, 37, 266, 285` (`ctx.invoke(` on untyped values). All are in edited files, so they are in the first group, but they are not in the first 10: the edited group starts with 28 lines of `src/click/core.py`, mostly docstring prose.
+  - So on click the list gives the count and the files, not the 4 callers. Possible follow-up (not built, needs the user or `ab-rerun` evidence): inside the edited group, put lines whose match has the same receiver as an edit (`ctx.invoke`, `self.invoke`) first. On click that puts the 5 misses (and 1 `self.invoke` of `Command.invoke`) in the first 10; on hono it changes nothing.
 
 ## Decisions by the user
 

@@ -1,7 +1,10 @@
+import type { MentionsResult } from "../../core/mentions";
 import { displayPath, joinLines } from "./shared";
 
 export const MAX_FILES = 30;
 export const MAX_POSITIONS = 8;
+export const MAX_MENTIONS = 10;
+export const MAX_MENTION_CHARS = 100;
 
 export interface RenameFile {
   /** Absolute path. */
@@ -24,6 +27,8 @@ export interface RenameInput {
   /** Sorted by path. */
   files: readonly RenameFile[];
   applied: boolean;
+  /** Lines that still use the old name, outside the edits, in the order to show. */
+  mentions?: MentionsResult;
   notes?: readonly string[];
 }
 
@@ -64,6 +69,25 @@ export function formatRename(input: RenameInput): string {
       `(old name kept at ${shown.join(", ")}${more > 0 ? ` +${more} more` : ""}; code that uses it there is not renamed — rename at that place to go on)`,
     );
   }
+  if (input.mentions) out.push(...mentionLines(root, input.mentions));
   out.push(...(input.notes ?? []));
   return joinLines(out);
+}
+
+const fileCount = (lines: readonly { path: string }[]) => new Set(lines.map((m) => m.path)).size;
+
+function mentionLines(root: string, { lines, walkCapped }: MentionsResult): string[] {
+  if (lines.length === 0) return [];
+  const out = [
+    `text mentions not renamed (${plural(lines.length, "line")} in ${plural(fileCount(lines), "file")}):`,
+  ];
+  for (const m of lines.slice(0, MAX_MENTIONS)) {
+    const text = m.text.trim();
+    const cut = text.length > MAX_MENTION_CHARS ? `${text.slice(0, MAX_MENTION_CHARS)}…` : text;
+    out.push(`${displayPath(root, m.path)}:${m.line}: ${cut}`);
+  }
+  const rest = lines.slice(MAX_MENTIONS);
+  if (rest.length > 0) out.push(`+${rest.length} more in ${plural(fileCount(rest), "file")}`);
+  if (walkCapped) out.push("(text search stopped at the walk limit; more mentions may exist)");
+  return out;
 }

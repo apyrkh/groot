@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
@@ -129,6 +129,28 @@ describe("Python fixture (basedpyright)", () => {
       { file: "shop/cart.py", line: 5, symbol: "total", newName: "class" },
       true,
     );
+  }, 90_000);
+
+  test("rename lists an untyped call it cannot link", async () => {
+    const fx = copyFixture("python");
+    const core = createToolCore({
+      runtime,
+      logger,
+      providers: [createPyProvider({ logger, serverPath: repoPyServer })],
+      tools: allTools,
+    });
+    cleanups.push(() => fx.cleanup());
+    cleanups.push(() => core.dispose());
+    const legacy = "def run(pricing):\n    return pricing.apply_discount(10.0, 0.1)\n";
+    writeFileSync(join(fx.dir, "shop/legacy.py"), legacy);
+    const res = await core.run(
+      "lsp_rename",
+      { file: "shop/pricing.py", line: 4, symbol: "apply_discount", newName: "discounted" },
+      { root: fx.dir },
+    );
+    expect(res.isError).toBeUndefined();
+    expectGolden("py-rename-leftovers", res.text);
+    expect(readFileSync(join(fx.dir, "shop/legacy.py"), "utf8")).toBe(legacy);
   }, 90_000);
 
   test("groot_status shows the Python server", async () => {

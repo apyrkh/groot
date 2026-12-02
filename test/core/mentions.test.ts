@@ -1,0 +1,74 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { wordRegex } from "../../src/core/dependents";
+import { findMentions, mentionsInText } from "../../src/core/mentions";
+import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
+
+describe("mentionsInText", () => {
+  const word = wordRegex("Foo");
+  test("whole words only, one entry per line, 1-based lines", () => {
+    const text = "FooBar\nnew Foo(Foo)\n$Foo Foo$ _Foo\n// Foo here\r\nx.Foo()";
+    expect(mentionsInText(text, word)).toEqual([
+      { line: 2, text: "new Foo(Foo)" },
+      { line: 4, text: "// Foo here" },
+      { line: 5, text: "x.Foo()" },
+    ]);
+  });
+  test("edited places are skipped; a line with another use stays", () => {
+    const text = "import { Foo } from 'x';\nFoo(); // Foo";
+    const skip = new Set(["1:10", "2:1"]);
+    expect(mentionsInText(text, word, skip)).toEqual([{ line: 2, text: "Foo(); // Foo" }]);
+    expect(mentionsInText(text, word, new Set(["1:10", "2:1", "2:11"]))).toEqual([]);
+  });
+});
+
+describe("findMentions", () => {
+  let env: TestEnv;
+  afterEach(() => env.cleanup());
+
+  test("edited files first, then the other files, each by path and line", async () => {
+    env = makeEnv();
+    const edited = env.file("src/z.fake", "Widget a\n// Widget doc\n");
+    env.file("src/a.fake", "x\nWidget title\n");
+    env.file("lib/b.fake", "WidgetFactory\nWidget()\n");
+    env.file("node_modules/x/a.fake", "Widget in ignored dir");
+    env.file("big.fake", `Widget ${"x".repeat(1_000_001)}`);
+    env.file("notes.txt", "Widget in a file the provider does not claim");
+    const r = await findMentions(env.runtime, env.provider, env.root, "Widget", [
+      {
+        path: edited,
+        before: "Widget a\n// Widget doc\n",
+        after: "Gadget a\n// Widget doc\n",
+        positions: [{ line: 1, column: 1 }],
+      },
+    ]);
+    expect(r.walkCapped).toBe(false);
+    expect(r.lines.map((m) => [m.path.slice(env.root.length + 1), m.line, m.text])).toEqual([
+      ["src/z.fake", 2, "// Widget doc"],
+      ["lib/b.fake", 2, "Widget()"],
+      ["src/a.fake", 2, "Widget title"],
+    ]);
+  });
+
+  test("shown lines of an edited file come from the text after the edit", async () => {
+    env = makeEnv();
+    const p = env.file("a.fake", "Widget(); // Widget\n");
+    const r = await findMentions(env.runtime, env.provider, env.root, "Widget", [
+      {
+        path: p,
+        before: "Widget(); // Widget\n",
+        after: "Gadget(); // Widget\n",
+        positions: [{ line: 1, column: 1 }],
+      },
+    ]);
+    expect(r.lines.map((m) => m.text)).toEqual(["Gadget(); // Widget"]);
+  });
+
+  test("a cancelled call returns no lines", async () => {
+    env = makeEnv();
+    env.file("a.fake", "Widget");
+    const ac = new AbortController();
+    ac.abort();
+    const r = await findMentions(env.runtime, env.provider, env.root, "Widget", [], ac.signal);
+    expect(r.lines).toEqual([]);
+  });
+});

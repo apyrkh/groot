@@ -4,3 +4,6 @@ src/index.ts: 1:10, 3:22
 src/math.ts: 1:17
 src/other.ts: 1:10, 3:21
 (old name kept at src/barrel.ts:1:10; code that uses it there is not renamed — rename at that place to go on)
+text mentions not renamed (2 lines in 1 file):
+src/user.ts:1: import { add } from "./barrel";
+src/user.ts:2: export const u = add(1, 2);

@@ -1,0 +1,7 @@
+Renamed add → plus: 5 edits in 3 files (applied)
+src/index.ts: 1:10, 3:22
+src/math.ts: 2:17
+src/other.ts: 1:10, 3:21
+text mentions not renamed (2 lines in 2 files):
+src/math.ts:1: // add sums two numbers
+src/math.test.ts:1: export const cases = [["add returns the sum", 3]];

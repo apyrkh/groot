@@ -44,6 +44,10 @@ export interface UnsearchedFile {
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Global regex for `identifier` as a whole word: what counts as a use of the name. */
+export const wordRegex = (identifier: string): RegExp =>
+  new RegExp(`(?<![\\w$])${escapeRegExp(identifier)}(?![\\w$])`, "g");
+
 export interface TreeScan {
   /** Relative directories ("" is the root) that hold a project marker. */
   projectDirs: ReadonlySet<string>;
@@ -135,7 +139,7 @@ export async function openDependents(
   signal?: AbortSignal,
 ): Promise<DependentsResult> {
   const { provider, root } = handle;
-  const word = new RegExp(`(?<![\\w$])${escapeRegExp(identifier)}(?![\\w$])`, "g");
+  const word = wordRegex(identifier);
   const scan = await scanTree(runtime, provider, root);
   const { projectDirs, candidates, walkCapped } = scan;
 

@@ -7,6 +7,7 @@ import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
 import { type DependentsResult, openDependents, scanTree } from "./dependents";
+import { type EditedText, findMentions, type MentionsResult } from "./mentions";
 import {
   CANCELLED_TEXT,
   ImportingError,
@@ -91,6 +92,12 @@ export interface ToolContext {
   workspaces(): Promise<WorkspaceAccess[]>;
   /** Opens one file per dependent project of `identifier`, then waits for readiness (A5). */
   openDependents(handle: ServerHandle, identifier: string): Promise<DependentsResult>;
+  /** Lines in the server's root that still use `identifier`, outside the edited places. */
+  findMentions(
+    handle: ServerHandle,
+    identifier: string,
+    edited: readonly EditedText[],
+  ): Promise<MentionsResult>;
 }
 
 export interface ToolSpec {
@@ -290,6 +297,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         writeFiles: (files) => writeAll(deps.runtime, files),
         openDependents: (handle, identifier) =>
           openDependents(deps.runtime, handle, identifier, signal),
+        findMentions: (handle, identifier, edited) =>
+          findMentions(deps.runtime, handle.provider, handle.root, identifier, edited, signal),
         async workspaces() {
           const realRoot = await deps.runtime.realpath(opts.root);
           const found: WorkspaceAccess[] = [];
