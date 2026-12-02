@@ -1,7 +1,10 @@
+import type { MentionsResult } from "../../core/mentions";
 import { displayPath, joinLines } from "./shared";
 
 export const MAX_FILES = 30;
 export const MAX_POSITIONS = 8;
+export const MAX_MENTIONS = 10;
+export const MAX_MENTION_CHARS = 100;
 
 export interface RenameFile {
   /** Absolute path. */
@@ -24,6 +27,8 @@ export interface RenameInput {
   /** Sorted by path. */
   files: readonly RenameFile[];
   applied: boolean;
+  /** Lines that still use the old name, outside the edits, in the order to show. */
+  mentions?: MentionsResult;
   notes?: readonly string[];
 }
 
@@ -64,6 +69,35 @@ export function formatRename(input: RenameInput): string {
       `(old name kept at ${shown.join(", ")}${more > 0 ? ` +${more} more` : ""}; code that uses it there is not renamed — rename at that place to go on)`,
     );
   }
+  if (input.mentions) out.push(...mentionLines(root, input.oldName, input.mentions));
   out.push(...(input.notes ?? []));
   return joinLines(out);
+}
+
+const fileCount = (lines: readonly { path: string }[]) => new Set(lines.map((m) => m.path)).size;
+
+/** Cuts a long line to MAX_MENTION_CHARS, moving the window so the first `name` stays visible. */
+function cutLine(text: string, name: string): string {
+  if (text.length <= MAX_MENTION_CHARS) return text;
+  const at = text.indexOf(name);
+  const start =
+    at + name.length <= MAX_MENTION_CHARS
+      ? 0
+      : Math.min(Math.max(0, at - 20), text.length - MAX_MENTION_CHARS);
+  const end = start + MAX_MENTION_CHARS;
+  return `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}`;
+}
+
+function mentionLines(root: string, name: string, { lines, walkCapped }: MentionsResult): string[] {
+  if (lines.length === 0) return [];
+  const out = [
+    `text mentions not renamed (${plural(lines.length, "line")} in ${plural(fileCount(lines), "file")}):`,
+  ];
+  for (const m of lines.slice(0, MAX_MENTIONS)) {
+    out.push(`${displayPath(root, m.path)}:${m.line}: ${cutLine(m.text.trim(), name)}`);
+  }
+  const rest = lines.slice(MAX_MENTIONS);
+  if (rest.length > 0) out.push(`+${rest.length} more in ${plural(fileCount(rest), "file")}`);
+  if (walkCapped) out.push("(text search stopped at the walk limit; more mentions may exist)");
+  return out;
 }

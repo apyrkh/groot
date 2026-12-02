@@ -169,6 +169,18 @@ export const renameTool: ToolSpec = {
     const planned = await plan(handle, parsed.files, oldName, newName, versions);
     if ("error" in planned) return err(planned.error);
 
+    // On the text before the write, so the edit positions match.
+    const mentions = await ctx.findMentions(
+      handle,
+      oldName,
+      planned.writes.map((w, i) => ({
+        path: w.path,
+        before: w.oldText,
+        ...(dryRun ? {} : { after: w.newText, ...(w.moveTo ? { moveTo: w.moveTo } : {}) }),
+        positions: planned.files[i]?.positions ?? [],
+      })),
+    );
+
     let cancelNote: string | undefined;
     if (!dryRun) {
       // The write phase is never cut: a cancel waits for it, and the answer says what was written.
@@ -214,6 +226,7 @@ export const renameTool: ToolSpec = {
         newName,
         files: planned.files,
         applied: !dryRun,
+        mentions,
         notes: [...(cancelNote ? [cancelNote] : []), ...trailer(notes, warmingMs)],
       }),
     };

@@ -1,0 +1,6 @@
+Renamed apply_discount → discounted: 5 edits in 3 files (applied)
+shop/broken.py: 1:26, 3:14
+shop/cart.py: 1:36, 6:16
+shop/pricing.py: 4:5
+text mentions not renamed (1 line in 1 file):
+shop/legacy.py:2: return pricing.apply_discount(10.0, 0.1)

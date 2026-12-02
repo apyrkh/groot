@@ -73,4 +73,58 @@ describe("rename formatter", () => {
       }),
     );
   });
+
+  describe("text mentions not renamed", () => {
+    const m = (path: string, line: number, text: string) => ({ path: `/w/${path}`, line, text });
+    const base = { root: "/w", oldName: "Ctx", newName: "Context", files: files(1), applied: true };
+    test("no mention prints nothing", () => {
+      expect(
+        formatRename({ ...base, mentions: { lines: [], walkCapped: false }, notes: ["(n)"] }),
+      ).toBe("Renamed Ctx → Context: 1 edit in 1 file (applied)\nsrc/f00.ts: 1:3\n(n)");
+    });
+    test("few lines come after the kept line and before the notes", () => {
+      expectGolden(
+        "fmt-rename-mentions",
+        formatRename({
+          ...base,
+          files: [{ path: "/w/src/f00.ts", positions: pos(1), kept: pos(1) }],
+          mentions: {
+            lines: [
+              m("src/f00.ts", 7, "  // Ctx is made per request  "),
+              m("test/ctx.test.ts", 4, "\tit('Ctx keeps the env', () => {"),
+            ],
+            walkCapped: false,
+          },
+          notes: ["(note)"],
+        }),
+      );
+    });
+    test("over the cap: 10 lines shown in the given order, the rest counted", () => {
+      const lines = [
+        m("src/f00.ts", 3, "ctx.Ctx()"),
+        ...Array.from({ length: 24 }, (_, i) =>
+          m(`test/t${Math.floor(i / 5)}.ts`, (i % 5) * 10 + 1, `runner.Ctx(${i})`),
+        ),
+      ];
+      expectGolden(
+        "fmt-rename-mentions-cap",
+        formatRename({ ...base, applied: false, mentions: { lines, walkCapped: true } }),
+      );
+    });
+    test("a long line is cut at 100 characters", () => {
+      const out = formatRename({
+        ...base,
+        mentions: { lines: [m("a.ts", 1, `  ${"x".repeat(120)}`)], walkCapped: false },
+      });
+      expect(out.split("\n").at(-1)).toBe(`a.ts:1: ${"x".repeat(100)}…`);
+    });
+    test("a long line with the name past the cut shows a window around the name", () => {
+      const text = `${"a".repeat(130)} Ctx ${"b".repeat(100)}`;
+      const out = formatRename({
+        ...base,
+        mentions: { lines: [m("a.ts", 1, text)], walkCapped: false },
+      });
+      expect(out.split("\n").at(-1)).toBe(`a.ts:1: …${"a".repeat(19)} Ctx ${"b".repeat(76)}…`);
+    });
+  });
 });

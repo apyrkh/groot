@@ -182,6 +182,27 @@ describe("lsp_rename on the single-package fixture", () => {
     expect(diag.text).toContain("clean");
   }, 60_000);
 
+  test("a comment and a test title keep the old name and are listed", async () => {
+    const { fx, call, read } = setup("single");
+    writeFileSync(
+      join(fx.dir, "src/math.ts"),
+      "// add sums two numbers\nexport function add(a: number, b: number): number {\n  return a + b;\n}\n\nexport const ZERO = 0;\n",
+    );
+    writeFileSync(
+      join(fx.dir, "src/math.test.ts"),
+      'export const cases = [["add returns the sum", 3]];\n',
+    );
+    const args = { file: "src/math.ts", line: 2, symbol: "add", newName: "plus" };
+    const dry = await call("lsp_rename", { ...args, dryRun: true });
+    expect(dry.isError).toBeUndefined();
+    expectGolden("rename-leftovers-dry", dry.text);
+    const real = await call("lsp_rename", args);
+    expect(real.isError).toBeUndefined();
+    expectGolden("rename-leftovers", real.text);
+    expect(read("src/math.ts")).toStartWith("// add sums two numbers\nexport function plus(");
+    expect(read("src/math.test.ts")).toContain('"add returns the sum"');
+  }, 60_000);
+
   test("a named re-export keeps the old name and the output says where", async () => {
     const { fx, call, read } = setup("single");
     writeFileSync(join(fx.dir, "src/barrel.ts"), 'export { add } from "./math";\n');
