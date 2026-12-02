@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { positionArgs } from "../../src/core/args";
 import { warmingNote } from "../../src/core/notes";
 import { createToolCore, type ToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { detectRuntime, type Runtime } from "../../src/runtime";
-import { makeEnv, sleep, type TestEnv } from "../fake-lsp/helpers";
+import { makeEnv, pidAlive, sleep, type TestEnv } from "../fake-lsp/helpers";
 import type { FakeOptions } from "../fake-lsp/provider";
 import type { Scenario } from "../fake-lsp/server";
 
@@ -584,6 +585,77 @@ describe("importing answer", () => {
     expect(JSON.parse((await core.run("seen", {}, { root: env.root })).text)).toEqual([
       "importing",
     ]);
+  });
+});
+
+describe("call to a root stopped by the server budget", () => {
+  const IMPORTING = /^fake-engine is importing the project: 0 s so far\./;
+  /** Two roots: the env root and a git repo beside it, with one cap and a short idle minimum. */
+  function budgetCore(scenario: Scenario, opts: FakeOptions) {
+    env = makeEnv(scenario, { quietMs: 50, ...opts });
+    const spawned: number[] = [];
+    const runtime: Runtime = {
+      ...env.runtime,
+      spawn: (...a) => {
+        const p = env.runtime.spawn(...a);
+        spawned.push(p.pid ?? -1);
+        return p;
+      },
+    };
+    const core = createToolCore({
+      runtime,
+      logger: env.logger,
+      providers: [env.provider],
+      tools: [probe],
+      maxServers: 1,
+      minEvictIdleMs: 100,
+    });
+    cores.push(core);
+    // A git repo outside the root has its own server key.
+    const repo = `${env.root}-other`;
+    mkdirSync(join(repo, ".git"), { recursive: true });
+    writeFileSync(join(repo, "x.fake"), "x\n");
+    const cleanup = env.cleanup;
+    env.cleanup = () => {
+      cleanup();
+      rmSync(repo, { recursive: true, force: true });
+    };
+    const other = join(repo, "x.fake");
+    const a = env.file("a.fake");
+    const call = (file: string) => core.run("probe", { file }, { root: env.root });
+    /** Uses `other` after the idle minimum, so the `a` server is stopped. */
+    const evictA = async () => {
+      const first = spawned[0];
+      await sleep(150);
+      expect((await call(other)).isError).toBeUndefined();
+      const end = Date.now() + 3000;
+      while (pidAlive(first) && Date.now() < end) await sleep(10);
+      expect(pidAlive(first)).toBe(false);
+    };
+    return { call, a, evictA, spawned };
+  }
+
+  test("a new server starts, waits for readiness and answers in the normal shape", async () => {
+    const b = budgetCore({ progress: [{ beginMs: 10, endMs: 250 }] }, { capMs: 3000 });
+    expect(await b.call(b.a)).toEqual({ text: "docs=1" });
+    await b.evictA();
+    const t0 = Date.now();
+    expect(await b.call(b.a)).toEqual({ text: "docs=1" });
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(200);
+    expect(b.spawned).toHaveLength(3);
+    expect(pidAlive(b.spawned[2])).toBe(true);
+  });
+
+  test("with a ready signal: the importing answer, as on a first start", async () => {
+    const b = budgetCore(
+      { notifications: [{ method: "fake/ready", params: { ready: true }, ms: 450 }] },
+      { readySignal: "fake/ready", capMs: 300 },
+    );
+    expect((await b.call(b.a)).text).toMatch(IMPORTING);
+    expect(await b.call(b.a)).toEqual({ text: "docs=1" });
+    await b.evictA();
+    expect((await b.call(b.a)).text).toMatch(IMPORTING);
+    expect(b.spawned).toHaveLength(3);
   });
 });
 

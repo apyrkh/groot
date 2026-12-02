@@ -77,6 +77,11 @@ export class ProviderRegistry {
   private readonly idleMs: number;
   private readonly backoffMs: number;
   private readonly clock: Clock;
+  private readonly maxServers: number;
+  private readonly memoryBudgetBytes: number;
+  private readonly minEvictIdleMs: number;
+  /** The budget checks, one at a time. */
+  private budgetChain: Promise<void> = Promise.resolve();
   private disposed = false;
   private readonly disposing = new AbortController();
   private disposePromise: Promise<void> | undefined;
@@ -85,6 +90,9 @@ export class ProviderRegistry {
     this.idleMs = deps.idleMs ?? DEFAULT_IDLE_MS;
     this.backoffMs = deps.restartBackoffMs ?? DEFAULT_RESTART_BACKOFF_MS;
     this.clock = deps.clock ?? systemClock;
+    this.maxServers = deps.maxServers ?? 0;
+    this.memoryBudgetBytes = deps.memoryBudgetBytes ?? 0;
+    this.minEvictIdleMs = deps.minEvictIdleMs ?? DEFAULT_MIN_EVICT_IDLE_MS;
   }
 
   /** The provider for a file, or an error that lists the supported extensions. */
@@ -208,6 +216,7 @@ export class ProviderRegistry {
         const message = err instanceof Error ? err.message : String(err);
         if (!this.disposed) this.failedStarts.set(key, { at: this.clock.now(), message });
       });
+      this.checkBudgetLater(created);
     }
     const e = entry;
     e.inFlight++;
@@ -259,6 +268,93 @@ export class ProviderRegistry {
     );
   }
 
+  /** Runs the budget check after the current one; the calling call does not wait for it. */
+  private checkBudgetLater(made: Entry): void {
+    if (this.maxServers === 0 && this.memoryBudgetBytes === 0) return;
+    this.budgetChain = this.budgetChain
+      .then(() => this.checkBudget(made))
+      .catch((err: unknown) => this.deps.logger.warn(`server budget check failed: ${err}`));
+  }
+
+  /**
+   * An entry the budget may stop now: not the new one, running, no call in flight, unused
+   * for `minEvictIdleMs`, and not importing.
+   */
+  private evictable(e: Entry, made: Entry): boolean {
+    return (
+      e !== made &&
+      this.entries.get(e.key) === e &&
+      e.handle?.status === "running" &&
+      e.inFlight === 0 &&
+      this.clock.now() - e.lastUsedAt >= this.minEvictIdleMs &&
+      e.handle.importingMs() === undefined
+    );
+  }
+
+  /** Candidates, least recently used first. */
+  private candidates(made: Entry, among: Iterable<Entry> = this.entries.values()): Entry[] {
+    return [...among]
+      .filter((e) => this.evictable(e, made))
+      .sort((a, b) => a.lastUsedAt - b.lastUsedAt);
+  }
+
+  private async checkBudget(made: Entry): Promise<void> {
+    const cap = this.maxServers;
+    if (cap > 0 && this.entries.size > cap) {
+      for (const e of this.candidates(made)) {
+        if (this.entries.size <= cap) break;
+        this.stop(e, `server cap ${cap}`);
+      }
+      if (this.entries.size > cap) {
+        this.deps.logger.info(
+          `server cap ${cap} exceeded: ${this.entries.size} servers, none can be stopped now`,
+        );
+      }
+    }
+    const budget = this.memoryBudgetBytes;
+    if (budget === 0 || this.disposed) return;
+    const running = [...this.entries.values()].filter(
+      (e) => e !== made && e.handle?.status === "running" && e.handle.pid !== undefined,
+    );
+    if (running.length === 0) return;
+    const rss = await this.deps.runtime.processTreeRss(running.map((e) => e.handle?.pid ?? 0));
+    if (rss.size === 0) {
+      this.deps.logger.debug("server budget: RSS not available, memory budget skipped");
+      return;
+    }
+    // A call may have taken, stopped or restarted a server during the await: only entries
+    // still current with the measured process count, and `candidates` checks them again.
+    const bytes = new Map<Entry, number>();
+    for (const e of running) {
+      const pid = e.handle?.pid;
+      const b = pid === undefined ? undefined : rss.get(pid);
+      if (this.entries.get(e.key) === e && b !== undefined) bytes.set(e, b);
+    }
+    let total = 0;
+    for (const b of bytes.values()) total += b;
+    for (const e of this.candidates(made, bytes.keys())) {
+      if (total <= budget) break;
+      this.stop(e, `memory budget ${budget}`);
+      total -= bytes.get(e) ?? 0;
+    }
+    if (total > budget) {
+      this.deps.logger.info(
+        `memory budget exceeded: servers use ${Math.round(total / 1048576)} MB, none can be stopped now`,
+      );
+    }
+  }
+
+  /** Stops a server the way the idle timer does; the next call starts a new one. */
+  private stop(e: Entry, reason: string): void {
+    this.entries.delete(e.key);
+    this.cancelIdle(e);
+    this.deps.logger.info(`[lsp:${e.provider.id}] ${reason}, shutting down ${e.keyRoot}`);
+    e.start.then(
+      (h) => h.shutdown(),
+      () => {},
+    );
+  }
+
   private cancelIdle(e: Entry): void {
     if (e.idleTimer !== undefined) this.clock.clearTimeout(e.idleTimer);
     e.idleTimer = undefined;
@@ -269,12 +365,7 @@ export class ProviderRegistry {
     e.idleTimer = this.clock.setTimeout(() => {
       e.idleTimer = undefined;
       if (e.inFlight > 0 || this.entries.get(e.key) !== e) return;
-      this.entries.delete(e.key);
-      this.deps.logger.info(`[lsp:${e.provider.id}] idle, shutting down ${e.keyRoot}`);
-      e.start.then(
-        (h) => h.shutdown(),
-        () => {},
-      );
+      this.stop(e, "idle");
     }, this.idleMs);
   }
 }

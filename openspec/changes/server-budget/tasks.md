@@ -6,9 +6,9 @@
 
 ## 2. Eviction in the registry
 
-- [ ] 2.1 Background check after each new entry (chained, one at a time; never awaited by the call): candidates are other entries with a running handle, no call in flight, idle ≥ `minEvictIdleMs`, not importing; oldest `lastUsedAt` first; count cap first, then one `processTreeRss` call for the other running servers and the memory budget; re-check each candidate after the await; stop = the idle-stop path. Info log when a limit stays exceeded. Verify: registry tests with the fake LSP server and a fake clock: "Server cap", "Memory budget" (a runtime wrapper returns fixed RSS per pid), "Recently used server is kept", "Busy or importing server is kept", "Limits off", "RSS not available" (empty map).
-- [ ] 2.2 A call that takes a candidate during the `ps` await keeps it. Verify: a registry test where the RSS promise resolves only after a new `acquire` of the candidate; the candidate is not shut down.
-- [ ] 2.3 Restart after eviction. Verify: a tool-core fake-server test, "Call to a stopped root": the second call spawns a new process, waits for readiness, and answers in the normal shape; with a ready-signal fake engine it gives the importing answer.
+- [x] 2.1 Background check after each new entry (chained, one at a time; never awaited by the call): candidates are other entries with a running handle, no call in flight, idle ≥ `minEvictIdleMs`, not importing; oldest `lastUsedAt` first; count cap first, then one `processTreeRss` call for the other running servers and the memory budget; re-check each candidate after the await; stop = the idle-stop path. Info log when a limit stays exceeded. Verify: registry tests with the fake LSP server and a fake clock: "Server cap", "Memory budget" (a runtime wrapper returns fixed RSS per pid), "Recently used server is kept", "Busy or importing server is kept", "Limits off", "RSS not available" (empty map).
+- [x] 2.2 A call that takes a candidate during the `ps` await keeps it. Verify: a registry test where the RSS promise resolves only after a new `acquire` of the candidate; the candidate is not shut down.
+- [x] 2.3 Restart after eviction. Verify: a tool-core fake-server test, "Call to a stopped root": the second call spawns a new process, waits for readiness, and answers in the normal shape; with a ready-signal fake engine it gives the importing answer.
 
 ## 3. Stopped servers in `groot_status`
 
