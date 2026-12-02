@@ -63,6 +63,25 @@ describe("findMentions", () => {
     expect(r.lines.map((m) => m.text)).toEqual(["Gadget(); // Widget"]);
   });
 
+  test("a moved edited file is listed and sorted under its new path", async () => {
+    env = makeEnv();
+    const a = env.file("a/x.fake", "Widget a\n// Widget\n");
+    const b = env.file("b/old.fake", "Widget b\n// Widget\n");
+    const r = await findMentions(env.runtime, env.provider, env.root, "Widget", [
+      { path: a, before: "Widget a\n// Widget\n", positions: [{ line: 1, column: 1 }] },
+      {
+        path: b,
+        moveTo: `${env.root}/a/new.fake`,
+        before: "Widget b\n// Widget\n",
+        positions: [{ line: 1, column: 1 }],
+      },
+    ]);
+    expect(r.lines.map((m) => m.path.slice(env.root.length + 1))).toEqual([
+      "a/new.fake",
+      "a/x.fake",
+    ]);
+  });
+
   test("a cancelled call returns no lines", async () => {
     env = makeEnv();
     env.file("a.fake", "Widget");

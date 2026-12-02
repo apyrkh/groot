@@ -52,13 +52,13 @@ test/context.test.ts:40: it('Context should ...', () => {
 +2 more in 1 file
 ````
 
-- Cap: 10 lines, 100 characters per line (cut with `…`), leading space trimmed. Total lines and files always counted. Lines from edited files come first (Decision 1), so a few real misses next to edits are not hidden by many lines in unrelated files. These numbers are a first guess to be checked against the hono and click runs; they sit in constants next to `MAX_FILES`.
+- Cap: 10 lines, 100 characters per line (cut with `…`; when the name is past the cut, the window moves so the name stays in view), leading space trimmed. Total lines and files always counted. Lines from edited files come first (Decision 1), so a few real misses next to edits are not hidden by many lines in unrelated files. These numbers are a first guess to be checked against the hono and click runs; they sit in constants next to `MAX_FILES`.
 - Nothing is printed when the count is 0.
 - `dryRun` prints the same list.
 
 ### 4. Plumbing
 
-`ToolContext.findMentions(handle, identifier, edited)` in `tool-core.ts`, like `openDependents`: the tool never sees the runtime. `rename.ts` calls it after `plan()` and before the write, and passes the result to `formatRename` as plain data (`mentions: { lines, total, files }`).
+`ToolContext.findMentions(handle, identifier, edited)` in `tool-core.ts`, like `openDependents`: the tool never sees the runtime. `rename.ts` calls it after `plan()` and before the write, and passes the result to `formatRename` as plain data (`mentions: { lines, walkCapped }`; the formatter counts lines and files). A file the rename moves is passed with its `moveTo`, so its lines are shown and sorted under the new path.
 
 ### 5. Measure (in `ab-rerun`)
 
@@ -71,6 +71,7 @@ Search calls (`rg`, `grep`, `sed`) after a rename: now 7 of 8 hono runs and all 
 - `wordRegex` stays exported from `dependents.ts` (no new module): `mentions.ts` already imports `scanTree` from there.
 - The walk-limit case adds one line after the list: `(text search stopped at the walk limit; more mentions may exist)`. Only when there is a list; with no list the existing capped note already covers it.
 - A second tree walk is kept: it costs 9 ms on hono and 4 ms on click (task 5.1), so reusing the dependents scan is not worth the extra plumbing.
+- Review fix: a long line whose name sits past 100 characters is shown as a window around the name (`…` on the cut sides), so every listed line shows why it is listed.
 - The `rename-barrel` golden now lists the 2 lines of `src/user.ts` that still use the kept name `add`. That is the intended output, not a regression.
 
 ## Measurements (task 5.1, pinned clones, dry run)
@@ -85,6 +86,10 @@ Search calls (`rg`, `grep`, `sed`) after a rename: now 7 of 8 hono runs and all 
 - Source files only (no `.md`, no config). Markdown may come later, only if a run asks for it.
 - Ordering under the cap: lines in files that the rename also edits come first, then the rest (each group by path, then line). Reason: on click `invoke` the many `runner.invoke(` lines in other files must not hide the 4 `ctx.invoke` lines next to edits. No language detail is needed.
 - The safety-check refusal on a common name (2 click runs lost a call) is not part of this change. A later item only if `ab-rerun` shows it again.
+
+## Open follow-up
+
+- "Same receiver as an edit first" ordering (see Measurements, click): not built. On click `Context.invoke` the list has 553 lines in 23 files, and the 4-5 real misses (`ctx.invoke(` on untyped values) fall outside the first 10 lines, because `src/click/core.py` docstring prose comes first. The ordering would fix click, but it is a one-repo heuristic. Decide it after `ab-rerun` (D5 item 6) shows the need.
 
 ## Risks / Trade-offs
 

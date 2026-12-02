@@ -176,12 +176,9 @@ export const renameTool: ToolSpec = {
       planned.writes.map((w, i) => ({
         path: w.path,
         before: w.oldText,
-        ...(dryRun ? {} : { after: w.newText }),
+        ...(dryRun ? {} : { after: w.newText, ...(w.moveTo ? { moveTo: w.moveTo } : {}) }),
         positions: planned.files[i]?.positions ?? [],
       })),
-    );
-    const moved = new Map(
-      dryRun ? [] : planned.files.flatMap((f) => (f.moveTo ? [[f.path, f.moveTo] as const] : [])),
     );
 
     let cancelNote: string | undefined;
@@ -229,10 +226,7 @@ export const renameTool: ToolSpec = {
         newName,
         files: planned.files,
         applied: !dryRun,
-        mentions: {
-          ...mentions,
-          lines: mentions.lines.map((m) => ({ ...m, path: moved.get(m.path) ?? m.path })),
-        },
+        mentions,
         notes: [...(cancelNote ? [cancelNote] : []), ...trailer(notes, warmingMs)],
       }),
     };

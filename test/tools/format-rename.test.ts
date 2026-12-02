@@ -118,5 +118,13 @@ describe("rename formatter", () => {
       });
       expect(out.split("\n").at(-1)).toBe(`a.ts:1: ${"x".repeat(100)}…`);
     });
+    test("a long line with the name past the cut shows a window around the name", () => {
+      const text = `${"a".repeat(130)} Ctx ${"b".repeat(100)}`;
+      const out = formatRename({
+        ...base,
+        mentions: { lines: [m("a.ts", 1, text)], walkCapped: false },
+      });
+      expect(out.split("\n").at(-1)).toBe(`a.ts:1: …${"a".repeat(19)} Ctx ${"b".repeat(76)}…`);
+    });
   });
 });

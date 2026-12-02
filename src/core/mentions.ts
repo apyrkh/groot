@@ -10,6 +10,8 @@ const BATCH = 64;
 export interface EditedText {
   /** Absolute path. */
   path: string;
+  /** Absolute path the file moves to: listed lines are shown and sorted under it. */
+  moveTo?: string;
   /** Text the edit positions refer to. */
   before: string;
   /** Text after the edit, when it is written: shown lines come from it. */
@@ -81,7 +83,7 @@ export async function findMentions(
     // An edit never adds or drops a line break, but fall back to the old text if one did.
     const shown = after && after.length === splitLines(f.before).length ? after : undefined;
     for (const m of found) {
-      first.push({ path: f.path, line: m.line, text: shown?.[m.line - 1] ?? m.text });
+      first.push({ path: f.moveTo ?? f.path, line: m.line, text: shown?.[m.line - 1] ?? m.text });
     }
   }
 
