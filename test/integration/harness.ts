@@ -164,9 +164,25 @@ for (const t of targets) {
   await runCase(`${t.name}:exit`, async () => {
     lease?.release();
     await registry.dispose();
-    await sleep(300);
-    for (const p of [pid, ...kids]) if (alive(p)) throw new Error(`process ${p} still running`);
+    // Poll: the supervisor's fallback (SIGKILL) can take a while under load.
+    const end = Date.now() + 5000;
+    let left = [pid, ...kids].filter(alive);
+    while (left.length && Date.now() < end) {
+      await sleep(50);
+      left = left.filter(alive);
+    }
+    if (left.length) {
+      const info = left.map((p) => {
+        try {
+          return `${p}: ${execFileSync("ps", ["-o", "stat=,command=", "-p", String(p)], { encoding: "utf8" }).trim()}`;
+        } catch {
+          return `${p}: gone`;
+        }
+      });
+      throw new Error(`process still running: ${info.join("; ")}`);
+    }
   });
 }
 
-runtime.exit(0);
+// Flush the last JSON line before exit: pipe writes can be async.
+process.stdout.write("", () => runtime.exit(0));
