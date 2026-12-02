@@ -1,3 +1,5 @@
+import type { LanguageProvider } from "./providers/types";
+
 /**
  * The routing guide. One source for MCP `instructions`, the `groot_guide` prompt,
  * the `groot://guide` resource and `skills/groot/SKILL.md`.
@@ -25,6 +27,22 @@ export const GUIDE_LINES: readonly string[] = [
 ];
 
 export const GUIDE = GUIDE_LINES.map((l) => `- ${l}`).join("\n");
+
+/** One line per language: its server and the official link, so an agent can look up docs and issues. */
+export function renderEngines(
+  providers: readonly Pick<LanguageProvider, "label" | "engineLinks">[],
+): string {
+  return providers
+    .map((p) => `- ${p.label}: ${p.engineLinks.map((e) => `${e.name} (${e.url})`).join(", ")}`)
+    .join("\n");
+}
+
+/** The MCP `instructions`: the guide, plus the servers of the languages present in the workspace. */
+export function renderServerInstructions(
+  active: readonly Pick<LanguageProvider, "label" | "engineLinks">[],
+): string {
+  return active.length === 0 ? GUIDE : `${GUIDE}\nLanguage servers:\n${renderEngines(active)}`;
+}
 
 export const PROMPT_NAME = "groot_guide";
 export const RESOURCE_URI = "groot://guide";

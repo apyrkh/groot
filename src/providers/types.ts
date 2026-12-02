@@ -176,6 +176,13 @@ export interface OutlineSymbol {
   parent?: string | undefined;
 }
 
+/** Name and official page of a language server, for the server instructions. */
+export interface EngineLink {
+  name: string;
+  /** One stable official URL (the repository). */
+  url: string;
+}
+
 export interface LanguageProvider {
   /** Short id, used in the registry key and in the `[lsp:<id>]` log prefix. */
   readonly id: string;
@@ -189,6 +196,10 @@ export interface LanguageProvider {
   /** Folders ignored only next to a build file (see `BesideRule`), on top of `ignoredDirs`. */
   readonly ignoredBesideBuildFile?: BesideRule;
   readonly readiness: ReadinessConfig;
+  /** Name shown in the instructions, for example `Java`. */
+  readonly label: string;
+  /** The servers that may serve this language, with their official links. */
+  readonly engineLinks: readonly EngineLink[];
   /** LSP languageId for a file path, or undefined if the provider does not claim it. */
   languageIdFor(path: string): string | undefined;
   /**
