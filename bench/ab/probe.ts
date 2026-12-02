@@ -34,10 +34,10 @@ function textOf(v: unknown): string {
     .join("\n");
 }
 
+/** All tool results in the conversation (Claude Code may add text messages after one). */
 function toolResultOf(messages: Json[]): string {
-  const last = messages.at(-1);
-  if (!last || !Array.isArray(last.content)) return "";
-  return (last.content as Json[])
+  return messages
+    .flatMap((m) => (Array.isArray(m.content) ? (m.content as Json[]) : []))
     .filter((b) => b.type === "tool_result")
     .map((b) => textOf(b.content))
     .join("\n");
