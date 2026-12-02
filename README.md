@@ -31,6 +31,8 @@ Works on TypeScript, JavaScript, Python and Java projects. Needs Node 22+ or Bun
 
 ## Teach your agent
 
+Claude Code 2.1.285 or later loads `lsp_rename` and `lsp_references` without `ToolSearch`. Set `"alwaysLoad": false` in the server config to turn this off.
+
 groot sends a short routing guide (about 235 tokens) to every MCP client as server `instructions`. In Claude Code you can also install it as a skill:
 
 ```sh

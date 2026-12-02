@@ -38,6 +38,7 @@ Alternative: a hardcoded name list in `server.ts`. Rejected: it hides tool facts
 ## Decisions without the user
 
 - Name and value follow the docs: `anthropic/alwaysLoad`, boolean, in `_meta`. Only `true` is sent (no `false` on other tools; leaving it out is the default).
+- The flag is a plain `alwaysLoad?: boolean` on `ToolSpec` (task 2.1); the test is a new file `test/mcp/always-load.test.ts`.
 
 ## Decisions the user must approve
 
