@@ -56,6 +56,10 @@ test("README holds the instructions block verbatim", () => {
   expect(read("../../README.md")).toContain(renderInstructions());
 });
 
+test("CLAUDE.md holds the instructions block verbatim (copy skills/groot/agent-instructions.md)", () => {
+  expect(read("../../CLAUDE.md")).toContain(renderInstructions());
+});
+
 test("the instructions block starts with its header and has one line per rule", () => {
   const lines = renderInstructions().trimEnd().split("\n");
   expect(lines[0]).toBe(INSTRUCTIONS_HEADER);
