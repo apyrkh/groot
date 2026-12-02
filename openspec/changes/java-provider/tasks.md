@@ -10,11 +10,11 @@
 
 ## 2. Rename file moves and library definitions
 
-- [ ] 2.1 `EngineSetup.fileRenames`; the supervisor adds `workspaceEdit` with the three resource operations for that engine only. Verify: fake-server test reads the client capabilities with and without the flag.
-- [ ] 2.2 `parseWorkspaceEdit`: `documentChanges` wins over `changes`; accept a file `rename` under `rules.fileRenames` with the spec checks; edits on the new path merge into the old one. Verify: unit tests for accepted move, target exists, outside root, create/delete refused, move without the flag refused, both edit orders.
-- [ ] 2.3 `writeAll` with `moveTo`: target-exists guard, temp in the target folder, old paths removed last, rollback. Verify: unit tests for a move, a move with a later failure (old content back, no target, no temp), BOM and CRLF kept.
-- [ ] 2.4 `lsp_rename`: pass moves through, sync old and new paths after the write, the `file <old> → <new>` line (also in dry run). Verify: rename formatter test and a fake-server rename test with a file move.
-- [ ] 2.5 `EngineSetup.externalSource`, `ServerHandle.externalSource`; `lsp_definition` and `symbol_brief` use it for non-file targets on the shown page. Verify: fake-server test with a non-file URI and the hook (label and line), and without the hook (URI as now).
+- [x] 2.1 `EngineSetup.fileRenames`; the supervisor adds `workspaceEdit` with the three resource operations for that engine only. Verify: fake-server test reads the client capabilities with and without the flag.
+- [x] 2.2 `parseWorkspaceEdit`: `documentChanges` wins over `changes`; accept a file `rename` under `rules.fileRenames` with the spec checks; edits on the new path merge into the old one. Verify: unit tests for accepted move, target exists, outside root, create/delete refused, move without the flag refused, both edit orders.
+- [x] 2.3 `writeAll` with `moveTo`: target-exists guard, temp in the target folder, old paths removed last, rollback. Verify: unit tests for a move, a move with a later failure (old content back, no target, no temp), BOM and CRLF kept.
+- [x] 2.4 `lsp_rename`: pass moves through, sync old and new paths after the write, the `file <old> → <new>` line (also in dry run). Verify: rename formatter test and a fake-server rename test with a file move.
+- [x] 2.5 `EngineSetup.externalSource`, `ServerHandle.externalSource`; `lsp_definition` and `symbol_brief` use it for non-file targets on the shown page. Verify: fake-server test with a non-file URI and the hook (label and line), and without the hook (URI as now).
 
 ## 3. Java provider
 

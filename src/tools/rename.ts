@@ -154,6 +154,8 @@ export const renameTool: ToolSpec = {
       protectedDirs,
       fromFileUri: (u) => ctx.fromFileUri(u),
       realpath: (p) => ctx.realpath(p),
+      fileRenames: handle.fileRenames,
+      pathKind: (p) => ctx.pathKind(p),
     });
     if (!parsed.ok) return err(parsed.error);
     if (parsed.files.length === 0)
@@ -169,9 +171,12 @@ export const renameTool: ToolSpec = {
         const r = await ctx.writeFiles(planned.writes);
         if (r.ok) {
           for (const w of planned.writes) {
-            await handle.sync(w.path).catch((e: unknown) => {
+            // A moved file: the old path is gone (the sync closes it), the new one opens.
+            if (w.moveTo !== undefined) await handle.sync(w.path).catch(() => {});
+            const path = w.moveTo ?? w.path;
+            await handle.sync(path).catch((e: unknown) => {
               ctx.logger.warn(
-                `lsp_rename: sync after the write failed for ${displayPath(handle.root, w.path)}: ${message(e)}`,
+                `lsp_rename: sync after the write failed for ${displayPath(handle.root, path)}: ${message(e)}`,
               );
             });
           }
@@ -316,6 +321,7 @@ async function plan(
       bom: snap.bom,
       mtimeMs: snap.mtimeMs,
       size: snap.size,
+      ...(f.moveTo !== undefined ? { moveTo: f.moveTo } : {}),
     });
     const at = (e: TextEdit) => ({
       line: e.range.start.line + 1,
@@ -325,6 +331,7 @@ async function plan(
       path: f.path,
       positions: f.edits.map(at),
       kept: f.edits.filter((e) => e.newText !== newName).map(at),
+      ...(f.moveTo !== undefined ? { moveTo: f.moveTo } : {}),
     });
   }
   return { writes, files: listed };

@@ -271,6 +271,30 @@ export class ServerHandle {
     return this.sup.setup?.workspaceSymbolPerProject === true;
   }
 
+  /**
+   * Label and text of a non-file URI through the engine (see `EngineSetup.externalSource`);
+   * undefined when the engine cannot read it or the read fails.
+   */
+  async externalSource(
+    uri: string,
+    signal?: AbortSignal,
+  ): Promise<{ label: string; text: string } | undefined> {
+    const read = this.sup.setup?.externalSource;
+    if (!read) return undefined;
+    try {
+      return await read(uri, (m, p) => this.request(m, p, signal));
+    } catch (e) {
+      if (e instanceof CancelledError || signal?.aborted) throw e;
+      this.logger.debug(`[lsp:${this.provider.id}] external source failed for ${uri}: ${e}`);
+      return undefined;
+    }
+  }
+
+  /** See `EngineSetup.fileRenames`. */
+  get fileRenames(): boolean {
+    return this.sup.setup?.fileRenames === true;
+  }
+
   /** See `EngineSetup.implementationFromUseSites`. */
   get implementationFromUseSites(): boolean {
     return this.sup.setup?.implementationFromUseSites === true;

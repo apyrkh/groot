@@ -64,6 +64,8 @@ export interface ToolContext {
   toFileUri(path: string): string;
   /** Realpath of a path; the path itself when it cannot be resolved. */
   realpath(path: string): Promise<string>;
+  /** What is at a path: a file, a directory, or nothing. */
+  pathKind(path: string): Promise<"file" | "dir" | undefined>;
   /**
    * Runs a phase that must not be cut half-way (the disk write). Throws `CancelledError`
    * when the signal is already aborted. A cancel during the phase waits for it to end; the
@@ -237,6 +239,10 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         fromFileUri: (uri) => deps.runtime.fromFileUri(uri),
         toFileUri: (path) => deps.runtime.toFileUri(path),
         realpath: (path) => deps.runtime.realpath(path).catch(() => path),
+        pathKind: async (path) => {
+          const st = await deps.runtime.stat(path).catch(() => null);
+          return st?.isDirectory ? "dir" : st ? "file" : undefined;
+        },
         status,
         async uncancellable(phase) {
           if (signal.aborted) throw new CancelledError();

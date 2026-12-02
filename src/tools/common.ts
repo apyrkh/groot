@@ -2,6 +2,7 @@ import { positionArgs } from "../core/args";
 import { isInside, relative } from "../core/paths";
 import { isIdent, type ResolvedPosition } from "../core/position";
 import type { ServerAccess, ToolContext, ToolResult } from "../core/tool-core";
+import type { ServerHandle } from "../lsp/server-handle";
 import { identifierAt, lineAt } from "./format/shared";
 
 export { positionArgs };
@@ -31,6 +32,8 @@ export interface Place {
   column: number;
   /** End of the range, same line only (1-based, exclusive); undefined when multi-line. */
   endColumn?: number;
+  /** True when `path` is a URI that is not a `file:` URI (for example a library class). */
+  external?: boolean;
 }
 
 export function toPlace(ctx: ToolContext, loc: LspLocation | LspLocationLink): Place {
@@ -38,13 +41,16 @@ export function toPlace(ctx: ToolContext, loc: LspLocation | LspLocationLink): P
   const range = link ? loc.targetSelectionRange : loc.range;
   const uri = link ? loc.targetUri : loc.uri;
   let path: string;
+  let external = false;
   try {
     path = ctx.fromFileUri(uri);
   } catch {
-    path = uri; // not a file: URI (zip, untitled): shown as is, no snippet
+    path = uri; // not a file: URI (zip, untitled, a library): see `withExternal`
+    external = true;
   }
   return {
     path,
+    ...(external ? { external } : {}),
     line: range.start.line + 1,
     column: range.start.character + 1,
     ...(range.end.line === range.start.line ? { endColumn: range.end.character + 1 } : {}),
@@ -137,4 +143,19 @@ function isWholeIdentifier(line: string, start: number, end: number): boolean {
   const before = [...line.slice(0, start)].pop();
   const after = [...line.slice(end)][0];
   return !(before && isIdent(before)) && !(after && isIdent(after));
+}
+
+/**
+ * A place in a non-file URI, made readable by the engine (`EngineSetup.externalSource`): the
+ * engine's label instead of the URI, and the text for its source line. Unchanged when the
+ * engine cannot read it.
+ */
+export async function withExternal(
+  handle: ServerHandle,
+  place: Place,
+  signal: AbortSignal,
+): Promise<{ place: Place; text?: string }> {
+  if (!place.external) return { place };
+  const ext = await handle.externalSource(place.path, signal);
+  return ext ? { place: { ...place, path: ext.label }, text: ext.text } : { place };
 }

@@ -15,6 +15,8 @@ export interface FileEdits {
   /** Absolute path. */
   path: string;
   edits: TextEdit[];
+  /** Set when the server also renames this file: the new absolute path. */
+  moveTo?: string;
 }
 
 export type Parsed = { ok: true; files: FileEdits[] } | { ok: false; error: string };
@@ -26,6 +28,10 @@ export interface EditRules {
   fromFileUri(uri: string): string;
   /** Realpath of an existing file (symlinks resolved); identity when unknown. */
   realpath(path: string): Promise<string>;
+  /** Accept file renames (the engine asked for them). */
+  fileRenames?: boolean;
+  /** What is at a path, for the file rename checks. */
+  pathKind?(path: string): Promise<"file" | "dir" | undefined>;
 }
 
 /** The first path segment below `root` that is one of `dirs`, if any. */
@@ -42,9 +48,22 @@ export function protectedSegment(
 const key = (e: TextEdit) =>
   `${e.range.start.line}:${e.range.start.character}-${e.range.end.line}:${e.range.end.character}`;
 
+/** Where a path may not be edited (outside the root, a protected dir), or undefined. */
+function refusedPath(path: string, rules: EditRules): string | undefined {
+  if (!isInside(path, rules.root)) {
+    return `rename refused: edit outside the workspace root: ${path}`;
+  }
+  const bad = protectedSegment(rules.root, path, rules.protectedDirs);
+  if (bad !== undefined) {
+    return `rename refused: the symbol is used in ${relative(rules.root, path)} (under ${bad}); groot does not edit that`;
+  }
+  return undefined;
+}
+
 /**
- * Groups the text edits of a WorkspaceEdit per file. Fails on resource operations,
- * paths outside the root or in a protected directory, and overlapping edits.
+ * Groups the text edits of a WorkspaceEdit per file. Fails on resource operations (a file
+ * rename is accepted under `rules.fileRenames`), paths outside the root or in a protected
+ * directory, and overlapping edits. `documentChanges`, when present, wins over `changes`.
  */
 export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promise<Parsed> {
   const raw = new Map<string, TextEdit[]>();
@@ -57,8 +76,14 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
     changes?: Record<string, TextEdit[]>;
     documentChanges?: Record<string, unknown>[];
   };
-  for (const [uri, edits] of Object.entries(we.changes ?? {})) add(uri, edits);
+  const renames: { oldUri: string; newUri: string }[] = [];
+  if (!we.documentChanges)
+    for (const [uri, edits] of Object.entries(we.changes ?? {})) add(uri, edits);
   for (const dc of we.documentChanges ?? []) {
+    if (dc.kind === "rename" && rules.fileRenames) {
+      renames.push({ oldUri: String(dc.oldUri), newUri: String(dc.newUri) });
+      continue;
+    }
     if (typeof dc.kind === "string") {
       const what =
         dc.kind === "rename" ? `rename of ${dc.oldUri} to ${dc.newUri}` : `${dc.kind} of ${dc.uri}`;
@@ -75,24 +100,55 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
     );
   }
 
-  const byPath = new Map<string, TextEdit[]>();
-  for (const [uri, edits] of raw) {
-    let path: string;
+  const toPath = async (uri: string) => {
     try {
-      path = await rules.realpath(rules.fromFileUri(uri));
+      return await rules.realpath(rules.fromFileUri(uri));
     } catch {
-      return { ok: false, error: `rename refused: edit for a non-file target ${uri}` };
+      return undefined;
     }
-    if (!isInside(path, rules.root)) {
-      return { ok: false, error: `rename refused: edit outside the workspace root: ${path}` };
+  };
+
+  // File renames: new path -> old path, so edits that name either path meet in one file.
+  const movedFrom = new Map<string, string>();
+  const moveTo = new Map<string, string>();
+  for (const r of renames) {
+    const from = await toPath(r.oldUri);
+    const to = await toPath(r.newUri);
+    if (from === undefined || to === undefined) {
+      return { ok: false, error: `rename refused: file rename of a non-file target ${r.oldUri}` };
     }
-    const bad = protectedSegment(rules.root, path, rules.protectedDirs);
-    if (bad !== undefined) {
+    const refused = refusedPath(from, rules) ?? refusedPath(to, rules);
+    if (refused) return { ok: false, error: refused };
+    const what = `the server wants to rename ${relative(rules.root, from)} to ${relative(rules.root, to)}`;
+    if ((await rules.pathKind?.(from)) !== "file") {
       return {
         ok: false,
-        error: `rename refused: the symbol is used in ${relative(rules.root, path)} (under ${bad}); groot does not edit that`,
+        error: `rename refused: ${what}, which is not an existing file (folder renames are not supported)`,
       };
     }
+    if ((await rules.pathKind?.(to)) !== undefined) {
+      return {
+        ok: false,
+        error: `rename refused: ${what}, but ${relative(rules.root, to)} exists`,
+      };
+    }
+    if (moveTo.has(from) || movedFrom.has(to)) {
+      return { ok: false, error: `rename refused: ${what} more than once` };
+    }
+    moveTo.set(from, to);
+    movedFrom.set(to, from);
+  }
+
+  const byPath = new Map<string, TextEdit[]>();
+  for (const from of moveTo.keys()) byPath.set(from, []);
+  for (const [uri, edits] of raw) {
+    let path = await toPath(uri);
+    if (path === undefined) {
+      return { ok: false, error: `rename refused: edit for a non-file target ${uri}` };
+    }
+    path = movedFrom.get(path) ?? path;
+    const refused = refusedPath(path, rules);
+    if (refused) return { ok: false, error: refused };
     const list = byPath.get(path) ?? [];
     list.push(...edits);
     byPath.set(path, list);
@@ -122,7 +178,8 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
         };
       }
     }
-    files.push({ path, edits });
+    const to = moveTo.get(path);
+    files.push({ path, edits, ...(to !== undefined ? { moveTo: to } : {}) });
   }
   return { ok: true, files };
 }

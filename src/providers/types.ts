@@ -130,6 +130,19 @@ export interface EngineSetup {
    * share one run.
    */
   beforeCall?(input: Pick<DiagnosticsPullInput, "notify" | "isOpen">): Promise<unknown>;
+  /**
+   * True to declare `documentChanges` and the resource operations; `lsp_rename` then applies a
+   * file rename the server adds to its edit (for example a class rename that renames its file).
+   */
+  fileRenames?: boolean;
+  /**
+   * Short label and text of a definition target that is not a `file:` URI (for example a
+   * library class), or undefined when the engine cannot read it. `request` talks to the server.
+   */
+  externalSource?(
+    uri: string,
+    request: (method: string, params: unknown) => Promise<unknown>,
+  ): Promise<{ label: string; text: string } | undefined>;
   /** Engine-specific notifications (for example a version notice). */
   onNotification?(method: string, params: unknown): void;
 }

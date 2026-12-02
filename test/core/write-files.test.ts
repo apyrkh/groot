@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import {
   chmodSync,
   linkSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -197,5 +198,84 @@ describe("writeAll", () => {
     expect(!res2.ok && res2.error).toContain("hl.ts has hard links");
     expect(readFileSync(a.path, "utf8")).toBe("old\n");
     expect(files(d)).toEqual(["a.ts", "hl.ts", "hl2.ts", "ro.ts"]);
+  });
+
+  describe("file moves", () => {
+    test("a move writes the new path in the target folder and removes the old path last", async () => {
+      const d = tmp();
+      mkdirSync(join(d, "sub"));
+      const a = {
+        ...entry(d, "Base.java", "old Base\r\n", true),
+        moveTo: join(d, "sub/Root.java"),
+      };
+      const b = entry(d, "Use.java", "old Base use\n");
+      const order: string[] = [];
+      const spy: Runtime = {
+        ...rt,
+        writeFile: (p, ...r) => {
+          order.push(`write ${p.slice(d.length + 1).replace(/\.groot-rename-.*/, "tmp")}`);
+          return rt.writeFile(p, ...r);
+        },
+        remove: (p) => {
+          order.push(`remove ${p.slice(d.length + 1)}`);
+          return rt.remove(p);
+        },
+      };
+      expect(await writeAll(spy, [a, b])).toEqual({ ok: true });
+      expect(readFileSync(join(d, "sub/Root.java"), "utf8")).toBe("\uFEFFnew Base\r\n");
+      expect(readFileSync(b.path, "utf8")).toBe("new Base use\n");
+      expect(files(d)).toEqual(["Use.java", "sub"]);
+      expect(files(join(d, "sub"))).toEqual(["Root.java"]);
+      expect(order).toEqual(["write sub/tmp", "write tmp", "remove Base.java"]);
+    });
+
+    test("an existing target refuses before any write", async () => {
+      const d = tmp();
+      const a = { ...entry(d, "Base.java"), moveTo: join(d, "Root.java") };
+      writeFileSync(join(d, "Root.java"), "mine\n");
+      const res = await writeAll(rt, [a]);
+      expect(!res.ok && res.error).toBe(
+        `rename refused, nothing written: ${join(d, "Root.java")} exists (the server wants to rename a file to it)`,
+      );
+      expect(readFileSync(join(d, "Root.java"), "utf8")).toBe("mine\n");
+      expect(files(d)).toEqual(["Base.java", "Root.java"]);
+    });
+
+    test("a later failure: old content back, no target, no temp", async () => {
+      const d = tmp();
+      const a = { ...entry(d, "Base.java"), moveTo: join(d, "Root.java") };
+      const b = entry(d, "Use.java");
+      let n = 0;
+      const bad: Runtime = {
+        ...rt,
+        rename: async (f, t) => {
+          if (++n === 2) throw new Error("io error");
+          return rt.rename(f, t);
+        },
+      };
+      const res = await writeAll(bad, [a, b]);
+      expect(!res.ok && res.error).toContain("restored");
+      expect(readFileSync(a.path, "utf8")).toBe("old\n");
+      expect(files(d)).toEqual(["Base.java", "Use.java"]);
+    });
+
+    test("a failure while removing old paths brings the removed ones back", async () => {
+      const d = tmp();
+      const a = { ...entry(d, "A.java"), moveTo: join(d, "A2.java") };
+      const b = { ...entry(d, "B.java"), moveTo: join(d, "B2.java") };
+      let n = 0;
+      const bad: Runtime = {
+        ...rt,
+        remove: async (p) => {
+          if (p.endsWith("B.java") && ++n === 1) throw new Error("busy");
+          return rt.remove(p);
+        },
+      };
+      const res = await writeAll(bad, [a, b]);
+      expect(!res.ok && res.error).toContain("restored");
+      expect(readFileSync(a.path, "utf8")).toBe("old\n");
+      expect(readFileSync(b.path, "utf8")).toBe("old\n");
+      expect(files(d)).toEqual(["A.java", "B.java"]);
+    });
   });
 });

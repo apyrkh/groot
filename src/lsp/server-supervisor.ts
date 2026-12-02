@@ -93,6 +93,22 @@ const CLIENT_CAPABILITIES = {
 };
 
 /**
+ * For an engine that asks for file renames. jdtls sends a file rename only when all three
+ * resource operations are declared; groot applies renames and refuses create and delete.
+ */
+const FILE_RENAME_CAPABILITIES = {
+  ...CLIENT_CAPABILITIES,
+  workspace: {
+    ...CLIENT_CAPABILITIES.workspace,
+    workspaceEdit: {
+      documentChanges: true,
+      resourceOperations: ["create", "rename", "delete"],
+      failureHandling: "abort",
+    },
+  },
+};
+
+/**
  * One language server process and its JSON-RPC client: start with engine fallback, the
  * state machine, crash and restart, shutdown, the stderr tail and requests with a timeout.
  */
@@ -384,7 +400,7 @@ export class ServerSupervisor {
         clientInfo: { name: "groot-mcp" },
         rootUri,
         workspaceFolders: [{ uri: rootUri, name: "root" }],
-        capabilities: CLIENT_CAPABILITIES,
+        capabilities: setup.fileRenames ? FILE_RENAME_CAPABILITIES : CLIENT_CAPABILITIES,
         initializationOptions: setup.initializationOptions,
       }),
       this.timeouts.initMs,
