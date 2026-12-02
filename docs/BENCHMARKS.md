@@ -128,6 +128,25 @@ Limits:
 
 Warm p50 per tool is 1-3 ms on the fixtures, and at most 33 ms on hono (references and rename dry run), on Node 24. On Python (`pallets/click`, basedpyright 1.40.2) it is 1-5 ms for every tool, with `outline`, `symbol_brief`, `lsp_workspace_symbol` and `lsp_definition` with `kind: implementation` (the second `lsp_definition` row) included. These were 515 ms at first: basedpyright reports each references or implementation request as a progress, which made the next call wait a quiet period. The Python engine now tells readiness to ignore that progress (`ignoreProgress`). Raw numbers: `bench/results/latency.json` (`bun bench/latency.ts`). The first call in a project is cold: expect about 1.5 s on hono and up to 8 s on a large monorepo. The tool says "server warming up" and asks you to retry when it takes longer than 15 s.
 
+## Java
+
+### Disk scan per call
+
+jdtls has no file watcher of its own, so before each call groot scans the root for `.java` and build files and sends what changed. Cost of one scan (p50 of 10, after a first scan, Apple M3 Pro, `bun`):
+
+| tree | p50 |
+|---|---|
+| mockito (1016 `.java`) | 4 ms |
+| log4j (2578 `.java`) | 13 ms |
+| synthetic, 49 500 `.java` in 990 folders | 91-95 ms |
+| synthetic, 36 000 `.java` and 12 000 other files in 3000 deep folders | 98 ms |
+
+A scan of a large tree costs about 100 ms, so a call that comes less than 2 s after the last scan of the same root reuses it (the change reaches jdtls with the next call). The scan stops at 50 000 files; past that, jdtls gets no file events.
+
+### Ready signal
+
+jdtls is ready exactly at its `ServiceReady` message, with no quiet period after it. Checked on mockito with a cold `-data` folder: references of `MockMaker` (36 files) and `Mockito` (366 files) asked right after the first answer that was not "importing" equal the counts asked 10 s later.
+
 ## Duplicate servers (S5)
 
 Run `bun bench/procs.ts` while several sessions or subagents are busy. It lists each groot process with its client, its working directory and its language servers, with process-tree RSS, and marks a root that has 2 or more servers as `DUPLICATE`. To keep samples for a week, run `bun bench/procs.ts --json >> ~/groot-procs.jsonl` (one line per run). It needs `ps`, and `lsof` on macOS.

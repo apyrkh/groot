@@ -82,6 +82,12 @@ bun spikes/s7-java.ts all --fixture                                # Java 25 che
 - Each run starts with a new data folder under `spikes/.cache/s7-data/`, so the Maven or Gradle import is part of "cold". The first ever run on a repo may also download dependencies; run it once before the measured runs. jdtls writes `.project`, `.classpath` and `.settings/` into the repo; delete them after (`git clean -n` first).
 - It needs `rg`. Run it with nothing else heavy running. The first symbol takes the longest to answer on a big repo.
 
+S7b and the Java benchmark use mockito at tag `v5.25.0`:
+
+```sh
+git clone https://github.com/mockito/mockito spikes/.cache/mockito && git -C spikes/.cache/mockito checkout 32938e6e79f1a650fff2ffe099a10b2c5cd7aee8
+```
+
 Extras (provider-interface checks: readiness timeline, file watching, server requests, `jdt://`, rename file operations, roots):
 
 ```sh

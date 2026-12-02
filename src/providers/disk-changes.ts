@@ -14,6 +14,13 @@ export interface DiskChangeOptions {
   skipped: ReadonlySet<string>;
   /** Above this many watched files the scan stops and sends nothing. */
   maxFiles: number;
+  /**
+   * Skip the scan when the last one ended less than this long ago (a scan of a very large
+   * tree costs about 100 ms). Changes then reach the server with the next scan.
+   */
+  minIntervalMs?: number;
+  /** Clock for `minIntervalMs`; default `Date.now`. */
+  now?: () => number;
 }
 
 const CREATED = 1;
@@ -36,6 +43,8 @@ export function diskChangeNotifier(
   let known: Map<string, string> | undefined;
   let running: Promise<boolean> | undefined;
   let capLogged = false;
+  let last: { at: number; lag: boolean } | undefined;
+  const now = opts.now ?? Date.now;
 
   async function listFiles(): Promise<string[] | undefined> {
     const { runtime } = ctx;
@@ -105,9 +114,18 @@ export function diskChangeNotifier(
   }
 
   return (input) => {
-    running ??= scan(input).finally(() => {
-      running = undefined;
-    });
+    const min = opts.minIntervalMs;
+    if (!running && last && min !== undefined && now() - last.at < min) {
+      return Promise.resolve(last.lag);
+    }
+    running ??= scan(input)
+      .then((lag) => {
+        last = { at: now(), lag };
+        return lag;
+      })
+      .finally(() => {
+        running = undefined;
+      });
     return running;
   };
 }

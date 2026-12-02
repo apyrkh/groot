@@ -117,4 +117,37 @@ describe("disk change notifier", () => {
     expect(await t.check()).toBe(true);
     expect(t.sent).toHaveLength(0);
   });
+
+  test("minIntervalMs: a scan soon after the last one is skipped, a later one runs", async () => {
+    let reads = 0;
+    let time = 1000;
+    const real = detectRuntime();
+    const root = join(base, `r${n++}`);
+    mkdirSync(root);
+    const runtime: Runtime = {
+      ...real,
+      writeStderr: () => {},
+      readdir: (p) => {
+        reads++;
+        return real.readdir(p);
+      },
+    };
+    const check = diskChangeNotifier(
+      { root, runtime, logger: createLogger(runtime, "error") },
+      { ...TSGO_SCAN, minIntervalMs: 2000, now: () => time },
+    );
+    const sent: unknown[] = [];
+    const input = { notify: (_m: string, p: unknown) => void sent.push(p), isOpen: () => false };
+    await check(input);
+    expect(reads).toBe(1);
+    put(join(root, "a.ts"));
+    time += 1999;
+    await check(input);
+    expect(reads).toBe(1);
+    expect(sent).toHaveLength(0);
+    time += 1;
+    await check(input);
+    expect(reads).toBe(2);
+    expect(sent).toHaveLength(1);
+  });
 });
