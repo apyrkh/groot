@@ -247,14 +247,14 @@ Caveats:
 
 ### Full run (2026-12-02)
 
-All 8 tasks, 4 arms, 5 repeats: 160 runs, all valid. Claude Code 2.1.334, `sonnet`, effort `medium`, subscription login. 153 pass, 7 fail, $8.38 in total (API-equivalent: it counts against plan limits, it is not a bill). groot is the 0.3.0 code: the run reports 0.2.1 (ca3b9eb), because it started before the version bump; only the version string differs. Raw numbers and caveats: `bench/results/ab-full.json`.
+All 8 tasks, 4 arms, 5 repeats: 160 runs, all valid. Claude Code 2.1.334, `sonnet`, effort `medium`, subscription login. 153 pass, 7 fail. The 160 runs in the results cost $8.28; the campaign spent $10.31, because the ledger also keeps the $ of the 30 superseded runs (see the re-run below). $ is the API-equivalent cost: it counts against plan limits, it is not a bill. Raw numbers and caveats: `bench/results/ab-full.json`.
+
+Re-run of the click groot cells (2026-12-02). In the first pass, groot had no Python language server in the click copies: the copies have no venv, and the harness did not pass `GROOT_PY_SERVER_PATH`. All 9 `lsp_rename` calls in `click-rename` failed with "no Python language server found". The harness now passes groot's own `basedpyright-langserver` (and stops if it is missing). The 30 click cells of the groot arms (`click-callers`, `click-explain`, `click-rename` × `plain+groot`, `rich+groot` × 5) were marked with `--supersede` and run again: 30 valid, 30 pass, $1.93. The tables below hold the re-run; the old records stay in the git-ignored run folder. groot version: 130 runs ran 0.2.1 (ca3b9eb), because the campaign started before the version bump; the 30 re-runs ran 0.3.0 (c86401a), which the JSON's `groot` field shows. The groot source code is the same in both.
 
 Plain baseline (`plain` vs `plain+groot`):
 
 | task | arm | pass | $ | turns | tool calls | input+cache tokens | output tokens | wall s | groot / rg / grep / Read calls |
 |---|---|---|---|---|---|---|---|---|---|
-| click-callers | plain | 5/5 | 0.03 (0.03-0.03) | 4 | 3 | 63,174 (63,137-63,309) | 531 (516-585) | 8 (8-9) | 0 / 0 / 10 / 0 |
-| click-callers | plain+groot | 5/5 | 0.04 (0.03-0.04) | 4 (4-5) | 3 (3-4) | 65,445 (65,414-82,444) | 571 (526-737) | 9 (8-10) | 0 / 0 / 10 / 0 |
 | tse-rename | plain | 5/5 | 0.05 (0.04-0.06) | 6 (4-7) | 5 (3-6) | 100,091 (65,305-122,000) | 973 (810-1,309) | 13 (10-17) | 0 / 0 / 16 / 0 |
 | tse-rename | plain+groot | 5/5 | 0.06 (0.04-0.06) | 6 (5-7) | 5 (4-6) | 93,194 (84,475-128,423) | 873 (749-1,023) | 13 (12-15) | 2 / 0 / 10 / 0 |
 | hono-fix | plain | 5/5 | 0.04 (0.04-0.05) | 6 (6-7) | 5 (5-6) | 82,412 (81,696-102,332) | 770 (720-977) | 12 (10-14) | 0 / 0 / 0 / 0 |
@@ -263,19 +263,19 @@ Plain baseline (`plain` vs `plain+groot`):
 | hono-callers | plain+groot | 2/5 | 0.04 (0.04-0.05) | 5 (4-6) | 4 (3-5) | 84,272 (66,843-104,308) | 871 (701-1,116) | 10 (10-12) | 0 / 0 / 12 / 0 |
 | tse-count | plain | 5/5 | 0.03 (0.02-0.03) | 2 (2-3) | 1 (1-2) | 31,319 (31,157-47,411) | 299 (195-444) | 5 (4-6) | 0 / 0 / 7 / 0 |
 | tse-count | plain+groot | 5/5 | 0.03 (0.03-0.04) | 2 (2-3) | 1 (1-2) | 32,482 (32,470-50,836) | 256 (217-418) | 5 (5-6) | 0 / 0 / 6 / 0 |
+| click-callers | plain | 5/5 | 0.03 (0.03-0.03) | 4 | 3 | 63,174 (63,137-63,309) | 531 (516-585) | 8 (8-9) | 0 / 0 / 10 / 0 |
+| click-callers | plain+groot | 5/5 | 0.04 (0.03-0.05) | 4 (4-6) | 3 (3-5) | 65,418 (65,351-99,989) | 536 (463-1,001) | 11 (8-16) | 0 / 0 / 13 / 0 |
 | click-rename | plain | 5/5 | 0.14 (0.12-0.16) | 11 (9-11) | 10 (8-10) | 281,034 (234,240-302,212) | 2,783 (2,458-3,370) | 29 (23-31) | 0 / 0 / 20 / 0 |
-| click-rename | plain+groot | 5/5 | 0.13 (0.11-0.18) | 11 (10-15) | 10 (9-14) | 257,181 (195,903-366,354) | 2,758 (2,563-3,674) | 25 (24-37) | 5 / 0 / 23 / 0 |
+| click-rename | plain+groot | 5/5 | 0.15 (0.09-0.15) | 14 (11-17) | 13 (10-16) | 266,049 (211,419-398,189) | 2,680 (2,011-3,316) | 37 (33-51) | 10 / 0 / 22 / 1 |
 | hono-rename | plain | 4/5 | 0.05 (0.05-0.08) | 5 (4-9) | 4 (3-8) | 88,712 (69,936-175,122) | 1,177 (1,024-2,025) | 15 (13-24) | 0 / 0 / 7 / 0 |
 | hono-rename | plain+groot | 5/5 | 0.05 (0.05-0.05) | 6 (5-7) | 5 (4-6) | 91,610 (72,606-109,499) | 898 (830-1,009) | 14 (13-14) | 4 / 0 / 13 / 0 |
 | click-explain | plain | 5/5 | 0.03 (0.03-0.04) | 4 (3-4) | 3 (2-3) | 64,537 (47,584-64,718) | 438 (273-511) | 7 (5-8) | 0 / 0 / 5 / 0 |
-| click-explain | plain+groot | 5/5 | 0.04 (0.03-0.04) | 4 (3-4) | 3 (2-3) | 66,912 (49,435-66,997) | 456 (374-490) | 7 (6-7) | 0 / 0 / 5 / 1 |
+| click-explain | plain+groot | 5/5 | 0.03 (0.03-0.04) | 3 (3-4) | 2 (2-3) | 49,402 (49,366-66,926) | 336 (291-430) | 8 (6-8) | 0 / 0 / 5 / 1 |
 
 Rich baseline (`rich` vs `rich+groot`):
 
 | task | arm | pass | $ | turns | tool calls | input+cache tokens | output tokens | wall s | groot / rg / grep / Read calls |
 |---|---|---|---|---|---|---|---|---|---|
-| click-callers | rich | 5/5 | 0.03 (0.03-0.03) | 3 (3-4) | 2 (2-3) | 48,084 (48,058-64,385) | 439 (415-549) | 7 (6-8) | 0 / 6 / 0 / 0 |
-| click-callers | rich+groot | 5/5 | 0.04 (0.03-0.04) | 4 (3-4) | 3 (2-3) | 66,784 (49,857-67,726) | 541 (449-706) | 9 (7-11) | 0 / 9 / 0 / 0 |
 | tse-rename | rich | 5/5 | 0.05 (0.05-0.05) | 6 | 5 | 102,644 (102,601-103,225) | 905 (887-1,002) | 15 (14-16) | 0 / 15 / 0 / 0 |
 | tse-rename | rich+groot | 5/5 | 0.05 (0.04-0.06) | 5 (4-5) | 4 (3-4) | 93,386 (69,147-96,361) | 890 (680-944) | 12 (9-14) | 0 / 17 / 0 / 0 |
 | hono-fix | rich | 5/5 | 0.05 (0.04-0.05) | 6 (5-6) | 5 (4-5) | 90,404 (66,159-92,201) | 748 (662-1,048) | 11 (10-14) | 0 / 1 / 0 / 0 |
@@ -284,28 +284,31 @@ Rich baseline (`rich` vs `rich+groot`):
 | hono-callers | rich+groot | 5/5 | 0.04 (0.04-0.05) | 3 (3-4) | 2 (2-3) | 51,862 (51,694-70,355) | 851 (584-872) | 9 (8-10) | 0 / 5 / 0 / 0 |
 | tse-count | rich | 5/5 | 0.03 (0.02-0.03) | 3 (2-3) | 2 (1-2) | 47,927 (31,735-48,119) | 298 (239-387) | 6 (4-6) | 0 / 8 / 0 / 0 |
 | tse-count | rich+groot | 5/5 | 0.03 (0.03-0.04) | 3 (2-3) | 2 (1-2) | 49,858 (32,872-53,831) | 334 (286-499) | 6 (4-7) | 0 / 9 / 0 / 0 |
+| click-callers | rich | 5/5 | 0.03 (0.03-0.03) | 3 (3-4) | 2 (2-3) | 48,084 (48,058-64,385) | 439 (415-549) | 7 (6-8) | 0 / 6 / 0 / 0 |
+| click-callers | rich+groot | 5/5 | 0.03 (0.03-0.04) | 3 (3-4) | 2 (2-3) | 49,839 (49,756-66,771) | 366 (285-497) | 7 (6-10) | 0 / 6 / 0 / 0 |
 | click-rename | rich | 5/5 | 0.10 (0.08-0.14) | 7 (6-11) | 6 (5-10) | 155,330 (132,219-261,901) | 2,059 (1,790-3,491) | 20 (17-32) | 0 / 15 / 0 / 1 |
-| click-rename | rich+groot | 5/5 | 0.11 (0.10-0.15) | 10 (9-10) | 9 (8-9) | 224,984 (198,673-291,037) | 2,678 (2,179-2,867) | 26 (20-28) | 4 / 14 / 0 / 0 |
+| click-rename | rich+groot | 5/5 | 0.11 (0.09-0.16) | 10 (8-13) | 9 (7-12) | 207,484 (169,448-269,833) | 2,150 (1,872-2,747) | 29 (25-33) | 9 / 16 / 0 / 0 |
 | hono-rename | rich | 4/5 | 0.05 (0.04-0.06) | 5 (3-5) | 4 (2-4) | 89,502 (51,972-96,397) | 1,207 (756-1,314) | 15 (10-16) | 0 / 5 / 0 / 0 |
 | hono-rename | rich+groot | 5/5 | 0.05 (0.05-0.06) | 5 (5-7) | 4 (4-6) | 93,796 (73,722-113,231) | 954 (794-1,122) | 13 (13-16) | 5 / 6 / 0 / 0 |
 | click-explain | rich | 5/5 | 0.03 (0.03-0.03) | 3 | 2 | 48,583 (48,309-48,725) | 335 (246-385) | 5 (5-6) | 0 / 5 / 0 / 1 |
-| click-explain | rich+groot | 5/5 | 0.03 (0.03-0.04) | 3 (3-4) | 2 (2-3) | 50,374 (50,332-68,094) | 384 (329-503) | 6 (5-8) | 0 / 5 / 0 / 1 |
-
-The groot column counts groot calls that failed too: all `click-rename` groot calls failed (see the harness bug below).
+| click-explain | rich+groot | 5/5 | 0.03 (0.03-0.04) | 3 | 2 | 50,326 (50,218-50,506) | 429 (357-469) | 8 (6-9) | 0 / 5 / 0 / 4 |
 
 Totals per arm (sums over the runs; find/explain = `hono-callers`, `tse-count`, `click-callers`, `click-explain`; refactor/fix = the 3 renames and `hono-fix`):
 
 - `plain`: 37/40 pass, $2.13, 217 turns, 177 tool calls, 4.02M input+cache tokens.
   - find/explain 18/20, $0.69, 78 turns; refactor/fix 19/20, $1.44, 139 turns.
-- `plain+groot`: 37/40 pass, $2.21, 219 turns, 179 tool calls, 3.90M tokens.
-  - find/explain 17/20, $0.74, 74 turns; refactor/fix 20/20, $1.47, 145 turns.
+- `plain+groot`: 37/40 pass, $2.16, 230 turns, 190 tool calls, 4.10M tokens.
+  - find/explain 17/20, $0.74, 74 turns; refactor/fix 20/20, $1.43, 156 turns.
 - `rich`: 39/40 pass, $1.90, 183 turns, 143 tool calls, 3.26M tokens.
   - find/explain 20/20, $0.65, 65 turns; refactor/fix 19/20, $1.26, 118 turns.
-- `rich+groot`: 40/40 pass, $2.14, 195 turns, 155 tool calls, 3.64M tokens.
-  - find/explain 20/20, $0.75, 66 turns; refactor/fix 20/20, $1.39, 129 turns.
-- Only the TS tasks (hono and tse, 25 runs per arm; groot worked there):
+- `rich+groot`: 40/40 pass, $2.09, 193 turns, 153 tool calls, 3.43M tokens.
+  - find/explain 20/20, $0.73, 62 turns; refactor/fix 20/20, $1.36, 131 turns.
+- TS tasks only (hono and tse, 25 runs per arm):
   - `plain` 22/25, $1.12, 126 turns, 2.06M tokens; `plain+groot` 22/25, $1.14, 122 turns, 1.97M tokens.
   - `rich` 24/25, $1.09, 114 turns, 1.91M tokens; `rich+groot` 25/25, $1.18, 112 turns, 1.88M tokens.
+- Python tasks only (click, 15 runs per arm):
+  - `plain` 15/15, $1.01, 91 turns, 1.97M tokens; `plain+groot` 15/15, $1.02, 108 turns, 2.12M tokens.
+  - `rich` 15/15, $0.81, 69 turns, 1.35M tokens; `rich+groot` 15/15, $0.91, 81 turns, 1.55M tokens.
 
 The 7 fails, read by hand. All are real agent mistakes; no check was wrong, so no check changed.
 
@@ -314,27 +317,31 @@ The 7 fails, read by hand. All are real agent mistakes; no check was wrong, so n
 
 What the transcripts show about groot (all 80 groot-arm runs, read with a script; samples read by hand):
 
-- **groot was used only for renames.** 19 of 80 groot-arm runs called groot: 20 calls, all `lsp_rename` (one of them a dry run before the real call). By task: `hono-rename` 8/10, `click-rename` 9/10, `tse-rename` 2/10, and 0 of the 50 find, explain and fix runs. `ToolSearch` also loaded `lsp_references` 3 times and `lsp_workspace_symbol` once; they were never called.
+- **groot was used only for renames.** 20 of 80 groot-arm runs called groot: 30 calls, all `lsp_rename`. By task: `hono-rename` 8/10, `click-rename` 10/10, `tse-rename` 2/10, and 0 of the 50 find, explain and fix runs. `ToolSearch` also loaded `lsp_references` in 5 runs and `lsp_workspace_symbol` in 2; neither was called.
 - **Each use costs one extra call first.** Claude Code defers MCP tools, so every run that used groot first called `ToolSearch` (`select:mcp__groot__lsp_rename`). This is one extra turn per run.
-- **Callers tasks: text search was short, but it needed extra steps for the names.** In `hono-callers` and `click-callers` the agents found the call lines with one `grep`/`rg`, then used 1-3 more `awk`/`sed` calls to find the enclosing function or class of each line. `lsp_references` returns these names in one call (for example `in Context.invoke` for click). In `hono-callers`, the text filter also caused all 5 fails. No agent tried `lsp_references`.
+- **Callers tasks: text search was short, but it needed extra steps for the names.** In `hono-callers` and `click-callers` the agents found the call lines with one `grep`/`rg`, then used 1-3 more `awk`/`sed` calls to find the enclosing function or class of each line. `lsp_references` returns these names in one call (for example `in Context.invoke` for click). In `hono-callers`, the text filter also caused all 5 fails. No agent tried `lsp_references`, also not in the click re-run, where it worked.
 - **Renames on TS: `lsp_rename` was right the first time.** On hono it made 28 edits in 3 files and did not touch the second `mergePath` in `src/client/`; on tse it made 49 edits in 19 files. 7 of the 8 hono runs then ran `sed` for the doc-comment examples and the test titles, which a rename does not change (the check does not need them). So groot runs did not use fewer turns: `ToolSearch` (+1) and this follow-up cancel the saved `sed`-then-`perl` retry. Medians: `hono-rename` `plain` 5 vs `plain+groot` 6 turns, `rich` 5 vs `rich+groot` 5.
-- **`click-rename` used more turns with groot because of a harness bug.** In 9 of 10 groot runs the agent called `ToolSearch`, then `lsp_rename`, which failed with "no Python language server found". Then it did the rename with `sed`/`perl` like the other arms. These 2 wasted calls explain most of `rich+groot` 10 vs `rich` 7 turns. Cause: the run copies have no Python venv, and the harness did not pass `GROOT_PY_SERVER_PATH`. Fixed after the run: the harness now passes groot's own `basedpyright-langserver`, and stops if it is missing. Checked on a click copy: `lsp_rename` for `Context.invoke` and `lsp_references` for `augment_usage_errors` both answer. The click cells of the groot arms therefore measure only groot's overhead, not its value.
+- **Renames on Python (`click-rename`, re-run): groot worked, but added calls and saved none.** All 10 groot runs called `lsp_rename`:
+  - 8 runs started with a dry run. In 2 runs the first call was refused ("rename not started: 8 files use "invoke" in projects that are not loaded yet") and had to be repeated. 8 runs applied the rename; 2 stopped after the dry run or the refusal and edited by hand.
+  - The rename made 10 edits in 4 files: 10 of the 15 lines in the reference patch. It cannot reach 4 calls in `tests/test_commands.py`, where `ctx` is an untyped `@click.pass_context` parameter, and 1 example in a docstring. The check needs those test calls, so every run then searched with `grep`/`rg` and edited with `sed`/`perl` (again with some `sed \b` retries), as the other arms do.
+  - The dry run's `not searched` list named 8 test files with up to 71 mentions each of the word `invoke` (mostly `runner.invoke`), so it did not point to the missed calls.
+  - Count: `ToolSearch` plus 1-2 `lsp_rename` calls are 2-3 extra calls per run. Without them, `rich+groot` runs have 6-10 turns (median 7) and `plain+groot` runs 8-14 (median 11): the same as `rich` (7) and `plain` (11). So the rename tool did not replace any of the text work here; it came on top. Medians: `plain` 11 vs `plain+groot` 14 turns, `rich` 7 vs `rich+groot` 10.
 - **groot costs a little even when it is not used.** groot's MCP instructions and the deferred tool names add about 300 tokens to each request, plus about 600 cache-write tokens per run. On the cheapest tasks with no groot call this is about +$0.002-0.003 per run, or +8-11% of $ (for example `tse-count` `plain` $0.025 vs `plain+groot` $0.027 median). This is also why `rich+groot` costs more on the TS tasks with fewer tokens: cache writes cost more than cache reads.
-- **Other noise from the shell, in every arm.** In 41 of 80 plain runs, a `grep -rn ... --include=*.ts` or `*.py` (an unquoted glob) failed in zsh with "no matches found" and was repeated. The `sed \b` mistake above happened in all three rename tasks and in all arms.
+- **Other noise from the shell, in every arm.** In many plain runs, a `grep -rn ... --include=*.ts` or `*.py` (an unquoted glob) failed in zsh with "no matches found" and was repeated. The `sed \b` mistake above happened in all three rename tasks and in all arms.
 
 Answer to the D4 question (does groot help a real agent?), per baseline. Read each line against the ranges in the tables: with 5 repeats per cell, 1 turn or less than about 15% in tokens or $ is within noise.
 
 - **Correctness.** Plain: 37/40 with and without groot. Rich: 40/40 with groot, 39/40 without. The only fails that groot would avoid are the 2 `hono-rename` `sed` fails (one per baseline): 10/10 with groot, 8/10 without. That fits safe renames, but 2 of 10 is a small sample. The 5 `hono-callers` fails are the same `grep -v test` mistake with and without groot, because groot was not used.
-- **Find and explain** (`hono-callers`, `tse-count`, `click-callers`, `click-explain`): no change in turns or tool calls (median equal, or 1 apart, in every cell). groot was not called, so it only adds its fixed cost: $ 0% to +19% per task median in both baselines.
-- **Refactor and fix** (TS: `hono-rename`, `tse-rename`, `hono-fix`): turns and tool calls equal within 1 at the median; tokens within -9% to +5%; $ +3% to +21% per task median (the fixed cost again). `hono-fix` never used groot.
-- **`click-rename`**: not a fair test of groot (harness bug). Plain: 11 vs 11 turns. Rich: 7 vs 10 turns, +45% tokens, +15% $, mostly from the failed groot call and the `ToolSearch` before it.
-- **Time**: within noise, except `click-rename` in the rich baseline (+31%, the same wasted calls). See the battery caveat.
-- **In short:** on these 8 tasks, with `sonnet`, groot does not save requests, tool calls, tokens or $. The agent used it only for renames, where it removed a real failure mode. On find tasks the agent did not choose groot, so its main value there (complete answers, enclosing names in one call) was not tested.
+- **Find and explain** (`hono-callers`, `tse-count`, `click-callers`, `click-explain`): no change in turns or tool calls (median equal, or 1 apart, in every cell). groot was not called, so it only adds its fixed cost: $ -4% to +13% per task median.
+- **Refactor and fix on TS** (`hono-rename`, `tse-rename`, `hono-fix`): turns and tool calls equal within 1 at the median; tokens within -9% to +5%; $ +3% to +21% per task median (the fixed cost again). `hono-fix` never used groot.
+- **Refactor on Python** (`click-rename`, with the server working): more turns with groot. Plain: 11 vs 14 turns, tokens -5%, $ +8%. Rich: 7 vs 10 turns, tokens +34%, $ +17%. The cause is above: the rename misses untyped callers, so the text work stays and groot's calls come on top.
+- **Time**: mostly within noise. The re-run click cells ran at another time of day, so their wall times are not comparable.
+- **In short:** on these 8 tasks, with `sonnet`, groot does not save requests, tool calls, tokens or $. The agent used it only for renames. On TS it removed a real failure mode; on Python it added 2-3 calls, because static rename cannot reach untyped callers. On find tasks the agent did not choose groot, so its main value there (complete answers, enclosing names in one call) was not tested.
 
 Caveats:
 
-- The click cells of the groot arms had no Python language server (the harness bug above). A re-run of those 30 runs needs the user's OK; at this run's costs it is about $2.
-- About the first 90 runs ran on battery, the rest on power. The order is shuffled within each repeat, but wall times are noisier than the other numbers.
+- The 30 click cells of the groot arms are a re-run after a harness fix (2026-12-02, see above); the other 130 runs are from the first pass.
+- About the first 90 runs of the first pass ran on battery, the rest on power. The order is shuffled within each repeat, but wall times are noisier than the other numbers.
 - The tasks are small for groot's target: one `grep` finds all uses of each name. groot targets medium and large repos with many same-name hits (§1 "Target"). Tasks where text search returns many false hits would test that better.
 - One model (`sonnet`, effort `medium`), one agent (Claude Code 2.1.334), one machine.
 

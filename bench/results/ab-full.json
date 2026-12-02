@@ -12,195 +12,23 @@
     "medium"
   ],
   "groot": {
-    "version": "0.2.1",
-    "commit": "ca3b9eb"
+    "version": "0.3.0",
+    "commit": "c86401a"
   },
   "repos": {
-    "click": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
     "tse": "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
-    "hono": "717dc17cb80bff270ddc557614fe3c3e1b916a1f"
+    "hono": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+    "click": "08b803cf32ceb2ae6a772c62d5da42757a897d44"
   },
   "note": "Report by baseline: compare plain+groot only with plain, rich+groot only with rich.",
   "caveats": [
-    "groot is reported as 0.2.1 (ca3b9eb): the campaign started before the version bump to 0.3.0 (#36). The code is the same as 0.3.0; only the version string differs.",
-    "About the first 90 of 160 runs ran on battery, the rest on power. Arms are shuffled within each repeat, but wall times are noisier than the other numbers.",
+    "groot version: 130 runs ran groot 0.2.1 (ca3b9eb): the campaign started before the version bump to 0.3.0 (#36). The 30 re-run cells (see below) ran build 0.3.0 (c86401a), which the groot field shows. The groot source code is the same in both; only the version string differs.",
+    "Harness bug, found after the first pass: groot had no Python language server in the click copies (no venv there, and the harness did not pass GROOT_PY_SERVER_PATH), so all 9 lsp_rename calls in click-rename failed. Fixed in the harness, and on 2026-12-02 the 30 click cells of the groot arms (click-callers, click-explain, click-rename x plain+groot, rich+groot x 5) were re-run with --supersede. The old records are kept outside this file; the ledger keeps their $: $10.31 spent for the campaign, $8.28 for the 160 runs in this file.",
+    "About the first 90 of the first 160 runs ran on battery, the rest on power. The 30 re-run cells ran later the same day. Arms are shuffled within each repeat, but wall times are noisier than the other numbers, and the re-run cells are not comparable on wall time.",
     "Subscription login: $ is the API-equivalent cost that Claude Code reports. It counts against plan limits; it is not a bill.",
-    "Harness bug, found after the run: groot had no Python language server in the click copies (no venv there, and the harness did not pass GROOT_PY_SERVER_PATH). All 9 lsp_rename calls in click-rename failed with \"no Python language server found\". So the click cells of the groot arms measure groot without a working server (overhead only). The harness passes the server now; the hono and tse cells are not affected.",
     "5 repeats per cell: a difference of 1 turn, or of less than about 15% in tokens or $, is within the run-to-run spread."
   ],
   "stats": [
-    {
-      "task": "click-callers",
-      "arm": "plain",
-      "n": 5,
-      "pass": 5,
-      "costUsd": {
-        "median": 0.0329968,
-        "min": 0.0324319,
-        "max": 0.033168500000000004
-      },
-      "turns": {
-        "median": 4,
-        "min": 4,
-        "max": 4
-      },
-      "toolCalls": {
-        "median": 3,
-        "min": 3,
-        "max": 3
-      },
-      "inputTokens": {
-        "median": 63174,
-        "min": 63137,
-        "max": 63309
-      },
-      "outputTokens": {
-        "median": 531,
-        "min": 516,
-        "max": 585
-      },
-      "wallSec": {
-        "median": 8.419,
-        "min": 7.858,
-        "max": 8.857
-      },
-      "toolMix": {
-        "Bash:grep": 10,
-        "Bash:other": 5
-      },
-      "stops": {
-        "done": 5
-      }
-    },
-    {
-      "task": "click-callers",
-      "arm": "plain+groot",
-      "n": 5,
-      "pass": 5,
-      "costUsd": {
-        "median": 0.035462,
-        "min": 0.034959199999999996,
-        "max": 0.0420676
-      },
-      "turns": {
-        "median": 4,
-        "min": 4,
-        "max": 5
-      },
-      "toolCalls": {
-        "median": 3,
-        "min": 3,
-        "max": 4
-      },
-      "inputTokens": {
-        "median": 65445,
-        "min": 65414,
-        "max": 82444
-      },
-      "outputTokens": {
-        "median": 571,
-        "min": 526,
-        "max": 737
-      },
-      "wallSec": {
-        "median": 8.964,
-        "min": 8.23,
-        "max": 10.251
-      },
-      "toolMix": {
-        "Bash:grep": 10,
-        "Bash:other": 6
-      },
-      "stops": {
-        "done": 5
-      }
-    },
-    {
-      "task": "click-callers",
-      "arm": "rich",
-      "n": 5,
-      "pass": 5,
-      "costUsd": {
-        "median": 0.0295951,
-        "min": 0.029370499999999997,
-        "max": 0.032382
-      },
-      "turns": {
-        "median": 3,
-        "min": 3,
-        "max": 4
-      },
-      "toolCalls": {
-        "median": 2,
-        "min": 2,
-        "max": 3
-      },
-      "inputTokens": {
-        "median": 48084,
-        "min": 48058,
-        "max": 64385
-      },
-      "outputTokens": {
-        "median": 439,
-        "min": 415,
-        "max": 549
-      },
-      "wallSec": {
-        "median": 7.295,
-        "min": 6.31,
-        "max": 7.925
-      },
-      "toolMix": {
-        "Bash:rg": 6,
-        "Bash:other": 5
-      },
-      "stops": {
-        "done": 5
-      }
-    },
-    {
-      "task": "click-callers",
-      "arm": "rich+groot",
-      "n": 5,
-      "pass": 5,
-      "costUsd": {
-        "median": 0.0351565,
-        "min": 0.0347279,
-        "max": 0.0380275
-      },
-      "turns": {
-        "median": 4,
-        "min": 3,
-        "max": 4
-      },
-      "toolCalls": {
-        "median": 3,
-        "min": 2,
-        "max": 3
-      },
-      "inputTokens": {
-        "median": 66784,
-        "min": 49857,
-        "max": 67726
-      },
-      "outputTokens": {
-        "median": 541,
-        "min": 449,
-        "max": 706
-      },
-      "wallSec": {
-        "median": 8.997,
-        "min": 6.719,
-        "max": 10.729
-      },
-      "toolMix": {
-        "Bash:rg": 9,
-        "Bash:other": 5
-      },
-      "stops": {
-        "done": 5
-      }
-    },
     {
       "task": "tse-rename",
       "arm": "plain",
@@ -904,6 +732,178 @@
       }
     },
     {
+      "task": "click-callers",
+      "arm": "plain",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0329968,
+        "min": 0.0324319,
+        "max": 0.033168500000000004
+      },
+      "turns": {
+        "median": 4,
+        "min": 4,
+        "max": 4
+      },
+      "toolCalls": {
+        "median": 3,
+        "min": 3,
+        "max": 3
+      },
+      "inputTokens": {
+        "median": 63174,
+        "min": 63137,
+        "max": 63309
+      },
+      "outputTokens": {
+        "median": 531,
+        "min": 516,
+        "max": 585
+      },
+      "wallSec": {
+        "median": 8.419,
+        "min": 7.858,
+        "max": 8.857
+      },
+      "toolMix": {
+        "Bash:grep": 10,
+        "Bash:other": 5
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "click-callers",
+      "arm": "plain+groot",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0371951,
+        "min": 0.0343565,
+        "max": 0.0456196
+      },
+      "turns": {
+        "median": 4,
+        "min": 4,
+        "max": 6
+      },
+      "toolCalls": {
+        "median": 3,
+        "min": 3,
+        "max": 5
+      },
+      "inputTokens": {
+        "median": 65418,
+        "min": 65351,
+        "max": 99989
+      },
+      "outputTokens": {
+        "median": 536,
+        "min": 463,
+        "max": 1001
+      },
+      "wallSec": {
+        "median": 11.273,
+        "min": 7.933,
+        "max": 16.338
+      },
+      "toolMix": {
+        "Bash:grep": 13,
+        "Bash:other": 5
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "click-callers",
+      "arm": "rich",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0295951,
+        "min": 0.029370499999999997,
+        "max": 0.032382
+      },
+      "turns": {
+        "median": 3,
+        "min": 3,
+        "max": 4
+      },
+      "toolCalls": {
+        "median": 2,
+        "min": 2,
+        "max": 3
+      },
+      "inputTokens": {
+        "median": 48084,
+        "min": 48058,
+        "max": 64385
+      },
+      "outputTokens": {
+        "median": 439,
+        "min": 415,
+        "max": 549
+      },
+      "wallSec": {
+        "median": 7.295,
+        "min": 6.31,
+        "max": 7.925
+      },
+      "toolMix": {
+        "Bash:rg": 6,
+        "Bash:other": 5
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "click-callers",
+      "arm": "rich+groot",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0327499,
+        "min": 0.0306057,
+        "max": 0.038106600000000004
+      },
+      "turns": {
+        "median": 3,
+        "min": 3,
+        "max": 4
+      },
+      "toolCalls": {
+        "median": 2,
+        "min": 2,
+        "max": 3
+      },
+      "inputTokens": {
+        "median": 49839,
+        "min": 49756,
+        "max": 66771
+      },
+      "outputTokens": {
+        "median": 366,
+        "min": 285,
+        "max": 497
+      },
+      "wallSec": {
+        "median": 7.392,
+        "min": 5.844,
+        "max": 10.438
+      },
+      "toolMix": {
+        "Bash:rg": 6,
+        "Bash:other": 5
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
       "task": "click-rename",
       "arm": "plain",
       "n": 5,
@@ -954,43 +954,43 @@
       "n": 5,
       "pass": 5,
       "costUsd": {
-        "median": 0.13239789999999999,
-        "min": 0.10652739999999998,
-        "max": 0.1833696
+        "median": 0.14787289999999995,
+        "min": 0.0945054,
+        "max": 0.15316169999999998
       },
       "turns": {
-        "median": 11,
-        "min": 10,
-        "max": 15
+        "median": 14,
+        "min": 11,
+        "max": 17
       },
       "toolCalls": {
-        "median": 10,
-        "min": 9,
-        "max": 14
+        "median": 13,
+        "min": 10,
+        "max": 16
       },
       "inputTokens": {
-        "median": 257181,
-        "min": 195903,
-        "max": 366354
+        "median": 266049,
+        "min": 211419,
+        "max": 398189
       },
       "outputTokens": {
-        "median": 2758,
-        "min": 2563,
-        "max": 3674
+        "median": 2680,
+        "min": 2011,
+        "max": 3316
       },
       "wallSec": {
-        "median": 25.38,
-        "min": 23.938,
-        "max": 37.352
+        "median": 37.004,
+        "min": 32.933,
+        "max": 51.311
       },
       "toolMix": {
-        "Bash:grep": 23,
+        "Bash:grep": 22,
         "ToolSearch": 5,
-        "groot:lsp_rename": 5,
-        "Bash:sed": 7,
-        "Bash:other": 9,
-        "Bash:git": 3,
-        "Bash:find": 1
+        "groot:lsp_rename": 10,
+        "Bash:sed": 8,
+        "Bash:other": 14,
+        "Bash:git": 4,
+        "Read": 1
       },
       "stops": {
         "done": 5
@@ -1048,42 +1048,41 @@
       "n": 5,
       "pass": 5,
       "costUsd": {
-        "median": 0.11116870000000001,
-        "min": 0.099584,
-        "max": 0.15185780000000001
+        "median": 0.11304959999999999,
+        "min": 0.08692559999999999,
+        "max": 0.1555852
       },
       "turns": {
         "median": 10,
-        "min": 9,
-        "max": 10
+        "min": 8,
+        "max": 13
       },
       "toolCalls": {
         "median": 9,
-        "min": 8,
-        "max": 9
+        "min": 7,
+        "max": 12
       },
       "inputTokens": {
-        "median": 224984,
-        "min": 198673,
-        "max": 291037
+        "median": 207484,
+        "min": 169448,
+        "max": 269833
       },
       "outputTokens": {
-        "median": 2678,
-        "min": 2179,
-        "max": 2867
+        "median": 2150,
+        "min": 1872,
+        "max": 2747
       },
       "wallSec": {
-        "median": 26.171,
-        "min": 19.979,
-        "max": 27.889
+        "median": 28.624,
+        "min": 25.165,
+        "max": 33.192
       },
       "toolMix": {
-        "Bash:rg": 14,
-        "ToolSearch": 4,
-        "groot:lsp_rename": 4,
-        "Bash:sed": 6,
-        "Bash:other": 14,
-        "Bash:find": 1
+        "Bash:rg": 16,
+        "ToolSearch": 5,
+        "groot:lsp_rename": 9,
+        "Bash:sed": 7,
+        "Bash:other": 8
       },
       "stops": {
         "done": 5
@@ -1320,38 +1319,38 @@
       "n": 5,
       "pass": 5,
       "costUsd": {
-        "median": 0.0372248,
-        "min": 0.0332694,
-        "max": 0.0377293
+        "median": 0.032856,
+        "min": 0.0320065,
+        "max": 0.0393466
       },
       "turns": {
-        "median": 4,
+        "median": 3,
         "min": 3,
         "max": 4
       },
       "toolCalls": {
-        "median": 3,
+        "median": 2,
         "min": 2,
         "max": 3
       },
       "inputTokens": {
-        "median": 66912,
-        "min": 49435,
-        "max": 66997
+        "median": 49402,
+        "min": 49366,
+        "max": 66926
       },
       "outputTokens": {
-        "median": 456,
-        "min": 374,
-        "max": 490
+        "median": 336,
+        "min": 291,
+        "max": 430
       },
       "wallSec": {
-        "median": 6.518,
-        "min": 5.569,
-        "max": 7.364
+        "median": 7.8,
+        "min": 6.418,
+        "max": 8.393
       },
       "toolMix": {
         "Bash:grep": 5,
-        "Bash:sed": 7,
+        "Bash:sed": 5,
         "Read": 1
       },
       "stops": {
@@ -1408,39 +1407,39 @@
       "n": 5,
       "pass": 5,
       "costUsd": {
-        "median": 0.0341096,
-        "min": 0.0333361,
-        "max": 0.037949500000000004
+        "median": 0.0338012,
+        "min": 0.0331138,
+        "max": 0.03625110000000001
       },
       "turns": {
         "median": 3,
         "min": 3,
-        "max": 4
+        "max": 3
       },
       "toolCalls": {
         "median": 2,
         "min": 2,
-        "max": 3
+        "max": 2
       },
       "inputTokens": {
-        "median": 50374,
-        "min": 50332,
-        "max": 68094
+        "median": 50326,
+        "min": 50218,
+        "max": 50506
       },
       "outputTokens": {
-        "median": 384,
-        "min": 329,
-        "max": 503
+        "median": 429,
+        "min": 357,
+        "max": 469
       },
       "wallSec": {
-        "median": 6.101,
-        "min": 5.198,
-        "max": 7.69
+        "median": 8.013,
+        "min": 5.626,
+        "max": 9.244
       },
       "toolMix": {
         "Bash:rg": 5,
-        "Bash:sed": 5,
-        "Read": 1
+        "Read": 4,
+        "Bash:sed": 1
       },
       "stops": {
         "done": 5
@@ -1448,78 +1447,6 @@
     }
   ],
   "runs": [
-    {
-      "id": "click-callers.rich+groot.r1",
-      "task": "click-callers",
-      "arm": "rich+groot",
-      "repeat": 1,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 3,
-      "toolCalls": 2,
-      "costUsd": 0.0347279,
-      "usage": {
-        "input": 6,
-        "output": 449,
-        "cacheWrite": 6472,
-        "cacheRead": 43379
-      },
-      "wallMs": 6719,
-      "calls": {
-        "Bash:rg": 1,
-        "Bash:other": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-callers.plain+groot.r1",
-      "task": "click-callers",
-      "arm": "plain+groot",
-      "repeat": 1,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 5,
-      "toolCalls": 4,
-      "costUsd": 0.0420676,
-      "usage": {
-        "input": 10,
-        "output": 737,
-        "cacheWrite": 6778,
-        "cacheRead": 75656
-      },
-      "wallMs": 10251,
-      "calls": {
-        "Bash:grep": 2,
-        "Bash:other": 2
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
     {
       "id": "tse-rename.rich.r1",
       "task": "tse-rename",
@@ -1883,42 +1810,6 @@
       }
     },
     {
-      "id": "click-explain.plain+groot.r1",
-      "task": "click-explain",
-      "arm": "plain+groot",
-      "repeat": 1,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 4,
-      "toolCalls": 3,
-      "costUsd": 0.0377293,
-      "usage": {
-        "input": 8,
-        "output": 490,
-        "cacheWrite": 6696,
-        "cacheRead": 60293
-      },
-      "wallMs": 6517,
-      "calls": {
-        "Bash:grep": 1,
-        "Bash:sed": 2
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "hono-fix.rich+groot.r1",
       "task": "hono-fix",
       "arm": "rich+groot",
@@ -2095,42 +1986,6 @@
         "ToolSearch": 1,
         "Bash:rg": 1,
         "groot:lsp_rename": 2,
-        "Bash:sed": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-explain.rich+groot.r1",
-      "task": "click-explain",
-      "arm": "rich+groot",
-      "repeat": 1,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 3,
-      "toolCalls": 2,
-      "costUsd": 0.035443800000000004,
-      "usage": {
-        "input": 6,
-        "output": 329,
-        "cacheWrite": 6950,
-        "cacheRead": 43418
-      },
-      "wallMs": 5198,
-      "calls": {
-        "Bash:rg": 1,
         "Bash:sed": 1
       },
       "subCalls": {},
@@ -2325,45 +2180,6 @@
       }
     },
     {
-      "id": "click-rename.plain+groot.r1",
-      "task": "click-rename",
-      "arm": "plain+groot",
-      "repeat": 1,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 10,
-      "toolCalls": 9,
-      "costUsd": 0.11652579999999998,
-      "usage": {
-        "input": 18,
-        "output": 2637,
-        "cacheWrite": 18027,
-        "cacheRead": 180118
-      },
-      "wallMs": 23938,
-      "calls": {
-        "Bash:grep": 4,
-        "ToolSearch": 1,
-        "groot:lsp_rename": 1,
-        "Bash:sed": 2,
-        "Bash:other": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "tse-count.plain.r1",
       "task": "tse-count",
       "arm": "plain",
@@ -2425,45 +2241,6 @@
       "calls": {
         "Bash:grep": 1,
         "Bash:git": 5
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-rename.rich+groot.r1",
-      "task": "click-rename",
-      "arm": "rich+groot",
-      "repeat": 1,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 9,
-      "toolCalls": 8,
-      "costUsd": 0.099584,
-      "usage": {
-        "input": 18,
-        "output": 2342,
-        "cacheWrite": 14417,
-        "cacheRead": 184600
-      },
-      "wallMs": 21879,
-      "calls": {
-        "Bash:rg": 2,
-        "ToolSearch": 1,
-        "groot:lsp_rename": 1,
-        "Bash:sed": 1,
-        "Bash:other": 3
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -2616,81 +2393,6 @@
       }
     },
     {
-      "id": "click-callers.rich+groot.r2",
-      "task": "click-callers",
-      "arm": "rich+groot",
-      "repeat": 2,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 4,
-      "toolCalls": 3,
-      "costUsd": 0.0351565,
-      "usage": {
-        "input": 8,
-        "output": 541,
-        "cacheWrite": 5911,
-        "cacheRead": 60865
-      },
-      "wallMs": 8130,
-      "calls": {
-        "Bash:rg": 2,
-        "Bash:other": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-rename.rich+groot.r2",
-      "task": "click-rename",
-      "arm": "rich+groot",
-      "repeat": 2,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 9,
-      "toolCalls": 8,
-      "costUsd": 0.100367,
-      "usage": {
-        "input": 18,
-        "output": 2179,
-        "cacheWrite": 15045,
-        "cacheRead": 183610
-      },
-      "wallMs": 19979,
-      "calls": {
-        "Bash:rg": 3,
-        "ToolSearch": 1,
-        "groot:lsp_rename": 1,
-        "Bash:sed": 1,
-        "Bash:other": 2
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "tse-rename.rich.r2",
       "task": "tse-rename",
       "arm": "rich",
@@ -2756,42 +2458,6 @@
         "Bash:npx": 1,
         "Bash:git": 1,
         "Bash:other": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-explain.rich+groot.r2",
-      "task": "click-explain",
-      "arm": "rich+groot",
-      "repeat": 2,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 3,
-      "toolCalls": 2,
-      "costUsd": 0.0341096,
-      "usage": {
-        "input": 6,
-        "output": 415,
-        "cacheWrite": 6386,
-        "cacheRead": 44036
-      },
-      "wallMs": 5410,
-      "calls": {
-        "Bash:rg": 1,
-        "Read": 1
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -3091,42 +2757,6 @@
       }
     },
     {
-      "id": "click-explain.plain+groot.r2",
-      "task": "click-explain",
-      "arm": "plain+groot",
-      "repeat": 2,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 4,
-      "toolCalls": 3,
-      "costUsd": 0.0372248,
-      "usage": {
-        "input": 8,
-        "output": 456,
-        "cacheWrite": 6656,
-        "cacheRead": 60248
-      },
-      "wallMs": 6582,
-      "calls": {
-        "Bash:grep": 1,
-        "Bash:sed": 2
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "click-explain.rich.r2",
       "task": "click-explain",
       "arm": "rich",
@@ -3189,46 +2819,6 @@
       "calls": {
         "Bash:grep": 2,
         "Bash:other": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-rename.plain+groot.r2",
-      "task": "click-rename",
-      "arm": "plain+groot",
-      "repeat": 2,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 12,
-      "toolCalls": 11,
-      "costUsd": 0.13239789999999999,
-      "usage": {
-        "input": 22,
-        "output": 2778,
-        "cacheWrite": 20220,
-        "cacheRead": 236939
-      },
-      "wallMs": 24930,
-      "calls": {
-        "Bash:grep": 4,
-        "ToolSearch": 1,
-        "groot:lsp_rename": 1,
-        "Bash:sed": 2,
-        "Bash:git": 1,
-        "Bash:other": 2
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -3374,42 +2964,6 @@
         "Bash:grep": 3,
         "Bash:git": 1,
         "Bash:npx": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-callers.plain+groot.r2",
-      "task": "click-callers",
-      "arm": "plain+groot",
-      "repeat": 2,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 4,
-      "toolCalls": 3,
-      "costUsd": 0.035462,
-      "usage": {
-        "input": 8,
-        "output": 571,
-        "cacheWrite": 5947,
-        "cacheRead": 59480
-      },
-      "wallMs": 8230,
-      "calls": {
-        "Bash:grep": 2,
-        "Bash:other": 1
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -3896,42 +3450,6 @@
       }
     },
     {
-      "id": "click-callers.plain+groot.r3",
-      "task": "click-callers",
-      "arm": "plain+groot",
-      "repeat": 3,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 4,
-      "toolCalls": 3,
-      "costUsd": 0.034959199999999996,
-      "usage": {
-        "input": 8,
-        "output": 526,
-        "cacheWrite": 5934,
-        "cacheRead": 59472
-      },
-      "wallMs": 8964,
-      "calls": {
-        "Bash:grep": 2,
-        "Bash:other": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "hono-callers.plain+groot.r3",
       "task": "hono-callers",
       "arm": "plain+groot",
@@ -4112,42 +3630,6 @@
       }
     },
     {
-      "id": "click-explain.rich+groot.r3",
-      "task": "click-explain",
-      "arm": "rich+groot",
-      "repeat": 3,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 3,
-      "toolCalls": 2,
-      "costUsd": 0.0333361,
-      "usage": {
-        "input": 6,
-        "output": 361,
-        "cacheWrite": 6328,
-        "cacheRead": 44021
-      },
-      "wallMs": 6101,
-      "calls": {
-        "Bash:rg": 1,
-        "Bash:sed": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "hono-rename.plain+groot.r3",
       "task": "hono-rename",
       "arm": "plain+groot",
@@ -4224,44 +3706,6 @@
       }
     },
     {
-      "id": "click-rename.rich+groot.r3",
-      "task": "click-rename",
-      "arm": "rich+groot",
-      "repeat": 3,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 10,
-      "toolCalls": 9,
-      "costUsd": 0.15185780000000001,
-      "usage": {
-        "input": 20,
-        "output": 2678,
-        "cacheWrite": 24599,
-        "cacheRead": 266418
-      },
-      "wallMs": 27889,
-      "calls": {
-        "Bash:rg": 2,
-        "Bash:sed": 3,
-        "Bash:find": 1,
-        "Bash:other": 3
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "click-callers.plain.r3",
       "task": "click-callers",
       "arm": "plain",
@@ -4324,42 +3768,6 @@
       "calls": {
         "Bash:rg": 1,
         "Bash:sed": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-callers.rich+groot.r3",
-      "task": "click-callers",
-      "arm": "rich+groot",
-      "repeat": 3,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 4,
-      "toolCalls": 3,
-      "costUsd": 0.037912100000000004,
-      "usage": {
-        "input": 8,
-        "output": 706,
-        "cacheWrite": 6185,
-        "cacheRead": 60961
-      },
-      "wallMs": 10729,
-      "calls": {
-        "Bash:rg": 2,
-        "Bash:other": 1
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -4517,42 +3925,6 @@
       }
     },
     {
-      "id": "click-explain.plain+groot.r3",
-      "task": "click-explain",
-      "arm": "plain+groot",
-      "repeat": 3,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 4,
-      "toolCalls": 3,
-      "costUsd": 0.037470500000000004,
-      "usage": {
-        "input": 8,
-        "output": 469,
-        "cacheWrite": 6685,
-        "cacheRead": 60245
-      },
-      "wallMs": 7364,
-      "calls": {
-        "Bash:grep": 1,
-        "Bash:sed": 2
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "hono-fix.plain+groot.r3",
       "task": "hono-fix",
       "arm": "plain+groot",
@@ -4616,47 +3988,6 @@
       "calls": {
         "Bash:rg": 3,
         "Bash:npx": 2
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-rename.plain+groot.r3",
-      "task": "click-rename",
-      "arm": "plain+groot",
-      "repeat": 3,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 11,
-      "toolCalls": 10,
-      "costUsd": 0.1635295,
-      "usage": {
-        "input": 20,
-        "output": 2758,
-        "cacheWrite": 28148,
-        "cacheRead": 233175
-      },
-      "wallMs": 28665,
-      "calls": {
-        "Bash:grep": 4,
-        "ToolSearch": 1,
-        "groot:lsp_rename": 1,
-        "Bash:sed": 1,
-        "Bash:find": 1,
-        "Bash:git": 1,
-        "Bash:other": 1
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -5028,42 +4359,6 @@
       }
     },
     {
-      "id": "click-explain.rich+groot.r4",
-      "task": "click-explain",
-      "arm": "rich+groot",
-      "repeat": 4,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 3,
-      "toolCalls": 2,
-      "costUsd": 0.0334741,
-      "usage": {
-        "input": 6,
-        "output": 384,
-        "cacheWrite": 6305,
-        "cacheRead": 44021
-      },
-      "wallMs": 6617,
-      "calls": {
-        "Bash:rg": 1,
-        "Bash:sed": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "hono-fix.plain+groot.r4",
       "task": "hono-fix",
       "arm": "plain+groot",
@@ -5210,82 +4505,6 @@
       }
     },
     {
-      "id": "click-rename.plain+groot.r4",
-      "task": "click-rename",
-      "arm": "plain+groot",
-      "repeat": 4,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 15,
-      "toolCalls": 14,
-      "costUsd": 0.1833696,
-      "usage": {
-        "input": 28,
-        "output": 3674,
-        "cacheWrite": 28190,
-        "cacheRead": 338136
-      },
-      "wallMs": 37352,
-      "calls": {
-        "Bash:grep": 7,
-        "ToolSearch": 1,
-        "groot:lsp_rename": 1,
-        "Bash:sed": 1,
-        "Bash:git": 1,
-        "Bash:other": 3
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-callers.plain+groot.r4",
-      "task": "click-callers",
-      "arm": "plain+groot",
-      "repeat": 4,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 4,
-      "toolCalls": 3,
-      "costUsd": 0.036271000000000005,
-      "usage": {
-        "input": 8,
-        "output": 614,
-        "cacheWrite": 6041,
-        "cacheRead": 59510
-      },
-      "wallMs": 9164,
-      "calls": {
-        "Bash:grep": 2,
-        "Bash:other": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "hono-fix.rich+groot.r4",
       "task": "hono-fix",
       "arm": "rich+groot",
@@ -5387,42 +4606,6 @@
         "Bash:sed": 1,
         "Bash:git": 1,
         "Bash:other": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-explain.plain+groot.r4",
-      "task": "click-explain",
-      "arm": "plain+groot",
-      "repeat": 4,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 3,
-      "toolCalls": 2,
-      "costUsd": 0.0336451,
-      "usage": {
-        "input": 6,
-        "output": 444,
-        "cacheWrite": 6218,
-        "cacheRead": 43211
-      },
-      "wallMs": 6518,
-      "calls": {
-        "Bash:grep": 1,
-        "Bash:sed": 1
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -5640,42 +4823,6 @@
         "Bash:git": 2,
         "Edit": 1,
         "Bash:npx": 2
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-callers.rich+groot.r4",
-      "task": "click-callers",
-      "arm": "rich+groot",
-      "repeat": 4,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 4,
-      "toolCalls": 3,
-      "costUsd": 0.0380275,
-      "usage": {
-        "input": 8,
-        "output": 619,
-        "cacheWrite": 6423,
-        "cacheRead": 61295
-      },
-      "wallMs": 9348,
-      "calls": {
-        "Bash:rg": 2,
-        "Bash:other": 1
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -6052,44 +5199,6 @@
       }
     },
     {
-      "id": "click-rename.rich+groot.r4",
-      "task": "click-rename",
-      "arm": "rich+groot",
-      "repeat": 4,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 10,
-      "toolCalls": 9,
-      "costUsd": 0.1420305,
-      "usage": {
-        "input": 20,
-        "output": 2867,
-        "cacheWrite": 22311,
-        "cacheRead": 240765
-      },
-      "wallMs": 27769,
-      "calls": {
-        "Bash:rg": 4,
-        "ToolSearch": 1,
-        "groot:lsp_rename": 1,
-        "Bash:other": 3
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "tse-rename.plain.r4",
       "task": "tse-rename",
       "arm": "plain",
@@ -6115,42 +5224,6 @@
       "wallMs": 9981,
       "calls": {
         "Bash:grep": 3
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-explain.plain+groot.r5",
-      "task": "click-explain",
-      "arm": "plain+groot",
-      "repeat": 5,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 3,
-      "toolCalls": 2,
-      "costUsd": 0.0332694,
-      "usage": {
-        "input": 6,
-        "output": 374,
-        "cacheWrite": 6299,
-        "cacheRead": 43214
-      },
-      "wallMs": 5569,
-      "calls": {
-        "Bash:grep": 1,
-        "Read": 1
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -6345,45 +5418,6 @@
       }
     },
     {
-      "id": "click-rename.rich+groot.r5",
-      "task": "click-rename",
-      "arm": "rich+groot",
-      "repeat": 5,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 10,
-      "toolCalls": 9,
-      "costUsd": 0.11116870000000001,
-      "usage": {
-        "input": 20,
-        "output": 2718,
-        "cacheWrite": 15757,
-        "cacheRead": 209207
-      },
-      "wallMs": 26171,
-      "calls": {
-        "Bash:rg": 3,
-        "ToolSearch": 1,
-        "groot:lsp_rename": 1,
-        "Bash:sed": 1,
-        "Bash:other": 3
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "tse-count.rich+groot.r5",
       "task": "tse-count",
       "arm": "rich+groot",
@@ -6484,45 +5518,6 @@
         "Bash:sed": 1,
         "Bash:git": 1,
         "Bash:other": 4
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
-      "id": "click-rename.plain+groot.r5",
-      "task": "click-rename",
-      "arm": "plain+groot",
-      "repeat": 5,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 10,
-      "toolCalls": 9,
-      "costUsd": 0.10652739999999998,
-      "usage": {
-        "input": 18,
-        "output": 2563,
-        "cacheWrite": 15711,
-        "cacheRead": 180174
-      },
-      "wallMs": 25380,
-      "calls": {
-        "Bash:grep": 4,
-        "ToolSearch": 1,
-        "groot:lsp_rename": 1,
-        "Bash:sed": 1,
-        "Bash:other": 2
       },
       "subCalls": {},
       "permissionDenials": 0,
@@ -6968,42 +5963,6 @@
       }
     },
     {
-      "id": "click-callers.rich+groot.r5",
-      "task": "click-callers",
-      "arm": "rich+groot",
-      "repeat": 5,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 4,
-      "toolCalls": 3,
-      "costUsd": 0.034802299999999994,
-      "usage": {
-        "input": 8,
-        "output": 512,
-        "cacheWrite": 5900,
-        "cacheRead": 60663
-      },
-      "wallMs": 8997,
-      "calls": {
-        "Bash:rg": 2,
-        "Bash:other": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "tse-count.plain+groot.r5",
       "task": "tse-count",
       "arm": "plain+groot",
@@ -7148,42 +6107,6 @@
       }
     },
     {
-      "id": "click-callers.plain+groot.r5",
-      "task": "click-callers",
-      "arm": "plain+groot",
-      "repeat": 5,
-      "model": "sonnet",
-      "effort": "medium",
-      "version": "2.1.334",
-      "valid": true,
-      "invalidReasons": [],
-      "pass": true,
-      "checkReason": "ok",
-      "stop": "done",
-      "stopDetail": "success/completed",
-      "turns": 4,
-      "toolCalls": 3,
-      "costUsd": 0.035446399999999996,
-      "usage": {
-        "input": 8,
-        "output": 567,
-        "cacheWrite": 5953,
-        "cacheRead": 59484
-      },
-      "wallMs": 8760,
-      "calls": {
-        "Bash:grep": 2,
-        "Bash:other": 1
-      },
-      "subCalls": {},
-      "permissionDenials": 0,
-      "traces": {
-        "bodyTrue": 0,
-        "readAfterNav": 0,
-        "referencePages": 0
-      }
-    },
-    {
       "id": "hono-callers.rich+groot.r5",
       "task": "hono-callers",
       "arm": "rich+groot",
@@ -7256,8 +6179,938 @@
       }
     },
     {
-      "id": "click-explain.rich+groot.r5",
+      "id": "click-rename.rich+groot.r1",
+      "task": "click-rename",
+      "arm": "rich+groot",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 10,
+      "toolCalls": 9,
+      "costUsd": 0.1555852,
+      "usage": {
+        "input": 18,
+        "output": 2150,
+        "cacheWrite": 28768,
+        "cacheRead": 189772
+      },
+      "wallMs": 25165,
+      "calls": {
+        "Bash:rg": 3,
+        "ToolSearch": 1,
+        "groot:lsp_rename": 2,
+        "Bash:sed": 2,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-rename.plain+groot.r1",
+      "task": "click-rename",
+      "arm": "plain+groot",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 14,
+      "toolCalls": 13,
+      "costUsd": 0.15316169999999998,
+      "usage": {
+        "input": 26,
+        "output": 2680,
+        "cacheWrite": 25566,
+        "cacheRead": 240457
+      },
+      "wallMs": 35530,
+      "calls": {
+        "Bash:grep": 4,
+        "ToolSearch": 1,
+        "groot:lsp_rename": 2,
+        "Bash:sed": 1,
+        "Bash:other": 5
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-callers.rich+groot.r1",
+      "task": "click-callers",
+      "arm": "rich+groot",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.038106600000000004,
+      "usage": {
+        "input": 6,
+        "output": 323,
+        "cacheWrite": 7664,
+        "cacheRead": 42086
+      },
+      "wallMs": 5844,
+      "calls": {
+        "Bash:rg": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-explain.plain+groot.r1",
       "task": "click-explain",
+      "arm": "plain+groot",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0393466,
+      "usage": {
+        "input": 8,
+        "output": 420,
+        "cacheWrite": 7292,
+        "cacheRead": 59626
+      },
+      "wallMs": 6418,
+      "calls": {
+        "Bash:grep": 1,
+        "Bash:sed": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-explain.rich+groot.r1",
+      "task": "click-explain",
+      "arm": "rich+groot",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.03625110000000001,
+      "usage": {
+        "input": 6,
+        "output": 446,
+        "cacheWrite": 6861,
+        "cacheRead": 43351
+      },
+      "wallMs": 5626,
+      "calls": {
+        "Bash:rg": 1,
+        "Read": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-callers.plain+groot.r1",
+      "task": "click-callers",
+      "arm": "plain+groot",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0371951,
+      "usage": {
+        "input": 8,
+        "output": 498,
+        "cacheWrite": 6579,
+        "cacheRead": 58831
+      },
+      "wallMs": 7933,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-rename.rich+groot.r2",
+      "task": "click-rename",
+      "arm": "rich+groot",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 13,
+      "toolCalls": 12,
+      "costUsd": 0.11304959999999999,
+      "usage": {
+        "input": 24,
+        "output": 2747,
+        "cacheWrite": 15013,
+        "cacheRead": 254796
+      },
+      "wallMs": 31428,
+      "calls": {
+        "Bash:rg": 6,
+        "ToolSearch": 1,
+        "groot:lsp_rename": 2,
+        "Bash:sed": 1,
+        "Bash:other": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-callers.rich+groot.r2",
+      "task": "click-callers",
+      "arm": "rich+groot",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0320249,
+      "usage": {
+        "input": 6,
+        "output": 447,
+        "cacheWrite": 5786,
+        "cacheRead": 43989
+      },
+      "wallMs": 7018,
+      "calls": {
+        "Bash:rg": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-explain.rich+groot.r2",
+      "task": "click-explain",
+      "arm": "rich+groot",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0343318,
+      "usage": {
+        "input": 6,
+        "output": 469,
+        "cacheWrite": 6305,
+        "cacheRead": 44098
+      },
+      "wallMs": 6079,
+      "calls": {
+        "Bash:rg": 1,
+        "Read": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-rename.plain+groot.r2",
+      "task": "click-rename",
+      "arm": "plain+groot",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 15,
+      "toolCalls": 14,
+      "costUsd": 0.15085230000000002,
+      "usage": {
+        "input": 28,
+        "output": 3169,
+        "cacheWrite": 21381,
+        "cacheRead": 335823
+      },
+      "wallMs": 38977,
+      "calls": {
+        "Bash:grep": 5,
+        "ToolSearch": 1,
+        "groot:lsp_rename": 2,
+        "Bash:git": 2,
+        "Bash:sed": 1,
+        "Bash:other": 3
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-explain.plain+groot.r2",
+      "task": "click-explain",
+      "arm": "plain+groot",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.032856,
+      "usage": {
+        "input": 6,
+        "output": 336,
+        "cacheWrite": 6291,
+        "cacheRead": 43200
+      },
+      "wallMs": 8101,
+      "calls": {
+        "Bash:grep": 1,
+        "Read": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-callers.plain+groot.r2",
+      "task": "click-callers",
+      "arm": "plain+groot",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 6,
+      "toolCalls": 5,
+      "costUsd": 0.0456196,
+      "usage": {
+        "input": 12,
+        "output": 1001,
+        "cacheWrite": 6561,
+        "cacheRead": 93416
+      },
+      "wallMs": 16338,
+      "calls": {
+        "Bash:grep": 4,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-callers.plain+groot.r3",
+      "task": "click-callers",
+      "arm": "plain+groot",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0343565,
+      "usage": {
+        "input": 8,
+        "output": 463,
+        "cacheWrite": 5941,
+        "cacheRead": 59465
+      },
+      "wallMs": 11273,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-explain.plain+groot.r3",
+      "task": "click-explain",
+      "arm": "plain+groot",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.032171700000000004,
+      "usage": {
+        "input": 6,
+        "output": 308,
+        "cacheWrite": 6190,
+        "cacheRead": 43197
+      },
+      "wallMs": 7800,
+      "calls": {
+        "Bash:grep": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-explain.rich+groot.r3",
+      "task": "click-explain",
+      "arm": "rich+groot",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0331138,
+      "usage": {
+        "input": 6,
+        "output": 357,
+        "cacheWrite": 6282,
+        "cacheRead": 44038
+      },
+      "wallMs": 8125,
+      "calls": {
+        "Bash:rg": 1,
+        "Read": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-callers.rich+groot.r3",
+      "task": "click-callers",
+      "arm": "rich+groot",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0306057,
+      "usage": {
+        "input": 6,
+        "output": 285,
+        "cacheWrite": 5836,
+        "cacheRead": 43997
+      },
+      "wallMs": 7392,
+      "calls": {
+        "Bash:rg": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-rename.plain+groot.r3",
+      "task": "click-rename",
+      "arm": "plain+groot",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 12,
+      "toolCalls": 11,
+      "costUsd": 0.1140661,
+      "usage": {
+        "input": 22,
+        "output": 2440,
+        "cacheWrite": 16605,
+        "cacheRead": 232021
+      },
+      "wallMs": 37004,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 4,
+        "groot:lsp_rename": 2,
+        "Bash:sed": 3,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-rename.rich+groot.r3",
+      "task": "click-rename",
+      "arm": "rich+groot",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 8,
+      "toolCalls": 7,
+      "costUsd": 0.08692559999999999,
+      "usage": {
+        "input": 16,
+        "output": 1872,
+        "cacheWrite": 13136,
+        "cacheRead": 156296
+      },
+      "wallMs": 28624,
+      "calls": {
+        "Bash:rg": 2,
+        "ToolSearch": 1,
+        "groot:lsp_rename": 1,
+        "Bash:sed": 1,
+        "Bash:other": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-rename.rich+groot.r4",
+      "task": "click-rename",
+      "arm": "rich+groot",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 9,
+      "toolCalls": 8,
+      "costUsd": 0.0870666,
+      "usage": {
+        "input": 16,
+        "output": 1935,
+        "cacheWrite": 12994,
+        "cacheRead": 157086
+      },
+      "wallMs": 28078,
+      "calls": {
+        "Bash:rg": 3,
+        "ToolSearch": 1,
+        "groot:lsp_rename": 2,
+        "Bash:sed": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-explain.rich+groot.r4",
+      "task": "click-explain",
+      "arm": "rich+groot",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0338012,
+      "usage": {
+        "input": 6,
+        "output": 367,
+        "cacheWrite": 6428,
+        "cacheRead": 44072
+      },
+      "wallMs": 9244,
+      "calls": {
+        "Bash:rg": 1,
+        "Read": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-explain.plain+groot.r4",
+      "task": "click-explain",
+      "arm": "plain+groot",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0320065,
+      "usage": {
+        "input": 6,
+        "output": 291,
+        "cacheWrite": 6191,
+        "cacheRead": 43205
+      },
+      "wallMs": 7401,
+      "calls": {
+        "Bash:grep": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-rename.plain+groot.r4",
+      "task": "click-rename",
+      "arm": "plain+groot",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 17,
+      "toolCalls": 16,
+      "costUsd": 0.14787289999999995,
+      "usage": {
+        "input": 32,
+        "output": 3316,
+        "cacheWrite": 19188,
+        "cacheRead": 378969
+      },
+      "wallMs": 51311,
+      "calls": {
+        "Bash:grep": 6,
+        "ToolSearch": 1,
+        "Read": 1,
+        "groot:lsp_rename": 2,
+        "Bash:git": 1,
+        "Bash:other": 3,
+        "Bash:sed": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-callers.plain+groot.r4",
+      "task": "click-callers",
+      "arm": "plain+groot",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0401081,
+      "usage": {
+        "input": 10,
+        "output": 735,
+        "cacheWrite": 6276,
+        "cacheRead": 76341
+      },
+      "wallMs": 13443,
+      "calls": {
+        "Bash:grep": 3,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-callers.rich+groot.r4",
+      "task": "click-callers",
+      "arm": "rich+groot",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0327499,
+      "usage": {
+        "input": 6,
+        "output": 497,
+        "cacheWrite": 5842,
+        "cacheRead": 43999
+      },
+      "wallMs": 9583,
+      "calls": {
+        "Bash:rg": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-rename.rich+groot.r5",
+      "task": "click-rename",
+      "arm": "rich+groot",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 10,
+      "toolCalls": 9,
+      "costUsd": 0.1272913,
+      "usage": {
+        "input": 18,
+        "output": 2214,
+        "cacheWrite": 21633,
+        "cacheRead": 185833
+      },
+      "wallMs": 33192,
+      "calls": {
+        "Bash:rg": 2,
+        "ToolSearch": 1,
+        "groot:lsp_rename": 2,
+        "Bash:sed": 2,
+        "Bash:other": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-callers.rich+groot.r5",
+      "task": "click-callers",
       "arm": "rich+groot",
       "repeat": 5,
       "model": "sonnet",
@@ -7271,17 +7124,165 @@
       "stopDetail": "success/completed",
       "turns": 4,
       "toolCalls": 3,
-      "costUsd": 0.037949500000000004,
+      "costUsd": 0.0335963,
       "usage": {
         "input": 8,
-        "output": 503,
-        "cacheWrite": 6691,
-        "cacheRead": 61395
+        "output": 366,
+        "cacheWrite": 5960,
+        "cacheRead": 60803
       },
-      "wallMs": 7690,
+      "wallMs": 10438,
+      "calls": {
+        "Bash:rg": 2,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-callers.plain+groot.r5",
+      "task": "click-callers",
+      "arm": "plain+groot",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0349827,
+      "usage": {
+        "input": 8,
+        "output": 536,
+        "cacheWrite": 5916,
+        "cacheRead": 59427
+      },
+      "wallMs": 10322,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-rename.plain+groot.r5",
+      "task": "click-rename",
+      "arm": "plain+groot",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 11,
+      "toolCalls": 10,
+      "costUsd": 0.0945054,
+      "usage": {
+        "input": 20,
+        "output": 2011,
+        "cacheWrite": 13645,
+        "cacheRead": 197754
+      },
+      "wallMs": 32933,
+      "calls": {
+        "Bash:grep": 3,
+        "ToolSearch": 1,
+        "groot:lsp_rename": 2,
+        "Bash:git": 1,
+        "Bash:sed": 1,
+        "Bash:other": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-explain.plain+groot.r5",
+      "task": "click-explain",
+      "arm": "plain+groot",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0332564,
+      "usage": {
+        "input": 6,
+        "output": 430,
+        "cacheWrite": 6156,
+        "cacheRead": 43204
+      },
+      "wallMs": 8393,
+      "calls": {
+        "Bash:grep": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "click-explain.rich+groot.r5",
+      "task": "click-explain",
+      "arm": "rich+groot",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.334",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0334773,
+      "usage": {
+        "input": 6,
+        "output": 429,
+        "cacheWrite": 6193,
+        "cacheRead": 44033
+      },
+      "wallMs": 8013,
       "calls": {
         "Bash:rg": 1,
-        "Bash:sed": 2
+        "Bash:sed": 1
       },
       "subCalls": {},
       "permissionDenials": 0,
