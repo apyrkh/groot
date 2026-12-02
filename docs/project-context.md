@@ -791,11 +791,13 @@ Why: the `ab-rerun` data (D5 item 6) shows groot's value is safe refactors and m
 Build order. `needs` shows the dependencies. Rules: the same as A8.
 
 0. `dogfood` (needs: —) — groot runs on its own repo: a project `.mcp.json` that starts `node dist/cli.js` (built by `bun run verify`), and the agent instructions block from `skills/groot/agent-instructions.md` in `CLAUDE.md`. The user asked for it on 2026-12-03. Measure: none; it is daily real use while building D6.
-1. `callers-adoption` (needs: —) — read the saved `ab-rerun` transcripts of `mockito-mock-answer` and `click-invoke-callers` ($0, no new runs) and find why agents chose `grep` over `lsp_references` there. Fix only on a clear cause, and only in the guide or the instructions (no per-language gap lists). Measure: a small re-run of those two tasks only if there is a fix; spend needs the user's OK.
+1. `callers-adoption` (needs: —) — read the saved `ab-rerun` transcripts of `mockito-mock-answer` and `click-invoke-callers` ($0, no new runs) and find why agents chose `grep` over `lsp_references` there. Fix only on a clear cause, and only in the guide or the instructions (no per-language gap lists). Measure: a small re-run of those two tasks only if there is a fix; spend needs the user's OK. **Done 2026-12-03: no fix.** In 8 of 10 runs agents used grep first with no error; grep was enough (9/10 passed). One run passed `line: 1` and got "symbol not found"; that led to the small fix `fix-not-found-hint`. No re-run (no fix).
 2. `file-rename` (needs: —) — a tool that moves or renames a file or module and updates every import, through the language server (`workspace/willRenameFiles`), on TypeScript, Python and Java. Same safety rules as `lsp_rename`: edits only what the server returns, and lists the text mentions it left. The proposal states which servers support it and the output format. Measure: an A/B task with a file move in a medium repo, with and without groot.
 3. Code actions (organize imports, extract function): not planned. Only if a task or a user asks for it.
 
 Small fixes: `fix-ready-flake` — `test/lsp/server-handle.test.ts` "the wait stops at the import ceiling" failed once in a full local `bun run verify` (2026-12-03; `importStuck` was false), then passed 5 of 5 alone. A timing race in the test or the handle.
+
+Small fix: `fix-not-found-hint` — the "symbol not found on line N" output suggests `lsp_workspace_symbol` when the agent has no line (user agreed 2026-12-03).
 
 Still waiting for the user since v0.2: the real-world smoke test (one TypeScript repo, one Python repo).
 
