@@ -9,7 +9,7 @@
 ## Goals / Non-Goals
 
 **Goals:**
-- 3-4 tasks where `plain` passes at most 3 of 5, with automatic checks and a self-test.
+- 5 noisy tasks with automatic checks and a self-test (all kept; see Decision 2).
 - One Java task on mockito.
 - A reusable `noisy` preset for `ab-rerun`.
 
@@ -55,31 +55,28 @@ Prompts state the goal like a user and never name a tool. `ANSWER` = "End your r
 
 Not chosen: the `createProgram` alias in typescript-eslint (16 mentions, one `rg` for both names finds all); `Referencer.close` vs `ScopeBase.close` (receivers tell them apart); `Context.header` in hono (about 15 callers, many anonymous, a hard answer to check).
 
-### 2. Pilot rule
+### 2. Pilot and decision (changed by the user, 2026-12-02)
 
-- `plain` arm only, 5 repeats per candidate, `sonnet`, effort `medium` (as the full run). A candidate counts when it passes at most 3 of 5 (60%; 4 of 5 is 80%, above "about 70%").
-- Keep 3-4: all that count, lowest pass rate first, the Java task first if it counts. More than 4: keep the 4 lowest. Fewer than 3: stop and ask (Open Questions).
-- One `plain+groot` run per candidate as a sanity check that groot can answer it (not a pass rule; reported).
-- Every fail is read by hand, as in the full run: a wrong check is fixed, not counted.
+- Pilot: `plain` arm only, 5 repeats per candidate, `sonnet`, effort `medium`. 25 runs, $1.62. Plain passed 25/25 once the mockito check was fixed (`ThreadLocalTest` was missing from the expected set).
+- The planned rule (a task counts only if `plain` passes at most 3 of 5) is dropped: correctness is at the ceiling, and groot's value is efficiency and edit safety, so the same tasks are measured with and without groot. No second pilot round. All 5 candidates are kept as the `noisy` preset.
+- The groot sanity runs are dropped; `ab-rerun` (item 6) covers them.
+- Every fail was read by hand, as in the full run: a wrong check is fixed, not counted.
 
 ### 3. Harness changes
 
 - `workspace.ts`: `mockito` in `Repo` and `SHAS`.
 - `arms.ts` `mcpConfig`: in groot arms, pass `GROOT_JAVA_HOME` (and `GROOT_JDTLS_PATH` if set) from the harness env, as for the Python server; `run.ts` stops before the first Java run in a groot arm if jdtls is missing.
 - `tasks.ts`: the five candidates; `checks/answer.ts`: `checkPaths`; `checks/scripts.ts`: `checkTseTypeNameRename`; `ref/`: answers and one patch.
-- Presets: `noisy-pilot` (the five, `cap` $6, `perRunCap` $1.5); after the pilot, `noisy` with the kept tasks for `ab-rerun`. Dropped candidates are removed from `tasks.ts`; their pilot numbers stay in `docs/BENCHMARKS.md` and the results JSON.
+- Presets: `noisy-pilot` (the five, `cap` $6, `perRunCap` $1.5; kept so the results file rebuilds) and `noisy` (the same five, for `ab-rerun`). No candidate is dropped.
 
-### 4. Pilot spend (needs the user's OK; the main session runs it)
+### 4. Pilot spend (done)
 
-- Runs: 25 `plain` (5 × 5) + 5 `plain+groot` (1 × 5) = 30.
-- Cost: find tasks cost $0.03-0.05 per run in the full run; noisy tasks need more reads, so about $0.05-0.15 (TS, Python) and $0.10-0.30 (mockito). Estimate $2.5-4.5 API-equivalent; campaign cap $6.
-- Time: about 45-75 minutes (one cold jdtls import in the Java groot run).
-- Commands: `bun bench/ab/run.ts --dry-run --campaign noisy-pilot --arms plain --repeats 5`, then the same without `--dry-run`, then `--arms plain+groot --repeats 1` on the same campaign (one ledger, one cap).
+25 `plain` runs, $1.62 of the $6 cap, run by the main session after the user's OK.
 
 ## Decisions without the user
 
 - The five candidates, prompts and checks above; `getTypeNameOf` as the new name (no symbol of that name in the repo).
-- The pilot reading "at most 3 of 5"; `plain` only; one groot sanity run each; cap $6.
+- The pilot: `plain` only, cap $6. The "at most 3 of 5" rule was replaced by the user's decision (Decision 2).
 - `checkPaths` as a new check, because file answers cannot use `checkNames`.
 
 ## Ground truth (task 2.1, checked with `bench/ab/truth.ts`)
@@ -90,15 +87,12 @@ Not chosen: the `createProgram` alias in typescript-eslint (16 mentions, one `rg
 
 ## Risks / Trade-offs
 
-- 5 runs is a small sample: a 3/5 task may be 4/5 next time. The rule is about filtering out easy tasks, not about a precise rate; `ab-rerun` repeats them.
-- Long exact answer sets (mockito, about 18 names) are hard for every arm, groot included (paging, the cold import). The sanity run shows whether groot can answer it at all.
+- 5 runs is a small sample: a 3/5 task may be 4/5 next time. `ab-rerun` repeats them.
+- Long exact answer sets (mockito, 21 names) are hard for every arm, groot included (paging, the cold import). `ab-rerun` shows it.
 - Java groot runs start cold (no jdtls cache in a fresh copy), which adds wall time and maybe a "repeat in 30 s" turn. That is not a user's steady state.
 - jdtls writes `.project`, `.classpath`, `.settings/`, `bin/` into the copy; harmless for answer checks, and the copy is deleted after the run.
 - The Gradle import needs the dependencies in the local Gradle cache (filled by S7b); without network a cold cache fails the import. The harness checks this in the dry run.
 
 ## Open Questions
 
-- **Pilot spend: OK to run 30 runs, cap $6 (estimate $2.5-4.5)?** Recommendation: yes; it is the only way to apply the "below 70%" rule.
-- **Keep the 5 groot sanity runs (about $0.5-1 of the cap)?** Recommendation: yes; a task groot cannot answer would waste `ab-rerun` money.
-- **Fewer than 3 candidates qualify?** Recommendation: widen the scope of the passing find tasks (tests included, a longer answer set) and run a second pilot round of at most $3, after a new OK; do not raise the 70% bar.
-- **Cold jdtls in Java groot runs (for `ab-rerun`, not this pilot)?** Recommendation: warm the jdtls cache per run before the agent starts (outside the measured time), so the run matches a user's steady state; decide in `ab-rerun`.
+- None for this change. `ab-rerun` decides how to warm jdtls for Java groot runs (outside the measured time, if the harness can do it cheaply).

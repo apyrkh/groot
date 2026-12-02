@@ -11,8 +11,8 @@ The `ab-test` baselines passed 37-39 of 40, and one `grep` found every use of ea
   - `tse-typename-rename` (TS, cross-package rename): rename `getTypeName` of `type-utils` across packages; `website` has its own, unrelated `getTypeName`.
   - `hono-static-callers` (TS, aliased imports): which files call the base `serveStatic` of `src/middleware/serve-static`; it is imported as `baseServeStatic`, and the adapters define several other functions named `serveStatic`.
 - The harness supports mockito (pinned at `v5.25.0`, the commit `bench/tokens.ts` uses) and passes groot its Java settings in groot arms.
-- A pilot on the plain arm decides which candidates stay: a task counts only if `plain` passes at most 3 of 5 runs (below about 70%). 3-4 tasks are kept, at least one in Java if the Java task qualifies. The pilot spends money and needs the user's OK; the main session runs it.
-- A `noisy` preset with the kept tasks, for `ab-rerun`.
+- A plain-arm pilot (25 runs, $1.62): plain passed 25/25, so there is no difficulty filter (user decision, 2026-12-02). All five tasks are kept: groot's value is efficiency and edit safety, so `ab-rerun` measures the same tasks with and without groot.
+- A `noisy` preset with the five tasks, for `ab-rerun`.
 
 ## Capabilities
 

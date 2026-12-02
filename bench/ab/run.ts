@@ -61,8 +61,8 @@ interface Preset {
   cap: number;
   perRunCap: number;
 }
-// Design Decision 3 of bench-noisy-tasks: the five candidates; the kept ones become `noisy`.
-const NOISY_CANDIDATES = [
+// The five noisy tasks of bench-noisy-tasks, all kept. `noisy-pilot` is the plain-only pilot (results file).
+const NOISY_TASKS = [
   "hono-get-callers",
   "click-invoke-callers",
   "mockito-mock-answer",
@@ -71,9 +71,10 @@ const NOISY_CANDIDATES = [
 ];
 const PRESETS: Record<string, Preset> = {
   pilot: { tasks: ["hono-callers", "hono-rename"], repeats: 1, cap: 5, perRunCap: 1.5 },
-  "noisy-pilot": { tasks: NOISY_CANDIDATES, repeats: 5, cap: 6, perRunCap: 1.5 },
+  "noisy-pilot": { tasks: NOISY_TASKS, repeats: 5, cap: 6, perRunCap: 1.5 },
+  noisy: { tasks: NOISY_TASKS, repeats: 5, cap: 6, perRunCap: 1.5 },
   full: {
-    tasks: TASKS.filter((t) => !NOISY_CANDIDATES.includes(t.id)).map((t) => t.id),
+    tasks: TASKS.filter((t) => !NOISY_TASKS.includes(t.id)).map((t) => t.id),
     repeats: 5,
     cap: 100,
     perRunCap: 1.5,
