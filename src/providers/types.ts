@@ -131,7 +131,7 @@ export interface EngineSetup {
    * share one run. A number result is the file cap the step hit (the root has more files than
    * that to scan): the answer then says file changes are not tracked.
    */
-  beforeCall?(input: Pick<DiagnosticsPullInput, "notify" | "isOpen">): Promise<unknown>;
+  beforeCall?(input: Pick<DiagnosticsPullInput, "notify" | "isOpen">): Promise<number | undefined>;
   /**
    * True to declare `documentChanges` and the resource operations; `lsp_rename` then applies a
    * file rename the server adds to its edit (for example a class rename that renames its file).
