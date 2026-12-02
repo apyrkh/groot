@@ -1,0 +1,81 @@
+## Context
+
+- `lsp_rename` builds `planned.files[].positions` (1-based `line:col` in the text before the rename) in `plan()`, then writes, then calls `formatRename`. `formatRename` is a pure formatter with golden tests; notes go last.
+- `openDependents` (`src/core/dependents.ts`) already walks the root with `scanTree(runtime, provider, root)` (provider `ignoredDirs`, provider extensions, 50,000-file walk limit) and reads files with a whole-word regex `(?<![\w$])name(?![\w$])` and a 1 MB size limit. `ToolContext` hands tools `openDependents`, so tools never touch the runtime.
+- Evidence (D4):
+  - hono: after a TS rename the agent greps for the old name to fix comments, doc examples and test titles.
+  - click: `ctx.invoke` is called on an untyped value in 4 places in tests; the server cannot link them, so they stay. The old `invoke` also appears in many `runner.invoke(` calls.
+  - In 2 click runs the safety check refused the first call (8 test files mention `invoke`, not loaded yet); the dry run's `not searched` list named the same files.
+- CLAUDE.md: language details only in a provider or engine; plain text from pure formatters with golden tests; §1 Target (medium and large repos, no tricks for small outputs).
+
+## Goals / Non-Goals
+
+**Goals:**
+- One call tells the agent which mentions of the old name are still there, so it needs no `rg` after the rename.
+- Bounded output; deterministic; no new dependency.
+
+**Non-Goals:**
+- Classifying mentions (comment, string, test title, untyped call). That needs language knowledge; the list shows the source line and the agent sees what it is.
+- Editing those mentions (the tool does not guess).
+- Searching non-source files (README, docs, config). Only files the provider claims. Docs in Markdown stay out; the evidence is about comments and tests.
+- Changing the safety-check refusal on a common name (see "Decisions the user must approve").
+- New tool arguments, a `leftovers: false` switch, or a provider hook.
+
+## Decisions
+
+### 1. Search: same files, same regex, before the write
+
+`findMentions(runtime, provider, root, oldName, edited, signal)` in `src/core/mentions.ts`:
+
+- Files: `scanTree(...).candidates` (what the provider claims, minus `ignoredDirs`), read with the same size limit. A second walk costs one more `readdir` pass; measured in the tasks (if it is slow on the large benchmark repos, `openDependents` returns its scan and `rename` reuses it).
+- Match: the whole-word regex of `dependents.ts`, moved to a small shared helper (`wordRegex(identifier)`), so both agree on "a use of the name".
+- Edited places are skipped: a match whose 1-based `line:col` is in `planned.files[].positions` (including `kept`, which has its own note). Edited files are included, since they can hold other mentions.
+- It runs on the text before the write, so positions match and no file is read twice for the same state.
+- A cancelled call, or a read error on one file, drops that file or the whole list; the rename result is never affected. When the walk limit cut the scan, one note says the list may be incomplete (the existing capped note covers dependents, this one is for the list).
+
+Per line, not per match: a line with two mentions is one entry. Order: path, then line. The list is a pure function of the files, so output is deterministic.
+
+### 2. Where language details live
+
+None are needed. The search is language-neutral (provider supplies the file set already). The tool does not say "comment", "test" or "untyped": that stays the agent's reading of the line. If a later run shows the list is too noisy for one language, the fix is an optional provider hook, not code in the tool. Not built now (no evidence).
+
+### 3. Output (formatter, golden tests)
+
+Placed after the `(old name kept ...)` line and before the notes:
+
+````
+Renamed Context → HonoContext: 14 edits in 6 files (applied)
+...
+text mentions not renamed (5 lines in 3 files):
+src/context.ts:12: // Context is created per request
+test/context.test.ts:40: it('Context should ...', () => {
++2 more in 1 file
+````
+
+- Cap: 10 lines, 100 characters per line (cut with `…`), leading space trimmed. Total lines and files always counted. These numbers are a first guess to be checked against the hono and click runs; they sit in constants next to `MAX_FILES`.
+- Nothing is printed when the count is 0.
+- `dryRun` prints the same list.
+
+### 4. Plumbing
+
+`ToolContext.findMentions(handle, identifier, edited)` in `tool-core.ts`, like `openDependents`: the tool never sees the runtime. `rename.ts` calls it after `plan()` and before the write, and passes the result to `formatRename` as plain data (`mentions: { lines, total, files }`).
+
+### 5. Measure (in `ab-rerun`)
+
+Search calls (`rg`, `grep`, `sed`) after a rename: now 7 of 8 hono runs and all click runs. Also the size of the list on those repos and the time added to a rename (measure in task 5.1).
+
+## Decisions without the user
+
+- Line-based, whole-word, source files only, cap 10 lines and 100 characters, shown on dry run too, list placed before the notes, no argument added.
+
+## Decisions the user must approve
+
+- Source files only (no `.md`, no config). Recommendation: yes; add Markdown later only if a run asks for it.
+- Cap 10 lines. On click `invoke` the list may fill with `runner.invoke(` lines and hide the 4 real ones. Recommendation: ship the cap, check the click run in `ab-rerun`, and tune from data. Alternative: sort lines in files that also had edits first (no language detail, small rule). Say if you want that now.
+- The safety-check refusal on a common name (2 click runs lost a call) is not part of this change. The leftovers list does not fix it. Recommendation: leave it for a later item, only if `ab-rerun` shows it again.
+
+## Risks / Trade-offs
+
+- Noise on common names (`get`, `invoke`): bounded by the cap and by the total count; the agent still sees that mentions exist.
+- Extra time: one more tree walk and read per rename. Medium repos: expected small (dependents does the same). Checked in task 5.1.
+- A mention in a string that is meant to stay (an error message) is listed. The tool shows, it does not decide.
