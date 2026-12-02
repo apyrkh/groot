@@ -3,7 +3,7 @@
 > Status: v0.3.0 built, 2026-12-02 (all D3 items, PRs #28-#35; version 0.3.0 is the first npm publish, the user's step). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
-> **Current build order: D3**
+> **Current build order: D5** (D3 is done; D5 was planned on 2026-12-02 from the `ab-test` data and an independent review)
 
 ---
 
@@ -38,7 +38,7 @@ It gives any MCP client one small, language-agnostic set of code-intelligence to
 
 | Topic | Decision |
 |---|---|
-| Positioning | Client-agnostic MCP. The main KPI is fewest tokens per answer |
+| Positioning | Client-agnostic MCP, tested first on Claude Code. The main KPI is safe refactors and precise answers; tokens are second. Some extra tokens are fine when they buy precision (the user's decision, 2026-12-02, after the `ab-test` data). Old KPI until then: fewest tokens per answer |
 | Target | groot does not try to beat `rg`/`tsc` on tiny repos: there, built-in CLI tools are faster and cheaper. It pays off on medium and large repos with path aliases, barrel re-exports, overloaded names and multi-file refactors. Keep formatting and heuristics simple and tune them for those cases; never add tricks to save a few tokens on tiny outputs |
 | Symbol addressing | `file + line + symbol`, optional `column` / `occurrence` |
 | `lsp_rename` | Applies edits to disk and returns a compact summary. `dryRun: true` previews |
@@ -738,7 +738,7 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
 
 ## D4. Open decisions for the user
 
-- The §1 positioning and KPI change ("complete answers and safe refactors in few requests; tokens second"). Wait for the `ab-test` data, not the biased analysis.
+- The §1 positioning and KPI change. **Decided by the user on 2026-12-02:** safe refactors and precise answers first, tokens second (§1 updated; "complete" is not claimed, because the Python rename was incomplete). The next steps are in D5.
   - `ab-test` data (full run, 2026-12-02; details in `docs/BENCHMARKS.md`, "Full run"). Input for this decision, not a decision. Each baseline on its own; 5 repeats per cell, so 1 turn or less than about 15% is noise:
     - The 30 click cells of the groot arms were re-run on 2026-12-02 after a harness fix (groot had no Python server in the first pass); the numbers below include the re-run.
     - Plain: 37/40 pass with and without groot; $2.16 vs $2.13, 230 vs 217 turns, 4.10M vs 4.02M tokens (groot vs no groot, all 8 tasks).
@@ -759,6 +759,27 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
 Decided on 2026-11-30: version 0.2.1 for the first npm publish; the D3 order as written; jdtls as the Java engine. Changed on 2026-12-02 (the user asked to publish after D3): the first npm publish is 0.3.0, because main has all of D3.
 - Later: switch lint and format from Biome to `bun lint` and `bun fmt` together when `bun lint` is in a stable Bun release. Port the architecture rules in `biome.json` (`no-restricted-imports` for `node:*` and the MCP SDK, `no-restricted-globals` for `Bun`/`process`, `no-console`, with the same per-folder overrides). Put the reformat commit in `.git-blame-ignore-revs`.
 - The pending points from the C7 results section (see "C7 results (v0.2.0, `release-v0-2`)"). They are not repeated here.
+
+## D5. v0.4 — adoption and proof (planned 2026-12-02)
+
+Why: the `ab-test` full run (D4, `docs/BENCHMARKS.md` "Full run") showed that agents rarely call groot (20 of 80 runs, only `lsp_rename`), so groot saved no turns, tokens or $ on those tasks. The baselines passed 37-39 of 40, so the tasks could not show groot's target case (§1 "Target"). An independent review (2026-12-02) agreed and proposed this order. The user's answers (2026-12-02):
+
+- Clients: any MCP client, but tested on Claude Code first. Copilot, Codex and Antigravity are available to the user for a second-client check.
+- Adoption is mainly a matter of the agent's instructions, like the user's own CLAUDE.md that lists the CLI tools. So a ready instructions block is an item, and it is tested.
+- Always-loaded tools cost about 300 tokens per request. That is fine: some precision in favor of tokens (§1 Positioning).
+- Open until item 6: if agents still rarely call groot after items 1-3, should groot become a refactor-only tool (rename, file move, code actions)?
+
+Build order. `needs` shows the dependencies. Rules: the same as A8.
+
+1. `always-load` (needs: —) — mark `lsp_rename` and `lsp_references` with `_meta["anthropic/alwaysLoad"]: true` in `tools/list` (Claude Code 2.1.285+), so the first use costs no `ToolSearch` call. Other clients ignore the field. Measure: turns on the rename tasks, and how often groot is called.
+2. `guide-triggers` (needs: —) — the guide names the "who calls X / where is X used" case as the trigger for `lsp_references`, and drops or softens "On tiny repos rg and tsc are fine". The `lsp_references` line says when to use it, not how paging works. Measure: `lsp_references` calls on the callers tasks (now 0 of 20).
+3. `agent-instructions` (needs: guide-triggers) — a short, ready block for the user's CLAUDE.md or AGENTS.md (when to use which groot tool instead of `rg`/`sed`), in the README and as a file in `skills/`. Measure: an A/B arm with the block in CLAUDE.md, against groot's server instructions only.
+4. `rename-leftovers` (needs: —) — `lsp_rename` lists the text mentions it did not change (comments, doc examples, test titles, and on Python `.name(` calls on untyped values), like the `not searched` lines. Measure: search calls after a rename (now 7 of 8 hono runs and all click runs search by hand).
+5. `bench-noisy-tasks` (needs: —) — 3-4 new A/B tasks where text search gives many false hits: a common method name (`get`, `invoke`) across classes, overloads, aliased re-exports, cross-package renames; one task in Java (mockito). A task counts only if the plain baseline passes below about 70%.
+6. `ab-rerun` (needs: 1-5) — a small A/B run on the new tasks and the two rename tasks: 2 models, the instructions arm from item 3. Report the groot use rate first, then pass rate, turns, tokens and $. One run on a second client (Codex, Copilot or Antigravity) as a check. Spend needs the user's OK.
+7. `claims-update` (needs: ab-rerun) — README and §1 say only what was measured. The README still leads with "6x fewer tokens" (tool output only, not agent tasks).
+
+Postponed (no data asks for them now): `name-addressing` (no transcript showed the line number as a barrier); most of Part B (Go/Rust, tree-sitter, `find_symbol`, daemon, plugin API, config file, diagnostics delta, which Claude Code already does). Next candidates after D5, because they fit "safe refactors": file and module rename, code actions.
 
 ---
 
