@@ -35,7 +35,12 @@ const sym = (name: string, kind: number, at: number, a: number, b: number, child
   children,
 });
 
-function setup(scenario: Scenario, files: Record<string, string>, opts: FakeOptions = {}) {
+function setup(
+  scenario: Scenario,
+  files: Record<string, string>,
+  opts: FakeOptions = {},
+  requestMs?: number,
+) {
   const env: TestEnv = makeEnv({ diagnosticsMs: 0, ...scenario }, { quietMs: 50, ...opts });
   cleanups.push(() => env.cleanup());
   env.file("fake.root", "");
@@ -45,6 +50,7 @@ function setup(scenario: Scenario, files: Record<string, string>, opts: FakeOpti
     logger: env.logger,
     providers: [env.provider],
     tools: [...allTools, stateTool],
+    ...(requestMs ? { timeouts: { requestMs } } : {}),
   });
   cleanups.push(() => core.dispose());
   const call = (tool: string, args: Record<string, unknown>) =>
@@ -170,6 +176,19 @@ describe("enclosing names with the fake server", () => {
     const res = await call("lsp_references", args);
     expect(res.isError).toBeUndefined();
     expect(res.text.split("\n")[2]).toBe("c.fake  3:3");
+  }, 20_000);
+
+  test("a symbols timeout stops the names: one wait, not one per file", async () => {
+    const { call, symbolFiles } = setup(
+      { referencesIn, documentSymbolHang: true },
+      files,
+      { importLine: false },
+      300,
+    );
+    const res = await call("lsp_references", { ...args, limit: 3 });
+    expect(res.isError).toBeUndefined();
+    expect(res.text.split("\n").slice(1, 4)).toEqual(["b.fake  1:8", "c.fake  3:3", "d.fake  1:1"]);
+    expect(await symbolFiles()).toEqual(["b.fake"]);
   }, 20_000);
 
   test("symbol_brief uses: the enclosing name, not the import line", async () => {

@@ -1,6 +1,7 @@
 import { isInside } from "../core/paths";
 import { splitLines } from "../core/position";
 import type { ToolContext } from "../core/tool-core";
+import { RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import type { LspPosition, LspRange, Place } from "./common";
 import type { Body } from "./format/body";
@@ -26,8 +27,8 @@ export interface FileSymbols {
  * Symbols of a file, borrowed in this server without a readiness wait (documentSymbol needs only
  * the file): a file that was not open is closed again, so a look at many files neither fills
  * the open-file limit nor closes the call's own documents. Undefined when the server has no
- * documentSymbol, the file is not one this server holds, or the request fails or times out. A
- * cancel throws.
+ * documentSymbol, the file is not one this server holds, or the request fails. A cancel and a
+ * timeout throw: a stuck server would make every next file wait the whole timeout again.
  */
 export async function fileSymbols(
   ctx: ToolContext,
@@ -45,11 +46,25 @@ export async function fileSymbols(
       );
       return { text: doc.text, raw: raw ?? [] };
     } finally {
-      await release();
+      // A failed close (a server that just died) does not spoil the answer.
+      await release().catch(() => {});
     }
   } catch (e) {
-    if (ctx.signal.aborted) throw e;
+    if (ctx.signal.aborted || e instanceof RequestTimeoutError) throw e;
     return undefined;
+  }
+}
+
+/** Runs `look` over the items; a timeout ends the looks (what was found stays), a cancel throws. */
+async function untilTimeout<T>(
+  ctx: ToolContext,
+  items: Iterable<T>,
+  look: (item: T) => Promise<void>,
+): Promise<void> {
+  try {
+    for (const item of items) await look(item);
+  } catch (e) {
+    if (ctx.signal.aborted || !(e instanceof RequestTimeoutError)) throw e;
   }
 }
 
@@ -137,9 +152,9 @@ export async function enclosingNames(
   }
   const out = new Map<string, string>();
   // One file at a time: each borrowed file is closed before the next one is opened.
-  for (const [path, list] of byFile) {
+  await untilTimeout(ctx, byFile, async ([path, list]) => {
     const syms = await fileSymbols(ctx, handle, path);
-    if (!syms) continue;
+    if (!syms) return;
     const nameOf = enclosingNamer(
       toNodes(syms.raw, splitLines(syms.text), handle.provider.outlineLabel),
     );
@@ -147,7 +162,7 @@ export async function enclosingNames(
       const name = nameOf(p.line);
       if (name !== undefined) out.set(placeKey(p), name);
     }
-  }
+  });
   return out;
 }
 
@@ -212,8 +227,8 @@ export type BodyPick =
  * implementation over overload signatures); ties go to the first. `place` is where that
  * symbol is: the target, or the implementation's name when an overload signature gave way to
  * it, so a header with `place` names the symbol whose lines are shown. When none has a
- * symbol, says why: every target is outside the workspace files (`library`), or the server
- * has none.
+ * symbol, says why: every target is outside the workspace (`library`), or the server has none
+ * (or is not the server of that file). A timeout ends the looks.
  */
 export async function pickBody(
   ctx: ToolContext,
@@ -229,21 +244,30 @@ export async function pickBody(
     }
     return p;
   };
-  let pick: { index: number; body: Body; place: Place } | undefined;
+  let pick: { index: number; body: Body; place: Place; swapped: boolean } | undefined;
   let local = false;
-  for (const [index, t] of targets.entries()) {
-    if (t.external || !holds(handle, t.path)) continue;
+  await untilTimeout(ctx, targets.entries(), async ([index, t]) => {
+    if (t.external || !isInside(t.path, handle.root)) return;
     local = true;
+    if (!holds(handle, t.path)) return;
     const syms = await symbolsOf(t.path);
-    if (!syms) continue;
+    if (!syms) return;
     const sym = symbolAt(syms.raw, { line: t.line - 1, character: t.column - 1 });
-    if (!sym) continue;
+    if (!sym) return;
     const startLine = sym.range.start.line + 1;
     const endLine = Math.max(startLine, sym.range.end.line + 1);
-    if (pick && endLine - startLine <= pick.body.endLine - pick.body.startLine) continue;
+    const swapped = sym.at !== undefined;
+    if (pick) {
+      const size = endLine - startLine;
+      const best = pick.body.endLine - pick.body.startLine;
+      // On a tie, a target that is the implementation itself wins over a signature that
+      // gave way to it, so the signature row keeps its one-line form.
+      if (size < best || (size === best && (swapped || !pick.swapped))) return;
+    }
     const lines = splitLines(syms.text);
     pick = {
       index,
+      swapped,
       place: sym.at ? { ...t, ...nameAt(lines, sym.at, sym.name ?? "") } : t,
       body: {
         startLine,
@@ -252,8 +276,9 @@ export async function pickBody(
         members: sym.members,
       },
     };
-  }
-  return pick ?? { none: local ? "symbol" : "library" };
+  });
+  if (pick) return { index: pick.index, body: pick.body, place: pick.place };
+  return { none: local ? "symbol" : "library" };
 }
 
 /**

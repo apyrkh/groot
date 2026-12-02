@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { enclosingNamer, type RawSymbol, symbolAt } from "../../src/tools/enclosing";
+import type { ToolContext } from "../../src/core/tool-core";
+import type { ServerHandle } from "../../src/lsp/server-handle";
+import { enclosingNamer, pickBody, type RawSymbol, symbolAt } from "../../src/tools/enclosing";
 import { toNodes } from "../../src/tools/outline";
 
 const range = (a: number, b: number, ca = 0, cb = 1) => ({
@@ -148,5 +150,45 @@ describe("symbolAt", () => {
       { name: "m", kind: 6, containerName: "A", location: { range: range(2, 4, 0, 9) } },
     ];
     expect(symbolAt(flat, { line: 2, character: 2 })?.range).toEqual(range(2, 4, 0, 9));
+  });
+});
+
+describe("pickBody", () => {
+  // Two overload signatures and the implementation, each listed as a symbol.
+  const text = "f1\nf2\nf3 {\n  x\n}\n";
+  const raw = [sym("f", 12, 0, 0, 0), sym("f", 12, 1, 1, 1), sym("f", 12, 2, 2, 4)];
+  const handle = {
+    root: "/w",
+    caps: { documentSymbol: true },
+    provider: { languageIdFor: (p: string) => (p.endsWith(".x") ? "x" : undefined) },
+    borrow: async () => ({ doc: { text }, release: async () => {} }),
+    request: async () => raw,
+  } as unknown as ServerHandle;
+  const ctx = {
+    signal: new AbortController().signal,
+    toFileUri: (p: string) => `file://${p}`,
+  } as unknown as ToolContext;
+  const at = (line: number) => ({ path: "/w/a.x", line, column: 5 });
+
+  test("a signature target gives way to the implementation, named by its place", async () => {
+    const pick = await pickBody(ctx, handle, [at(1)]);
+    expect(pick.index).toBe(0);
+    if (pick.index === undefined) throw new Error("no body");
+    expect([pick.body.startLine, pick.body.endLine]).toEqual([3, 5]);
+    expect(pick.place).toMatchObject({ line: 3, column: 5 });
+  });
+
+  test("with the implementation among the targets, it gets the body, not the signature", async () => {
+    const pick = await pickBody(ctx, handle, [at(1), at(3)]);
+    expect(pick.index).toBe(1);
+  });
+
+  test("a workspace file of another language is not library source", async () => {
+    expect(await pickBody(ctx, handle, [{ path: "/w/data.json", line: 1, column: 1 }])).toEqual({
+      none: "symbol",
+    });
+    expect(await pickBody(ctx, handle, [{ path: "/lib/x.x", line: 1, column: 1 }])).toEqual({
+      none: "library",
+    });
   });
 });

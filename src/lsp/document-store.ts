@@ -66,8 +66,12 @@ interface Stat {
 export class DocumentStore {
   /** Insertion order is use order: the first key is the least recently used. */
   private readonly docs = new Map<string, Entry>();
-  /** Documents opened by `borrow` and not yet released or synced for good: open loans each. */
-  private readonly borrowed = new Map<string, number>();
+  /**
+   * Documents opened by `borrow` and not yet released or synced for good, with their open
+   * loans. A loan returns only to the record it was taken from, so a release after the file
+   * was dropped and borrowed again does not close the new loan.
+   */
+  private readonly borrowed = new Map<string, { loans: number }>();
   private tail: Promise<unknown> = Promise.resolve();
   private readonly max: number;
   private readonly coarseMs: number;
@@ -145,16 +149,23 @@ export class DocumentStore {
    */
   borrow(path: string, languageId: string): Promise<{ doc: SyncedDoc; release(): Promise<void> }> {
     const run = this.tail.then(async () => {
-      const loans = this.borrowed.get(path);
-      const lend = loans !== undefined || !this.docs.has(path);
+      const known = this.borrowed.get(path);
+      const lend = known !== undefined || !this.docs.has(path);
       const doc = await this.doSync(path, languageId, lend);
       if (!lend) return { doc, release: async () => {} };
-      this.borrowed.set(path, (loans ?? 0) + 1);
+      // doSync may have dropped and re-opened the file: take the loan from the current record.
+      let rec = this.borrowed.get(path);
+      if (!rec) {
+        rec = { loans: 0 };
+        this.borrowed.set(path, rec);
+      }
+      rec.loans++;
+      const loan = rec;
       let returned = false;
       const release = () => {
         if (returned) return Promise.resolve();
         returned = true;
-        return this.giveBack(path);
+        return this.giveBack(path, loan);
       };
       return { doc, release };
     });
@@ -162,16 +173,16 @@ export class DocumentStore {
     return run;
   }
 
-  private giveBack(path: string): Promise<void> {
+  private giveBack(path: string, loan: { loans: number }): Promise<void> {
     const run = this.tail.then(async () => {
-      const loans = this.borrowed.get(path);
-      if (loans === undefined) return;
-      if (loans > 1) {
-        this.borrowed.set(path, loans - 1);
+      if (this.borrowed.get(path) !== loan) return;
+      if (loan.loans > 1) {
+        loan.loans--;
         return;
       }
-      this.borrowed.delete(path);
+      // The loan stays when the gate fails (a dead server): a later sync or eviction ends it.
       await this.gate();
+      this.borrowed.delete(path);
       this.drop(path);
     });
     this.tail = run.catch(() => {});

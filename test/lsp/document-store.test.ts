@@ -362,4 +362,19 @@ describe("borrow", () => {
     await two.release();
     expect(store.has(a)).toBe(false);
   });
+
+  test("a late release after the file was dropped does not close a new loan", async () => {
+    const [a, b] = [file("a"), file("b")];
+    const { store } = setup();
+    const old = await store.borrow(a, "text");
+    rmSync(a);
+    await store.sync(b, "text");
+    expect(store.has(a)).toBe(false);
+    writeFileSync(a, "a2");
+    const fresh = await store.borrow(a, "text");
+    await old.release();
+    expect(store.has(a)).toBe(true);
+    await fresh.release();
+    expect(store.has(a)).toBe(false);
+  });
 });

@@ -52,6 +52,8 @@ export interface Scenario {
   documentSymbolByFile?: Record<string, unknown>;
   /** Answer `textDocument/documentSymbol` with an error (the capability is still set). */
   documentSymbolError?: boolean;
+  /** Never answer `textDocument/documentSymbol` (the capability is still set). */
+  documentSymbolHang?: boolean;
   /**
    * Answer `textDocument/references` with these places: `file` relative to the root, 0-based
    * `line` and `character` (default 0).
@@ -221,7 +223,8 @@ async function onRequest(id: number | string, method: string, params: Params): P
           ...(scenario.kinds ? { typeDefinitionProvider: true, implementationProvider: true } : {}),
           ...(scenario.documentSymbol !== undefined ||
           scenario.documentSymbolByFile ||
-          scenario.documentSymbolError
+          scenario.documentSymbolError ||
+          scenario.documentSymbolHang
             ? { documentSymbolProvider: true }
             : {}),
           ...(scenario.workspaceSymbol ? { workspaceSymbolProvider: true } : {}),
@@ -300,6 +303,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
     case "textDocument/documentSymbol": {
       const uri = params.textDocument.uri;
       symbolUris.push(uri);
+      if (scenario.documentSymbolHang) break;
       if (scenario.documentSymbolError) {
         await send({ id, error: { code: -32603, message: "symbols failed" } });
         break;
