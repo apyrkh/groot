@@ -57,6 +57,16 @@ bun spikes/s6-python.ts <dir with pyright-langserver or basedpyright-langserver>
 
 The benchmarks use the repo's `basedpyright` dev dependency, or `GROOT_PY_SERVER_PATH`.
 
+The agent A/B test (`bench/ab/`) runs click's own tests as a check. They need Python 3.11+ with `pytest` and click's package metadata. A one-time venv next to the clone (network once):
+
+```sh
+uv venv --python 3.11 spikes/.cache/click-venv
+VIRTUAL_ENV=spikes/.cache/click-venv uv pip install pytest
+VIRTUAL_ENV=spikes/.cache/click-venv uv pip install --no-deps ./spikes/.cache/click   # metadata only; the check imports src/ through PYTHONPATH
+```
+
+The check runs `PYTHONPATH=src <venv>/bin/python -m pytest -q -p no:cacheprovider tests` in a copy of the clone. The agents in the test do not get this venv.
+
 ## S7 (Java language servers)
 
 Servers: `jdtls` (`brew install jdtls`), Oracle's NetBeans-based server (the "Java Platform Support" extension, `Oracle.oracle-java` 27.0.1; its GitHub releases have no files, so the vsix comes from Open VSX), and JDK 25 (`brew install openjdk@25`, used through `S7_JAVA_HOME`, no symlink).

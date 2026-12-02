@@ -175,6 +175,15 @@ The user delegated product decisions for this item. The product owner gave this 
 - Effort `medium`; 15-minute run timeout; $0.30 margin; per-run cap $1.50 in the pilot; 5 repeats in the full plan; seeded shuffle; one run at a time.
 - The pilot tasks (`hono-callers`, `hono-rename`).
 - File layout under `bench/ab/` and the results file names.
+- Made at build (2026-12-02):
+  - `tse-rename` has no typecheck step. The tse clone has no offline typecheck: `packages/types` needs a generated `ast-spec` (a codegen step), and the workspace packages resolve each other through `dist/` folders that are not built, so `tsc -b` fails with about 1,600 errors on the untouched clone. The check uses script guards instead: no `isTypeAnyType` word left in `packages/` (outside `CHANGELOG.md`), `predicates.ts` exports `isAnyType`, every file that used the old name uses the new one at least as often, and every changed TS file parses with no syntax error.
+  - `hono-callers` accepts `mergePath` as an optional extra name: `mergePath` calls itself for more than two parts, so naming it is not wrong. Answers may qualify a name (`HonoBase.request`); a `src/client/` path still fails.
+  - `hono-fix` setup bug: `path.charCodeAt(path.length - 1) !== 63` becomes `path.length - 2` (an off-by-one), committed as "Update URL utilities" with a neutral `bench` identity.
+  - The click venv also installs click itself with `--no-deps` (only for its package metadata: one click test reads the version); `PYTHONPATH=src` keeps the copy's code first.
+  - Run folders are named `ab-run-<repo>-*` and the shim folder `ab-shim-*` under the system temp dir, so the agent's cwd and `PATH` do not name groot.
+  - The harness clears `CLAUDE*` and `ANTHROPIC*` variables from its own env before it starts a run, so a parent Claude Code session (for example `CLAUDE_EFFORT`) cannot change a run.
+  - After every run the harness compares `git status` of the groot repo and the pinned clones with the state before the campaign; any change stops the campaign.
+  - The probe's fake API answers the first turn with one scripted Bash call (`rg`, `fd`, a write in the copy, `tsc`, `vitest` in a hono copy), so the probe also proves that `rg`/`fd` are hidden in plain arms and that the sandbox lets the agent run the project's tools.
 
 ## Risks / Trade-offs
 

@@ -1,0 +1,513 @@
+diff --git a/packages/eslint-plugin/src/rules/await-thenable.ts b/packages/eslint-plugin/src/rules/await-thenable.ts
+index 57ab838..07c7c8a 100644
+--- a/packages/eslint-plugin/src/rules/await-thenable.ts
++++ b/packages/eslint-plugin/src/rules/await-thenable.ts
+@@ -17,7 +17,7 @@ import {
+   isAwaitKeyword,
+   isStartOfArrowFunctionBodyNeedingParentheses,
+   isStartOfExpressionStatementNeedingParentheses,
+-  isTypeAnyType,
++  isAnyType,
+   needsToBeAwaited,
+   nullThrows,
+   NullThrowsReasons,
+@@ -205,7 +205,7 @@ export default createRule<Options, MessageId>({
+ 
+       'ForOfStatement[await=true]'(node: TSESTree.ForOfStatement): void {
+         const type = services.getTypeAtLocation(node.right);
+-        if (isTypeAnyType(type)) {
++        if (isAnyType(type)) {
+           return;
+         }
+ 
+@@ -254,7 +254,7 @@ export default createRule<Options, MessageId>({
+             continue;
+           }
+           const type = services.getTypeAtLocation(init);
+-          if (isTypeAnyType(type)) {
++          if (isAnyType(type)) {
+             continue;
+           }
+ 
+diff --git a/packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts b/packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts
+index c2057c4..957ec6d 100644
+--- a/packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts
++++ b/packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts
+@@ -7,7 +7,7 @@ import {
+   createRule,
+   getParserServices,
+   isFunctionOrFunctionType,
+-  isTypeAnyType,
++  isAnyType,
+   isTypeBigIntLiteralType,
+   isTypeLiteralType,
+   isTypeNeverType,
+@@ -106,7 +106,7 @@ function describeLiteralType(type: ts.Type): string {
+     return type.aliasSymbol.escapedName.toString();
+   }
+ 
+-  if (isTypeAnyType(type)) {
++  if (isAnyType(type)) {
+     return 'any';
+   }
+ 
+diff --git a/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts b/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts
+index 93be24e..0ef1a18 100644
+--- a/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts
++++ b/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts
+@@ -17,7 +17,7 @@ import {
+   isNullableType,
+   isPossiblyFalsy,
+   isPossiblyTruthy,
+-  isTypeAnyType,
++  isAnyType,
+   isTypeFlagSet,
+   isTypeLiteralType,
+   isTypeUnknownType,
+@@ -348,7 +348,7 @@ export default createRule<Options, MessageId>({
+         .unionConstituents(type)
+         .some(
+           part =>
+-            isTypeAnyType(part) ||
++            isAnyType(part) ||
+             isTypeUnknownType(part) ||
+             isTypeFlagSet(
+               part,
+@@ -788,7 +788,7 @@ export default createRule<Options, MessageId>({
+           // Predicate is always necessary if it involves `any` or `unknown`
+           if (
+             !constraintType ||
+-            isTypeAnyType(constraintType) ||
++            isAnyType(constraintType) ||
+             isTypeUnknownType(constraintType)
+           ) {
+             return;
+diff --git a/packages/eslint-plugin/src/rules/no-unsafe-argument.ts b/packages/eslint-plugin/src/rules/no-unsafe-argument.ts
+index 26c965b..0131b08 100644
+--- a/packages/eslint-plugin/src/rules/no-unsafe-argument.ts
++++ b/packages/eslint-plugin/src/rules/no-unsafe-argument.ts
+@@ -9,7 +9,7 @@ import {
+   FunctionSignature,
+   getParserServices,
+   isTypeAnyArrayType,
+-  isTypeAnyType,
++  isAnyType,
+   isUnsafeAssignment,
+ } from '../util';
+ 
+@@ -81,7 +81,7 @@ export default createRule<[], MessageIds>({
+       }
+ 
+       // ignore any-typed calls as these are caught by no-unsafe-call
+-      if (isTypeAnyType(services.getTypeAtLocation(callee))) {
++      if (isAnyType(services.getTypeAtLocation(callee))) {
+         return;
+       }
+ 
+@@ -99,7 +99,7 @@ export default createRule<[], MessageIds>({
+           case AST_NODE_TYPES.SpreadElement: {
+             const spreadArgType = services.getTypeAtLocation(argument.argument);
+ 
+-            if (isTypeAnyType(spreadArgType)) {
++            if (isAnyType(spreadArgType)) {
+               // foo(...any)
+               context.report({
+                 node: argument,
+diff --git a/packages/eslint-plugin/src/rules/no-unsafe-assignment.ts b/packages/eslint-plugin/src/rules/no-unsafe-assignment.ts
+index 7dda594..38695a4 100644
+--- a/packages/eslint-plugin/src/rules/no-unsafe-assignment.ts
++++ b/packages/eslint-plugin/src/rules/no-unsafe-assignment.ts
+@@ -11,7 +11,7 @@ import {
+   getParserServices,
+   getThisExpression,
+   isTypeAnyArrayType,
+-  isTypeAnyType,
++  isAnyType,
+   isTypeUnknownType,
+   isUnsafeAssignment,
+   nullThrows,
+@@ -128,7 +128,7 @@ export default createRule({
+         }
+ 
+         // check for the any type first so we can handle [[[x]]] = [any]
+-        if (isTypeAnyType(senderType)) {
++        if (isAnyType(senderType)) {
+           context.report({
+             node: receiverElement,
+             messageId: 'unsafeArrayPatternFromTuple',
+@@ -219,7 +219,7 @@ export default createRule({
+         }
+ 
+         // check for the any type first so we can handle {x: {y: z}} = {x: any}
+-        if (isTypeAnyType(senderType)) {
++        if (isAnyType(senderType)) {
+           context.report({
+             node: receiverProperty.value,
+             messageId: 'unsafeObjectPattern',
+@@ -263,7 +263,7 @@ export default createRule({
+           : services.getTypeAtLocation(receiverNode);
+       const senderType = services.getTypeAtLocation(senderNode);
+ 
+-      if (isTypeAnyType(senderType)) {
++      if (isAnyType(senderType)) {
+         // handle cases when we assign any ==> unknown.
+         if (isTypeUnknownType(receiverType)) {
+           return false;
+@@ -276,7 +276,7 @@ export default createRule({
+           const thisExpression = getThisExpression(senderNode);
+           if (
+             thisExpression &&
+-            isTypeAnyType(
++            isAnyType(
+               getConstrainedTypeAtLocation(services, thisExpression),
+             )
+           ) {
+@@ -356,7 +356,7 @@ export default createRule({
+       },
+       'ArrayExpression > SpreadElement'(node: TSESTree.SpreadElement): void {
+         const restType = services.getTypeAtLocation(node.argument);
+-        if (isTypeAnyType(restType) || isTypeAnyArrayType(restType, checker)) {
++        if (isAnyType(restType) || isTypeAnyArrayType(restType, checker)) {
+           context.report({
+             node,
+             messageId: 'unsafeArraySpread',
+diff --git a/packages/eslint-plugin/src/rules/no-unsafe-call.ts b/packages/eslint-plugin/src/rules/no-unsafe-call.ts
+index a977509..affeff7 100644
+--- a/packages/eslint-plugin/src/rules/no-unsafe-call.ts
++++ b/packages/eslint-plugin/src/rules/no-unsafe-call.ts
+@@ -8,7 +8,7 @@ import {
+   getParserServices,
+   getThisExpression,
+   isBuiltinSymbolLike,
+-  isTypeAnyType,
++  isAnyType,
+ } from '../util';
+ 
+ export type MessageIds =
+@@ -64,13 +64,13 @@ export default createRule<[], MessageIds>({
+     ): void {
+       const type = getConstrainedTypeAtLocation(services, node);
+ 
+-      if (isTypeAnyType(type)) {
++      if (isAnyType(type)) {
+         if (!isNoImplicitThis) {
+           // `this()` or `this.foo()` or `this.foo[bar]()`
+           const thisExpression = getThisExpression(node);
+           if (
+             thisExpression &&
+-            isTypeAnyType(
++            isAnyType(
+               getConstrainedTypeAtLocation(services, thisExpression),
+             )
+           ) {
+diff --git a/packages/eslint-plugin/src/rules/no-unsafe-member-access.ts b/packages/eslint-plugin/src/rules/no-unsafe-member-access.ts
+index 58ed1c2..41d99a5 100644
+--- a/packages/eslint-plugin/src/rules/no-unsafe-member-access.ts
++++ b/packages/eslint-plugin/src/rules/no-unsafe-member-access.ts
+@@ -8,7 +8,7 @@ import {
+   getConstrainedTypeAtLocation,
+   getParserServices,
+   getThisExpression,
+-  isTypeAnyType,
++  isAnyType,
+ } from '../util';
+ 
+ const enum State {
+@@ -118,7 +118,7 @@ export default createRule<Options, MessageIds>({
+       }
+ 
+       const type = services.getTypeAtLocation(node.object);
+-      const state = isTypeAnyType(type) ? State.Unsafe : State.Safe;
++      const state = isAnyType(type) ? State.Unsafe : State.Safe;
+       stateCache.set(node, state);
+ 
+       if (state === State.Unsafe) {
+@@ -134,7 +134,7 @@ export default createRule<Options, MessageIds>({
+               services,
+               thisExpression,
+             );
+-            if (isTypeAnyType(thisType)) {
++            if (isAnyType(thisType)) {
+               messageId = tsutils.isIntrinsicErrorType(thisType)
+                 ? 'errorThisMemberExpression'
+                 : 'unsafeThisMemberExpression';
+@@ -188,7 +188,7 @@ export default createRule<Options, MessageIds>({
+ 
+         const type = services.getTypeAtLocation(node);
+ 
+-        if (isTypeAnyType(type)) {
++        if (isAnyType(type)) {
+           const propertyName = context.sourceCode.getText(node);
+           context.report({
+             node,
+diff --git a/packages/eslint-plugin/src/rules/no-unsafe-return.ts b/packages/eslint-plugin/src/rules/no-unsafe-return.ts
+index 955f282..145cd10 100644
+--- a/packages/eslint-plugin/src/rules/no-unsafe-return.ts
++++ b/packages/eslint-plugin/src/rules/no-unsafe-return.ts
+@@ -11,7 +11,7 @@ import {
+   getContextualType,
+   getParserServices,
+   getThisExpression,
+-  isTypeAnyType,
++  isAnyType,
+   isTypeFlagSet,
+   isTypeUnknownArrayType,
+   isTypeUnknownType,
+@@ -164,7 +164,7 @@ export default createRule({
+           const thisExpression = getThisExpression(returnNode);
+           if (
+             thisExpression &&
+-            isTypeAnyType(
++            isAnyType(
+               getConstrainedTypeAtLocation(services, thisExpression),
+             )
+           ) {
+diff --git a/packages/eslint-plugin/src/rules/no-unsafe-type-assertion.ts b/packages/eslint-plugin/src/rules/no-unsafe-type-assertion.ts
+index ca76a50..02b9883 100644
+--- a/packages/eslint-plugin/src/rules/no-unsafe-type-assertion.ts
++++ b/packages/eslint-plugin/src/rules/no-unsafe-type-assertion.ts
+@@ -6,7 +6,7 @@ import * as ts from 'typescript';
+ import {
+   createRule,
+   getParserServices,
+-  isTypeAnyType,
++  isAnyType,
+   isTypeUnknownType,
+   isUnsafeAssignment,
+ } from '../util';
+@@ -61,7 +61,7 @@ export default createRule({
+       }
+ 
+       // handle cases when asserting unknown ==> any.
+-      if (isTypeAnyType(assertedType) && isTypeUnknownType(expressionType)) {
++      if (isAnyType(assertedType) && isTypeUnknownType(expressionType)) {
+         context.report({
+           node,
+           messageId: 'unsafeToAnyTypeAssertion',
+diff --git a/packages/eslint-plugin/src/rules/no-useless-default-assignment.ts b/packages/eslint-plugin/src/rules/no-useless-default-assignment.ts
+index de22c38..daf0598 100644
+--- a/packages/eslint-plugin/src/rules/no-useless-default-assignment.ts
++++ b/packages/eslint-plugin/src/rules/no-useless-default-assignment.ts
+@@ -9,7 +9,7 @@ import {
+   getParserServices,
+   isFunction,
+   isRestParameterDeclaration,
+-  isTypeAnyType,
++  isAnyType,
+   isTypeFlagSet,
+   isTypeUnknownType,
+   nullThrows,
+@@ -99,7 +99,7 @@ export default createRule<Options, MessageId>({
+     }
+ 
+     function canBeUndefined(type: ts.Type): boolean {
+-      if (isTypeAnyType(type) || isTypeUnknownType(type)) {
++      if (isAnyType(type) || isTypeUnknownType(type)) {
+         return true;
+       }
+       return tsutils
+diff --git a/packages/eslint-plugin/src/rules/only-throw-error.ts b/packages/eslint-plugin/src/rules/only-throw-error.ts
+index bc3541a..0e7dfba 100644
+--- a/packages/eslint-plugin/src/rules/only-throw-error.ts
++++ b/packages/eslint-plugin/src/rules/only-throw-error.ts
+@@ -12,7 +12,7 @@ import {
+   findVariable,
+   getParserServices,
+   isErrorLike,
+-  isTypeAnyType,
++  isAnyType,
+   isTypeUnknownType,
+   typeMatchesSomeSpecifier,
+   typeOrValueSpecifiersSchema,
+@@ -160,7 +160,7 @@ export default createRule<Options, MessageIds>({
+         return;
+       }
+ 
+-      if (options.allowThrowingAny && isTypeAnyType(type)) {
++      if (options.allowThrowingAny && isAnyType(type)) {
+         return;
+       }
+ 
+diff --git a/packages/eslint-plugin/src/rules/prefer-destructuring.ts b/packages/eslint-plugin/src/rules/prefer-destructuring.ts
+index 419b7b8..9bd17aa 100644
+--- a/packages/eslint-plugin/src/rules/prefer-destructuring.ts
++++ b/packages/eslint-plugin/src/rules/prefer-destructuring.ts
+@@ -10,7 +10,7 @@ import type {
+   InferOptionsTypeFromRule,
+ } from '../util';
+ 
+-import { createRule, getParserServices, isTypeAnyType } from '../util';
++import { createRule, getParserServices, isAnyType } from '../util';
+ import { getESLintCoreRule } from '../util/getESLintCoreRule';
+ 
+ const baseRule = getESLintCoreRule('prefer-destructuring');
+@@ -221,7 +221,7 @@ function isTypeAnyOrIterableType(
+   type: ts.Type,
+   typeChecker: ts.TypeChecker,
+ ): boolean {
+-  if (isTypeAnyType(type)) {
++  if (isAnyType(type)) {
+     return true;
+   }
+   if (!type.isUnion()) {
+diff --git a/packages/eslint-plugin/src/rules/prefer-promise-reject-errors.ts b/packages/eslint-plugin/src/rules/prefer-promise-reject-errors.ts
+index 4b068f9..09264e3 100644
+--- a/packages/eslint-plugin/src/rules/prefer-promise-reject-errors.ts
++++ b/packages/eslint-plugin/src/rules/prefer-promise-reject-errors.ts
+@@ -8,7 +8,7 @@ import {
+   createRule,
+   getParserServices,
+   isErrorLike,
+-  isTypeAnyType,
++  isAnyType,
+   isTypeUnknownType,
+   isFunction,
+   isIdentifier,
+@@ -95,7 +95,7 @@ export default createRule<Options, MessageIds>({
+           return;
+         }
+ 
+-        if (options.allowThrowingAny && isTypeAnyType(type)) {
++        if (options.allowThrowingAny && isAnyType(type)) {
+           return;
+         }
+ 
+diff --git a/packages/eslint-plugin/src/rules/restrict-plus-operands.ts b/packages/eslint-plugin/src/rules/restrict-plus-operands.ts
+index e36df69..6ab2e8b 100644
+--- a/packages/eslint-plugin/src/rules/restrict-plus-operands.ts
++++ b/packages/eslint-plugin/src/rules/restrict-plus-operands.ts
+@@ -8,7 +8,7 @@ import {
+   getConstrainedTypeAtLocation,
+   getParserServices,
+   getTypeName,
+-  isTypeAnyType,
++  isAnyType,
+   isTypeFlagSet,
+ } from '../util';
+ 
+@@ -191,7 +191,7 @@ export default createRule<Options, MessageIds>({
+             typeName === 'RegExp'
+               ? !allowRegExp ||
+                 tsutils.isTypeFlagSet(otherType, ts.TypeFlags.NumberLike)
+-              : (!allowAny && isTypeAnyType(subBaseType)) ||
++              : (!allowAny && isAnyType(subBaseType)) ||
+                 isDeeplyObjectType(subBaseType)
+           ) {
+             context.report({
+diff --git a/packages/eslint-plugin/src/rules/restrict-template-expressions.ts b/packages/eslint-plugin/src/rules/restrict-template-expressions.ts
+index 9fc3e44..a9ed782 100644
+--- a/packages/eslint-plugin/src/rules/restrict-template-expressions.ts
++++ b/packages/eslint-plugin/src/rules/restrict-template-expressions.ts
+@@ -15,7 +15,7 @@ import {
+   getConstrainedTypeAtLocation,
+   getParserServices,
+   getTypeName,
+-  isTypeAnyType,
++  isAnyType,
+   isTypeFlagSet,
+   isTypeNeverType,
+   matchesTypeOrBaseType,
+@@ -34,7 +34,7 @@ const testTypeFlag =
+ 
+ const optionTesters = (
+   [
+-    ['Any', isTypeAnyType],
++    ['Any', isAnyType],
+     [
+       'Array',
+       (type, checker, recursivelyCheckType): boolean =>
+diff --git a/packages/eslint-plugin/src/util/needsToBeAwaited.ts b/packages/eslint-plugin/src/util/needsToBeAwaited.ts
+index c9affe4..f05064d 100644
+--- a/packages/eslint-plugin/src/util/needsToBeAwaited.ts
++++ b/packages/eslint-plugin/src/util/needsToBeAwaited.ts
+@@ -1,7 +1,7 @@
+ import type * as ts from 'typescript';
+ 
+ import {
+-  isTypeAnyType,
++  isAnyType,
+   isTypeUnknownType,
+ } from '@typescript-eslint/type-utils';
+ import * as tsutils from 'ts-api-utils';
+@@ -27,7 +27,7 @@ export function needsToBeAwaited(
+   }
+ 
+   // `any` and `unknown` types may need to be awaited
+-  if (isTypeAnyType(constraintType) || isTypeUnknownType(constraintType)) {
++  if (isAnyType(constraintType) || isTypeUnknownType(constraintType)) {
+     return Awaitable.May;
+   }
+ 
+diff --git a/packages/type-utils/src/discriminateAnyType.ts b/packages/type-utils/src/discriminateAnyType.ts
+index 94e0be1..d77661d 100644
+--- a/packages/type-utils/src/discriminateAnyType.ts
++++ b/packages/type-utils/src/discriminateAnyType.ts
+@@ -3,7 +3,7 @@ import type * as ts from 'typescript';
+ import * as tsutils from 'ts-api-utils';
+ 
+ import { isSymbolFromDefaultLibrary } from './isSymbolFromDefaultLibrary';
+-import { isTypeAnyType, isTypeAnyArrayType } from './predicates';
++import { isAnyType, isTypeAnyArrayType } from './predicates';
+ 
+ export enum AnyType {
+   Any,
+@@ -35,7 +35,7 @@ function discriminateAnyTypeWorker(
+     return AnyType.Safe;
+   }
+   visited.add(type);
+-  if (isTypeAnyType(type)) {
++  if (isAnyType(type)) {
+     return AnyType.Any;
+   }
+   if (isTypeAnyArrayType(type, checker)) {
+diff --git a/packages/type-utils/src/isUnsafeAssignment.ts b/packages/type-utils/src/isUnsafeAssignment.ts
+index c54f7ef..ace65c9 100644
+--- a/packages/type-utils/src/isUnsafeAssignment.ts
++++ b/packages/type-utils/src/isUnsafeAssignment.ts
+@@ -4,7 +4,7 @@ import type * as ts from 'typescript';
+ import { AST_NODE_TYPES } from '@typescript-eslint/utils';
+ import * as tsutils from 'ts-api-utils';
+ 
+-import { isTypeAnyType, isTypeUnknownType } from './predicates';
++import { isAnyType, isTypeUnknownType } from './predicates';
+ 
+ /**
+  * Does a simple check to see if there is an any being assigned to a non-any type.
+@@ -38,13 +38,13 @@ function isUnsafeAssignmentWorker(
+   senderNode: TSESTree.Node | null,
+   visited: Map<ts.Type, Set<ts.Type>>,
+ ): false | { receiver: ts.Type; sender: ts.Type } {
+-  if (isTypeAnyType(type)) {
++  if (isAnyType(type)) {
+     // Allow assignment of any ==> unknown.
+     if (isTypeUnknownType(receiver)) {
+       return false;
+     }
+ 
+-    if (!isTypeAnyType(receiver)) {
++    if (!isAnyType(receiver)) {
+       return { receiver, sender: type };
+     }
+   }
+diff --git a/packages/type-utils/src/predicates.ts b/packages/type-utils/src/predicates.ts
+index 560eee5..74d4964 100644
+--- a/packages/type-utils/src/predicates.ts
++++ b/packages/type-utils/src/predicates.ts
+@@ -72,7 +72,7 @@ export function isTypeReferenceType(type: ts.Type): type is ts.TypeReference {
+ /**
+  * @returns true if the type is `any`
+  */
+-export function isTypeAnyType(type: ts.Type): boolean {
++export function isAnyType(type: ts.Type): boolean {
+   if (isTypeFlagSet(type, ts.TypeFlags.Any)) {
+     if (type.intrinsicName === 'error') {
+       log('Found an "error" any type');
+@@ -91,7 +91,7 @@ export function isTypeAnyArrayType(
+ ): boolean {
+   return (
+     checker.isArrayType(type) &&
+-    isTypeAnyType(checker.getTypeArguments(type)[0])
++    isAnyType(checker.getTypeArguments(type)[0])
+   );
+ }
+ 
