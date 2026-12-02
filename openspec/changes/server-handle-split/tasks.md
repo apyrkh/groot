@@ -14,7 +14,7 @@
 
 ## 4. Diagnostics
 
-- [ ] 4.1 Create `src/lsp/server-diagnostics.ts` with `DiagnosticsTimeouts` and `ServerDiagnostics`; move the `DiagnosticsCache` instance, `diagnostics()` (as `read`), `settle`, `sleep`, `SETTLE_ROUNDS` and the `publishDiagnostics` handler; `HandleTimeouts` also extends `DiagnosticsTimeouts`; verify `bun test test/lsp/diagnostics.test.ts test/lsp/server-handle.test.ts test/tools/diagnostics.test.ts` passes with no edits
+- [x] 4.1 Create `src/lsp/server-diagnostics.ts` with `DiagnosticsTimeouts` and `ServerDiagnostics`; move the `DiagnosticsCache` instance, `diagnostics()` (as `read`), `settle`, `sleep`, `SETTLE_ROUNDS` and the `publishDiagnostics` handler; `HandleTimeouts` also extends `DiagnosticsTimeouts`; verify `bun test test/lsp/diagnostics.test.ts test/lsp/server-handle.test.ts test/tools/diagnostics.test.ts` passes with no edits
 
 ## 5. Clean-up and checks
 
