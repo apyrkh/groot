@@ -44,6 +44,17 @@ export function nextRunCap(
   return cap > 0 ? cap : null;
 }
 
+/**
+ * Ids with a finished run that still counts: the id's last entry is `pass` or `fail`. An
+ * `invalid` run and a `superseded` one (see `--supersede` in run.ts) run again. Every entry,
+ * superseded ones included, still counts in `spentUsd`.
+ */
+export function doneIds(entries: LedgerEntry[]): Set<string> {
+  const last = new Map<string, string>();
+  for (const e of entries) last.set(e.id, e.status);
+  return new Set([...last].filter(([, s]) => s === "pass" || s === "fail").map(([id]) => id));
+}
+
 export function readLedger(path: string): LedgerEntry[] {
   return existsSync(path) ? parseLedger(readFileSync(path, "utf8")) : [];
 }
