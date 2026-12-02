@@ -1,5 +1,6 @@
 import type { ArgSpec } from "../core/args";
 import type { UnsearchedFile } from "../core/dependents";
+import { ignoredSegment } from "../core/ignored";
 import { unsearchedNotes, unsearchedRefusal, warmingNote } from "../core/notes";
 import { isInside } from "../core/paths";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
@@ -9,7 +10,6 @@ import {
   type LspPos,
   locateEdits,
   parseWorkspaceEdit,
-  protectedSegment,
   splitWideEdits,
   type TextEdit,
 } from "../core/workspace-edit";
@@ -153,6 +153,9 @@ export const renameTool: ToolSpec = {
     const parsed = await parseWorkspaceEdit(edit, {
       root: handle.root,
       protectedDirs,
+      ...(handle.provider.ignoredBesideBuildFile
+        ? { protectedBeside: handle.provider.ignoredBesideBuildFile }
+        : {}),
       fromFileUri: (u) => ctx.fromFileUri(u),
       realpath: (p) => ctx.realpath(p),
       fileRenames: handle.fileRenames,
@@ -255,7 +258,13 @@ async function declarationOf(
     if (
       !isInside(path, handle.root) ||
       handle.provider.languageIdFor(path) === undefined ||
-      protectedSegment(handle.root, path, protectedDirs) !== undefined
+      (await ignoredSegment(
+        handle.root,
+        path,
+        protectedDirs,
+        handle.provider.ignoredBesideBuildFile,
+        async (p) => (await ctx.pathKind(p)) === "file",
+      )) !== undefined
     ) {
       continue;
     }

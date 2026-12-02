@@ -7,7 +7,13 @@ import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
 import { type DependentsResult, openDependents, scanTree } from "./dependents";
-import { CANCELLED_TEXT, ImportingError, importStuckNote, unknownToolText } from "./notes";
+import {
+  CANCELLED_TEXT,
+  ImportingError,
+  importStuckNote,
+  unknownToolText,
+  untrackedNote,
+} from "./notes";
 import { join, resolve } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry } from "./registry";
@@ -210,7 +216,11 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     /** The engine's step before a call, once per server and call. */
     const before = new Map<ServerHandle, Promise<void>>();
     const beforeCall = (handle: ServerHandle) => {
-      const run = before.get(handle) ?? handle.beforeCall();
+      const run =
+        before.get(handle) ??
+        handle.beforeCall().then((cap) => {
+          if (cap !== undefined) callNotes.add(untrackedNote(cap));
+        });
       before.set(handle, run);
       return run;
     };

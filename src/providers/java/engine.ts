@@ -1,18 +1,17 @@
+import type { BesideRule } from "../../core/ignored";
 import { basename, isInside, relative } from "../../core/paths";
 import { getSection } from "../config-files";
 import { diskChangeNotifier } from "../disk-changes";
 import type { Engine, EngineContext, EngineSetup } from "../types";
 
 /** The provider's ignored dirs; the disk scan skips them too. */
-export const JAVA_IGNORED_DIRS = [
-  ".git",
-  ".gradle",
-  "target",
-  "build",
-  "bin",
-  "out",
-  "node_modules",
-];
+export const JAVA_IGNORED_DIRS = [".git", ".gradle", "node_modules"];
+
+/** Build output: a `build` folder is a Java package unless a build file sits beside it. */
+export const JAVA_OUTPUT_DIRS: BesideRule = {
+  dirs: ["target", "build", "bin", "out"],
+  files: ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"],
+};
 
 /** Files jdtls must hear about: sources and build files (a change re-imports the build). */
 export const JAVA_SCAN = {
@@ -22,6 +21,7 @@ export const JAVA_SCAN = {
     name.endsWith(".gradle") ||
     name.endsWith(".gradle.kts"),
   skipped: new Set(JAVA_IGNORED_DIRS),
+  skippedBeside: JAVA_OUTPUT_DIRS,
   // The dependents walk limit. Measured (p50): mockito 4 ms, log4j 13 ms, a synthetic tree of
   // 36 000 .java and 12 000 other files 98 ms; so a call right after another reuses the scan.
   maxFiles: 50_000,
@@ -144,6 +144,7 @@ export function jdtls(opts: JdtlsOptions): Engine {
       }
       const data = dataDir(ctx.root, { get: (n) => runtime.getEnv(n), platform: runtime.platform });
       ctx.logger.info(`jdtls ${found.bin} (${found.source}), data ${data}`);
+      const scan = diskChangeNotifier(ctx, JAVA_SCAN);
       return {
         statusDetail: found.source,
         command: found.bin,
@@ -160,7 +161,8 @@ export function jdtls(opts: JdtlsOptions): Engine {
         },
         // The 30 s readiness cap plus this stay under the 60 s cut of many MCP clients.
         requestMs: 25_000,
-        beforeCall: diskChangeNotifier(ctx, JAVA_SCAN),
+        // True from the scan means it hit the cap: report the cap, for the answer's note.
+        beforeCall: async (input) => ((await scan(input)) ? JAVA_SCAN.maxFiles : undefined),
         fileRenames: true,
         cleanHover: (text) => relativeHoverLinks(text, ctx.root, (uri) => runtime.fromFileUri(uri)),
         async externalSource(uri, request) {

@@ -119,6 +119,33 @@ describe("parseWorkspaceEdit", () => {
       ]);
     });
 
+    test("refused: a case-only rename says so and names the two-step way", async () => {
+      const r = await parseWorkspaceEdit(
+        { documentChanges: [mv("Base.java", "BASE.java")] },
+        {
+          ...moves,
+          pathKind: async (p: string) =>
+            p === "/w/Base.java" || p === "/w/BASE.java" ? "file" : undefined,
+        },
+      );
+      expect(!r.ok && r.error).toContain("changes only the letter case");
+      expect(!r.ok && r.error).toContain("two steps");
+      expect(!r.ok && r.error).toContain("for example BASETmp");
+    });
+
+    test("a folder named like build output is protected only beside a build file", async () => {
+      const files = new Set(["/w/pom.xml", "/w/build/Gen.java", "/w/src/build/Foo.java"]);
+      const beside = {
+        ...rules,
+        protectedBeside: { dirs: ["build"], files: ["pom.xml"] },
+        pathKind: async (p: string) => (files.has(p) ? ("file" as const) : undefined),
+      };
+      const run = (path: string) =>
+        parseWorkspaceEdit({ changes: { [`file://${path}`]: [edit(0, 0, 1)] } }, beside);
+      expect((await run("/w/build/Gen.java")).ok).toBe(false);
+      expect((await run("/w/src/build/Foo.java")).ok).toBe(true);
+    });
+
     test("refused: target exists, folder, outside the root, protected, without the flag", async () => {
       const cases: [unknown, string, typeof moves | typeof rules][] = [
         [mv("Base.java", "Other.java"), "but Other.java exists", moves],

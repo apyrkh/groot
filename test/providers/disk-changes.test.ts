@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createLogger } from "../../src/logger";
 import { diskChangeNotifier } from "../../src/providers/disk-changes";
+import { JAVA_SCAN } from "../../src/providers/java/engine";
 import { TSGO_SCAN } from "../../src/providers/ts/engines";
 import type { DiagnosticsPullInput, EngineContext } from "../../src/providers/types";
 import { detectRuntime, type Runtime } from "../../src/runtime";
@@ -50,7 +51,7 @@ function setup(over: Partial<Runtime> = {}) {
   };
   const check = diskChangeNotifier(ctx, TSGO_SCAN);
   const uri = (rel: string) => runtime.toFileUri(join(root, rel));
-  return { root, check: () => check(input), sent, open, uri };
+  return { root, ctx, input, check: () => check(input), sent, open, uri };
 }
 
 describe("disk change notifier", () => {
@@ -105,6 +106,18 @@ describe("disk change notifier", () => {
     await Promise.all([t.check(), t.check(), t.check()]);
     expect(reads).toBe(1);
     expect(t.sent).toHaveLength(1);
+  });
+
+  test("a folder named build is skipped only beside a build file", async () => {
+    const t = setup();
+    const check = diskChangeNotifier(t.ctx, { ...JAVA_SCAN, minIntervalMs: 0 });
+    put(join(t.root, "pom.xml"));
+    put(join(t.root, "build/Gen.java"));
+    put(join(t.root, "src/main/java/com/acme/build/Foo.java"));
+    await check(t.input);
+    const uris = (t.sent[0] ?? []).map((c) => c.uri);
+    expect(uris).toContain(t.uri("src/main/java/com/acme/build/Foo.java"));
+    expect(uris).not.toContain(t.uri("build/Gen.java"));
   });
 
   test("over the file cap: may lag, nothing sent", async () => {

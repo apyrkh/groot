@@ -1,3 +1,4 @@
+import type { BesideRule } from "../core/ignored";
 import type { Logger } from "../logger";
 import type { LspDiagnostic } from "../lsp/diagnostics";
 import type { Runtime } from "../runtime";
@@ -127,9 +128,10 @@ export interface EngineSetup {
   /**
    * Runs once per tool call before the call opens its file and waits: for example tell a server
    * that has no file watcher of its own about disk changes (`input.notify`). Overlapping calls
-   * share one run.
+   * share one run. A number result is the file cap the step hit (the root has more files than
+   * that to scan): the answer then says file changes are not tracked.
    */
-  beforeCall?(input: Pick<DiagnosticsPullInput, "notify" | "isOpen">): Promise<unknown>;
+  beforeCall?(input: Pick<DiagnosticsPullInput, "notify" | "isOpen">): Promise<number | undefined>;
   /**
    * True to declare `documentChanges` and the resource operations; `lsp_rename` then applies a
    * file rename the server adds to its edit (for example a class rename that renames its file).
@@ -184,6 +186,8 @@ export interface LanguageProvider {
   /** Files whose directory is one project (for grouping dependents). */
   readonly projectMarkers: readonly string[];
   readonly ignoredDirs: readonly string[];
+  /** Folders ignored only next to a build file (see `BesideRule`), on top of `ignoredDirs`. */
+  readonly ignoredBesideBuildFile?: BesideRule;
   readonly readiness: ReadinessConfig;
   /** LSP languageId for a file path, or undefined if the provider does not claim it. */
   languageIdFor(path: string): string | undefined;
