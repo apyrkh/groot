@@ -24,7 +24,7 @@ Works on TypeScript, JavaScript, Python and Java projects. Needs Node 22+ or Bun
 
 ## Why groot
 
-- **Safe refactors.** `lsp_rename` edits only the real symbol, follows barrel re-exports (`export *`) and TS path aliases, skips shadowed locals and string literals, and lists the text mentions it left (comments, test titles). On renames and multi-site callers, agents with groot used fewer tokens and turns in an A/B test ([details](docs/BENCHMARKS.md#rerun-with-instructions-2026-12-02)):
+- **Safe refactors.** `lsp_rename` edits only the real symbol, not other symbols with the same name or strings, and lists the text mentions it left (comments, test titles). References follow barrel re-exports (`export *`) across packages. On renames and multi-site callers, agents with groot used fewer tokens and turns in an A/B test ([details](docs/BENCHMARKS.md#rerun-with-instructions-2026-12-02)):
   - click rename: $0.14 to $0.09, tokens -36%.
   - tse rename: 7 to 4 turns.
   - hono callers: tokens -29%, correct 5/5 against 3/5 without groot.
