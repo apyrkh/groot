@@ -1,4 +1,4 @@
-// Real jdtls on the Maven fixture. Runs only with GROOT_TEST_JAVA=1 (needs jdtls, a JDK 21+ and
+// Real jdtls on the Maven fixture. Runs only with GROOT_TEST_JAVA=1 (needs jdtls, a JDK 25+ and
 // python3); CI runs it in the `java` job. Every JVM it starts is stopped in afterAll.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";

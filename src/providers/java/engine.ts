@@ -121,7 +121,7 @@ async function findLauncher(
   const onPath = await ctx.runtime.which("jdtls");
   if (onPath) return { bin: onPath, source: "PATH" };
   throw new Error(
-    "no Java language server found (checked GROOT_JDTLS_PATH, PATH). Install jdtls: brew install jdtls, or a release from download.eclipse.org/jdtls; it needs a JDK 21+ and python3",
+    "no Java language server found (checked GROOT_JDTLS_PATH, PATH). Install jdtls: brew install jdtls, or a release from download.eclipse.org/jdtls; it needs a JDK 25+ (21+ for older jdtls releases) and python3",
   );
 }
 

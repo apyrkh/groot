@@ -37,6 +37,6 @@ Done when (D3): the rule list of item 4 holds, and `bench-v2` has a mockito comp
 ## Impact
 
 - Code: `src/providers/java/*` (new), `src/providers/disk-changes.ts` (moved from `ts/`, with options), `src/providers/types.ts` (new optional `EngineSetup` fields), `src/lsp/signal-readiness.ts` (new), `src/lsp/server-readiness.ts`, `src/lsp/server-supervisor.ts` (per-engine client capability), `src/lsp/server-handle.ts`, `src/core/tool-core.ts`, `src/core/notes.ts`, `src/core/status.ts`, `src/core/workspace-edit.ts`, `src/core/write-files.ts`, `src/tools/{rename,definition,symbol-brief,diagnostics,workspace-symbol}.ts`, formatters, `src/cli.ts`, `src/guide.ts`.
-- Tests and CI: fake-server tests, `test/fixtures/java`, Java goldens, `.github/workflows/ci.yml` (new `java` job: JDK 21, pinned jdtls 1.63.0, cached `~/.m2`).
+- Tests and CI: fake-server tests, `test/fixtures/java`, Java goldens, `.github/workflows/ci.yml` (new `java` job: JDK 25, pinned jdtls 1.63.0, cached `~/.m2`).
 - Bench and docs: `bench/tokens.ts`, `bench/completeness-notes.json`, `docs/BENCHMARKS.md`, `spikes/README.md` (mockito clone), `README.md`, `skills/groot/SKILL.md` (generated), `docs/project-context.md` (D3/D4 status).
 - Dependencies: none added to the package. Users install jdtls, a JDK 21+ and python3 (the jdtls launcher is a Python script). No locked decision changes; no tool schema changes.

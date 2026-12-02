@@ -16,7 +16,7 @@ The `java` provider SHALL claim `.java` with language id `java` and treat a work
 - **THEN** no other file is opened, and uses in the other module are listed
 
 ### Requirement: Server discovery
-The provider SHALL find the jdtls launcher through `GROOT_JDTLS_PATH`, then `jdtls` on PATH. It SHALL NOT bundle one. When `GROOT_JDTLS_PATH` is set and does not exist, the error SHALL name it. When none is found, the error SHALL be one line that names the places checked and says how to install jdtls (`brew install jdtls`, or a release from `download.eclipse.org/jdtls`) and that it needs a JDK 21+ and python3.
+The provider SHALL find the jdtls launcher through `GROOT_JDTLS_PATH`, then `jdtls` on PATH. It SHALL NOT bundle one. When `GROOT_JDTLS_PATH` is set and does not exist, the error SHALL name it. When none is found, the error SHALL be one line that names the places checked and says how to install jdtls (`brew install jdtls`, or a release from `download.eclipse.org/jdtls`) and that it needs a JDK 25+ (21+ for older jdtls releases) and python3.
 
 #### Scenario: Missing
 - **WHEN** no jdtls is found
@@ -78,7 +78,7 @@ Before each call the engine SHALL send `workspace/didChangeWatchedFiles` for `.j
 - **THEN** the call fails with the reason and nothing is written
 
 ### Requirement: Java fixture and CI
-The repo SHALL have a small Maven fixture with two modules (an interface, its implementations, a public base class, cross-module uses and a JDK type use). Tests that start real jdtls SHALL run when `GROOT_TEST_JAVA=1` is set, so `bun run verify` stays fast without it, and SHALL stop every JVM they start. CI SHALL run them in a job with JDK 21 and a pinned jdtls release.
+The repo SHALL have a small Maven fixture with two modules (an interface, its implementations, a public base class, cross-module uses and a JDK type use). Tests that start real jdtls SHALL run when `GROOT_TEST_JAVA=1` is set, so `bun run verify` stays fast without it, and SHALL stop every JVM they start. CI SHALL run them in a job with JDK 25 and a pinned jdtls release.
 
 #### Scenario: Local verify
 - **WHEN** `bun run verify` runs without `GROOT_TEST_JAVA`

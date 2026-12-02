@@ -163,7 +163,7 @@ describe("Java engine: discovery and setup", () => {
   test("missing: a one-line install hint", async () => {
     const err = (await prepare({}).catch((e: Error) => e)) as Error;
     expect(err.message).toBe(
-      "no Java language server found (checked GROOT_JDTLS_PATH, PATH). Install jdtls: brew install jdtls, or a release from download.eclipse.org/jdtls; it needs a JDK 21+ and python3",
+      "no Java language server found (checked GROOT_JDTLS_PATH, PATH). Install jdtls: brew install jdtls, or a release from download.eclipse.org/jdtls; it needs a JDK 25+ (21+ for older jdtls releases) and python3",
     );
   });
 
