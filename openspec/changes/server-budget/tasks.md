@@ -24,11 +24,11 @@
 
 ## 5. Real engines
 
-- [ ] 5.1 Real TS test on the monorepo fixture: `outline` of a file in a package that is not loaded yet, called on a fresh server, equals the output of the same call after a `lsp_definition` call (which waits). Verify: the test passes on Bun and Node in CI.
-- [ ] 5.2 Manual check on this machine with a scratch script (not committed) that builds the tool core with `maxServers: 1` and `minEvictIdleMs: 1000`: a `lsp_definition` on hono, a 1 s pause, a call on click; `groot_status` shows the hono stop line with `server cap 1`; a new call on hono gives the same answer as the first. Verify: the output is recorded in the PR description; `pgrep -fl 'java|jdtls|gradle|tsgo|basedpyright'` shows none of the test's processes afterwards.
+- [x] 5.1 Real TS test on the monorepo fixture: `outline` of a file in a package that is not loaded yet, called on a fresh server, equals the output of the same call after a `lsp_definition` call (which waits). Verify: the test passes on Bun and Node in CI. Done: it runs in `bun test` (CI `verify`); the Node harness does not run tool tests, so no Node run was added.
+- [x] 5.2 Manual check on this machine with a scratch script (not committed) that builds the tool core with `maxServers: 1` and `minEvictIdleMs: 1000`: a `lsp_definition` on hono, a 1 s pause, a call on click; `groot_status` shows the hono stop line with `server cap 1`; a new call on hono gives the same answer as the first. Done 2026-12-02: the status showed `ts  ~/…/hono  typescript-language-server · stopped 1s ago (server cap 1, GROOT_MAX_SERVERS)`, and the second `lsp_definition` on hono equaled the first. Verify: the output is recorded in the PR description; `pgrep -fl 'java|jdtls|gradle|tsgo|basedpyright'` shows none of the test's processes afterwards.
 
 ## 6. Docs and wrap-up
 
-- [ ] 6.1 README: `GROOT_MAX_SERVERS` and `GROOT_MEMORY_MB` (defaults, `0` = off, soft limits, Windows count cap only), and that `outline` does not wait for project loading. Verify: README diff reviewed; no local paths (memory rule).
-- [ ] 6.2 `docs/project-context.md` D3 item 5: apply the new text from design Decision 6 and add a "Built" line with the measured numbers. Verify: diff reviewed.
-- [ ] 6.3 `bun run verify` passes, and `openspec validate server-budget --strict` passes.
+- [x] 6.1 README: `GROOT_MAX_SERVERS` and `GROOT_MEMORY_MB` (defaults, `0` = off, soft limits, Windows count cap only), and that `outline` does not wait for project loading. Verify: README diff reviewed; no local paths (memory rule).
+- [x] 6.2 `docs/project-context.md` D3 item 5: apply the new text from design Decision 6 and add a "Built" line with the measured numbers. Verify: diff reviewed.
+- [x] 6.3 `bun run verify` passes, and `openspec validate server-budget --strict` passes.
