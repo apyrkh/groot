@@ -31,7 +31,14 @@ import { cliPath, repoRoot } from "../client";
 import { buildArm, cleanEnv, javaEnvOf, mcpConfig, SETTINGS, SHIM_SCRIPT } from "./arms";
 import { appendLedger, doneIds, MARGIN_USD, nextRunCap, readLedger, spentUsd } from "./budget";
 import { judgeProbe, probeEnv, runClaude, startFakeApi } from "./probe";
-import { aggregate, baselineTable, median, privacyScan, type RunRecord } from "./report";
+import {
+  aggregate,
+  baselineTable,
+  median,
+  privacyScan,
+  type RunRecord,
+  useRateTable,
+} from "./report";
 import { selfTest } from "./selftest";
 import { ALL_ARMS, ARMS, type Arm, checkStart, hasGroot, hasInstr, parseStream } from "./stream";
 import { type Kind, TASKS, type Task, taskById } from "./tasks";
@@ -60,6 +67,8 @@ interface Preset {
   repeats: number;
   cap: number;
   perRunCap: number;
+  /** Default arms; the default for other presets is `ARMS`. */
+  arms?: Arm[];
 }
 // The five noisy tasks of bench-noisy-tasks, all kept. `noisy-pilot` is the plain-only pilot (results file).
 const NOISY_TASKS = [
@@ -73,6 +82,14 @@ const PRESETS: Record<string, Preset> = {
   pilot: { tasks: ["hono-callers", "hono-rename"], repeats: 1, cap: 5, perRunCap: 1.5 },
   "noisy-pilot": { tasks: NOISY_TASKS, repeats: 5, cap: 6, perRunCap: 1.5 },
   noisy: { tasks: NOISY_TASKS, repeats: 5, cap: 6, perRunCap: 1.5 },
+  // Plain baselines are not re-run: they come from `ab-noisy-pilot.json` and `ab-full.json`.
+  rerun: {
+    tasks: [...NOISY_TASKS, "hono-rename", "click-rename", "hono-callers"],
+    repeats: 5,
+    cap: 3,
+    perRunCap: 0.5,
+    arms: ["plain+groot+instr"],
+  },
   full: {
     tasks: TASKS.filter((t) => !NOISY_TASKS.includes(t.id)).map((t) => t.id),
     repeats: 5,
@@ -112,7 +129,7 @@ if (!preset) {
 }
 const taskIds = opt.tasks ? opt.tasks.split(",") : preset.tasks;
 const tasks = taskIds.map(taskById);
-const arms = (opt.arms ? opt.arms.split(",") : [...ARMS]) as Arm[];
+const arms = (opt.arms ? opt.arms.split(",") : (preset.arms ?? [...ARMS])) as Arm[];
 for (const a of arms) if (!ALL_ARMS.includes(a)) throw new Error(`unknown arm ${a}`);
 const repeats = Number(opt.repeats ?? preset.repeats);
 const capUsd = Number(opt.cap ?? preset.cap);
@@ -397,6 +414,27 @@ function privacyNeedles(): string[] {
   return needles.filter(Boolean);
 }
 
+/** The rerun report: groot use rate first, then the arm next to the stored plain baselines. */
+function rerunTables(runs: RunRecord[]): string {
+  const ids = new Set(runs.map((r) => r.task));
+  const base = ["ab-noisy-pilot", "ab-full"].flatMap((f) => {
+    const path = join(repoRoot, "bench/results", `${f}.json`);
+    const j = existsSync(path)
+      ? (JSON.parse(readFileSync(path, "utf8")) as { runs: RunRecord[] })
+      : { runs: [] };
+    return j.runs.filter((r) => r.arm === "plain" && ids.has(r.task));
+  });
+  return [
+    "Groot use rate (runs with at least one groot call):",
+    "",
+    useRateTable(runs),
+    "",
+    "Against the stored plain baselines (pass is a guard only):",
+    "",
+    baselineTable(aggregate([...base, ...runs]), "plain"),
+  ].join("\n");
+}
+
 function writeReport(meta: { groot: { version: string; commit: string } } | null): void {
   const runs = readRecords();
   if (runs.length === 0) throw new Error(`no records in ${recordsPath}`);
@@ -426,15 +464,18 @@ function writeReport(meta: { groot: { version: string; commit: string } } | null
     throw new Error(`privacy scan failed: ${found.length} private value(s) found`);
   mkdirSync(join(repoRoot, "bench/results"), { recursive: true });
   writeFileSync(resultsPath, text);
-  const tables = [
-    "Plain baseline (`plain` vs `plain+groot`):",
-    "",
-    baselineTable(stats, "plain"),
-    "",
-    "Rich baseline (`rich` vs `rich+groot`):",
-    "",
-    baselineTable(stats, "rich"),
-  ].join("\n");
+  const tables =
+    campaign === "rerun"
+      ? rerunTables(runs)
+      : [
+          "Plain baseline (`plain` vs `plain+groot`):",
+          "",
+          baselineTable(stats, "plain"),
+          "",
+          "Rich baseline (`rich` vs `rich+groot`):",
+          "",
+          baselineTable(stats, "rich"),
+        ].join("\n");
   writeFileSync(join(runsDir, "report.md"), `${tables}\n`);
   console.log(tables);
   const invalid = runs.filter((r) => !r.valid);
