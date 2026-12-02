@@ -25,8 +25,12 @@ const TARGETS: Record<string, { repo: string; file: string; line: number; symbol
 };
 
 /** Word matches of the symbol that are not among the refs: for by-hand review (a server can miss some). */
-function printUnlisted(t: { repo: string; file: string; symbol: string }, refsOut: string): void {
-  const listed = new Set<string>();
+function printUnlisted(
+  t: { repo: string; file: string; line: number; symbol: string },
+  refsOut: string,
+): void {
+  // The refs leave out the declaration itself.
+  const listed = new Set<string>([`${t.file}:${t.line}`]);
   let file = "";
   for (const l of refsOut.split("\n")) {
     const m = /^\s+(\d+):\d+/.exec(l);
@@ -63,11 +67,21 @@ try {
       await new Promise((r) => setTimeout(r, 5_000));
       continue;
     }
-    console.log(out);
-    printUnlisted(t, out);
+    // A partial answer: each repeat loads more files.
+    if (/repeat the call to load them/.test(out)) continue;
+    // More than one page (limit max 200): fetch the rest by offset.
+    let all = out;
+    for (let page = out; ; ) {
+      const next = /→ offset=(\d+)/.exec(page)?.[1];
+      if (!next) break;
+      page = await c.call("lsp_references", { ...args, offset: Number(next) }, 120_000);
+      all += `\n${page}`;
+    }
+    console.log(all);
+    printUnlisted(t, all);
     done = true;
   }
-  if (!done) throw new Error("the project is still importing after 40 tries");
+  if (!done) throw new Error("the project is still importing or partial after 40 tries");
 } finally {
   c.close();
 }
