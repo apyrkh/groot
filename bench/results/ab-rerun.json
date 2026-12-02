@@ -13,7 +13,7 @@
   ],
   "groot": {
     "version": "0.3.0",
-    "commit": "b93735a"
+    "commit": "4068d81"
   },
   "repos": {
     "hono": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
@@ -341,44 +341,43 @@
       "task": "hono-get-callers",
       "arm": "plain+groot+instr",
       "n": 5,
-      "pass": 4,
+      "pass": 5,
       "costUsd": {
-        "median": 0.0460271,
-        "min": 0.0302638,
-        "max": 0.0467825
+        "median": 0.047346,
+        "min": 0.0462197,
+        "max": 0.054967000000000016
       },
       "turns": {
         "median": 5,
-        "min": 2,
-        "max": 5
+        "min": 5,
+        "max": 6
       },
       "toolCalls": {
         "median": 4,
-        "min": 2,
-        "max": 4
+        "min": 4,
+        "max": 5
       },
       "inputTokens": {
-        "median": 88644,
-        "min": 17140,
-        "max": 89602
+        "median": 89637,
+        "min": 88607,
+        "max": 108403
       },
       "outputTokens": {
-        "median": 726,
-        "min": 74,
-        "max": 836
+        "median": 852,
+        "min": 793,
+        "max": 1095
       },
       "wallSec": {
-        "median": 16.703,
-        "min": 5.298,
-        "max": 18.664
+        "median": 18.799,
+        "min": 17.421,
+        "max": 21.428
       },
       "toolMix": {
-        "Bash:grep": 13,
+        "Bash:grep": 16,
         "groot:lsp_references": 5
       },
       "stops": {
-        "done": 4,
-        "budget": 1
+        "done": 5
       }
     }
   ],
@@ -1679,14 +1678,14 @@
       "stopDetail": "success/completed",
       "turns": 5,
       "toolCalls": 4,
-      "costUsd": 0.0460271,
+      "costUsd": 0.0475296,
       "usage": {
         "input": 10,
-        "output": 726,
-        "cacheWrite": 7639,
-        "cacheRead": 81911
+        "output": 863,
+        "cacheWrite": 7671,
+        "cacheRead": 81956
       },
-      "wallMs": 16703,
+      "wallMs": 18660,
       "calls": {
         "Bash:grep": 3,
         "groot:lsp_references": 1
@@ -1715,14 +1714,14 @@
       "stopDetail": "success/completed",
       "turns": 5,
       "toolCalls": 4,
-      "costUsd": 0.0462789,
+      "costUsd": 0.0464118,
       "usage": {
         "input": 10,
-        "output": 836,
-        "cacheWrite": 7445,
-        "cacheRead": 81189
+        "output": 852,
+        "cacheWrite": 7439,
+        "cacheRead": 81158
       },
-      "wallMs": 18664,
+      "wallMs": 19648,
       "calls": {
         "Bash:grep": 3,
         "groot:lsp_references": 1
@@ -1751,14 +1750,14 @@
       "stopDetail": "success/completed",
       "turns": 5,
       "toolCalls": 4,
-      "costUsd": 0.0467825,
+      "costUsd": 0.0462197,
       "usage": {
         "input": 10,
-        "output": 798,
-        "cacheWrite": 7647,
-        "cacheRead": 81945
+        "output": 793,
+        "cacheWrite": 7534,
+        "cacheRead": 81337
       },
-      "wallMs": 16881,
+      "wallMs": 17421,
       "calls": {
         "Bash:grep": 3,
         "groot:lsp_references": 1
@@ -1785,18 +1784,18 @@
       "checkReason": "ok",
       "stop": "done",
       "stopDetail": "success/completed",
-      "turns": 5,
-      "toolCalls": 4,
-      "costUsd": 0.0445269,
+      "turns": 6,
+      "toolCalls": 5,
+      "costUsd": 0.054967000000000016,
       "usage": {
-        "input": 10,
-        "output": 665,
-        "cacheWrite": 7435,
-        "cacheRead": 81169
+        "input": 12,
+        "output": 1095,
+        "cacheWrite": 8501,
+        "cacheRead": 99890
       },
-      "wallMs": 16571,
+      "wallMs": 21428,
       "calls": {
-        "Bash:grep": 3,
+        "Bash:grep": 4,
         "groot:lsp_references": 1
       },
       "subCalls": {},
@@ -1817,22 +1816,22 @@
       "version": "2.1.334",
       "valid": true,
       "invalidReasons": [],
-      "pass": false,
-      "checkReason": "no ANSWER block",
-      "stop": "budget",
-      "stopDetail": "error_max_budget_usd/budget_exhausted",
-      "turns": 2,
-      "toolCalls": 2,
-      "costUsd": 0.0302638,
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.047346,
       "usage": {
-        "input": 2,
-        "output": 74,
-        "cacheWrite": 6218,
-        "cacheRead": 10920
+        "input": 10,
+        "output": 826,
+        "cacheWrite": 7717,
+        "cacheRead": 81980
       },
-      "wallMs": 5298,
+      "wallMs": 18799,
       "calls": {
-        "Bash:grep": 1,
+        "Bash:grep": 3,
         "groot:lsp_references": 1
       },
       "subCalls": {},
