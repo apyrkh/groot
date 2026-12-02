@@ -2,7 +2,7 @@ import type { Logger } from "../logger";
 import type { DiagnosticsPullInput, EngineSetup, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import type { ServerCaps } from "./caps";
-import { CancelledError, type LspClient, LspError, RequestTimeoutError } from "./client";
+import { CancelledError, type LspClient, RequestTimeoutError } from "./client";
 import {
   DIAGNOSTICS_CAP_MS,
   DIAGNOSTICS_QUIET_MS,
@@ -11,14 +11,8 @@ import {
   type LspDiagnostic,
 } from "./diagnostics";
 import { DocumentStore, type SyncedDoc } from "./document-store";
-import { PullReadiness } from "./pull-readiness";
-import {
-  type Clock,
-  Readiness,
-  type ReadinessResult,
-  type ReadinessTracker,
-  systemClock,
-} from "./readiness";
+import { type Clock, type ReadinessResult, type ReadinessTracker, systemClock } from "./readiness";
+import { ServerReadiness } from "./server-readiness";
 import {
   engineName,
   type ServerState,
@@ -56,8 +50,6 @@ export const DEFAULT_TIMEOUTS: HandleTimeouts = {
   crashResetMs: 300_000,
 };
 const SETTLE_ROUNDS = 3;
-/** Readiness pulls asked again after a "busy, ask again" error. */
-const PULL_RETRIES = 3;
 
 export interface ServerHandleDeps {
   runtime: Runtime;
@@ -90,16 +82,13 @@ export interface ServerStatusInfo {
 export class ServerHandle {
   readonly root: string;
   readonly provider: LanguageProvider;
-  /** The engine's readiness strategy; chosen after the first `initialize`. */
-  readiness: ReadinessTracker;
 
   private readonly runtime: Runtime;
   private readonly logger: Logger;
   private readonly clock: Clock;
   private readonly timeouts: HandleTimeouts;
   private readonly sup: ServerSupervisor;
-  /** Set when the engine uses the pull-diagnostics readiness strategy. */
-  private pullReadiness: PullReadiness | undefined;
+  private readonly ready: ServerReadiness;
   private readonly docs: DocumentStore;
   private readonly diag: DiagnosticsCache;
 
@@ -122,20 +111,29 @@ export class ServerHandle {
         ...(deps.onEngine ? { onEngine: deps.onEngine } : {}),
       },
       {
-        attach: (client, setup) => this.registerHandlers(client, setup),
+        attach: (client, setup) => {
+          this.ready.attach(client, setup);
+          this.registerHandlers(client);
+        },
         reset: () => {
-          this.readiness.reset();
+          this.ready.reset();
           this.diag.clear();
         },
         restarted: () => {
           for (const [path, doc] of this.docs.entries()) {
             this.sendDidOpen(path, doc);
-            this.afterOpen(path);
+            this.ready.opened(path);
           }
         },
       },
     );
-    this.readiness = new Readiness(deps.provider.readiness.quietMs, this.clock);
+    this.ready = new ServerReadiness({
+      clock: this.clock,
+      quietMs: deps.provider.readiness.quietMs,
+      capMs: deps.provider.readiness.capMs,
+      toFileUri: (path) => this.runtime.toFileUri(path),
+      server: this.sup,
+    });
     this.diag = new DiagnosticsCache(
       this.clock,
       this.timeouts.diagQuietMs,
@@ -146,7 +144,7 @@ export class ServerHandle {
       {
         open: (path, doc) => {
           this.sendDidOpen(path, doc);
-          this.afterOpen(path);
+          this.ready.opened(path);
         },
         change: (path, doc) => this.sendDidChange(path, doc),
         close: (path) => this.sendDidClose(path),
@@ -159,8 +157,13 @@ export class ServerHandle {
   static async start(deps: ServerHandleDeps): Promise<ServerHandle> {
     const handle = new ServerHandle(deps);
     await handle.sup.start(deps.signal);
-    handle.chooseReadiness(handle.sup.setup as EngineSetup);
+    handle.ready.choose(handle.sup.setup as EngineSetup, handle.sup.caps);
     return handle;
+  }
+
+  /** The engine's readiness strategy; chosen after the first `initialize`. */
+  get readiness(): ReadinessTracker {
+    return this.ready.tracker;
   }
 
   /** Server capabilities from the last `initialize`. */
@@ -206,8 +209,8 @@ export class ServerHandle {
     const { state, engine, setup } = this.sup;
     return {
       state,
-      ready: this.readiness.isReady(),
-      busySince: this.readiness.busySince(),
+      ready: this.ready.tracker.isReady(),
+      busySince: this.ready.tracker.busySince(),
       openDocs: this.docs.paths().length,
       // A dead process's pid may be reused by another process: no RSS then.
       pid: state === "running" ? this.sup.pid : undefined,
@@ -398,64 +401,12 @@ export class ServerHandle {
   /** Waits for readiness up to the provider's cap. Rejects with CancelledError on abort. */
   async waitReady(signal?: AbortSignal): Promise<ReadinessResult> {
     await this.sup.usable();
-    const wait = this.readiness.waitReady(this.provider.readiness.capMs);
-    if (!signal) return wait;
-    if (signal.aborted) throw new CancelledError();
-    return new Promise<ReadinessResult>((resolve, reject) => {
-      const onAbort = () => reject(new CancelledError());
-      signal.addEventListener("abort", onAbort, { once: true });
-      wait.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
-    });
+    return this.ready.wait(signal);
   }
 
   /** `shutdown`, `exit`, wait, then SIGKILL. Safe to call twice. */
   shutdown(): Promise<void> {
     return this.sup.shutdown();
-  }
-
-  /** Readiness bookkeeping for a document just opened. */
-  private afterOpen(path: string): void {
-    const pull = this.pullReadiness;
-    const client = this.sup.client;
-    if (!pull) {
-      this.readiness.noteOpen();
-      return;
-    }
-    if (!client) return;
-    const token = pull.beginPull();
-    // A pull that never gets an answer must not keep the server busy for every later call.
-    // At the cap it is cancelled too, so the request does not stay pending for good.
-    const cap = new AbortController();
-    const timer = this.clock.setTimeout(() => {
-      pull.endPull(token);
-      cap.abort();
-    }, this.provider.readiness.capMs);
-    const done = () => {
-      this.clock.clearTimeout(timer);
-      pull.endPull(token);
-    };
-    const ask = (retries: number): void => {
-      client
-        .request(
-          "textDocument/diagnostic",
-          { textDocument: { uri: this.runtime.toFileUri(path) } },
-          cap.signal,
-        )
-        .then(done, (e: unknown) => {
-          // "Busy, ask again" is not an answer yet (ServerCancelled, ContentModified).
-          const busy = e instanceof LspError && (e.code === -32802 || e.code === -32801);
-          if (busy && retries > 0 && client === this.sup.client) ask(retries - 1);
-          else done();
-        });
-    };
-    ask(PULL_RETRIES);
-  }
-
-  private chooseReadiness(setup: EngineSetup): void {
-    if (setup.readiness === "pull-diagnostics" && this.sup.caps.pullDiagnostics) {
-      this.pullReadiness = new PullReadiness(this.clock);
-      this.readiness = this.pullReadiness;
-    }
   }
 
   private sendDidOpen(path: string, doc: SyncedDoc): void {
@@ -485,27 +436,8 @@ export class ServerHandle {
     });
   }
 
-  /** `$/progress` and `publishDiagnostics` of a new client. */
-  private registerHandlers(client: LspClient, setup: EngineSetup): void {
-    const requestTokens = new Set<string>();
-    client.onNotification("$/progress", (params) => {
-      const p = params as {
-        token?: string | number;
-        value?: { kind?: string; title?: string };
-      } | null;
-      const kind = p?.value?.kind;
-      if (p?.token === undefined) return;
-      // Progress of one request (an engine can name it by its title) says nothing about loading.
-      const key = String(p.token);
-      if (kind === "begin" && setup.ignoreProgress?.(p.value?.title)) requestTokens.add(key);
-      if (requestTokens.has(key)) {
-        if (kind === "end") requestTokens.delete(key);
-        return;
-      }
-      if (kind === "begin" || kind === "report" || kind === "end") {
-        this.readiness.onProgress(p.token, kind);
-      }
-    });
+  /** `publishDiagnostics` of a new client. */
+  private registerHandlers(client: LspClient): void {
     client.onNotification("textDocument/publishDiagnostics", (params) => {
       const uri = (params as { uri?: string } | null)?.uri;
       if (!uri?.startsWith("file:")) return;
@@ -517,7 +449,7 @@ export class ServerHandle {
       }
       // Compare by decoded path: servers escape "@" and friends their own way.
       if (!this.docs.has(path)) return;
-      this.readiness.onDiagnostics();
+      this.ready.onDiagnostics();
       const p = params as { version?: unknown; diagnostics?: unknown };
       const v = typeof p.version === "number" ? p.version : undefined;
       // Newer than what we sent: a late publish from before a close and reopen.

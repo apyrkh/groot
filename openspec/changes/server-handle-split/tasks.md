@@ -10,7 +10,7 @@
 
 ## 3. Readiness
 
-- [ ] 3.1 Create `src/lsp/server-readiness.ts` with `ServerReadiness`; move `chooseReadiness`, `afterOpen`, `PULL_RETRIES`, the `$/progress` handler and the `waitReady` abort wrapper; the facade's `readiness` becomes a getter for `tracker`; verify the "readiness over the handle", "request progress", "statusInfo", "pull-diagnostics readiness strategy" and "crash and restart" tests pass with no edits
+- [x] 3.1 Create `src/lsp/server-readiness.ts` with `ServerReadiness`; move `chooseReadiness`, `afterOpen`, `PULL_RETRIES`, the `$/progress` handler and the `waitReady` abort wrapper; the facade's `readiness` becomes a getter for `tracker`; verify the "readiness over the handle", "request progress", "statusInfo", "pull-diagnostics readiness strategy" and "crash and restart" tests pass with no edits
 
 ## 4. Diagnostics
 
