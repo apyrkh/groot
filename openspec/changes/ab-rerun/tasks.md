@@ -6,9 +6,9 @@
 
 ## 2. Paid run (main session, needs the user's OK on spend)
 
-- [ ] 2.1 Run `GROOT_JAVA_HOME=/opt/homebrew/opt/openjdk@25 bun bench/ab/run.ts --campaign rerun`; verify 40 runs, spent at most $3, no invalid runs
-- [ ] 2.2 Commit `bench/results/ab-rerun.json`
+- [x] 2.1 Run `GROOT_JAVA_HOME=/opt/homebrew/opt/openjdk@25 bun bench/ab/run.ts --campaign rerun`; verify 40 runs, spent at most $3, no invalid runs
+- [x] 2.2 Commit `bench/results/ab-rerun.json`
 
 ## 3. Results
 
-- [ ] 3.1 Write the results in `docs/BENCHMARKS.md` and D5 item 6 of `docs/project-context.md`, use rate first, with the reading rule applied
+- [x] 3.1 Write the results in `docs/BENCHMARKS.md` and D5 item 6 of `docs/project-context.md`, use rate first, with the reading rule applied
