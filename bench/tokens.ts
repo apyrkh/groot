@@ -22,6 +22,7 @@ import {
 const honoDir = join(repoRoot, "spikes/.cache/hono");
 const clickDir = join(repoRoot, "spikes/.cache/click");
 const tseDir = join(repoRoot, "spikes/.cache/tse");
+const mockitoDir = join(repoRoot, "spikes/.cache/mockito");
 // Python tasks need a language server: the repo's dev dependency, unless GROOT_PY_SERVER_PATH is set.
 const pyEnv = {
   GROOT_PY_SERVER_PATH:
@@ -141,10 +142,13 @@ interface CheckCtx {
   cwd: string;
   name: string;
   globs: readonly string[];
+  /** Check only this folder (relative to `cwd`): the oracle and the answer are cut to it. */
+  under?: string;
 }
 const TS_GLOBS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"].map((e) => `*${e}`);
 const tsGlobArgs = TS_GLOBS.flatMap((g) => ["--glob", g]);
 const PY_GLOBS = ["*.py", "*.pyi"];
+const JAVA_GLOBS = ["*.java"];
 /** The final answer of a groot flow, for the completeness check. */
 interface Answer {
   /** `rg -w` lines per file, taken before the first groot call (a rename changes the files). */
@@ -157,8 +161,8 @@ interface Answer {
  * The oracle of the completeness check: `rg -n -w` over the whole workspace with the task's
  * globs (ignored files skipped), as lines per file. It is not part of any flow.
  */
-function oracleOf({ cwd, name, globs }: CheckCtx): Map<string, string[]> {
-  const [, out] = rgMany(cwd, name, ["."], globs);
+function oracleOf({ cwd, name, globs, under }: CheckCtx): Map<string, string[]> {
+  const [, out] = rgMany(cwd, name, [under ? `./${under}` : "."], globs);
   const files = new Map<string, string[]>();
   for (const line of out.split("\n")) {
     const m = /^\.\/(.+?):\d+:/.exec(line);
@@ -218,7 +222,10 @@ async function follow(
     break;
   }
   for (const f of last.parsed.unsearched.files) named.add(f);
-  return { steps, answer: { oracle, found: last.parsed.files, named }, pages: last.pages };
+  const inside = (f: string) => ctx.under === undefined || f.startsWith(`${ctx.under}/`);
+  const found = new Map([...last.parsed.files].filter(([f]) => inside(f)));
+  const answer = { oracle, found, named: new Set([...named].filter(inside)) };
+  return { steps, answer, pages: last.pages };
 }
 
 /** `rg -n -w` over several paths, with globs. */
@@ -347,7 +354,7 @@ async function refsTask(
   repo: string,
   c: Client,
   args: { file: string; line: number; symbol: string },
-  where: { cwd: string; globs: readonly string[] },
+  where: { cwd: string; globs: readonly string[]; under?: string },
   baseline: Step[],
 ) {
   const { steps, answer, snippetsExtra } = await refsAll(c, args, {
@@ -908,7 +915,66 @@ async function tse() {
   }
 }
 
+/**
+ * Tasks 31-32 on mockito (Gradle, 24 subprojects), the repo of S7b. jdtls imports the build
+ * first: a warm-up repeats a call until the answer is not "importing" (not counted).
+ */
+async function mockito() {
+  const c = await startClient(mockitoDir, "node", {
+    ...(process.env.GROOT_JAVA_HOME ? { GROOT_JAVA_HOME: process.env.GROOT_JAVA_HOME } : {}),
+  });
+  try {
+    const mm = "mockito-core/src/main/java/org/mockito/plugins/MockMaker.java";
+    const mmArgs = {
+      file: mm,
+      line: lineOf(mockitoDir, mm, /^public interface MockMaker/),
+      symbol: "MockMaker",
+    };
+    for (let i = 0; i < 40; i++) {
+      const out = await c.call("lsp_references", { ...mmArgs, limit: 1 }, 120_000);
+      if (!/is importing the project/.test(out)) break;
+    }
+    await refsTask(
+      31,
+      "all references of interface `MockMaker` (Gradle, 24 subprojects)",
+      "mockito",
+      c,
+      mmArgs,
+      { cwd: mockitoDir, globs: JAVA_GLOBS },
+      [step(rg(mockitoDir, "MockMaker", ".", ["--glob", "*.java"]), "rg")],
+    );
+    // About 650 files name `Mockito` only in imports, Javadoc or strings: the check is limited
+    // to the subproject of the S7b misses.
+    const under = "mockito-integration-tests/junit-jupiter-parallel-tests";
+    const mo = "mockito-core/src/main/java/org/mockito/Mockito.java";
+    await refsTask(
+      32,
+      "references of class `Mockito` (checked in junit-jupiter-parallel-tests)",
+      "mockito",
+      c,
+      { file: mo, line: lineOf(mockitoDir, mo, /^public class Mockito\b/), symbol: "Mockito" },
+      { cwd: mockitoDir, globs: JAVA_GLOBS, under },
+      // The baseline searches the whole repo, as groot does; only the check is limited.
+      [step(rg(mockitoDir, "Mockito", ".", ["--glob", "*.java"]), "rg")],
+    );
+  } finally {
+    c.close();
+  }
+}
+
+/** True when a jdtls launcher is configured or on PATH. */
+function hasJdtls(): boolean {
+  if (process.env.GROOT_JDTLS_PATH) return existsSync(process.env.GROOT_JDTLS_PATH);
+  try {
+    execFileSync("which", ["jdtls"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const HONO_SHA = "717dc17cb80bff270ddc557614fe3c3e1b916a1f";
+const MOCKITO_SHA = "32938e6e79f1a650fff2ffe099a10b2c5cd7aee8";
 const CLICK_SHA = "08b803cf32ceb2ae6a772c62d5da42757a897d44";
 const TSE_SHA = "904973196321a8b480ae4da7414c7dfbd2dbc9ac";
 const headOf = (dir: string) =>
@@ -932,6 +998,15 @@ if (existsSync(join(tseDir, "node_modules"))) {
   if (head !== TSE_SHA) throw new Error(`tse clone is at ${head}, expected ${TSE_SHA}`);
   await tse();
 } else console.error("typescript-eslint clone missing: tasks 29-30 skipped (see spikes/README.md)");
+if (!existsSync(join(mockitoDir, "settings.gradle.kts"))) {
+  console.error("mockito clone missing: tasks 31-32 skipped (see spikes/README.md)");
+} else if (!hasJdtls()) {
+  console.error("jdtls not found (GROOT_JDTLS_PATH, PATH): tasks 31-32 skipped");
+} else {
+  const head = headOf(mockitoDir);
+  if (head !== MOCKITO_SHA) throw new Error(`mockito clone is at ${head}, expected ${MOCKITO_SHA}`);
+  await mockito();
+}
 
 results.sort((a, b) => a.id - b.id);
 // The C7 task set: its token numbers and summary keys stay comparable with earlier runs.
@@ -972,6 +1047,7 @@ const out = {
   honoSha: HONO_SHA,
   clickSha: CLICK_SHA,
   tseSha: TSE_SHA,
+  mockitoSha: MOCKITO_SHA,
   // Paid once per session by groot, not per task. Not in the per-task counts.
   schemaTokens,
   schemaBudget: SCHEMA_BUDGET,
@@ -999,6 +1075,13 @@ const out = {
         baseline: { tokens: b, ...calls(results, "baseline") },
         ratio: Number((b / g).toFixed(2)),
       };
+    })(),
+    // The Java tasks (31-32, mockito with jdtls); groot tokens without the schema.
+    java: (() => {
+      const rs = results.filter((r) => r.repo === "mockito");
+      const g = rs.reduce((n, r) => n + r.grootTokens, 0);
+      const b = rs.reduce((n, r) => n + r.baselineTokens, 0);
+      return { tasks: rs.length, groot: g, baseline: b, ratio: g ? Number((b / g).toFixed(2)) : 0 };
     })(),
     // Files per class over the checked tasks.
     completeness: {

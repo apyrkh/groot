@@ -62,5 +62,51 @@
       "kind": "not-a-ref",
       "why": "module path string in `export * from './getParserServices'` (line 3); the barrel names no symbol"
     }
+  },
+  "31": {
+    "mockito-core/src/main/java/org/mockito/internal/PremainAttachAccess.java": {
+      "kind": "not-a-ref",
+      "why": "comment at line 69 (`// ... the `MockMaker` which is a`); no code use"
+    },
+    "mockito-core/src/main/java/org/mockito/internal/creation/bytebuddy/ByteBuddyMockMaker.java": {
+      "kind": "not-a-ref",
+      "why": "Javadoc at line 16 (`ByteBuddy MockMaker.`); the class implements `ClassCreatingMockMaker`, not `MockMaker` by name"
+    },
+    "mockito-core/src/main/java/org/mockito/internal/creation/bytebuddy/InlineDelegateByteBuddyMockMaker.java": {
+      "kind": "not-a-ref",
+      "why": "Javadoc at line 57 (a resource path `org.mockito.plugins.MockMaker`); no code use"
+    },
+    "mockito-core/src/main/java/org/mockito/internal/invocation/mockref/MockReference.java": {
+      "kind": "not-a-ref",
+      "why": "Javadoc at line 10; no code use"
+    },
+    "mockito-core/src/main/java/org/mockito/internal/invocation/mockref/MockWeakReference.java": {
+      "kind": "not-a-ref",
+      "why": "string: exception message at line 37; no code use"
+    },
+    "mockito-core/src/main/java/org/mockito/plugins/MockMaker.java": {
+      "kind": "not-a-ref",
+      "why": "the declaration itself and its Javadoc (lines 24-51); references leave the declaration out"
+    },
+    "mockito-core/src/main/java/org/mockito/plugins/package-info.java": {
+      "kind": "not-a-ref",
+      "why": "package Javadoc (lines 9-33); no code use"
+    },
+    "mockito-core/src/test/java/org/mockito/MockitoTest.java": {
+      "kind": "not-a-ref",
+      "why": "strings: expected exception messages at lines 117-134; no code use"
+    },
+    "mockito-integration-tests/extensions-tests/src/test/java/org/mockitousage/plugins/donotmockenforcer/DoNotmockEnforcerTest.java": {
+      "kind": "not-a-ref",
+      "why": "block comment at lines 63-66 (`Current MockMaker does not support static mocks`); no code use. S7b counted it as a real miss: its check saw no comment marker on that line"
+    },
+    "mockito-integration-tests/inline-mocks-tests/src/test/java/org/mockitoinline/ConstructionMockTest.java": {
+      "kind": "not-a-ref",
+      "why": "string: expected message at line 190; no code use"
+    },
+    "mockito-integration-tests/programmatic-tests/src/test/java/org/mockito/ProgrammaticMockMakerTest.java": {
+      "kind": "not-a-ref",
+      "why": "string: expected message at line 156; no code use"
+    }
   }
 }

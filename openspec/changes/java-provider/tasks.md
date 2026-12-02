@@ -33,9 +33,9 @@
 
 ## 5. Benchmark and completeness
 
-- [ ] 5.1 Java tasks in `bench/tokens.ts`: warm-up loop until not importing (not counted), `MockMaker` references (whole repo), `Mockito` references (oracle limited to `mockito-integration-tests/junit-jupiter-parallel-tests`), skip when the clone or jdtls is missing, SHA check, new summary key. Verify: `bun bench/tokens.ts` runs them; tasks 1-30 tokens unchanged.
-- [ ] 5.2 Check the cause of each of the 3 S7b misses (subproject imported? file on the classpath? JPMS or source-set issue?) from the `-data` project list and the jdtls log. Fix a cause that a groot setting can fix; else add a `known-miss` entry with the checked cause. Review the other `rg`-only files as `not-a-ref` with reasons. Verify: `bun bench/tokens.ts` exits 0 and none of the 3 files is `unexplained`.
-- [ ] 5.3 `docs/BENCHMARKS.md`: the Java tasks, their completeness result, the first-import note. Verify: the numbers match `bench/results/tokens.json`.
+- [x] 5.1 Java tasks in `bench/tokens.ts`: warm-up loop until not importing (not counted), `MockMaker` references (whole repo), `Mockito` references (oracle limited to `mockito-integration-tests/junit-jupiter-parallel-tests`), skip when the clone or jdtls is missing, SHA check, new summary key. Verify: `bun bench/tokens.ts` runs them; tasks 1-30 tokens unchanged.
+- [x] 5.2 Check the cause of each of the 3 S7b misses (subproject imported? file on the classpath? JPMS or source-set issue?) from the `-data` project list and the jdtls log. Fix a cause that a groot setting can fix; else add a `known-miss` entry with the checked cause. Review the other `rg`-only files as `not-a-ref` with reasons. Verify: `bun bench/tokens.ts` exits 0 and none of the 3 files is `unexplained`.
+- [x] 5.3 `docs/BENCHMARKS.md`: the Java tasks, their completeness result, the first-import note. Verify: the numbers match `bench/results/tokens.json`.
 
 ## 6. Docs and wrap-up
 
