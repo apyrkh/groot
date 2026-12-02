@@ -30,6 +30,10 @@ describe("nextRunCap", () => {
     expect(nextRunCap(5, 3.9, 1.5)).toBe(0.8);
     expect(nextRunCap(5, 4.695, 1.5)).toBeNull();
   });
+  test("no cent lost to binary floating point", () => {
+    expect(nextRunCap(5, 0, 1.15)).toBe(1.15);
+    expect(nextRunCap(5, 4.41, 1.5)).toBe(0.29);
+  });
 });
 
 describe("ledger", () => {

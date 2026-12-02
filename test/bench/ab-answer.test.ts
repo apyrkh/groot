@@ -20,6 +20,8 @@ describe("answerLines and lineName", () => {
     expect(lineName("- `basePath` (src/hono-base.ts:271)")).toBe("basepath");
     expect(lineName("1. **this.#addRoute()**")).toBe("addroute");
     expect(lineName("src/hono-base.ts: HonoBase#addRoute")).toBe("honobase.addroute");
+    expect(lineName("HonoBase.#addRoute")).toBe("honobase.addroute");
+    expect(lineName("HonoBase.prototype.#addRoute")).toBe("honobase.prototype.addroute");
     expect(lineName("`Context.invoke` in src/click/core.py")).toBe("context.invoke");
     expect(lineName("---")).toBeNull();
   });
@@ -34,6 +36,10 @@ describe("hono-callers", () => {
         "hono-callers",
         "x\nANSWER:\nHono.request (src/hono-base.ts:530)\nthis.#addRoute\nMOUNT\nbasePath()\nmergePath",
       ).pass,
+    ).toBe(true);
+    expect(
+      check("hono-callers", "ANSWER:\nHono.request\nHono.mount\nHono.basePath\nHonoBase.#addRoute")
+        .pass,
     ).toBe(true);
   });
   test("an extra name fails", () => {
@@ -58,6 +64,8 @@ describe("tse-count", () => {
     expect(check("tse-count", "ANSWER:\n67").pass).toBe(true);
     expect(check("tse-count", "ANSWER: 67 files")).toEqual({ pass: true, reason: "ok" });
     expect(check("tse-count", "ANSWER:\n66")).toEqual({ pass: false, reason: "got 66, want 67" });
+    expect(check("tse-count", "ANSWER:\n1. 67 files").pass).toBe(true);
+    expect(check("tse-count", "ANSWER:\n- 67").pass).toBe(true);
     expect(checkNumber("none", 1).pass).toBe(false);
   });
 });

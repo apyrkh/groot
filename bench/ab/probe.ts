@@ -233,6 +233,7 @@ export function runClaude(
     let stdout = "";
     let stderr = "";
     let timedOut = false;
+    let settled = false;
     child.stdout.on("data", (c: Buffer) => {
       stdout += c.toString();
     });
@@ -243,7 +244,16 @@ export function runClaude(
       timedOut = true;
       child.kill("SIGTERM");
     }, timeoutMs);
+    child.on("error", (e) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(t);
+      stderr += `claude did not start: ${e.message}\n`;
+      resolve({ stdout, stderr, code: null, timedOut });
+    });
     child.on("close", (code) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(t);
       resolve({ stdout, stderr, code, timedOut });
     });

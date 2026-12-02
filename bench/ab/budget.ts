@@ -39,7 +39,8 @@ export function nextRunCap(
   margin = MARGIN_USD,
 ): number | null {
   const left = capUsd - spent - margin;
-  const cap = Math.floor(Math.min(perRunCapUsd, left) * 100) / 100;
+  // Round first: 1.15 * 100 is 114.99999999999999 in binary floating point.
+  const cap = Math.floor(Math.round(Math.min(perRunCapUsd, left) * 1e4) / 100) / 100;
   return cap > 0 ? cap : null;
 }
 

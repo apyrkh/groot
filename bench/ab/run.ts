@@ -81,8 +81,10 @@ const { values: opt } = parseArgs({
 });
 
 const campaign = opt.campaign ?? "pilot";
-const preset = PRESETS[campaign] ?? PRESETS.pilot;
-if (!preset) throw new Error("no preset");
+const preset = PRESETS[campaign];
+if (!preset) {
+  throw new Error(`unknown campaign ${campaign}: use ${Object.keys(PRESETS).join(" or ")}`);
+}
 const taskIds = opt.tasks ? opt.tasks.split(",") : preset.tasks;
 const tasks = taskIds.map(taskById);
 const arms = (opt.arms ? opt.arms.split(",") : [...ARMS]) as Arm[];
@@ -234,7 +236,13 @@ interface RunCtx {
   version: string;
 }
 
-async function runOne(it: PlanItem, maxBudgetUsd: number, ctx: RunCtx): Promise<RunRecord> {
+/** A run's record, and the $ to book in the ledger: the reported cost, or the run's cap when the
+ *  run ended with no result event (killed or crashed), so the campaign cap still holds. */
+async function runOne(
+  it: PlanItem,
+  maxBudgetUsd: number,
+  ctx: RunCtx,
+): Promise<{ rec: RunRecord; bookedUsd: number }> {
   const runDir = join(runsDir, it.id);
   rmSync(runDir, { recursive: true, force: true });
   const ws = makeCopy(it.task.repo);
@@ -266,6 +274,7 @@ async function runOne(it: PlanItem, maxBudgetUsd: number, ctx: RunCtx): Promise<
         let invalid: string[] = [];
         let checked = false;
         let timedOut = false;
+        let settled = false;
         child.stdout.on("data", (c: Buffer) => {
           stdout += c.toString();
           if (!checked && stdout.includes("\n")) {
@@ -284,7 +293,15 @@ async function runOne(it: PlanItem, maxBudgetUsd: number, ctx: RunCtx): Promise<
           timedOut = true;
           child.kill("SIGTERM");
         }, RUN_TIMEOUT_MS);
+        child.on("error", (e) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve({ stdout, invalid: [`claude did not start: ${e.message}`], timedOut });
+        });
         child.on("close", () => {
+          if (settled) return;
+          settled = true;
           clearTimeout(timer);
           writeFileSync(join(runDir, "stream.jsonl"), stdout);
           writeFileSync(join(runDir, "stderr.txt"), stderr);
@@ -297,7 +314,8 @@ async function runOne(it: PlanItem, maxBudgetUsd: number, ctx: RunCtx): Promise<
     const m = parseStream(out.stdout);
     const valid = out.invalid.length === 0;
     let check = { pass: false, reason: "invalid run: not checked" };
-    if (valid) {
+    if (valid && out.timedOut) check = { pass: false, reason: "timeout" };
+    else if (valid) {
       try {
         check = it.task.check(ws.dir, m.finalText);
       } catch (e) {
@@ -334,7 +352,7 @@ async function runOne(it: PlanItem, maxBudgetUsd: number, ctx: RunCtx): Promise<
       join(runDir, "record.json"),
       JSON.stringify({ ...record, checkDetail: check.reason, finalText: m.finalText }, null, 2),
     );
-    return record;
+    return { rec: record, bookedUsd: m.stop === "none" ? maxBudgetUsd : m.costUsd };
   } finally {
     const killed = await cleanup(ws);
     if (killed > 0) console.error(`  stopped ${killed} leftover process(es) of the copy`);
@@ -495,7 +513,8 @@ async function main(): Promise<number> {
       `campaign ${campaign} ran on Claude Code ${[...versions].join(",")}, now ${version}: refusing to mix`,
     );
   }
-  const done = new Set(ledger.map((e) => e.id));
+  // Invalid runs count nowhere, so a resume runs them again.
+  const done = new Set(ledger.filter((e) => e.status !== "invalid").map((e) => e.id));
   const items = plan();
   const todo = items.filter((i) => !done.has(i.id));
   const spent = spentUsd(ledger);
@@ -561,13 +580,16 @@ async function main(): Promise<number> {
         break;
       }
       console.error(`run ${it.id}: per-run cap $${cap.toFixed(2)}`);
-      const rec = await runOne(it, cap, { shimDir, guidance, version });
+      const { rec, bookedUsd } = await runOne(it, cap, { shimDir, guidance, version });
+      if (bookedUsd !== rec.costUsd) {
+        console.error(`  no result event: booked the run's cap $${bookedUsd.toFixed(2)}`);
+      }
       appendLedger(ledgerPath, {
         id: it.id,
         task: it.task.id,
         arm: it.arm,
         repeat: it.repeat,
-        costUsd: rec.costUsd,
+        costUsd: bookedUsd,
         status: rec.valid ? (rec.pass ? "pass" : "fail") : "invalid",
         version,
         at: new Date().toISOString(),

@@ -185,6 +185,7 @@ The user delegated product decisions for this item. The product owner gave this 
   - After every run the harness compares `git status` of the groot repo and the pinned clones with the state before the campaign; any change stops the campaign.
   - The probe's fake API answers the first turn with one scripted Bash call (`rg`, `fd`, a write in the copy, `tsc`, `vitest` in a hono copy), so the probe also proves that `rg`/`fd` are hidden in plain arms and that the sandbox lets the agent run the project's tools.
   - After the pilot: the results JSON has a `caveats` list, written by hand after a campaign and kept when `--report` rebuilds the file (the pilot ran on battery; runs share the API prompt cache, so the first run with a new prompt prefix pays the cache write). No harness change for the cache: it moves $ by about $0.03-0.04 for such a run, not the token totals, and the shuffle and medians limit it. Biome now skips `bench/ab/runs/` (git-ignored): the pilot's run files made `bun run verify` fail.
+  - After review: a run that ends with no result event (killed by the start-event check, a timeout or a crash) books its per-run cap in the ledger, not $0, so the campaign cap holds; a timed-out run is a fail and is not checked; a resume runs `invalid` runs again; a spawn error of `claude` ends the run as `invalid` instead of crashing the harness; an unknown `--campaign` name is an error (it no longer falls back to the pilot preset); answer checks read `Class.#method` and a list marker before a number.
 
 ## Risks / Trade-offs
 

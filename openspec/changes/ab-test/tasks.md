@@ -24,7 +24,7 @@
 ## 4. Pilot
 
 - [x] 4.1 Run `--probe`, then `--dry-run --campaign pilot`; verify both pass and the dry run lists 8 runs (`hono-callers`, `hono-rename` × 4 arms × 1, `sonnet`, effort `medium`, cap $5)
-- [x] 4.2 Run the pilot (on power, not battery); verify the ledger total is under $5, every run has a valid start event, and no groot, language server or `claude` process is left (`pgrep`); if the sandbox blocks a needed tool, stop and add `BLOCKED:` at the top of this file (design Decision 4)
+- [x] 4.2 Run the pilot (on power, not battery); verify the ledger total is under $5, every run has a valid start event, and no groot, language server or `claude` process is left (`pgrep`); if the sandbox blocks a needed tool, stop and add `BLOCKED:` at the top of this file (design Decision 4). Note: the pilot ran on battery, not on power; the results' caveats say so
 - [x] 4.3 Read the 8 transcripts by hand once: was each fail a real fail, did groot arms see groot's guide, did plain arms hit the `rg` shim; fix a check or the harness if a result is wrong, and note what was fixed
 - [x] 4.4 Projection for the full run from the pilot medians (per task kind), printed by the dry run; verify it is written in the docs section and in design.md's open question
 

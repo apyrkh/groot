@@ -23,7 +23,8 @@ const isPath = (t: string) => t.includes("/") || /\.(?:ts|tsx|js|py)(?::\d+)*$/.
 
 /**
  * The name an answer line gives: its first identifier-like token that is not a path or number,
- * lower case, with `this.` and a leading `#` dropped, `Class#method` read as `Class.method`.
+ * lower case, with `this.` and a leading `#` dropped, `Class#method` and `Class.#method` read as
+ * `Class.method`.
  */
 export function lineName(line: string): string | null {
   const tokens = line.replace(/[`*]/g, " ").match(/[#\w.:/-]+/g) ?? [];
@@ -32,6 +33,7 @@ export function lineName(line: string): string | null {
     if (t === "" || isPath(t) || /^[\d.:-]+$/.test(t) || /^-+$/.test(t)) continue;
     const name = t
       .replace(/^this\./, "")
+      .replace(/\.#/, ".")
       .replace(/(?<=\w)#/, ".")
       .replace(/^#/, "")
       .replace(/\(\)$/, "")
@@ -76,9 +78,9 @@ export function checkNames(text: string, spec: NameSpec): CheckResult {
   return { pass: true, reason: "ok" };
 }
 
-/** The first integer of the answer block equals `expected`. */
+/** The first integer of the answer block (after a list marker such as `1.`) equals `expected`. */
 export function checkNumber(text: string, expected: number): CheckResult {
-  const lines = answerLines(text);
+  const lines = answerLines(text)?.map((l) => l.replace(/^\s*(?:[-*]|\d+[.)])\s+/, ""));
   const m = lines?.join(" ").match(/\d+/);
   if (!m) return { pass: false, reason: "no number in ANSWER block" };
   const got = Number(m[0]);
