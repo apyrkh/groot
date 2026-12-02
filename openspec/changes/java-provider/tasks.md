@@ -39,6 +39,6 @@
 
 ## 6. Docs and wrap-up
 
-- [ ] 6.1 README: Java section (install jdtls, JDK 21+, python3, `GROOT_JDTLS_PATH`, `GROOT_JAVA_HOME`, the importing answer, the `-data` folder and its size, build folders jdtls writes, open the repo at the build root). Keep it short (link to docs for detail).
-- [ ] 6.2 `docs/project-context.md`: D3 item 4 status, D4 Java questions marked decided (no private run needed now, no Oracle re-run). Verify: no other part changed.
-- [ ] 6.3 `bun run verify` passes; `GROOT_TEST_JAVA=1` Java tests pass; no leftover JVM, Gradle or jdtls process (`pgrep java` empty).
+- [x] 6.1 README: Java section (install jdtls, JDK 21+, python3, `GROOT_JDTLS_PATH`, `GROOT_JAVA_HOME`, the importing answer, the `-data` folder and its size, build folders jdtls writes, open the repo at the build root). Keep it short (link to docs for detail).
+- [x] 6.2 `docs/project-context.md`: D3 item 4 status, D4 Java questions marked decided (no private run needed now, no Oracle re-run). Verify: no other part changed.
+- [x] 6.3 `bun run verify` passes; `GROOT_TEST_JAVA=1` Java tests pass; no leftover JVM, Gradle or jdtls process (`pgrep java` empty).

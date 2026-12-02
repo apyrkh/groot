@@ -708,7 +708,7 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
    - Done when: `bun bench/tokens.ts` exits 0 on the pinned clones with every `known-miss` entry removed from `bench/completeness-notes.json` (the files are `found` or `named`); each cause has a test that fails before the fix; tasks 1-26 tokens stay equal, or each change is explained.
    - Built (2026-11-30) as the minimal version the user chose: Python sends `autoSearchPaths: true`; Python files the server does not load (outside `include`, matched by `exclude`, or under a dot folder) and TS files that no config owns are isolated and opened like the v0.2.1 test files (bounded, `not searched` past the cap); TS groups split at `package.json`, `tsconfig.json` and `jsconfig.json`. No named-only category, no git listing, no change to the walk. Known limits: plain JS repos with no config, and committed vendored code (see `docs/BENCHMARKS.md`).
 3. `server-handle-split` (done; needs: —) — split `server-handle.ts` (about 800 lines) into supervisor, diagnostics and readiness. It comes before Java, because Java touches all three.
-4. `java-provider` (needs: server-handle-split; S7 in C3) — a third `LanguageProvider`. Engine: jdtls (the user's choice, 2026-11-30, as S7 recommends). Use the S7 rule from C3:
+4. `java-provider` (built 2026-12-02, in review; needs: server-handle-split; S7 in C3) — a third `LanguageProvider`. Engine: jdtls (the user's choice, 2026-11-30, as S7 recommends). Use the S7 rule from C3:
    - Maven or Gradle root, JDK 21+.
    - Not bundled, like Python: found on PATH or through an env var, with an install hint.
    - `-data` in a cache keyed by root.
@@ -719,6 +719,7 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
    - Lazy start stays: nothing starts at MCP init (A5).
    - Gradle works (S7b, mockito): same rule, no change. The first run took 130 s, so the repeat-the-call answer is expected there. Note that jdtls writes `.gradle/`, `build/`, `bin/` and the Eclipse files into the repo too.
    - Completeness: S7b found 3 real reference misses (1 for `MockMaker` in `mockito-extensions/extensions-tests`, 2 for `Mockito` in the `mockito-integration-tests` JPMS module test projects). The cause was not checked. Done when: `bench-v2` has a mockito completeness task, and these files are `found` or `named`, or have a checked cause recorded as `known-miss`.
+   - Built (2026-12-02): provider `java` with the engine `jdtls`; ready exactly at `ServiceReady` (checked on mockito); the importing answer, with a 5-minute import ceiling (the product owner's amendment); disk changes sent before each call (a call within 2 s of the last scan reuses it: one scan of a large tree costs about 100 ms); class renames move the file; library definitions show a short label and the source line. Bench tasks 31-32 on mockito: the 2 `Mockito` misses are `found`, and the `MockMaker` one is a block comment (`not-a-ref`). See `docs/BENCHMARKS.md`.
 5. `server-budget` (needs: server-handle-split) — a server cap with LRU eviction and an RSS budget (moved earlier from the v0.6 idea, because worktree flows start many servers). Also a scan cache per server, and readiness levels per tool (none / file / project).
 6. `one-call-answers` (needs: bench-v2) — options that save round trips:
    - `body` on `lsp_definition` and `symbol_brief` (capped).
@@ -735,7 +736,7 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
 ## D4. Open decisions for the user
 
 - The §1 positioning and KPI change ("complete answers and safe refactors in few requests; tokens second"). Wait for the `ab-test` data, not the biased analysis.
-- The `java-provider` open questions from S7 and S7b in C3: the private repo run (anonymous numbers) and whether Oracle's server should be measured again on a repo with built modules. Gradle and the first-run time are answered in S7b (decided on 2026-11-30: bounded first-call wait, see D3). Raise the rest when `java-provider` is proposed.
+- The `java-provider` open questions from S7 and S7b in C3 (decided by the product owner on 2026-12-02): the private repo run (anonymous numbers) is not needed for this item and can be run later; Oracle's server is not measured again (jdtls is locked).
 
 Decided on 2026-11-30: version 0.2.1 for the first npm publish; the D3 order as written; jdtls as the Java engine.
 - Later: switch lint and format from Biome to `bun lint` and `bun fmt` together when `bun lint` is in a stable Bun release. Port the architecture rules in `biome.json` (`no-restricted-imports` for `node:*` and the MCP SDK, `no-restricted-globals` for `Bun`/`process`, `no-console`, with the same per-folder overrides). Put the reformat commit in `.git-blame-ignore-revs`.
