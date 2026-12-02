@@ -191,7 +191,9 @@ describe("lsp_workspace_symbol with the fake server", () => {
       {
         quietMs: 50,
         workspaceSymbolPerProject: opts.perProject === true,
-        ...(opts.beside ? { ignoredBeside: { dirs: ["out"], files: ["make.file"] } } : {}),
+        ...(opts.beside
+          ? { ignoredBeside: { dirs: ["out"], files: ["make.file"], besideDirs: ["src"] } }
+          : {}),
       },
     );
     for (let i = 0; i < (opts.projects ?? 0); i++) {
@@ -263,6 +265,21 @@ describe("lsp_workspace_symbol with the fake server", () => {
       ["Gen", join(root, "out/g.fake")],
       ["Src", join(root, "pkg00/src/out/s.fake")],
       ["Far", join(outside, "out/f.fake")],
+    ] as const) {
+      writeFileSync(path, "x\n");
+      symbols.push({ name, kind: 5, line: 0, uri: runtime.toFileUri(path) });
+    }
+    expect((await ask("x")).text).toBe("Src  class  pkg00/src/out/s.fake:1");
+  });
+
+  test("a folder named like build output is also skipped beside a src folder", async () => {
+    const symbols: NonNullable<Scenario["workspaceSymbol"]> = [];
+    const { ask, root } = make({ workspaceSymbol: symbols }, { projects: 1, beside: true });
+    mkdirSync(join(root, "pkg00/out"));
+    mkdirSync(join(root, "pkg00/src/out"));
+    for (const [name, path] of [
+      ["Gen", join(root, "pkg00/out/g.fake")],
+      ["Src", join(root, "pkg00/src/out/s.fake")],
     ] as const) {
       writeFileSync(path, "x\n");
       symbols.push({ name, kind: 5, line: 0, uri: runtime.toFileUri(path) });

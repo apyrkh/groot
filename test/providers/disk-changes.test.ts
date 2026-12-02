@@ -120,6 +120,17 @@ describe("disk change notifier", () => {
     expect(uris).not.toContain(t.uri("build/Gen.java"));
   });
 
+  test("a folder named build is also skipped beside a src folder", async () => {
+    const t = setup();
+    const check = diskChangeNotifier(t.ctx, { ...JAVA_SCAN, minIntervalMs: 0 });
+    put(join(t.root, "core/src/main/java/acme/build/Foo.java"));
+    put(join(t.root, "core/build/generated/G.java"));
+    await check(t.input);
+    const uris = (t.sent[0] ?? []).map((c) => c.uri);
+    expect(uris).toContain(t.uri("core/src/main/java/acme/build/Foo.java"));
+    expect(uris).not.toContain(t.uri("core/build/generated/G.java"));
+  });
+
   test("over the file cap: may lag, nothing sent", async () => {
     const many = Array.from({ length: TSGO_SCAN.maxFiles + 1 }, (_, i) => ({
       name: `f${i}.ts`,

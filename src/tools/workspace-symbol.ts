@@ -60,13 +60,13 @@ export const workspaceSymbolTool: ToolSpec = {
       const { handle, provider } = space;
       const raw = (await handle.workspaceSymbols(query, ctx.signal)) as WorkspaceSymbol[] | null;
       const texts = new Map<string, readonly string[]>();
-      // Many symbols share a folder: one stat per build file path and call.
-      const isFile = new Map<string, Promise<boolean>>();
-      const fileAt = (p: string) => {
-        const hit = isFile.get(p);
+      // Many symbols share a folder: one stat per sibling path and call.
+      const kinds = new Map<string, ReturnType<typeof ctx.pathKind>>();
+      const kindAt = (p: string) => {
+        const hit = kinds.get(p);
         if (hit) return hit;
-        const r = ctx.pathKind(p).then((k) => k === "file");
-        isFile.set(p, r);
+        const r = ctx.pathKind(p);
+        kinds.set(p, r);
         return r;
       };
       for (const s of (raw ?? []).slice(0, MAX_CONSIDERED)) {
@@ -82,7 +82,7 @@ export const workspaceSymbolTool: ToolSpec = {
             path,
             provider.ignoredDirs,
             provider.ignoredBesideBuildFile,
-            fileAt,
+            kindAt,
           )) !== undefined
         )
           continue;

@@ -146,6 +146,23 @@ describe("parseWorkspaceEdit", () => {
       expect((await run("/w/src/build/Foo.java")).ok).toBe(true);
     });
 
+    test("a folder named like build output is also protected beside a src folder", async () => {
+      const kinds: Record<string, "file" | "dir"> = {
+        "/w/core/src": "dir",
+        "/w/core/build/Gen.java": "file",
+        "/w/src/main/java/acme/build/Foo.java": "file",
+      };
+      const beside = {
+        ...rules,
+        protectedBeside: { dirs: ["build"], files: ["pom.xml"], besideDirs: ["src"] },
+        pathKind: async (p: string) => kinds[p],
+      };
+      const run = (path: string) =>
+        parseWorkspaceEdit({ changes: { [`file://${path}`]: [edit(0, 0, 1)] } }, beside);
+      expect((await run("/w/core/build/Gen.java")).ok).toBe(false);
+      expect((await run("/w/src/main/java/acme/build/Foo.java")).ok).toBe(true);
+    });
+
     test("refused: target exists, folder, outside the root, protected, without the flag", async () => {
       const cases: [unknown, string, typeof moves | typeof rules][] = [
         [mv("Base.java", "Other.java"), "but Other.java exists", moves],

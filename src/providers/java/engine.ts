@@ -7,10 +7,14 @@ import type { Engine, EngineContext, EngineSetup } from "../types";
 /** The provider's ignored dirs; the disk scan skips them too. */
 export const JAVA_IGNORED_DIRS = [".git", ".gradle", "node_modules"];
 
-/** Build output: a `build` folder is a Java package unless a build file sits beside it. */
+/**
+ * Build output: a `build` folder is a Java package unless a build file or a `src` folder sits
+ * beside it (a Gradle subproject set up from the root has `src` and no build file).
+ */
 export const JAVA_OUTPUT_DIRS: BesideRule = {
   dirs: ["target", "build", "bin", "out"],
   files: ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"],
+  besideDirs: ["src"],
 };
 
 /** Files jdtls must hear about: sources and build files (a change re-imports the build). */
