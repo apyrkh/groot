@@ -8,7 +8,7 @@
 
 ## 3. Measure
 
-- [ ] 3.1 Re-run of the two tasks: NOT needed (no fix). If the user wants one anyway: needs the user's OK for spend; estimate about $0.65 (10 runs, `plain+groot+instr`, from the stored costs $0.04-0.15 each)
+- [ ] 3.1 Re-run of the two tasks: NOT needed (no fix). If the user wants one anyway: needs the user's OK for spend; estimate about $0.60 (10 runs, `plain+groot+instr`, from the stored costs $0.04-0.15 each)
 
 ## 4. Close
 
