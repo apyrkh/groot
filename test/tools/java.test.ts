@@ -50,7 +50,13 @@ describe.skipIf(!enabled)("Java fixture (jdtls)", () => {
     core = createToolCore({
       runtime,
       logger,
-      providers: [createJavaProvider({ logger, javaHome: runtime.getEnv("GROOT_JAVA_HOME") })],
+      providers: [
+        createJavaProvider({
+          logger,
+          serverPath: runtime.getEnv("GROOT_JDTLS_PATH"),
+          javaHome: runtime.getEnv("GROOT_JAVA_HOME"),
+        }),
+      ],
       tools: allTools,
     });
     // The first import: repeat until the answer is not "importing" (cold CI imports take long).
