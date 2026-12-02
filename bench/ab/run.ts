@@ -358,7 +358,7 @@ function writeReport(meta: { groot: { version: string; commit: string } } | null
   if (runs.length === 0) throw new Error(`no records in ${recordsPath}`);
   const stats = aggregate(runs);
   const prev = existsSync(resultsPath)
-    ? (JSON.parse(readFileSync(resultsPath, "utf8")) as { groot?: object })
+    ? (JSON.parse(readFileSync(resultsPath, "utf8")) as { groot?: object; caveats?: string[] })
     : {};
   const repos = [...new Set(runs.map((r) => taskById(r.task).repo))] as Repo[];
   const out = {
@@ -371,6 +371,8 @@ function writeReport(meta: { groot: { version: string; commit: string } } | null
     groot: meta?.groot ?? prev.groot ?? null,
     repos: Object.fromEntries(repos.map((r) => [r, SHAS[r]])),
     note: "Report by baseline: compare plain+groot only with plain, rich+groot only with rich.",
+    // Written by hand after a campaign (for example, the machine ran on battery); kept on rebuild.
+    caveats: prev.caveats ?? [],
     stats,
     runs,
   };

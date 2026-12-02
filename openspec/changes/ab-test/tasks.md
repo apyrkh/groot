@@ -24,13 +24,13 @@
 ## 4. Pilot
 
 - [x] 4.1 Run `--probe`, then `--dry-run --campaign pilot`; verify both pass and the dry run lists 8 runs (`hono-callers`, `hono-rename` × 4 arms × 1, `sonnet`, effort `medium`, cap $5)
-- [ ] 4.2 Run the pilot (on power, not battery); verify the ledger total is under $5, every run has a valid start event, and no groot, language server or `claude` process is left (`pgrep`); if the sandbox blocks a needed tool, stop and add `BLOCKED:` at the top of this file (design Decision 4)
-- [ ] 4.3 Read the 8 transcripts by hand once: was each fail a real fail, did groot arms see groot's guide, did plain arms hit the `rg` shim; fix a check or the harness if a result is wrong, and note what was fixed
-- [ ] 4.4 Projection for the full run from the pilot medians (per task kind), printed by the dry run; verify it is written in the docs section and in design.md's open question
+- [x] 4.2 Run the pilot (on power, not battery); verify the ledger total is under $5, every run has a valid start event, and no groot, language server or `claude` process is left (`pgrep`); if the sandbox blocks a needed tool, stop and add `BLOCKED:` at the top of this file (design Decision 4)
+- [x] 4.3 Read the 8 transcripts by hand once: was each fail a real fail, did groot arms see groot's guide, did plain arms hit the `rg` shim; fix a check or the harness if a result is wrong, and note what was fixed
+- [x] 4.4 Projection for the full run from the pilot medians (per task kind), printed by the dry run; verify it is written in the docs section and in design.md's open question
 
 ## 5. Results and docs
 
-- [ ] 5.1 Write `bench/results/ab-pilot.json` and run the privacy scan; verify no home path, user name or temp folder name is in it
-- [ ] 5.2 `docs/BENCHMARKS.md`: section "Agent A/B test" (question, arms, isolation and how it was checked, tasks and checks, metrics, budget, the pilot's two baseline tables, caveats: 1 repeat says nothing about groot yet; the full run waits for the user); verify the numbers match the JSON
-- [ ] 5.3 `docs/project-context.md` D3 item 7: one "Built (date)" status line (harness, 8 tasks, pilot; full run waits for the user's OK on spend); §1 and D4 unchanged; verify with `git diff docs/project-context.md`
-- [ ] 5.4 `bun run verify` passes (build, typecheck, lint, tests including `test/bench`)
+- [x] 5.1 Write `bench/results/ab-pilot.json` and run the privacy scan; verify no home path, user name or temp folder name is in it
+- [x] 5.2 `docs/BENCHMARKS.md`: section "Agent A/B test" (question, arms, isolation and how it was checked, tasks and checks, metrics, budget, the pilot's two baseline tables, caveats: 1 repeat says nothing about groot yet; the full run waits for the user); verify the numbers match the JSON
+- [x] 5.3 `docs/project-context.md` D3 item 7: one "Built (date)" status line (harness, 8 tasks, pilot; full run waits for the user's OK on spend); §1 and D4 unchanged; verify with `git diff docs/project-context.md`
+- [x] 5.4 `bun run verify` passes (build, typecheck, lint, tests including `test/bench`)
