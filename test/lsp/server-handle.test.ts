@@ -209,6 +209,14 @@ describe("stderr", () => {
     expect(h.lastStderr()).toEqual(["one", "two"]);
   });
 
+  test("the last line without a newline is kept, without its trailing CR", async () => {
+    const h = await start({ stderrRaw: "last words\r" });
+    await state(h);
+    await h.shutdown();
+    await waitFor(() => h.lastStderr().includes("last words"), 2000);
+    expect(h.lastStderr()).toEqual(["last words"]);
+  });
+
   test("a stderr flood does not block, keeps 50 lines and shows 10", async () => {
     const h = await start({ stderrFloodBytes: 3_000_000 });
     expect(await state(h)).toBeDefined();
