@@ -2,6 +2,7 @@ import { MAX_OPEN_DOCS, MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
 import type { DirListing, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
+import { ignoredBeside } from "./ignored";
 import { join, relative } from "./paths";
 
 export const MAX_DEPENDENT_FILES = 12;
@@ -82,10 +83,15 @@ export async function scanTree(
         ),
       );
       for (const { rel, entries } of lists) {
+        const names = provider.ignoredBesideBuildFile ? entries.map((x) => x.name) : [];
         for (const e of entries) {
           const path = rel === "" ? e.name : `${rel}/${e.name}`;
           if (e.isDirectory) {
-            if (!ignored.has(e.name)) next.push(path);
+            if (
+              !ignored.has(e.name) &&
+              !ignoredBeside(provider.ignoredBesideBuildFile, e.name, names)
+            )
+              next.push(path);
           } else if (e.isFile) {
             if (markers.has(e.name)) projectDirs.add(rel);
             if (provider.languageIdFor(e.name) !== undefined) {

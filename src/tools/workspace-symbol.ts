@@ -1,4 +1,4 @@
-import { isInside, relative } from "../core/paths";
+import { ignoredSegment } from "../core/ignored";
 import { splitLines } from "../core/position";
 import type { ToolSpec } from "../core/tool-core";
 import type { LspRange } from "./common";
@@ -59,7 +59,6 @@ export const workspaceSymbolTool: ToolSpec = {
     for (const space of usable) {
       const { handle, provider } = space;
       const raw = (await handle.workspaceSymbols(query, ctx.signal)) as WorkspaceSymbol[] | null;
-      const ignored = new Set(provider.ignoredDirs);
       const texts = new Map<string, readonly string[]>();
       for (const s of (raw ?? []).slice(0, MAX_CONSIDERED)) {
         let path: string;
@@ -68,8 +67,16 @@ export const workspaceSymbolTool: ToolSpec = {
         } catch {
           continue; // not a file: URI
         }
-        const rel = isInside(path, handle.root) ? relative(handle.root, path) : path;
-        if (rel.split("/").some((part) => ignored.has(part))) continue;
+        if (
+          (await ignoredSegment(
+            handle.root,
+            path,
+            provider.ignoredDirs,
+            provider.ignoredBesideBuildFile,
+            async (p) => (await ctx.pathKind(p)) === "file",
+          )) !== undefined
+        )
+          continue;
         const index = s.location.range?.start.line;
         const key = `${path}:${index}:${s.name}`;
         if (seen.has(key)) continue;

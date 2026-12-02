@@ -6,7 +6,7 @@ The `java` language provider serves Java files through jdtls, found through an e
 ## Requirements
 
 ### Requirement: Java files
-The `java` provider SHALL claim `.java` with language id `java` and treat a workspace as one project (a constant project key), because one jdtls imports every module of the root. It SHALL use `pom.xml`, `build.gradle`, `build.gradle.kts`, `settings.gradle` and `settings.gradle.kts` as root and project markers, and ignore `.git`, `.gradle`, `target`, `build`, `bin`, `out` and `node_modules`. `module-info.java` and `package-info.java` SHALL be auxiliary files (never the anchor of a workspace-wide call when another file exists). The server root SHALL be the registry's root, as for other providers.
+The `java` provider SHALL claim `.java` with language id `java` and treat a workspace as one project (a constant project key), because one jdtls imports every module of the root. It SHALL use `pom.xml`, `build.gradle`, `build.gradle.kts`, `settings.gradle` and `settings.gradle.kts` as root and project markers, and ignore `.git`, `.gradle` and `node_modules`, and `target`, `build`, `bin` and `out` only when a build file (`pom.xml`, `build.gradle(.kts)`, `settings.gradle(.kts)`) sits beside them (a package named `build` is source). `module-info.java` and `package-info.java` SHALL be auxiliary files (never the anchor of a workspace-wide call when another file exists). The server root SHALL be the registry's root, as for other providers.
 
 #### Scenario: Routing with the other providers
 - **WHEN** the TS, Python and Java providers are registered
@@ -53,7 +53,7 @@ The engine SHALL send the same settings in `initializationOptions.settings` and 
 - **THEN** the server counts as ready at `ServiceReady`, not before
 
 ### Requirement: File events
-Before each call the engine SHALL send `workspace/didChangeWatchedFiles` for `.java` files and build files (`pom.xml`, `*.gradle`, `*.gradle.kts`) created, changed or deleted on disk since the last call, found by comparing a scan of the root with the last scan. Open documents and the provider's ignored folders SHALL be skipped. The scan SHALL stop at 50 000 files; past that, no events are sent and the log says so once. Because one scan of a large tree costs about 100 ms (measured in the build), the scan SHALL be skipped when the last scan of the same root was less than 2 s ago. jdtls applies file events in a background job, so a call right after an event may still miss the change; a later call sees it.
+Before each call the engine SHALL send `workspace/didChangeWatchedFiles` for `.java` files and build files (`pom.xml`, `*.gradle`, `*.gradle.kts`) created, changed or deleted on disk since the last call, found by comparing a scan of the root with the last scan. Open documents and the provider's ignored folders SHALL be skipped. The scan SHALL stop at 50 000 files; past that, no events are sent, the log says so once, and each answer gets a note that file changes are not tracked for the root. Because one scan of a large tree costs about 100 ms (measured in the build), the scan SHALL be skipped when the last scan of the same root was less than 2 s ago. jdtls applies file events in a background job, so a call right after an event may still miss the change; a later call sees it.
 
 #### Scenario: New file on disk
 - **WHEN** a new class that uses a symbol is written to disk after the server started, and references are asked

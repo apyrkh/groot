@@ -23,6 +23,11 @@ export function importStuckNote(engine: string, elapsedMs: number): string {
   return `(${engine} has not finished importing after ${Math.floor(elapsedMs / 60_000)} min; results may be incomplete)`;
 }
 
+/** Added when the pre-call disk scan is off for a root because the root is too large. */
+export function untrackedNote(): string {
+  return "(file changes are not tracked for this root: it has more than 50k files, so edits made outside groot may be missing; results may be stale)";
+}
+
 export function unknownToolText(name: string, known: readonly string[]): string {
   return known.length > 0
     ? `unknown tool "${name}" (known: ${known.join(", ")})`

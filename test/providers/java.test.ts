@@ -58,15 +58,8 @@ describe("Java provider: files and names", () => {
     expect(p.projectKey("core/src/main/java/a/A.java", () => true)).toBe("");
     expect(p.rootMarkers).toContain("pom.xml");
     expect(p.rootMarkers).toContain("settings.gradle.kts");
-    expect(p.ignoredDirs).toEqual([
-      ".git",
-      ".gradle",
-      "target",
-      "build",
-      "bin",
-      "out",
-      "node_modules",
-    ]);
+    expect(p.ignoredDirs).toEqual([".git", ".gradle", "node_modules"]);
+    expect(p.ignoredBesideBuildFile?.dirs).toEqual(["target", "build", "bin", "out"]);
     expect(p.readiness).toEqual({ quietMs: 500, capMs: 30_000, importCeilingMs: 300_000 });
   });
 
@@ -117,7 +110,8 @@ describe("Java provider: files and names", () => {
     for (const f of ["A.kt", "pom.xml.bak", "gradle.properties"]) {
       expect(JAVA_SCAN.watched(f)).toBe(false);
     }
-    expect(JAVA_SCAN.skipped.has("target")).toBe(true);
+    expect(JAVA_SCAN.skipped.has(".gradle")).toBe(true);
+    expect(JAVA_SCAN.skippedBeside.dirs).toContain("target");
   });
 });
 

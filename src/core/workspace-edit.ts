@@ -1,4 +1,5 @@
-import { isInside, relative } from "./paths";
+import { type BesideRule, ignoredSegment } from "./ignored";
+import { basename, isInside, relative } from "./paths";
 import { isIdent } from "./position";
 
 // Pure handling of an LSP WorkspaceEdit: parse, validate, apply to text. No I/O.
@@ -26,6 +27,8 @@ export interface EditRules {
   root: string;
   /** Path segments that may never be edited. */
   protectedDirs: readonly string[];
+  /** Folders protected only next to a build file (needs `pathKind`). */
+  protectedBeside?: BesideRule;
   fromFileUri(uri: string): string;
   /** Realpath of an existing file (symlinks resolved); identity when unknown. */
   realpath(path: string): Promise<string>;
@@ -50,11 +53,17 @@ const key = (e: TextEdit) =>
   `${e.range.start.line}:${e.range.start.character}-${e.range.end.line}:${e.range.end.character}`;
 
 /** Where a path may not be edited (outside the root, a protected dir), or undefined. */
-function refusedPath(path: string, rules: EditRules): string | undefined {
+async function refusedPath(path: string, rules: EditRules): Promise<string | undefined> {
   if (!isInside(path, rules.root)) {
     return `rename refused: edit outside the workspace root: ${path}`;
   }
-  const bad = protectedSegment(rules.root, path, rules.protectedDirs);
+  const bad = await ignoredSegment(
+    rules.root,
+    path,
+    rules.protectedDirs,
+    rules.pathKind ? rules.protectedBeside : undefined,
+    async (p) => (await rules.pathKind?.(p)) === "file",
+  );
   if (bad !== undefined) {
     return `rename refused: the symbol is used in ${relative(rules.root, path)} (under ${bad}); groot does not edit that`;
   }
@@ -118,7 +127,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
     if (from === undefined || to === undefined) {
       return { ok: false, error: `rename refused: file rename of a non-file target ${r.oldUri}` };
     }
-    const refused = refusedPath(from, rules) ?? refusedPath(to, rules);
+    const refused = (await refusedPath(from, rules)) ?? (await refusedPath(to, rules));
     if (refused) return { ok: false, error: refused };
     const what = `the server wants to rename ${relative(rules.root, from)} to ${relative(rules.root, to)}`;
     if ((await rules.pathKind?.(from)) !== "file") {
@@ -128,9 +137,16 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
       };
     }
     if ((await rules.pathKind?.(to)) !== undefined) {
+      // The same file on a case-insensitive file system (macOS, Windows): Foo to FOO.
+      const caseOnly =
+        from !== to &&
+        from.toLowerCase() === to.toLowerCase() &&
+        (await rules.pathKind?.(to)) === "file";
       return {
         ok: false,
-        error: `rename refused: ${what}, but ${relative(rules.root, to)} exists`,
+        error: caseOnly
+          ? `rename refused: ${what}, which changes only the letter case, and ${basename(to)} exists. On a case-insensitive file system (macOS, Windows) that is the same file. Nothing was written. Rename in two steps instead: first to a temporary name (for example ${basename(to)}Tmp), then to the final name`
+          : `rename refused: ${what}, but ${relative(rules.root, to)} exists`,
       };
     }
     if (moveTo.has(from) || movedFrom.has(to)) {
@@ -148,7 +164,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
       return { ok: false, error: `rename refused: edit for a non-file target ${uri}` };
     }
     path = movedFrom.get(path) ?? path;
-    const refused = refusedPath(path, rules);
+    const refused = await refusedPath(path, rules);
     if (refused) return { ok: false, error: refused };
     const list = byPath.get(path) ?? [];
     list.push(...edits);
