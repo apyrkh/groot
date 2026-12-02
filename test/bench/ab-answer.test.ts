@@ -1,12 +1,15 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   answerLines,
   checkMentions,
   checkNames,
   checkNumber,
+  checkPaths,
   lineName,
 } from "../../bench/ab/checks/answer";
-import { taskById } from "../../bench/ab/tasks";
+import { refDir, taskById } from "../../bench/ab/tasks";
 
 const check = (id: string, text: string) => taskById(id).check("", text);
 
@@ -95,5 +98,54 @@ describe("click answers", () => {
   test("generic matchers", () => {
     expect(checkNames("ANSWER:\na.b\nc", { required: ["b", "c"] }).pass).toBe(true);
     expect(checkMentions("nothing", [/x/]).pass).toBe(false);
+  });
+});
+
+describe("noisy tasks", () => {
+  test("checkPaths needs the exact set", () => {
+    const want = ["src/a.ts", "src/b/c.ts"];
+    expect(checkPaths("ANSWER:\n- `./src/a.ts`\n- src/b/c.ts:12", want).pass).toBe(true);
+    expect(checkPaths("ANSWER:\nsrc/a.ts", want).reason).toBe("missing: src/b/c.ts");
+    expect(checkPaths("ANSWER:\nsrc/a.ts\nsrc/b/c.ts\nsrc/d.ts", want).reason).toBe(
+      "extra path: src/d.ts",
+    );
+    expect(checkPaths("src/a.ts", want).pass).toBe(false);
+    // Prose with a slash is not a path; an absolute path into the copy is read as repo-relative.
+    expect(checkPaths("ANSWER:\n/tmp/ab-x/src/a.ts\nsrc/b/c.ts and/or N/A", want).pass).toBe(true);
+  });
+
+  test("hono-get-callers is the five functions, nothing more", () => {
+    const ok = "ANSWER:\ntiming\nsetMetric\nstartTime\nendTime\nNONCE";
+    expect(check("hono-get-callers", ok).pass).toBe(true);
+    expect(check("hono-get-callers", `${ok}\nmetrics`).pass).toBe(false);
+    expect(check("hono-get-callers", "ANSWER:\ntiming\nstartTime\nendTime\nNONCE").pass).toBe(
+      false,
+    );
+  });
+
+  test("click-invoke-callers rejects Command.main", () => {
+    const ok =
+      "ANSWER:\nContext.forward\nCommand.invoke\nGroup.invoke\nmake_pass_decorator\npass_meta_key";
+    expect(check("click-invoke-callers", ok).pass).toBe(true);
+    expect(check("click-invoke-callers", `${ok}\nCommand.main`).pass).toBe(false);
+  });
+
+  test("mockito-mock-answer takes class names, with or without .java", () => {
+    const names = readFileSync(join(refDir, "mockito-mock-answer.answer.txt"), "utf8");
+    expect(check("mockito-mock-answer", names).pass).toBe(true);
+    const files = names.replace(/^(\w+Test)$/gm, "$1.java");
+    expect(check("mockito-mock-answer", files).pass).toBe(true);
+    const withLines = names.replace(/^(\w+Test)$/gm, "$1.java:42");
+    expect(check("mockito-mock-answer", withLines).pass).toBe(true);
+    expect(check("mockito-mock-answer", `${names}DeepStubReturnsEnumJava21Test\n`).pass).toBe(
+      false,
+    );
+    expect(check("mockito-mock-answer", names.replace("ResetTest\n", "")).pass).toBe(false);
+  });
+
+  test("hono-static-callers is a path set", () => {
+    const ref = readFileSync(join(refDir, "hono-static-callers.answer.txt"), "utf8");
+    expect(check("hono-static-callers", ref).pass).toBe(true);
+    expect(check("hono-static-callers", `${ref}src/adapter/bun/index.ts\n`).pass).toBe(false);
   });
 });

@@ -1,0 +1,265 @@
+diff --git a/packages/eslint-plugin/src/rules/no-base-to-string.ts b/packages/eslint-plugin/src/rules/no-base-to-string.ts
+index 087051a..419aff8 100644
+--- a/packages/eslint-plugin/src/rules/no-base-to-string.ts
++++ b/packages/eslint-plugin/src/rules/no-base-to-string.ts
+@@ -8,7 +8,7 @@ import {
+   createRule,
+   getConstrainedTypeAtLocation,
+   getParserServices,
+-  getTypeName,
++  getTypeNameOf,
+   isSymbolFromDefaultLibrary,
+   matchesTypeOrBaseType,
+   nullThrows,
+@@ -255,7 +255,7 @@ export default createRule<Options, MessageIds>({
+       if (
+         matchesTypeOrBaseType(
+           services,
+-          type => ignoredTypeNames.includes(getTypeName(checker, type)),
++          type => ignoredTypeNames.includes(getTypeNameOf(checker, type)),
+           type,
+         )
+       ) {
+@@ -390,11 +390,11 @@ export default createRule<Options, MessageIds>({
+         const leftType = services.getTypeAtLocation(node.left);
+         const rightType = services.getTypeAtLocation(node.right);
+ 
+-        if (getTypeName(checker, leftType) === 'string') {
++        if (getTypeNameOf(checker, leftType) === 'string') {
+           checkExpression(node.right, rightType);
+         } else if (
+           node.left.type !== AST_NODE_TYPES.PrivateIdentifier &&
+-          getTypeName(checker, rightType) === 'string'
++          getTypeNameOf(checker, rightType) === 'string'
+         ) {
+           checkExpression(node.left, leftType);
+         }
+diff --git a/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts b/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts
+index 93be24e..f855cbd 100644
+--- a/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts
++++ b/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts
+@@ -9,7 +9,7 @@ import {
+   getConstrainedTypeAtLocation,
+   getConstraintInfo,
+   getParserServices,
+-  getTypeName,
++  getTypeNameOf,
+   getTypeOfPropertyOfName,
+   getValueOfLiteralType,
+   isArrayMethodCallWithPredicate,
+@@ -868,10 +868,10 @@ export default createRule<Options, MessageId>({
+           return isNullableType(propType);
+         }
+       }
+-      const typeName = getTypeName(checker, propertyType);
++      const typeName = getTypeNameOf(checker, propertyType);
+       return checker
+         .getIndexInfosOfType(objType)
+-        .some(info => getTypeName(checker, info.keyType) === typeName);
++        .some(info => getTypeNameOf(checker, info.keyType) === typeName);
+     }
+ 
+     // Checks whether a member expression is nullable or not regardless of it's previous node.
+@@ -909,7 +909,7 @@ export default createRule<Options, MessageId>({
+ 
+           return indexInfo.some(info => {
+             const isStringTypeName =
+-              getTypeName(checker, info.keyType) === 'string';
++              getTypeNameOf(checker, info.keyType) === 'string';
+ 
+             return (
+               isStringTypeName &&
+diff --git a/packages/eslint-plugin/src/rules/prefer-regexp-exec.ts b/packages/eslint-plugin/src/rules/prefer-regexp-exec.ts
+index b0279e5..2de8dd4 100644
+--- a/packages/eslint-plugin/src/rules/prefer-regexp-exec.ts
++++ b/packages/eslint-plugin/src/rules/prefer-regexp-exec.ts
+@@ -8,7 +8,7 @@ import {
+   createRule,
+   getParserServices,
+   getStaticValue,
+-  getTypeName,
++  getTypeNameOf,
+   getWrappingFixer,
+   isStaticMemberAccessOfValue,
+ } from '../util';
+@@ -50,7 +50,7 @@ export default createRule({
+      * @param type The node type to check.
+      */
+     function isStringType(type: ts.Type): boolean {
+-      return getTypeName(checker, type) === 'string';
++      return getTypeNameOf(checker, type) === 'string';
+     }
+ 
+     /**
+@@ -58,7 +58,7 @@ export default createRule({
+      * @param type The node type to check.
+      */
+     function isRegExpType(type: ts.Type): boolean {
+-      return getTypeName(checker, type) === 'RegExp';
++      return getTypeNameOf(checker, type) === 'RegExp';
+     }
+ 
+     function collectArgumentTypes(types: ts.Type[]): ArgumentType {
+diff --git a/packages/eslint-plugin/src/rules/prefer-string-starts-ends-with.ts b/packages/eslint-plugin/src/rules/prefer-string-starts-ends-with.ts
+index c57f0a3..27a0d1b 100644
+--- a/packages/eslint-plugin/src/rules/prefer-string-starts-ends-with.ts
++++ b/packages/eslint-plugin/src/rules/prefer-string-starts-ends-with.ts
+@@ -12,7 +12,7 @@ import {
+   getParserServices,
+   getPropertyName,
+   getStaticValue,
+-  getTypeName,
++  getTypeNameOf,
+   isNotClosingParenToken,
+   isStaticMemberAccessOfValue,
+   nullThrows,
+@@ -79,7 +79,7 @@ export default createRule<Options, MessageIds>({
+      */
+     function isStringType(node: TSESTree.Expression): boolean {
+       const objectType = services.getTypeAtLocation(node);
+-      return getTypeName(checker, objectType) === 'string';
++      return getTypeNameOf(checker, objectType) === 'string';
+     }
+ 
+     /**
+diff --git a/packages/eslint-plugin/src/rules/require-array-sort-compare.ts b/packages/eslint-plugin/src/rules/require-array-sort-compare.ts
+index 4fba2dc..f11d2f8 100644
+--- a/packages/eslint-plugin/src/rules/require-array-sort-compare.ts
++++ b/packages/eslint-plugin/src/rules/require-array-sort-compare.ts
+@@ -7,7 +7,7 @@ import {
+   createRule,
+   getConstrainedTypeAtLocation,
+   getParserServices,
+-  getTypeName,
++  getTypeNameOf,
+   isStaticMemberAccessOfValue,
+ } from '../util';
+ 
+@@ -69,7 +69,7 @@ export default createRule<Options, MessageIds>({
+           .slice(0, type.target.typeParameters?.length);
+ 
+         return typeArgs.every(arg => {
+-          const typeName = getTypeName(
++          const typeName = getTypeNameOf(
+             checker,
+             checker.getBaseConstraintOfType(arg) ?? arg,
+           );
+diff --git a/packages/eslint-plugin/src/rules/restrict-plus-operands.ts b/packages/eslint-plugin/src/rules/restrict-plus-operands.ts
+index e36df69..c24c48a 100644
+--- a/packages/eslint-plugin/src/rules/restrict-plus-operands.ts
++++ b/packages/eslint-plugin/src/rules/restrict-plus-operands.ts
+@@ -7,7 +7,7 @@ import {
+   createRule,
+   getConstrainedTypeAtLocation,
+   getParserServices,
+-  getTypeName,
++  getTypeNameOf,
+   isTypeAnyType,
+   isTypeFlagSet,
+ } from '../util';
+@@ -186,7 +186,7 @@ export default createRule<Options, MessageIds>({
+ 
+         // RegExps also contain ts.TypeFlags.Any & ts.TypeFlags.Object
+         for (const subBaseType of tsutils.unionConstituents(baseType)) {
+-          const typeName = getTypeName(typeChecker, subBaseType);
++          const typeName = getTypeNameOf(typeChecker, subBaseType);
+           if (
+             typeName === 'RegExp'
+               ? !allowRegExp ||
+diff --git a/packages/eslint-plugin/src/rules/restrict-template-expressions.ts b/packages/eslint-plugin/src/rules/restrict-template-expressions.ts
+index 9fc3e44..e522904 100644
+--- a/packages/eslint-plugin/src/rules/restrict-template-expressions.ts
++++ b/packages/eslint-plugin/src/rules/restrict-template-expressions.ts
+@@ -14,7 +14,7 @@ import {
+   createRule,
+   getConstrainedTypeAtLocation,
+   getParserServices,
+-  getTypeName,
++  getTypeNameOf,
+   isTypeAnyType,
+   isTypeFlagSet,
+   isTypeNeverType,
+@@ -48,7 +48,7 @@ const optionTesters = (
+     ['Number', testTypeFlag(TypeFlags.NumberLike | TypeFlags.BigIntLike)],
+     [
+       'RegExp',
+-      (type, checker): boolean => getTypeName(checker, type) === 'RegExp',
++      (type, checker): boolean => getTypeNameOf(checker, type) === 'RegExp',
+     ],
+     ['Never', isTypeNeverType],
+   ] as const satisfies [string, OptionTester][]
+diff --git a/packages/type-utils/src/getTypeName.ts b/packages/type-utils/src/getTypeName.ts
+index 1caa7f5..91f9d45 100644
+--- a/packages/type-utils/src/getTypeName.ts
++++ b/packages/type-utils/src/getTypeName.ts
+@@ -6,7 +6,7 @@ import * as ts from 'typescript';
+  * @param typeChecker The context sensitive TypeScript TypeChecker.
+  * @param type The type to get the name of.
+  */
+-export function getTypeName(
++export function getTypeNameOf(
+   typeChecker: ts.TypeChecker,
+   type: ts.Type,
+ ): string {
+@@ -30,7 +30,7 @@ export function getTypeName(
+       ts.isTypeParameterDeclaration(typeParamDecl) &&
+       typeParamDecl.constraint != null
+     ) {
+-      return getTypeName(
++      return getTypeNameOf(
+         typeChecker,
+         typeChecker.getTypeFromTypeNode(typeParamDecl.constraint),
+       );
+@@ -44,7 +44,7 @@ export function getTypeName(
+   if (
+     type.isUnion() &&
+     type.types
+-      .map(value => getTypeName(typeChecker, value))
++      .map(value => getTypeNameOf(typeChecker, value))
+       .every(t => t === 'string')
+   ) {
+     return 'string';
+@@ -55,7 +55,7 @@ export function getTypeName(
+   if (
+     type.isIntersection() &&
+     type.types
+-      .map(value => getTypeName(typeChecker, value))
++      .map(value => getTypeNameOf(typeChecker, value))
+       .some(t => t === 'string')
+   ) {
+     return 'string';
+diff --git a/packages/type-utils/tests/getTypeName.test.ts b/packages/type-utils/tests/getTypeName.test.ts
+index 33ff0b8..d0f2de7 100644
+--- a/packages/type-utils/tests/getTypeName.test.ts
++++ b/packages/type-utils/tests/getTypeName.test.ts
+@@ -1,10 +1,10 @@
+ import type { TSESTree } from '@typescript-eslint/types';
+ import type * as ts from 'typescript';
+ 
+-import { getTypeName } from '../src/index.js';
++import { getTypeNameOf } from '../src/index.js';
+ import { parseCodeForEslint } from './test-utils/custom-matchers/custom-matchers.js';
+ 
+-describe(getTypeName, () => {
++describe(getTypeNameOf, () => {
+   function getTypes(code: string): { checker: ts.TypeChecker; type: ts.Type } {
+     const { ast, services } = parseCodeForEslint(code);
+     const checker = services.program.getTypeChecker();
+@@ -31,7 +31,7 @@ describe(getTypeName, () => {
+       'when code is %s, returns %s',
+       ([code, expected], { expect }) => {
+         const { checker, type } = getTypes(code);
+-        const result = getTypeName(checker, type);
++        const result = getTypeNameOf(checker, type);
+         expect(result).toBe(expected);
+       },
+     );
+@@ -50,7 +50,7 @@ describe(getTypeName, () => {
+       'when code is %s, returns %s',
+       ([code, expected], { expect }) => {
+         const { checker, type } = getTypes(code);
+-        const result = getTypeName(checker, type);
++        const result = getTypeNameOf(checker, type);
+         expect(result).toBe(expected);
+       },
+     );

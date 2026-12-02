@@ -8,10 +8,16 @@ export const SETTINGS = { sandbox: { enabled: true }, autoMemoryEnabled: false }
 /**
  * The arm's MCP config: groot as the only server, or none. `pyServer` is the Python language
  * server for groot: a repo copy has no venv of its own, so without it Python calls fail.
+ * `javaEnv` is the harness's `GROOT_JAVA_HOME` / `GROOT_JDTLS_PATH` (only those set), for Java.
  */
-export function mcpConfig(arm: Arm, cliPath: string, pyServer: string): object {
+export function mcpConfig(
+  arm: Arm,
+  cliPath: string,
+  pyServer: string,
+  javaEnv: Record<string, string> = {},
+): object {
   if (!hasGroot(arm)) return { mcpServers: {} };
-  const env = { GROOT_LOG: "error", GROOT_PY_SERVER_PATH: pyServer };
+  const env = { GROOT_LOG: "error", GROOT_PY_SERVER_PATH: pyServer, ...javaEnv };
   return { mcpServers: { groot: { command: "node", args: [cliPath], env } } };
 }
 
@@ -89,6 +95,16 @@ export function cleanEnv(env: Record<string, string | undefined>): Record<string
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(env)) {
     if (v !== undefined && !/^(?:CLAUDE|ANTHROPIC)/.test(k)) out[k] = v;
+  }
+  return out;
+}
+
+/** The Java settings groot gets from the harness env: only the variables that are set. */
+export function javaEnvOf(env: Record<string, string | undefined>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of ["GROOT_JAVA_HOME", "GROOT_JDTLS_PATH"]) {
+    const v = env[k];
+    if (v) out[k] = v;
   }
   return out;
 }

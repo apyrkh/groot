@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildArm, mcpConfig } from "../../bench/ab/arms";
+import { buildArm, javaEnvOf, mcpConfig } from "../../bench/ab/arms";
 import {
   aggregate,
   baselineTable,
@@ -160,6 +160,16 @@ describe("buildArm", () => {
         env,
       });
     }
+  });
+
+  test("Java settings reach groot arms only, and only when set", () => {
+    const java = javaEnvOf({ GROOT_JAVA_HOME: "/jdk", GROOT_JDTLS_PATH: "", OTHER: "x" });
+    expect(java).toEqual({ GROOT_JAVA_HOME: "/jdk" });
+    const cfg = mcpConfig("plain+groot", "/g/cli.js", "/g/py", java) as {
+      mcpServers: { groot: { env: Record<string, string> } };
+    };
+    expect(cfg.mcpServers.groot.env.GROOT_JAVA_HOME).toBe("/jdk");
+    expect(mcpConfig("plain", "/g/cli.js", "/g/py", java)).toEqual({ mcpServers: {} });
   });
 
   test("MCP config: groot only in groot arms", () => {

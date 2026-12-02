@@ -143,7 +143,7 @@ Each run SHALL start in a fresh copy of the task's pinned repo, outside the user
 - **THEN** it fails unless their first request holds the instructions block, and it fails if any other arm's request holds it
 
 ### Requirement: A/B tasks with automatic checks
-The A/B test SHALL have 5 to 10 tasks on the pinned clones, including a real JS/TS project, covering find, explain, refactor and fix. Each task SHALL have a fixed prompt, an optional setup step (for example a committed bug to fix), an automatic check, and a committed reference solution. A check SHALL be one of: an expected answer read from a final `ANSWER:` block of the agent's reply, a script over the files the agent left, or the repo's own tests and typecheck. A self-test SHALL run every check, with no model, on the start state (it MUST fail) and on the reference solution (it MUST pass).
+The A/B test SHALL have 5 to 15 tasks on the pinned clones (hono, typescript-eslint, click and mockito), including a real JS/TS project, covering find, explain, refactor and fix. Each task SHALL have a fixed prompt, an optional setup step (for example a committed bug to fix), an automatic check, and a committed reference solution. A check SHALL be one of: an expected answer read from a final `ANSWER:` block of the agent's reply, a script over the files the agent left, or the repo's own tests and typecheck. A self-test SHALL run every check, with no model, on the start state (it MUST fail) and on the reference solution (it MUST pass).
 
 #### Scenario: Self-test
 - **WHEN** the self-test runs
@@ -185,3 +185,14 @@ The A/B report SHALL compare `plain+groot` and `plain+groot+instr` only with `pl
 #### Scenario: No private data
 - **WHEN** the committed results JSON is searched for the user's home path or git user name
 - **THEN** nothing is found
+
+### Requirement: Noisy A/B tasks
+The A/B test SHALL have noisy tasks: tasks where a text search for the symbol's name returns many lines that are not uses of that symbol (a common method name in several classes, overloads, aliased imports or re-exports, or a same-named symbol in another package). At least one noisy task SHALL be in Java on mockito. The plain-arm pilot result of every noisy task SHALL be recorded with its pass count, cost and agent version. The prompt SHALL state the goal like a user would and SHALL NOT name a tool. The reference answer of a find task SHALL be checked against groot's `lsp_references` output and read by hand.
+
+#### Scenario: Wrong overload
+- **WHEN** an agent's answer to the mockito task names a test class that calls only other `mock` overloads
+- **THEN** the check fails
+
+#### Scenario: Unrelated same-named function
+- **WHEN** an agent renames the `getTypeName` of `packages/type-utils` and also changes the `getTypeName` of `packages/website`
+- **THEN** the check fails

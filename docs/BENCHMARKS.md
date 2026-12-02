@@ -247,6 +247,18 @@ Caveats:
 - The machine ran on battery, not on power: wall times may be noisier.
 - Runs share the API prompt cache. The first run with a new prompt prefix (here the first two runs, `hono-rename` in `plain+groot` and `rich`) wrote about 16k cache tokens and read none; later runs read about 10k from the cache. This adds about $0.03-0.04 to such a run; the token totals do not change. In the full run, the shuffled order and the median over 5 repeats limit the effect.
 
+### Noisy tasks pilot (2026-12-02)
+
+Five noisy tasks (text search gives many false hits), `plain` arm only, 5 repeats, Claude Code 2.1.334, `sonnet`, effort `medium`. 25 runs, all valid, $1.62. Raw numbers: `bench/results/ab-noisy-pilot.json`.
+
+- `hono-static-callers` (TS): 5/5, $0.037, 3 turns
+- `click-invoke-callers` (Python): 5/5, $0.047, 4 turns
+- `hono-get-callers` (TS): 5/5, $0.056, 5 turns
+- `tse-typename-rename` (TS, rename): 5/5, $0.060, 7 turns
+- `mockito-mock-answer` (Java): 0/5 as scored, $0.107, 5 turns. All 5 fails were a wrong check: the agents found `ThreadLocalTest`, which was missing from the expected set. With the fixed check it is 5/5. The JSON keeps the scored 0/5.
+
+Medians per task. Decision (the user, 2026-12-02): no difficulty filter. Correctness is at the ceiling (plain 25/25 here, 37/40 in the full run), and groot's value is efficiency and edit safety. All five tasks are kept (preset `noisy`), and `ab-rerun` measures them with groot. The planned groot sanity runs and a second pilot round were dropped.
+
 ### Full run (2026-12-02)
 
 All 8 tasks, 4 arms, 5 repeats: 160 runs, all valid. Claude Code 2.1.334, `sonnet`, effort `medium`, subscription login. 153 pass, 7 fail. The 160 runs in the results cost $8.28; the campaign spent $10.31, because the ledger also keeps the $ of the 30 superseded runs (see the re-run below). $ is the API-equivalent cost: it counts against plan limits, it is not a bill. Raw numbers and caveats: `bench/results/ab-full.json`.

@@ -2,8 +2,20 @@
 // Prompts state the goal like a user would and never name a tool.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type CheckResult, checkMentions, checkNames, checkNumber } from "./checks/answer";
-import { checkClickRename, checkHonoFix, checkHonoRename, checkTseRename } from "./checks/scripts";
+import {
+  type CheckResult,
+  checkMentions,
+  checkNames,
+  checkNumber,
+  checkPaths,
+} from "./checks/answer";
+import {
+  checkClickRename,
+  checkHonoFix,
+  checkHonoRename,
+  checkTseRename,
+  checkTseTypeNameRename,
+} from "./checks/scripts";
 import { applyAndCommit, applyPatch, type Repo } from "./workspace";
 
 export const refDir = join(import.meta.dir, "ref");
@@ -30,6 +42,36 @@ const patchRef = (id: string) => (dir: string) => {
   applyPatch(dir, ref(`${id}.patch`));
   return "";
 };
+
+/** From `lsp_references` and a hand review (bench/ab/truth.ts); see ref/ and the design. */
+const MOCKITO_ANSWER_CLASSES = [
+  "ReporterTest",
+  "DeepStubReturnsEnumJava11Test",
+  "ReturnsDeepStubsConcurrentTest",
+  "ReturnsGenericDeepStubsTest",
+  "ReturnsOptionalMocksTest",
+  "GenericArrayReturnTypeTest",
+  "MocksSerializationTest",
+  "ResetTest",
+  "ClassCastExOnVerifyZeroInteractionsTest",
+  "StubbingMocksThatAreConfiguredToReturnMocksTest",
+  "DeepStubFailingWhenGenericNestedAsRawTypeTest",
+  "DeepStubsAnswerFirstStubbingTest",
+  "DeepStubsWronglyReportsSerializationProblemsTest",
+  "ModellingDescriptiveMessagesTest",
+  "CallingRealMethodTest",
+  "CloningParameterTest",
+  "DeepStubbingTest",
+  "SmartNullsStubbingTest",
+  "StubbingReturnsSelfTest",
+  "StubbingWithDelegateTest",
+  "ThreadLocalTest",
+];
+const HONO_STATIC_FILES = [
+  "src/adapter/bun/serve-static.ts",
+  "src/adapter/deno/serve-static.ts",
+  "src/adapter/cloudflare-workers/serve-static.ts",
+];
 
 export const TASKS: Task[] = [
   {
@@ -109,6 +151,58 @@ export const TASKS: Task[] = [
     prompt: "Rename the method `Context.invoke` to `Context.run_command`, with all its callers.",
     check: (dir) => checkClickRename(dir),
     reference: patchRef("click-rename"),
+  },
+  {
+    id: "hono-get-callers",
+    repo: "hono",
+    kind: "find",
+    prompt: `Which functions in \`src/\` (not tests) call the \`get\` method of \`Context\` in \`src/context.ts\`? For a call inside a nested function, name the outer named function. ${ANSWER_LINE}`,
+    check: (_dir, text) =>
+      checkNames(text, {
+        required: ["timing", "setMetric", "startTime", "endTime", "NONCE"],
+      }),
+    reference: answerRef("hono-get-callers"),
+  },
+  {
+    id: "click-invoke-callers",
+    repo: "click",
+    kind: "find",
+    prompt: `Which functions or methods in \`src/click\` call \`Context.invoke\`? Give qualified names (\`Class.method\`); for a call inside a nested function, name the outer function. ${ANSWER_LINE}`,
+    check: (_dir, text) =>
+      checkNames(text, {
+        required: [
+          "Context.forward",
+          "Command.invoke",
+          "Group.invoke",
+          "make_pass_decorator",
+          "pass_meta_key",
+        ],
+      }),
+    reference: answerRef("click-invoke-callers"),
+  },
+  {
+    id: "mockito-mock-answer",
+    repo: "mockito",
+    kind: "find",
+    prompt: `Which test classes in \`mockito-core/src/test\` call \`Mockito.mock\` with a default answer, the overload \`mock(Class<T>, Answer)\`? Include calls through static imports; ignore the other \`mock\` overloads. Give the class names. ${ANSWER_LINE}`,
+    check: (_dir, text) => checkNames(text, { required: MOCKITO_ANSWER_CLASSES }),
+    reference: answerRef("mockito-mock-answer"),
+  },
+  {
+    id: "tse-typename-rename",
+    repo: "tse",
+    kind: "refactor",
+    prompt: "Rename `getTypeName` from `packages/type-utils` to `getTypeNameOf` in all packages.",
+    check: (dir) => checkTseTypeNameRename(dir),
+    reference: patchRef("tse-typename-rename"),
+  },
+  {
+    id: "hono-static-callers",
+    repo: "hono",
+    kind: "find",
+    prompt: `Which files in \`src/\` (not tests) call the \`serveStatic\` defined in \`src/middleware/serve-static/index.ts\`, under any name? ${ANSWER_LINE}`,
+    check: (_dir, text) => checkPaths(text, HONO_STATIC_FILES),
+    reference: answerRef("hono-static-callers"),
   },
 ];
 
