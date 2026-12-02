@@ -5,6 +5,7 @@ import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
 import { tsOutlineLabel } from "../../src/providers/ts/outline";
 import { detectRuntime } from "../../src/runtime";
+import { readTools } from "../../src/tools";
 import {
   formatOutline,
   OUTLINE_MAX_DEPTH,
@@ -196,6 +197,28 @@ describe("outline on the TS fixtures", () => {
       expect(res.isError).toBeUndefined();
       expectGolden(`mono-outline-${name}`, res.text);
     }
+  }, 60_000);
+
+  test("a file of a package not loaded yet, on a fresh server: same as after a project wait", async () => {
+    const fx = copyFixture("monorepo");
+    const core = createToolCore({
+      runtime,
+      logger,
+      providers: [createTsProvider({ logger })],
+      tools: [outlineTool, ...readTools],
+    });
+    cleanups.push(() => fx.cleanup());
+    cleanups.push(() => core.dispose());
+    const call = (tool: string, args: Record<string, unknown>) =>
+      core.run(tool, args, { root: fx.dir });
+    const file = "packages/app-b/src/stats.ts";
+    const first = await call("outline", { file });
+    expect(first.isError).toBeUndefined();
+    expect(first.text).not.toContain("warming");
+    // lsp_definition waits for readiness: the project is loaded after it.
+    const def = await call("lsp_definition", { file, line: 1, symbol: "sumAll" });
+    expect(def.isError).toBeUndefined();
+    expect(await call("outline", { file })).toEqual(first);
   }, 60_000);
 
   test("kinds, nesting, locals and depth", async () => {

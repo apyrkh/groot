@@ -1,4 +1,4 @@
-import type { ServerStatus, StatusSnapshot } from "../../core/status";
+import type { ServerStatus, StatusSnapshot, StoppedStatus, StopReason } from "../../core/status";
 import { joinLines } from "./shared";
 
 const MB = 1024 * 1024;
@@ -40,6 +40,25 @@ function serverLine(s: ServerStatus, home: string | undefined): string {
   return parts.join(" · ");
 }
 
+function showAge(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h`;
+}
+
+function showReason(r: StopReason): string {
+  if (r.kind === "idle") return "idle";
+  if (r.kind === "cap") return `server cap ${r.limit}, GROOT_MAX_SERVERS`;
+  return `memory budget ${showRss(r.budgetBytes)}, GROOT_MEMORY_MB`;
+}
+
+function stoppedLine(s: StoppedStatus, home: string | undefined): string {
+  const root = `${s.language}  ${showRoot(s.root, home)}`;
+  const head = s.engine ? `${root}  ${s.engine}` : root;
+  return `${head} · stopped ${showAge(s.ageMs)} ago (${showReason(s.reason)})`;
+}
+
 const NONE = "no language servers running (one starts on the first call for a file)";
 
 export function formatStatus(snap: StatusSnapshot): string {
@@ -54,5 +73,7 @@ export function formatStatus(snap: StatusSnapshot): string {
     );
     for (const s of sorted) lines.push(serverLine(s, snap.home));
   }
+  const stopped = [...(snap.stopped ?? [])].sort((a, b) => a.ageMs - b.ageMs);
+  for (const s of stopped) lines.push(stoppedLine(s, snap.home));
   return joinLines(lines);
 }

@@ -135,6 +135,8 @@ Limits:
 
 Warm p50 per tool is 1-3 ms on the fixtures, and at most 33 ms on hono (references and rename dry run), on Node 24. On Python (`pallets/click`, basedpyright 1.40.2) it is 1-5 ms for every tool, with `outline`, `symbol_brief`, `lsp_workspace_symbol` and `lsp_definition` with `kind: implementation` (the second `lsp_definition` row) included. These were 515 ms at first: basedpyright reports each references or implementation request as a progress, which made the next call wait a quiet period. The Python engine now tells readiness to ignore that progress (`ignoreProgress`). Raw numbers: `bench/results/latency.json` (`bun bench/latency.ts`). The first call in a project is cold: expect about 1.5 s on hono and up to 8 s on a large monorepo. The tool says "server warming up" and asks you to retry when it takes longer than 15 s.
 
+`outline` does not wait for project loading (it waits only on a server that is importing). First `outline` of 6 new files on a warm server, through the built CLI on Node 24: ts-ls on hono 508-527 ms before, 6-36 ms after; basedpyright on click 507-523 ms before, 2-25 ms after. The outlines were identical before and after. Before, each newly opened file waited the 500 ms open grace of readiness.
+
 ## Java
 
 ### Disk scan per call

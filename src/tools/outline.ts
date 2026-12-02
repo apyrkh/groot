@@ -99,6 +99,8 @@ export function toNodes(
 export const outlineTool: ToolSpec = {
   name: "outline",
   description: "Symbols of a file with line numbers: a cheap map before Read.",
+  // documentSymbol needs only the file: measured equal without the readiness wait.
+  readiness: "file",
   args: [
     fileArg,
     {

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import pkg from "../package.json" with { type: "json" };
+import { parseServerLimits } from "./core/budget";
 import { createToolCore } from "./core/tool-core";
 import { createLogger, parseLogLevel } from "./logger";
 import { createRootResolver } from "./mcp/roots";
@@ -35,12 +36,21 @@ async function main(): Promise<void> {
     javaHome: runtime.getEnv("GROOT_JAVA_HOME"),
     logger,
   });
+  const limits = parseServerLimits(
+    {
+      maxServers: runtime.getEnv("GROOT_MAX_SERVERS"),
+      memoryMb: runtime.getEnv("GROOT_MEMORY_MB"),
+    },
+    runtime.totalMemoryBytes,
+    logger,
+  );
   const core = createToolCore({
     runtime,
     logger,
     providers: [provider, pyProvider, javaProvider],
     tools: allTools,
     version: pkg.version,
+    ...limits,
   });
   const server = createServer(core, (s) => createRootResolver(s, runtime, logger));
 

@@ -18,7 +18,7 @@ import { join, resolve } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry } from "./registry";
 import { realFilePath } from "./root-key";
-import type { ServerStatus, StatusSnapshot } from "./status";
+import type { ServerStatus, StatusSnapshot, StoppedStatus } from "./status";
 import { anchorFile, type WarmResult, warmProjects } from "./workspace";
 import { type FileWrite, type WriteResult, writeAll } from "./write-files";
 
@@ -97,6 +97,11 @@ export interface ToolSpec {
   name: string;
   description: string;
   args: readonly ArgSpec[];
+  /**
+   * What `ctx.server(file)` waits for. `project` (default): readiness of the server. `file`:
+   * only the open file; the wait still happens on an importing server.
+   */
+  readiness?: "file" | "project";
   run(ctx: ToolContext, args: Record<string, unknown>): Promise<ToolResult>;
 }
 
@@ -116,6 +121,10 @@ export interface ToolCoreDeps {
   restartBackoffMs?: number;
   clock?: Clock;
   timeouts?: Partial<HandleTimeouts>;
+  /** Server budget; see `RegistryDeps`. Missing = off. */
+  maxServers?: number;
+  memoryBudgetBytes?: number;
+  minEvictIdleMs?: number;
   /** The groot version shown by `groot_status`. Default `?`. */
   version?: string;
 }
@@ -154,6 +163,9 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     ...(deps.restartBackoffMs !== undefined ? { restartBackoffMs: deps.restartBackoffMs } : {}),
     ...(deps.clock ? { clock: deps.clock } : {}),
     ...(deps.timeouts ? { timeouts: deps.timeouts } : {}),
+    ...(deps.maxServers !== undefined ? { maxServers: deps.maxServers } : {}),
+    ...(deps.memoryBudgetBytes !== undefined ? { memoryBudgetBytes: deps.memoryBudgetBytes } : {}),
+    ...(deps.minEvictIdleMs !== undefined ? { minEvictIdleMs: deps.minEvictIdleMs } : {}),
   });
   const table = new Map(tools.map((t) => [t.name, t]));
 
@@ -193,6 +205,15 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         ...(e.inFlight === 0 ? { idleMs: Math.max(0, Math.round(now - e.lastUsedAt)) } : {}),
       };
     });
+    const stopped = registry.stopped().map(
+      (r): StoppedStatus => ({
+        language: r.provider.id,
+        root: r.keyRoot,
+        engine: r.engine,
+        ageMs: Math.max(0, Math.round(now - r.at)),
+        reason: r.reason,
+      }),
+    );
     const home = deps.runtime.getEnv("HOME");
     return {
       version: deps.version ?? "?",
@@ -201,6 +222,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       runtimeVersion: deps.runtime.version,
       ...(home ? { home } : {}),
       servers,
+      ...(stopped.length > 0 ? { stopped } : {}),
     };
   }
 
@@ -317,16 +339,17 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           });
           const known = importingIn.get(lease.handle);
           if (known) throw known;
-          const state = settle(lease.handle, await lease.handle.waitReady(signal));
-          return {
+          const access = {
             handle: lease.handle,
             provider: lease.provider,
             path,
             text: doc.text,
             version: doc.version,
-            locate: (input) => resolvePosition(doc.text, input),
-            ...state,
+            locate: (input: PositionInput) => resolvePosition(doc.text, input),
           };
+          // A file-level tool needs no project loading, but an importing server may not answer.
+          if (tool.readiness === "file" && lease.handle.importingMs() === undefined) return access;
+          return { ...access, ...settle(lease.handle, await lease.handle.waitReady(signal)) };
         },
       };
 

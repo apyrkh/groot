@@ -1,11 +1,13 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { mkdirSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { positionArgs } from "../../src/core/args";
 import { warmingNote } from "../../src/core/notes";
 import { createToolCore, type ToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
+import { ServerHandle } from "../../src/lsp/server-handle";
 import { detectRuntime, type Runtime } from "../../src/runtime";
-import { makeEnv, sleep, type TestEnv } from "../fake-lsp/helpers";
+import { makeEnv, pidAlive, sleep, type TestEnv } from "../fake-lsp/helpers";
 import type { FakeOptions } from "../fake-lsp/provider";
 import type { Scenario } from "../fake-lsp/server";
 
@@ -463,6 +465,7 @@ describe("ToolCore status", () => {
       pid: number;
       runtime: string;
       servers: { language: string; state: string; openDocs: number; idleMs?: number }[];
+      stopped?: { language: string; root: string; ageMs: number; reason: { kind: string } }[];
     };
 
   test("a fresh core starts nothing", async () => {
@@ -509,7 +512,16 @@ describe("ToolCore status", () => {
     expect(mid.servers[0]).toMatchObject({ language: "fake", openDocs: 1 });
     expect(mid.servers[0]?.idleMs).toBeGreaterThanOrEqual(250);
     await sleep(400); // 700 ms after the last use: gone, although status ran at 300 ms
-    expect((await snap(core)).servers).toEqual([]);
+    const after = await snap(core);
+    expect(after.servers).toEqual([]);
+    // The idle stop is listed.
+    expect(after.stopped).toHaveLength(1);
+    expect(after.stopped?.[0]).toMatchObject({
+      language: "fake",
+      root: env.root,
+      reason: { kind: "idle" },
+    });
+    expect(after.stopped?.[0]?.ageMs).toBeLessThan(400);
   });
 });
 
@@ -584,6 +596,132 @@ describe("importing answer", () => {
     expect(JSON.parse((await core.run("seen", {}, { root: env.root })).text)).toEqual([
       "importing",
     ]);
+  });
+});
+
+describe("call to a root stopped by the server budget", () => {
+  const IMPORTING = /^fake-engine is importing the project: 0 s so far\./;
+  /** Two roots: the env root and a git repo beside it, with one cap and a short idle minimum. */
+  function budgetCore(scenario: Scenario, opts: FakeOptions) {
+    env = makeEnv(scenario, { quietMs: 50, ...opts });
+    const spawned: number[] = [];
+    const runtime: Runtime = {
+      ...env.runtime,
+      spawn: (...a) => {
+        const p = env.runtime.spawn(...a);
+        spawned.push(p.pid ?? -1);
+        return p;
+      },
+    };
+    const core = createToolCore({
+      runtime,
+      logger: env.logger,
+      providers: [env.provider],
+      tools: [probe],
+      maxServers: 1,
+      minEvictIdleMs: 100,
+    });
+    cores.push(core);
+    // A git repo outside the root has its own server key.
+    const repo = `${env.root}-other`;
+    mkdirSync(join(repo, ".git"), { recursive: true });
+    writeFileSync(join(repo, "x.fake"), "x\n");
+    const cleanup = env.cleanup;
+    env.cleanup = () => {
+      cleanup();
+      rmSync(repo, { recursive: true, force: true });
+    };
+    const other = join(repo, "x.fake");
+    const a = env.file("a.fake");
+    const call = (file: string) => core.run("probe", { file }, { root: env.root });
+    /** Uses `other` after the idle minimum, so the `a` server is stopped. */
+    const evictA = async () => {
+      const first = spawned[0];
+      await sleep(150);
+      expect((await call(other)).isError).toBeUndefined();
+      const end = Date.now() + 3000;
+      while (pidAlive(first) && Date.now() < end) await sleep(10);
+      expect(pidAlive(first)).toBe(false);
+    };
+    return { call, a, evictA, spawned };
+  }
+
+  test("a new server starts, waits for readiness and answers in the normal shape", async () => {
+    const b = budgetCore({ progress: [{ beginMs: 10, endMs: 250 }] }, { capMs: 3000 });
+    expect(await b.call(b.a)).toEqual({ text: "docs=1" });
+    await b.evictA();
+    const t0 = Date.now();
+    expect(await b.call(b.a)).toEqual({ text: "docs=1" });
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(200);
+    expect(b.spawned).toHaveLength(3);
+    expect(pidAlive(b.spawned[2])).toBe(true);
+  });
+
+  test("with a ready signal: the importing answer, as on a first start", async () => {
+    const b = budgetCore(
+      { notifications: [{ method: "fake/ready", params: { ready: true }, ms: 450 }] },
+      { readySignal: "fake/ready", capMs: 300 },
+    );
+    expect((await b.call(b.a)).text).toMatch(IMPORTING);
+    expect(await b.call(b.a)).toEqual({ text: "docs=1" });
+    await b.evictA();
+    expect((await b.call(b.a)).text).toMatch(IMPORTING);
+    expect(b.spawned).toHaveLength(3);
+  });
+});
+
+describe("readiness level", () => {
+  /** Says how long after the open the server got the request, and the warming note. */
+  const timed = (name: string, readiness: "file" | "project"): ToolSpec => ({
+    name,
+    description: name,
+    readiness,
+    args: [{ name: "file", type: "string", required: true, description: "File" }],
+    run: async (ctx, a) => {
+      const s = await ctx.server(String(a.file));
+      const st = await s.handle.request<{ received: string[] }>("fake/state");
+      const note = s.warmingMs === undefined ? "" : ` ${warmingNote(s.warmingMs)}`;
+      return { text: `${st.received.filter((m) => m === "fake/state").length}${note}` };
+    },
+  });
+  const outlineLike = timed("outlineLike", "file");
+  const defLike = timed("defLike", "project");
+  const loading: Scenario = { progress: [{ beginMs: 10, endMs: null }] };
+
+  test("a file tool on a loading server: the request right after the open, no warming note", async () => {
+    // No wall-time checks (slow CI): the readiness wait is never entered.
+    const wait = spyOn(ServerHandle.prototype, "waitReady");
+    try {
+      const core = make([outlineLike], loading, { capMs: 1500 });
+      const r = await core.run("outlineLike", { file: env.file("a.fake") }, { root: env.root });
+      expect(r).toEqual({ text: "1" });
+      // A new file on the started server: not even the open grace is waited.
+      const again = await core.run("outlineLike", { file: env.file("b.fake") }, { root: env.root });
+      expect(again).toEqual({ text: "2" });
+      expect(wait).not.toHaveBeenCalled();
+    } finally {
+      wait.mockRestore();
+    }
+  });
+
+  test("a project tool on the same server waits up to the cap", async () => {
+    const core = make([outlineLike, defLike], loading, { capMs: 600 });
+    const f = env.file("a.fake");
+    expect(await core.run("outlineLike", { file: f }, { root: env.root })).toEqual({ text: "1" });
+    const t0 = Date.now();
+    const r = await core.run("defLike", { file: f }, { root: env.root });
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(400);
+    expect(r.text).toMatch(/^2 \(server warming up, /);
+  });
+
+  test("a file tool on an importing server: the importing answer, no request sent", async () => {
+    const core = make([outlineLike, defLike], {}, { readySignal: "fake/ready", capMs: 300 });
+    const f = env.file("a.fake");
+    const t0 = Date.now();
+    const r = await core.run("outlineLike", { file: f }, { root: env.root });
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(290);
+    expect(r.text).toMatch(/^fake-engine is importing the project: /);
+    expect(r.isError).toBeUndefined();
   });
 });
 
