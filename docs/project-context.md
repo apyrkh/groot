@@ -1,6 +1,6 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.3.0 built, 2026-12-02 (all D3 items, PRs #28-#35; version 0.3.0 is the first npm publish, the user's step). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.4.0 built, 2026-12-02 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; npm publish is the user's step). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
 > **Current build order: D5** (D3 is done; D5 was planned on 2026-12-02 from the `ab-test` data and an independent review)
