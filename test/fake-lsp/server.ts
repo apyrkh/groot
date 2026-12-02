@@ -48,6 +48,17 @@ export interface Scenario {
   pullBusyFirst?: number;
   /** Answer `textDocument/documentSymbol` with this result; the capability is only set with it. */
   documentSymbol?: unknown;
+  /** Per file (by the last path segment of the URI): overrides `documentSymbol`. */
+  documentSymbolByFile?: Record<string, unknown>;
+  /** Answer `textDocument/documentSymbol` with an error (the capability is still set). */
+  documentSymbolError?: boolean;
+  /** Never answer `textDocument/documentSymbol` (the capability is still set). */
+  documentSymbolHang?: boolean;
+  /**
+   * Answer `textDocument/references` with these places: `file` relative to the root, 0-based
+   * `line` and `character` (default 0).
+   */
+  referencesIn?: { file: string; line: number; character?: number }[];
   /**
    * Answer `workspace/symbol` with these symbols (`{name, kind, uri?, line?, containerName?}`;
    * a missing `uri` means the first open document, a missing `line` means no range); the
@@ -78,7 +89,10 @@ export interface Scenario {
    * URI. `prepareRename` then answers the range of the word at the position.
    */
   renameEdit?: unknown;
-  /** Answer `textDocument/definition` with a location in this URI (line 3, col 5). */
+  /**
+   * Answer `textDocument/definition` with a location in this URI (line 3, col 5); `{root}`
+   * becomes the root URI.
+   */
   definitionUri?: string;
 }
 
@@ -105,6 +119,8 @@ const openDocs = new Map<string, string>();
 /** uri -> latest version and text the client sent. */
 const docState = new Map<string, { version: number; text: string }>();
 let requestCount = 0;
+/** URIs of the documentSymbol requests, in order. */
+const symbolUris: string[] = [];
 let configReply: unknown;
 let rootUri = "";
 let clientCaps: unknown;
@@ -205,7 +221,12 @@ async function onRequest(id: number | string, method: string, params: Params): P
           hoverProvider: true,
           ...(scenario.callers ? { callHierarchyProvider: true } : {}),
           ...(scenario.kinds ? { typeDefinitionProvider: true, implementationProvider: true } : {}),
-          ...(scenario.documentSymbol !== undefined ? { documentSymbolProvider: true } : {}),
+          ...(scenario.documentSymbol !== undefined ||
+          scenario.documentSymbolByFile ||
+          scenario.documentSymbolError ||
+          scenario.documentSymbolHang
+            ? { documentSymbolProvider: true }
+            : {}),
           ...(scenario.workspaceSymbol ? { workspaceSymbolProvider: true } : {}),
           renameProvider: { prepareProvider: true },
           ...(scenario.diag?.mode === "pull" ? { diagnosticProvider: {} } : {}),
@@ -233,7 +254,8 @@ async function onRequest(id: number | string, method: string, params: Params): P
       }
       if (scenario.definitionUri) {
         const range = { start: { line: 3, character: 4 }, end: { line: 3, character: 8 } };
-        await send({ id, result: [{ uri: scenario.definitionUri, range }] });
+        const uri = scenario.definitionUri.replaceAll("{root}", rootUri);
+        await send({ id, result: [{ uri, range }] });
         break;
       }
       await send({ id, result: [location(params.textDocument.uri, 0)] });
@@ -278,9 +300,18 @@ async function onRequest(id: number | string, method: string, params: Params): P
         })),
       });
       break;
-    case "textDocument/documentSymbol":
-      await send({ id, result: scenario.documentSymbol });
+    case "textDocument/documentSymbol": {
+      const uri = params.textDocument.uri;
+      symbolUris.push(uri);
+      if (scenario.documentSymbolHang) break;
+      if (scenario.documentSymbolError) {
+        await send({ id, error: { code: -32603, message: "symbols failed" } });
+        break;
+      }
+      const own = scenario.documentSymbolByFile?.[uri.slice(uri.lastIndexOf("/") + 1)];
+      await send({ id, result: own ?? scenario.documentSymbol ?? null });
       break;
+    }
     case "workspace/symbol":
       await send({
         id,
@@ -296,6 +327,17 @@ async function onRequest(id: number | string, method: string, params: Params): P
       });
       break;
     case "textDocument/references":
+      if (scenario.referencesIn) {
+        await send({
+          id,
+          result: scenario.referencesIn.map((r) => {
+            const start = { line: r.line, character: r.character ?? 0 };
+            const end = { line: r.line, character: (r.character ?? 0) + 3 };
+            return { uri: `${rootUri}/${r.file}`, range: { start, end } };
+          }),
+        });
+        break;
+      }
       await send({
         id,
         result: [location(params.textDocument.uri, 0), location(params.textDocument.uri, 1)],
@@ -338,6 +380,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
           docs: Object.fromEntries(docState),
           configReply,
           clientCaps,
+          symbolUris,
           pid: process.pid,
         },
       });

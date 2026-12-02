@@ -81,16 +81,17 @@ describe("answer parsers on recorded outputs", () => {
     expect(a.unsearched.way).toBeUndefined();
   });
 
-  test("task 8: compact form, 3 pages, a file split over two pages", () => {
+  test("task 8: compact form with enclosing names, one page of 100", () => {
+    expect(outputs(8)).toHaveLength(1);
     const a = parseReferences(outputs(8));
     expect(a.files.size).toBe(21);
     expect(a.files.get("src/utils/mount.ts")).toBe(5);
     expect([...a.files.values()].reduce((n, k) => n + k, 0)).toBe(69);
   });
 
-  test("task 21: compact form, 7 pages", () => {
+  test("task 21: compact form, 2 pages, a file split over both", () => {
     const a = parseReferences(outputs(21));
-    expect(outputs(21)).toHaveLength(7);
+    expect(outputs(21)).toHaveLength(2);
     expect(a.files.size).toBe(22);
     expect(a.files.get("tests/test_context.py")).toBe(10);
     expect(a.files.get("src/click/core.py")).toBe(77);
@@ -132,7 +133,7 @@ describe("answer parsers on recorded outputs", () => {
       parseReferences([(first as string).replace("in 3 files", "in 4 files")]),
     ).toThrow();
     // A missing page.
-    expect(() => parseReferences(outputs(8).slice(0, 2))).toThrow();
+    expect(() => parseReferences(outputs(21).slice(0, 1))).toThrow();
     expect(() => parseRename((outputs(5)[0] as string).replace("7 edits", "8 edits"))).toThrow();
   });
 
@@ -253,6 +254,31 @@ describe("nextStep", () => {
       paths: ["."],
       wide: true,
     });
+  });
+});
+
+describe("enclosing names", () => {
+  test("compact runs: names and ' · ' between runs", () => {
+    const text = [
+      "x: 7 refs in 2 files",
+      "src/hono-base.ts  31:36 · basePath 271:24 · #addRoute 406:12 409:39 · Context.invoke 530:65",
+      "src/utils/url.ts  mergePath 193:11 194:2",
+      "snippets=true for source lines",
+    ].join("\n");
+    const a = parseReferences([text]);
+    expect([...a.files]).toEqual([
+      ["src/hono-base.ts", 5],
+      ["src/utils/url.ts", 2],
+    ]);
+  });
+
+  test("snippets with the in <name>: prefix", () => {
+    const text = "x: 2 refs in 1 file\nsrc/a.ts\n  3:10  import { x }\n  12:9  in main: x()";
+    expect([...parseReferences([text]).files]).toEqual([["src/a.ts", 2]]);
+  });
+
+  test("a count that does not match the header still fails", () => {
+    expect(() => parseReferences(["x: 3 refs in 1 file\nsrc/a.ts  1:1 · run 2:2"])).toThrow();
   });
 });
 

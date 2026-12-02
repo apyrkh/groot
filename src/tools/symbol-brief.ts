@@ -1,3 +1,4 @@
+import { bodyArg } from "../core/args";
 import { basename, dirname, isInside, join, relative } from "../core/paths";
 import { splitLines } from "../core/position";
 import type { ToolContext, ToolSpec } from "../core/tool-core";
@@ -14,12 +15,14 @@ import {
   staleFiles,
   withExternal,
 } from "./common";
+import { enclosingNames, pickBody } from "./enclosing";
 import { BRIEF_CALLERS, type BriefCaller, formatBrief, splitHover } from "./format/brief";
+import { MAX_DEFINITIONS } from "./format/definition";
 import type { OutlineNode } from "./format/outline";
 import { clip, identifierAt, lineAt, trailer } from "./format/shared";
 import { hoverText } from "./hover";
 import { type DocumentSymbol, type SymbolInformation, toNodes } from "./outline";
-import { searchReferences } from "./ref-search";
+import { placeKey, searchReferences } from "./ref-search";
 
 /** LSP SymbolKind File and Module. */
 const FILE = 1;
@@ -45,7 +48,7 @@ function flatten(nodes: readonly OutlineNode[]): OutlineNode[] {
 export const symbolBriefTool: ToolSpec = {
   name: "symbol_brief",
   description: "Signature, doc line, ref count, callers of a symbol.",
-  args: [...positionArgs],
+  args: [...positionArgs, bodyArg],
   async run(ctx, args) {
     const found = await locate(ctx, args);
     if (isResult(found)) return found;
@@ -83,7 +86,31 @@ export const symbolBriefTool: ToolSpec = {
       return {
         text: formatBrief({ ...base, signature: "", doc: "", via: "uses", callers: [] }),
       };
-    const uses = () => firstUsePerFile(handle, places, texts);
+    // The shown uses get their enclosing names (as in lsp_references).
+    const uses = async (): Promise<BriefCaller[]> => {
+      const picks = firstUsePerFile(handle, places, texts);
+      const names = await enclosingNames(ctx, handle, picks.slice(0, BRIEF_CALLERS), texts);
+      return picks.map((p) => {
+        const name = names.get(placeKey(p));
+        return { path: p.path, line: p.line, ...(name !== undefined ? { name } : {}) };
+      });
+    };
+    // Same rule as lsp_definition: the largest symbol among the definition targets.
+    const pick =
+      args.body === true
+        ? await pickBody(ctx, handle, search.defs.slice(0, MAX_DEFINITIONS))
+        : undefined;
+    // With a body, the header names the symbol whose lines are shown (another target, or an
+    // overload's implementation); hover, kind and callers stay those of the first target.
+    const body =
+      pick?.index !== undefined
+        ? {
+            body: pick.body,
+            def: { path: pick.place.path, line: pick.place.line, column: pick.place.column },
+          }
+        : pick
+          ? { noBody: pick.none }
+          : {};
 
     // Hover and kind at the declaration, not at a call site (an import gives an alias line).
     // The declaration file is opened in this server without a second readiness wait. A file
@@ -107,7 +134,14 @@ export const symbolBriefTool: ToolSpec = {
         parts.signature = clip(lineAt(ext.text, def.line - 1), 200);
       }
       return {
-        text: formatBrief({ ...base, def: ext.place, ...parts, via: "uses", callers: uses() }),
+        text: formatBrief({
+          ...base,
+          def: ext.place,
+          ...parts,
+          via: "uses",
+          callers: await uses(),
+          ...body,
+        }),
       };
     }
 
@@ -162,7 +196,8 @@ export const symbolBriefTool: ToolSpec = {
         doc: parts.doc,
         via: calls ? "callers" : "uses",
         // All of them: the formatter shows the first few and counts the rest.
-        callers: calls ?? uses(),
+        callers: calls ?? (await uses()),
+        ...body,
       }),
     };
   },
@@ -243,7 +278,7 @@ function firstUsePerFile(
   handle: ServerHandle,
   places: readonly Place[],
   texts: ReadonlyMap<string, string>,
-): BriefCaller[] {
+): Place[] {
   const isImport = handle.provider.importLine;
   const byFile = new Map<string, Place[]>();
   for (const p of places) {
@@ -251,12 +286,12 @@ function firstUsePerFile(
     if (list) list.push(p);
     else byFile.set(p.path, [p]);
   }
-  const out: BriefCaller[] = [];
+  const out: Place[] = [];
   for (const [path, list] of byFile) {
     const text = texts.get(path);
     const lines = isImport && text !== undefined ? splitLines(text) : undefined;
     const pick = (lines && list.find((p) => !isImport?.(lines, p.line - 1))) ?? (list[0] as Place);
-    out.push({ path, line: pick.line });
+    out.push(pick);
   }
   return out;
 }

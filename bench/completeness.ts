@@ -66,7 +66,11 @@ export function nextStep(u: Unsearched, left: number | undefined): NextStep {
 }
 
 const REFS_HEADER = /(\d+) refs? in (\d+) files?(?: \(showing (\d+)(?:-(\d+))?\))?$/;
-const COMPACT = /^(\S.*?) {2}(\d+:\d+(?: \d+:\d+)*)$/;
+/** One run of the compact form: an optional enclosing name, then positions. */
+const RUN = String.raw`(?:[^\s·]+ )?\d+:\d+(?: \d+:\d+)*`;
+/** `<path>  <run> · <run> …`, for example `src/a.ts  3:10 · run 12:9 14:3`. */
+const COMPACT = new RegExp(String.raw`^(\S.*?) {2}(${RUN}(?: · ${RUN})*)$`);
+const POSITION = /^\d+:\d+$/;
 const SNIPPET = /^ {2}\d+:\d+/;
 
 /**
@@ -113,7 +117,7 @@ export function parseReferences(pages: readonly string[]): AnswerFiles {
       const compact = COMPACT.exec(line);
       if (compact) {
         const file = compact[1] as string;
-        const k = (compact[2] as string).split(" ").length;
+        const k = (compact[2] as string).split(" ").filter((t) => POSITION.test(t)).length;
         files.set(file, (files.get(file) ?? 0) + k);
         onPage += k;
         current = undefined;

@@ -77,6 +77,97 @@ describe("formatDefinition", () => {
       formatDefinition({ ...base, targets: targets.slice(0, 1) }),
     );
   });
+  describe("body", () => {
+    const fn = [
+      "export const compose = <E extends Env = Env>(",
+      "  middleware: [Handler][],",
+      "): ((context: Context, next?: Next) => Promise<Context>) => {",
+      "",
+      "  return (context, next) => dispatch(0)\t ",
+      "}",
+    ];
+    const body = (startLine: number, lines: string[], members = false) => ({
+      startLine,
+      endLine: startLine + lines.length - 1,
+      lines,
+      members,
+    });
+    const at = { line: 3, column: 5 };
+    test("a function: span on the arrow line, plain lines, blank kept", () =>
+      expectGolden(
+        "fmt-definition-body",
+        formatDefinition({
+          root,
+          symbol: "compose",
+          at,
+          targets: [{ ...t("/w/src/compose.ts", 15, 14, fn[0] as string), body: body(15, fn) }],
+        }),
+      ));
+    const long = Array.from(
+      { length: 75 },
+      (_, i) => `  line${i} ${"x".repeat(i === 2 ? 250 : 3)}`,
+    );
+    test("over the cap: 60 lines, then the cut line", () =>
+      expectGolden(
+        "fmt-definition-body-cap",
+        formatDefinition({
+          root,
+          symbol: "run",
+          at,
+          targets: [{ ...t("/w/a.ts", 10, 1, "function run() {"), body: body(10, long) }],
+        }),
+      ));
+    test("a class over the cap: the cut line offers outline", () =>
+      expectGolden(
+        "fmt-definition-body-cap-class",
+        formatDefinition({
+          root,
+          symbol: "Box",
+          at,
+          targets: [{ ...t("/w/a.ts", 10, 7, "class Box {"), body: body(10, long, true) }],
+        }),
+      ));
+    test("no symbol at the target", () =>
+      expectGolden(
+        "fmt-definition-body-none",
+        formatDefinition({
+          root,
+          symbol: "x",
+          at,
+          targets: [t("/w/a.ts", 2, 7, "const x = 1;")],
+          noBody: "symbol",
+          notes: ["(resolved at line 2)"],
+        }),
+      ));
+    test("library source", () =>
+      expectGolden(
+        "fmt-definition-body-library",
+        formatDefinition({
+          root,
+          symbol: "List",
+          at,
+          targets: [t("java.util.List", 1, 1, "public interface List<E> extends Collection<E> {")],
+          noBody: "library",
+        }),
+      ));
+    test("several targets: the body on one, the others one line", () =>
+      expectGolden(
+        "fmt-definition-body-many",
+        formatDefinition({
+          root,
+          symbol: "parse",
+          at,
+          targets: [
+            t("/w/a.ts", 1, 17, "export function parse(x: string): A;"),
+            t("/w/a.ts", 2, 17, "export function parse(x: number): B;"),
+            {
+              ...t("/w/a.ts", 3, 17, "export function parse(x: unknown) {"),
+              body: body(3, ["export function parse(x: unknown) {", "  return x;", "}"]),
+            },
+          ],
+        }),
+      ));
+  });
   test("no type definition, no implementations", () => {
     const base = { root, symbol: "x", at: { line: 4, column: 9 }, targets: [] };
     expectGolden("fmt-definition-type-none", formatDefinition({ ...base, kind: "type" }));
@@ -166,6 +257,21 @@ describe("formatReferences", () => {
     expectGolden("fmt-refs-auto-page", formatReferences({ ...auto, limit: 2, offset: 0 }));
     expectGolden("fmt-refs-auto-last", formatReferences({ ...auto, limit: 2, offset: 4 }));
     expectGolden("fmt-refs-auto-all", formatReferences({ ...auto, limit: 30, offset: 0 }));
+  });
+  test("enclosing names: runs in the compact form, a prefix with snippets", () => {
+    const f = "/w/src/app.ts";
+    const named: RefItem[] = [
+      { path: f, line: 3, column: 10, lineText: "import { parseConfig } from './config'" },
+      { path: f, line: 12, column: 9, name: "run", lineText: "const a = parseConfig(x)" },
+      { path: f, line: 14, column: 3, name: "run", lineText: "parseConfig(y)" },
+      { path: f, line: 30, column: 5, name: "App.start", lineText: "parseConfig(z)" },
+      { path: f, line: 41, column: 1, lineText: "export default parseConfig" },
+      { path: f, line: 50, column: 7, name: "run", lineText: "" },
+      { path: "/w/src/b.ts", line: 2, column: 1, name: "main", lineText: "parseConfig()" },
+    ];
+    const args = { ...base, refs: named, limit: 30, offset: 0 };
+    expectGolden("fmt-refs-names", formatReferences({ ...args, snippets: false }));
+    expectGolden("fmt-refs-names-snippets", formatReferences(args));
   });
   test("explicit false has no hint", () => {
     expect(formatReferences({ ...base, snippets: false, limit: 30, offset: 0 })).not.toContain(

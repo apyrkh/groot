@@ -1,0 +1,4 @@
+x → a.ts:2:7
+  const x = 1;
+(no body: the server has no symbol at the definition)
+(resolved at line 2)

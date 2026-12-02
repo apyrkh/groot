@@ -65,6 +65,15 @@ describe("formatBrief", () => {
         callers: base.callers.map((c) => ({ path: c.path, line: c.line })),
       }),
     ));
+  test("uses with enclosing names", () =>
+    expectGolden(
+      "fmt-brief-uses-names",
+      formatBrief({
+        ...base,
+        via: "uses",
+        callers: base.callers.map((c, i) => (i % 2 === 0 ? c : { path: c.path, line: c.line })),
+      }),
+    ));
   test("no refs", () =>
     expectGolden("fmt-brief-none", formatBrief({ ...base, refs: 0, files: 0, callers: [] })));
   test("refs but no callers", () =>
@@ -83,6 +92,22 @@ describe("formatBrief", () => {
         notes: ["(server was still warming up)"],
       }),
     ));
+  const body = (n: number) => ({
+    startLine: 42,
+    endLine: 41 + n,
+    lines: [
+      "export function parseConfig(raw: string, opts?: ParseOptions): Config {",
+      ...Array.from({ length: n - 2 }, (_, i) => `  step${i}(raw);`),
+      "}",
+    ],
+    members: false,
+  });
+  test("body: span, doc line, body instead of the signature", () =>
+    expectGolden("fmt-brief-body", formatBrief({ ...base, body: body(12) })));
+  test("body over the cap", () =>
+    expectGolden("fmt-brief-body-cap", formatBrief({ ...base, body: body(70) })));
+  test("no body", () =>
+    expectGolden("fmt-brief-body-none", formatBrief({ ...base, noBody: "symbol" })));
   test("no definition", () =>
     expectGolden("fmt-brief-nodef", formatBrief({ ...base, def: undefined })));
 });
@@ -105,6 +130,11 @@ describe("splitHover", () => {
   test("tag lines are not docs, empty text", () => {
     expect(splitHover("```ts\nconst x: 1\n```\n\n@deprecated").doc).toBe("");
     expect(splitHover("")).toEqual({ signature: "", doc: "" });
+  });
+  test("a markdown rule is not the doc line", () => {
+    const text = "```python\n(function) def double(n: int) -> int\n```\n---\nTwice n.";
+    expect(splitHover(text).doc).toBe("Twice n.");
+    expect(splitHover("```python\nclass Shape()\n```\n---").doc).toBe("");
   });
 });
 

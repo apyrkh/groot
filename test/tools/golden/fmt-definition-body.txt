@@ -1,0 +1,7 @@
+compose → src/compose.ts:15:14 (lines 15-20)
+  export const compose = <E extends Env = Env>(
+    middleware: [Handler][],
+  ): ((context: Context, next?: Next) => Promise<Context>) => {
+
+    return (context, next) => dispatch(0)
+  }

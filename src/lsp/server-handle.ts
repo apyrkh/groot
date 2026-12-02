@@ -127,9 +127,11 @@ export class ServerHandle {
     this.docs = new DocumentStore(
       this.runtime,
       {
-        open: (path, doc) => {
+        open: (path, doc, borrowed) => {
           this.sendDidOpen(path, doc);
-          this.ready.opened(path);
+          // A borrowed file is in a project the server already loaded (its symbols are asked
+          // for a place the server returned), and it is closed right after: no open grace.
+          if (!borrowed) this.ready.opened(path);
         },
         change: (path, doc) => this.sendDidChange(path, doc),
         close: (path) => this.sendDidClose(path),
@@ -357,6 +359,15 @@ export class ServerHandle {
     await this.sup.usable();
     const languageId = this.provider.languageIdFor(path) ?? this.provider.id;
     return this.docs.sync(path, languageId);
+  }
+
+  /**
+   * `sync` for a look at one file, closed again by `release` when it was not open (see
+   * `DocumentStore.borrow`): no open document is closed for it, and no readiness wait follows.
+   */
+  async borrow(path: string): Promise<{ doc: SyncedDoc; release(): Promise<void> }> {
+    await this.sup.usable();
+    return this.docs.borrow(path, this.provider.languageIdFor(path) ?? this.provider.id);
   }
 
   /** Version of every open document now. */

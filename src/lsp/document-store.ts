@@ -13,7 +13,8 @@ export interface SyncedDoc {
 
 /** Sends the LSP notifications. Called with the store state already updated. */
 export interface DocumentSink {
-  open(path: string, doc: SyncedDoc): void;
+  /** `borrowed`: opened for a look only (see `DocumentStore.borrow`). */
+  open(path: string, doc: SyncedDoc, borrowed: boolean): void;
   change(path: string, doc: SyncedDoc): void;
   close(path: string): void;
 }
@@ -65,6 +66,12 @@ interface Stat {
 export class DocumentStore {
   /** Insertion order is use order: the first key is the least recently used. */
   private readonly docs = new Map<string, Entry>();
+  /**
+   * Documents opened by `borrow` and not yet released or synced for good, with their open
+   * loans. A loan returns only to the record it was taken from, so a release after the file
+   * was dropped and borrowed again does not close the new loan.
+   */
+  private readonly borrowed = new Map<string, { loans: number }>();
   private tail: Promise<unknown> = Promise.resolve();
   private readonly max: number;
   private readonly coarseMs: number;
@@ -124,12 +131,65 @@ export class DocumentStore {
    * the target: later syncs never change it.
    */
   sync(path: string, languageId: string): Promise<SyncedDoc> {
-    const run = this.tail.then(() => this.doSync(path, languageId));
+    const run = this.tail.then(() => {
+      // A sync keeps the document open: a pending `release` no longer closes it.
+      this.borrowed.delete(path);
+      return this.doSync(path, languageId, false);
+    });
     this.tail = run.catch(() => {});
     return run;
   }
 
-  private async doSync(path: string, languageId: string): Promise<SyncedDoc> {
+  /**
+   * `sync` for a look at a file (its symbols, say). A file that was not open is opened past the
+   * open-file limit, so no open document is closed for it, and `release` closes it again; the
+   * sink is told it is borrowed. An open file is synced as usual and `release` does nothing.
+   * Concurrent borrows of the same file share it: the last `release` closes it.
+   * Borrow one file at a time: each one is a document over the limit until it is released.
+   */
+  borrow(path: string, languageId: string): Promise<{ doc: SyncedDoc; release(): Promise<void> }> {
+    const run = this.tail.then(async () => {
+      const known = this.borrowed.get(path);
+      const lend = known !== undefined || !this.docs.has(path);
+      const doc = await this.doSync(path, languageId, lend);
+      if (!lend) return { doc, release: async () => {} };
+      // doSync may have dropped and re-opened the file: take the loan from the current record.
+      let rec = this.borrowed.get(path);
+      if (!rec) {
+        rec = { loans: 0 };
+        this.borrowed.set(path, rec);
+      }
+      rec.loans++;
+      const loan = rec;
+      let returned = false;
+      const release = () => {
+        if (returned) return Promise.resolve();
+        returned = true;
+        return this.giveBack(path, loan);
+      };
+      return { doc, release };
+    });
+    this.tail = run.catch(() => {});
+    return run;
+  }
+
+  private giveBack(path: string, loan: { loans: number }): Promise<void> {
+    const run = this.tail.then(async () => {
+      if (this.borrowed.get(path) !== loan) return;
+      if (loan.loans > 1) {
+        loan.loans--;
+        return;
+      }
+      // The loan stays when the gate fails (a dead server): a later sync or eviction ends it.
+      await this.gate();
+      this.borrowed.delete(path);
+      this.drop(path);
+    });
+    this.tail = run.catch(() => {});
+    return run;
+  }
+
+  private async doSync(path: string, languageId: string, lend: boolean): Promise<SyncedDoc> {
     const target = await this.runtime.stat(path);
     if (!target?.isFile) {
       await this.gate();
@@ -156,7 +216,7 @@ export class DocumentStore {
       // catches a same-size edit that kept its old mtime (`cp -p`, `rsync -t`, `touch -r`).
       await this.refreshIfChanged(path, target, true);
     } else {
-      await this.openNew(path, languageId, target);
+      await this.openNew(path, languageId, target, lend);
     }
     const entry = this.docs.get(path);
     // Deleted between stat and read: already closed by the refresh.
@@ -197,7 +257,7 @@ export class DocumentStore {
     this.sink.change(path, e);
   }
 
-  private async openNew(path: string, languageId: string, st: Stat): Promise<void> {
+  private async openNew(path: string, languageId: string, st: Stat, lend: boolean): Promise<void> {
     const readAt = this.now();
     let raw: string;
     try {
@@ -207,7 +267,7 @@ export class DocumentStore {
     }
     await this.gate();
     // A concurrent restart or earlier step cannot have added it: sync steps are serial.
-    while (this.docs.size >= this.max) {
+    while (!lend && this.docs.size >= this.max) {
       const oldest = this.docs.keys().next().value as string;
       this.drop(oldest);
     }
@@ -222,10 +282,11 @@ export class DocumentStore {
       readAt,
     };
     this.docs.set(path, e);
-    this.sink.open(path, e);
+    this.sink.open(path, e, lend);
   }
 
   private drop(path: string): void {
+    this.borrowed.delete(path);
     if (!this.docs.delete(path)) return;
     this.sink.close(path);
   }

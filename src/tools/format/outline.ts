@@ -7,6 +7,9 @@ export const OUTLINE_MAX_DEPTH = 6;
 export interface OutlineNode {
   /** 1-based line of the symbol's name. */
   line: number;
+  /** 1-based first and last line of the symbol's whole range (not printed). */
+  startLine: number;
+  endLine: number;
   label: string;
   name: string;
   children: readonly OutlineNode[];

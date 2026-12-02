@@ -44,13 +44,13 @@ Without a local install, copy [skills/groot/SKILL.md](skills/groot/SKILL.md) fro
 
 | Tool | What it returns |
 |---|---|
-| `lsp_definition` | Where a symbol is declared, plus its signature line. `kind`: `definition` (default), `type` or `implementation` |
-| `lsp_references` | All uses, grouped by file, paged (`limit`, `offset`, `snippets`) |
+| `lsp_definition` | Where a symbol is declared, plus its signature line, or its source with `body: true` (up to 60 lines, then the lines to Read). `kind`: `definition` (default), `type` or `implementation` |
+| `lsp_references` | All uses, grouped by file and enclosing function, paged (`limit`, default 100; `offset`; `snippets`) |
 | `lsp_hover` | The type and short docs |
 | `lsp_diagnostics` | Errors and warnings for up to 20 files |
 | `outline` | The symbols of one file with line numbers (`depth`), instead of a Read |
 | `lsp_workspace_symbol` | Find symbols by name across the workspace when you have no file yet (`query`, `limit`) |
-| `symbol_brief` | One call for a symbol: signature, first doc line, ref count and top callers, instead of definition + hover + references |
+| `symbol_brief` | One call for a symbol: signature, first doc line, ref count and top callers, instead of definition + hover + references. `body: true` adds the source |
 | `lsp_rename` | A workspace-wide rename, written to disk (`dryRun: true` to preview) |
 | `groot_status` | Running language servers: root, readiness, memory, open files |
 
@@ -61,7 +61,11 @@ add → src/math.ts:1:17
   export function add(a: number, b: number): number {
 ```
 
-`lsp_references` shows source lines for 10 refs or fewer, and positions only for more. `snippets: true` or `false` forces one form.
+`lsp_references` shows source lines for 10 refs or fewer, and positions only for more. `snippets: true` or `false` forces one form. Each position names the function or member it is in:
+
+```text
+src/hono-base.ts  31:36 · basePath 271:24 · #addRoute 406:12 409:39
+```
 
 ## Benchmark
 
@@ -71,15 +75,15 @@ groot output against a scripted `grep + read` baseline, tokens per task (`bun be
 |---|---|---|---|---|
 | definition from a call site | hono | 43 | 211 | 4.9x |
 | type of an imported function | hono | 43 | 682 | 15.9x |
-| all references of a class (69 refs) | hono | 637 | 2052 | 3.2x |
+| all references of a class (69 refs) | hono | 576 | 2052 | 3.6x |
 | rename across 3 packages | monorepo | 109 | 487 | 4.5x |
 | outline of a 564-line file vs Read | hono | 313 | 6238 | 19.9x |
-| `symbol_brief` vs definition + hover + references | hono | 137 | 386 | 2.8x |
+| `symbol_brief` vs definition + hover + references | hono | 139 | 435 | 3.1x |
 | rename across 3 files | Python | 83 | 457 | 5.5x |
 | find a class by name vs one `rg` | hono | 87 | 45 | 0.5x |
 | diagnostics after an edit | small project | 61 | 34 | 0.6x |
 
-Total over 26 tasks: 8582 tokens with groot, including the 1116-token tool schema paid once per session, against 49137 (5.7x fewer). groot loses or ties when `rg` or `tsc` already gives a short answer in a small project; it targets medium and large repos. Method and all tasks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Total over 26 tasks: 9207 tokens with groot, including the 1161-token tool schema paid once per session, against 49525 (5.4x fewer). groot loses or ties when `rg` or `tsc` already gives a short answer in a small project; it targets medium and large repos. Method and all tasks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Configuration & limits
 

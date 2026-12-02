@@ -1,0 +1,10 @@
+parseConfig: 7 refs in 2 files
+src/app.ts
+  3:10  import { parseConfig } from './config'
+  12:9  in run: const a = parseConfig(x)
+  14:3  in run: parseConfig(y)
+  30:5  in App.start: parseConfig(z)
+  41:1  export default parseConfig
+  50:7  in run:
+src/b.ts
+  2:1   in main: parseConfig()

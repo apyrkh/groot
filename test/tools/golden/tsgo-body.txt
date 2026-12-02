@@ -1,0 +1,42 @@
+twice → src/body.ts:3:14 (lines 3-6)
+  export const twice = (n: number): number => {
+    const x = add(n, n);
+    return x;
+  };
+---
+Counter → src/body.ts:8:14 (lines 8-14)
+  export class Counter {
+    count = 0;
+    bump(): number {
+      this.count = add(this.count, 1);
+      return this.count;
+    }
+  }
+---
+bump → src/body.ts:10:3 (lines 10-13)
+    bump(): number {
+      this.count = add(this.count, 1);
+      return this.count;
+    }
+---
+pick → src/body.ts:18:17 (lines 18-20)
+  export function pick(x: string | number): string | number {
+    return x;
+  }
+---
+add → src/math.ts:1:17 (lines 1-3)
+  export function add(a: number, b: number): number {
+    return a + b;
+  }
+---
+add — function, src/math.ts:1:17 (lines 1-3)
+  export function add(a: number, b: number): number {
+    return a + b;
+  }
+7 refs in 3 files · callers: src/body.ts:4 twice, src/body.ts:11 bump, src/index.ts:3 (top level), src/other.ts:3 (top level)
+---
+pick — function, src/body.ts:18:17 (lines 18-20)
+  export function pick(x: string | number): string | number {
+    return x;
+  }
+3 refs in 1 file · callers: src/body.ts:22 (top level)

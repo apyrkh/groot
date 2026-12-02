@@ -32,7 +32,7 @@ const n = (
   label: string,
   name: string,
   children: OutlineNode[] = [],
-): OutlineNode => ({ line, label, name, children });
+): OutlineNode => ({ line, startLine: line, endLine: line, label, name, children });
 
 describe("formatOutline", () => {
   const tree = [

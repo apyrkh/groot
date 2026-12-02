@@ -2,11 +2,12 @@ import type { ArgSpec } from "../core/args";
 import { unsearchedNotes } from "../core/notes";
 import type { ToolSpec } from "../core/tool-core";
 import { isResult, locate, type Place, positionArgs, staleFiles } from "./common";
+import { enclosingNames } from "./enclosing";
 import { formatReferences, type RefItem } from "./format/references";
 import { lineAt, trailer } from "./format/shared";
-import { searchReferences } from "./ref-search";
+import { placeKey, searchReferences } from "./ref-search";
 
-export const DEFAULT_LIMIT = 30;
+export const DEFAULT_LIMIT = 100;
 /** Auto snippets: on when the total reference count is at most this. */
 export const AUTO_SNIPPETS_MAX = 10;
 
@@ -41,7 +42,7 @@ const referenceArgs: readonly ArgSpec[] = [
 
 export const referencesTool: ToolSpec = {
   name: "lsp_references",
-  description: "All uses of a symbol, by file, paged.",
+  description: "All uses of a symbol, by file and enclosing function, paged.",
   args: [...positionArgs, ...referenceArgs],
   async run(ctx, args) {
     const found = await locate(ctx, args);
@@ -72,9 +73,13 @@ export const referencesTool: ToolSpec = {
     const auto = args.snippets === undefined;
     const snippets = auto ? places.length <= AUTO_SNIPPETS_MAX : args.snippets === true;
     const refs: RefItem[] = places;
-    if (snippets) {
-      for (const r of refs.slice(offset, offset + limit))
-        r.lineText = lineAt(texts.get(r.path) ?? "", r.line - 1);
+    const page = refs.slice(offset, offset + limit);
+    // Names for the shown page only; a failed symbols request leaves a file's names out.
+    const names = await enclosingNames(ctx, handle, places.slice(offset, offset + limit), texts);
+    for (const r of page) {
+      const name = names.get(placeKey(r));
+      if (name !== undefined) r.name = name;
+      if (snippets) r.lineText = lineAt(texts.get(r.path) ?? "", r.line - 1);
     }
     return {
       text: formatReferences({

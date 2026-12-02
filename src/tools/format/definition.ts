@@ -1,3 +1,4 @@
+import { type Body, bodyLines, bodySpan, type NoBody, noBodyNote } from "./body";
 import { clip, displayPath, forSymbol, joinLines } from "./shared";
 
 /** Targets per page for `definition` and `type`. */
@@ -19,6 +20,8 @@ export interface DefinitionTarget {
   column: number;
   /** Source line at the target, untrimmed. */
   lineText: string;
+  /** The symbol's source (`body: true`), printed instead of the source line. */
+  body?: Body;
 }
 
 export interface DefinitionInput {
@@ -32,6 +35,8 @@ export interface DefinitionInput {
   kind?: DefinitionKind;
   /** Targets skipped (paging). */
   offset?: number;
+  /** `body: true` found no body at any shown target. */
+  noBody?: NoBody;
   /** Notes printed after the answer (resolution notes, warming note). */
   notes?: readonly string[];
 }
@@ -61,13 +66,18 @@ export function formatDefinition(input: DefinitionInput): string {
   }
   for (const t of page) {
     out.push(
-      `${symbol === "" ? "" : `${symbol} `}→ ${displayPath(root, t.path)}:${t.line}:${t.column}`,
+      `${symbol === "" ? "" : `${symbol} `}→ ${displayPath(root, t.path)}:${t.line}:${t.column}${t.body ? bodySpan(t.body) : ""}`,
     );
+    if (t.body) {
+      out.push(...bodyLines(t.body));
+      continue;
+    }
     const sig = clip(t.lineText, SIGNATURE_MAX);
     if (sig !== "") out.push(`  ${sig}`);
   }
   const left = targets.length - offset - page.length;
   if (left > 0) out.push(`+${left} more → offset=${offset + page.length}`);
+  if (input.noBody && page.length > 0) out.push(noBodyNote(input.noBody));
   out.push(...(input.notes ?? []));
   return joinLines(out);
 }

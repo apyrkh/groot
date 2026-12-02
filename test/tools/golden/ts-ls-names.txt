@@ -1,0 +1,12 @@
+add: 9 refs in 3 files
+src/index.ts  1:10 · total 3:22
+src/names.ts  1:10 · sum3 4:10 4:14 · A.run 9:12 · B.run 15:12
+src/other.ts  1:10 · next 3:21
+---
+add: 9 refs in 3 files (showing 3-6)
+src/names.ts
+  1:10  import { add } from "./math";
+  4:10  in sum3: return add(add(a, 1), 2);
+  4:14  in sum3: return add(add(a, 1), 2);
+  9:12  in A.run: return add(1, 2);
++3 more → offset=6

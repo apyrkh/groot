@@ -1,13 +1,17 @@
+import { type Body, bodyLines, bodySpan, type NoBody, noBodyNote } from "./body";
 import { clip, displayPath, forSymbol, joinLines } from "./shared";
 
 export const BRIEF_CALLERS = 5;
 const SIGNATURE_MAX = 200;
 const DOC_MAX = 120;
+/** A markdown thematic break: `---`, `***`, `___`, spaces allowed between the marks. */
+const RULE = /^([-*_])(?:\s*\1){2,}$/;
 
 /**
  * Signature and first doc line of a hover text. The signature is the first code block, else
  * the first paragraph, on one line. The doc line is the first line after it that is not a tag
- * line (`@param`, `*@param*`). Engines differ in markdown, so both shapes are accepted.
+ * line (`@param`, `*@param*`) or a markdown rule (`---`). Engines differ in markdown, so both
+ * shapes are accepted.
  */
 export function splitHover(text: string): { signature: string; doc: string } {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
@@ -29,7 +33,7 @@ export function splitHover(text: string): { signature: string; doc: string } {
   }
   const doc = rest
     .map((l) => l.trim())
-    .find((l) => l !== "" && !/^\*?@/.test(l) && !/^(```|~~~)/.test(l));
+    .find((l) => l !== "" && !/^\*?@/.test(l) && !/^(```|~~~)/.test(l) && !RULE.test(l));
   return {
     signature: clip(sig.map((l) => l.trim()).join(" "), SIGNATURE_MAX),
     doc: clip(doc ?? "", DOC_MAX),
@@ -66,6 +70,10 @@ export interface BriefInput {
   via: "callers" | "uses";
   /** All of them, sorted; the formatter shows the first BRIEF_CALLERS. */
   callers: readonly BriefCaller[];
+  /** The symbol's source (`body: true`), printed instead of the signature. */
+  body?: Body | undefined;
+  /** `body: true` found no body. */
+  noBody?: NoBody | undefined;
   notes?: readonly string[];
 }
 
@@ -79,9 +87,13 @@ export function formatBrief(input: BriefInput): string {
   }
   const where = `${displayPath(root, def.path)}:${def.line}:${def.column ?? 1}`;
   const more = input.moreDefs > 0 ? ` (+${input.moreDefs} more definitions)` : "";
-  out.push(`${symbol} — ${input.kind ? `${input.kind}, ` : ""}${where}${more}`);
-  if (input.signature !== "") out.push(`  ${input.signature}`);
+  const { body } = input;
+  out.push(
+    `${symbol} — ${input.kind ? `${input.kind}, ` : ""}${where}${more}${body ? bodySpan(body) : ""}`,
+  );
+  if (!body && input.signature !== "") out.push(`  ${input.signature}`);
   if (input.doc !== "") out.push(`  ${input.doc}`);
+  if (body) out.push(...bodyLines(body));
   const { refs, files } = input;
   let last =
     refs === 0
@@ -100,6 +112,7 @@ export function formatBrief(input: BriefInput): string {
     }
   }
   out.push(last);
+  if (input.noBody) out.push(noBodyNote(input.noBody));
   out.push(...(input.notes ?? []));
   return joinLines(out);
 }

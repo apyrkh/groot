@@ -70,6 +70,38 @@ function read(cwd: string, file: string, line: number): [string, string] {
   return [`Read ${file} (lines ${from}-${to})`, body];
 }
 
+/** Read tool output for lines `from`-`to`, as an agent does with offset and limit. */
+function readLines(cwd: string, file: string, from: number, to: number): [string, string] {
+  const lines = readFileSync(join(cwd, file), "utf8").split("\n");
+  const body = lines
+    .slice(from - 1, to)
+    .map((l, i) => `${String(from + i).padStart(6)}\t${l}`)
+    .join("\n");
+  return [`Read ${file} (lines ${from}-${to})`, body];
+}
+
+/** `git grep -n -p -w`: each hit with the line of its enclosing function above it. */
+function gitGrep(cwd: string, name: string, path: string): [string, string] {
+  const args = ["grep", "-n", "-p", "-w", name, "--", path];
+  let out = "";
+  try {
+    out = execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
+  } catch (e) {
+    out = (e as { stdout?: string }).stdout ?? "";
+  }
+  return [`git ${args.join(" ")}`, out.trimEnd()];
+}
+
+/** The span a `body: true` answer prints: the file and lines of `(lines a-b)`. */
+function bodySpan(output: string): { file: string; from: number; to: number } {
+  const m =
+    /(?:→|—) (?:\w+, )?(.+?):\d+:\d+(?: \(\+\d+ more definitions\))? \(lines (\d+)-(\d+)\)$/m.exec(
+      output,
+    );
+  if (!m) throw new Error(`no body span in: ${output.split("\n")[0]}`);
+  return { file: m[1] as string, from: Number(m[2]), to: Number(m[3]) };
+}
+
 /** Read tool output for the whole file, as an agent does to learn what a file holds. */
 function readAll(cwd: string, file: string): [string, string] {
   const lines = readFileSync(join(cwd, file), "utf8").split("\n");
@@ -113,9 +145,17 @@ interface Result {
   grootSnippetsTokens: number;
   baselineTokens: number;
   ratio: number;
-  /** Counts per flow. The steps of `groot` and `baseline` are the arrays above. */
-  flows: { groot: Flow; baseline: Flow };
+  /** Today's groot path without the one-call options (tasks 33-35): the steps. */
+  before?: Step[];
+  /** Counts per flow. The steps of `groot`, `baseline` and `before` are the arrays above. */
+  flows: { groot: Flow; baseline: Flow; before?: Flow };
   completeness?: TaskCompleteness;
+  /**
+   * Set when the row was not run now: its tasks were skipped (Java without jdtls), so the row
+   * of an earlier run is kept and says which run and what changed since. Such rows are left
+   * out of every sum and check but `summary.java`, which says so too.
+   */
+  earlierRun?: string;
 }
 type Client = Awaited<ReturnType<typeof startClient>>;
 const sum = (steps: Step[]) => steps.reduce((n, s) => n + tok(s.call) + tok(s.output), 0);
@@ -191,8 +231,8 @@ async function follow(
   const callAll = async () => {
     const pages = [await gcall(c, tool, args, turn)];
     if (tool === "lsp_references") {
-      const total = Number(/(\d+) refs? in/.exec(pages[0]?.output.split("\n")[0] ?? "")?.[1] ?? 0);
-      for (let offset = 30; offset < total; offset += 30)
+      const { total, size } = pageOf(pages[0]?.output ?? "");
+      for (let offset = size; offset < total; offset += size)
         pages.push(await gcall(c, tool, { ...args, offset }, turn + 1));
     }
     steps.push(...pages);
@@ -228,6 +268,26 @@ async function follow(
   return { steps, answer, pages: last.pages };
 }
 
+/**
+ * Total refs and page size of a first references page, read from its header: `(showing 1-100)`
+ * gives the size; no range means the whole list is on the page.
+ */
+function pageOf(output: string): { total: number; size: number } {
+  const head = output.split("\n")[0] ?? "";
+  const total = Number(/(\d+) refs? in/.exec(head)?.[1] ?? 0);
+  const range = /\(showing 1(?:-(\d+))?\)$/.exec(head);
+  return { total, size: range ? Number(range[1] ?? 1) : Math.max(total, 1) };
+}
+
+/** A references call and the pages after it, by the header's range (one turn per page batch). */
+async function refPages(c: Client, args: object): Promise<Step[]> {
+  const pages = [await gcall(c, "lsp_references", args)];
+  const { total, size } = pageOf(pages[0]?.output ?? "");
+  for (let offset = size; offset < total; offset += size)
+    pages.push(await gcall(c, "lsp_references", { ...args, offset }, 2));
+  return pages;
+}
+
 /** `rg -n -w` over several paths, with globs. */
 function rgMany(
   cwd: string,
@@ -246,17 +306,17 @@ function rgMany(
   return [`rg ${args.join(" ")}`, out.trimEnd()];
 }
 
-// All references, paged with the default limit, as an agent does after "(showing 1-30)".
+// All references, paged by the header's range, as an agent does after "(showing 1-100)".
 async function refsAll(
   c: Client,
   args: object,
   ctx: CheckCtx,
 ): Promise<{ steps: Step[]; answer: Answer; snippetsExtra: number }> {
   const { steps, answer, pages } = await follow(c, "lsp_references", args, ctx);
-  const total = Number(/(\d+) refs? in/.exec(pages[0]?.output.split("\n")[0] ?? "")?.[1] ?? 0);
+  const { total, size } = pageOf(pages[0]?.output ?? "");
   // Like for like with the v0.1 form: the pages of the final answer with snippets forced on.
   const snip: Step[] = [await gcall(c, "lsp_references", { ...args, snippets: true })];
-  for (let offset = 30; offset < total; offset += 30)
+  for (let offset = size; offset < total; offset += size)
     snip.push(await gcall(c, "lsp_references", { ...args, snippets: true, offset }));
   // Outputs only: v0.1 had snippets on by default, so its calls carried no `snippets` argument.
   const outs = (ss: Step[]) => ss.reduce((n, s) => n + tok(s.output), 0);
@@ -273,6 +333,8 @@ function record(
   answer?: Answer,
   /** Extra tokens of the snippets form for the references step of this task. */
   snippetsExtra = 0,
+  /** The `groot-before` flow (tasks 33-35). */
+  before?: Step[],
 ) {
   const grootTokens = sum(groot);
   const baselineTokens = sum(baseline);
@@ -286,7 +348,12 @@ function record(
     grootSnippetsTokens: grootTokens + snippetsExtra,
     baselineTokens,
     ratio: Number((baselineTokens / grootTokens).toFixed(2)),
-    flows: { groot: flowOf(groot), baseline: flowOf(baseline) },
+    ...(before ? { before } : {}),
+    flows: {
+      groot: flowOf(groot),
+      baseline: flowOf(baseline),
+      ...(before ? { before: flowOf(before) } : {}),
+    },
     ...(answer === undefined ? {} : { completeness: check(id, answer, baseline) }),
   });
 }
@@ -619,6 +686,51 @@ async function hono() {
       );
     await symbolOf(16, "HTTPException", "class");
     await symbolOf(17, "mergePath", "function");
+    // 33-34, 37: the one-call options. `before` is the groot path without them: the same call,
+    // then a Read of exactly the body's lines (optimistic for it).
+    const composeArgs = { file: base, line: composeLine, symbol: "compose" };
+    const body33 = await gcall(c, "lsp_definition", { ...composeArgs, body: true });
+    const s33 = bodySpan(body33.output);
+    record(
+      33,
+      "body of `compose` from its call site",
+      "hono",
+      [body33],
+      [
+        step(rg(honoDir, "compose", "src", ["--glob", "!*.test.*"]), "rg"),
+        step(
+          read(honoDir, s33.file, lineOf(honoDir, s33.file, /export const compose =/)),
+          "Read",
+          2,
+        ),
+      ],
+      undefined,
+      0,
+      [
+        await gcall(c, "lsp_definition", composeArgs),
+        step(readLines(honoDir, s33.file, s33.from, s33.to), "Read", 2),
+      ],
+    );
+    const url = "src/utils/url.ts";
+    const mpArgs = { file: url, line: mpLine, symbol: "mergePath" };
+    const brief34 = await gcall(c, "symbol_brief", { ...mpArgs, body: true });
+    const s34 = bodySpan(brief34.output);
+    record(
+      34,
+      "body and users of `mergePath`",
+      "hono",
+      [brief34],
+      [step(rg(honoDir, "mergePath", "src"), "rg"), step(read(honoDir, url, mpLine), "Read", 2)],
+      undefined,
+      0,
+      [
+        await gcall(c, "symbol_brief", mpArgs),
+        step(readLines(honoDir, s34.file, s34.from, s34.to), "Read", 2),
+      ],
+    );
+    record(37, "which functions use `mergePath`", "hono", await refPages(c, mpArgs), [
+      step(gitGrep(honoDir, "mergePath", "src"), "git grep"),
+    ]);
     // 10. diagnostics after an edit; the edit is reverted in finally.
     const urlPath = join(honoDir, "src/utils/url.ts");
     const orig = readFileSync(urlPath, "utf8");
@@ -744,6 +856,34 @@ async function click() {
       "click",
       [await gcall(c, "symbol_brief", brief)],
       await threeCalls(brief),
+    );
+    // 35, 38: the one-call options, as tasks 33 and 37.
+    const augArgs = { file: core, line: useLine, symbol: "augment_usage_errors" };
+    const body35 = await gcall(c, "lsp_definition", { ...augArgs, body: true });
+    const s35 = bodySpan(body35.output);
+    const augDef = lineOf(clickDir, core, /^def augment_usage_errors/);
+    record(
+      35,
+      "body of `augment_usage_errors` from its call site",
+      "click",
+      [body35],
+      [
+        step(rg(clickDir, "augment_usage_errors", "src"), "rg"),
+        step(read(clickDir, core, augDef), "Read", 2),
+      ],
+      undefined,
+      0,
+      [
+        await gcall(c, "lsp_definition", augArgs),
+        step(readLines(clickDir, s35.file, s35.from, s35.to), "Read", 2),
+      ],
+    );
+    record(
+      38,
+      "which functions use `augment_usage_errors`",
+      "click",
+      await refPages(c, { file: core, line: augDef, symbol: "augment_usage_errors" }),
+      [step(gitGrep(clickDir, "augment_usage_errors", "src"), "git grep")],
     );
     record(
       25,
@@ -998,22 +1138,41 @@ if (existsSync(join(tseDir, "node_modules"))) {
   if (head !== TSE_SHA) throw new Error(`tse clone is at ${head}, expected ${TSE_SHA}`);
   await tse();
 } else console.error("typescript-eslint clone missing: tasks 29-30 skipped (see spikes/README.md)");
+const tokensPath = join(repoRoot, "bench/results/tokens.json");
 if (!existsSync(join(mockitoDir, "settings.gradle.kts"))) {
   console.error("mockito clone missing: tasks 31-32 skipped (see spikes/README.md)");
+  keepEarlierJava();
 } else if (!hasJdtls()) {
   console.error("jdtls not found (GROOT_JDTLS_PATH, PATH): tasks 31-32 skipped");
+  keepEarlierJava();
 } else {
   const head = headOf(mockitoDir);
   if (head !== MOCKITO_SHA) throw new Error(`mockito clone is at ${head}, expected ${MOCKITO_SHA}`);
   await mockito();
 }
 
+/** Java skipped: keep the Java rows of the last results file, marked as from an earlier run. */
+function keepEarlierJava() {
+  if (!existsSync(tokensPath)) return;
+  const old = (JSON.parse(readFileSync(tokensPath, "utf8")) as { results: Result[] }).results;
+  for (const r of old.filter((x) => x.repo === "mockito")) {
+    results.push({ ...r, earlierRun: r.earlierRun ?? "an earlier run (Java skipped since)" });
+    console.error(`task ${r.id}: kept from ${r.earlierRun ?? "an earlier run"}`);
+  }
+}
+
 results.sort((a, b) => a.id - b.id);
+// Rows of this run; rows kept from an earlier run are only in `results` and `summary.java`.
+const fresh = results.filter((r) => r.earlierRun === undefined);
 // The C7 task set: its token numbers and summary keys stay comparable with earlier runs.
 const C7_LAST = 26;
-const c7 = results.filter((r) => r.id <= C7_LAST);
+const c7 = fresh.filter((r) => r.id <= C7_LAST);
+// The one-call tasks (D3 item 6) are summed in their own key only.
+const ONE_CALL = new Set([33, 34, 35, 37, 38]);
+const oneCall = fresh.filter((r) => ONE_CALL.has(r.id));
+const main = fresh.filter((r) => !ONE_CALL.has(r.id));
 function summarize() {
-  const pick = (max: number) => results.filter((r) => r.id <= max);
+  const pick = (max: number) => fresh.filter((r) => r.id <= max);
   const f = (rs: Result[], key: "grootTokens" | "grootSnippetsTokens") => {
     const g = rs.reduce((n, r) => n + r[key], 0) + schemaTokens;
     const b = rs.reduce((n, r) => n + r.baselineTokens, 0);
@@ -1032,12 +1191,12 @@ const calls = (rs: Result[], side: Side) => ({
   requests: rs.reduce((n, r) => n + r.flows[side].requests, 0),
   turns: rs.reduce((n, r) => n + r.flows[side].turns, 0),
 });
-const checked = results.filter((r) => r.completeness !== undefined);
+const checked = fresh.filter((r) => r.completeness !== undefined);
 const count = (
   k: "found" | "named" | "explained" | "knownMiss" | "unexplained" | "grootOnly" | "stale",
 ) => checked.reduce((n, r) => n + (r.completeness?.[k].length ?? 0), 0);
 // Notes of tasks that ran but have no completeness check are stale too.
-const ran = new Set(results.map((r) => String(r.id)));
+const ran = new Set(fresh.map((r) => String(r.id)));
 const orphanNotes = Object.keys(allNotes).filter(
   (id) => ran.has(id) && !checked.some((r) => String(r.id) === id),
 );
@@ -1063,25 +1222,47 @@ const out = {
     // Requests and turns per side, summed over tasks.
     requests: {
       tasks1to26: { groot: calls(c7, "groot"), baseline: calls(c7, "baseline") },
-      all: { groot: calls(results, "groot"), baseline: calls(results, "baseline") },
+      all: { groot: calls(main, "groot"), baseline: calls(main, "baseline") },
     },
-    // All tasks that ran; groot tokens with the schema once.
+    // All tasks that ran but the one-call tasks; groot tokens with the schema once.
     v2: (() => {
-      const g = results.reduce((n, r) => n + r.grootTokens, 0) + schemaTokens;
-      const b = results.reduce((n, r) => n + r.baselineTokens, 0);
+      const g = main.reduce((n, r) => n + r.grootTokens, 0) + schemaTokens;
+      const b = main.reduce((n, r) => n + r.baselineTokens, 0);
       return {
-        tasks: results.length,
-        groot: { tokens: g, ...calls(results, "groot") },
-        baseline: { tokens: b, ...calls(results, "baseline") },
+        tasks: main.length,
+        groot: { tokens: g, ...calls(main, "groot") },
+        baseline: { tokens: b, ...calls(main, "baseline") },
         ratio: Number((b / g).toFixed(2)),
       };
     })(),
-    // The Java tasks (31-32, mockito with jdtls); groot tokens without the schema.
+    // The one-call tasks (33-35, 37-38): groot, today's groot path (33-35) and the baseline,
+    // without the schema.
+    oneCall: (() => {
+      const flow = (side: "groot" | "baseline" | "before") => {
+        const rs = oneCall.filter((r) => r.flows[side] !== undefined);
+        return {
+          tasks: rs.length,
+          tokens: rs.reduce((n, r) => n + (r.flows[side]?.tokens ?? 0), 0),
+          requests: rs.reduce((n, r) => n + (r.flows[side]?.requests ?? 0), 0),
+          turns: rs.reduce((n, r) => n + (r.flows[side]?.turns ?? 0), 0),
+        };
+      };
+      return { groot: flow("groot"), before: flow("before"), baseline: flow("baseline") };
+    })(),
+    // The Java tasks (31-32, mockito with jdtls); groot tokens without the schema. `earlierRun`
+    // when the rows are kept from an earlier run.
     java: (() => {
       const rs = results.filter((r) => r.repo === "mockito");
       const g = rs.reduce((n, r) => n + r.grootTokens, 0);
       const b = rs.reduce((n, r) => n + r.baselineTokens, 0);
-      return { tasks: rs.length, groot: g, baseline: b, ratio: g ? Number((b / g).toFixed(2)) : 0 };
+      const earlier = rs.find((r) => r.earlierRun !== undefined)?.earlierRun;
+      return {
+        tasks: rs.length,
+        groot: g,
+        baseline: b,
+        ratio: g ? Number((b / g).toFixed(2)) : 0,
+        ...(earlier !== undefined ? { earlierRun: earlier } : {}),
+      };
     })(),
     // Files per class over the checked tasks.
     completeness: {
@@ -1107,7 +1288,7 @@ const out = {
   // The steps of flows.groot and flows.baseline are the `groot` and `baseline` arrays of each result.
   results,
 };
-writeFileSync(join(repoRoot, "bench/results/tokens.json"), `${JSON.stringify(out, null, 2)}\n`);
+writeFileSync(tokensPath, `${JSON.stringify(out, null, 2)}\n`);
 console.log(
   "| # | task | repo | groot | baseline | ratio | groot req | groot turns | baseline req | baseline turns |",
 );
@@ -1115,7 +1296,7 @@ console.log("|---|---|---|---|---|---|---|---|---|---|");
 for (const r of results) {
   const { groot: g, baseline: b } = r.flows;
   console.log(
-    `| ${r.id} | ${r.task} | ${r.repo} | ${r.grootTokens} | ${r.baselineTokens} | ${r.ratio}x | ${g.requests} | ${g.turns} | ${b.requests} | ${b.turns} |`,
+    `| ${r.id} | ${r.task}${r.earlierRun ? ` (from ${r.earlierRun})` : ""} | ${r.repo} | ${r.grootTokens} | ${r.baselineTokens} | ${r.ratio}x | ${g.requests} | ${g.turns} | ${b.requests} | ${b.turns} |`,
   );
 }
 console.log(
@@ -1124,6 +1305,12 @@ console.log(
 console.log("with the schema once (groot, baseline, ratio):", JSON.stringify(summarize()));
 console.log("requests and turns:", JSON.stringify(out.summary.requests));
 console.log("all tasks (v2):", JSON.stringify(out.summary.v2));
+console.log("one-call tasks:", JSON.stringify(out.summary.oneCall));
+for (const r of oneCall) {
+  const b = r.flows.before;
+  if (b)
+    console.log(`task ${r.id} before: ${b.tokens} tokens, ${b.requests} req, ${b.turns} turns`);
+}
 console.log(`tool schema: ${schemaTokens} / ${SCHEMA_BUDGET} tokens`);
 
 // Completeness report.

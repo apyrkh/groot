@@ -306,3 +306,75 @@ describe("peek", () => {
     expect(calls).toEqual([`open ${short(f)} v1`]);
   });
 });
+
+describe("borrow", () => {
+  test("a new file opens past the limit, closes on release, and closes no other", async () => {
+    const [a, b, c] = [file("a"), file("b"), file("c")];
+    const opened: boolean[] = [];
+    const calls: string[] = [];
+    const store = new DocumentStore(
+      runtime,
+      {
+        open: (p, _d, borrowed) => {
+          opened.push(borrowed);
+          calls.push(`open ${short(p)}`);
+        },
+        change: () => {},
+        close: (p) => calls.push(`close ${short(p)}`),
+      },
+      { max: 2 },
+    );
+    await store.sync(a, "text");
+    await store.sync(b, "text");
+    const { doc, release } = await store.borrow(c, "text");
+    expect(doc.text).toBe("c");
+    expect(store.size).toBe(3);
+    await release();
+    expect(store.paths()).toEqual([a, b]);
+    expect(calls).toEqual([
+      `open ${short(a)}`,
+      `open ${short(b)}`,
+      `open ${short(c)}`,
+      `close ${short(c)}`,
+    ]);
+    expect(opened).toEqual([false, false, true]);
+  });
+
+  test("an open file stays open; a sync before release keeps a borrowed file", async () => {
+    const [a, b] = [file("a"), file("b")];
+    const { store } = setup();
+    await store.sync(a, "text");
+    await (await store.borrow(a, "text")).release();
+    expect(store.has(a)).toBe(true);
+    const lent = await store.borrow(b, "text");
+    await store.sync(b, "text");
+    await lent.release();
+    expect(store.has(b)).toBe(true);
+  });
+
+  test("two borrows of one file share it: the last release closes it", async () => {
+    const a = file("a");
+    const { store } = setup();
+    const [one, two] = await Promise.all([store.borrow(a, "text"), store.borrow(a, "text")]);
+    await one.release();
+    await one.release();
+    expect(store.has(a)).toBe(true);
+    await two.release();
+    expect(store.has(a)).toBe(false);
+  });
+
+  test("a late release after the file was dropped does not close a new loan", async () => {
+    const [a, b] = [file("a"), file("b")];
+    const { store } = setup();
+    const old = await store.borrow(a, "text");
+    rmSync(a);
+    await store.sync(b, "text");
+    expect(store.has(a)).toBe(false);
+    writeFileSync(a, "a2");
+    const fresh = await store.borrow(a, "text");
+    await old.release();
+    expect(store.has(a)).toBe(true);
+    await fresh.release();
+    expect(store.has(a)).toBe(false);
+  });
+});

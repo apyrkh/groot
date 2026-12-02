@@ -20,6 +20,8 @@ test("the guide names the key tools and arguments", () => {
     "limit",
     "offset",
     "snippets",
+    "body",
+    "enclosing function",
     "file + line + symbol",
     "rg",
   ]) {

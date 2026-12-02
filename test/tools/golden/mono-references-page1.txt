@@ -1,5 +1,5 @@
 computeTotal: 6 refs in 3 files (showing 1-2)
 packages/app-a/src/index.ts
   1:10  import { computeTotal } from "../../core/src/index";
-  3:23  export const totalA = computeTotal([1, 2, 3]);
+  3:23  in totalA: export const totalA = computeTotal([1, 2, 3]);
 +4 more → offset=2

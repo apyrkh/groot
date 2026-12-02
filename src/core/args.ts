@@ -116,6 +116,14 @@ export const fileArg: ArgSpec = {
   description: "Absolute or workspace-relative",
 };
 
+/** `body` of `lsp_definition` and `symbol_brief`: the definition's source. */
+export const bodyArg: ArgSpec = {
+  name: "body",
+  type: "boolean",
+  default: false,
+  description: "Source of the definition, instead of Read",
+};
+
 /** The common input of the position tools (A2). Tools spread it into their own table. */
 export const positionArgs: readonly ArgSpec[] = [
   fileArg,

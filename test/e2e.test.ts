@@ -89,7 +89,11 @@ for (const runtime of runtimesUnderTest()) {
       expect(defn.properties.kind?.default).toBe("definition");
       expect(defn.properties.offset?.default).toBe(0);
       const refs = tools[2]?.inputSchema as { properties: Record<string, { default?: unknown }> };
-      expect(refs.properties.limit?.default).toBe(30);
+      expect(refs.properties.limit?.default).toBe(100);
+      // body: a boolean, off by default, on lsp_definition and symbol_brief.
+      const brief = tools[6]?.inputSchema as { properties: Record<string, { default?: unknown }> };
+      for (const p of [defn.properties.body, brief.properties.body])
+        expect(p).toMatchObject({ type: "boolean", default: false });
       const snippets = refs.properties.snippets as { type?: string; default?: unknown };
       expect(snippets.type).toBe("boolean");
       expect("default" in snippets).toBe(false);

@@ -8,46 +8,62 @@ Question: how many tokens does an agent spend on one navigation task with groot,
 | --- | ---- | ---- | ----- | -------- | ---------------- | --------- | ----------- | ------------ | -------------- |
 | 1 | definition (call site) | single | 42 | 95 | 2.26x | 1 | 1 | 1 | 1 |
 | 2 | type / hover | single | 33 | 154 | 4.67x | 1 | 1 | 2 | 2 |
-| 3 | references, cross-package | monorepo | 166 | 160 | 0.96x | 1 | 1 | 1 | 1 |
+| 3 | references, cross-package | monorepo | 178 | 160 | 0.90x | 1 | 1 | 1 | 1 |
 | 4 | diagnostics after an edit | single | 61 | 34 | 0.56x | 1 | 1 | 1 | 1 |
 | 5 | rename across 3 packages | monorepo | 109 | 487 | 4.47x | 1 | 1 | 9 | 3 |
 | 6 | definition (call site) | hono | 43 | 211 | 4.91x | 1 | 1 | 1 | 1 |
 | 7 | type / hover of an imported function | hono | 43 | 682 | 15.86x | 1 | 1 | 3 | 3 |
-| 8 | references, class (69 refs, 3 pages) | hono | 637 | 2052 | 3.22x | 3 | 2 | 1 | 1 |
-| 9 | references, name shared by 2 functions | hono | 166 | 1161 | 6.99x | 1 | 1 | 1 | 1 |
+| 8 | references, class (69 refs, 1 page) | hono | 576 | 2052 | 3.56x | 1 | 1 | 1 | 1 |
+| 9 | references, name shared by 2 functions | hono | 179 | 1161 | 6.49x | 1 | 1 | 1 | 1 |
 | 10 | diagnostics after an edit | hono | 257 | 273 | 1.06x | 1 | 1 | 1 | 1 |
 | 11 | diagnostics, noisier small project (21 old errors, 9 clean files) | single+ | 613 | 634 | 1.03x | 1 | 1 | 1 | 1 |
 | 12 | outline of a 564-line file vs Read of the whole file | hono | 313 | 6238 | 19.93x | 1 | 1 | 1 | 1 |
 | 13 | outline of a 798-line file vs Read of the whole file | hono | 715 | 8412 | 11.77x | 1 | 1 | 1 | 1 |
-| 14 | symbol_brief of `compose` vs definition + hover + references | hono | 137 | 386 | 2.82x | 1 | 1 | 3 | 1 |
-| 15 | symbol_brief of class `HTTPException` vs definition + hover + references | hono | 122 | 509 | 4.17x | 1 | 1 | 3 | 1 |
+| 14 | symbol_brief of `compose` vs definition + hover + references | hono | 139 | 435 | 3.13x | 1 | 1 | 3 | 1 |
+| 15 | symbol_brief of class `HTTPException` vs definition + hover + references | hono | 129 | 812 | 6.29x | 1 | 1 | 3 | 1 |
 | 16 | find class `HTTPException` by name, no file known (`lsp_workspace_symbol` vs one declaration `rg`) | hono | 87 | 45 | 0.52x | 1 | 1 | 1 | 1 |
 | 17 | find function `mergePath` by name, no file known (same) | hono | 73 | 74 | 1.01x | 1 | 1 | 1 | 1 |
 | 18 | definition of `augment_usage_errors` from a call site | click | 42 | 60 | 1.43x | 1 | 1 | 1 | 1 |
 | 19 | type and docs of `augment_usage_errors` at a call site | click | 66 | 385 | 5.83x | 1 | 1 | 2 | 2 |
-| 20 | references, class `ClickException` (15 refs) | click | 163 | 158 | 0.97x | 1 | 1 | 1 | 1 |
-| 21 | references, class `Context` (7 pages) | click | 1443 | 4164 | 2.89x | 7 | 2 | 1 | 1 |
+| 20 | references, class `ClickException` (15 refs) | click | 199 | 158 | 0.79x | 1 | 1 | 1 | 1 |
+| 21 | references, class `Context` (2 pages) | click | 2003 | 4164 | 2.08x | 2 | 2 | 1 | 1 |
 | 22 | outline of a 534-line file (`parser.py`) vs Read of the whole file | click | 412 | 6100 | 14.81x | 1 | 1 | 1 | 1 |
 | 23 | outline of a 1409-line file (`types.py`) vs Read of the whole file | click | 1534 | 15927 | 10.38x | 1 | 1 | 1 | 1 |
-| 24 | symbol_brief of class `ClickException` vs definition + hover + references | click | 83 | 247 | 2.98x | 1 | 1 | 3 | 1 |
+| 24 | symbol_brief of class `ClickException` vs definition + hover + references | click | 94 | 283 | 3.01x | 1 | 1 | 3 | 1 |
 | 25 | find class `BadParameter` by name, no file known (`lsp_workspace_symbol` vs one declaration `rg`) | click | 23 | 32 | 1.39x | 1 | 1 | 1 | 1 |
 | 26 | rename across 3 files (Python fixture) | python | 83 | 457 | 5.51x | 1 | 1 | 7 | 3 |
-| 27 | references, tests in 4 unknown layouts (generated) | layouts | 159 | 350 | 2.20x | 1 | 1 | 1 | 1 |
+| 27 | references, tests in 4 unknown layouts (generated) | layouts | 182 | 350 | 1.92x | 1 | 1 | 1 | 1 |
 | 28 | rename dry run, tests in 4 unknown layouts (generated) | layouts | 192 | 350 | 1.82x | 1 | 1 | 1 | 1 |
-| 29 | references of `getParserServices` (barrel re-export, 75 files, 6 pages) | tse | 2158 | 3888 | 1.80x | 6 | 2 | 1 | 1 |
-| 30 | references of `isTypeAnyType` (2 packages, 2 pages) | tse | 588 | 1336 | 2.27x | 2 | 2 | 1 | 1 |
+| 29 | references of `getParserServices` (barrel re-export, 75 files, 2 pages) | tse | 2008 | 3888 | 1.94x | 2 | 2 | 1 | 1 |
+| 30 | references of `isTypeAnyType` (2 packages, 1 page) | tse | 577 | 1336 | 2.32x | 1 | 1 | 1 | 1 |
 | 31 | references of interface `MockMaker` (Gradle, 24 subprojects, 115 refs, 4 pages) | mockito | 1411 | 6031 | 4.27x | 4 | 2 | 1 | 1 |
 | 32 | references of class `Mockito` (1275 refs in 366 files, 43 pages) | mockito | 16706 | 107151 | 6.41x | 43 | 2 | 1 | 1 |
 
-Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3198, baseline 20593 (6.4x fewer). With the two `symbol_brief` tasks (14-15), which compare with three groot calls: groot 3457, baseline 21488 (6.2x fewer). With the two `lsp_workspace_symbol` tasks (16-17), which are about a tie: groot 3617, baseline 21607 (6.0x fewer). groot also costs a one-time tool schema of 1116 tokens (nine tools; budget 1800, checked by a test and by the benchmark) per session. With it, tasks 1-11 cost 3286 tokens against 5943 (1.81x fewer), all 17 tasks cost 4733 (4.6x fewer), and all 26 tasks cost 8582 against 49137 (5.7x fewer; 6.0x before `fix-missed-refs`, see below). The `release-v0-2` change trimmed the schema from 1236 tokens by shortening argument and tool descriptions only (no task or baseline changed; `file` still says workspace-relative, `symbol` still says ±3 lines), which moved the tasks 1-11 ratio from 1.74x to 1.81x. The schema pays off after a few tasks, not on one.
+Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3198, baseline 20593 (6.4x fewer). With the two `symbol_brief` tasks (14-15), which compare with three groot calls: groot 3457, baseline 21488 (6.2x fewer). With the two `lsp_workspace_symbol` tasks (16-17), which are about a tie: groot 3617, baseline 21607 (6.0x fewer). groot also costs a one-time tool schema of 1161 tokens (nine tools; budget 1800, checked by a test and by the benchmark) per session; it was 1116 before `one-call-answers` (`body` on two tools, a longer `lsp_references` description). With it, tasks 1-11 cost 3295 tokens against 5943 (1.80x fewer), and all 26 tasks cost 9207 against 49525 (5.38x fewer; 5.7x before `one-call-answers` and 6.0x before `fix-missed-refs`, see below). The token numbers of tasks 1-17 in the sentences above are from before `one-call-answers`; the table has the current ones. The `release-v0-2` change trimmed the schema from 1236 tokens by shortening argument and tool descriptions only (no task or baseline changed; `file` still says workspace-relative, `symbol` still says ±3 lines), which moved the tasks 1-11 ratio from 1.74x to 1.81x. The schema pays off after a few tasks, not on one.
 
-Like for like (the reference tasks 3, 8, 9, 20 and 21 counted with snippets on, as in v0.1, so that positions instead of lines do not inflate the ratio): all 26 tasks cost 13054 tokens with the schema (3.8x fewer). The narrow tasks 1-11 slice costs 4695 with the schema (1.27x) and 3579 without it (1.66x; v0.1 did not count the schema). Only outputs are counted extra, because v0.1 calls had no `snippets` argument; tasks 8 and 9 then match their v0.1 sizes (1547 and 665), and tasks 3 and 20 (10 refs or fewer) add nothing. `bun bench/tokens.ts` prints these numbers (`summary` in `bench/results/tokens.json`).
+Like for like (the reference tasks 3, 8, 9, 20 and 21 counted with snippets on, as in v0.1, so that positions instead of lines do not inflate the ratio): all 26 tasks cost 14037 tokens with the schema (3.53x fewer; 13054 and 3.8x before `one-call-answers`, whose names add to every snippet line). The narrow tasks 1-11 slice costs 4789 with the schema (1.24x) and 3628 without it (1.64x; v0.1 did not count the schema). Only outputs are counted extra, because v0.1 calls had no `snippets` argument; tasks 8 and 9 then match their v0.1 sizes (1547 and 665), and tasks 3 and 20 (10 refs or fewer) add nothing. `bun bench/tokens.ts` prints these numbers (`summary` in `bench/results/tokens.json`).
 
 Python tasks (18-26, `python-provider`; basedpyright 1.40.2, `pallets/click` at a pinned commit, and the Python fixture for the rename): groot 3849 tokens, baseline 27530 (7.2x fewer, no schema; the schema is the same 1116 tokens, because a provider adds no tool). Without the two `outline` tasks and the rename task (22, 23, 26), the six lookups cost 1820 against 5046 (2.8x). The tasks 1-17 numbers did not change (3617 against 21607), so the tasks 1-11 ratio is the 1.81x above. Task 20 loses to `rg` for the same reason as task 3: the name is unique and short.
 
-Requests and turns (`bench-v2`): a request is one tool call (every page, every repeat call, every `rg`, Read and Edit). A turn is one round of calls that go out together. Over tasks 1-26, groot makes 34 requests in 28 turns, the baseline 50 requests in 34 turns. groot needs more requests only for paged references (tasks 8 and 21: pages 2 and later go out together in turn 2). The baseline needs more for a type (rg, then Read), for rename (rg, Reads, Edits: 3 turns) and for `symbol_brief` (3 requests in 1 turn, so the brief saves requests but not waits). These numbers are for the scripted flows below, not for a live agent.
+Requests and turns (`bench-v2`): a request is one tool call (every page, every repeat call, every `rg`, Read and Edit). A turn is one round of calls that go out together. Over tasks 1-26, groot makes 27 requests in 27 turns (34 in 28 before the page of 100), the baseline 50 requests in 34 turns. groot needs more than one request only for paged references (task 21: page 2 goes out in turn 2). The baseline needs more for a type (rg, then Read), for rename (rg, Reads, Edits: 3 turns) and for `symbol_brief` (3 requests in 1 turn, so the brief saves requests but not waits). These numbers are for the scripted flows below, not for a live agent.
 
-Tasks 27-30 (`bench-v2`) are outside the C7 numbers above: groot 3097 tokens, baseline 5924. Over all 30 tasks, with the schema once: groot 11679 tokens, 44 requests, 34 turns; baseline 55061 tokens, 54 requests, 38 turns (4.71x fewer tokens; `summary.v2` in the JSON). Tasks 27-28 run on a copy of the monorepo fixture that the script makes, with a test file in four layouts that the TS provider does not know by name: `packages/app-a/test/` with a `tsconfig.test.json` that nothing links, `packages/app-b/src/__tests__/` left out of its `tsconfig.json`, a root `e2e/` folder with its own `tsconfig.json`, and a root `scripts/check.mjs`. Their baselines search the whole copy, and task 28 (a dry run) is compared with the same `rg`. Tasks 29-30 run on `typescript-eslint` (the S1 and S4 repo, at a pinned commit); their baselines are `rg -w` over `packages` with the same TypeScript globs as the oracle. No task showed a `not searched` note, so no groot flow had a repeat call.
+Tasks 27-30 (`bench-v2`) are outside the C7 numbers above: groot 2959 tokens, baseline 5924 (3097 before `one-call-answers`). Over all 30 tasks, with the schema once: groot 12166 tokens, 32 requests, 32 turns; baseline 55449 tokens, 54 requests, 38 turns (4.56x fewer tokens; `summary.v2` in the JSON; 11679 tokens, 44 requests, 34 turns before `one-call-answers`). Tasks 27-28 run on a copy of the monorepo fixture that the script makes, with a test file in four layouts that the TS provider does not know by name: `packages/app-a/test/` with a `tsconfig.test.json` that nothing links, `packages/app-b/src/__tests__/` left out of its `tsconfig.json`, a root `e2e/` folder with its own `tsconfig.json`, and a root `scripts/check.mjs`. Their baselines search the whole copy, and task 28 (a dry run) is compared with the same `rg`. Tasks 29-30 run on `typescript-eslint` (the S1 and S4 repo, at a pinned commit); their baselines are `rg -w` over `packages` with the same TypeScript globs as the oracle. No task showed a `not searched` note, so no groot flow had a repeat call.
+
+`one-call-answers` (D3 item 6) changed references in two ways: the default page is 100 (was 30), and each reference names its enclosing function or member (`src/hono-base.ts  31:36 · basePath 271:24`; `in main:` before a snippet). Every token change of tasks 1-30, against the `java-provider` run:
+
+- Task 3 (monorepo, snippets on): 166 → 178. Each use line gets `in totalA:` and the like; import lines get no name.
+- Task 8 (hono, `HTTPException`, 69 refs): 637 → 576, 3 → 1 requests, 2 → 1 turns. One page instead of three (no repeated header, call and paging line) pays for the names.
+- Task 9 (hono, `mergePath`): 166 → 179. Names only (`basePath`, `#addRoute`, …).
+- Task 14 (`symbol_brief` of `compose`): 137 → 139; the `uses:` items get names. Its baseline (definition + hover + the first references page) 386 → 435: names on that page.
+- Task 15 (`symbol_brief` of `HTTPException`): 122 → 129 (names in `uses:`). Its baseline 509 → 812: the first references page now holds all 69 refs, with names.
+- Task 20 (click, `ClickException`, 15 refs): 163 → 199. Names only; a Python class is used as a type in many functions, so most references start a new run.
+- Task 21 (click, `Context`, 195 refs): 1443 → 2003 (+39%), 7 → 2 requests, turns stay 2. Two pages instead of seven save about 330 tokens; the names cost about 890 (`Context` is a type annotation in 124 functions, and 31 of their names repeat in their file, so they are qualified: `Context.invoke`). This is the worst case seen.
+- Task 24 (`symbol_brief` of `ClickException`): 83 → 94. The doc line is now the docstring's first line; before, basedpyright's markdown rule (`---`) after the signature was taken as the doc line (a fix of this change). Its baseline 247 → 283: names on the references page.
+- Task 27 (layouts): 159 → 182. Names only.
+- Task 29 (tse, `getParserServices`, 75 files): 2158 → 2008, 6 → 2 requests. Task 30 (tse, `isTypeAnyType`): 588 → 577, 2 → 1 requests and turns.
+- All other tasks: no change. The Java tasks 31-32 were not run (battery; jdtls not started). `bench/results/tokens.json` keeps their rows from the `java-provider` run, marked with `earlierRun` (they predate the page of 100 and the enclosing names), so their numbers above are from that run too.
+
+The first run of this change opened every file it asked for names and kept it open. A page of 100 refs then filled the 50-document limit, and task 17 (`lsp_workspace_symbol`) answered with "the open-file limit is reached" (73 → 96 tokens). Files opened for symbols are now closed right after the answer (see Latency); task 17 is back to 73.
 
 `fix-missed-refs` (D3 item 2) made references and rename find files they missed before (see Completeness). Every token change of tasks 1-30, against the `bench-v2` run:
 
@@ -62,7 +78,7 @@ v0.1 for comparison: tasks 1-10 cost 2968 tokens against 5309 (1.8x), with a 948
 
 Method:
 
-- 32 fixed tasks, run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`. The C7 numbers (`totals` and the four keys `tasks1to11`, `tasks1to11LikeForLike`, `all`, `allLikeForLike` in `summary`) cover tasks 1-26 only, so they stay comparable with earlier runs.
+- 37 fixed tasks (1-35, 37, 38), run by `bun bench/tokens.ts`. Raw output of every call, the schema size and the totals are in `bench/results/tokens.json`. The C7 numbers (`totals` and the four keys `tasks1to11`, `tasks1to11LikeForLike`, `all`, `allLikeForLike` in `summary`) cover tasks 1-26 only, so they stay comparable with earlier runs.
 - Tasks 1-5 and 11 run on the test fixtures (a single package, a monorepo, and a copy of the single package with extra files). Tasks 6-10 and 12-17 run on `honojs/hono` at a pinned commit (see `spikes/README.md`). Tasks 18-25 run on `pallets/click` at a pinned commit, task 26 on the Python fixture. Tasks 27-28 run on a generated copy of the monorepo fixture, tasks 29-30 on `typescript-eslint` at a pinned commit. The script checks the commits, and starts the Python server from `GROOT_PY_SERVER_PATH` (default: the repo's `basedpyright` dev dependency). Click is read as source and not installed. The script checks each clone only when it exists, so a missing clone skips its tasks.
 - Count = the call text plus the output text, for every step, on both sides. For groot, the call text is the tool name and its JSON arguments.
 - Each task has two flows, `groot` and `baseline`, with tokens, requests and turns (`flows` in each result; its steps are the `groot` and `baseline` arrays). Each step has its tool and its turn. The turn rule: a step starts a new turn only when it needs an earlier output (a file list from `rg`, a total from a page header, a file that an Edit must read first). So paged references take 2 turns (page 1, then the other pages together), the rename baseline 3 (`rg`, Reads, Edits), the type baseline of task 7 3 (`rg`, `rg` in the imported file, Read), and the `symbol_brief` baseline 1 (three independent calls).
@@ -74,7 +90,7 @@ Method:
   - references: `rg` only. groot pages through all results (`offset`), and every page is counted. With snippets on, groot gives the same lines as `rg`. With auto snippets off (more than 10 refs in total), groot gives only positions, and `rg` gives the source lines too, so the ratio there is not like for like.
   - diagnostics: `tsc --noEmit` for the project. Its call text is counted as plain text, as before.
   - outline: a Read of the whole file (numbered lines), which is what an agent does to learn what a file holds.
-  - symbol_brief: not `rg`. The baseline is what an agent does without it: `lsp_definition`, `lsp_hover` and the first page of `lsp_references` (30 refs, with the count), all at the same position. Both sides use groot output, so the ratio shows the gain of one call over three, not of groot over `rg`.
+  - symbol_brief: not `rg`. The baseline is what an agent does without it: `lsp_definition`, `lsp_hover` and the first page of `lsp_references` (100 refs since `one-call-answers`, 30 before, with the count), all at the same position. Both sides use groot output, so the ratio shows the gain of one call over three, not of groot over `rg`.
   - lsp_workspace_symbol: one `rg` for the declaration, `(class|interface|type|enum|function|const|let|var|namespace) <name>`. This is a strong but fair baseline: the script already knows the name is a declaration and which keywords start one. Its output line already shows the kind and the location, so no Read is needed after it, and the same `rg` over the whole repo (no `src` given) returns the same lines on hono. It does not cover `export { x as y }`, class members, or a symbol that is declared in a way the regex lacks.
   - rename: `rg`, a read of every file (an edit tool needs it), and one `replace_all` edit per file.
 - Not counted: the edit that causes the diagnostics, model reasoning, and the tool schema (reported above, once per session).
@@ -94,6 +110,20 @@ Caveats:
 - Small fixtures understate the gain. The baseline cost grows with file size; groot's output does not.
 - The baseline is optimistic for grep. A real agent often reads whole files and more files than the script does.
 
+## One-call tasks (33-38)
+
+Question: do `body` and the enclosing names save requests and turns? Tasks 33-35 compare three flows: `groot` (one call with `body: true`), `before` (the same groot call without `body`, then a Read of exactly the body's lines: optimistic for it, because an agent does not know the lines before the first answer) and `baseline` (`rg -n -w`, then a Read by the bench's read rule). Tasks 37-38 ask which functions use a name; the baseline is `git grep -n -p -w`, which prints the enclosing function line above each hit (a fair "rich" baseline). These tasks are summed only in `summary.oneCall`, so the other totals stay comparable.
+
+| #   | Task | Repo | groot | before | Baseline | groot req / turns | before req / turns | Baseline req / turns |
+| --- | ---- | ---- | ----- | ------ | -------- | ----------------- | ------------------ | -------------------- |
+| 33 | body of `compose` from its call site (59 lines) | hono | 416 | 612 | 987 | 1 / 1 | 2 / 2 | 2 / 2 |
+| 34 | body and users of `mergePath` (`symbol_brief`) | hono | 206 | 256 | 1542 | 1 / 1 | 2 / 2 | 2 / 2 |
+| 35 | body of `augment_usage_errors` from its call site | click | 160 | 219 | 385 | 1 / 1 | 2 / 2 | 2 / 2 |
+| 37 | which functions use `mergePath` | hono | 179 | | 1300 | 1 / 1 | | 1 / 1 |
+| 38 | which functions use `augment_usage_errors` | click | 80 | | 118 | 1 / 1 | | 1 / 1 |
+
+Over the five tasks: groot 1041 tokens, 5 requests, 5 turns; baseline 4332 tokens, 8 requests, 8 turns. Over tasks 33-35, the `before` flow costs 1087 tokens in 6 requests and 6 turns, against 782 tokens in 3 and 3 with `body`. The body is plain lines (no line numbers), so the same lines cost less than through Read, and the answer needs no second turn. Task name addressing (a body by name with no `line`, planned as task 36) is split out to the change `name-addressing`.
+
 ## Completeness
 
 Question: does a references or rename answer list every file that uses the symbol? The benchmark checks this on every task whose answer is a set of places: 3, 5, 8, 9, 20, 21, 26, 27, 28, 29 and 30.
@@ -112,7 +142,7 @@ Question: does a references or rename answer list every file that uses the symbo
 
 Result over the 11 tasks: 184 oracle files; 171 found, 0 named, 13 explained, 0 known misses, 0 unexplained, 0 groot-only, 0 stale notes. The baselines miss 18 files and list 13 that are not references.
 
-With the Java tasks 31 and 32 (13 tasks): 233 oracle files; 209 found, 24 explained, 0 named, 0 known misses, 0 unexplained. The 3 real misses of S7b are closed:
+With the Java tasks 31 and 32 (13 tasks, in the `java-provider` run; their rows are kept with `earlierRun` and are not checked again until Java runs): 233 oracle files; 209 found, 24 explained, 0 named, 0 known misses, 0 unexplained. The 3 real misses of S7b are closed:
 
 - Task 32 (`Mockito`, the check limited to `mockito-integration-tests/junit-jupiter-parallel-tests`): `NestedParallelTest.java` and `ParallelBugTest.java` are found. The check is limited to that subproject because about 650 files name `Mockito` only in imports, Javadoc or strings.
 - Task 31 (`MockMaker`): `DoNotmockEnforcerTest.java` (extensions-tests) names `MockMaker` only in a block comment, so it is `not-a-ref`. S7b counted it as real because its check saw no comment marker on that line. The other 10 `rg`-only files are Javadoc, comments, strings and the declaration.
@@ -133,7 +163,7 @@ Limits:
 
 ## Latency
 
-Warm p50 per tool is 1-3 ms on the fixtures, and at most 33 ms on hono (references and rename dry run), on Node 24. On Python (`pallets/click`, basedpyright 1.40.2) it is 1-5 ms for every tool, with `outline`, `symbol_brief`, `lsp_workspace_symbol` and `lsp_definition` with `kind: implementation` (the second `lsp_definition` row) included. These were 515 ms at first: basedpyright reports each references or implementation request as a progress, which made the next call wait a quiet period. The Python engine now tells readiness to ignore that progress (`ignoreProgress`). Raw numbers: `bench/results/latency.json` (`bun bench/latency.ts`). The first call in a project is cold: expect about 1.5 s on hono and up to 8 s on a large monorepo. The tool says "server warming up" and asks you to retry when it takes longer than 15 s.
+Warm p50 per tool is 1-4 ms on the fixtures, and at most 163 ms on hono (references of `HTTPException`: 69 refs in 21 files), on Node 24. Before `one-call-answers` it was at most 33 ms on hono. The names cost the rest: for each file of the page with a reference off an import line, groot opens the file, asks `documentSymbol`, and closes the file again (one file at a time, about 9 ms per file on hono). `symbol_brief` on hono (`HTTPException`, `uses:` with names) is 67 ms. On click, references of `ClickException` take 12 ms (3 before), references of `Context` (a first page of 100 refs, new row) 22 ms, and `symbol_brief` 12 ms (5 before). Some p95 values are now about 500 ms (references and rename dry runs on the fixtures and hono): the calls run back to back, and opening and closing files can make the server report work, so the next call waits the 500 ms quiet time; an agent's calls are seconds apart. On Python (`pallets/click`, basedpyright 1.40.2) it was 1-5 ms for every tool before `one-call-answers`, with `outline`, `symbol_brief`, `lsp_workspace_symbol` and `lsp_definition` with `kind: implementation` (the second `lsp_definition` row) included. These were 515 ms at first: basedpyright reports each references or implementation request as a progress, which made the next call wait a quiet period. The Python engine now tells readiness to ignore that progress (`ignoreProgress`). Raw numbers: `bench/results/latency.json` (`bun bench/latency.ts`). The first call in a project is cold: expect about 1.5 s on hono and up to 8 s on a large monorepo. The tool says "server warming up" and asks you to retry when it takes longer than 15 s.
 
 `outline` does not wait for project loading (it waits only on a server that is importing). First `outline` of 6 new files on a warm server, through the built CLI on Node 24: ts-ls on hono 508-527 ms before, 6-36 ms after; basedpyright on click 507-523 ms before, 2-25 ms after. The outlines were identical before and after. Before, each newly opened file waited the 500 ms open grace of readiness.
 
@@ -154,7 +184,7 @@ A scan of a large tree costs about 100 ms, so a call that comes less than 2 s af
 
 ### Benchmark tasks (31-32)
 
-`bun bench/tokens.ts` runs them when `spikes/.cache/mockito` is cloned (see `spikes/README.md`) and jdtls is found (`GROOT_JDTLS_PATH` or PATH); else it skips them. `GROOT_JAVA_HOME` is passed on (measured with JDK 25, jdtls 1.63.0). Before the tasks, a warm-up repeats a call until the answer is not "importing"; it is not counted. The first import of mockito took about 30 s here with a warm `~/.gradle`; a first run with an empty `~/.gradle` took 130 s in S7b. For Gradle builds jdtls starts a Gradle daemon, which stays after groot stops jdtls (Gradle's own idle timeout); stop it with `pkill -f GradleDaemon` or `./gradlew --stop`.
+`bun bench/tokens.ts` runs them when `spikes/.cache/mockito` is cloned (see `spikes/README.md`) and jdtls is found (`GROOT_JDTLS_PATH` or PATH); else it skips them and keeps their rows from the last `bench/results/tokens.json`, marked with `earlierRun` (which run, and what changed since). Rows with `earlierRun` count only in `summary.java`, which carries the same field; every other sum and the completeness check use the rows of the current run. `GROOT_JAVA_HOME` is passed on (measured with JDK 25, jdtls 1.63.0). Before the tasks, a warm-up repeats a call until the answer is not "importing"; it is not counted. The first import of mockito took about 30 s here with a warm `~/.gradle`; a first run with an empty `~/.gradle` took 130 s in S7b. For Gradle builds jdtls starts a Gradle daemon, which stays after groot stops jdtls (Gradle's own idle timeout); stop it with `pkill -f GradleDaemon` or `./gradlew --stop`.
 
 ### Ready signal
 
