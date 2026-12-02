@@ -1,11 +1,12 @@
 ## 1. Baseline
 
-- [ ] 1.1 On the branch, before any code change, run `bun run verify` and save the test count (pass/skip/fail); verify it is green, so later runs compare against it
+- [x] 1.1 On the branch, before any code change, run `bun run verify` and save the test count (pass/skip/fail); verify it is green, so later runs compare against it
+  - Baseline: 651 pass, 0 skip, 0 fail (2063 expect calls, 53 files)
 
 ## 2. Supervisor
 
-- [ ] 2.1 Create `src/lsp/server-supervisor.ts` with `ServerState`, `SupervisorTimeouts`, `engineName`, `SupervisorHooks` and `ServerSupervisor`; move the supervisor part (design.md Context) into it line by line, with the `attach`, `reset` and `restarted` hooks at the places in design.md Decision 3; verify `bun check` passes
-- [ ] 2.2 In `server-handle.ts`, build the supervisor and delegate `start`, `request`, `notify`, `shutdown`, `usable`, `lastStderr` and the getters (`engineId`, `pid`, `status`, `failureMessage`, `launchedAt`, `failureReported`, `caps`); `HandleTimeouts` extends `SupervisorTimeouts`; verify `bun test test/lsp/server-handle.test.ts` passes with no test edits
+- [x] 2.1 Create `src/lsp/server-supervisor.ts` with `ServerState`, `SupervisorTimeouts`, `engineName`, `SupervisorHooks` and `ServerSupervisor`; move the supervisor part (design.md Context) into it line by line, with the `attach`, `reset` and `restarted` hooks at the places in design.md Decision 3; verify `bun check` passes
+- [x] 2.2 In `server-handle.ts`, build the supervisor and delegate `start`, `request`, `notify`, `shutdown`, `usable`, `lastStderr` and the getters (`engineId`, `pid`, `status`, `failureMessage`, `launchedAt`, `failureReported`, `caps`); `HandleTimeouts` extends `SupervisorTimeouts`; verify `bun test test/lsp/server-handle.test.ts` passes with no test edits
 
 ## 3. Readiness
 
