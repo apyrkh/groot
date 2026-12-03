@@ -1,1 +1,1 @@
-basedpyright updates imports only for a rename in the same folder, not for a move to another folder. Rename the file in place with lsp_move_file, or move it by hand and run lsp_diagnostics on the importers
+basedpyright cannot update imports for a move to another folder: its edit renames only the last module name and keeps the old package path (https://github.com/DetachHead/basedpyright). Rename the file in place with lsp_move_file, or move it by hand and run lsp_diagnostics on the importers

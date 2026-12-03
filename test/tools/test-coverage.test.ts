@@ -106,6 +106,16 @@ describe("a test config that tsconfig.json does not reference", () => {
   }, 90_000);
 });
 
+describe("a file move past the dependents cap", () => {
+  test("one real call loads every project and moves the file", async () => {
+    const { call, read } = setup({ extraTests: 14 });
+    const r = await call("lsp_move_file", { file: "src/lib.ts", newPath: "src/core/lib.ts" });
+    expect(r.isError).toBeUndefined();
+    expect(r.text).not.toContain("not started");
+    expect(read("test/sub/m13.test.ts")).toContain("src/core/lib");
+  }, 90_000);
+});
+
 describe("more isolated test files than can stay open", () => {
   test("a real rename refuses with no repeat advice; a dry run says to search as text", async () => {
     const { call, read } = setup({ extraTests: 50 });
