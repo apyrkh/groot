@@ -1,6 +1,7 @@
 import type { ToolSpec } from "../core/tool-core";
 import { definitionTool } from "./definition";
 import { diagnosticsTool } from "./diagnostics";
+import { fixImportsTool } from "./fix-imports";
 import { hoverTool } from "./hover";
 import { moveFileTool } from "./move-file";
 import { outlineTool } from "./outline";
@@ -17,6 +18,7 @@ export const allTools: readonly ToolSpec[] = [
   diagnosticsTool,
   renameTool,
   moveFileTool,
+  fixImportsTool,
   outlineTool,
   symbolBriefTool,
   workspaceSymbolTool,

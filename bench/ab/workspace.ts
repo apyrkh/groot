@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { repoRoot } from "../client";
 
-export type Repo = "hono" | "tse" | "click" | "mockito";
+export type Repo = "hono" | "tse" | "click" | "mockito" | "vue";
 
 /** The pinned commits (spikes/README.md table; the same as bench/tokens.ts). */
 export const SHAS: Record<Repo, string> = {
@@ -14,6 +14,7 @@ export const SHAS: Record<Repo, string> = {
   tse: "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
   click: "08b803cf32ceb2ae6a772c62d5da42757a897d44",
   mockito: "32938e6e79f1a650fff2ffe099a10b2c5cd7aee8",
+  vue: "ce70d74e973e9a0e48af3d828955d592a0dfb979",
 };
 
 export const cacheDir = join(repoRoot, "spikes/.cache");
@@ -67,7 +68,8 @@ export interface Workspace {
 export function makeCopy(repo: Repo): Workspace {
   const base = realpathSync(mkdtempSync(join(tmpdir(), `${TEMP_PREFIX}${repo}-`)));
   const dir = join(base, repo);
-  execFileSync("cp", ["-c", "-R", cloneDir(repo), dir]);
+  // The real folder: a linked clone (a worktree sharing the main cache) would copy the link.
+  execFileSync("cp", ["-c", "-R", realpathSync(cloneDir(repo)), dir]);
   const parents = parentInstructionFiles(dir);
   if (parents.length > 0) {
     rmSync(base, { recursive: true, force: true });
@@ -80,6 +82,13 @@ export function makeCopy(repo: Repo): Workspace {
     throw new Error(`${repo} copy is not clean at ${SHAS[repo]}`);
   }
   return { base, dir };
+}
+
+/** As `applyAndCommit`, and commits new files too. */
+export function applyAndCommitAll(dir: string, patch: string, message: string): void {
+  git(dir, ["apply", "--whitespace=nowarn", patch]);
+  git(dir, ["add", "-A"]);
+  git(dir, ["commit", "-q", "-m", message]);
 }
 
 /** Applies a patch and commits it, so `git diff` after the run shows only the agent's work. */

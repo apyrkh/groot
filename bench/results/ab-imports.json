@@ -1,0 +1,527 @@
+{
+  "campaign": "imports",
+  "date": "2026-12-03",
+  "agent": "Claude Code",
+  "versions": [
+    "2.1.336"
+  ],
+  "models": [
+    "sonnet"
+  ],
+  "efforts": [
+    "medium"
+  ],
+  "groot": {
+    "version": "0.5.0",
+    "commit": "c75045f"
+  },
+  "repos": {
+    "vue": "ce70d74e973e9a0e48af3d828955d592a0dfb979"
+  },
+  "note": "Report by baseline: compare plain+groot only with plain, rich+groot only with rich.",
+  "caveats": [],
+  "stats": [
+    {
+      "task": "vue-fix-imports",
+      "arm": "plain",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.07739470000000001,
+        "min": 0.0631046,
+        "max": 0.1142764
+      },
+      "turns": {
+        "median": 7,
+        "min": 5,
+        "max": 8
+      },
+      "toolCalls": {
+        "median": 6,
+        "min": 4,
+        "max": 7
+      },
+      "inputTokens": {
+        "median": 133154,
+        "min": 89094,
+        "max": 163556
+      },
+      "outputTokens": {
+        "median": 1807,
+        "min": 1625,
+        "max": 2257
+      },
+      "wallSec": {
+        "median": 18.743,
+        "min": 16.639,
+        "max": 22.961
+      },
+      "toolMix": {
+        "Bash:head": 5,
+        "Bash:sed": 5,
+        "Bash:other": 13,
+        "Bash:git": 1,
+        "Bash:grep": 2,
+        "Bash:npx": 2,
+        "bash": 1
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "vue-fix-imports",
+      "arm": "plain+groot+instr",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0750467,
+        "min": 0.0656347,
+        "max": 0.1244472
+      },
+      "turns": {
+        "median": 8,
+        "min": 7,
+        "max": 10
+      },
+      "toolCalls": {
+        "median": 7,
+        "min": 6,
+        "max": 9
+      },
+      "inputTokens": {
+        "median": 139370,
+        "min": 115027,
+        "max": 162750
+      },
+      "outputTokens": {
+        "median": 1768,
+        "min": 1578,
+        "max": 2379
+      },
+      "wallSec": {
+        "median": 21.368,
+        "min": 18.285,
+        "max": 25.749
+      },
+      "toolMix": {
+        "ToolSearch": 5,
+        "groot:lsp_fix_imports": 5,
+        "Read": 5,
+        "Bash:sed": 5,
+        "Edit": 4,
+        "Bash:other": 4,
+        "groot:lsp_diagnostics": 2,
+        "Bash:git": 4,
+        "Bash:npx": 2,
+        "Bash:grep": 1
+      },
+      "stops": {
+        "done": 5
+      }
+    }
+  ],
+  "runs": [
+    {
+      "id": "vue-fix-imports.plain.r1",
+      "task": "vue-fix-imports",
+      "arm": "plain",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 7,
+      "toolCalls": 6,
+      "costUsd": 0.1142764,
+      "usage": {
+        "input": 14,
+        "output": 1710,
+        "cacheWrite": 21496,
+        "cacheRead": 111644
+      },
+      "wallMs": 17462,
+      "calls": {
+        "Bash:head": 1,
+        "Bash:sed": 1,
+        "Bash:other": 3,
+        "Bash:git": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "vue-fix-imports.plain+groot+instr.r1",
+      "task": "vue-fix-imports",
+      "arm": "plain+groot+instr",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 10,
+      "toolCalls": 9,
+      "costUsd": 0.1244472,
+      "usage": {
+        "input": 14,
+        "output": 1920,
+        "cacheWrite": 23348,
+        "cacheRead": 118272
+      },
+      "wallMs": 22280,
+      "calls": {
+        "ToolSearch": 1,
+        "groot:lsp_fix_imports": 1,
+        "Read": 1,
+        "Bash:sed": 1,
+        "Edit": 1,
+        "Bash:other": 1,
+        "groot:lsp_diagnostics": 1,
+        "Bash:git": 1,
+        "Bash:npx": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      },
+      "checkDetail": "ok",
+      "recheck": "re-checked after the check fix (the import strip had dropped the comments before the first import); stored fail was a check bug"
+    },
+    {
+      "id": "vue-fix-imports.plain.r2",
+      "task": "vue-fix-imports",
+      "arm": "plain",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 8,
+      "toolCalls": 7,
+      "costUsd": 0.09363400000000001,
+      "usage": {
+        "input": 16,
+        "output": 2257,
+        "cacheWrite": 14020,
+        "cacheRead": 149520
+      },
+      "wallMs": 22961,
+      "calls": {
+        "Bash:head": 1,
+        "Bash:sed": 2,
+        "Bash:other": 3,
+        "Bash:grep": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "vue-fix-imports.plain+groot+instr.r2",
+      "task": "vue-fix-imports",
+      "arm": "plain+groot+instr",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 8,
+      "toolCalls": 7,
+      "costUsd": 0.0750467,
+      "usage": {
+        "input": 14,
+        "output": 1768,
+        "cacheWrite": 11129,
+        "cacheRead": 128227
+      },
+      "wallMs": 21368,
+      "calls": {
+        "ToolSearch": 1,
+        "groot:lsp_fix_imports": 1,
+        "Read": 1,
+        "Bash:sed": 1,
+        "Edit": 1,
+        "Bash:npx": 1,
+        "Bash:grep": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "vue-fix-imports.plain+groot+instr.r3",
+      "task": "vue-fix-imports",
+      "arm": "plain+groot+instr",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 7,
+      "toolCalls": 6,
+      "costUsd": 0.07393179999999999,
+      "usage": {
+        "input": 12,
+        "output": 1721,
+        "cacheWrite": 11490,
+        "cacheRead": 107378
+      },
+      "wallMs": 20734,
+      "calls": {
+        "ToolSearch": 1,
+        "groot:lsp_fix_imports": 1,
+        "Read": 1,
+        "Bash:sed": 1,
+        "Bash:other": 1,
+        "Bash:git": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      },
+      "checkDetail": "ok",
+      "recheck": "re-checked after the check fix (the import strip had dropped the comments before the first import); stored fail was a check bug"
+    },
+    {
+      "id": "vue-fix-imports.plain.r3",
+      "task": "vue-fix-imports",
+      "arm": "plain",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0631046,
+      "usage": {
+        "input": 10,
+        "output": 1807,
+        "cacheWrite": 9258,
+        "cacheRead": 79826
+      },
+      "wallMs": 16639,
+      "calls": {
+        "Bash:head": 1,
+        "Bash:sed": 1,
+        "Bash:other": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "vue-fix-imports.plain.r4",
+      "task": "vue-fix-imports",
+      "arm": "plain",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 7,
+      "toolCalls": 6,
+      "costUsd": 0.07117290000000001,
+      "usage": {
+        "input": 14,
+        "output": 1625,
+        "cacheWrite": 10672,
+        "cacheRead": 122069
+      },
+      "wallMs": 22682,
+      "calls": {
+        "Bash:head": 1,
+        "Bash:npx": 2,
+        "bash": 1,
+        "Bash:grep": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "vue-fix-imports.plain+groot+instr.r4",
+      "task": "vue-fix-imports",
+      "arm": "plain+groot+instr",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 8,
+      "toolCalls": 7,
+      "costUsd": 0.0656347,
+      "usage": {
+        "input": 12,
+        "output": 1578,
+        "cacheWrite": 9828,
+        "cacheRead": 105187
+      },
+      "wallMs": 18285,
+      "calls": {
+        "ToolSearch": 1,
+        "groot:lsp_fix_imports": 1,
+        "Read": 1,
+        "Bash:sed": 1,
+        "Edit": 1,
+        "Bash:other": 1,
+        "groot:lsp_diagnostics": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      },
+      "checkDetail": "ok",
+      "recheck": "re-checked after the check fix (the import strip had dropped the comments before the first import); stored fail was a check bug"
+    },
+    {
+      "id": "vue-fix-imports.plain+groot+instr.r5",
+      "task": "vue-fix-imports",
+      "arm": "plain+groot+instr",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 9,
+      "toolCalls": 8,
+      "costUsd": 0.0883657,
+      "usage": {
+        "input": 16,
+        "output": 2379,
+        "cacheWrite": 12377,
+        "cacheRead": 150357
+      },
+      "wallMs": 25749,
+      "calls": {
+        "ToolSearch": 1,
+        "groot:lsp_fix_imports": 1,
+        "Read": 1,
+        "Bash:sed": 1,
+        "Edit": 1,
+        "Bash:git": 2,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "vue-fix-imports.plain.r5",
+      "task": "vue-fix-imports",
+      "arm": "plain",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 7,
+      "toolCalls": 6,
+      "costUsd": 0.07739470000000001,
+      "usage": {
+        "input": 14,
+        "output": 1871,
+        "cacheWrite": 11564,
+        "cacheRead": 124007
+      },
+      "wallMs": 18743,
+      "calls": {
+        "Bash:head": 1,
+        "Bash:sed": 1,
+        "Bash:other": 4
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    }
+  ]
+}

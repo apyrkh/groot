@@ -98,6 +98,16 @@ const CLIENT_CAPABILITIES = {
     hover: { contentFormat: ["markdown", "plaintext"] },
     documentSymbol: { hierarchicalDocumentSymbolSupport: true },
     publishDiagnostics: { versionSupport: true },
+    // lsp_fix_imports: import quick fixes and the remove-unused source action, with edits.
+    codeAction: {
+      dynamicRegistration: false,
+      isPreferredSupport: true,
+      dataSupport: true,
+      resolveSupport: { properties: ["edit"] },
+      codeActionLiteralSupport: {
+        codeActionKind: { valueSet: ["", "quickfix", "source", "source.removeUnusedImports"] },
+      },
+    },
   },
 };
 
@@ -493,8 +503,9 @@ export class ServerSupervisor {
       { uri: this.runtime.toFileUri(this.root), name: "root" },
     ]);
     client.onRequest("workspace/configuration", (params) => {
-      const items = (params as { items?: { section?: string }[] } | null)?.items ?? [];
-      return items.map((i) => setup.configuration(i.section));
+      const items =
+        (params as { items?: { section?: string; scopeUri?: string }[] } | null)?.items ?? [];
+      return Promise.all(items.map((i) => setup.configuration(i.section, i.scopeUri)));
     });
     client.onNotification("window/logMessage", (params) => {
       const m = (params as { message?: string } | null)?.message;

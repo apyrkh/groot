@@ -396,6 +396,13 @@ export class ServerHandle {
     return this.docs.peek(path);
   }
 
+  /** See `EngineSetup.beforeEdits`: before groot asks for edits in this open file. */
+  beforeEdits(path: string): void {
+    const hook = this.sup.setup?.beforeEdits;
+    const doc = this.docs.peek(path);
+    if (hook && doc) hook({ text: doc.text, notify: (m, p) => this.sup.notify(m, p) });
+  }
+
   /** Same as `sync`; kept for callers that only need the file to be open. */
   async open(path: string): Promise<void> {
     await this.sync(path);

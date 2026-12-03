@@ -1,0 +1,420 @@
+diff --git a/packages/runtime-core/src/componentProps.ts b/packages/runtime-core/src/componentProps.ts
+index eccb28a..101cdf4 100644
+--- a/packages/runtime-core/src/componentProps.ts
++++ b/packages/runtime-core/src/componentProps.ts
+@@ -69,7 +69,7 @@ export interface PropOptions<T = any, D = T> {
+ 
+ export type PropType<T> = PropConstructor<T> | (PropConstructor<T> | null)[]
+ 
+-type PropConstructor<T = any> =
++export type PropConstructor<T = any> =
+   { new (...args: any[]): T & {} } | { (): T } | PropMethod<T>
+ 
+ // Function-like constructor so that `Function as PropType<() => void>`
+@@ -628,202 +628,3 @@ function validatePropName(key: string) {
+   }
+   return false
+ }
+-
+-// dev only
+-// use function string name to check type constructors
+-// so that it works across vms / iframes.
+-function getType(ctor: Prop<any> | null): string {
+-  // Early return for null to avoid unnecessary computations
+-  if (ctor === null) {
+-    return 'null'
+-  }
+-
+-  // Avoid using regex for common cases by checking the type directly
+-  if (typeof ctor === 'function') {
+-    // Using name property to avoid converting function to string
+-    return ctor.name || ''
+-  } else if (typeof ctor === 'object') {
+-    // Attempting to directly access constructor name if possible
+-    const name = ctor.constructor && ctor.constructor.name
+-    return name || ''
+-  }
+-
+-  // Fallback for other types (though they're less likely to have meaningful names here)
+-  return ''
+-}
+-
+-/**
+- * dev only
+- */
+-function validateProps(
+-  rawProps: Data,
+-  props: Data,
+-  instance: ComponentInternalInstance,
+-) {
+-  const resolvedValues = toRaw(props)
+-  const options = instance.propsOptions[0]
+-  const camelizePropsKey = Object.keys(rawProps).map(key => camelize(key))
+-  for (const key in options) {
+-    let opt = options[key]
+-    if (opt == null) continue
+-    validateProp(
+-      key,
+-      resolvedValues[key],
+-      opt,
+-      __DEV__ ? shallowReadonly(resolvedValues) : resolvedValues,
+-      !camelizePropsKey.includes(key),
+-    )
+-  }
+-}
+-
+-/**
+- * dev only
+- */
+-function validateProp(
+-  name: string,
+-  value: unknown,
+-  prop: PropOptions,
+-  props: Data,
+-  isAbsent: boolean,
+-) {
+-  const { type, required, validator, skipCheck } = prop
+-  // required!
+-  if (required && isAbsent) {
+-    warn('Missing required prop: "' + name + '"')
+-    return
+-  }
+-  // missing but optional
+-  if (value == null && !required) {
+-    return
+-  }
+-  // type check
+-  if (type != null && type !== true && !skipCheck) {
+-    let isValid = false
+-    const types = isArray(type) ? type : [type]
+-    const expectedTypes = []
+-    // value is valid as long as one of the specified types match
+-    for (let i = 0; i < types.length && !isValid; i++) {
+-      const { valid, expectedType } = assertType(value, types[i])
+-      expectedTypes.push(expectedType || '')
+-      isValid = valid
+-    }
+-    if (!isValid) {
+-      warn(getInvalidTypeMessage(name, value, expectedTypes))
+-      return
+-    }
+-  }
+-  // custom validator
+-  if (validator && !validator(value, props)) {
+-    warn('Invalid prop: custom validator check failed for prop "' + name + '".')
+-  }
+-}
+-
+-const isSimpleType = /*@__PURE__*/ makeMap(
+-  'String,Number,Boolean,Function,Symbol,BigInt',
+-)
+-
+-type AssertionResult = {
+-  valid: boolean
+-  expectedType: string
+-}
+-
+-/**
+- * dev only
+- */
+-function assertType(
+-  value: unknown,
+-  type: PropConstructor | null,
+-): AssertionResult {
+-  let valid
+-  const expectedType = getType(type)
+-  if (expectedType === 'null') {
+-    valid = value === null
+-  } else if (isSimpleType(expectedType)) {
+-    const t = typeof value
+-    valid = t === expectedType.toLowerCase()
+-    // for primitive wrapper objects
+-    if (!valid && t === 'object') {
+-      valid = value instanceof (type as PropConstructor)
+-    }
+-  } else if (expectedType === 'Object') {
+-    valid = isObject(value)
+-  } else if (expectedType === 'Array') {
+-    valid = isArray(value)
+-  } else {
+-    valid = value instanceof (type as PropConstructor)
+-  }
+-  return {
+-    valid,
+-    expectedType,
+-  }
+-}
+-
+-/**
+- * dev only
+- */
+-function getInvalidTypeMessage(
+-  name: string,
+-  value: unknown,
+-  expectedTypes: string[],
+-): string {
+-  if (expectedTypes.length === 0) {
+-    return (
+-      `Prop type [] for prop "${name}" won't match anything.` +
+-      ` Did you mean to use type Array instead?`
+-    )
+-  }
+-  let message =
+-    `Invalid prop: type check failed for prop "${name}".` +
+-    ` Expected ${expectedTypes.map(capitalize).join(' | ')}`
+-  const expectedType = expectedTypes[0]
+-  const receivedType = toRawType(value)
+-  const expectedValue = styleValue(value, expectedType)
+-  const receivedValue = styleValue(value, receivedType)
+-  // check if we need to specify expected value
+-  if (
+-    expectedTypes.length === 1 &&
+-    isExplicable(expectedType) &&
+-    isCoercible(expectedType, receivedType)
+-  ) {
+-    message += ` with value ${expectedValue}`
+-  }
+-  message += `, got ${receivedType} `
+-  // check if we need to specify received value
+-  if (isExplicable(receivedType)) {
+-    message += `with value ${receivedValue}.`
+-  }
+-  return message
+-}
+-
+-/**
+- * dev only
+- */
+-function styleValue(value: unknown, type: string): string {
+-  if (isSymbol(value)) {
+-    return value.toString()
+-  } else if (type === 'String') {
+-    return `"${value}"`
+-  } else if (type === 'Number') {
+-    return `${Number(value)}`
+-  } else {
+-    return `${value}`
+-  }
+-}
+-
+-/**
+- * dev only
+- */
+-function isExplicable(type: string): boolean {
+-  const explicitTypes = ['string', 'number', 'boolean']
+-  return explicitTypes.some(elem => type.toLowerCase() === elem)
+-}
+-
+-/**
+- * dev only
+- */
+-function isCoercible(...args: string[]): boolean {
+-  return args.every(elem => {
+-    const value = elem.toLowerCase()
+-    return value !== 'boolean' && value !== 'symbol'
+-  })
+-}
+diff --git a/packages/runtime-core/src/componentPropsValidation.ts b/packages/runtime-core/src/componentPropsValidation.ts
+new file mode 100644
+index 0000000..ec6f07e
+--- /dev/null
++++ b/packages/runtime-core/src/componentPropsValidation.ts
+@@ -0,0 +1,198 @@
++// dev only
++// use function string name to check type constructors
++// so that it works across vms / iframes.
++function getType(ctor: Prop<any> | null): string {
++  // Early return for null to avoid unnecessary computations
++  if (ctor === null) {
++    return 'null'
++  }
++
++  // Avoid using regex for common cases by checking the type directly
++  if (typeof ctor === 'function') {
++    // Using name property to avoid converting function to string
++    return ctor.name || ''
++  } else if (typeof ctor === 'object') {
++    // Attempting to directly access constructor name if possible
++    const name = ctor.constructor && ctor.constructor.name
++    return name || ''
++  }
++
++  // Fallback for other types (though they're less likely to have meaningful names here)
++  return ''
++}
++
++/**
++ * dev only
++ */
++export function validateProps(
++  rawProps: Data,
++  props: Data,
++  instance: ComponentInternalInstance,
++): void {
++  const resolvedValues = toRaw(props)
++  const options = instance.propsOptions[0]
++  const camelizePropsKey = Object.keys(rawProps).map(key => camelize(key))
++  for (const key in options) {
++    let opt = options[key]
++    if (opt == null) continue
++    validateProp(
++      key,
++      resolvedValues[key],
++      opt,
++      __DEV__ ? shallowReadonly(resolvedValues) : resolvedValues,
++      !camelizePropsKey.includes(key),
++    )
++  }
++}
++
++/**
++ * dev only
++ */
++function validateProp(
++  name: string,
++  value: unknown,
++  prop: PropOptions,
++  props: Data,
++  isAbsent: boolean,
++) {
++  const { type, required, validator, skipCheck } = prop
++  // required!
++  if (required && isAbsent) {
++    warn('Missing required prop: "' + name + '"')
++    return
++  }
++  // missing but optional
++  if (value == null && !required) {
++    return
++  }
++  // type check
++  if (type != null && type !== true && !skipCheck) {
++    let isValid = false
++    const types = isArray(type) ? type : [type]
++    const expectedTypes = []
++    // value is valid as long as one of the specified types match
++    for (let i = 0; i < types.length && !isValid; i++) {
++      const { valid, expectedType } = assertType(value, types[i])
++      expectedTypes.push(expectedType || '')
++      isValid = valid
++    }
++    if (!isValid) {
++      warn(getInvalidTypeMessage(name, value, expectedTypes))
++      return
++    }
++  }
++  // custom validator
++  if (validator && !validator(value, props)) {
++    warn('Invalid prop: custom validator check failed for prop "' + name + '".')
++  }
++}
++
++const isSimpleType = /*@__PURE__*/ makeMap(
++  'String,Number,Boolean,Function,Symbol,BigInt',
++)
++
++type AssertionResult = {
++  valid: boolean
++  expectedType: string
++}
++
++/**
++ * dev only
++ */
++function assertType(
++  value: unknown,
++  type: PropConstructor | null,
++): AssertionResult {
++  let valid
++  const expectedType = getType(type)
++  if (expectedType === 'null') {
++    valid = value === null
++  } else if (isSimpleType(expectedType)) {
++    const t = typeof value
++    valid = t === expectedType.toLowerCase()
++    // for primitive wrapper objects
++    if (!valid && t === 'object') {
++      valid = value instanceof (type as PropConstructor)
++    }
++  } else if (expectedType === 'Object') {
++    valid = isObject(value)
++  } else if (expectedType === 'Array') {
++    valid = isArray(value)
++  } else {
++    valid = value instanceof (type as PropConstructor)
++  }
++  return {
++    valid,
++    expectedType,
++  }
++}
++
++/**
++ * dev only
++ */
++function getInvalidTypeMessage(
++  name: string,
++  value: unknown,
++  expectedTypes: string[],
++): string {
++  if (expectedTypes.length === 0) {
++    return (
++      `Prop type [] for prop "${name}" won't match anything.` +
++      ` Did you mean to use type Array instead?`
++    )
++  }
++  let message =
++    `Invalid prop: type check failed for prop "${name}".` +
++    ` Expected ${expectedTypes.map(capitalize).join(' | ')}`
++  const expectedType = expectedTypes[0]
++  const receivedType = toRawType(value)
++  const expectedValue = styleValue(value, expectedType)
++  const receivedValue = styleValue(value, receivedType)
++  // check if we need to specify expected value
++  if (
++    expectedTypes.length === 1 &&
++    isExplicable(expectedType) &&
++    isCoercible(expectedType, receivedType)
++  ) {
++    message += ` with value ${expectedValue}`
++  }
++  message += `, got ${receivedType} `
++  // check if we need to specify received value
++  if (isExplicable(receivedType)) {
++    message += `with value ${receivedValue}.`
++  }
++  return message
++}
++
++/**
++ * dev only
++ */
++function styleValue(value: unknown, type: string): string {
++  if (isSymbol(value)) {
++    return value.toString()
++  } else if (type === 'String') {
++    return `"${value}"`
++  } else if (type === 'Number') {
++    return `${Number(value)}`
++  } else {
++    return `${value}`
++  }
++}
++
++/**
++ * dev only
++ */
++function isExplicable(type: string): boolean {
++  const explicitTypes = ['string', 'number', 'boolean']
++  return explicitTypes.some(elem => type.toLowerCase() === elem)
++}
++
++/**
++ * dev only
++ */
++function isCoercible(...args: string[]): boolean {
++  return args.every(elem => {
++    const value = elem.toLowerCase()
++    return value !== 'boolean' && value !== 'symbol'
++  })
++}

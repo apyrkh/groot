@@ -1,0 +1,10 @@
+Fixed imports in 2 files (applied)
+src/props.ts
+  added: validateProps (./propsValidation)
+  removed unused: capitalize, makeMap
+src/propsValidation.ts
+  added: Data (./component), PropOptions (./props)
+  several candidates, not added (write the import you want):
+    toRaw (line 32): @vue/reactivity, @vue/runtime-dom
+    warn (line 86): ./warning, ./m1, ./m2, ./m3, +6 more
+  errors left: 3 (lsp_diagnostics lists them)

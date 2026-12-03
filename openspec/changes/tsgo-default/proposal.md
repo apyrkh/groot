@@ -34,6 +34,7 @@ None.
 - `engine-spikes`: S9 is recorded in D7 with a verdict per question (phase 1).
 - `ts-provider`: engine choice on TS 6 workspaces with the config guard, tsgo binary resolution with a bundled TS 7, and diagnostics from the workspace TypeScript on TS 6 workspaces (phase 2).
 - `server-status`: the diagnostics server line (phase 2).
+- `import-fixes`: `lsp_fix_imports` on a TS 6 workspace uses the ts-ls server, and tsgo keeps a file's import style (phase 2).
 
 ## Impact
 

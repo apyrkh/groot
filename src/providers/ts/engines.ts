@@ -4,6 +4,7 @@ import type { Runtime } from "../../runtime";
 import { diskChangeNotifier } from "../disk-changes";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
 import { configGuard } from "./config-guard";
+import { fileFormatting, tsgoFormatSettings } from "./format";
 import { tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
 import {
   majorOf,
@@ -192,7 +193,12 @@ function tsLs(override: string | undefined): Engine {
           // lsp_rename starts at the declaration, so imports are renamed, not aliased.
           preferences: { providePrefixAndSuffixTextForRename: true },
         },
-        configuration: () => null,
+        // ts-ls asks per file; tsserver's default indent (4 spaces) would restyle the import
+        // blocks that code actions rewrite (lsp_fix_imports).
+        configuration: (section, scopeUri) =>
+          section === "formattingOptions" && scopeUri
+            ? fileFormatting(ctx.runtime, scopeUri)
+            : null,
         pullDiagnostics: tsserverDiagnostics,
         diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime),
         // tsserver answers implementations from the declaring project only.
@@ -365,6 +371,10 @@ function tsgo(override: string | undefined): Engine {
       return {
         onNotification: guard.notice,
         checkStart: guard.checkStart,
+        // tsgo reads format settings once, with no file: tell it the file's style before its
+        // code actions, so an import edit keeps the indent and semicolons (else 4 spaces, `;`).
+        beforeEdits: ({ text, notify }) =>
+          notify("workspace/didChangeConfiguration", { settings: tsgoFormatSettings(text) }),
         statusDetail: `TS ${bin.version ?? "?"} (${bin.source})`,
         command: bin.command,
         args: [...bin.prefix, "--lsp", "--stdio"],

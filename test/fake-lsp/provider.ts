@@ -28,6 +28,8 @@ export interface FakeOptions {
   ignoredBeside?: BesideRule;
   /** The provider's `importLine`: lines that start with `import `. */
   importLine?: boolean;
+  /** The provider's `importFixModule`: `Add import from "m"` and `Update import from "m"`. */
+  importFix?: boolean;
 }
 
 /** Test-only provider for `.fake` files. It proves the provider interface has no TS in it. */
@@ -74,6 +76,9 @@ export function createFakeProvider(
     ...(opts.ignoredBeside ? { ignoredBesideBuildFile: opts.ignoredBeside } : {}),
     ...(opts.importLine
       ? { importLine: (lines: readonly string[], i: number) => /^import /.test(lines[i] ?? "") }
+      : {}),
+    ...(opts.importFix
+      ? { importFixModule: (t: string) => /^(?:Add|Update) import from "(.+)"$/.exec(t)?.[1] }
       : {}),
     readiness: {
       quietMs: opts.quietMs ?? 100,

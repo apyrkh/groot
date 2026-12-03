@@ -65,8 +65,11 @@ export interface EngineSetup {
   args: string[];
   env?: Record<string, string>;
   initializationOptions?: unknown;
-  /** Answer for one `workspace/configuration` item. */
-  configuration(section: string | undefined): unknown;
+  /**
+   * Answer for one `workspace/configuration` item; `scopeUri` is the file it is asked for, when
+   * the server names one. May return a promise.
+   */
+  configuration(section: string | undefined, scopeUri?: string): unknown;
   /**
    * Diagnostics of an open document for the state the server has now, for engines whose
    * push diagnostics cannot say "done" (no version, no message for a clean file).
@@ -174,6 +177,12 @@ export interface EngineSetup {
    * root, and the next engine starts instead (the fallback warning names the reason).
    */
   checkStart?(io: StartCheckInput): Promise<string | undefined>;
+  /**
+   * Runs before groot asks the server for edits in an open file (code actions): the engine may
+   * tell the server the style of that file (for example its indent) through `notify`, for a
+   * server that reads its format settings only from the client's settings, not per file.
+   */
+  beforeEdits?(input: { text: string; notify(method: string, params: unknown): void }): void;
 }
 
 /** What `EngineSetup.checkStart` gets: the new server and the file whose call starts it. */
@@ -274,6 +283,14 @@ export interface LanguageProvider {
    * shows a later use of the file instead of its import.
    */
   importLine?(lines: readonly string[], index: number): boolean;
+  /**
+   * The module of a quick fix that adds one import, read from its title (for example
+   * `Add import from "./a"` gives `./a`); undefined for any other action. `lsp_fix_imports` uses
+   * only these quick fixes; a provider without this field gets no import fixes.
+   */
+  importFixModule?(title: string): string | undefined;
+  /** Keywords of an import statement; `lsp_fix_imports` never lists them as removed names. */
+  importKeywords?: readonly string[];
   /**
    * The engines to try for this root, in order: the first that starts serves the root, the
    * rest are fallbacks. Must not be empty.

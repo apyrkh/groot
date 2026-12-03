@@ -295,3 +295,15 @@ describe("basedpyright file move check", () => {
     expect(why).toContain("cannot update imports for a move to another folder");
   });
 });
+
+describe("Python provider: import quick fixes (spike S12 titles)", () => {
+  const p = createPyProvider({ logger: quiet });
+  test("single import fixes give their module", () => {
+    expect(p.importFixModule?.("from pkg.util import slugify")).toBe("pkg.util");
+    expect(p.importFixModule?.("import os.path")).toBe("os.path");
+  });
+  test("other quick fixes give undefined", () => {
+    expect(p.importFixModule?.("Add `# pyright: ignore[reportUndefinedVariable]`")).toBeUndefined();
+    expect(p.importFixModule?.("Organize imports")).toBeUndefined();
+  });
+});
