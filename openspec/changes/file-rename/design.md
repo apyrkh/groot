@@ -44,7 +44,7 @@
 - No `willRenameFiles` → error: `lsp_move_file: <engine> cannot update imports for a file move (no workspace/willRenameFiles). Move the file by hand, then run lsp_diagnostics on the importers.`
 - Known-wrong moves: one optional `EngineSetup` hook, `checkFileMove?(input: { from, to, pathKind }): Promise<string | undefined>`. It returns a one-line refusal reason or undefined. The tool has no language rule.
   - basedpyright: refuse when the folder changes: "basedpyright updates imports only for a rename in the same folder. Rename it in place with lsp_move_file, or move it by hand and run lsp_diagnostics."
-  - jdtls: refuse when the target folder does not exist: "jdtls updates the package only when the target package folder exists. Create the package first." Build task 2.4 checks if an empty folder is enough, and sets the text to match.
+  - jdtls: refuse a **dry run** into a folder that does not exist (see "Build findings": a real move creates and announces the folder first, so it passes).
   - ts-ls, tsgo: no hook.
 
 ### 3. Edit request and checks
@@ -62,10 +62,10 @@
 4. Text mentions scan on the text before the write.
 5. `dryRun`: format and return. Nothing on disk changes, no folder is made.
 6. Real move, not cancellable:
-   1. create the missing folders of `newPath` (remember which ones);
+   1. create the missing folders of `newPath` (remember which ones) — built: this happens before the request, see "Build findings";
    2. `writeFiles`: guard all files; write temp files; replace importers; put the moved file at `newPath` with its edits; remove the old path last;
    3. on any failure: `writeFiles` restores what it replaced and removes `newPath`; the tool then removes the folders it made (deepest first, only if empty). The answer is an error that names the file.
-7. Tell the server: `didChangeWatchedFiles` (old deleted, new created), `workspace/didRenameFiles` only when declared (no spiked server declares it), sync the old path (`didClose`) and the new one (`didOpen`), then sync each edited file (`didChange`). A failure here is logged and gives a note; it does not undo the write (the disk is right, only the server is behind).
+7. Tell the server: close the old path, `didChangeWatchedFiles` (old deleted, new created, edited files changed — see "Build findings"), `workspace/didRenameFiles` only when declared (no spiked server declares it), sync the old path (`didClose`) and the new one (`didOpen`), then sync each edited file (`didChange`). A failure here is logged and gives a note; it does not undo the write (the disk is right, only the server is behind).
 
 The LSP order "willRename, apply edits, then move" is kept: edits and move are one write, and the old path goes last.
 
@@ -99,9 +99,15 @@ src/app.ts:2: // see util/math for add
 ### 7. Measure: A/B task `hono-move-url`
 
 - Repo: hono, pinned SHA `717dc17` (medium, 293 TS files, already in the harness).
-- Move `src/utils/url.ts` to `src/http/url.ts`. 10 importing files in `src/` at 3 depths (`./utils/url`, `../../utils/url`), the sibling `url.test.ts`, 2 importers in `benchmarks/` outside the build project, and the `jsr.json` export map. Text search for `url` is very noisy.
+- Move `src/utils/url.ts` to `src/http/url.ts`. 14 importing files in `src/` at 3 depths (`./url`, `./utils/url`, `../../utils/url`), 2 importers in `benchmarks/` outside the build project, and the `jsr.json` export map. Text search for `url` is very noisy.
 - Arms `plain` and `plain+groot+instr`, 5 repeats each, `sonnet`. About 10 runs, a cap near $1.50; spend needs the user's OK. Report like `ab-rerun`: groot use rate, then turns, tool calls, tokens, $, wall time; pass rate as a guard.
 - No Python or Java A/B task: basedpyright supports only same-folder renames, and Java runs are slow. One TS task answers "does it help" first.
+
+## Decisions by the user (2026-12-03)
+
+- Guide budget 250 → 270 tokens: yes.
+- Paid A/B run of `hono-move-url` (about 10 runs, cap about $1.50): yes.
+- Python gets only same-folder renames (basedpyright), and there is no Python or Java A/B task: yes.
 
 ## Decisions without the user
 
@@ -117,10 +123,17 @@ src/app.ts:2: // see util/math for add
 - A/B task on hono, `src/utils/url.ts` → `src/http/url.ts`, check includes `jsr.json` and `benchmarks/`.
 - The spike S8 script and results are committed under `spikes/`, as earlier spikes.
 
+## Build findings (2026-12-03, changes to the plan above)
+
+- **jdtls and new folders** (spike S8, extra cases): an empty folder that exists at server start is enough; a folder made later with no file event gets `null`; a folder made later and announced with `didChangeWatchedFiles` (created) works, with no wait. So a real move creates the missing folders and announces them **before** it asks (not in the write step), and removes them again (announced as deleted) when the move is refused or fails. The jdtls hook refuses only a dry run into a new folder: "Run without dryRun: lsp_move_file creates the folder first".
+- **No edit, but importers left → refuse.** jdtls answered `null` right after a file rename or move (its model was behind), so groot would have moved the file and left the imports broken. A real move with no edit while the mentions scan finds lines that name the old path now writes nothing and returns those lines with "retry in a moment". tsgo's `null` for a file no one imports still moves.
+- **Changed-file events after the write.** After a move, jdtls refused the next refactoring with "Resource ... is out of sync with file system" for an edited importer. groot now sends `didChangeWatchedFiles` with the old path deleted, the new path created and every edited file changed (what a client file watcher sends), and closes the old path first, as `lsp_rename` does. With this, a move and a move back both get full edits on jdtls. `lsp_rename` sends no changed events for its edited files either; a small fix candidate (`fix-rename-watch-events`) if it shows up.
+- **hono numbers** (task 7.2, ts-ls): `src/utils/url.ts` has 16 importing source files (14 in `src/`, 4 of them siblings that import `./url`, and 2 in `benchmarks/`), plus `jsr.json`. The first dry run (3.7 s) gave 11 edits in 10 files, 4 mention lines and 7 `not searched` files (test files and benchmarks in other projects). After the dependents were loaded (3 calls in all), the dry run gave all 17 edits in 16 files (0.6 s). A real first call refuses with the `not searched` list, as `lsp_rename` does. Sibling imports (`./url`) are not in the mentions pattern; the server edits them once their project is loaded.
+
 ## Risks / Trade-offs
 
 - [basedpyright misses parent-relative imports (`from ..util.mathx`) even in a same-folder rename] → the stem search lists them as text mentions; `lsp_diagnostics` shows them too.
 - [ts-ls edits only files in loaded projects] → the dependents step opens one file per project that mentions the old name; the `benchmarks/` imports outside every project show up as mentions.
 - [Mentions list is noisy for a common file name (`index`, `utils`) when the name changes] → capped at 10 lines, edited files first; the A/B task records the size.
 - [A server update changes behavior (basedpyright fixes moves)] → the engine hook is one place to change; the spike can be run again.
-- [jdtls answers `null` for other reasons than a new folder] → then the file moves with no edit and the mentions list shows the old `app.util.MathX` imports; `lsp_diagnostics` confirms.
+- [jdtls answers `null` for other reasons than a new folder] → a real move then refuses when lines still name the old path (Build findings); it moves only when no line does.

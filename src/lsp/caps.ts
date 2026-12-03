@@ -17,6 +17,10 @@ export interface ServerCaps {
   rename: boolean;
   prepareRename: boolean;
   pullDiagnostics: boolean;
+  /** `workspace/willRenameFiles`: import edits for a file move. */
+  willRenameFiles: boolean;
+  /** The server wants `workspace/didRenameFiles` after a move. */
+  didRenameFiles: boolean;
 }
 
 type Obj = Record<string, unknown>;
@@ -38,6 +42,10 @@ export function parseCapabilities(initializeResult: unknown): ServerCaps {
   const sync = caps.textDocumentSync;
   const enc = caps.positionEncoding;
   const rename = caps.renameProvider;
+  const fileOps =
+    isObj(caps.workspace) && isObj(caps.workspace.fileOperations)
+      ? caps.workspace.fileOperations
+      : {};
   return {
     syncKind: syncKind(sync),
     // A bare number means open/close is supported (the pre-3.0 meaning).
@@ -54,5 +62,8 @@ export function parseCapabilities(initializeResult: unknown): ServerCaps {
     rename: flag(rename),
     prepareRename: isObj(rename) && rename.prepareProvider === true,
     pullDiagnostics: flag(caps.diagnosticProvider),
+    // Registration options with file filters; groot does not match them (the provider claims the file).
+    willRenameFiles: isObj(fileOps.willRename),
+    didRenameFiles: isObj(fileOps.didRename),
   };
 }

@@ -36,6 +36,11 @@ export interface EditRules {
   fileRenames?: boolean;
   /** What is at a path, for the file rename checks. */
   pathKind?(path: string): Promise<"file" | "dir" | undefined>;
+  /**
+   * The file move the client itself makes (`lsp_move_file`): edits that name the new path
+   * (which does not exist yet) apply to the old one. Absolute paths.
+   */
+  clientMove?: { from: string; to: string };
 }
 
 const key = (e: TextEdit) =>
@@ -148,7 +153,8 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
   const byPath = new Map<string, TextEdit[]>();
   for (const from of moveTo.keys()) byPath.set(from, []);
   for (const [uri, edits] of raw) {
-    let path = await toPath(uri);
+    const move = rules.clientMove;
+    let path = move && rules.fromFileUri(uri) === move.to ? move.from : await toPath(uri);
     if (path === undefined) {
       return { ok: false, error: `rename refused: edit for a non-file target ${uri}` };
     }

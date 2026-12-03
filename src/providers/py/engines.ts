@@ -1,6 +1,6 @@
 import { dirname } from "../../core/paths";
 import { getSection } from "../config-files";
-import type { Engine, EngineContext, EngineSetup } from "../types";
+import type { Engine, EngineContext, EngineSetup, FileMoveInput } from "../types";
 
 export type PyEngineId = "basedpyright" | "pyright";
 
@@ -141,6 +141,15 @@ async function idFromPath(ctx: EngineContext, path: string): Promise<PyEngineId>
   return base.startsWith("based") ? "basedpyright" : "pyright";
 }
 
+/**
+ * basedpyright answers a move to another folder with wrong edits: it renames only the last
+ * name (`pkg.util.mathx` to `pkg.util.summ` for a move to `pkg/lib/summ.py`). Spike S8.
+ */
+export async function basedpyrightMoveCheck(input: FileMoveInput): Promise<string | undefined> {
+  if (dirname(input.from) === dirname(input.to)) return undefined;
+  return "basedpyright updates imports only for a rename in the same folder, not for a move to another folder. Rename the file in place with lsp_move_file, or move it by hand and run lsp_diagnostics on the importers";
+}
+
 function engineFor(id: PyEngineId, found: Found): Engine {
   return {
     id,
@@ -173,6 +182,7 @@ function engineFor(id: PyEngineId, found: Found): Engine {
         configuration: (section) => getSection(settings, section),
         // "Finding references" and "Finding implementations": one request each.
         ignoreProgress: (title) => title?.startsWith("Finding ") === true,
+        ...(id === "basedpyright" ? { checkFileMove: basedpyrightMoveCheck } : {}),
       };
     },
   };

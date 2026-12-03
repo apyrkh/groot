@@ -65,3 +65,27 @@ describe("parseCapabilities", () => {
     expect(c.workspaceSymbol).toBe(false);
   });
 });
+
+describe("parseCapabilities: file operations", () => {
+  const filters = { filters: [{ scheme: "file", pattern: { glob: "**/*.ts" } }] };
+
+  test("willRename with filters, no didRename", () => {
+    const c = parseCapabilities({
+      capabilities: { workspace: { fileOperations: { willRename: filters } } },
+    });
+    expect(c.willRenameFiles).toBe(true);
+    expect(c.didRenameFiles).toBe(false);
+  });
+
+  test("both declared", () => {
+    const c = parseCapabilities({
+      capabilities: { workspace: { fileOperations: { willRename: filters, didRename: filters } } },
+    });
+    expect(c.didRenameFiles).toBe(true);
+  });
+
+  test("missing", () => {
+    expect(parseCapabilities({ capabilities: {} }).willRenameFiles).toBe(false);
+    expect(parseCapabilities({ capabilities: { workspace: {} } }).willRenameFiles).toBe(false);
+  });
+});

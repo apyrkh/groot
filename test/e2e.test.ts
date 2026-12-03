@@ -33,7 +33,7 @@ for (const runtime of runtimesUnderTest()) {
       );
     });
 
-    test("initialize and tools/list return the nine tools", async () => {
+    test("initialize and tools/list return the ten tools", async () => {
       session = startServer(runtime);
       const init = await initialize(session);
       const result = init.result as {
@@ -52,12 +52,13 @@ for (const runtime of runtimesUnderTest()) {
         "lsp_references",
         "lsp_diagnostics",
         "lsp_rename",
+        "lsp_move_file",
         "outline",
         "symbol_brief",
         "lsp_workspace_symbol",
         "groot_status",
       ]);
-      const statusSchema = tools[8]?.inputSchema as { properties?: object };
+      const statusSchema = tools[9]?.inputSchema as { properties?: object };
       expect(Object.keys(statusSchema.properties ?? {})).toEqual([]);
       const renameSchema = tools[4]?.inputSchema as {
         required?: string[];
@@ -91,7 +92,7 @@ for (const runtime of runtimesUnderTest()) {
       const refs = tools[2]?.inputSchema as { properties: Record<string, { default?: unknown }> };
       expect(refs.properties.limit?.default).toBe(100);
       // body: a boolean, off by default, on lsp_definition and symbol_brief.
-      const brief = tools[6]?.inputSchema as { properties: Record<string, { default?: unknown }> };
+      const brief = tools[7]?.inputSchema as { properties: Record<string, { default?: unknown }> };
       for (const p of [defn.properties.body, brief.properties.body])
         expect(p).toMatchObject({ type: "boolean", default: false });
       const snippets = refs.properties.snippets as { type?: string; default?: unknown };

@@ -226,6 +226,27 @@ describe("parseWorkspaceEdit", () => {
     expect(r.ok).toBe(false);
   });
 
+  test("a client move: edits under the new path meet the old path", async () => {
+    const realpath = async (p: string) => {
+      if (p === "/w/lib/b.ts") throw new Error("ENOENT");
+      return p;
+    };
+    const r = await parseWorkspaceEdit(
+      {
+        changes: {
+          "file:///w/src/a.ts": [edit(0, 0, 1)],
+          "file:///w/lib/b.ts": [edit(3, 0, 1)],
+          "file:///w/app.ts": [edit(1, 0, 1)],
+        },
+      },
+      { ...rules, realpath, clientMove: { from: "/w/src/a.ts", to: "/w/lib/b.ts" } },
+    );
+    expect(r.ok && r.files.map((f) => [f.path, f.edits.map((e) => e.range.start.line)])).toEqual([
+      ["/w/app.ts", [1]],
+      ["/w/src/a.ts", [0, 3]],
+    ]);
+  });
+
   test("overlapping edits are refused", async () => {
     const r = await parseWorkspaceEdit(
       { changes: { "file:///w/a.ts": [edit(0, 0, 5), edit(0, 3, 6)] } },

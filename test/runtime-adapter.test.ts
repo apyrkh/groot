@@ -42,6 +42,20 @@ describe("runtime adapter: fs", () => {
     expect(await rt.exists(a)).toBe(false);
   });
 
+  test("mkdir returns the folders it created; rmdir removes only an empty folder", async () => {
+    for (const r of [createBunRuntime(), createNodeRuntime()]) {
+      const dir = join(base, `mk-${r.name}`);
+      mkdirSync(dir, { recursive: true });
+      expect(await r.mkdir(join(dir, "a", "b"))).toEqual([join(dir, "a"), join(dir, "a", "b")]);
+      expect(await r.mkdir(join(dir, "a", "b"))).toEqual([]);
+      writeFileSync(join(dir, "a", "f.txt"), "x");
+      await expect(r.rmdir(join(dir, "a"))).rejects.toThrow();
+      await r.rmdir(join(dir, "a", "b"));
+      expect(await r.exists(join(dir, "a", "b"))).toBe(false);
+      await r.rmdir(join(dir, "missing"));
+    }
+  });
+
   test("realpath resolves symlinks", async () => {
     mkdirSync(join(base, "real"), { recursive: true });
     symlinkSync(join(base, "real"), join(base, "link"));

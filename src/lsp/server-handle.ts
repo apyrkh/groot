@@ -1,5 +1,5 @@
 import type { Logger } from "../logger";
-import type { EngineSetup, LanguageProvider } from "../providers/types";
+import type { EngineSetup, FileMoveInput, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import type { ServerCaps } from "./caps";
 import { CancelledError, RequestTimeoutError } from "./client";
@@ -301,6 +301,12 @@ export class ServerHandle {
   /** See `EngineSetup.fileRenames`. */
   get fileRenames(): boolean {
     return this.sup.setup?.fileRenames === true;
+  }
+
+  /** See `EngineSetup.checkFileMove`: a refusal reason, or undefined. */
+  checkFileMove(input: FileMoveInput): Promise<string | undefined> {
+    const check = this.sup.setup?.checkFileMove;
+    return check ? check(input) : Promise.resolve(undefined);
   }
 
   /** See `EngineSetup.implementationFromUseSites`. */

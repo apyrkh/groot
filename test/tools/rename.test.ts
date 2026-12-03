@@ -440,3 +440,18 @@ describe("lsp_rename safety", () => {
     expect(leftovers(fx.dir)).toEqual([]);
   }, 60_000);
 });
+
+describe("lsp_move_file on the single-package fixture (ts-ls)", () => {
+  test("a move to a new folder updates both importers; diagnostics stay clean", async () => {
+    const { fx, call, read } = setup("single");
+    const r = await call("lsp_move_file", { file: "src/math.ts", newPath: "src/lib/math.ts" });
+    expect(r.isError).toBeUndefined();
+    expectGolden("move-ts-single", r.text);
+    expect(read("src/index.ts")).toContain('from "./lib/math"');
+    expect(read("src/other.ts")).toContain('from "./lib/math"');
+    expect(read("src/lib/math.ts")).toContain("export function add");
+    expect(leftovers(fx.dir)).toEqual([]);
+    const d = await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] });
+    expect(d.text).toBe("clean: src/index.ts, src/other.ts");
+  }, 60_000);
+});

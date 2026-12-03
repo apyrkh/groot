@@ -5,7 +5,7 @@ import type { LanguageProvider } from "./providers/types";
  * the `groot://guide` resource and `skills/groot/SKILL.md`.
  * Each new tool item adds its line here. Keep the total at or under GUIDE_BUDGET tokens.
  */
-export const GUIDE_BUDGET = 250;
+export const GUIDE_BUDGET = 270;
 
 export const GUIDE_LINES: readonly string[] = [
   // When
@@ -21,6 +21,7 @@ export const GUIDE_LINES: readonly string[] = [
   "To find who calls X or where X is used, call lsp_references: every use with its enclosing function in one call. grep needs extra reads for the names and can drop lines.",
   // Edits
   "To rename, call lsp_rename (dryRun: true to preview) instead of Read + Edit.",
+  "To move or rename a file, call lsp_move_file instead of mv: it updates the imports.",
   "After edits, call lsp_diagnostics with the files you changed.",
   // Troubleshooting
   "If a call is slow or fails, call groot_status.",
@@ -51,7 +52,7 @@ export const RESOURCE_URI = "groot://guide";
 export function renderSkill(): string {
   return `---
 name: groot
-description: Use groot LSP tools (outline, symbol_brief, lsp_workspace_symbol, lsp_references, lsp_rename, lsp_diagnostics, lsp_definition, lsp_hover) for TypeScript, JavaScript, Python and Java navigation and renames in medium and large repos.
+description: Use groot LSP tools (outline, symbol_brief, lsp_workspace_symbol, lsp_references, lsp_rename, lsp_move_file, lsp_diagnostics, lsp_definition, lsp_hover) for TypeScript, JavaScript, Python and Java navigation and renames in medium and large repos.
 ---
 
 ${GUIDE}
@@ -65,6 +66,7 @@ export const INSTRUCTIONS_HEADER = "## Code navigation (groot MCP)";
 export const INSTRUCTION_LINES: readonly string[] = [
   "`lsp_references`: who calls X, where X is used. Every use with its enclosing function, in one call.",
   "`lsp_rename`: rename a symbol. Edits only the real symbol and lists the text mentions it left.",
+  "`lsp_move_file`: move or rename a file. Updates every import and lists the text mentions it left.",
   "`lsp_definition` with `body: true`: read one function or class.",
   "`outline`: what a large file holds.",
   "`lsp_diagnostics`: after edits, with the changed files.",

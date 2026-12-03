@@ -306,3 +306,16 @@ describe("tsgo: status and fallback", () => {
     expect(status).toContain("(bundled)");
   }, 60_000);
 });
+
+describe("lsp_move_file (tsgo)", () => {
+  test("a move to a new folder updates both importers", async () => {
+    const { call, read } = setup("single");
+    const r = await call("lsp_move_file", { file: "src/math.ts", newPath: "src/lib/math.ts" });
+    expect(r.isError).toBeUndefined();
+    expectGolden("tsgo-move-single", r.text);
+    expect(read("src/index.ts")).toContain('from "./lib/math"');
+    expect(read("src/other.ts")).toContain('from "./lib/math"');
+    const d = await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] });
+    expect(d.text).toBe("clean: src/index.ts, src/other.ts");
+  }, 60_000);
+});

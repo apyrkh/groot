@@ -90,6 +90,13 @@ export interface Scenario {
    */
   renameEdit?: unknown;
   /**
+   * Declare `workspace.fileOperations.willRename` (and `didRename` when `didRename` is true) and
+   * answer `workspace/willRenameFiles` with this edit; `{root}` becomes the root URI. `null`
+   * answers null.
+   */
+  willRenameEdit?: unknown;
+  didRename?: boolean;
+  /**
    * Answer `textDocument/definition` with a location in this URI (line 3, col 5); `{root}`
    * becomes the root URI.
    */
@@ -229,6 +236,18 @@ async function onRequest(id: number | string, method: string, params: Params): P
             : {}),
           ...(scenario.workspaceSymbol ? { workspaceSymbolProvider: true } : {}),
           renameProvider: { prepareProvider: true },
+          ...(scenario.willRenameEdit !== undefined
+            ? {
+                workspace: {
+                  fileOperations: {
+                    willRename: { filters: [{ pattern: { glob: "**/*.fake" } }] },
+                    ...(scenario.didRename
+                      ? { didRename: { filters: [{ pattern: { glob: "**/*.fake" } }] } }
+                      : {}),
+                  },
+                },
+              }
+            : {}),
           ...(scenario.diag?.mode === "pull" ? { diagnosticProvider: {} } : {}),
         },
       },
@@ -368,6 +387,14 @@ async function onRequest(id: number | string, method: string, params: Params): P
       else await send({ id, result: "done" });
       break;
     }
+    case "workspace/willRenameFiles":
+      await send({
+        id,
+        result: JSON.parse(
+          JSON.stringify(scenario.willRenameEdit ?? null).replaceAll("{root}", rootUri),
+        ),
+      });
+      break;
     case "fake/crash":
       process.exit(1);
       break;

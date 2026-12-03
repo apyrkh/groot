@@ -53,7 +53,7 @@ const FIXTURES: Record<"ts" | "py" | "java", Record<string, string>> = {
 const MOVES = {
   ts: { lonely: ["src/deep/x.ts", "src/deep/y.ts"], move: ["src/util/math.ts", "src/lib/sum.ts"], inPlace: ["src/util/math.ts", "src/util/arith.ts"], folder: ["src/util", "src/helpers"], open: ["src/app.ts", "src/deep/x.ts", "src/index.ts", "src/util/math.ts"] },
   py: { lonely: ["pkg/deep/x.py", "pkg/deep/y.py"], move: ["pkg/util/mathx.py", "pkg/lib/summ.py"], inPlace: ["pkg/util/mathx.py", "pkg/util/arith.py"], folder: ["pkg/util", "pkg/helpers"], open: ["pkg/app.py", "pkg/deep/x.py", "pkg/util/near.py", "pkg/util/mathx.py"] },
-  java: { lonely: ["src/main/java/app/deep/X.java", "src/main/java/app/lib/X.java"], move: ["src/main/java/app/util/MathX.java", "src/main/java/app/lib/MathX.java"], inPlace: ["src/main/java/app/util/MathX.java", "src/main/java/app/util/Arith.java"], folder: ["src/main/java/app/util", "src/main/java/app/helpers"], open: ["src/main/java/app/App.java", "src/main/java/app/deep/X.java", "src/main/java/app/util/MathX.java"] },
+  java: { lateDirNotified: ["src/main/java/app/util/MathX.java", "src/main/java/app/late2/MathX.java"], lateDir: ["src/main/java/app/util/MathX.java", "src/main/java/app/late/MathX.java"], emptyDir: ["src/main/java/app/util/MathX.java", "src/main/java/app/neu/MathX.java"], lonely: ["src/main/java/app/deep/X.java", "src/main/java/app/lib/X.java"], move: ["src/main/java/app/util/MathX.java", "src/main/java/app/lib/MathX.java"], inPlace: ["src/main/java/app/util/MathX.java", "src/main/java/app/util/Arith.java"], folder: ["src/main/java/app/util", "src/main/java/app/helpers"], open: ["src/main/java/app/App.java", "src/main/java/app/deep/X.java", "src/main/java/app/util/MathX.java"] },
 } as const;
 
 function fixture(lang: keyof typeof FIXTURES, name: string): string {
@@ -63,6 +63,8 @@ function fixture(lang: keyof typeof FIXTURES, name: string): string {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
     writeFileSync(join(root, rel), text);
   }
+  // An empty package folder: is it enough for a move into it (jdtls)?
+  if (lang === "java") mkdirSync(join(root, "src/main/java/app/neu"), { recursive: true });
   return root;
 }
 
@@ -139,8 +141,16 @@ async function run(srv: Srv): Promise<Json> {
     }
     await sleep(lang === "java" ? 25_000 : 5_000);
     res.dynamicRegistrations = registrations;
-    for (const kind of ["lonely", "move", "inPlace", "folder"] as const) {
-      const [from, to] = MOVES[lang][kind];
+    for (const kind of ["lateDirNotified", "lateDir", "emptyDir", "lonely", "move", "inPlace", "folder"] as const) {
+        if (!(kind in MOVES[lang])) continue;
+      // A folder made after the server started, with no file event: what an agent's mkdir gives.
+      if (kind === "lateDirNotified") {
+        mkdirSync(join(root, "src/main/java/app/late2"), { recursive: true });
+        c.notify("workspace/didChangeWatchedFiles", { changes: [{ uri: pathToFileURL(join(root, "src/main/java/app/late2")).href, type: 1 }] });
+        // No wait: the request follows the notification at once, as groot would send it.
+      }
+      if (kind === "lateDir") mkdirSync(join(root, "src/main/java/app/late"), { recursive: true });
+      const [from, to] = (MOVES[lang] as Record<string, readonly string[]>)[kind] as [string, string];
       const params = { files: [{ oldUri: pathToFileURL(join(root, from)).href, newUri: pathToFileURL(join(root, to)).href }] };
       const t = performance.now();
       const r = await Promise.race([c.request("workspace/willRenameFiles", params), sleep(15_000).then(() => ({ error: { message: "no answer in 15 s" } }))]);

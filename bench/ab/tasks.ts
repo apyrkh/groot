@@ -12,6 +12,7 @@ import {
 import {
   checkClickRename,
   checkHonoFix,
+  checkHonoMoveUrl,
   checkHonoRename,
   checkTseRename,
   checkTseTypeNameRename,
@@ -96,6 +97,18 @@ export const TASKS: Task[] = [
       "Rename the `mergePath` in `src/utils/url.ts` to `joinPaths` everywhere it is used; keep behavior.",
     check: (dir) => checkHonoRename(dir),
     reference: patchRef("hono-rename"),
+  },
+  {
+    id: "hono-move-url",
+    repo: "hono",
+    kind: "refactor",
+    prompt:
+      "Move `src/utils/url.ts` to a new folder: `src/http/url.ts`. Update everything that refers to it, so the project still builds, its tests pass and the published entry points still work.",
+    check: (dir) => checkHonoMoveUrl(dir),
+    reference: (dir) => {
+      applyPatch(dir, ref("hono-move-url.patch"));
+      return "";
+    },
   },
   {
     id: "hono-fix",

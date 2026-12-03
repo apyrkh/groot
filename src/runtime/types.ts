@@ -80,6 +80,10 @@ export interface Runtime {
   rename(from: string, to: string): Promise<void>;
   /** Deletes a file; a missing file is not an error. */
   remove(path: string): Promise<void>;
+  /** Creates a folder and its missing parents; returns the folders it created, outermost first. */
+  mkdir(path: string): Promise<string[]>;
+  /** Removes an empty folder; fails when it is not empty. A missing folder is not an error. */
+  rmdir(path: string): Promise<void>;
   readdir(path: string): Promise<DirEntry[]>;
   realpath(path: string): Promise<string>;
   exists(path: string): Promise<boolean>;

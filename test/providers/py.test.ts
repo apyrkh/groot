@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { ProviderRegistry } from "../../src/core/registry";
 import { createLogger } from "../../src/logger";
 import { createPyProvider } from "../../src/providers/py";
+import { basedpyrightMoveCheck } from "../../src/providers/py/engines";
 import { pyImportLine, pyOutlineLabel } from "../../src/providers/py/outline";
 import { createTsProvider } from "../../src/providers/ts";
 import type { EngineContext, LanguageProvider, OutlineSymbol } from "../../src/providers/types";
@@ -279,5 +280,18 @@ describe("TS and Python together", () => {
     expect(() => registry.providerFor("/w/a.md")).toThrow(
       "no provider for .md (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx .py .pyi)",
     );
+  });
+});
+
+describe("basedpyright file move check", () => {
+  const pathKind = async () => "dir" as const;
+  test("a rename in the same folder passes", async () => {
+    expect(
+      await basedpyrightMoveCheck({ from: "/r/pkg/a.py", to: "/r/pkg/b.py", pathKind }),
+    ).toBeUndefined();
+  });
+  test("a move to another folder is refused", async () => {
+    const why = await basedpyrightMoveCheck({ from: "/r/pkg/a.py", to: "/r/lib/a.py", pathKind });
+    expect(why).toContain("only for a rename in the same folder");
   });
 });

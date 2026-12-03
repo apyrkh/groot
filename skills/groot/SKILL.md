@@ -1,6 +1,6 @@
 ---
 name: groot
-description: Use groot LSP tools (outline, symbol_brief, lsp_workspace_symbol, lsp_references, lsp_rename, lsp_diagnostics, lsp_definition, lsp_hover) for TypeScript, JavaScript, Python and Java navigation and renames in medium and large repos.
+description: Use groot LSP tools (outline, symbol_brief, lsp_workspace_symbol, lsp_references, lsp_rename, lsp_move_file, lsp_diagnostics, lsp_definition, lsp_hover) for TypeScript, JavaScript, Python and Java navigation and renames in medium and large repos.
 ---
 
 - Use groot tools instead of grep or Read on medium and large repos: path aliases, barrel re-exports, overloaded names, multi-file renames.
@@ -11,5 +11,6 @@ description: Use groot LSP tools (outline, symbol_brief, lsp_workspace_symbol, l
 - To find a symbol by name when you have no file, call lsp_workspace_symbol.
 - To find who calls X or where X is used, call lsp_references: every use with its enclosing function in one call. grep needs extra reads for the names and can drop lines.
 - To rename, call lsp_rename (dryRun: true to preview) instead of Read + Edit.
+- To move or rename a file, call lsp_move_file instead of mv: it updates the imports.
 - After edits, call lsp_diagnostics with the files you changed.
 - If a call is slow or fails, call groot_status.

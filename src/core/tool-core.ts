@@ -7,7 +7,12 @@ import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
 import { type DependentsResult, openDependents, scanTree } from "./dependents";
-import { type EditedText, findMentions, type MentionsResult } from "./mentions";
+import {
+  type EditedText,
+  findMentions,
+  type MentionPattern,
+  type MentionsResult,
+} from "./mentions";
 import {
   CANCELLED_TEXT,
   ImportingError,
@@ -81,6 +86,10 @@ export interface ToolContext {
    * so the phase must not use them. After a phase that saw a cancel, return at once.
    */
   uncancellable<T>(phase: () => Promise<T>): Promise<T>;
+  /** Creates a folder and its missing parents; returns the created folders, outermost first. */
+  makeDirs(path: string): Promise<string[]>;
+  /** Removes an empty folder (an error when not empty). */
+  removeDir(path: string): Promise<void>;
   /** Replaces files all-or-nothing, after checking each against its snapshot. */
   writeFiles(files: readonly FileWrite[]): Promise<WriteResult>;
   /** Read-only view of this process and its servers. Starts nothing and is not a use. */
@@ -92,10 +101,10 @@ export interface ToolContext {
   workspaces(): Promise<WorkspaceAccess[]>;
   /** Opens one file per dependent project of `identifier`, then waits for readiness (A5). */
   openDependents(handle: ServerHandle, identifier: string): Promise<DependentsResult>;
-  /** Lines in the server's root that still use `identifier`, outside the edited places. */
+  /** Lines in the server's root that still use `needle`, outside the edited places. */
   findMentions(
     handle: ServerHandle,
-    identifier: string,
+    needle: string | MentionPattern,
     edited: readonly EditedText[],
   ): Promise<MentionsResult>;
 }
@@ -297,8 +306,10 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         writeFiles: (files) => writeAll(deps.runtime, files),
         openDependents: (handle, identifier) =>
           openDependents(deps.runtime, handle, identifier, signal),
-        findMentions: (handle, identifier, edited) =>
-          findMentions(deps.runtime, handle.provider, handle.root, identifier, edited, signal),
+        findMentions: (handle, needle, edited) =>
+          findMentions(deps.runtime, handle.provider, handle.root, needle, edited, signal),
+        makeDirs: (path) => deps.runtime.mkdir(path),
+        removeDir: (path) => deps.runtime.rmdir(path),
         async workspaces() {
           const realRoot = await deps.runtime.realpath(opts.root);
           const found: WorkspaceAccess[] = [];
