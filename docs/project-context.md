@@ -1,9 +1,9 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.4.0 built, 2026-12-02 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; npm publish is the user's step). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
-> **Current build order: D6** (D5 is done and 0.4.0 is on npm; D6 was planned on 2026-12-03 from the `ab-rerun` data)
+> **Current build order: D6** (D6 is done, version 0.5.0; D6 was planned on 2026-12-03 from the `ab-rerun` data. No next build order is planned yet)
 
 ---
 
