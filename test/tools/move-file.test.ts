@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
 import type { EngineSetup } from "../../src/providers/types";
 import { allTools } from "../../src/tools";
@@ -118,6 +125,17 @@ describe("lsp_move_file", () => {
     );
   });
 
+  test("no edit: the moved file's own lines do not block the move", async () => {
+    const { env, run } = setup({ willRenameEdit: null });
+    env.file("src/deep/solo.fake", "export solo // solo\n");
+    const r = await run("lsp_move_file", {
+      file: "src/deep/solo.fake",
+      newPath: "src/deep/single.fake",
+    });
+    expect(r.isError).toBeUndefined();
+    expect(existsSync(`${env.root}/src/deep/single.fake`)).toBe(true);
+  });
+
   test("edits of the moved file under its new path apply to its content", async () => {
     const { read, run } = setup({
       willRenameEdit: { changes: { "{root}/src/lib/sum.fake": [replace(0, 7, 10, "sum")] } },
@@ -147,6 +165,16 @@ describe("lsp_move_file refusals", () => {
       "nothing to do",
     ],
     [
+      "a letter-case change only",
+      { file: "src/util/math.fake", newPath: "src/util/Math.fake" },
+      "differs only in letter case",
+    ],
+    [
+      "a path under a file",
+      { file: "src/util/math.fake", newPath: "src/app.fake/math.fake" },
+      "newPath is under a file, not a folder: src/app.fake",
+    ],
+    [
       "outside the root",
       { file: "src/util/math.fake", newPath: "../x.fake" },
       "outside the workspace root",
@@ -166,6 +194,15 @@ describe("lsp_move_file refusals", () => {
       expect(read("src/util/math.fake")).toBe("export add\n");
     });
   }
+
+  test("a symbolic link", async () => {
+    const { env, run } = setup({ willRenameEdit: importEdit });
+    symlinkSync(`${env.root}/src/util/math.fake`, `${env.root}/src/link.fake`);
+    const r = await run("lsp_move_file", { file: "src/link.fake", newPath: "src/moved.fake" });
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("does not move a symbolic link");
+    expect(existsSync(`${env.root}/src/util/math.fake`)).toBe(true);
+  });
 
   test("a server without willRenameFiles", async () => {
     const { run } = setup({});

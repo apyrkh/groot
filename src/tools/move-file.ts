@@ -99,7 +99,16 @@ export const moveFileTool: ToolSpec = {
     const server = await ctx.server(args.file as string);
     const { handle } = server;
     const from = server.path;
-    const to = await realTarget(ctx, resolve(ctx.root, newPath));
+    const asked = resolve(ctx.root, newPath);
+    // Before realpath: on a case-insensitive disk it returns the old name for the new one.
+    if (asked !== fileAbs && asked.toLowerCase() === fileAbs.toLowerCase()) {
+      return err(caseOnly(asked));
+    }
+    // A symlink: the write would move its target and leave the link broken.
+    if (`${await ctx.realpath(dirname(fileAbs))}/${basename(fileAbs)}` !== from) {
+      return err(`lsp_move_file does not move a symbolic link: ${args.file}`);
+    }
+    const to = await realTarget(ctx, asked);
 
     const input = await checkInput(ctx, server, from, to, newPath);
     if (input) return err(input);
@@ -194,13 +203,20 @@ async function checkInput(
   }
   const toKind = await ctx.pathKind(to);
   if (toKind !== undefined) {
-    if (toKind === "file" && from.toLowerCase() === to.toLowerCase()) {
-      return `${basename(to)} differs only in letter case, and on a case-insensitive file system (macOS, Windows) that is the same file. Nothing was written. Move in two steps instead: first to a temporary name (for example ${stem(to)}Tmp${extname(to)}), then to the final name`;
-    }
+    if (toKind === "file" && from.toLowerCase() === to.toLowerCase()) return caseOnly(to);
     return `newPath exists: ${relative(root, to)}`;
+  }
+  // A file where a folder of newPath should be.
+  for (let dir = dirname(to); dir !== root && isInside(dir, root); dir = dirname(dir)) {
+    const k = await ctx.pathKind(dir);
+    if (k === "file") return `newPath is under a file, not a folder: ${relative(root, dir)}`;
+    if (k === "dir") break;
   }
   return undefined;
 }
+
+const caseOnly = (to: string) =>
+  `${basename(to)} differs only in letter case, and on a case-insensitive file system (macOS, Windows) that is the same file. Nothing was written. Move in two steps instead: first to a temporary name (for example ${stem(to)}Tmp${extname(to)}), then to the final name`;
 
 interface MoveRun {
   from: string;
@@ -313,23 +329,25 @@ async function planAndWrite(
   const notes = [...run.notes];
   // No edit while other files still name the old path: the server may be behind (jdtls just
   // after a move) or blind to those files. Writing would leave them broken, so stop.
+  // The moved file's own lines (its exports, comments) do not count: they move with it.
   const noEdits = listed.every((f) => f.positions.length === 0);
-  if (!dryRun && noEdits && mentions.lines.length > 0) {
-    const files = new Set(mentions.lines.map((m) => m.path)).size;
+  const elsewhere = mentions.lines.filter((m) => m.path !== from && m.path !== to);
+  if (!dryRun && noEdits && elsewhere.length > 0) {
+    const files = new Set(elsewhere.map((m) => m.path)).size;
     const lines = formatMove({
       root,
       from,
       to,
       files: listed,
       applied: false,
-      mentions,
+      mentions: { ...mentions, lines: elsewhere },
       mentionText: pattern.contains,
     })
       .split("\n")
       .slice(1);
     return err(
       [
-        `move not done, nothing written: the server returned no import edits, but ${plural(mentions.lines.length, "line")} in ${plural(files, "file")} still name the old path. The server may not be up to date: retry in a moment, or move by hand and fix these lines`,
+        `move not done, nothing written: the server returned no import edits, but ${plural(elsewhere.length, "line")} in ${plural(files, "file")} still name the old path. The server may not be up to date: retry in a moment, or move by hand and fix these lines`,
         ...lines,
       ].join("\n"),
     );

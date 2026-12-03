@@ -1,12 +1,15 @@
-## Purpose
+# file-move Specification
 
+## Purpose
 `lsp_move_file`: move or rename one source file and update every import the language server knows of, applied to disk with the same safety rules as `lsp_rename`.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Input
 `lsp_move_file` SHALL take `file` (the file to move, absolute or relative to the root), `newPath` (its new path, absolute or relative to the root) and `dryRun` (default false). Before anything is sent to the server, the tool SHALL refuse with an input error and no write when:
 - `file` is not an existing file, or is a folder (folder moves are not supported);
+- `file` is a symbolic link (the write would move its target);
+- a folder of `newPath` is an existing file;
 - `file` or `newPath` is outside the workspace root, or under `.git` or an ignored directory of the provider;
 - `newPath` equals `file`, or already exists;
 - the provider of `file` does not claim `newPath` (the new name keeps a source extension of the same language);
@@ -44,7 +47,7 @@ The tool SHALL use the server only when it declared `workspace/willRenameFiles` 
 - **THEN** the folder is created and announced first, and the `package` line and the imports are updated
 
 ### Requirement: Edit request and checks
-The tool SHALL open the dependent projects of the file and wait for readiness the same way `lsp_rename` does, using the old file name without extension as the name to look for; files in projects that are not loaded SHALL make a real move refuse and a `dryRun` list them as `not searched:`, as in `lsp_rename`. It SHALL then send `workspace/willRenameFiles` with the one old and new URI. A `null` answer or an edit with no text edits SHALL mean "no import to update"; but when a real move gets no edit while the text mentions scan finds lines that still name the old path, the tool SHALL write nothing and return an error that says the server may not be up to date and lists those lines (a `dryRun` shows them as usual). The edit SHALL pass the same checks as an `lsp_rename` edit (root, ignored directories, overlaps, `documentChanges` wins over `changes`), and any file operation in it (create, rename, delete) SHALL refuse the whole move. Text edits of the moved file MAY name its old or its new path; both SHALL apply to its content. Unlike `lsp_rename`, an edit SHALL NOT have to replace one identifier: import paths change in many forms.
+The tool SHALL open the dependent projects of the file and wait for readiness the same way `lsp_rename` does, using the old file name without extension as the name to look for; files in projects that are not loaded SHALL make a real move refuse and a `dryRun` list them as `not searched:`, as in `lsp_rename`. It SHALL then send `workspace/willRenameFiles` with the one old and new URI. A `null` answer or an edit with no text edits SHALL mean "no import to update"; but when a real move gets no edit while the text mentions scan finds lines outside the moved file that still name the old path, the tool SHALL write nothing and return an error that says the server may not be up to date and lists those lines (a `dryRun` shows them as usual). The edit SHALL pass the same checks as an `lsp_rename` edit (root, ignored directories, overlaps, `documentChanges` wins over `changes`), and any file operation in it (create, rename, delete) SHALL refuse the whole move. Text edits of the moved file MAY name its old or its new path; both SHALL apply to its content. Unlike `lsp_rename`, an edit SHALL NOT have to replace one identifier: import paths change in many forms.
 
 #### Scenario: Importers updated
 - **WHEN** `src/util/math.ts`, imported as `./util/math` and `../util/math` and re-exported by `src/index.ts`, is moved to `src/lib/sum.ts`
