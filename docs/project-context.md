@@ -821,7 +821,7 @@ Build order. `needs` shows the dependencies. Rules: the same as A8. Items 2, 3, 
    - A Python repo with no marker file but with a `package.json` stays skipped by the `lsp_workspace_symbol` warm-up. Accepted.
    - The 1.8x target for tasks 1-11 like for like is dropped: §1 says refactors first, tokens second.
 2. `move-polish` (needs: —) — **done (branch `move-polish`).** A small fix for `lsp_move_file`. The first call does not refuse only because dependent projects are not loaded yet. Error texts for moves say "move", not "rename" or "symbol". Measure: calls per move on `hono-move-url` (was 2, target 1; now 1, see BENCHMARKS).
-3. `py-move-check` (needs: —) — a spike at $0: why Python moves work only inside one folder. Fix it if the server can do it. If not, the refusal stays and says so. No Python-only workaround in tool or core code.
+3. `py-move-check` (needs: —) — a spike at $0: why Python moves work only inside one folder. Fix it if the server can do it. If not, the refusal stays and says so. No Python-only workaround in tool or core code. **Done 2026-12-03 (S10): outcome B. basedpyright 1.40.2 renames only the last module name in `willRenameFiles` (same on flat, `src/` and namespace layouts, any request variant); the refusal stays and now says so.**
 4. `tsgo-default` (needs: —) — tsgo as the default TS engine for TS 6 workspaces too (S4 in C3: cold start about 10x faster, 0 missing references on macOS). A spike first, then the switch. The spike must answer:
    - Linux CI: the S4 checks pass there (the open gate from S4).
    - Where the tsgo binary comes from in a TS 6 workspace (today it comes from the workspace's `typescript@>=7`), and what it costs in install size.

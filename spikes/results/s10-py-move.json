@@ -1,0 +1,173 @@
+{
+  "server": "basedpyright 1.40.2",
+  "results": [
+    {
+      "layout": "flat",
+      "variant": "baseline",
+      "kind": "rename",
+      "edits": [
+        "/pkg/app.py:1 -> summ",
+        "/pkg/app.py:2 -> summ",
+        "/pkg/app.py:3 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 1
+    },
+    {
+      "layout": "flat",
+      "variant": "baseline",
+      "kind": "move",
+      "edits": [
+        "/pkg/app.py:1 -> summ",
+        "/pkg/app.py:2 -> summ",
+        "/pkg/app.py:3 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 5
+    },
+    {
+      "layout": "flat",
+      "variant": "announce-target-dir",
+      "kind": "move",
+      "edits": [
+        "/pkg/app.py:1 -> summ",
+        "/pkg/app.py:2 -> summ",
+        "/pkg/app.py:3 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 5
+    },
+    {
+      "layout": "flat",
+      "variant": "target-on-disk",
+      "kind": "move",
+      "edits": [
+        "/pkg/app.py:1 -> summ",
+        "/pkg/app.py:2 -> summ",
+        "/pkg/app.py:3 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 5
+    },
+    {
+      "layout": "src",
+      "variant": "baseline",
+      "kind": "rename",
+      "edits": [
+        "/src/pkg/app.py:1 -> summ",
+        "/src/pkg/app.py:2 -> summ",
+        "/src/pkg/app.py:3 -> summ",
+        "/src/pkg/app.py:5 -> summ",
+        "/src/pkg/app.py:5 -> summ",
+        "/src/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 1
+    },
+    {
+      "layout": "src",
+      "variant": "baseline",
+      "kind": "move",
+      "edits": [
+        "/src/pkg/app.py:1 -> summ",
+        "/src/pkg/app.py:2 -> summ",
+        "/src/pkg/app.py:3 -> summ",
+        "/src/pkg/app.py:5 -> summ",
+        "/src/pkg/app.py:5 -> summ",
+        "/src/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 5
+    },
+    {
+      "layout": "src",
+      "variant": "announce-target-dir",
+      "kind": "move",
+      "edits": [
+        "/src/pkg/app.py:1 -> summ",
+        "/src/pkg/app.py:2 -> summ",
+        "/src/pkg/app.py:3 -> summ",
+        "/src/pkg/app.py:5 -> summ",
+        "/src/pkg/app.py:5 -> summ",
+        "/src/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 5
+    },
+    {
+      "layout": "src",
+      "variant": "target-on-disk",
+      "kind": "move",
+      "edits": [
+        "/src/pkg/app.py:1 -> summ",
+        "/src/pkg/app.py:2 -> summ",
+        "/src/pkg/app.py:3 -> summ",
+        "/src/pkg/app.py:5 -> summ",
+        "/src/pkg/app.py:5 -> summ",
+        "/src/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 5
+    },
+    {
+      "layout": "namespace",
+      "variant": "baseline",
+      "kind": "rename",
+      "edits": [
+        "/pkg/app.py:1 -> summ",
+        "/pkg/app.py:2 -> summ",
+        "/pkg/app.py:3 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 1
+    },
+    {
+      "layout": "namespace",
+      "variant": "baseline",
+      "kind": "move",
+      "edits": [
+        "/pkg/app.py:1 -> summ",
+        "/pkg/app.py:2 -> summ",
+        "/pkg/app.py:3 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 5
+    },
+    {
+      "layout": "namespace",
+      "variant": "announce-target-dir",
+      "kind": "move",
+      "edits": [
+        "/pkg/app.py:1 -> summ",
+        "/pkg/app.py:2 -> summ",
+        "/pkg/app.py:3 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 5
+    },
+    {
+      "layout": "namespace",
+      "variant": "target-on-disk",
+      "kind": "move",
+      "edits": [
+        "/pkg/app.py:1 -> summ",
+        "/pkg/app.py:2 -> summ",
+        "/pkg/app.py:3 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/app.py:5 -> summ",
+        "/pkg/util/near.py:1 -> summ"
+      ],
+      "importErrorsAfter": 5
+    }
+  ]
+}
