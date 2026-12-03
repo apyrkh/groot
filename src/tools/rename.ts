@@ -198,6 +198,12 @@ export const renameTool: ToolSpec = {
                   { uri: ctx.toFileUri(w.moveTo), type: 1 },
                 ],
               });
+            } else {
+              // As a client file watcher would: jdtls otherwise finds the file out of sync with
+              // the disk in its next refactoring.
+              handle.notify("workspace/didChangeWatchedFiles", {
+                changes: [{ uri: ctx.toFileUri(w.path), type: 2 }],
+              });
             }
             const path = w.moveTo ?? w.path;
             await handle.sync(path).catch((e: unknown) => {
