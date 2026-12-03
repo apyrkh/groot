@@ -406,6 +406,8 @@ Task `hono-move-url`: move `src/utils/url.ts` to `src/http/url.ts` in hono and k
 - Pass: plain 3/4 (the timeout), groot 4/4.
 - Median per run, plain then groot (plain without the timed-out run): $0.10 to 0.09, turns 10 to 11, tool calls 9 to 10, input+cache tokens 183k to 198k, output tokens 3.1k to 2.2k, wall time 39 s to 32 s.
 
+After `move-polish` (script on a copy of the pinned hono clone, not an A/B run): the first `lsp_move_file` call now moves `src/utils/url.ts` (17 edits in 16 files, 6.2 s), so a move is 1 call, not 2. The call loads all 19 dependent projects, not 12.
+
 Reading: on this task a plain agent with `grep` and `sed` is as fast and cheap as groot, and groot adds no turn saving (the refused first call costs one turn). The value is safety: groot's edits come from the language server, and the move is all-or-nothing. No efficiency claim for file moves. 4 runs per arm: one sample, one model, one client.
 
 ### Import fixes (2026-12-03)

@@ -292,7 +292,7 @@ describe("basedpyright file move check", () => {
   });
   test("a move to another folder is refused", async () => {
     const why = await basedpyrightMoveCheck({ from: "/r/pkg/a.py", to: "/r/lib/a.py", pathKind });
-    expect(why).toContain("only for a rename in the same folder");
+    expect(why).toContain("cannot update imports for a move to another folder");
   });
 });
 

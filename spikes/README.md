@@ -34,6 +34,7 @@ bun spikes/s1-crosspackage.ts 3              # S1 extra: cross-package reference
 bun spikes/s2-readiness.ts 10                # S2: 10 cold poll runs + 10 cold algorithm runs per engine per repo
 bun spikes/s3-runtime-parity.ts all 20       # S3: bun/bun-spawn, node/node-cp, bun/node-cp, then compare
 bun spikes/s4-tsgo.ts all 5                  # S4: tsgo (TS 7) vs ts-ls: bakeoff, readiness, config, ts7 (phases can run alone)
+bun spikes/s11-move-symbol.ts                # S11: move a symbol to a new file through code actions, judged by the repo's own tsc (works in copies of the clones; set S11_DIR_HONO / S11_DIR_TSE to use other clone dirs)
 ```
 
 `npm-pack-baseline.json` is the `npm pack --dry-run` file list from `main`. Compare it with

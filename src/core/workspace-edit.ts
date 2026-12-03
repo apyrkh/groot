@@ -59,7 +59,8 @@ async function refusedPath(path: string, rules: EditRules): Promise<string | und
     async (p) => rules.pathKind?.(p) ?? Promise.resolve(undefined),
   );
   if (bad !== undefined) {
-    return `rename refused: the symbol is used in ${relative(rules.root, path)} (under ${bad}); groot does not edit that`;
+    const what = rules.clientMove ? "the file is used in" : "the symbol is used in";
+    return `rename refused: ${what} ${relative(rules.root, path)} (under ${bad}); groot does not edit that`;
   }
   return undefined;
 }
