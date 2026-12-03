@@ -24,6 +24,7 @@ test("the guide names the key tools and arguments", () => {
     "kind",
     "implementation",
     "lsp_rename",
+    "lsp_move_file",
     "lsp_diagnostics",
     "groot_status",
     "lsp_references",
@@ -83,6 +84,7 @@ test("each instruction rule starts with its tool name and case", () => {
   const starts = [
     "`lsp_references`: who calls",
     "`lsp_rename`: rename",
+    "`lsp_move_file`: move",
     "`lsp_definition` with `body: true`",
     "`outline`",
     "`lsp_diagnostics`",

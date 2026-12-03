@@ -11,6 +11,7 @@ import {
   fnv1a64,
   JAVA_SCAN,
   jdtLabel,
+  jdtlsMoveCheck,
   relativeHoverLinks,
 } from "../../src/providers/java/engine";
 import { createPyProvider } from "../../src/providers/py";
@@ -318,5 +319,22 @@ describe("Java helpers", () => {
       "rt.jar/java.lang/String.class",
     );
     expect(jdtLabel("file:///a/B.java")).toBeUndefined();
+  });
+});
+
+describe("jdtls file move check", () => {
+  test("an existing target folder passes", async () => {
+    const pathKind = async (p: string) => (p === "/r/app/lib" ? ("dir" as const) : undefined);
+    expect(
+      await jdtlsMoveCheck({ from: "/r/app/util/A.java", to: "/r/app/lib/A.java", pathKind }),
+    ).toBeUndefined();
+  });
+  test("a missing target folder is refused", async () => {
+    const why = await jdtlsMoveCheck({
+      from: "/r/app/util/A.java",
+      to: "/r/app/neu/A.java",
+      pathKind: async () => undefined,
+    });
+    expect(why).toContain("Run without dryRun");
   });
 });

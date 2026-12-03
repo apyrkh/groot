@@ -256,3 +256,23 @@ describe("Python src layout with a narrow config include", () => {
     }
   }, 90_000);
 });
+
+describe("lsp_move_file (basedpyright)", () => {
+  test("a rename in the same folder updates the imports", async () => {
+    const golden = setup();
+    await golden("move-same-folder", "lsp_move_file", {
+      file: "shop/pricing.py",
+      newPath: "shop/prices.py",
+    });
+  }, 60_000);
+
+  test("a move to another folder is refused", async () => {
+    const golden = setup();
+    await golden(
+      "move-other-folder",
+      "lsp_move_file",
+      { file: "shop/pricing.py", newPath: "lib/pricing.py" },
+      true,
+    );
+  }, 60_000);
+});

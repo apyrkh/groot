@@ -1,0 +1,289 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
+import type { EngineSetup } from "../../src/providers/types";
+import { allTools } from "../../src/tools";
+import { mentionPattern } from "../../src/tools/move-file";
+import { makeEnv } from "../fake-lsp/helpers";
+import type { Scenario } from "../fake-lsp/server";
+import { expectGolden } from "./golden";
+
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => {
+  for (const c of cleanups.splice(0).reverse()) await c();
+});
+
+const replace = (line: number, a: number, b: number, newText: string) => ({
+  range: { start: { line, character: a }, end: { line, character: b } },
+  newText,
+});
+
+/** Like ts-ls for `src/util/math.fake` → `src/lib/sum.fake`. */
+const importEdit = {
+  changes: {
+    "{root}/src/app.fake": [replace(0, 21, 32, "./lib/sum")],
+    "{root}/src/deep/x.fake": [replace(0, 21, 33, "../lib/sum")],
+  },
+};
+
+/** The notifications the fake server got, and its open documents. */
+const stateTool: ToolSpec = {
+  name: "state",
+  description: "",
+  args: [],
+  async run(ctx) {
+    const { handle } = await ctx.server("src/app.fake");
+    const s = await handle.request<{ received: string[]; openDocs: string[] }>("fake/state");
+    const open = s.openDocs.map((u) => ctx.fromFileUri(u).slice(handle.root.length + 1)).sort();
+    return { text: JSON.stringify({ received: s.received, open }) };
+  },
+};
+
+function setup(scenario: Scenario, wrap?: (s: EngineSetup) => EngineSetup) {
+  const env = makeEnv(
+    { diagnosticsMs: 0, ...scenario },
+    { quietMs: 50, ...(wrap ? { wrapSetup: wrap } : {}) },
+  );
+  cleanups.push(() => env.cleanup());
+  env.file("src/util/math.fake", "export add\n");
+  env.file("src/app.fake", 'import { add } from "./util/math";\n// see util/math\n');
+  env.file("src/deep/x.fake", 'import { add } from "../util/math";\n');
+  const core = createToolCore({
+    runtime: env.runtime,
+    logger: env.logger,
+    providers: [env.provider],
+    tools: [...allTools, stateTool],
+  });
+  cleanups.push(() => core.dispose());
+  const run = (tool: string, args: Record<string, unknown>) =>
+    core.run(tool, args, { root: env.root });
+  const read = (rel: string) => readFileSync(`${env.root}/${rel}`, "utf8");
+  return { env, run, read };
+}
+
+const move = { file: "src/util/math.fake", newPath: "src/lib/sum.fake" };
+
+describe("lsp_move_file", () => {
+  test("dry run writes nothing; a real move edits importers, moves the file, tells the server", async () => {
+    const { env, run, read } = setup({ willRenameEdit: importEdit });
+    const dry = await run("lsp_move_file", { ...move, dryRun: true });
+    expectGolden("move-dry", dry.text);
+    expect(existsSync(`${env.root}/src/lib`)).toBe(false);
+    expect(read("src/app.fake")).toContain("./util/math");
+
+    const r = await run("lsp_move_file", move);
+    expect(r.isError).toBeUndefined();
+    expectGolden("move-applied", r.text);
+    expect(existsSync(`${env.root}/src/util/math.fake`)).toBe(false);
+    expect(read("src/lib/sum.fake")).toBe("export add\n");
+    expect(read("src/app.fake")).toBe('import { add } from "./lib/sum";\n// see util/math\n');
+    expect(read("src/deep/x.fake")).toBe('import { add } from "../lib/sum";\n');
+    // The old folder stays, even when empty.
+    expect(existsSync(`${env.root}/src/util`)).toBe(true);
+
+    const s = JSON.parse((await run("state", {})).text) as { received: string[]; open: string[] };
+    expect(s.received).toContain("workspace/willRenameFiles");
+    expect(s.received).toContain("workspace/didChangeWatchedFiles");
+    expect(s.received).not.toContain("workspace/didRenameFiles");
+    expect(s.open).toContain("src/lib/sum.fake");
+    expect(s.open).not.toContain("src/util/math.fake");
+  });
+
+  test("didRenameFiles only when the server declared it", async () => {
+    const { run } = setup({ willRenameEdit: importEdit, didRename: true });
+    await run("lsp_move_file", move);
+    const s = JSON.parse((await run("state", {})).text) as { received: string[] };
+    expect(s.received).toContain("workspace/didRenameFiles");
+  });
+
+  test("a null answer moves the file with 0 edits", async () => {
+    const { env, run } = setup({ willRenameEdit: null });
+    const r = await run("lsp_move_file", { file: "src/deep/x.fake", newPath: "src/deep/y.fake" });
+    expect(r.text).toBe("Moved src/deep/x.fake → src/deep/y.fake: 0 edits (applied)");
+    expect(existsSync(`${env.root}/src/deep/y.fake`)).toBe(true);
+  });
+
+  test("no edit while another file names the old path: refused, nothing written", async () => {
+    const { env, run, read } = setup({ willRenameEdit: null });
+    const r = await run("lsp_move_file", move);
+    expect(r.isError).toBe(true);
+    expectGolden("move-no-edit-refused", r.text);
+    expect(read("src/util/math.fake")).toBe("export add\n");
+    expect(existsSync(`${env.root}/src/lib`)).toBe(false);
+    // A dry run shows the same lines, as a preview.
+    const dry = await run("lsp_move_file", { ...move, dryRun: true });
+    expect(dry.isError).toBeUndefined();
+    expect(dry.text.split("\n")[0]).toBe(
+      "Would move src/util/math.fake → src/lib/sum.fake: 0 edits (dry run, nothing written)",
+    );
+  });
+
+  test("no edit: the moved file's own lines do not block the move", async () => {
+    const { env, run } = setup({ willRenameEdit: null });
+    env.file("src/deep/solo.fake", "export solo // solo\n");
+    const r = await run("lsp_move_file", {
+      file: "src/deep/solo.fake",
+      newPath: "src/deep/single.fake",
+    });
+    expect(r.isError).toBeUndefined();
+    expect(existsSync(`${env.root}/src/deep/single.fake`)).toBe(true);
+  });
+
+  test("edits of the moved file under its new path apply to its content", async () => {
+    const { read, run } = setup({
+      willRenameEdit: { changes: { "{root}/src/lib/sum.fake": [replace(0, 7, 10, "sum")] } },
+    });
+    const r = await run("lsp_move_file", move);
+    expect(r.text.split("\n")[1]).toBe("src/util/math.fake: 1:8");
+    expect(read("src/lib/sum.fake")).toBe("export sum\n");
+  });
+});
+
+describe("lsp_move_file refusals", () => {
+  const cases: [string, Record<string, unknown>, string][] = [
+    ["a folder", { file: "src/util", newPath: "src/lib" }, "is a folder"],
+    [
+      "an existing target",
+      { file: "src/util/math.fake", newPath: "src/app.fake" },
+      "newPath exists: src/app.fake",
+    ],
+    [
+      "another language",
+      { file: "src/util/math.fake", newPath: "src/util/math.py" },
+      "not a Fake source file name",
+    ],
+    [
+      "the same path",
+      { file: "src/util/math.fake", newPath: "src/util/math.fake" },
+      "nothing to do",
+    ],
+    [
+      "a letter-case change only",
+      { file: "src/util/math.fake", newPath: "src/util/Math.fake" },
+      "differs only in letter case",
+    ],
+    [
+      "a path under a file",
+      { file: "src/util/math.fake", newPath: "src/app.fake/math.fake" },
+      "newPath is under a file, not a folder: src/app.fake",
+    ],
+    [
+      "outside the root",
+      { file: "src/util/math.fake", newPath: "../x.fake" },
+      "outside the workspace root",
+    ],
+    [
+      "an ignored folder",
+      { file: "src/util/math.fake", newPath: "node_modules/x.fake" },
+      "under node_modules",
+    ],
+  ];
+  for (const [what, args, text] of cases) {
+    test(what, async () => {
+      const { read, run } = setup({ willRenameEdit: importEdit });
+      const r = await run("lsp_move_file", args);
+      expect(r.isError).toBe(true);
+      expect(r.text).toContain(text);
+      expect(read("src/util/math.fake")).toBe("export add\n");
+    });
+  }
+
+  test("a symbolic link", async () => {
+    const { env, run } = setup({ willRenameEdit: importEdit });
+    symlinkSync(`${env.root}/src/util/math.fake`, `${env.root}/src/link.fake`);
+    const r = await run("lsp_move_file", { file: "src/link.fake", newPath: "src/moved.fake" });
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("does not move a symbolic link");
+    expect(existsSync(`${env.root}/src/util/math.fake`)).toBe(true);
+  });
+
+  test("a server without willRenameFiles", async () => {
+    const { run } = setup({});
+    const r = await run("lsp_move_file", move);
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("cannot update imports for a file move");
+  });
+
+  test("an engine refusal writes nothing and leaves no new folder", async () => {
+    const { env, run } = setup({ willRenameEdit: importEdit }, (s) => ({
+      ...s,
+      checkFileMove: async () => "fake refuses this move",
+    }));
+    const r = await run("lsp_move_file", move);
+    expect(r).toEqual({ text: "fake refuses this move", isError: true });
+    expect(existsSync(`${env.root}/src/lib`)).toBe(false);
+  });
+
+  test("the engine check sees the new folder in a real move", async () => {
+    let seen: string | undefined;
+    const { run } = setup({ willRenameEdit: importEdit }, (s) => ({
+      ...s,
+      checkFileMove: async (input) => {
+        seen = await input.pathKind(input.to.slice(0, input.to.lastIndexOf("/")));
+        return undefined;
+      },
+    }));
+    await run("lsp_move_file", move);
+    expect(seen).toBe("dir");
+  });
+
+  test("a file operation in the edit is refused", async () => {
+    const { env, run } = setup({
+      willRenameEdit: { documentChanges: [{ kind: "create", uri: "{root}/src/new.fake" }] },
+    });
+    const r = await run("lsp_move_file", move);
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("create of");
+    expect(existsSync(`${env.root}/src/lib`)).toBe(false);
+  });
+
+  test("a failed write restores the files and removes the new folder", async () => {
+    const { env, run, read } = setup({ willRenameEdit: importEdit });
+    // A read-only importer: the guard refuses before any write.
+    chmodSync(`${env.root}/src/deep/x.fake`, 0o444);
+    const r = await run("lsp_move_file", move);
+    chmodSync(`${env.root}/src/deep/x.fake`, 0o644);
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("read-only");
+    expect(read("src/util/math.fake")).toBe("export add\n");
+    expect(read("src/app.fake")).toContain("./util/math");
+    expect(existsSync(`${env.root}/src/lib`)).toBe(false);
+  });
+
+  test("a folder that existed before is kept after a failure", async () => {
+    const { env, run } = setup({ willRenameEdit: importEdit });
+    mkdirSync(`${env.root}/src/lib`);
+    writeFileSync(`${env.root}/src/lib/keep.fake`, "x\n");
+    chmodSync(`${env.root}/src/deep/x.fake`, 0o444);
+    await run("lsp_move_file", move);
+    chmodSync(`${env.root}/src/deep/x.fake`, 0o644);
+    expect(existsSync(`${env.root}/src/lib/keep.fake`)).toBe(true);
+  });
+});
+
+describe("mentionPattern", () => {
+  const hits = (p: { regex: RegExp }, text: string) => [...text.matchAll(p.regex)].map((m) => m[0]);
+  test("pure move: parent and name with / or .", () => {
+    const p = mentionPattern("/w", "/w/src/util/math.ts", "/w/src/lib/math.ts");
+    expect(hits(p, "./util/math pkg.util.math math util/mathx")).toEqual([
+      "util/math",
+      "util.math",
+    ]);
+    expect(p.contains).toBe("math");
+  });
+  test("a new name: the old name alone", () => {
+    const p = mentionPattern("/w", "/w/src/util/math.ts", "/w/src/util/sum.ts");
+    expect(hits(p, "from .math import x; mathx")).toEqual(["math"]);
+  });
+  test("a file at the root: the name alone", () => {
+    const p = mentionPattern("/w", "/w/math.py", "/w/lib/math.py");
+    expect(hits(p, "import math")).toEqual(["math"]);
+  });
+});

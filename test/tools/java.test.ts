@@ -148,6 +148,39 @@ describe.skipIf(!enabled)("Java fixture (jdtls)", () => {
     expect(text).toContain("app/src/main/java/demo/app/Triangle.java");
   }, 120_000);
 
+  test("lsp_move_file: dry run into a new folder refused; a move and a move back update package and imports", async () => {
+    const from = "core/src/main/java/demo/core/Base.java";
+    const newPath = "core/src/main/java/demo/core/model/Base.java";
+    const touched = [MAIN, "app/src/main/java/demo/app/Circle.java", from];
+    const before = touched.map((f) => readFileSync(join(fx.dir, f), "utf8"));
+    await golden(
+      "move-dry-new-folder",
+      "lsp_move_file",
+      { file: from, newPath, dryRun: true },
+      true,
+    );
+    await golden("move-new-folder", "lsp_move_file", { file: from, newPath });
+    expect(readFileSync(join(fx.dir, newPath), "utf8")).toContain("package demo.core.model;");
+    expect(readFileSync(join(fx.dir, MAIN), "utf8")).toContain("import demo.core.model.Base;");
+    // Back, so the later tests see the fixture as it was. If jdtls is still behind the first
+    // move, groot refuses (no edit, but imports name the old path) and a retry works.
+    let back = await call("lsp_move_file", { file: newPath, newPath: from });
+    for (let i = 0; i < 20 && back.isError; i++) {
+      expect(back.text).toStartWith("move not done, nothing written");
+      await new Promise((r) => setTimeout(r, 500));
+      back = await call("lsp_move_file", { file: newPath, newPath: from });
+    }
+    expect(back.text).toStartWith("Moved core/src/main/java/demo/core/model/Base.java");
+    expect(readFileSync(join(fx.dir, MAIN), "utf8")).toContain("import demo.core.Base;");
+    // jdtls places a moved import by its own order, so the bytes may differ: restore them.
+    touched.forEach((f, i) => {
+      if (readFileSync(join(fx.dir, f), "utf8") !== before[i]) {
+        writeFileSync(join(fx.dir, f), before[i] as string);
+      }
+    });
+    expect(readFileSync(join(fx.dir, MAIN), "utf8")).toContain("import demo.core.Base;");
+  }, 120_000);
+
   test("public class rename moves the file and edits every use; no Eclipse files", async () => {
     const args = {
       file: "core/src/main/java/demo/core/Base.java",

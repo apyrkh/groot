@@ -1,8 +1,8 @@
 import type { BesideRule } from "../../core/ignored";
-import { basename, isInside, relative } from "../../core/paths";
+import { basename, dirname, isInside, relative } from "../../core/paths";
 import { getSection } from "../config-files";
 import { diskChangeNotifier } from "../disk-changes";
-import type { Engine, EngineContext, EngineSetup } from "../types";
+import type { Engine, EngineContext, EngineSetup, FileMoveInput } from "../types";
 
 /** The provider's ignored dirs; the disk scan skips them too. */
 export const JAVA_IGNORED_DIRS = [".git", ".gradle", "node_modules"];
@@ -139,6 +139,16 @@ async function findLauncher(
  * `language/status` `ServiceReady`. It has no file watcher of its own: groot sends the disk
  * changes before each call.
  */
+/**
+ * jdtls computes the `package` edit of a move only for a target folder it knows: for a missing
+ * one it answers with no edit (spike S8). A real `lsp_move_file` creates the folder and
+ * announces it before it asks, so only a dry run into a new folder gets here.
+ */
+export async function jdtlsMoveCheck(input: FileMoveInput): Promise<string | undefined> {
+  if ((await input.pathKind(dirname(input.to))) === "dir") return undefined;
+  return "jdtls computes the package edit only for an existing target folder, and this folder does not exist yet. Run without dryRun: lsp_move_file creates the folder first";
+}
+
 export function jdtls(opts: JdtlsOptions): Engine {
   return {
     id: "jdtls",
@@ -172,6 +182,7 @@ export function jdtls(opts: JdtlsOptions): Engine {
         // True from the scan means it hit the cap: report the cap, for the answer's note.
         beforeCall: async (input) => ((await scan(input)) ? JAVA_SCAN.maxFiles : undefined),
         fileRenames: true,
+        checkFileMove: jdtlsMoveCheck,
         cleanHover: (text) => relativeHoverLinks(text, ctx.root, (uri) => runtime.fromFileUri(uri)),
         async externalSource(uri, request) {
           const label = jdtLabel(uri);

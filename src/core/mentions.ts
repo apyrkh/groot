@@ -18,6 +18,22 @@ export interface EditedText {
   after?: string;
   /** 1-based places the rename edits. */
   positions: readonly { line: number; column: number }[];
+  /** Edited ranges (1-based, end exclusive): a match that overlaps one is not listed. */
+  ranges?: readonly EditRange[];
+}
+
+/** A 1-based range of one edit, end exclusive (UTF-16 columns). */
+export interface EditRange {
+  start: { line: number; column: number };
+  end: { line: number; column: number };
+}
+
+/** What to look for when it is not one identifier: a regex, and text each match holds. */
+export interface MentionPattern {
+  /** Global regex. */
+  regex: RegExp;
+  /** Plain text every match contains: files without it are not searched. */
+  contains: string;
 }
 
 /** One line that still holds the name. */
@@ -45,11 +61,18 @@ export function mentionsInText(
   text: string,
   word: RegExp,
   skip: ReadonlySet<string> = new Set(),
+  ranges: readonly EditRange[] = [],
 ): { line: number; text: string }[] {
   const out: { line: number; text: string }[] = [];
+  const before = (a: EditRange["start"], b: EditRange["start"]) =>
+    a.line < b.line || (a.line === b.line && a.column < b.column);
+  const overlaps = (start: EditRange["start"], end: EditRange["start"]) =>
+    ranges.some((r) => before(start, r.end) && before(r.start, end));
   splitLines(text).forEach((line, i) => {
     for (const m of line.matchAll(word)) {
-      if (!skip.has(`${i + 1}:${m.index + 1}`)) {
+      const start = { line: i + 1, column: m.index + 1 };
+      const end = { line: i + 1, column: m.index + 1 + m[0].length };
+      if (!skip.has(`${start.line}:${start.column}`) && !overlaps(start, end)) {
         out.push({ line: i + 1, text: line });
         return;
       }
@@ -62,23 +85,24 @@ const byPathThenLine = (a: Mention, b: Mention) =>
   a.path < b.path ? -1 : a.path > b.path ? 1 : a.line - b.line;
 
 /**
- * Lines under `root` that still use `identifier` as a whole word, outside the places the
- * rename edits. Files: what the provider claims (as the dependents step) plus the edited
+ * Lines under `root` that still use `needle` (an identifier as a whole word, or a pattern),
+ * outside the places the edit changes. Files: what the provider claims (as the dependents step) plus the edited
  * ones. An unreadable or too large file is skipped; a cancelled call returns no lines.
  */
 export async function findMentions(
   runtime: Runtime,
   provider: LanguageProvider,
   root: string,
-  identifier: string,
+  needle: string | MentionPattern,
   edited: readonly EditedText[],
   signal?: AbortSignal,
 ): Promise<MentionsResult> {
-  const word = wordRegex(identifier);
+  const word = typeof needle === "string" ? wordRegex(needle) : needle.regex;
+  const contains = typeof needle === "string" ? needle : needle.contains;
   const first: Mention[] = [];
   for (const f of edited) {
     const skip = new Set(f.positions.map((p) => `${p.line}:${p.column}`));
-    const found = mentionsInText(f.before, word, skip);
+    const found = mentionsInText(f.before, word, skip, f.ranges);
     const after = f.after === undefined ? undefined : splitLines(f.after);
     // An edit never adds or drops a line break, but fall back to the old text if one did.
     const shown = after && after.length === splitLines(f.before).length ? after : undefined;
@@ -100,7 +124,7 @@ export async function findMentions(
           const st = await runtime.stat(path);
           if (!st || st.size > MAX_FILE_BYTES) return [];
           const text = await runtime.readFile(path);
-          if (!text.includes(identifier)) return [];
+          if (!text.includes(contains)) return [];
           return mentionsInText(text, word).map((m) => ({ path, ...m }));
         } catch {
           return [];

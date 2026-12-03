@@ -103,3 +103,11 @@ Extras (provider-interface checks: readiness timeline, file watching, server req
 ```sh
 bun spikes/s7-extras.ts all all        # phases: timeline (log4j), edit, rename, roots; writes results/s7-extras-<phase>.json
 ```
+
+## S8 (file-rename): `workspace/willRenameFiles` per engine
+
+Tiny built-in fixtures (TS, Python, Java) in `spikes/.cache/s8/`. Asks each server for a move of a file no one imports, a move to another folder, a rename in place and a folder rename, and records the edits (nothing is applied). Upstream `pyright` is fetched once into `spikes/.cache/s8-pyright` (`npm i pyright`).
+
+```sh
+bun spikes/s8-file-rename.ts all       # or one of: ts-ls tsgo basedpyright pyright jdtls; writes results/s8-file-rename.json
+```

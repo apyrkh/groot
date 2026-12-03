@@ -52,6 +52,13 @@ export interface DiagnosticsPullInput {
   isOpen(path: string): boolean;
 }
 
+/** A file move that `EngineSetup.checkFileMove` may refuse. */
+export interface FileMoveInput {
+  from: string;
+  to: string;
+  pathKind(path: string): Promise<"file" | "dir" | undefined>;
+}
+
 /** Everything the lifecycle code needs to start one server. */
 export interface EngineSetup {
   command: string;
@@ -137,6 +144,11 @@ export interface EngineSetup {
    * file rename the server adds to its edit (for example a class rename that renames its file).
    */
   fileRenames?: boolean;
+  /**
+   * Refuses a file move the server is known to get wrong: a one-line reason, or undefined to go
+   * on. Paths are absolute and real. Used by `lsp_move_file` before it asks the server.
+   */
+  checkFileMove?(input: FileMoveInput): Promise<string | undefined>;
   /**
    * Short label and text of a definition target that is not a `file:` URI (for example a
    * library class), or undefined when the engine cannot read it. `request` talks to the server.

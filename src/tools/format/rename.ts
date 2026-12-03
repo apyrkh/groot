@@ -32,16 +32,11 @@ export interface RenameInput {
   notes?: readonly string[];
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export function formatRename(input: RenameInput): string {
-  const { root, files } = input;
-  const edits = files.reduce((n, f) => n + f.positions.length, 0);
-  const verb = input.applied ? "Renamed" : "Would rename";
-  const state = input.applied ? "applied" : "dry run, nothing written";
-  const out = [
-    `${verb} ${input.oldName} → ${input.newName}: ${plural(edits, "edit")} in ${plural(files.length, "file")} (${state})`,
-  ];
+/** One line per file with its edit positions, in the given order, with the caps. */
+export function fileLines(root: string, files: readonly RenameFile[]): string[] {
+  const out: string[] = [];
   for (const f of files.slice(0, MAX_FILES)) {
     const shown = f.positions.slice(0, MAX_POSITIONS).map((p) => `${p.line}:${p.column}`);
     const more = f.positions.length - shown.length;
@@ -54,6 +49,18 @@ export function formatRename(input: RenameInput): string {
     const n = rest.reduce((s, f) => s + f.positions.length, 0);
     out.push(`+${plural(rest.length, "more file")} (${plural(n, "edit")}) not listed`);
   }
+  return out;
+}
+
+export function formatRename(input: RenameInput): string {
+  const { root, files } = input;
+  const edits = files.reduce((n, f) => n + f.positions.length, 0);
+  const verb = input.applied ? "Renamed" : "Would rename";
+  const state = input.applied ? "applied" : "dry run, nothing written";
+  const out = [
+    `${verb} ${input.oldName} → ${input.newName}: ${plural(edits, "edit")} in ${plural(files.length, "file")} (${state})`,
+  ];
+  out.push(...fileLines(root, files));
   for (const f of files) {
     if (f.moveTo !== undefined) {
       out.push(`file ${displayPath(root, f.path)} → ${displayPath(root, f.moveTo)}`);
@@ -69,7 +76,9 @@ export function formatRename(input: RenameInput): string {
       `(old name kept at ${shown.join(", ")}${more > 0 ? ` +${more} more` : ""}; code that uses it there is not renamed — rename at that place to go on)`,
     );
   }
-  if (input.mentions) out.push(...mentionLines(root, input.oldName, input.mentions));
+  if (input.mentions) {
+    out.push(...mentionLines(root, input.oldName, input.mentions, "text mentions not renamed"));
+  }
   out.push(...(input.notes ?? []));
   return joinLines(out);
 }
@@ -88,10 +97,16 @@ function cutLine(text: string, name: string): string {
   return `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}`;
 }
 
-function mentionLines(root: string, name: string, { lines, walkCapped }: MentionsResult): string[] {
+/** The mentions block: `header (N lines in M files):`, the lines, and the cut. */
+export function mentionLines(
+  root: string,
+  name: string,
+  { lines, walkCapped }: MentionsResult,
+  header: string,
+): string[] {
   if (lines.length === 0) return [];
   const out = [
-    `text mentions not renamed (${plural(lines.length, "line")} in ${plural(fileCount(lines), "file")}):`,
+    `${header} (${plural(lines.length, "line")} in ${plural(fileCount(lines), "file")}):`,
   ];
   for (const m of lines.slice(0, MAX_MENTIONS)) {
     out.push(`${displayPath(root, m.path)}:${m.line}: ${cutLine(m.text.trim(), name)}`);

@@ -2,7 +2,7 @@
 // tests, and an AST check for click. Each returns pass or fail with the first reason.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, normalize } from "node:path";
 import * as ts from "typescript-6";
 import { clickPython, git } from "../workspace";
 import type { CheckResult } from "./answer";
@@ -85,6 +85,71 @@ export function checkHonoRename(dir: string): CheckResult {
       "src/hono.test.ts",
       "src/client/utils.test.ts",
     ]),
+  ]);
+}
+
+/** Relative import specifiers of a TS/JS file (`from '...'`, `import('...')`, `import '...'`). */
+function relativeImports(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"](\.{1,2}\/[^'"]+)['"]/g)) {
+    out.push(m[1] as string);
+  }
+  return out;
+}
+
+const HONO_URL_OLD = "src/utils/url";
+const HONO_URL_NEW = "src/http/url.ts";
+
+/** hono-move-url: the file moved, nothing imports the old path, jsr.json follows, it builds and tests pass. */
+export function checkHonoMoveUrl(dir: string): CheckResult {
+  return all([
+    () =>
+      !existsSync(join(dir, `${HONO_URL_OLD}.ts`)) && existsSync(join(dir, HONO_URL_NEW))
+        ? ok
+        : fail(`expected ${HONO_URL_NEW} and no ${HONO_URL_OLD}.ts`),
+    () => {
+      const files = git(dir, [
+        "ls-files",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "src",
+        "benchmarks",
+      ])
+        .split("\n")
+        .filter((f) => /\.(ts|tsx|mts|cts)$/.test(f) && existsSync(join(dir, f)));
+      const left = files.filter((f) =>
+        relativeImports(read(dir, f)).some((spec) => {
+          const target = normalize(join(dirname(f), spec)).replace(/\.(ts|js)$/, "");
+          return target === HONO_URL_OLD;
+        }),
+      );
+      return left.length === 0 ? ok : fail(`still imports ${HONO_URL_OLD}: ${left.join(", ")}`);
+    },
+    () => {
+      const exportsMap = (JSON.parse(read(dir, "jsr.json")) as { exports?: Record<string, string> })
+        .exports;
+      return exportsMap?.["./utils/url"] === `./${HONO_URL_NEW}`
+        ? ok
+        : fail(
+            `jsr.json "./utils/url" is ${exportsMap?.["./utils/url"]}, expected ./${HONO_URL_NEW}`,
+          );
+    },
+    cmd(dir, "tsc", "node_modules/.bin/tsc", ["-p", "tsconfig.build.json", "--noEmit"]),
+    () => {
+      const urlTest = ["src/http/url.test.ts", "src/utils/url.test.ts"].find((f) =>
+        existsSync(join(dir, f)),
+      );
+      return cmd(dir, "vitest", "node_modules/.bin/vitest", [
+        "run",
+        ...VITEST,
+        ...(urlTest ? [urlTest] : []),
+        "src/hono.test.ts",
+        "src/utils/mount.test.ts",
+        "src/helper/route/index.test.ts",
+        "src/middleware/mount/index.test.ts",
+      ])();
+    },
   ]);
 }
 

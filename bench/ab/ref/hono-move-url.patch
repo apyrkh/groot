@@ -1,0 +1,218 @@
+diff --git a/benchmarks/query-param/src/bench.mts b/benchmarks/query-param/src/bench.mts
+index 063c4af..c7b521c 100644
+--- a/benchmarks/query-param/src/bench.mts
++++ b/benchmarks/query-param/src/bench.mts
+@@ -1,5 +1,5 @@
+ import { run, group, bench } from 'mitata'
+-import { getQueryStrings } from '../../../src/utils/url'
++import { getQueryStrings } from '../../../src/http/url'
+ import fastQuerystring from './fast-querystring.mts'
+ import hono from './hono.mts'
+ import qs from './qs.mts'
+diff --git a/benchmarks/query-param/src/hono.mts b/benchmarks/query-param/src/hono.mts
+index e10b534..e5df6c8 100644
+--- a/benchmarks/query-param/src/hono.mts
++++ b/benchmarks/query-param/src/hono.mts
+@@ -1,4 +1,4 @@
+-import { getQueryParam } from '../../../src/utils/url'
++import { getQueryParam } from '../../../src/http/url'
+ 
+ export default (url, key?) => {
+   return getQueryParam(url, key)
+diff --git a/jsr.json b/jsr.json
+index 8faa57f..ff1a087 100644
+--- a/jsr.json
++++ b/jsr.json
+@@ -103,7 +103,7 @@
+     "./utils/mime": "./src/utils/mime.ts",
+     "./utils/stream": "./src/utils/stream.ts",
+     "./utils/types": "./src/utils/types.ts",
+-    "./utils/url": "./src/utils/url.ts",
++    "./utils/url": "./src/http/url.ts",
+     "./utils/ipaddr": "./src/utils/ipaddr.ts"
+   },
+   "publish": {
+diff --git a/src/helper/route/index.ts b/src/helper/route/index.ts
+index c5e91bd..1184fdb 100644
+--- a/src/helper/route/index.ts
++++ b/src/helper/route/index.ts
+@@ -1,7 +1,7 @@
+ import type { Context } from '../../context'
+ import { GET_MATCH_RESULT } from '../../request/constants'
+ import type { RouterRoute } from '../../types'
+-import { getPattern, splitRoutingPath } from '../../utils/url'
++import { getPattern, splitRoutingPath } from '../../http/url'
+ 
+ /**
+  * Get matched routes in the handler
+diff --git a/src/hono-base.ts b/src/hono-base.ts
+index 668dcc3..b308f90 100644
+--- a/src/hono-base.ts
++++ b/src/hono-base.ts
+@@ -28,7 +28,7 @@ import type {
+ } from './types'
+ import { COMPOSED_HANDLER } from './utils/constants'
+ import { createMountedRequest } from './utils/mount'
+-import { getPath, getPathNoStrict, mergePath } from './utils/url'
++import { getPath, getPathNoStrict, mergePath } from './http/url'
+ 
+ const notFoundHandler: NotFoundHandler = (c) => {
+   return c.text('404 Not Found', 404)
+diff --git a/src/hono.test.ts b/src/hono.test.ts
+index 4b78d96..ddb0961 100644
+--- a/src/hono.test.ts
++++ b/src/hono.test.ts
+@@ -12,7 +12,7 @@ import { SmartRouter } from './router/smart-router'
+ import { TrieRouter } from './router/trie-router'
+ import type { Handler, MiddlewareHandler, Next } from './types'
+ import type { Equal, Expect } from './utils/types'
+-import { getPath } from './utils/url'
++import { getPath } from './http/url'
+ 
+ // https://stackoverflow.com/a/65666402
+ function throwExpression(errorMessage: string): never {
+diff --git a/src/utils/url.ts b/src/http/url.ts
+similarity index 100%
+rename from src/utils/url.ts
+rename to src/http/url.ts
+diff --git a/src/middleware/mount/index.test.ts b/src/middleware/mount/index.test.ts
+index 55cb794..51b4551 100644
+--- a/src/middleware/mount/index.test.ts
++++ b/src/middleware/mount/index.test.ts
+@@ -2,7 +2,7 @@ import { mount } from '.'
+ /* eslint-disable @typescript-eslint/ban-ts-comment */
+ import type { ExecutionContext } from '../../context'
+ import { Hono } from '../../hono'
+-import { getPath } from '../../utils/url'
++import { getPath } from '../../http/url'
+ 
+ describe('mount()', () => {
+   describe('Basic', () => {
+diff --git a/src/middleware/serve-static/index.ts b/src/middleware/serve-static/index.ts
+index 3e37fed..d92a594 100644
+--- a/src/middleware/serve-static/index.ts
++++ b/src/middleware/serve-static/index.ts
+@@ -8,7 +8,7 @@ import type { Env, MiddlewareHandler } from '../../types'
+ import { parseAccept } from '../../utils/accept'
+ import { COMPRESSIBLE_CONTENT_TYPE_REGEX } from '../../utils/compress'
+ import { getMimeType } from '../../utils/mime'
+-import { tryDecodeURI } from '../../utils/url'
++import { tryDecodeURI } from '../../http/url'
+ import { defaultJoin } from './path'
+ 
+ export type ServeStaticOptions<E extends Env = Env> = {
+diff --git a/src/request.ts b/src/request.ts
+index ed205a2..095a44e 100644
+--- a/src/request.ts
++++ b/src/request.ts
+@@ -15,7 +15,7 @@ import { parseBody } from './utils/body'
+ import type { BodyData, ParseBodyOptions } from './utils/body'
+ import type { CustomHeader, RequestHeader } from './utils/headers'
+ import type { Simplify, UnionToIntersection } from './utils/types'
+-import { getQueryParam, getQueryParams, tryDecodeURIComponent } from './utils/url'
++import { getQueryParam, getQueryParams, tryDecodeURIComponent } from './http/url'
+ 
+ type Body = {
+   json: any
+diff --git a/src/router/linear-router/router.ts b/src/router/linear-router/router.ts
+index 63a3003..cea7d0d 100644
+--- a/src/router/linear-router/router.ts
++++ b/src/router/linear-router/router.ts
+@@ -1,6 +1,6 @@
+ import type { Params, Result, Router } from '../../router'
+ import { METHOD_NAME_ALL, UnsupportedPathError } from '../../router'
+-import { checkOptionalParameter } from '../../utils/url'
++import { checkOptionalParameter } from '../../http/url'
+ 
+ type RegExpMatchArrayWithIndices = RegExpMatchArray & { indices: [number, number][] }
+ 
+diff --git a/src/router/reg-exp-router/router.ts b/src/router/reg-exp-router/router.ts
+index 89f383e..69945d7 100644
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -4,7 +4,7 @@ import {
+   METHOD_NAME_ALL,
+   UnsupportedPathError,
+ } from '../../router'
+-import { checkOptionalParameter } from '../../utils/url'
++import { checkOptionalParameter } from '../../http/url'
+ import { createNullObject } from '../utils'
+ import type { HandlerData, StaticMap, Matcher, MatcherMap } from './matcher'
+ import { match, emptyParam } from './matcher'
+diff --git a/src/router/trie-router/node.ts b/src/router/trie-router/node.ts
+index 080b173..823efd9 100644
+--- a/src/router/trie-router/node.ts
++++ b/src/router/trie-router/node.ts
+@@ -1,7 +1,7 @@
+ import type { Params } from '../../router'
+ import { METHOD_NAME_ALL } from '../../router'
+-import type { Pattern } from '../../utils/url'
+-import { getPattern, splitPath, splitRoutingPath } from '../../utils/url'
++import type { Pattern } from '../../http/url'
++import { getPattern, splitPath, splitRoutingPath } from '../../http/url'
+ import { createNullObject } from '../utils'
+ 
+ type HandlerSet<T> = {
+diff --git a/src/router/trie-router/router.ts b/src/router/trie-router/router.ts
+index 403bacb..df4440b 100644
+--- a/src/router/trie-router/router.ts
++++ b/src/router/trie-router/router.ts
+@@ -1,5 +1,5 @@
+ import type { Result, Router } from '../../router'
+-import { checkOptionalParameter } from '../../utils/url'
++import { checkOptionalParameter } from '../../http/url'
+ import { Node } from './node'
+ 
+ export class TrieRouter<T> implements Router<T> {
+diff --git a/src/utils/cookie.ts b/src/utils/cookie.ts
+index 5697a18..ac3dab7 100644
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -3,7 +3,7 @@
+  * Cookie utility.
+  */
+ 
+-import { tryDecodeURIComponent } from './url'
++import { tryDecodeURIComponent } from '../http/url'
+ 
+ export type Cookie = Record<string, string>
+ export type SignedCookie = Record<string, string | false>
+diff --git a/src/utils/mount.test.ts b/src/utils/mount.test.ts
+index a04bb21..62588fb 100644
+--- a/src/utils/mount.test.ts
++++ b/src/utils/mount.test.ts
+@@ -2,7 +2,7 @@ import { Hono } from '../hono'
+ import { mount } from '../middleware/mount'
+ import type { ApplicationHandler, MountReplaceRequest } from '../middleware/mount'
+ import { PatternRouter } from '../router/pattern-router'
+-import { getPath } from './url'
++import { getPath } from '../http/url'
+ 
+ describe.each([
+   [
+diff --git a/src/utils/mount.ts b/src/utils/mount.ts
+index 018bbab..ff9b2dd 100644
+--- a/src/utils/mount.ts
++++ b/src/utils/mount.ts
+@@ -1,7 +1,7 @@
+ import type { Context } from '../context'
+ import { HTTPException } from '../http-exception'
+ import { GET_MATCH_RESULT } from '../request/constants'
+-import { getPattern, splitRoutingPath, tryDecode } from './url'
++import { getPattern, splitRoutingPath, tryDecode } from '../http/url'
+ 
+ const countTrailingSlashes = (path: string): number => {
+   let index = path.length
+diff --git a/src/utils/url.test.ts b/src/utils/url.test.ts
+index 58aa1c4..111e5b2 100644
+--- a/src/utils/url.test.ts
++++ b/src/utils/url.test.ts
+@@ -10,7 +10,7 @@ import {
+   mergePath,
+   splitPath,
+   splitRoutingPath,
+-} from './url'
++} from '../http/url'
+ 
+ describe('url', () => {
+   it('splitPath', () => {

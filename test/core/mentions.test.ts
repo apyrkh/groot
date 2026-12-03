@@ -21,6 +21,26 @@ describe("mentionsInText", () => {
   });
 });
 
+describe("mentionsInText: path pattern and edit ranges", () => {
+  const path = /(?<![\w$])util[./]math(?![\w$])/g;
+  test("a match that overlaps an edited range is skipped", () => {
+    const text =
+      'import { add } from "./util/math";\n// see util/math\nfrom pkg.util.math import add';
+    // The edit covers the string contents of line 1, and only `math` on line 3.
+    const ranges = [
+      { start: { line: 1, column: 22 }, end: { line: 1, column: 33 } },
+      { start: { line: 3, column: 15 }, end: { line: 3, column: 19 } },
+    ];
+    expect(mentionsInText(text, path, new Set(), ranges)).toEqual([
+      { line: 2, text: "// see util/math" },
+    ]);
+  });
+  test("both separators match, a longer name does not", () => {
+    const text = "a/util/math\nb.util.math\nutil/mathx\nmyutil/math";
+    expect(mentionsInText(text, path).map((m) => m.line)).toEqual([1, 2]);
+  });
+});
+
 describe("findMentions", () => {
   let env: TestEnv;
   afterEach(() => env.cleanup());
@@ -89,5 +109,24 @@ describe("findMentions", () => {
     ac.abort();
     const r = await findMentions(env.runtime, env.provider, env.root, "Widget", [], ac.signal);
     expect(r.lines).toEqual([]);
+  });
+
+  test("a pattern needle searches files that hold its text", async () => {
+    env = makeEnv();
+    env.file("a.fake", "load('../util/math')\n");
+    env.file("b.fake", "math only\n");
+    const r = await findMentions(
+      env.runtime,
+      env.provider,
+      env.root,
+      {
+        regex: /(?<![\w$])util[./]math(?![\w$])/g,
+        contains: "math",
+      },
+      [],
+    );
+    expect(r.lines.map((m) => [m.path.slice(env.root.length + 1), m.line])).toEqual([
+      ["a.fake", 1],
+    ]);
   });
 });

@@ -90,8 +90,18 @@ const PRESETS: Record<string, Preset> = {
     perRunCap: 0.5,
     arms: ["plain+groot+instr"],
   },
+  // file-rename (D6 item 2): one file move, with and without groot.
+  move: {
+    tasks: ["hono-move-url"],
+    repeats: 5,
+    cap: 1.5,
+    perRunCap: 0.5,
+    arms: ["plain", "plain+groot+instr"],
+  },
   full: {
-    tasks: TASKS.filter((t) => !NOISY_TASKS.includes(t.id)).map((t) => t.id),
+    tasks: TASKS.filter((t) => !NOISY_TASKS.includes(t.id) && t.id !== "hono-move-url").map(
+      (t) => t.id,
+    ),
     repeats: 5,
     cap: 100,
     perRunCap: 1.5,

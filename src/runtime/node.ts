@@ -4,11 +4,13 @@ import { constants, statSync } from "node:fs";
 import {
   access,
   chmod,
+  mkdir,
   readdir,
   readFile,
   realpath,
   rename,
   rm,
+  rmdir,
   stat,
   writeFile,
 } from "node:fs/promises";
@@ -178,6 +180,22 @@ export function createNodeRuntime(): Runtime {
     },
     rename: (from, to) => rename(from, to),
     remove: (path) => rm(path, { force: true }),
+    mkdir: async (path) => {
+      const created: string[] = [];
+      for (let dir = path; ; dir = dirname(dir)) {
+        const st = await stat(dir).catch(() => null);
+        if (st) break;
+        created.unshift(dir);
+        if (dirname(dir) === dir) break;
+      }
+      await mkdir(path, { recursive: true });
+      return created;
+    },
+    rmdir: async (path) => {
+      await rmdir(path).catch((e: NodeJS.ErrnoException) => {
+        if (e.code !== "ENOENT") throw e;
+      });
+    },
     readdir: async (path) => {
       const entries = await readdir(path, { withFileTypes: true });
       return entries.map((e) => ({

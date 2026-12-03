@@ -398,6 +398,16 @@ Notes:
 
 Reading, with the rule fixed in advance (D5 item 6): use rate is above 50%, so adoption is no longer the main problem. Savings of 2 turns or 15% are seen on the refactor tasks (`click-rename`, `tse-typename-rename`) and on `hono-callers` tokens, not on the small find tasks. So groot saved on two of the three renames (`hono-rename` was neutral) and on `hono-callers` tokens (not $), and is neutral or slightly worse on the small find tasks. Correctness is better where plain sometimes failed (`hono-callers`, `hono-rename`), and `hono-get-callers` was 0/5 only because of the naming bug (5/5 after the fix, same cost and turns as plain). 5 runs per cell: one sample, one model, one client.
 
+### File move (2026-12-03)
+
+Task `hono-move-url`: move `src/utils/url.ts` to `src/http/url.ts` in hono and keep it building (16 importing source files in `src/` and `benchmarks/`, plus the `jsr.json` export map). Arms `plain` and `plain+groot+instr`, `sonnet`, Claude Code 2.1.335, campaign `move` (cap $1.50). 8 of 10 planned runs: one plain run hit the 15-minute timeout (the agent waited on its own test command in a `sleep` loop), the harness booked its full $0.50 cap, and the campaign stopped at $1.20 booked ($0.70 really spent). Raw data: `bench/results/ab-move.json`; report: `bun bench/ab/run.ts --report --campaign move`.
+
+- Groot use: 4/4 runs, each with 2 `lsp_move_file` calls. The first call refused (7 files in projects not loaded yet: tests and `benchmarks/`), the second moved the file with 17 edits in 16 files. The agents then edited `jsr.json` by hand (groot does not edit non-source files) and checked with `grep` (3 calls per run).
+- Pass: plain 3/4 (the timeout), groot 4/4.
+- Median per run, plain then groot (plain without the timed-out run): $0.10 to 0.09, turns 10 to 11, tool calls 9 to 10, input+cache tokens 183k to 198k, output tokens 3.1k to 2.2k, wall time 39 s to 32 s.
+
+Reading: on this task a plain agent with `grep` and `sed` is as fast and cheap as groot, and groot adds no turn saving (the refused first call costs one turn). The value is safety: groot's edits come from the language server, and the move is all-or-nothing. No efficiency claim for file moves. 4 runs per arm: one sample, one model, one client.
+
 ## Duplicate servers (S5)
 
 Run `bun bench/procs.ts` while several sessions or subagents are busy. It lists each groot process with its client, its working directory and its language servers, with process-tree RSS, and marks a root that has 2 or more servers as `DUPLICATE`. To keep samples for a week, run `bun bench/procs.ts --json >> ~/groot-procs.jsonl` (one line per run). It needs `ps`, and `lsof` on macOS.

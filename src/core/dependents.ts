@@ -42,7 +42,7 @@ export interface UnsearchedFile {
   mentions: number;
 }
 
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Global regex for `identifier` as a whole word: what counts as a use of the name. */
 export const wordRegex = (identifier: string): RegExp =>
