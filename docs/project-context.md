@@ -799,7 +799,7 @@ Small fixes: `fix-ready-flake` — `test/lsp/server-handle.test.ts` "the wait st
 
 Small fix: `fix-not-found-hint` — the "symbol not found on line N" output suggests `lsp_workspace_symbol` when the agent has no line (user agreed 2026-12-03).
 
-Small fix: `fix-rename-watch-events` — `lsp_rename` sends no `didChangeWatchedFiles` "changed" events for the files it edits; jdtls then says "out of sync" in its next refactoring. `lsp_move_file` already sends them (found in `file-rename`).
+Small fix: `fix-rename-watch-events` — `lsp_rename` sends no `didChangeWatchedFiles` "changed" events for the files it edits; jdtls then says "out of sync" in its next refactoring. `lsp_move_file` already sends them (found in `file-rename`). Done: `lsp_rename` sends a "changed" event for each edited file it does not move.
 
 Still waiting for the user since v0.2: the real-world smoke test (one TypeScript repo, one Python repo). Steps: `docs/smoke-test.md`.
 

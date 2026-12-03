@@ -49,9 +49,9 @@ const receivedTool: ToolSpec = {
   },
 };
 
-function setup(fileRenames: boolean) {
+function setup(fileRenames: boolean, renameEdit: unknown = edit) {
   const env = makeEnv(
-    { renameEdit: edit, diagnosticsMs: 0 },
+    { renameEdit, diagnosticsMs: 0 },
     { quietMs: 50, wrapSetup: (s) => ({ ...s, fileRenames }) },
   );
   cleanups.push(() => env.cleanup());
@@ -126,4 +126,23 @@ test("without the flag a file rename is refused and nothing is written", async (
   expect(r.isError).toBe(true);
   expect(r.text).toContain("file operation (rename of");
   expect(readFileSync(`${env.root}/Base.fake`, "utf8")).toBe("class Base {}\n");
+}, 20_000);
+
+test("a rename that only edits text tells the server the files changed; a dry run does not", async () => {
+  const textOnly = {
+    documentChanges: [
+      { textDocument: { uri: "{root}/Base.fake", version: 1 }, edits: [word(0, 6)] },
+      { textDocument: { uri: "{root}/Use.fake", version: 1 }, edits: [word(0, 0)] },
+    ],
+  };
+  const { run } = setup(false, textOnly);
+  const events = async () =>
+    (JSON.parse((await run("received", {})).text) as string[]).filter(
+      (m) => m === "workspace/didChangeWatchedFiles",
+    ).length;
+  await run("lsp_rename", { ...args, dryRun: true });
+  const dry = await events();
+  const r = await run("lsp_rename", args);
+  expect(r.isError).toBeUndefined();
+  expect(await events()).toBeGreaterThan(dry);
 }, 20_000);
