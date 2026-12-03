@@ -1,0 +1,1671 @@
+{
+ "date": "2026-12-03T21:04:07.400Z",
+ "machine": {
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "cores": 4,
+  "memGB": 16
+ },
+ "versions": {
+  "tsls": "6.1.0",
+  "typescript6": "6.0.3",
+  "typescript7": "7.0.2",
+  "node": "v24.22.3",
+  "bunNodeCompat": "v26.3.0",
+  "bun": "1.4.5"
+ },
+ "runsPerEngine": 5,
+ "phase": "readiness",
+ "rule": "src/lsp/readiness.ts, quiet 500 ms, cap 15 s",
+ "repos": {
+  "hono": {
+   "sha": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+   "runs": [
+    {
+     "variant": "ts-ls",
+     "pullDiagnosticsAdvertised": false,
+     "openedAtMs": 88,
+     "readyAfterOpenMs": 2343,
+     "refsAfterReady": "incomplete",
+     "readyAfterDependentsMs": 1520,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 7,
+      "progressBegin": 7,
+      "progressEnd": 7,
+      "firstProgressMs": 259,
+      "lastProgressMs": 5448,
+      "publishDiagnosticsOpened": 4,
+      "firstDiagnosticsMs": 1987,
+      "logMessagesByType": {
+       "3": 1
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 0,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 43,
+     "pullAfterOpen": {
+      "ms": 279,
+      "items": 0
+     },
+     "readyAfterOpenMs": 489,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 1,
+      "progressBegin": 1,
+      "progressEnd": 1,
+      "firstProgressMs": 298,
+      "lastProgressMs": 310,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 58
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullcap",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 37,
+     "pullAfterOpen": {
+      "ms": 253,
+      "items": 0
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 2,
+      "items": 0
+     },
+     "readyAfterDependentsMs": "cap",
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 0,
+      "progressBegin": 0,
+      "progressEnd": 0,
+      "firstProgressMs": null,
+      "lastProgressMs": null,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 58
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullrule",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 36,
+     "pullAfterOpen": {
+      "ms": 270,
+      "items": 0
+     },
+     "readyAfterOpenMs": 270,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 53,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 0,
+      "progressBegin": 0,
+      "progressEnd": 0,
+      "firstProgressMs": null,
+      "lastProgressMs": null,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 60
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "ts-ls",
+     "pullDiagnosticsAdvertised": false,
+     "openedAtMs": 86,
+     "readyAfterOpenMs": 2348,
+     "refsAfterReady": "incomplete",
+     "readyAfterDependentsMs": 1475,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 7,
+      "progressBegin": 7,
+      "progressEnd": 7,
+      "firstProgressMs": 252,
+      "lastProgressMs": 5410,
+      "publishDiagnosticsOpened": 4,
+      "firstDiagnosticsMs": 1991,
+      "logMessagesByType": {
+       "3": 1
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 0,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 39,
+     "pullAfterOpen": {
+      "ms": 292,
+      "items": 0
+     },
+     "readyAfterOpenMs": 472,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 1,
+      "progressBegin": 1,
+      "progressEnd": 1,
+      "firstProgressMs": 303,
+      "lastProgressMs": 303,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 58
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullcap",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 36,
+     "pullAfterOpen": {
+      "ms": 278,
+      "items": 0
+     },
+     "readyAfterOpenMs": 489,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 1,
+      "progressBegin": 1,
+      "progressEnd": 1,
+      "firstProgressMs": 300,
+      "lastProgressMs": 302,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 58
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullrule",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 37,
+     "pullAfterOpen": {
+      "ms": 240,
+      "items": 0
+     },
+     "readyAfterOpenMs": 240,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 250,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 0,
+      "progressBegin": 0,
+      "progressEnd": 0,
+      "firstProgressMs": null,
+      "lastProgressMs": null,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 60
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "ts-ls",
+     "pullDiagnosticsAdvertised": false,
+     "openedAtMs": 84,
+     "readyAfterOpenMs": 2313,
+     "refsAfterReady": "incomplete",
+     "readyAfterDependentsMs": 1520,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 7,
+      "progressBegin": 7,
+      "progressEnd": 7,
+      "firstProgressMs": 264,
+      "lastProgressMs": 5423,
+      "publishDiagnosticsOpened": 4,
+      "firstDiagnosticsMs": 1953,
+      "logMessagesByType": {
+       "3": 1
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 0,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 38,
+     "pullAfterOpen": {
+      "ms": 309,
+      "items": 0
+     },
+     "readyAfterOpenMs": 490,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 1,
+      "progressBegin": 1,
+      "progressEnd": 1,
+      "firstProgressMs": 293,
+      "lastProgressMs": 336,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 58
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullcap",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 40,
+     "pullAfterOpen": {
+      "ms": 263,
+      "items": 0
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": "cap",
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 0,
+      "progressBegin": 0,
+      "progressEnd": 0,
+      "firstProgressMs": null,
+      "lastProgressMs": null,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 58
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullrule",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 36,
+     "pullAfterOpen": {
+      "ms": 266,
+      "items": 0
+     },
+     "readyAfterOpenMs": 266,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 236,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 0,
+      "progressBegin": 0,
+      "progressEnd": 0,
+      "firstProgressMs": null,
+      "lastProgressMs": null,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 60
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "ts-ls",
+     "pullDiagnosticsAdvertised": false,
+     "openedAtMs": 87,
+     "readyAfterOpenMs": 2332,
+     "refsAfterReady": "incomplete",
+     "readyAfterDependentsMs": 1495,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 7,
+      "progressBegin": 7,
+      "progressEnd": 7,
+      "firstProgressMs": 255,
+      "lastProgressMs": 5377,
+      "publishDiagnosticsOpened": 4,
+      "firstDiagnosticsMs": 1976,
+      "logMessagesByType": {
+       "3": 1
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 0,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 37,
+     "pullAfterOpen": {
+      "ms": 274,
+      "items": 0
+     },
+     "readyAfterOpenMs": 490,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 13,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 1,
+      "progressBegin": 1,
+      "progressEnd": 1,
+      "firstProgressMs": 293,
+      "lastProgressMs": 300,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 58
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullcap",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 36,
+     "pullAfterOpen": {
+      "ms": 286,
+      "items": 0
+     },
+     "readyAfterOpenMs": 490,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 1,
+      "progressBegin": 1,
+      "progressEnd": 1,
+      "firstProgressMs": 301,
+      "lastProgressMs": 311,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 58
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullrule",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 36,
+     "pullAfterOpen": {
+      "ms": 259,
+      "items": 0
+     },
+     "readyAfterOpenMs": 259,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 55,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 0,
+      "progressBegin": 0,
+      "progressEnd": 0,
+      "firstProgressMs": null,
+      "lastProgressMs": null,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 60
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "ts-ls",
+     "pullDiagnosticsAdvertised": false,
+     "openedAtMs": 87,
+     "readyAfterOpenMs": 2325,
+     "refsAfterReady": "incomplete",
+     "readyAfterDependentsMs": 1475,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 7,
+      "progressBegin": 7,
+      "progressEnd": 7,
+      "firstProgressMs": 255,
+      "lastProgressMs": 5370,
+      "publishDiagnosticsOpened": 4,
+      "firstDiagnosticsMs": 1968,
+      "logMessagesByType": {
+       "3": 1
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 0,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 37,
+     "pullAfterOpen": {
+      "ms": 309,
+      "items": 0
+     },
+     "readyAfterOpenMs": 490,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 1,
+      "progressBegin": 1,
+      "progressEnd": 1,
+      "firstProgressMs": 293,
+      "lastProgressMs": 336,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 58
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullcap",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 37,
+     "pullAfterOpen": {
+      "ms": 270,
+      "items": 0
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": "cap",
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 0,
+      "progressBegin": 0,
+      "progressEnd": 0,
+      "firstProgressMs": null,
+      "lastProgressMs": null,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 58
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullrule",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 40,
+     "pullAfterOpen": {
+      "ms": 256,
+      "items": 0
+     },
+     "readyAfterOpenMs": 256,
+     "refsAfterReady": "incomplete",
+     "pullAfterReady": {
+      "ms": 0,
+      "items": 0
+     },
+     "readyAfterDependentsMs": 51,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 41,
+      "missing": 0,
+      "truth": 41
+     },
+     "signals": {
+      "createRequests": 0,
+      "progressBegin": 0,
+      "progressEnd": 0,
+      "firstProgressMs": null,
+      "lastProgressMs": null,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 60
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 4,
+      "notable": []
+     }
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "readyAfterOpenMsMedian": 2332,
+     "readyAfterOpenCaps": 0,
+     "readyAfterDependentsMsMedian": 1495,
+     "readyAfterDependentsCaps": 0,
+     "refsAfterReadyClasses": {
+      "incomplete": 5
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 5
+     },
+     "runsWithProgress": 5,
+     "runsWithPushDiagnostics": 5,
+     "pullAfterOpenMsMedian": null,
+     "pullAfterOpenItems": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "worksUnchanged": true
+    },
+    "tsgo": {
+     "readyAfterOpenMsMedian": 490,
+     "readyAfterOpenCaps": 0,
+     "readyAfterDependentsMsMedian": 501,
+     "readyAfterDependentsCaps": 0,
+     "refsAfterReadyClasses": {
+      "incomplete": 5
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 5
+     },
+     "runsWithProgress": 5,
+     "runsWithPushDiagnostics": 0,
+     "pullAfterOpenMsMedian": 292,
+     "pullAfterOpenItems": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "worksUnchanged": true
+    },
+    "tsgo+pullcap": {
+     "readyAfterOpenMsMedian": 489.5,
+     "readyAfterOpenCaps": 3,
+     "readyAfterDependentsMsMedian": 501,
+     "readyAfterDependentsCaps": 3,
+     "refsAfterReadyClasses": {
+      "incomplete": 5
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 5
+     },
+     "runsWithProgress": 2,
+     "runsWithPushDiagnostics": 0,
+     "pullAfterOpenMsMedian": 270,
+     "pullAfterOpenItems": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "worksUnchanged": false
+    },
+    "tsgo+pullrule": {
+     "readyAfterOpenMsMedian": 259,
+     "readyAfterOpenCaps": 0,
+     "readyAfterDependentsMsMedian": 55,
+     "readyAfterDependentsCaps": 0,
+     "refsAfterReadyClasses": {
+      "incomplete": 5
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 5
+     },
+     "runsWithProgress": 0,
+     "runsWithPushDiagnostics": 0,
+     "pullAfterOpenMsMedian": 259,
+     "pullAfterOpenItems": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "worksUnchanged": true
+    }
+   }
+  },
+  "tse": {
+   "sha": "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
+   "runs": [
+    {
+     "variant": "ts-ls",
+     "pullDiagnosticsAdvertised": false,
+     "openedAtMs": 86,
+     "readyAfterOpenMs": 2526,
+     "refsAfterReady": "incomplete",
+     "readyAfterDependentsMs": 2149,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 13,
+      "progressBegin": 13,
+      "progressEnd": 13,
+      "firstProgressMs": 212,
+      "lastProgressMs": 6721,
+      "publishDiagnosticsOpened": 10,
+      "firstDiagnosticsMs": 2170,
+      "logMessagesByType": {
+       "3": 1
+      },
+      "showMessagesByType": {
+       "2": 1
+      },
+      "tsconfigDiagnostics": 0,
+      "notable": [
+       "show2: The TypeScript of the workspace (TypeScript 6.0.2 at \"<repo>/spikes/.cache/tse/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled) TypeScript 6.0.3 in"
+      ]
+     }
+    },
+    {
+     "variant": "tsgo",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 40,
+     "pullAfterOpen": {
+      "ms": 128,
+      "items": 1
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 15508,
+      "lastProgressMs": 16950,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 630
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 45,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullcap",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 42,
+     "pullAfterOpen": {
+      "ms": 127,
+      "items": 1
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 500,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 1,
+      "progressBegin": 1,
+      "progressEnd": 1,
+      "firstProgressMs": 15495,
+      "lastProgressMs": 15820,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 620
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 42,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullrule",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 35,
+     "pullAfterOpen": {
+      "ms": 106,
+      "items": 1
+     },
+     "readyAfterOpenMs": 106,
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 239,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 459,
+      "lastProgressMs": 1572,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 651
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 54,
+      "notable": []
+     }
+    },
+    {
+     "variant": "ts-ls",
+     "pullDiagnosticsAdvertised": false,
+     "openedAtMs": 82,
+     "readyAfterOpenMs": 2421,
+     "refsAfterReady": "incomplete",
+     "readyAfterDependentsMs": 2111,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 13,
+      "progressBegin": 13,
+      "progressEnd": 13,
+      "firstProgressMs": 210,
+      "lastProgressMs": 6389,
+      "publishDiagnosticsOpened": 11,
+      "firstDiagnosticsMs": 2060,
+      "logMessagesByType": {
+       "3": 1
+      },
+      "showMessagesByType": {
+       "2": 1
+      },
+      "tsconfigDiagnostics": 0,
+      "notable": [
+       "show2: The TypeScript of the workspace (TypeScript 6.0.2 at \"<repo>/spikes/.cache/tse/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled) TypeScript 6.0.3 in"
+      ]
+     }
+    },
+    {
+     "variant": "tsgo",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 40,
+     "pullAfterOpen": {
+      "ms": 122,
+      "items": 1
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 15494,
+      "lastProgressMs": 16770,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 630
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 45,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullcap",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 37,
+     "pullAfterOpen": {
+      "ms": 116,
+      "items": 1
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 500,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 15461,
+      "lastProgressMs": 16881,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 630
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 45,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullrule",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 36,
+     "pullAfterOpen": {
+      "ms": 114,
+      "items": 1
+     },
+     "readyAfterOpenMs": 114,
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 340,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 1,
+      "progressBegin": 1,
+      "progressEnd": 1,
+      "firstProgressMs": 601,
+      "lastProgressMs": 764,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 635
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 45,
+      "notable": []
+     }
+    },
+    {
+     "variant": "ts-ls",
+     "pullDiagnosticsAdvertised": false,
+     "openedAtMs": 81,
+     "readyAfterOpenMs": 2487,
+     "refsAfterReady": "incomplete",
+     "readyAfterDependentsMs": 2132,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 13,
+      "progressBegin": 13,
+      "progressEnd": 13,
+      "firstProgressMs": 209,
+      "lastProgressMs": 6527,
+      "publishDiagnosticsOpened": 10,
+      "firstDiagnosticsMs": 2125,
+      "logMessagesByType": {
+       "3": 1
+      },
+      "showMessagesByType": {
+       "2": 1
+      },
+      "tsconfigDiagnostics": 0,
+      "notable": [
+       "show2: The TypeScript of the workspace (TypeScript 6.0.2 at \"<repo>/spikes/.cache/tse/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled) TypeScript 6.0.3 in"
+      ]
+     }
+    },
+    {
+     "variant": "tsgo",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 38,
+     "pullAfterOpen": {
+      "ms": 133,
+      "items": 1
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 15554,
+      "lastProgressMs": 16844,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 630
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 45,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullcap",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 33,
+     "pullAfterOpen": {
+      "ms": 118,
+      "items": 1
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 500,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 15474,
+      "lastProgressMs": 16839,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 630
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 45,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullrule",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 38,
+     "pullAfterOpen": {
+      "ms": 118,
+      "items": 1
+     },
+     "readyAfterOpenMs": 118,
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 216,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 487,
+      "lastProgressMs": 1588,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 635
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 45,
+      "notable": []
+     }
+    },
+    {
+     "variant": "ts-ls",
+     "pullDiagnosticsAdvertised": false,
+     "openedAtMs": 85,
+     "readyAfterOpenMs": 2424,
+     "refsAfterReady": "incomplete",
+     "readyAfterDependentsMs": 2129,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 13,
+      "progressBegin": 13,
+      "progressEnd": 13,
+      "firstProgressMs": 211,
+      "lastProgressMs": 6500,
+      "publishDiagnosticsOpened": 11,
+      "firstDiagnosticsMs": 2066,
+      "logMessagesByType": {
+       "3": 1
+      },
+      "showMessagesByType": {
+       "2": 1
+      },
+      "tsconfigDiagnostics": 0,
+      "notable": [
+       "show2: The TypeScript of the workspace (TypeScript 6.0.2 at \"<repo>/spikes/.cache/tse/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled) TypeScript 6.0.3 in"
+      ]
+     }
+    },
+    {
+     "variant": "tsgo",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 45,
+     "pullAfterOpen": {
+      "ms": 135,
+      "items": 1
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 500,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 1,
+      "progressBegin": 1,
+      "progressEnd": 1,
+      "firstProgressMs": 15496,
+      "lastProgressMs": 15820,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 620
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 42,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullcap",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 38,
+     "pullAfterOpen": {
+      "ms": 119,
+      "items": 1
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 15466,
+      "lastProgressMs": 16811,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 630
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 45,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullrule",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 34,
+     "pullAfterOpen": {
+      "ms": 105,
+      "items": 1
+     },
+     "readyAfterOpenMs": 105,
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 212,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 445,
+      "lastProgressMs": 1515,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 635
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 45,
+      "notable": []
+     }
+    },
+    {
+     "variant": "ts-ls",
+     "pullDiagnosticsAdvertised": false,
+     "openedAtMs": 87,
+     "readyAfterOpenMs": 2337,
+     "refsAfterReady": "incomplete",
+     "readyAfterDependentsMs": 2090,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 13,
+      "progressBegin": 13,
+      "progressEnd": 13,
+      "firstProgressMs": 212,
+      "lastProgressMs": 6345,
+      "publishDiagnosticsOpened": 10,
+      "firstDiagnosticsMs": 1981,
+      "logMessagesByType": {
+       "3": 1
+      },
+      "showMessagesByType": {
+       "2": 1
+      },
+      "tsconfigDiagnostics": 0,
+      "notable": [
+       "show2: The TypeScript of the workspace (TypeScript 6.0.2 at \"<repo>/spikes/.cache/tse/node_modules/typescript/lib\") provides no tsserver.js. Using (bundled) TypeScript 6.0.3 in"
+      ]
+     }
+    },
+    {
+     "variant": "tsgo",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 43,
+     "pullAfterOpen": {
+      "ms": 125,
+      "items": 1
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 501,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 15495,
+      "lastProgressMs": 16683,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 630
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 45,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullcap",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 38,
+     "pullAfterOpen": {
+      "ms": 104,
+      "items": 1
+     },
+     "readyAfterOpenMs": "cap",
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 500,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 15517,
+      "lastProgressMs": 16829,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 630
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 45,
+      "notable": []
+     }
+    },
+    {
+     "variant": "tsgo+pullrule",
+     "pullDiagnosticsAdvertised": true,
+     "openedAtMs": 35,
+     "pullAfterOpen": {
+      "ms": 115,
+      "items": 1
+     },
+     "readyAfterOpenMs": 115,
+     "refsAfterReady": "correct",
+     "pullAfterReady": {
+      "ms": 1,
+      "items": 1
+     },
+     "readyAfterDependentsMs": 246,
+     "refsAfterDependents": {
+      "class": "correct",
+      "got": 152,
+      "missing": 0,
+      "truth": 18
+     },
+     "signals": {
+      "createRequests": 2,
+      "progressBegin": 2,
+      "progressEnd": 2,
+      "firstProgressMs": 457,
+      "lastProgressMs": 1605,
+      "publishDiagnosticsOpened": 0,
+      "firstDiagnosticsMs": null,
+      "logMessagesByType": {
+       "1": 1,
+       "3": 651
+      },
+      "showMessagesByType": {},
+      "tsconfigDiagnostics": 54,
+      "notable": []
+     }
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "readyAfterOpenMsMedian": 2424,
+     "readyAfterOpenCaps": 0,
+     "readyAfterDependentsMsMedian": 2129,
+     "readyAfterDependentsCaps": 0,
+     "refsAfterReadyClasses": {
+      "incomplete": 5
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 5
+     },
+     "runsWithProgress": 5,
+     "runsWithPushDiagnostics": 5,
+     "pullAfterOpenMsMedian": null,
+     "pullAfterOpenItems": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "worksUnchanged": true
+    },
+    "tsgo": {
+     "readyAfterOpenMsMedian": null,
+     "readyAfterOpenCaps": 5,
+     "readyAfterDependentsMsMedian": 501,
+     "readyAfterDependentsCaps": 0,
+     "refsAfterReadyClasses": {
+      "correct": 5
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 5
+     },
+     "runsWithProgress": 5,
+     "runsWithPushDiagnostics": 0,
+     "pullAfterOpenMsMedian": 128,
+     "pullAfterOpenItems": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "worksUnchanged": false
+    },
+    "tsgo+pullcap": {
+     "readyAfterOpenMsMedian": null,
+     "readyAfterOpenCaps": 5,
+     "readyAfterDependentsMsMedian": 500,
+     "readyAfterDependentsCaps": 0,
+     "refsAfterReadyClasses": {
+      "correct": 5
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 5
+     },
+     "runsWithProgress": 5,
+     "runsWithPushDiagnostics": 0,
+     "pullAfterOpenMsMedian": 118,
+     "pullAfterOpenItems": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "worksUnchanged": false
+    },
+    "tsgo+pullrule": {
+     "readyAfterOpenMsMedian": 114,
+     "readyAfterOpenCaps": 0,
+     "readyAfterDependentsMsMedian": 239,
+     "readyAfterDependentsCaps": 0,
+     "refsAfterReadyClasses": {
+      "correct": 5
+     },
+     "refsAfterDependentsClasses": {
+      "correct": 5
+     },
+     "runsWithProgress": 5,
+     "runsWithPushDiagnostics": 0,
+     "pullAfterOpenMsMedian": 114,
+     "pullAfterOpenItems": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "worksUnchanged": true
+    }
+   }
+  }
+ }
+}

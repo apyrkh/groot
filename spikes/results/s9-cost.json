@@ -1,0 +1,342 @@
+{
+ "date": "2026-12-03T20:57:42.256Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "typescript7": "7.0.2",
+  "typescript6Cli": "6.0.3",
+  "tsls": "6.1.0",
+  "bun": "1.4.6"
+ },
+ "otherServersAtStart": 0,
+ "phase": "cost",
+ "runs": 3,
+ "note": "RSS = process trees of the servers this process started; tsgo from the repo's TS 7; ts-ls with the workspace TS 6",
+ "repos": {
+  "hono": {
+   "sha": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+   "runs": [
+    {
+     "scenario": "ts-ls",
+     "firstDefinitionMs": 1714,
+     "rssAfterFirstMB": 960,
+     "refsAndRenameMs": 4842,
+     "rssAfterNavMB": 1715,
+     "firstDiagnosticsMs": 472,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 9,
+     "rssEndMB": 1720,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 4
+    },
+    {
+     "scenario": "tsgo+ts-ls-diag",
+     "firstDefinitionMs": 147,
+     "rssAfterFirstMB": 207,
+     "refsAndRenameMs": 312,
+     "rssAfterNavMB": 421,
+     "firstDiagnosticsMs": 1252,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 1005,
+     "rssEndMB": 1190,
+     "othersAtStart": 0,
+     "waitedS": 60,
+     "othersAtEnd": 0
+    },
+    {
+     "scenario": "tsgo",
+     "firstDefinitionMs": 98,
+     "rssAfterFirstMB": 214,
+     "refsAndRenameMs": 343,
+     "rssAfterNavMB": 439,
+     "firstDiagnosticsMs": 4,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 3,
+     "rssEndMB": 438,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 1
+    },
+    {
+     "scenario": "ts-ls",
+     "firstDefinitionMs": 1659,
+     "rssAfterFirstMB": 976,
+     "refsAndRenameMs": 4080,
+     "rssAfterNavMB": 1832,
+     "firstDiagnosticsMs": 476,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 4,
+     "rssEndMB": 1831,
+     "othersAtStart": 0,
+     "waitedS": 420,
+     "othersAtEnd": 0
+    },
+    {
+     "scenario": "tsgo+ts-ls-diag",
+     "firstDefinitionMs": 127,
+     "rssAfterFirstMB": 223,
+     "refsAndRenameMs": 308,
+     "rssAfterNavMB": 427,
+     "firstDiagnosticsMs": 1278,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 1005,
+     "rssEndMB": 1189,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 3
+    },
+    {
+     "scenario": "tsgo",
+     "firstDefinitionMs": 76,
+     "rssAfterFirstMB": 209,
+     "refsAndRenameMs": 283,
+     "rssAfterNavMB": 437,
+     "firstDiagnosticsMs": 3,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 3,
+     "rssEndMB": 436,
+     "othersAtStart": 0,
+     "waitedS": 30,
+     "othersAtEnd": 0
+    },
+    {
+     "scenario": "ts-ls",
+     "firstDefinitionMs": 1396,
+     "rssAfterFirstMB": 980,
+     "refsAndRenameMs": 4086,
+     "rssAfterNavMB": 1653,
+     "firstDiagnosticsMs": 480,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 7,
+     "rssEndMB": 1656,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 0
+    },
+    {
+     "scenario": "tsgo+ts-ls-diag",
+     "firstDefinitionMs": 85,
+     "rssAfterFirstMB": 205,
+     "refsAndRenameMs": 277,
+     "rssAfterNavMB": 437,
+     "firstDiagnosticsMs": 1140,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 1007,
+     "rssEndMB": 1203,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 0
+    },
+    {
+     "scenario": "tsgo",
+     "firstDefinitionMs": 81,
+     "rssAfterFirstMB": 207,
+     "refsAndRenameMs": 274,
+     "rssAfterNavMB": 438,
+     "firstDiagnosticsMs": 3,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 3,
+     "rssEndMB": 437,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 0
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "firstDefinitionMs": 1659,
+     "rssAfterFirstMB": 976,
+     "refsAndRenameMs": 4086,
+     "rssAfterNavMB": 1715,
+     "firstDiagnosticsMs": 476,
+     "allDiagnosticsMs": 7,
+     "rssEndMB": 1720
+    },
+    "tsgo+ts-ls-diag": {
+     "firstDefinitionMs": 127,
+     "rssAfterFirstMB": 207,
+     "refsAndRenameMs": 308,
+     "rssAfterNavMB": 427,
+     "firstDiagnosticsMs": 1252,
+     "allDiagnosticsMs": 1005,
+     "rssEndMB": 1190
+    },
+    "tsgo": {
+     "firstDefinitionMs": 81,
+     "rssAfterFirstMB": 209,
+     "refsAndRenameMs": 283,
+     "rssAfterNavMB": 438,
+     "firstDiagnosticsMs": 3,
+     "allDiagnosticsMs": 3,
+     "rssEndMB": 437
+    }
+   }
+  },
+  "tse": {
+   "sha": "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
+   "runs": [
+    {
+     "scenario": "ts-ls",
+     "firstDefinitionMs": 1544,
+     "rssAfterFirstMB": 794,
+     "refsAndRenameMs": 6648,
+     "rssAfterNavMB": 2106,
+     "firstDiagnosticsMs": 517,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 70,
+     "rssEndMB": 2113,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 0
+    },
+    {
+     "scenario": "tsgo+ts-ls-diag",
+     "firstDefinitionMs": 101,
+     "rssAfterFirstMB": 123,
+     "refsAndRenameMs": 1737,
+     "rssAfterNavMB": 943,
+     "firstDiagnosticsMs": 1290,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 1556,
+     "rssEndMB": 2023,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 0
+    },
+    {
+     "scenario": "tsgo",
+     "firstDefinitionMs": 56,
+     "rssAfterFirstMB": 123,
+     "refsAndRenameMs": 1845,
+     "rssAfterNavMB": 940,
+     "firstDiagnosticsMs": 44,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 41,
+     "rssEndMB": 940,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 0
+    },
+    {
+     "scenario": "ts-ls",
+     "firstDefinitionMs": 1393,
+     "rssAfterFirstMB": 810,
+     "refsAndRenameMs": 6423,
+     "rssAfterNavMB": 1881,
+     "firstDiagnosticsMs": 508,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 4,
+     "rssEndMB": 1880,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 0
+    },
+    {
+     "scenario": "tsgo+ts-ls-diag",
+     "firstDefinitionMs": 97,
+     "rssAfterFirstMB": 122,
+     "refsAndRenameMs": 1795,
+     "rssAfterNavMB": 989,
+     "firstDiagnosticsMs": 1226,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 1497,
+     "rssEndMB": 2061,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 0
+    },
+    {
+     "scenario": "tsgo",
+     "firstDefinitionMs": 51,
+     "rssAfterFirstMB": 122,
+     "refsAndRenameMs": 1778,
+     "rssAfterNavMB": 976,
+     "firstDiagnosticsMs": 54,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 40,
+     "rssEndMB": 976,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 0
+    },
+    {
+     "scenario": "ts-ls",
+     "firstDefinitionMs": 1419,
+     "rssAfterFirstMB": 666,
+     "refsAndRenameMs": 6406,
+     "rssAfterNavMB": 2069,
+     "firstDiagnosticsMs": 542,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 74,
+     "rssEndMB": 2076,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 1
+    },
+    {
+     "scenario": "tsgo+ts-ls-diag",
+     "firstDefinitionMs": 70,
+     "rssAfterFirstMB": 123,
+     "refsAndRenameMs": 1913,
+     "rssAfterNavMB": 953,
+     "firstDiagnosticsMs": 1393,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 1502,
+     "rssEndMB": 1817,
+     "othersAtStart": 0,
+     "waitedS": 0,
+     "othersAtEnd": 1
+    },
+    {
+     "scenario": "tsgo",
+     "firstDefinitionMs": 106,
+     "rssAfterFirstMB": 123,
+     "refsAndRenameMs": 1851,
+     "rssAfterNavMB": 972,
+     "firstDiagnosticsMs": 30,
+     "firstDiagnosticsError": false,
+     "allDiagnosticsMs": 33,
+     "rssEndMB": 970,
+     "othersAtStart": 0,
+     "waitedS": 30,
+     "othersAtEnd": 0
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "firstDefinitionMs": 1419,
+     "rssAfterFirstMB": 794,
+     "refsAndRenameMs": 6423,
+     "rssAfterNavMB": 2069,
+     "firstDiagnosticsMs": 517,
+     "allDiagnosticsMs": 70,
+     "rssEndMB": 2076
+    },
+    "tsgo+ts-ls-diag": {
+     "firstDefinitionMs": 97,
+     "rssAfterFirstMB": 123,
+     "refsAndRenameMs": 1795,
+     "rssAfterNavMB": 953,
+     "firstDiagnosticsMs": 1290,
+     "allDiagnosticsMs": 1502,
+     "rssEndMB": 2023
+    },
+    "tsgo": {
+     "firstDefinitionMs": 56,
+     "rssAfterFirstMB": 123,
+     "refsAndRenameMs": 1845,
+     "rssAfterNavMB": 972,
+     "firstDiagnosticsMs": 44,
+     "allDiagnosticsMs": 40,
+     "rssEndMB": 970
+    }
+   }
+  }
+ }
+}

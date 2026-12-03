@@ -1,0 +1,73 @@
+{
+ "ts7": "7.0.2",
+ "runs": [
+  {
+   "variant": "base",
+   "runner": "npx",
+   "result": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64",
+    "nodeModulesBytes": 44444851,
+    "tsBytes": {
+     "typescript-6": 24346827,
+     "typescript-language-server": 2456190
+    }
+   }
+  },
+  {
+   "variant": "base",
+   "runner": "bunx",
+   "result": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64",
+    "nodeModulesBytes": 44444946,
+    "tsBytes": {
+     "typescript-6": 24346827,
+     "typescript-language-server": 2456190
+    }
+   }
+  },
+  {
+   "variant": "ts7",
+   "runner": "npx",
+   "result": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64",
+    "nodeModulesBytes": 74888383,
+    "tsBytes": {
+     "@typescript/typescript-linux-x64": 27945990,
+     "typescript-6": 24346827,
+     "typescript-7": 2497498,
+     "typescript-language-server": 2456190
+    },
+    "native": {
+     "found": true,
+     "version": "Version 7.0.2"
+    }
+   }
+  },
+  {
+   "variant": "ts7",
+   "runner": "bunx",
+   "result": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64",
+    "nodeModulesBytes": 74888478,
+    "tsBytes": {
+     "@typescript/typescript-linux-x64": 27945990,
+     "typescript-6": 24346827,
+     "typescript-7": 2497498,
+     "typescript-language-server": 2456190
+    },
+    "native": {
+     "found": true,
+     "version": "Version 7.0.2"
+    }
+   }
+  }
+ ]
+}

@@ -108,4 +108,4 @@ Phase 2 only. A TS 6 workspace that used ts-ls gets tsgo after the update; `GROO
 ## Open Questions
 
 - **Install size and the bundled TS 7 (decision 4)** are for the user. See `BLOCKED` in tasks.md.
-- **Where the Linux run happens.** Recommended: a temporary CI job in this branch's draft pull request (ubuntu x64), removed before ship. That needs a push before phase 2. If the user does not want a push yet, the run happens in a local Linux container (arm64) and the x64 run waits for the phase 2 pull request.
+- **Where the Linux run happens.** Resolved: a temporary CI job in draft PR #63 (ubuntu x64), removed again from the branch.
