@@ -1,9 +1,9 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.6 (D7) planned on 2026-12-03. v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
-> **Current build order: D6** (D6 is done, version 0.5.0; D6 was planned on 2026-12-03 from the `ab-rerun` data. No next build order is planned yet)
+> **Current build order: D7** (v0.6, planned on 2026-12-03 with the user. D6 is done, version 0.5.0)
 
 ---
 
@@ -646,7 +646,7 @@ Run on 2026-11-29: macOS arm64, Apple M3 Pro, Bun 1.4.4, Node 24.18.1, tokenizer
   3. Check: no wrong or missing answers against `rg`; first call under about 10 s; the guide is used instead of grep.
   4. On the TS repo, try both a TS 6 and (if available) a TS 7 workspace.
   5. Note what the agent got wrong or avoided.
-- **Open points from the `python-provider` ship, pending the user:**
+- **Open points from the `python-provider` ship (closed on 2026-12-03, see D7 item 1):**
   - C2 says the Python server is found in the venv (`.venv/bin`, `venv/bin`), then PATH. The code also looks in `node_modules/.bin` (npm `basedpyright`), which the README documents. Keep it, or remove it to match C2?
   - A Python repo with no marker file (`pyproject.toml`, `pyrightconfig.json`, `setup.py`) but with a `package.json` is skipped by the project warm-up of `lsp_workspace_symbol`. Add a rule, or accept it?
 - **Packaging:** version 0.2.0 in `package.json` (the server reports it in `initialize`); no `CHANGELOG` file exists (the README and this section are the notes). `npm publish`, a git tag and a GitHub release are not done: they are the user's step.
@@ -802,6 +802,40 @@ Small fix: `fix-not-found-hint` — the "symbol not found on line N" output sugg
 Small fix: `fix-rename-watch-events` — `lsp_rename` sends no `didChangeWatchedFiles` "changed" events for the files it edits; jdtls then says "out of sync" in its next refactoring. `lsp_move_file` already sends them (found in `file-rename`). Done: `lsp_rename` sends a "changed" event for each edited file it does not move.
 
 Small fix: `fix-move-sibling-imports` — `lsp_move_file` could apply a move with no server edit while files in the old folder still imported it without the folder name (`./math`, `../math`, `from . import math`, a same-package Java class), so those imports broke (found in the review of `file-rename`). Done: when the server returns no edit on a pure move, the old name alone counts in files under the old folder, so the move is refused and lists those lines.
+
+## D7. v0.6 — deeper TypeScript refactors (planned 2026-12-03)
+
+Why: D5 and D6 showed that groot's value is safe refactors. 0.5.0 is on npm (2026-12-03). The user decided on 2026-12-03: TypeScript first, Python as the second check, Java only kept working, no new languages before a later release. The user agreed to this order on 2026-12-03 and asked to add `tsgo-default`.
+
+Language rules for this build order:
+
+- **TypeScript:** every item is built and measured here first.
+- **Python:** every item is checked. It works, or the tool says clearly that it is not supported.
+- **Java:** stays green in CI. A new tool gets Java only when it needs no Java-specific work.
+- **Other languages (Go, Rust):** not in this build order.
+
+Build order. `needs` shows the dependencies. Rules: the same as A8. Items 2, 3, 4 and 5 do not depend on each other and can run in parallel worktrees.
+
+1. `close-old-points` (needs: —) — close the three points that wait since v0.2 (C7 results). Docs only. **Done with this plan:** the user agreed on 2026-12-03:
+   - The Python server lookup in `node_modules/.bin` stays (the README documents it); C2 is read as "venv, then `node_modules/.bin`, then PATH".
+   - A Python repo with no marker file but with a `package.json` stays skipped by the `lsp_workspace_symbol` warm-up. Accepted.
+   - The 1.8x target for tasks 1-11 like for like is dropped: §1 says refactors first, tokens second.
+2. `move-polish` (needs: —) — a small fix for `lsp_move_file`. The first call does not refuse only because dependent projects are not loaded yet. Error texts for moves say "move", not "rename" or "symbol". Measure: calls per move on `hono-move-url` (now 2, target 1).
+3. `py-move-check` (needs: —) — a spike at $0: why Python moves work only inside one folder. Fix it if the server can do it. If not, the refusal stays and says so. No Python-only workaround in tool or core code.
+4. `tsgo-default` (needs: —) — tsgo as the default TS engine for TS 6 workspaces too (S4 in C3: cold start about 10x faster, 0 missing references on macOS). A spike first, then the switch. The spike must answer:
+   - Linux CI: the S4 checks pass there (the open gate from S4).
+   - Where the tsgo binary comes from in a TS 6 workspace (today it comes from the workspace's `typescript@>=7`), and what it costs in install size.
+   - Tool parity on tsgo: `lsp_rename`, `lsp_move_file`, and the requests that items 5 and 6 need. A tool that tsgo cannot serve keeps ts-ls for that call, or the default does not change.
+   - `lsp_diagnostics`: S4 saw TS 7-only errors on 2 of 8 TS 6 configs. The agent must not get errors that the project's own `tsc` does not report.
+   - `GROOT_TS_ENGINE=ts-ls` stays as the way back, and the fallback to ts-ls on a failed start stays.
+   - Measure: cold start and RSS on hono and typescript-eslint, and the full test suite on both engines.
+5. `code-actions` (needs: —) — a new tool, limited to import work: organize imports, add missing imports, remove unused imports, for the files the agent names. Same safety rules as `lsp_rename`: it applies only what the server returns. Use case: after the agent moves or deletes code, the imports are wrong, and the agent fixes them by hand (it searches for the right import path through aliases and barrels, then runs the type check again). Measure: one A/B task with and without groot in a repo with path aliases. The README claims it only if the task shows a gain.
+6. `move-symbol-spike` (needs: —) — a spike: can the TS server move a function or a class to another file and update every import, through LSP, on ts-ls and on tsgo? No tool in this build order. It becomes an item of the next build order only if the spike shows it is reliable.
+7. `release-v0-6` (needs: 1-6) — version 0.6.0. The README says only what was measured.
+
+Not in this build order (no data asks for them): diagnostics delta, tree-sitter and `find_symbol`, the daemon, the config file, the plugin API, `name-addressing`, `offset` for `lsp_diagnostics`, Go and Rust.
+
+Risk: items 5 and 6 have no measurement behind them yet. They come from the "safe refactors" direction, not from transcripts. So item 5 has an A/B task, and item 6 is only a spike.
 
 ---
 
