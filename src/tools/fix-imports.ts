@@ -31,6 +31,8 @@ const fixArgs: readonly ArgSpec[] = [
 const REMOVE_KIND = "source.removeUnusedImports";
 const IDENT = /^[\p{L}_$][\p{L}\p{N}_$]*$/u;
 const IDENT_G = /[\p{L}_$][\p{L}\p{N}_$]*/gu;
+/** One-line quoted strings, such as a module path. */
+const STRING_G = /(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g;
 const SYNC_NOTE =
   "(the server was not told of every change; run lsp_diagnostics on the changed files)";
 /** Directories whose files are never edited, whatever the provider says. */
@@ -58,6 +60,12 @@ interface Slot {
   rel: string;
   /** Text before the call, for the rollback. */
   original?: string;
+  /** Text this call last wrote; the rollback restores only a file that still holds it. */
+  written?: string;
+  /** The last adding pass stopped at MAX_NAMES names with errors. */
+  capped?: boolean;
+  /** Names with errors asked about. */
+  checked: number;
   out: {
     added: { name: string; module: string; at: number }[];
     removed: string[];
@@ -124,7 +132,13 @@ export const fixImportsTool: ToolSpec = {
         warmingMs = Math.max(warmingMs ?? 0, access.warmingMs);
       }
       const out = { added: [], removed: [], ambiguous: [], notes: [] };
-      slots.push({ access, rel: displayPath(handle.root, access.path), out, skip: new Set() });
+      slots.push({
+        access,
+        rel: displayPath(handle.root, access.path),
+        out,
+        skip: new Set(),
+        checked: 0,
+      });
     }
     slots.sort((a, b) => (a.rel < b.rel ? -1 : 1));
 
@@ -149,8 +163,12 @@ export const fixImportsTool: ToolSpec = {
           const plan = await addPlan(ctx, s, dryRun);
           if (plan.edits.length > 0) plans.set(s, plan);
         }
-        if (dryRun || plans.size === 0) break;
-        synced = (await write(ctx, plans)) && synced;
+        // A capped file has names not asked yet: go on even when this pass added nothing.
+        if (dryRun || (plans.size === 0 && !live.some((s) => s.capped))) break;
+        if (plans.size > 0) synced = (await write(ctx, plans)) && synced;
+      }
+      for (const s of live) {
+        if (s.capped) s.out.notes.push(`checked the first ${s.checked} names with errors only`);
       }
       for (const s of live) {
         const plan = await removePlan(ctx, s);
@@ -163,9 +181,11 @@ export const fixImportsTool: ToolSpec = {
         s.out.removed.push(...plan.removed);
       }
     } catch (e) {
-      if (!(e instanceof Refused)) throw e;
+      // Any failure after a pass wrote (refusal, cancel, timeout) undoes the earlier passes.
       const undo = await rollback(ctx, slots);
-      return err(`${e.message}${undo ? `\n${undo}` : ""}`);
+      if (e instanceof Refused) return err(`${e.message}${undo ? `\n${undo}` : ""}`);
+      if (undo) ctx.logger.warn(`lsp_fix_imports: ${undo}`);
+      throw e;
     }
 
     if (!dryRun) {
@@ -277,6 +297,8 @@ async function addPlan(ctx: ToolContext, s: Slot, dryRun: boolean): Promise<Plan
     if (IDENT.test(name) && !s.skip.has(name) && !byName.has(name)) byName.set(name, d);
     if (byName.size >= MAX_NAMES) break;
   }
+  s.capped = byName.size >= MAX_NAMES;
+  s.checked += byName.size;
   const edits: TextEdit[] = [];
   const names: Slot["out"]["added"] = [];
   const modules = new Set<string>();
@@ -296,7 +318,11 @@ async function addPlan(ctx: ToolContext, s: Slot, dryRun: boolean): Promise<Plan
       continue;
     }
     const only = candidates[0];
-    if (!only || modules.has(only.module)) continue;
+    if (!only) {
+      s.skip.add(name);
+      continue;
+    }
+    if (modules.has(only.module)) continue;
     const mine = await editOf(ctx, s, only.action);
     if (mine.length === 0) {
       s.skip.add(name);
@@ -343,15 +369,17 @@ async function removePlan(ctx: ToolContext, s: Slot): Promise<Plan & { removed: 
   }
   const edits = await editOf(ctx, s, action);
   // Removed names: words of the replaced text that the file no longer holds anywhere (an
-  // unused name had no other use). Words of a dropped module path may show up too.
+  // unused name had no other use). Module paths (strings) and import keywords are not names.
   const sorted = [...edits].sort(
     (a, b) =>
       a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character,
   );
   const located = locateEdits(text, sorted) ?? [];
-  const old = located.map((e) => text.slice(e.start, e.end)).join("\n");
-  const kept = new Set(applyEdits(text, located).match(IDENT_G) ?? []);
-  const removed = [...new Set(old.match(IDENT_G) ?? [])].filter((n) => !kept.has(n));
+  const words = (t: string) => t.replace(STRING_G, " ").match(IDENT_G) ?? [];
+  const old = words(located.map((e) => text.slice(e.start, e.end)).join("\n"));
+  const kept = new Set(words(applyEdits(text, located)));
+  const keywords = new Set(handle.provider.importKeywords ?? []);
+  const removed = [...new Set(old)].filter((n) => !kept.has(n) && !keywords.has(n));
   return { edits, names: [], version, removed };
 }
 
@@ -382,7 +410,6 @@ async function write(ctx: ToolContext, plans: Map<Slot, Plan>): Promise<boolean>
         `imports not fixed, nothing written: the edit does not fit ${s.rel} (changed on disk? retry)`,
       );
     }
-    s.original ??= snap.text;
     writes.push({
       path,
       oldText: snap.text,
@@ -404,7 +431,15 @@ async function write(ctx: ToolContext, plans: Map<Slot, Plan>): Promise<boolean>
       `imports not fixed: ${res.error.replace(/^rename\b/, "fix").replaceAll(`${root}/`, "")}`,
     );
   }
-  for (const [s, plan] of plans) s.out.added.push(...plan.names);
+  let i = 0;
+  for (const [s, plan] of plans) {
+    const w = writes[i++] as FileWrite;
+    s.original ??= w.oldText;
+    s.written = w.newText;
+    s.out.added.push(...plan.names);
+    // An added name whose error stays is not added again.
+    for (const n of plan.names) s.skip.add(n.name);
+  }
   return synced;
 }
 
@@ -427,10 +462,18 @@ async function tell(ctx: ToolContext, slots: readonly Slot[]): Promise<boolean> 
 /** Puts back the text of every file an earlier pass wrote; a line for the answer on failure. */
 async function rollback(ctx: ToolContext, slots: readonly Slot[]): Promise<string | undefined> {
   const writes: FileWrite[] = [];
-  const touched = slots.filter((s) => s.original !== undefined);
-  for (const s of touched) {
+  const touched: Slot[] = [];
+  const kept: string[] = [];
+  for (const s of slots) {
+    if (s.original === undefined) continue;
     const snap = s.access.handle.snapshot(s.access.path);
     if (!snap) return `(could not undo the earlier changes to ${s.rel})`;
+    // Another edit came after this call's write: keep it rather than drop it.
+    if (snap.text !== s.written) {
+      kept.push(s.rel);
+      continue;
+    }
+    touched.push(s);
     writes.push({
       path: s.access.path,
       oldText: snap.text,
@@ -440,9 +483,15 @@ async function rollback(ctx: ToolContext, slots: readonly Slot[]): Promise<strin
       size: snap.size,
     });
   }
-  if (writes.length === 0) return undefined;
+  const notUndone = kept.length > 0 ? `(not undone, changed since: ${kept.join(", ")})` : "";
+  if (writes.length === 0) return notUndone || undefined;
   const r = await ctx.uncancellable(() => ctx.writeFiles(writes));
-  if (!r.ok) return `(could not undo the earlier changes: ${r.error})`;
+  if (!r.ok) {
+    const root = touched[0]?.access.handle.root ?? "";
+    const why = r.error.replace(/^rename\b/, "undo").replaceAll(`${root}/`, "");
+    return `(could not undo the earlier changes: ${why})`;
+  }
   await tell(ctx, touched);
-  return `(earlier changes undone in ${touched.map((s) => s.rel).join(", ")})`;
+  const undone = `(earlier changes undone in ${touched.map((s) => s.rel).join(", ")})`;
+  return notUndone ? `${undone}\n${notUndone}` : undone;
 }

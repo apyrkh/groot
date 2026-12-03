@@ -265,6 +265,8 @@ export interface LanguageProvider {
    * only these quick fixes; a provider without this field gets no import fixes.
    */
   importFixModule?(title: string): string | undefined;
+  /** Keywords of an import statement; `lsp_fix_imports` never lists them as removed names. */
+  importKeywords?: readonly string[];
   /**
    * The engines to try for this root, in order: the first that starts serves the root, the
    * rest are fallbacks. Must not be empty.

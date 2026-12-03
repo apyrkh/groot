@@ -23,7 +23,7 @@ A file SHALL be fixed only when its provider defines how to read an import quick
 - **THEN** it is not applied, and no command is sent to the server
 
 ### Requirement: Missing names and candidates
-For each named file the tool SHALL read the current diagnostics (as `lsp_diagnostics` does). For each error whose range is one identifier on one line, the name SHALL be the source text of that range; names SHALL be grouped, and the tool SHALL ask the server for quick fixes (`textDocument/codeAction`, kind `quickfix`) once per name, with that diagnostic. The candidates of a name SHALL be the quick fixes the provider reads as a single import fix, each with its module as the server names it, in the server's order. Actions of any other kind SHALL be ignored, even when the server returns them. At most 50 names per file SHALL be asked.
+For each named file the tool SHALL read the current diagnostics (as `lsp_diagnostics` does). For each error whose range is one identifier on one line, the name SHALL be the source text of that range; names SHALL be grouped, and the tool SHALL ask the server for quick fixes (`textDocument/codeAction`, kind `quickfix`) once per name, with that diagnostic. The candidates of a name SHALL be the quick fixes the provider reads as a single import fix, each with its module as the server names it, in the server's order. Actions of any other kind SHALL be ignored, even when the server returns them. At most 50 names per file and pass SHALL be asked; a name with no candidate, several candidates, or already added SHALL NOT be asked again in the call, and when a file has more names left after the last pass, its section SHALL say how many were checked.
 
 #### Scenario: One candidate
 - **WHEN** `Data` is used but not imported, and the server offers only `Add import from "./component"`
@@ -52,7 +52,7 @@ The tool SHALL add names in passes. One pass SHALL apply, per file, the edits of
 - **THEN** the file ends with one import from `@vue/shared` that holds both names
 
 ### Requirement: Remove unused imports
-After the adding passes, the tool SHALL ask each file's server for the action of kind `source.removeUnusedImports` (or a sub-kind, such as `source.removeUnusedImports.ts`) for the whole file, and apply its edit. The removed names SHALL be the identifiers that are in the replaced text but not in the new text. When the server offers no such action and does not list that kind in its capabilities, the file's section SHALL say once that this engine does not remove unused imports. Sorting imports (`source.organizeImports`) SHALL NOT be done.
+After the adding passes, the tool SHALL ask each file's server for the action of kind `source.removeUnusedImports` (or a sub-kind, such as `source.removeUnusedImports.ts`) for the whole file, and apply its edit. The removed names SHALL be the identifiers that are in the replaced text but not in the new text, leaving out quoted strings (module paths) and the provider's import keywords. When the server offers no such action and does not list that kind in its capabilities, the file's section SHALL say once that this engine does not remove unused imports. Sorting imports (`source.organizeImports`) SHALL NOT be done.
 
 #### Scenario: Unused after a move
 - **WHEN** `componentProps.ts` still imports `capitalize` and `makeMap`, which the moved code used
@@ -67,7 +67,7 @@ After the adding passes, the tool SHALL ask each file's server for the action of
 - **THEN** the import stays, and the section says that `basedpyright` does not remove unused imports
 
 ### Requirement: Write, rollback and sync
-Each pass SHALL be planned in memory from the server's snapshot of each file, with the version check of `lsp_rename` (a file that changed while the edit was computed refuses the call). It SHALL be written with the pre-write guard and the atomic write of `lsp_rename`, keeping BOM, line endings and file mode; the write SHALL NOT be cancellable. After each write, every edited file SHALL be announced (`workspace/didChangeWatchedFiles`, changed) and synced. If a pass fails after an earlier pass was written, the tool SHALL restore every file to its text before the call (guarded against changes by others), and the result SHALL be an error that names the failing file. A failed sync SHALL NOT undo a write: the answer SHALL add one note to run `lsp_diagnostics`.
+Each pass SHALL be planned in memory from the server's snapshot of each file, with the version check of `lsp_rename` (a file that changed while the edit was computed refuses the call). It SHALL be written with the pre-write guard and the atomic write of `lsp_rename`, keeping BOM, line endings and file mode; the write SHALL NOT be cancellable. After each write, every edited file SHALL be announced (`workspace/didChangeWatchedFiles`, changed) and synced. If a pass fails (or the call is cancelled or times out) after an earlier pass was written, the tool SHALL restore every file to its text before the call (guarded against changes by others: a file changed since this call wrote it is kept and named as not undone), and the result SHALL be an error that names the failing file. A failed sync SHALL NOT undo a write: the answer SHALL add one note to run `lsp_diagnostics`.
 
 #### Scenario: Concurrent edit
 - **WHEN** a named file changes on disk after its edit was computed and before the write

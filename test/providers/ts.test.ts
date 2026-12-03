@@ -503,4 +503,10 @@ describe("TS provider: the indent of a file (formattingOptions for ts-ls)", () =
     });
     expect(indentOf("export const a = 1\n")).toBeUndefined();
   });
+
+  test("a few odd lines in a 4-space file do not decide the unit", () => {
+    const text =
+      "function f() {\n    const s = `\n  text\n`\n    if (s) {\n        g(a,\n          b)\n    }\n}\n";
+    expect(indentOf(text)).toEqual({ tabSize: 4, insertSpaces: true });
+  });
 });

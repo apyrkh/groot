@@ -112,6 +112,15 @@ describe("lsp_fix_imports", () => {
     expect(read("src/app.fake")).toBe(APP);
   });
 
+  test("names with no candidate do not hide a missing import past the first 50", async () => {
+    const unknown = Array.from({ length: 55 }, (_, i) => `@n${i}`).join(" ");
+    const { run, read } = setup({}, `import a from ./a\n\n${unknown} @User @a\n`);
+    const r = await run("lsp_fix_imports", { files });
+    expect(r.text).toContain("added: User (./user)");
+    expect(r.text).not.toContain("checked the first");
+    expect(read("src/app.fake")).toContain("import User from ./user");
+  });
+
   test("a concurrent edit before the write refuses with nothing written", async () => {
     const { env, run, read } = setup({ delayMs: 150 });
     const p = run("lsp_fix_imports", { files });

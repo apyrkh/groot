@@ -111,12 +111,17 @@ describe("lsp_fix_imports keeps the file's indent (ts-ls)", () => {
     "src/m.ts": "export const a = 1\nexport const b = 2\nexport const c = 3\n",
     "src/add.ts": "import {\n  a,\n  b,\n} from './m'\n\nexport const x = a + b + c\n",
     "src/remove.ts": "import {\n  a,\n  b,\n  c,\n} from './m'\n\nexport const x = a + b\n",
+    "src/only.ts": "import type { a } from './m'\n\nexport const k = 1\n",
   };
 
   test("a 2-space multi-line import stays 2-space after an add and after remove-unused", async () => {
     const { run, read } = setup(STYLE, createTsProvider({ logger }));
-    const r = await run("lsp_fix_imports", { files: ["src/add.ts", "src/remove.ts"] });
+    const r = await run("lsp_fix_imports", {
+      files: ["src/add.ts", "src/only.ts", "src/remove.ts"],
+    });
     expect(r.isError).toBeUndefined();
+    // The file's last import goes: keywords and the module path are not listed as names.
+    expect(r.text).toContain("src/only.ts\n  removed unused: a\n");
     expect(read("src/add.ts")).toBe(
       "import {\n  a,\n  b,\n  c,\n} from './m'\n\nexport const x = a + b + c\n",
     );
