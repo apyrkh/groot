@@ -145,8 +145,16 @@ export const moveFileTool: ToolSpec = {
     const notes: string[] = [];
     const name = stem(from);
     if (warmingMs === undefined) {
-      const deps = await ctx.openDependents(handle, name);
-      if (!deps.ready) warmingMs = deps.ms;
+      // One step opens at most 12 projects; a move must not stop for that, so go on while
+      // each round opens files. The open-file limit ends it (a round then opens nothing); a round
+      // that is not ready ends it too, and the call then says the server is still warming.
+      let deps = await ctx.openDependents(handle, name);
+      let waited = deps.ms;
+      while (deps.unsearched.length > 0 && !deps.tooMany && deps.opened > 0 && deps.ready) {
+        deps = await ctx.openDependents(handle, name);
+        waited += deps.ms;
+      }
+      if (!deps.ready) warmingMs = waited;
       if (deps.walkCapped || (deps.capped && deps.unsearched.length === 0)) notes.push(CAPPED_NOTE);
       unsearched = deps.unsearched;
       if (unsearched.length > 0 && !dryRun) {
