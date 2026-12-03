@@ -21,9 +21,8 @@ No new text and no format change. The refusal `move not done, nothing written: t
 
 ## Impact
 
-- `src/core/mentions.ts`: `MentionPattern` gets an optional `near` part (a folder and a regex used for files under it).
-- `src/tools/move-file.ts`: `mentionPattern` takes "no edits" and adds `near`; the call site passes it.
-- Tests: `test/tools/move-file.test.ts`, `test/core/mentions.test.ts`, one new golden.
+- `src/tools/move-file.ts` only: a pure helper `noEditSearch` (the pattern for the scan and a line filter), used when the server returned no edit.
+- Tests: `test/tools/move-file.test.ts`, one new golden.
 - No new dependency, no schema change, no language rule in core or tool code.
 
 ## Out of scope

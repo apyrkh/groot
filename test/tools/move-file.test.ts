@@ -10,7 +10,7 @@ import {
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
 import type { EngineSetup } from "../../src/providers/types";
 import { allTools } from "../../src/tools";
-import { mentionPattern } from "../../src/tools/move-file";
+import { mentionPattern, noEditSearch } from "../../src/tools/move-file";
 import { makeEnv } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
 import { expectGolden } from "./golden";
@@ -123,6 +123,43 @@ describe("lsp_move_file", () => {
     expect(dry.text.split("\n")[0]).toBe(
       "Would move src/util/math.fake → src/lib/sum.fake: 0 edits (dry run, nothing written)",
     );
+  });
+
+  test("no edit while only files in the old folder import it: refused; a dry run lists them", async () => {
+    const { env, run, read } = setup({ willRenameEdit: null });
+    env.file("src/app.fake", "export app\n");
+    env.file("src/deep/x.fake", "export x\n");
+    env.file("src/util/sib.fake", 'import { add } from "./math";\n');
+    env.file("src/util/sub/n.fake", 'import { add } from "../math";\n');
+    const pure = { file: "src/util/math.fake", newPath: "src/lib/math.fake" };
+    const r = await run("lsp_move_file", pure);
+    expect(r.isError).toBe(true);
+    expectGolden("move-no-edit-sibling-refused", r.text);
+    expect(read("src/util/math.fake")).toBe("export add\n");
+    expect(existsSync(`${env.root}/src/lib`)).toBe(false);
+    const dry = await run("lsp_move_file", { ...pure, dryRun: true });
+    expect(dry.isError).toBeUndefined();
+    expect(dry.text).toContain('src/util/sib.fake:1: import { add } from "./math";');
+    expect(dry.text).toContain('src/util/sub/n.fake:1: import { add } from "../math";');
+  });
+
+  test("with edits, the name alone in the old folder is not listed", async () => {
+    const { env, run } = setup({
+      willRenameEdit: {
+        changes: {
+          "{root}/src/util/sib.fake": [replace(0, 21, 27, "../lib/math")],
+          "{root}/src/app.fake": [replace(0, 21, 32, "./lib/math")],
+          "{root}/src/deep/x.fake": [replace(0, 21, 33, "../lib/math")],
+        },
+      },
+    });
+    env.file("src/util/sib.fake", 'import { add } from "./math";\nmath.add(1);\n');
+    const r = await run("lsp_move_file", {
+      file: "src/util/math.fake",
+      newPath: "src/lib/math.fake",
+    });
+    expect(r.isError).toBeUndefined();
+    expect(r.text).not.toContain("math.add");
   });
 
   test("no edit: the moved file's own lines do not block the move", async () => {
@@ -285,5 +322,26 @@ describe("mentionPattern", () => {
   test("a file at the root: the name alone", () => {
     const p = mentionPattern("/w", "/w/math.py", "/w/lib/math.py");
     expect(hits(p, "import math")).toEqual(["math"]);
+  });
+});
+
+describe("noEditSearch", () => {
+  const m = (path: string, text: string) => ({ path, line: 1, text });
+  test("pure move: the name alone under the old folder, the folder form elsewhere", () => {
+    const s = noEditSearch("/w", "/w/src/util/math.ts", "/w/src/lib/math.ts");
+    expect(s?.pattern.contains).toBe("math");
+    expect(
+      [..."./math ../math .math mathx".matchAll(s?.pattern.regex ?? /x/g)].map((x) => x[0]),
+    ).toEqual(["math", "math", "math"]);
+    expect(s?.keep(m("/w/src/util/a.ts", 'from "./math"'))).toBe(true);
+    expect(s?.keep(m("/w/src/util/sub/b.ts", 'from "../math"'))).toBe(true);
+    expect(s?.keep(m("/w/src/other/c.ts", "const math = 1"))).toBe(false);
+    expect(s?.keep(m("/w/src/other/c.ts", 'from "../util/math"'))).toBe(true);
+    // The moved file's own lines: the folder form only.
+    expect(s?.keep(m("/w/src/util/math.ts", "// math"))).toBe(false);
+  });
+  test("a new name or a root file: none (mentionPattern already uses the name alone)", () => {
+    expect(noEditSearch("/w", "/w/src/util/math.ts", "/w/src/util/sum.ts")).toBeUndefined();
+    expect(noEditSearch("/w", "/w/math.py", "/w/lib/math.py")).toBeUndefined();
   });
 });
