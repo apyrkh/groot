@@ -9,7 +9,7 @@
 
 ## 2. Build (after the user picks the outcome)
 - [x] 2.1 (not taken, outcome B) Outcome A: change `src/providers/py/engines.ts` only (hook removed, narrowed or a version check); tests and golden for a move to another folder; `lsp_diagnostics` clean after
-- [x] 2.2 Outcome B: replace the refusal text in `basedpyrightMoveCheck` with the true reason, server version and link; update the golden
+- [x] 2.2 Outcome B: replace the refusal text in `basedpyrightMoveCheck` with the true reason and one link (no version: it would break the golden on upgrade); update the golden
 - [x] 2.3 Update the `file-move` delta spec scenario text to the real outcome; one line in `docs/project-context.md` D7 item 3; README line only if it names the limit
 - [x] 2.4 `bun run verify`; diff scan for local paths and emails; `git diff --stat main -- src/tools src/core` empty
 
