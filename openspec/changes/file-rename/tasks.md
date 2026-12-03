@@ -36,6 +36,6 @@
 
 - [x] 7.1 Add task `hono-move-url` to `bench/ab/tasks.ts` with its check and a reference patch (spec "File move A/B task"); verify that the reference passes and an untouched copy fails (`bench/ab/selftest.ts`)
 - [x] 7.2 Run `lsp_move_file` with `dryRun` on the hono clone for the task's move; record edits, mentions and time in the PR text — in design.md "Build findings"
-- [ ] 7.3 Dry-run the A/B plan (10 runs, estimate). Ask the user before any paid run; put the results in `docs/BENCHMARKS.md` after
-- [ ] 7.4 Run `bun run verify`; verify it is green with the task 1.1 count plus the new tests
-- [ ] 7.5 Stop any LSP, JVM or Gradle process left by the test runs
+- [x] 7.3 Dry-run the A/B plan (10 runs, estimate). Ask the user before any paid run; put the results in `docs/BENCHMARKS.md` after — the user said yes; 8 of 10 runs (one plain timeout booked its $0.50 cap, stop at $1.20 booked, $0.70 spent); plain 3/4, groot 4/4, groot used in 4/4 runs; no turn or $ saving (docs/BENCHMARKS.md "File move")
+- [x] 7.4 Run `bun run verify`; verify it is green with the task 1.1 count plus the new tests — 912 pass, 9 skip, 0 fail
+- [x] 7.5 Stop any LSP, JVM or Gradle process left by the test runs
