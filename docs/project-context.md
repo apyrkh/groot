@@ -801,6 +801,8 @@ Small fix: `fix-not-found-hint` — the "symbol not found on line N" output sugg
 
 Small fix: `fix-rename-watch-events` — `lsp_rename` sends no `didChangeWatchedFiles` "changed" events for the files it edits; jdtls then says "out of sync" in its next refactoring. `lsp_move_file` already sends them (found in `file-rename`).
 
+Small fix: `fix-move-sibling-imports` — `lsp_move_file` could apply a move with no server edit while files in the old folder still imported it without the folder name (`./math`, `../math`, `from . import math`, a same-package Java class), so those imports broke (found in the review of `file-rename`). Done: when the server returns no edit on a pure move, the old name alone counts in files under the old folder, so the move is refused and lists those lines.
+
 Still waiting for the user since v0.2: the real-world smoke test (one TypeScript repo, one Python repo). Steps: `docs/smoke-test.md`.
 
 ---

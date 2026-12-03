@@ -1,8 +1,8 @@
 import type { ArgSpec } from "../core/args";
 import { fileArg } from "../core/args";
-import { escapeRegExp, type UnsearchedFile } from "../core/dependents";
+import { escapeRegExp, type UnsearchedFile, wordRegex } from "../core/dependents";
 import { ignoredSegment } from "../core/ignored";
-import type { EditRange, MentionPattern } from "../core/mentions";
+import type { EditRange, Mention, MentionPattern } from "../core/mentions";
 import { unsearchedNotes, unsearchedRefusal, warmingNote } from "../core/notes";
 import { basename, dirname, extname, isInside, relative, resolve } from "../core/paths";
 import type { ServerAccess, ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
@@ -58,12 +58,34 @@ export function mentionPattern(root: string, from: string, to: string): MentionP
   const name = stem(from);
   const parent = dirname(from);
   const word = (body: string) => new RegExp(`(?<![\\w$])${body}(?![\\w$])`, "g");
-  if (name !== stem(to) || parent === root || !isInside(parent, root)) {
-    return { regex: word(escapeRegExp(name)), contains: name };
-  }
+  if (!isPureMove(root, from, to)) return { regex: word(escapeRegExp(name)), contains: name };
   return {
     regex: word(`${escapeRegExp(basename(parent))}[./]${escapeRegExp(name)}`),
     contains: name,
+  };
+}
+
+const isPureMove = (root: string, from: string, to: string) =>
+  stem(from) === stem(to) && dirname(from) !== root && isInside(dirname(from), root);
+
+/**
+ * When the server returned no edit on a pure move: what to search, and which lines count. An
+ * import can skip the old folder name only from inside that folder (`./math`, `../math`,
+ * `from . import math`, a same-package class), so there the old name alone counts; elsewhere
+ * the `mentionPattern` form. Undefined when `mentionPattern` already searches the name alone.
+ */
+export function noEditSearch(
+  root: string,
+  from: string,
+  to: string,
+): { pattern: MentionPattern; keep: (m: Mention) => boolean } | undefined {
+  if (!isPureMove(root, from, to)) return undefined;
+  const name = stem(from);
+  const dir = dirname(from);
+  const named = new RegExp(mentionPattern(root, from, to).regex.source);
+  return {
+    pattern: { regex: wordRegex(name), contains: name },
+    keep: (m) => (m.path !== from && isInside(m.path, dir)) || named.test(m.text),
   };
 }
 
@@ -313,10 +335,12 @@ async function planAndWrite(
     );
   }
 
+  const noEdits = listed.every((f) => f.positions.length === 0);
   const pattern = mentionPattern(root, from, to);
-  const mentions = await ctx.findMentions(
+  const near = noEdits ? noEditSearch(root, from, to) : undefined;
+  const found = await ctx.findMentions(
     handle,
-    pattern,
+    near?.pattern ?? pattern,
     writes.map((w, i) => ({
       path: w.path,
       before: w.oldText,
@@ -325,12 +349,12 @@ async function planAndWrite(
       ranges: ranges.get(w.path) ?? [],
     })),
   );
+  const mentions = near ? { ...found, lines: found.lines.filter(near.keep) } : found;
 
   const notes = [...run.notes];
   // No edit while other files still name the old path: the server may be behind (jdtls just
   // after a move) or blind to those files. Writing would leave them broken, so stop.
   // The moved file's own lines (its exports, comments) do not count: they move with it.
-  const noEdits = listed.every((f) => f.positions.length === 0);
   const elsewhere = mentions.lines.filter((m) => m.path !== from && m.path !== to);
   if (!dryRun && noEdits && elsewhere.length > 0) {
     const files = new Set(elsewhere.map((m) => m.path)).size;
