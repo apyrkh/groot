@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { scanTree } from "../../src/core/dependents";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
+import { indentOf } from "../../src/providers/ts/format";
 import type { EngineContext, LanguageProvider } from "../../src/providers/types";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 
@@ -465,5 +466,47 @@ describe("tsgo engine", () => {
     const { setup } = await prepareTsgo(root, {}, override);
     expect(setup.command).toBe(override);
     expect(setup.statusDetail).toBe("TS ? (override)");
+  });
+});
+
+describe("TS provider: import quick fixes (spike S12 titles)", () => {
+  const p = createTsProvider({ logger: quiet });
+  test("single import fixes give their module", () => {
+    expect(p.importFixModule?.('Add import from "./lib/date"')).toBe("./lib/date");
+    expect(p.importFixModule?.('Update import from "@vue/shared"')).toBe("@vue/shared");
+  });
+  test("other quick fixes give undefined", () => {
+    for (const t of [
+      "Add all missing imports",
+      "Add missing function declaration 'slugify'",
+      "Change spelling to 'FormData'",
+      "Remove Unused Imports",
+    ]) {
+      expect(p.importFixModule?.(t)).toBeUndefined();
+    }
+  });
+});
+
+describe("TS provider: the indent of a file (formattingOptions for ts-ls)", () => {
+  test("spaces, tabs, JSDoc lines, none", () => {
+    expect(indentOf("import {\n  a,\n} from './m'\nfunction f() {\n    return 1\n}\n")).toEqual({
+      tabSize: 2,
+      insertSpaces: true,
+    });
+    expect(indentOf("function f() {\n\treturn 1\n\t\tx\n}\n")).toEqual({
+      tabSize: 4,
+      insertSpaces: false,
+    });
+    expect(indentOf("/**\n * doc\n */\nfunction f() {\n    return 1\n}\n")).toEqual({
+      tabSize: 4,
+      insertSpaces: true,
+    });
+    expect(indentOf("export const a = 1\n")).toBeUndefined();
+  });
+
+  test("a few odd lines in a 4-space file do not decide the unit", () => {
+    const text =
+      "function f() {\n    const s = `\n  text\n`\n    if (s) {\n        g(a,\n          b)\n    }\n}\n";
+    expect(indentOf(text)).toEqual({ tabSize: 4, insertSpaces: true });
   });
 });

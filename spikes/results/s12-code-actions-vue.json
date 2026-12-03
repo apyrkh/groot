@@ -1,0 +1,3971 @@
+[
+  {
+    "server": "ts-ls",
+    "vue": "ce70d74e973e9a0e48af3d828955d592a0dfb979",
+    "packages/runtime-core/src/componentPropsValidation.ts": {
+      "readyMs": 2087,
+      "diagnostics": 24,
+      "missing": {
+        "Prop": {
+          "line": 4,
+          "imports": [
+            "Add import from \"@vue/runtime-core\"",
+            "Add import from \"./componentProps\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\""
+          ]
+        },
+        "Data": {
+          "line": 55,
+          "imports": [
+            "Add import from \"./component\""
+          ]
+        },
+        "ComponentInternalInstance": {
+          "line": 30,
+          "imports": [
+            "Add import from \"@vue/runtime-core\"",
+            "Add import from \"./component\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\""
+          ]
+        },
+        "toRaw": {
+          "line": 32,
+          "imports": [
+            "Add import from \"@vue/reactivity\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../reactivity/src/reactive\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "Add import from \"@vue/runtime-core\""
+          ]
+        },
+        "camelize": {
+          "line": 34,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../shared/src/general\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "Add import from \"@vue/runtime-core\""
+          ]
+        },
+        "shallowReadonly": {
+          "line": 42,
+          "imports": [
+            "Add import from \"@vue/reactivity\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../reactivity/src/reactive\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "Add import from \"@vue/runtime-core\""
+          ]
+        },
+        "PropOptions": {
+          "line": 54,
+          "imports": [
+            "Add import from \"./componentProps\""
+          ]
+        },
+        "warn": {
+          "line": 86,
+          "imports": [
+            "Add import from \"./warning\"",
+            "Add import from \"@vue/runtime-core\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../reactivity/src/warning\"",
+            "Add import from \"../../compiler-sfc/src/warn\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\""
+          ]
+        },
+        "isArray": {
+          "line": 120,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"../../shared/src/general\""
+          ]
+        },
+        "makeMap": {
+          "line": 90,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"../../shared/src/makeMap\""
+          ]
+        },
+        "PropConstructor": {
+          "line": 122,
+          "imports": []
+        },
+        "isObject": {
+          "line": 118,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"../../shared/src/general\""
+          ]
+        },
+        "capitalize": {
+          "line": 146,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../shared/src/general\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "Add import from \"@vue/runtime-core\""
+          ]
+        },
+        "toRawType": {
+          "line": 148,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"../../shared/src/general\""
+          ]
+        },
+        "isSymbol": {
+          "line": 171,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"../../shared/src/general\""
+          ]
+        }
+      },
+      "source.addMissingImports.ts": {
+        "ms": 62,
+        "actions": [
+          {
+            "title": "Add all missing imports",
+            "kind": "source.addMissingImports.ts",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw, shallowReadonly } from \\\"@vue/reactivity\\\"\\nimport { Prop, ComponentInternalInstance } from \\\"@vue/runtime-core\\\"\\nimport { camelize, isArray, makeMap, isObject, capitalize, toRawType, isSymbol } from \\\"@vue/shared\\\"\\nimport { Data } from \\\"./component\\\"\\nimport { PropOptions } from \\\"./componentProps\\\"\\nimport { warn } from \\\"./warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentProps\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"./componentProps\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./component\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"./component\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/reactivity\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/reactivity\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/reactive\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../reactivity/src/reactive\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'toRaw'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRaw(props: Data) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'camelize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction camelize(key: string): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/reactivity\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/reactivity\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/reactive\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../reactivity/src/reactive\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'shallowReadonly'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction shallowReadonly(resolvedValues: any): Data {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentProps\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { PropOptions } from \\\"./componentProps\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./component\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Data } from \\\"./component\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isArray'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isArray(type: PropOptions) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./warning\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"./warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/warning\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../reactivity/src/warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../compiler-sfc/src/warn\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../compiler-sfc/src/warn\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'warn'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction warn(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { makeMap } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/makeMap\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { makeMap } from \\\"../../shared/src/makeMap\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'makeMap'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction makeMap(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isObject } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isObject } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isObject'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isObject(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isArray } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isArray } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isArray'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isArray(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'capitalize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction capitalize(value: string, index: number, array: string[]): unknown {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRawType } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRawType } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'toRawType'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRawType(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isSymbol } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isSymbol } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw, shallowReadonly } from \\\"@vue/reactivity\\\"\\nimport { Prop, ComponentInternalInstance } from \\\"@vue/runtime-core\\\"\\nimport { camelize, isArray, makeMap, isObject, capitalize, toRawType, isSymbol } from \\\"@vue/shared\\\"\\nimport { Data } from \\\"./component\\\"\\nimport { PropOptions } from \\\"./componentProps\\\"\\nimport { warn } from \\\"./warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isSymbol'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isSymbol(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing function declarations",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRaw(props: Data) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction camelize(key: string): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction shallowReadonly(resolvedValues: any): Data {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction warn(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isArray(type: PropOptions) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction makeMap(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isObject(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction capitalize(value: string, index: number, array: string[]): unknown {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction toRawType(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isSymbol(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add return type 'void'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \": void\""
+            ]
+          }
+        ]
+      },
+      "source.fixAll": {
+        "ms": 32,
+        "actions": [
+          {
+            "title": "Fix all fixable JS/TS issues",
+            "kind": "source.fixAll.ts",
+            "edit": []
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentProps\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"./componentProps\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./component\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"./component\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/reactivity\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/reactivity\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/reactive\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../reactivity/src/reactive\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'toRaw'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRaw(props: Data) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'camelize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction camelize(key: string): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/reactivity\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/reactivity\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/reactive\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../reactivity/src/reactive\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'shallowReadonly'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction shallowReadonly(resolvedValues: any): Data {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentProps\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { PropOptions } from \\\"./componentProps\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./component\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Data } from \\\"./component\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isArray'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isArray(type: PropOptions) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./warning\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"./warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/warning\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../reactivity/src/warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../compiler-sfc/src/warn\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../compiler-sfc/src/warn\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'warn'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction warn(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { makeMap } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/makeMap\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { makeMap } from \\\"../../shared/src/makeMap\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'makeMap'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction makeMap(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isObject } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isObject } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isObject'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isObject(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isArray } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isArray } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isArray'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isArray(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'capitalize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction capitalize(value: string, index: number, array: string[]): unknown {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRawType } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRawType } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'toRawType'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRawType(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isSymbol } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isSymbol } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw, shallowReadonly } from \\\"@vue/reactivity\\\"\\nimport { Prop, ComponentInternalInstance } from \\\"@vue/runtime-core\\\"\\nimport { camelize, isArray, makeMap, isObject, capitalize, toRawType, isSymbol } from \\\"@vue/shared\\\"\\nimport { Data } from \\\"./component\\\"\\nimport { PropOptions } from \\\"./componentProps\\\"\\nimport { warn } from \\\"./warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isSymbol'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isSymbol(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing function declarations",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRaw(props: Data) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction camelize(key: string): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction shallowReadonly(resolvedValues: any): Data {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction warn(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isArray(type: PropOptions) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction makeMap(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isObject(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction capitalize(value: string, index: number, array: string[]): unknown {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction toRawType(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isSymbol(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add return type 'void'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \": void\""
+            ]
+          }
+        ]
+      },
+      "source.removeUnusedImports": {
+        "ms": 27,
+        "actions": [
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentProps\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"./componentProps\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./component\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"./component\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/reactivity\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/reactivity\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/reactive\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../reactivity/src/reactive\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'toRaw'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRaw(props: Data) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'camelize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction camelize(key: string): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/reactivity\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/reactivity\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/reactive\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../reactivity/src/reactive\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'shallowReadonly'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction shallowReadonly(resolvedValues: any): Data {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentProps\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { PropOptions } from \\\"./componentProps\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./component\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Data } from \\\"./component\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isArray'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isArray(type: PropOptions) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./warning\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"./warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/warning\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../reactivity/src/warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../compiler-sfc/src/warn\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../compiler-sfc/src/warn\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'warn'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction warn(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { makeMap } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/makeMap\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { makeMap } from \\\"../../shared/src/makeMap\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'makeMap'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction makeMap(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isObject } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isObject } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isObject'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isObject(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isArray } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isArray } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isArray'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isArray(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'capitalize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction capitalize(value: string, index: number, array: string[]): unknown {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRawType } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRawType } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'toRawType'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRawType(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isSymbol } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isSymbol } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw, shallowReadonly } from \\\"@vue/reactivity\\\"\\nimport { Prop, ComponentInternalInstance } from \\\"@vue/runtime-core\\\"\\nimport { camelize, isArray, makeMap, isObject, capitalize, toRawType, isSymbol } from \\\"@vue/shared\\\"\\nimport { Data } from \\\"./component\\\"\\nimport { PropOptions } from \\\"./componentProps\\\"\\nimport { warn } from \\\"./warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isSymbol'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isSymbol(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing function declarations",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRaw(props: Data) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction camelize(key: string): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction shallowReadonly(resolvedValues: any): Data {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction warn(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isArray(type: PropOptions) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction makeMap(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isObject(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction capitalize(value: string, index: number, array: string[]): unknown {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction toRawType(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isSymbol(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add return type 'void'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \": void\""
+            ]
+          }
+        ]
+      },
+      "source.removeUnusedImports.ts": {
+        "ms": 23,
+        "actions": [
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentProps\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"./componentProps\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./component\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"./component\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/reactivity\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/reactivity\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/reactive\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../reactivity/src/reactive\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'toRaw'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRaw(props: Data) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'camelize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction camelize(key: string): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/reactivity\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/reactivity\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/reactive\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../reactivity/src/reactive\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'shallowReadonly'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction shallowReadonly(resolvedValues: any): Data {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentProps\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { PropOptions } from \\\"./componentProps\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./component\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Data } from \\\"./component\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isArray'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isArray(type: PropOptions) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./warning\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"./warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/warning\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../reactivity/src/warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../compiler-sfc/src/warn\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../compiler-sfc/src/warn\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'warn'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction warn(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { makeMap } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/makeMap\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { makeMap } from \\\"../../shared/src/makeMap\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'makeMap'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction makeMap(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isObject } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isObject } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isObject'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isObject(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isArray } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isArray } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isArray'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isArray(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'capitalize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction capitalize(value: string, index: number, array: string[]): unknown {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRawType } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRawType } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'toRawType'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRawType(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isSymbol } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isSymbol } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw, shallowReadonly } from \\\"@vue/reactivity\\\"\\nimport { Prop, ComponentInternalInstance } from \\\"@vue/runtime-core\\\"\\nimport { camelize, isArray, makeMap, isObject, capitalize, toRawType, isSymbol } from \\\"@vue/shared\\\"\\nimport { Data } from \\\"./component\\\"\\nimport { PropOptions } from \\\"./componentProps\\\"\\nimport { warn } from \\\"./warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isSymbol'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isSymbol(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing function declarations",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRaw(props: Data) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction camelize(key: string): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction shallowReadonly(resolvedValues: any): Data {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction warn(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isArray(type: PropOptions) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction makeMap(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isObject(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction capitalize(value: string, index: number, array: string[]): unknown {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction toRawType(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isSymbol(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add return type 'void'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \": void\""
+            ]
+          }
+        ]
+      },
+      "source.organizeImports": {
+        "ms": 23,
+        "actions": [
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentProps\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"./componentProps\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Prop } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./component\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"./component\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { ComponentInternalInstance } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/reactivity\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/reactivity\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/reactive\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../reactivity/src/reactive\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'toRaw'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRaw(props: Data) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { camelize } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'camelize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction camelize(key: string): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/reactivity\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/reactivity\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/reactive\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../reactivity/src/reactive\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'shallowReadonly'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction shallowReadonly(resolvedValues: any): Data {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentProps\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { PropOptions } from \\\"./componentProps\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./component\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { Data } from \\\"./component\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isArray'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isArray(type: PropOptions) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"./warning\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"./warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../reactivity/src/warning\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../reactivity/src/warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../compiler-sfc/src/warn\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../compiler-sfc/src/warn\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { warn } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'warn'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction warn(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { makeMap } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/makeMap\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { makeMap } from \\\"../../shared/src/makeMap\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'makeMap'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction makeMap(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isObject } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isObject } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isObject'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isObject(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isArray } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isArray } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isArray'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isArray(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-dom\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-dom\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-test\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-test\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/vue\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/vue\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue/src/runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue/src/runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-index\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue-compat/src/esm-index\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"../../vue-compat/src/esm-runtime\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/runtime-core\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { capitalize } from \\\"@vue/runtime-core\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'capitalize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction capitalize(value: string, index: number, array: string[]): unknown {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRawType } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRawType } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'toRawType'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRawType(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"@vue/shared\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isSymbol } from \\\"@vue/shared\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add import from \"../../shared/src/general\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { isSymbol } from \\\"../../shared/src/general\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { toRaw, shallowReadonly } from \\\"@vue/reactivity\\\"\\nimport { Prop, ComponentInternalInstance } from \\\"@vue/runtime-core\\\"\\nimport { camelize, isArray, makeMap, isObject, capitalize, toRawType, isSymbol } from \\\"@vue/shared\\\"\\nimport { Data } from \\\"./component\\\"\\nimport { PropOptions } from \\\"./componentProps\\\"\\nimport { warn } from \\\"./warning\\\"\\n\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'isSymbol'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction isSymbol(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing function declarations",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nfunction toRaw(props: Data) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction camelize(key: string): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction shallowReadonly(resolvedValues: any): Data {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction warn(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isArray(type: PropOptions) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction makeMap(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isObject(value: unknown): any {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction capitalize(value: string, index: number, array: string[]): unknown {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction toRawType(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\" | \"\\nfunction isSymbol(value: unknown) {\\n    throw new Error(\\\"Function not implemented.\\\")\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add return type 'void'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \": void\""
+            ]
+          }
+        ]
+      }
+    },
+    "packages/runtime-core/src/componentProps.ts": {
+      "readyMs": 2405,
+      "diagnostics": 7,
+      "missing": {
+        "validateProps": {
+          "line": 376,
+          "imports": [
+            "Add import from \"./componentPropsValidation\""
+          ]
+        }
+      },
+      "source.addMissingImports.ts": {
+        "ms": 10,
+        "actions": [
+          {
+            "title": "Add all missing imports",
+            "kind": "source.addMissingImports.ts",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation'\\n\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'shallowReadonly'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'capitalize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'isSymbol'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'makeMap'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'toRawType'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\" | \"\""
+            ]
+          },
+          {
+            "title": "Delete all unused imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\" | \"\" | \"\" | \"\" | \"\" | \"\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentPropsValidation\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation'\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation'\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'validateProps'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\\nfunction validateProps(arg0: Data, props: Data, instance: ComponentInternalInstance) {\\n    throw new Error('Function not implemented.')\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing function declarations",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\\nfunction validateProps(arg0: Data, props: Data, instance: ComponentInternalInstance) {\\n    throw new Error('Function not implemented.')\\n}\\n\""
+            ]
+          }
+        ]
+      },
+      "source.fixAll": {
+        "ms": 6,
+        "actions": [
+          {
+            "title": "Fix all fixable JS/TS issues",
+            "kind": "source.fixAll.ts",
+            "edit": []
+          },
+          {
+            "title": "Remove unused declaration for: 'shallowReadonly'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'capitalize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'isSymbol'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'makeMap'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'toRawType'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\" | \"\""
+            ]
+          },
+          {
+            "title": "Delete all unused imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\" | \"\" | \"\" | \"\" | \"\" | \"\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentPropsValidation\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation'\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation'\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'validateProps'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\\nfunction validateProps(arg0: Data, props: Data, instance: ComponentInternalInstance) {\\n    throw new Error('Function not implemented.')\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing function declarations",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\\nfunction validateProps(arg0: Data, props: Data, instance: ComponentInternalInstance) {\\n    throw new Error('Function not implemented.')\\n}\\n\""
+            ]
+          }
+        ]
+      },
+      "source.removeUnusedImports": {
+        "ms": 11,
+        "actions": [
+          {
+            "title": "Remove unused declaration for: 'shallowReadonly'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'capitalize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'isSymbol'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'makeMap'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'toRawType'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\" | \"\""
+            ]
+          },
+          {
+            "title": "Delete all unused imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\" | \"\" | \"\" | \"\" | \"\" | \"\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentPropsValidation\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation'\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation'\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'validateProps'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\\nfunction validateProps(arg0: Data, props: Data, instance: ComponentInternalInstance) {\\n    throw new Error('Function not implemented.')\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing function declarations",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\\nfunction validateProps(arg0: Data, props: Data, instance: ComponentInternalInstance) {\\n    throw new Error('Function not implemented.')\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Remove Unused Imports",
+            "kind": "source.removeUnusedImports.ts",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import {\\n    TriggerOpTypes,\\n    shallowReactive, toRaw,\\n    trigger\\n} from '@vue/reactivity'\\nimport {\\n    EMPTY_ARR,\\n    EMPTY_OBJ,\\n    type IfAny,\\n    PatchFlags,\\n    camelize, extend,\\n    hasOwn,\\n    hyphenate,\\n    isArray,\\n    isFunction,\\n    isObject,\\n    isOn,\\n    isReservedProp,\\n    isString\\n} from '@vue/shared'\\nimport { warn } from './warning'\\nimport {\\n    type ComponentInternalInstance,\\n    type ComponentOptions,\\n    type ConcreteComponent,\\n    type Data,\\n    setCurrentInstance,\\n} from './component'\\nimport { isEmitListener } from './componentEmits'\\nimport type { AppContext } from './apiCreateApp'\\nimport { createPropsDefaultThis } from './compat/props'\\nimport { isCompatEnabled, softAssertCompatEnabled } from './compat/compatConfig'\\nimport { DeprecationTypes } from './compat/compatConfig'\\nimport { shouldSkipAttr } from './compat/attrsFallthrough'\\nimport { createInternalObject } from './internalObject'\\n\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\""
+            ]
+          }
+        ]
+      },
+      "source.removeUnusedImports.ts": {
+        "ms": 10,
+        "actions": [
+          {
+            "title": "Remove unused declaration for: 'shallowReadonly'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'capitalize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'isSymbol'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'makeMap'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'toRawType'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\" | \"\""
+            ]
+          },
+          {
+            "title": "Delete all unused imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\" | \"\" | \"\" | \"\" | \"\" | \"\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentPropsValidation\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation'\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation'\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'validateProps'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\\nfunction validateProps(arg0: Data, props: Data, instance: ComponentInternalInstance) {\\n    throw new Error('Function not implemented.')\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing function declarations",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\\nfunction validateProps(arg0: Data, props: Data, instance: ComponentInternalInstance) {\\n    throw new Error('Function not implemented.')\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Remove Unused Imports",
+            "kind": "source.removeUnusedImports.ts",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import {\\n    TriggerOpTypes,\\n    shallowReactive, toRaw,\\n    trigger\\n} from '@vue/reactivity'\\nimport {\\n    EMPTY_ARR,\\n    EMPTY_OBJ,\\n    type IfAny,\\n    PatchFlags,\\n    camelize, extend,\\n    hasOwn,\\n    hyphenate,\\n    isArray,\\n    isFunction,\\n    isObject,\\n    isOn,\\n    isReservedProp,\\n    isString\\n} from '@vue/shared'\\nimport { warn } from './warning'\\nimport {\\n    type ComponentInternalInstance,\\n    type ComponentOptions,\\n    type ConcreteComponent,\\n    type Data,\\n    setCurrentInstance,\\n} from './component'\\nimport { isEmitListener } from './componentEmits'\\nimport type { AppContext } from './apiCreateApp'\\nimport { createPropsDefaultThis } from './compat/props'\\nimport { isCompatEnabled, softAssertCompatEnabled } from './compat/compatConfig'\\nimport { DeprecationTypes } from './compat/compatConfig'\\nimport { shouldSkipAttr } from './compat/attrsFallthrough'\\nimport { createInternalObject } from './internalObject'\\n\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\""
+            ]
+          }
+        ]
+      },
+      "source.organizeImports": {
+        "ms": 9,
+        "actions": [
+          {
+            "title": "Remove unused declaration for: 'shallowReadonly'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'capitalize'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'isSymbol'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'makeMap'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\""
+            ]
+          },
+          {
+            "title": "Remove unused declaration for: 'toRawType'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\" | \"\""
+            ]
+          },
+          {
+            "title": "Delete all unused imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\" | \"\" | \"\" | \"\" | \"\" | \"\""
+            ]
+          },
+          {
+            "title": "Add import from \"./componentPropsValidation\"",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation'\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing imports",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation'\\n\""
+            ]
+          },
+          {
+            "title": "Add missing function declaration 'validateProps'",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\\nfunction validateProps(arg0: Data, props: Data, instance: ComponentInternalInstance) {\\n    throw new Error('Function not implemented.')\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Add all missing function declarations",
+            "kind": "quickfix",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"\\nfunction validateProps(arg0: Data, props: Data, instance: ComponentInternalInstance) {\\n    throw new Error('Function not implemented.')\\n}\\n\""
+            ]
+          },
+          {
+            "title": "Organize Imports",
+            "kind": "source.organizeImports.ts",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import {\\n    TriggerOpTypes,\\n    shallowReactive,\\n    shallowReadonly,\\n    toRaw,\\n    trigger,\\n} from '@vue/reactivity'\\nimport {\\n    EMPTY_ARR,\\n    EMPTY_OBJ,\\n    PatchFlags,\\n    camelize,\\n    capitalize,\\n    extend,\\n    hasOwn,\\n    hyphenate,\\n    isArray,\\n    isFunction,\\n    isObject,\\n    isOn,\\n    isReservedProp,\\n    isString,\\n    isSymbol,\\n    makeMap,\\n    toRawType,\\n    type IfAny,\\n} from '@vue/shared'\\nimport type { AppContext } from './apiCreateApp'\\nimport { shouldSkipAttr } from './compat/attrsFallthrough'\\nimport { DeprecationTypes, isCompatEnabled, softAssertCompatEnabled } from './compat/compatConfig'\\nimport { createPropsDefaultThis } from './compat/props'\\nimport {\\n    setCurrentInstance,\\n    type ComponentInternalInstance,\\n    type ComponentOptions,\\n    type ConcreteComponent,\\n    type Data,\\n} from './component'\\nimport { isEmitListener } from './componentEmits'\\nimport { createInternalObject } from './internalObject'\\nimport { warn } from './warning'\\n\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\""
+            ]
+          }
+        ]
+      }
+    },
+    "workspaceSymbolWarn": [
+      "packages/reactivity/src/warning.ts kind=12 container=",
+      "packages/compiler-sfc/src/warn.ts kind=12 container=",
+      "packages/compiler-sfc/src/script/context.ts kind=6 container=",
+      "packages/runtime-core/src/warning.ts kind=12 container=",
+      "packages/runtime-core/src/index.ts kind=14 container=",
+      "packages/runtime-core/__tests__/apiWatch.spec.ts kind=14 container=",
+      "packages/vue/__tests__/e2e/hydrationStrategies.spec.ts kind=14 container=",
+      "scripts/setup-vitest.ts kind=13 container="
+    ]
+  },
+  {
+    "server": "tsgo",
+    "vue": "ce70d74e973e9a0e48af3d828955d592a0dfb979",
+    "packages/runtime-core/src/componentPropsValidation.ts": {
+      "readyMs": 170,
+      "diagnostics": 24,
+      "missing": {
+        "Prop": {
+          "line": 4,
+          "imports": [
+            "Add import from \"./componentProps\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \".\""
+          ]
+        },
+        "Data": {
+          "line": 55,
+          "imports": [
+            "Add import from \"./component\""
+          ]
+        },
+        "ComponentInternalInstance": {
+          "line": 30,
+          "imports": [
+            "Add import from \"./component\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \".\""
+          ]
+        },
+        "toRaw": {
+          "line": 32,
+          "imports": [
+            "Add import from \"@vue/reactivity\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../reactivity/src/reactive\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \".\""
+          ]
+        },
+        "camelize": {
+          "line": 34,
+          "imports": [
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/shared\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../shared/src/general\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \".\""
+          ]
+        },
+        "shallowReadonly": {
+          "line": 42,
+          "imports": [
+            "Add import from \"@vue/reactivity\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../reactivity/src/reactive\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \".\""
+          ]
+        },
+        "PropOptions": {
+          "line": 54,
+          "imports": [
+            "Add import from \"./componentProps\""
+          ]
+        },
+        "warn": {
+          "line": 86,
+          "imports": [
+            "Add import from \"./warning\"",
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../compiler-sfc/src/warn\"",
+            "Add import from \"../../reactivity/src/warning\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \".\""
+          ]
+        },
+        "isArray": {
+          "line": 120,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"../../shared/src/general\""
+          ]
+        },
+        "makeMap": {
+          "line": 90,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"../../shared/src/makeMap\""
+          ]
+        },
+        "PropConstructor": {
+          "line": 122,
+          "imports": []
+        },
+        "isObject": {
+          "line": 118,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"../../shared/src/general\""
+          ]
+        },
+        "capitalize": {
+          "line": 146,
+          "imports": [
+            "Add import from \"@vue/runtime-dom\"",
+            "Add import from \"@vue/runtime-test\"",
+            "Add import from \"@vue/shared\"",
+            "Add import from \"@vue/vue\"",
+            "Add import from \"../../shared/src/general\"",
+            "Add import from \"../../vue-compat/src/esm-index\"",
+            "Add import from \"../../vue-compat/src/esm-runtime\"",
+            "Add import from \"../../vue/src/runtime\"",
+            "Add import from \".\""
+          ]
+        },
+        "toRawType": {
+          "line": 148,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"../../shared/src/general\""
+          ]
+        },
+        "isSymbol": {
+          "line": 171,
+          "imports": [
+            "Add import from \"@vue/shared\"",
+            "Add import from \"../../shared/src/general\""
+          ]
+        }
+      },
+      "source.addMissingImports.ts": {
+        "ms": 0,
+        "actions": []
+      },
+      "source.fixAll": {
+        "ms": 1,
+        "actions": [
+          {
+            "title": "Fix All",
+            "kind": "source.fixAll",
+            "edit": [
+              "packages/runtime-core/src/componentPropsValidation.ts: \"\\nimport { shallowReadonly, toRaw } from \\\"@vue/reactivity\\\";\\nimport { camelize, capitalize } from \\\"@vue/runtime-dom\\\";\\nimport { isArray, isObject, isSymbol, makeMap, toRawType } from \\\"@vue/shared\\\";\\nimport { ComponentInternalInstance, Data } from \\\"./component\\\";\\nimport { Prop, PropOptions } from \\\"./componentProps\\\";\\nimport { warn } from \\\"./warning\\\";\\n\\n\" | \": void\""
+            ]
+          }
+        ]
+      },
+      "source.removeUnusedImports": {
+        "ms": 1,
+        "actions": [
+          {
+            "title": "Remove Unused Imports",
+            "kind": "source.removeUnusedImports",
+            "edit": []
+          }
+        ]
+      },
+      "source.removeUnusedImports.ts": {
+        "ms": 1,
+        "actions": []
+      },
+      "source.organizeImports": {
+        "ms": 0,
+        "actions": [
+          {
+            "title": "Organize Imports",
+            "kind": "source.organizeImports",
+            "edit": []
+          }
+        ]
+      }
+    },
+    "packages/runtime-core/src/componentProps.ts": {
+      "readyMs": 230,
+      "diagnostics": 7,
+      "missing": {
+        "validateProps": {
+          "line": 376,
+          "imports": [
+            "Add import from \"./componentPropsValidation\""
+          ]
+        }
+      },
+      "source.addMissingImports.ts": {
+        "ms": 0,
+        "actions": []
+      },
+      "source.fixAll": {
+        "ms": 0,
+        "actions": [
+          {
+            "title": "Fix All",
+            "kind": "source.fixAll",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import { validateProps } from './componentPropsValidation';\\n\""
+            ]
+          }
+        ]
+      },
+      "source.removeUnusedImports": {
+        "ms": 2,
+        "actions": [
+          {
+            "title": "Remove Unused Imports",
+            "kind": "source.removeUnusedImports",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import {\\n    TriggerOpTypes,\\n    shallowReactive,\\n    toRaw,\\n    trigger\\n} from '@vue/reactivity';\\nimport {\\n    EMPTY_ARR,\\n    EMPTY_OBJ,\\n    type IfAny,\\n    PatchFlags,\\n    camelize,\\n    extend,\\n    hasOwn,\\n    hyphenate,\\n    isArray,\\n    isFunction,\\n    isObject,\\n    isOn,\\n    isReservedProp,\\n    isString\\n} from '@vue/shared';\\nimport { warn } from './warning';\\nimport {\\n    type ComponentInternalInstance,\\n    type ComponentOptions,\\n    type ConcreteComponent,\\n    type Data,\\n    setCurrentInstance,\\n} from './component';\\nimport { isEmitListener } from './componentEmits';\\nimport type { AppContext } from './apiCreateApp';\\nimport { createPropsDefaultThis } from './compat/props';\\nimport { isCompatEnabled, softAssertCompatEnabled } from './compat/compatConfig';\\nimport { DeprecationTypes } from './compat/compatConfig';\\nimport { shouldSkipAttr } from './compat/attrsFallthrough';\\nimport { createInternalObject } from './internalObject';\\n\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\""
+            ]
+          }
+        ]
+      },
+      "source.removeUnusedImports.ts": {
+        "ms": 0,
+        "actions": []
+      },
+      "source.organizeImports": {
+        "ms": 1,
+        "actions": [
+          {
+            "title": "Organize Imports",
+            "kind": "source.organizeImports",
+            "edit": [
+              "packages/runtime-core/src/componentProps.ts: \"import {\\n    TriggerOpTypes,\\n    shallowReactive,\\n    toRaw,\\n    trigger\\n} from '@vue/reactivity';\\nimport {\\n    EMPTY_ARR,\\n    EMPTY_OBJ,\\n    type IfAny,\\n    PatchFlags,\\n    camelize,\\n    extend,\\n    hasOwn,\\n    hyphenate,\\n    isArray,\\n    isFunction,\\n    isObject,\\n    isOn,\\n    isReservedProp,\\n    isString\\n} from '@vue/shared';\\nimport type { AppContext } from './apiCreateApp';\\nimport { shouldSkipAttr } from './compat/attrsFallthrough';\\nimport { DeprecationTypes, isCompatEnabled, softAssertCompatEnabled } from './compat/compatConfig';\\nimport { createPropsDefaultThis } from './compat/props';\\nimport {\\n    type ComponentInternalInstance,\\n    type ComponentOptions,\\n    type ConcreteComponent,\\n    type Data,\\n    setCurrentInstance,\\n} from './component';\\nimport { isEmitListener } from './componentEmits';\\nimport { createInternalObject } from './internalObject';\\nimport { warn } from './warning';\\n\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\" | \"\""
+            ]
+          }
+        ]
+      }
+    },
+    "workspaceSymbolWarn": [
+      "packages/compiler-sfc/src/script/context.ts kind=6 container=ScriptCompileContext",
+      "packages/compiler-sfc/src/warn.ts kind=12 container=",
+      "packages/reactivity/src/warning.ts kind=12 container=",
+      "packages/runtime-core/__tests__/apiWatch.spec.ts kind=13 container=",
+      "packages/runtime-core/src/index.ts kind=13 container=",
+      "packages/runtime-core/src/warning.ts kind=12 container=",
+      "packages/vue/__tests__/e2e/hydrationStrategies.spec.ts kind=13 container=",
+      "scripts/setup-vitest.ts kind=13 container="
+    ]
+  }
+]

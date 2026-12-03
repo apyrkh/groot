@@ -1,0 +1,7 @@
+Fixed imports in 1 file (applied)
+pkg/app.py
+  added: slugify (pkg.util)
+  several candidates, not added (write the import you want):
+    fmt (line 3): pkg.date, pkg.money
+  errors left: 1 (lsp_diagnostics lists them)
+  basedpyright does not remove unused imports

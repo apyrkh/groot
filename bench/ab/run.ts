@@ -98,10 +98,18 @@ const PRESETS: Record<string, Preset> = {
     perRunCap: 0.5,
     arms: ["plain", "plain+groot+instr"],
   },
+  // code-actions (D7 item 5): fix imports after a code move, with and without groot.
+  imports: {
+    tasks: ["vue-fix-imports"],
+    repeats: 5,
+    cap: 1.5,
+    perRunCap: 0.5,
+    arms: ["plain", "plain+groot+instr"],
+  },
   full: {
-    tasks: TASKS.filter((t) => !NOISY_TASKS.includes(t.id) && t.id !== "hono-move-url").map(
-      (t) => t.id,
-    ),
+    tasks: TASKS.filter(
+      (t) => !NOISY_TASKS.includes(t.id) && !["hono-move-url", "vue-fix-imports"].includes(t.id),
+    ).map((t) => t.id),
     repeats: 5,
     cap: 100,
     perRunCap: 1.5,

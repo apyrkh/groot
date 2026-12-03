@@ -54,13 +54,14 @@ cat node_modules/groot-mcp/skills/groot/agent-instructions.md >> CLAUDE.md
 ````md
 ## Code navigation (groot MCP)
 
-When the groot tools are present, use them on code instead of text search:
-- `lsp_references`: who calls X, where X is used. Every use with its enclosing function, in one call.
-- `lsp_rename`: rename a symbol. Edits only the real symbol and lists the text mentions it left.
-- `lsp_move_file`: move or rename a file. Updates every import and lists the text mentions it left.
+When groot tools are present, use them on code instead of text search:
+- `lsp_references`: who calls X, where X is used. Every use and its enclosing function in one call.
+- `lsp_rename`: rename a symbol. Edits only the real symbol, lists text mentions left.
+- `lsp_move_file`: move or rename a file. Updates every import, lists text mentions left.
+- `lsp_fix_imports`: fix imports after moving code.
 - `lsp_definition` with `body: true`: read one function or class.
 - `outline`: what a large file holds.
-- `lsp_diagnostics`: after edits, with the changed files.
+- `lsp_diagnostics`: after edits, on changed files.
 ````
 
 ## Tools
@@ -75,6 +76,7 @@ When the groot tools are present, use them on code instead of text search:
 | `lsp_workspace_symbol` | Find symbols by name across the workspace when you have no file yet (`query`, `limit`) |
 | `symbol_brief` | One call for a symbol: signature, first doc line, ref count and top callers, instead of definition + hover + references. `body: true` adds the source |
 | `lsp_rename` | A workspace-wide rename, written to disk (`dryRun: true` to preview) |
+| `lsp_fix_imports` | For up to 20 files: adds the missing imports the server is sure of, removes unused ones (TypeScript; Python adds only), and lists the names with several candidate modules. Written to disk (`dryRun: true` to preview) |
 | `groot_status` | Running language servers: root, readiness, memory, open files |
 
 Example output:

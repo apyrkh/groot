@@ -46,7 +46,37 @@ export async function selfTest(tasks: Task[]): Promise<SelfTestRow[]> {
   }
   const rename = tasks.find((t) => t.id === "tse-typename-rename");
   if (rename) rows.push(await websiteRenameCase(rename));
+  const imports = tasks.find((t) => t.id === "vue-fix-imports");
+  if (imports) rows.push(await wrongModuleCase(imports));
   return rows;
+}
+
+/** An extra case: the reference with `camelize` from `@vue/runtime-dom` must fail the check. */
+async function wrongModuleCase(t: Task): Promise<SelfTestRow> {
+  const id = `${t.id}+runtime-dom`;
+  const ws = makeCopy(t.repo);
+  try {
+    t.setup?.(ws.dir);
+    t.reference(ws.dir);
+    const path = join(ws.dir, "packages/runtime-core/src/componentPropsValidation.ts");
+    const text = readFileSync(path, "utf8").replace("  camelize,\n", "");
+    writeFileSync(path, `import { camelize } from '@vue/runtime-dom'\n${text}`);
+    const r = t.check(ws.dir, "");
+    const row = {
+      task: id,
+      ok: !r.pass && r.reason.includes("imports from @vue/runtime-dom"),
+      startReason: "",
+      refReason: r.reason.split("\n")[0] ?? "",
+      checkMs: 0,
+    };
+    console.error(`${row.ok ? "ok  " : "FAIL"} ${id.padEnd(14)} fails as wanted: ${row.refReason}`);
+    return row;
+  } catch (e) {
+    console.error(`FAIL ${id}: ${(e as Error).message}`);
+    return { task: id, ok: false, startReason: "", refReason: String(e), checkMs: 0 };
+  } finally {
+    await cleanup(ws);
+  }
 }
 
 /** An extra case: the reference patch plus a renamed website `getTypeName` must fail the check. */

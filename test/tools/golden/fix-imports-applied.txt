@@ -1,0 +1,7 @@
+Fixed imports in 1 file (applied)
+src/app.fake
+  added: User (./user), slugify (./util), lower (./util)
+  removed unused: zeta
+  several candidates, not added (write the import you want):
+    format (line 4): ./lib, ./money
+  errors left: 1 (lsp_diagnostics lists them)

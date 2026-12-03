@@ -1,0 +1,2713 @@
+[
+  {
+    "server": "ts-ls",
+    "serverInfo": null,
+    "codeActionProvider": {
+      "codeActionKinds": [
+        "source.fixAll.ts",
+        "source.removeUnused.ts",
+        "source.addMissingImports.ts",
+        "quickfix",
+        "source.organizeImports.ts",
+        "source.removeUnusedImports.ts",
+        "source.sortImports.ts",
+        "refactor"
+      ],
+      "resolveProvider": true
+    },
+    "executeCommands": [
+      "_typescript.applyRefactoring",
+      "_typescript.configurePlugin",
+      "_typescript.organizeImports",
+      "_typescript.applyRenameFile",
+      "_typescript.goToSourceDefinition",
+      "_typescript.applyCodeActionCommand",
+      "_typescript.applyFixAllCodeAction",
+      "typescript.tsserverRequest"
+    ],
+    "src/app.ts": {
+      "diagnostics": [
+        "5:24 2304 Cannot find name 'User'.",
+        "5:33 2304 Cannot find name 'slugify'.",
+        "5:51 2552 Cannot find name 'format'. Did you mean 'FormData'?",
+        "5:72 2304 Cannot find name 'parse'.",
+        "1:1 6133 'zeta' is declared but its value is never read."
+      ],
+      "byKind": {
+        "source.organizeImports": {
+          "ms": 40,
+          "actions": [
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Organize Imports",
+              "kind": "source.organizeImports.ts",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { a } from \\\"./a\\\";\\nimport { b } from \\\"./b\\\";\\nimport { zeta } from \\\"./zeta\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            }
+          ]
+        },
+        "source.addMissingImports": {
+          "ms": 14,
+          "actions": [
+            {
+              "title": "Add all missing imports",
+              "kind": "source.addMissingImports.ts",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.addMissingImports.ts": {
+          "ms": 14,
+          "actions": [
+            {
+              "title": "Add all missing imports",
+              "kind": "source.addMissingImports.ts",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.removeUnusedImports": {
+          "ms": 11,
+          "actions": [
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Remove Unused Imports",
+              "kind": "source.removeUnusedImports.ts",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { b } from \\\"./b\\\";\\nimport { a } from \\\"./a\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            }
+          ]
+        },
+        "source.removeUnusedImports.ts": {
+          "ms": 11,
+          "actions": [
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Remove Unused Imports",
+              "kind": "source.removeUnusedImports.ts",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { b } from \\\"./b\\\";\\nimport { a } from \\\"./a\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            }
+          ]
+        },
+        "source.sortImports": {
+          "ms": 9,
+          "actions": [
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Sort Imports",
+              "kind": "source.sortImports.ts",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { a } from \\\"./a\\\";\\nimport { b } from \\\"./b\\\";\\nimport { zeta } from \\\"./zeta\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            }
+          ]
+        },
+        "source.sortImports.ts": {
+          "ms": 11,
+          "actions": [
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Sort Imports",
+              "kind": "source.sortImports.ts",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { a } from \\\"./a\\\";\\nimport { b } from \\\"./b\\\";\\nimport { zeta } from \\\"./zeta\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            }
+          ]
+        },
+        "source.removeUnused.ts": {
+          "ms": 8,
+          "actions": [
+            {
+              "title": "Remove all unused code",
+              "kind": "source.removeUnused.ts",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ]
+            },
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.fixAll.ts": {
+          "ms": 7,
+          "actions": [
+            {
+              "title": "Fix all fixable JS/TS issues",
+              "kind": "source.fixAll.ts",
+              "edit": []
+            },
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.fixAll": {
+          "ms": 7,
+          "actions": [
+            {
+              "title": "Fix all fixable JS/TS issues",
+              "kind": "source.fixAll.ts",
+              "edit": []
+            },
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source": {
+          "ms": 11,
+          "actions": [
+            {
+              "title": "Fix all fixable JS/TS issues",
+              "kind": "source.fixAll.ts",
+              "edit": []
+            },
+            {
+              "title": "Remove all unused code",
+              "kind": "source.removeUnused.ts",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ]
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "source.addMissingImports.ts",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Organize Imports",
+              "kind": "source.organizeImports.ts",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { a } from \\\"./a\\\";\\nimport { b } from \\\"./b\\\";\\nimport { zeta } from \\\"./zeta\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            },
+            {
+              "title": "Sort Imports",
+              "kind": "source.sortImports.ts",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { a } from \\\"./a\\\";\\nimport { b } from \\\"./b\\\";\\nimport { zeta } from \\\"./zeta\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            },
+            {
+              "title": "Remove Unused Imports",
+              "kind": "source.removeUnusedImports.ts",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { b } from \\\"./b\\\";\\nimport { a } from \\\"./a\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            }
+          ]
+        }
+      },
+      "quickfix": [
+        {
+          "diag": "5:24 Cannot find name 'User'.",
+          "ms": 3,
+          "actions": [
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "5:33 Cannot find name 'slugify'.",
+          "ms": 4,
+          "actions": [
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "5:51 Cannot find name 'format'. Did you mean 'FormData'?",
+          "ms": 4,
+          "actions": [
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Change spelling to 'FormData'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:51 \"format\"→\"FormData\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        {
+          "diag": "5:72 Cannot find name 'parse'.",
+          "ms": 4,
+          "actions": [
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add missing function declaration 'parse'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add all missing function declarations",
+              "kind": "quickfix",
+              "command": "_typescript.applyFixAllCodeAction",
+              "resolved": [
+                "src/app.ts: 5:92 \"\"→\"\\nfunction slugify(name: any) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\"; 5:92 \"\"→\"\\nfunction parse(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "1:1 'zeta' is declared but its value is never read.",
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Remove import from './zeta'",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        }
+      ]
+    },
+    "src/features/deep/page.ts": {
+      "diagnostics": [
+        "1:18 2304 Cannot find name 'slugify'."
+      ],
+      "byKind": {
+        "source.organizeImports": {
+          "ms": 2,
+          "actions": [
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.addMissingImports": {
+          "ms": 2,
+          "actions": [
+            {
+              "title": "Add all missing imports",
+              "kind": "source.addMissingImports.ts",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ]
+            },
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.addMissingImports.ts": {
+          "ms": 2,
+          "actions": [
+            {
+              "title": "Add all missing imports",
+              "kind": "source.addMissingImports.ts",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ]
+            },
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.removeUnusedImports": {
+          "ms": 1,
+          "actions": [
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.removeUnusedImports.ts": {
+          "ms": 1,
+          "actions": [
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.sortImports": {
+          "ms": 1,
+          "actions": [
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.sortImports.ts": {
+          "ms": 1,
+          "actions": [
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.removeUnused.ts": {
+          "ms": 1,
+          "actions": [
+            {
+              "title": "Remove all unused code",
+              "kind": "source.removeUnused.ts"
+            },
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.fixAll.ts": {
+          "ms": 1,
+          "actions": [
+            {
+              "title": "Fix all fixable JS/TS issues",
+              "kind": "source.fixAll.ts",
+              "edit": []
+            },
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source.fixAll": {
+          "ms": 1,
+          "actions": [
+            {
+              "title": "Fix all fixable JS/TS issues",
+              "kind": "source.fixAll.ts",
+              "edit": []
+            },
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        },
+        "source": {
+          "ms": 2,
+          "actions": [
+            {
+              "title": "Fix all fixable JS/TS issues",
+              "kind": "source.fixAll.ts",
+              "edit": []
+            },
+            {
+              "title": "Remove all unused code",
+              "kind": "source.removeUnused.ts"
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "source.addMissingImports.ts",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ]
+            },
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        }
+      },
+      "quickfix": [
+        {
+          "diag": "1:18 Cannot find name 'slugify'.",
+          "ms": 1,
+          "actions": [
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            },
+            {
+              "title": "Add missing function declaration 'slugify'",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 2:1 \"\"→\"\\nfunction slugify(arg0: string) {\\n    throw new Error(\\\"Function not implemented.\\\");\\n}\\n\""
+              ],
+              "command": "_typescript.applyCodeActionCommand"
+            }
+          ]
+        }
+      ]
+    },
+    "serverRequests": [
+      {
+        "method": "window/workDoneProgress/create"
+      }
+    ]
+  },
+  {
+    "server": "tsgo",
+    "serverInfo": {
+      "name": "typescript-go",
+      "version": "7.0.2"
+    },
+    "codeActionProvider": {
+      "codeActionKinds": [
+        "quickfix",
+        "source.organizeImports",
+        "source.removeUnusedImports",
+        "source.sortImports",
+        "source.fixAll"
+      ]
+    },
+    "executeCommands": null,
+    "src/app.ts": {
+      "diagnostics": [
+        "5:24 2304 Cannot find name 'User'.",
+        "5:33 2304 Cannot find name 'slugify'.",
+        "5:51 2552 Cannot find name 'format'. Did you mean 'FormData'?",
+        "5:72 2304 Cannot find name 'parse'.",
+        "1:10 6133 'zeta' is declared but its value is never read."
+      ],
+      "byKind": {
+        "source.organizeImports": {
+          "ms": 4,
+          "actions": [
+            {
+              "title": "Organize Imports",
+              "kind": "source.organizeImports",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { a } from \\\"./a\\\";\\nimport { b } from \\\"./b\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            }
+          ]
+        },
+        "source.addMissingImports": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.addMissingImports.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.removeUnusedImports": {
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Remove Unused Imports",
+              "kind": "source.removeUnusedImports",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { b } from \\\"./b\\\";\\nimport { a } from \\\"./a\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            }
+          ]
+        },
+        "source.removeUnusedImports.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.sortImports": {
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Sort Imports",
+              "kind": "source.sortImports",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { a } from \\\"./a\\\";\\nimport { b } from \\\"./b\\\";\\nimport { zeta } from \\\"./zeta\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            }
+          ]
+        },
+        "source.sortImports.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.removeUnused.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.fixAll.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.fixAll": {
+          "ms": 25,
+          "actions": [
+            {
+              "title": "Fix All",
+              "kind": "source.fixAll",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            }
+          ]
+        },
+        "source": {
+          "ms": 1,
+          "actions": [
+            {
+              "title": "Organize Imports",
+              "kind": "source.organizeImports",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { a } from \\\"./a\\\";\\nimport { b } from \\\"./b\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            },
+            {
+              "title": "Remove Unused Imports",
+              "kind": "source.removeUnusedImports",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { b } from \\\"./b\\\";\\nimport { a } from \\\"./a\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            },
+            {
+              "title": "Sort Imports",
+              "kind": "source.sortImports",
+              "edit": [
+                "src/app.ts: 1:1 \"<1 lines>\"→\"import { a } from \\\"./a\\\";\\nimport { b } from \\\"./b\\\";\\nimport { zeta } from \\\"./zeta\\\";\\n\"; 2:1 \"<1 lines>\"→\"\"; 3:1 \"<1 lines>\"→\"\""
+              ]
+            },
+            {
+              "title": "Fix All",
+              "kind": "source.fixAll",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            }
+          ]
+        }
+      },
+      "quickfix": [
+        {
+          "diag": "5:24 Cannot find name 'User'.",
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Add import from \"./user\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { User } from \\\"./user\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "5:33 Cannot find name 'slugify'.",
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Add import from \"./util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "5:51 Cannot find name 'format'. Did you mean 'FormData'?",
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/date\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add import from \"./lib/money\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format } from \\\"./lib/money\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "5:72 Cannot find name 'parse'.",
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Add import from \"./lib\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add import from \"./lib/date\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { parse } from \\\"./lib/date\\\";\\n\""
+              ]
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "edit": [
+                "src/app.ts: 4:1 \"\"→\"import { format, parse } from \\\"./lib\\\";\\nimport { User } from \\\"./user\\\";\\nimport { slugify } from \\\"./util/slug\\\";\\n\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "1:10 'zeta' is declared but its value is never read.",
+          "ms": 0,
+          "actions": []
+        }
+      ]
+    },
+    "src/features/deep/page.ts": {
+      "diagnostics": [
+        "1:18 2304 Cannot find name 'slugify'."
+      ],
+      "byKind": {
+        "source.organizeImports": {
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Organize Imports",
+              "kind": "source.organizeImports",
+              "edit": []
+            }
+          ]
+        },
+        "source.addMissingImports": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.addMissingImports.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.removeUnusedImports": {
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Remove Unused Imports",
+              "kind": "source.removeUnusedImports",
+              "edit": []
+            }
+          ]
+        },
+        "source.removeUnusedImports.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.sortImports": {
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Sort Imports",
+              "kind": "source.sortImports",
+              "edit": []
+            }
+          ]
+        },
+        "source.sortImports.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.removeUnused.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.fixAll.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.fixAll": {
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Fix All",
+              "kind": "source.fixAll",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ]
+            }
+          ]
+        },
+        "source": {
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Organize Imports",
+              "kind": "source.organizeImports",
+              "edit": []
+            },
+            {
+              "title": "Remove Unused Imports",
+              "kind": "source.removeUnusedImports",
+              "edit": []
+            },
+            {
+              "title": "Sort Imports",
+              "kind": "source.sortImports",
+              "edit": []
+            },
+            {
+              "title": "Fix All",
+              "kind": "source.fixAll",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ]
+            }
+          ]
+        }
+      },
+      "quickfix": [
+        {
+          "diag": "1:18 Cannot find name 'slugify'.",
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Add import from \"@/util/slug\"",
+              "kind": "quickfix",
+              "edit": [
+                "src/features/deep/page.ts: 1:1 \"\"→\"import { slugify } from \\\"@/util/slug\\\";\\n\\n\""
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "serverRequests": [
+      {
+        "method": "client/registerCapability"
+      }
+    ]
+  },
+  {
+    "server": "basedpyright",
+    "serverInfo": {
+      "name": "basedpyright",
+      "version": "1.40.2"
+    },
+    "codeActionProvider": {
+      "codeActionKinds": [
+        "quickfix",
+        "source.organizeImports"
+      ],
+      "workDoneProgress": true
+    },
+    "executeCommands": [
+      "basedpyright.createtypestub",
+      "basedpyright.restartserver",
+      "basedpyright.writeBaseline"
+    ],
+    "pkg/app.py": {
+      "diagnostics": [
+        "1:8 reportUnusedImport Import \"sys\" is not accessed",
+        "2:8 reportUnusedImport Import \"os\" is not accessed",
+        "4:1 reportUnknownVariableType Type of \"X\" is unknown",
+        "4:5 reportUndefinedVariable \"slugify\" is not defined",
+        "4:20 reportUndefinedVariable \"fmt\" is not defined"
+      ],
+      "byKind": {
+        "source.organizeImports": {
+          "ms": 1,
+          "actions": []
+        },
+        "source.addMissingImports": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.addMissingImports.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.removeUnusedImports": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.removeUnusedImports.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.sortImports": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.sortImports.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.removeUnused.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.fixAll.ts": {
+          "ms": 0,
+          "actions": []
+        },
+        "source.fixAll": {
+          "ms": 0,
+          "actions": []
+        },
+        "source": {
+          "ms": 0,
+          "actions": []
+        }
+      },
+      "quickfix": [
+        {
+          "diag": "1:8 Import \"sys\" is not accessed",
+          "ms": 1,
+          "actions": [
+            {
+              "title": "Add `# pyright: ignore[reportUnusedImport]`",
+              "kind": "quickfix",
+              "edit": [
+                "pkg/app.py: 1:11 \"\"→\"  # pyright: ignore[reportUnusedImport]\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "2:8 Import \"os\" is not accessed",
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Add `# pyright: ignore[reportUnusedImport]`",
+              "kind": "quickfix",
+              "edit": [
+                "pkg/app.py: 2:10 \"\"→\"  # pyright: ignore[reportUnusedImport]\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "4:1 Type of \"X\" is unknown",
+          "ms": 0,
+          "actions": [
+            {
+              "title": "Add `# pyright: ignore[reportUnknownVariableType]`",
+              "kind": "quickfix",
+              "edit": [
+                "pkg/app.py: 4:26 \"\"→\"  # pyright: ignore[reportUnknownVariableType]\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "4:5 \"slugify\" is not defined",
+          "ms": 518,
+          "actions": [
+            {
+              "title": "from pkg.util import slugify",
+              "kind": "quickfix",
+              "edit": [
+                "pkg/app.py: 4:5 \"slugify\"→\"slugify\"; 2:10 \"\"→\"\\n\\nfrom pkg.util import slugify\""
+              ]
+            },
+            {
+              "title": "Add `# pyright: ignore[reportUndefinedVariable]`",
+              "kind": "quickfix",
+              "edit": [
+                "pkg/app.py: 4:26 \"\"→\"  # pyright: ignore[reportUndefinedVariable]\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "4:20 \"fmt\" is not defined",
+          "ms": 13,
+          "actions": [
+            {
+              "title": "from pkg.date import fmt",
+              "kind": "quickfix",
+              "edit": [
+                "pkg/app.py: 4:20 \"fmt\"→\"fmt\"; 2:10 \"\"→\"\\n\\nfrom pkg.date import fmt\""
+              ]
+            },
+            {
+              "title": "from pkg.money import fmt",
+              "kind": "quickfix",
+              "edit": [
+                "pkg/app.py: 4:20 \"fmt\"→\"fmt\"; 2:10 \"\"→\"\\n\\nfrom pkg.money import fmt\""
+              ]
+            },
+            {
+              "title": "Add `# pyright: ignore[reportUndefinedVariable]`",
+              "kind": "quickfix",
+              "edit": [
+                "pkg/app.py: 4:26 \"\"→\"  # pyright: ignore[reportUndefinedVariable]\""
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "serverRequests": []
+  },
+  {
+    "server": "jdtls",
+    "serverInfo": {
+      "name": "JDT Language Server (Standard)",
+      "version": "1.63.0-SNAPSHOT"
+    },
+    "codeActionProvider": {
+      "codeActionKinds": [
+        "quickfix",
+        "refactor",
+        "refactor.extract",
+        "refactor.inline",
+        "refactor.rewrite",
+        "source",
+        "source.organizeImports"
+      ],
+      "resolveProvider": true
+    },
+    "executeCommands": [
+      "java.project.import",
+      "java.project.changeImportedProjects",
+      "java.navigate.openTypeHierarchy",
+      "java.project.resolveStackTraceLocation",
+      "java.edit.handlePasteEvent",
+      "java.edit.stringFormatting",
+      "java.project.getSettings",
+      "java.project.resolveWorkspaceSymbol",
+      "java.project.upgradeGradle",
+      "java.project.createModuleInfo",
+      "java.vm.getAllInstalls",
+      "java.edit.organizeImports",
+      "java.project.refreshDiagnostics",
+      "java.getFullyQualifiedName",
+      "java.project.removeFromSourcePath",
+      "java.project.listSourcePaths",
+      "java.project.updateSettings",
+      "java.project.getAll",
+      "java.reloadBundles",
+      "java.project.isTestFile",
+      "java.project.resolveText",
+      "java.project.getClasspaths",
+      "java.navigate.resolveTypeHierarchy",
+      "java.getTroubleshootingInfo",
+      "java.edit.smartSemicolonDetection",
+      "java.project.updateSourceAttachment",
+      "java.project.updateClassPaths",
+      "java.decompile",
+      "java.protobuf.generateSources",
+      "java.project.resolveSourceAttachment",
+      "java.project.updateJdk",
+      "java.project.addToSourcePath",
+      "java.completion.onDidSelect"
+    ],
+    "src/main/java/app/App.java": {
+      "diagnostics": [
+        "7:14 570425394 Slug cannot be resolved",
+        "8:3 16777218 Fmt cannot be resolved to a type"
+      ],
+      "byKind": {
+        "source.organizeImports": {
+          "ms": 461,
+          "actions": [
+            {
+              "title": "Organize imports",
+              "kind": "source.organizeImports",
+              "resolved": [
+                "src/main/java/app/App.java: 3:1 \"<1 lines>\"→\"import java.util.ArrayList;\\n\\nimport app.util.Slug;\""
+              ]
+            }
+          ]
+        },
+        "source.addMissingImports": {
+          "ms": 5,
+          "actions": []
+        },
+        "source.addMissingImports.ts": {
+          "ms": 9,
+          "actions": []
+        },
+        "source.removeUnusedImports": {
+          "ms": 5,
+          "actions": []
+        },
+        "source.removeUnusedImports.ts": {
+          "ms": 5,
+          "actions": []
+        },
+        "source.sortImports": {
+          "ms": 3,
+          "actions": []
+        },
+        "source.sortImports.ts": {
+          "ms": 4,
+          "actions": []
+        },
+        "source.removeUnused.ts": {
+          "ms": 3,
+          "actions": []
+        },
+        "source.fixAll.ts": {
+          "ms": 3,
+          "actions": []
+        },
+        "source.fixAll": {
+          "ms": 6,
+          "actions": []
+        },
+        "source": {
+          "ms": 195,
+          "actions": [
+            {
+              "title": "Organize imports",
+              "kind": "source.organizeImports",
+              "resolved": [
+                "src/main/java/app/App.java: 3:1 \"<1 lines>\"→\"import java.util.ArrayList;\\n\\nimport app.util.Slug;\""
+              ]
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "source",
+              "resolved": [
+                "src/main/java/app/App.java: 3:22 \"<1 lines>\"→\"\\n\\nimport app.util.Slug;\\n\\n\""
+              ]
+            },
+            {
+              "title": "Generate Getters and Setters",
+              "kind": "source.generate.accessors",
+              "resolved": [
+                "src/main/java/app/App.java: 9:23 \"\"→\"\\n  public String getS() {\\n\\treturn s;\\n  }\\n  public void setS(String s) {\\n\\tthis.s = s;\\n  }\\n  public Fmt getF() {\\n\\treturn f;\\n  }\\n  public void setF(Fmt f) {\\n\\tthis.f = f;\\n  }\\n  public ArrayList<String> getL() {\\n\\treturn l;\\n  }\\n  public void setL(ArrayList<String> l) {\\n\\tthis.l = l;\\n  }\""
+              ]
+            },
+            {
+              "title": "Generate Getters",
+              "kind": "source.generate.accessors",
+              "resolved": [
+                "src/main/java/app/App.java: 9:23 \"\"→\"\\n  public String getS() {\\n\\treturn s;\\n  }\\n  public Fmt getF() {\\n\\treturn f;\\n  }\\n  public ArrayList<String> getL() {\\n\\treturn l;\\n  }\""
+              ]
+            },
+            {
+              "title": "Generate Setters",
+              "kind": "source.generate.accessors",
+              "resolved": [
+                "src/main/java/app/App.java: 9:23 \"\"→\"\\n  public void setS(String s) {\\n\\tthis.s = s;\\n  }\\n  public void setF(Fmt f) {\\n\\tthis.f = f;\\n  }\\n  public void setL(ArrayList<String> l) {\\n\\tthis.l = l;\\n  }\""
+              ]
+            }
+          ]
+        }
+      },
+      "quickfix": [
+        {
+          "diag": "7:14 Slug cannot be resolved",
+          "ms": 165,
+          "actions": [
+            {
+              "title": "Import 'Slug' (app.util)",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 1:1 \"<3 lines>\"→\"package app;\\n\\nimport java.util.Map;\\n\\nimport app.util.Slug;\\n\\n\""
+              ]
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 3:22 \"<1 lines>\"→\"\\n\\nimport app.util.Slug;\\n\\n\""
+              ]
+            },
+            {
+              "title": "Create class 'Slug'",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/Slug.java: 1:1 undefined→\"package app;\\n\\n/**\\n * Slug\\n */\\npublic class Slug {\\n\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Create enum 'Slug'",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/Slug.java: 1:1 undefined→\"package app;\\n\\n/**\\n * Slug\\n */\\npublic enum Slug {\\n\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Create interface 'Slug'",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/Slug.java: 1:1 undefined→\"package app;\\n\\n/**\\n * Slug\\n */\\npublic interface Slug {\\n\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Create record 'Slug'",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/Slug.java: 1:1 undefined→\"package app;\\n\\n/**\\n * Slug\\n */\\npublic record Slug() {\\n\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Create constant 'Slug'",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 4:28 \"<3 lines>\"→\"\\nimport java.util.List;\\n\\npublic class App {\\n  private static final List<String> Slug = null;\\n  String s = Slug\""
+              ]
+            },
+            {
+              "title": "Change to 'SIG' (sun.security.provider.ML_DSA_Impls)",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 3:22 \"<4 lines>\"→\"\\n\\nimport sun.security.provider.ML_DSA_Impls.SIG;\\n\\nimport java.util.ArrayList;\\n\\npublic class App {\\n  String s = SIG\""
+              ]
+            },
+            {
+              "title": "Create field 'Slug'",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 4:28 \"<3 lines>\"→\"\\nimport java.util.List;\\n\\npublic class App {\\n  private List<String> Slug;\\n  String s = Slug\""
+              ]
+            }
+          ]
+        },
+        {
+          "diag": "8:3 Fmt cannot be resolved to a type",
+          "ms": 100,
+          "actions": [
+            {
+              "title": "Import 'Fmt' (app.a)",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 1:1 \"<3 lines>\"→\"package app;\\n\\nimport java.util.Map;\\n\\nimport app.a.Fmt;\\n\\n\""
+              ]
+            },
+            {
+              "title": "Import 'Fmt' (app.b)",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 1:1 \"<3 lines>\"→\"package app;\\n\\nimport java.util.Map;\\n\\nimport app.b.Fmt;\\n\\n\""
+              ]
+            },
+            {
+              "title": "Add all missing imports",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 3:22 \"<1 lines>\"→\"\\n\\nimport app.util.Slug;\\n\\n\""
+              ]
+            },
+            {
+              "title": "Create class 'Fmt'",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/Fmt.java: 1:1 undefined→\"package app;\\n\\n/**\\n * Fmt\\n */\\npublic class Fmt {\\n\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Create enum 'Fmt'",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/Fmt.java: 1:1 undefined→\"package app;\\n\\n/**\\n * Fmt\\n */\\npublic enum Fmt {\\n\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Create interface 'Fmt'",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/Fmt.java: 1:1 undefined→\"package app;\\n\\n/**\\n * Fmt\\n */\\npublic interface Fmt {\\n\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Create record 'Fmt'",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/Fmt.java: 1:1 undefined→\"package app;\\n\\n/**\\n * Fmt\\n */\\npublic record Fmt() {\\n\\n}\\n\""
+              ]
+            },
+            {
+              "title": "Change to 'Fast' (jdk.internal.icu.util.CodePointTrie)",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 3:22 \"<5 lines>\"→\"\\n\\nimport jdk.internal.icu.util.CodePointTrie.Fast;\\n\\nimport java.util.ArrayList;\\n\\npublic class App {\\n  String s = Slug.of(\\\"A\\\");\\n  Fast\""
+              ]
+            },
+            {
+              "title": "Change to 'FFT' (com.sun.media.sound)",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 3:22 \"<5 lines>\"→\"\\n\\nimport com.sun.media.sound.FFT;\\n\\nimport java.util.ArrayList;\\n\\npublic class App {\\n  String s = Slug.of(\\\"A\\\");\\n  FFT\""
+              ]
+            },
+            {
+              "title": "Change to 'FMUL' (com.sun.org.apache.bcel.internal.generic)",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 3:22 \"<5 lines>\"→\"\\n\\nimport com.sun.org.apache.bcel.internal.generic.FMUL;\\n\\nimport java.util.ArrayList;\\n\\npublic class App {\\n  String s = Slug.of(\\\"A\\\");\\n  FMUL\""
+              ]
+            },
+            {
+              "title": "Change to 'Font' (java.awt)",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 3:22 \"<5 lines>\"→\"\\nimport java.awt.Font;\\nimport java.util.ArrayList;\\n\\npublic class App {\\n  String s = Slug.of(\\\"A\\\");\\n  Font\""
+              ]
+            },
+            {
+              "title": "Add type parameter 'Fmt' to 'App'",
+              "kind": "quickfix",
+              "resolved": [
+                "src/main/java/app/App.java: 6:17 \"\"→\"<Fmt>\""
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "serverRequests": [
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"7b52aa2d-f187-41c8-9f8e-3b84e1ac2957\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"3d267808-18bb-4b12-a544-b9cf985e5d08\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"73935b17-4ce4-4a61-a4e0-840a7ba8ba31\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"619da97f-2b42-4a9b-8d2f-40c996daff65\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"08a2a9fd-44e9-4988-8c0a-5adb2182c464\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"42eaa544-40b8-43bd-9816-8b84f3a5cd1a\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"61e36a89-4bf1-40aa-a1ad-28573cd589a0\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"746a6692-25a6-45c7-a218-87438ce9f747\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"3aeb96b7-fa7c-4c99-a590-0984fd02e502\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"15841408-6df3-4d7d-8623-468d0df3f3ce\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"2a3e9ab7-ee2d-4e12-a386-74dd9cc32d36\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"2fc9d72e-9ba9-4eb1-9fe8-29ba575ba2f6\"}"
+      },
+      {
+        "method": "window/workDoneProgress/create",
+        "params": "{\"token\":\"b180c6e7-1fdb-4dc3-a744-22908edb336e\"}"
+      }
+    ]
+  }
+]
