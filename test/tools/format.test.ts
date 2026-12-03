@@ -540,6 +540,16 @@ describe("formatStatus", () => {
       "fmt-status-tsgo",
       formatStatus(snap(ts({ engine: "tsgo", detail: "TS 7.0.2 (workspace)", rssBytes: 90 * MB }))),
     ));
+  test("tsgo with a diagnostics server", () =>
+    expectGolden(
+      "fmt-status-diagnostics-server",
+      formatStatus(
+        snap(
+          ts({ engine: "tsgo", detail: "TS 7.0.2 (bundled)", rssBytes: 90 * MB }),
+          ts({ purpose: "diagnostics", openDocs: 2, rssBytes: 640 * MB }),
+        ),
+      ),
+    ));
   test("busy", () => {
     const { idleMs: _idle, ...busy } = ts({ openDocs: 1 });
     expectGolden("fmt-status-busy", formatStatus(snap(busy)));

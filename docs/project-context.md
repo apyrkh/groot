@@ -43,7 +43,7 @@ It gives any MCP client one small, language-agnostic set of code-intelligence to
 | Symbol addressing | `file + line + symbol`, optional `column` / `occurrence` |
 | `lsp_rename` | Applies edits to disk and returns a compact summary. `dryRun: true` previews |
 | LSP binary | Project's server first (`node_modules/.bin`, PATH), then the bundled default. Python has no bundled default (C2) |
-| Default TS engine | `typescript-language-server` (proposed, confirmed by spike S1). From v0.2, `tsgo` for workspaces with `typescript@>=7` (S4, C8 `tsgo-engine`) |
+| Default TS engine | `typescript-language-server` (proposed, confirmed by spike S1). From v0.2, `tsgo` for workspaces with `typescript@>=7` (S4, C8 `tsgo-engine`). From v0.6 (decided 2026-12-03, S9, D7 `tsgo-default`): `tsgo` on every workspace, from a bundled TypeScript 7 when the workspace has none; on a workspace below TS 7, diagnostics come from `typescript-language-server` with the workspace TypeScript, and a config with an option TS 7 removed gets `typescript-language-server`. `GROOT_TS_ENGINE=ts-ls` is the way back |
 | Language | TypeScript strict, Bun-first, Node fallback via a runtime adapter |
 | Distribution | npm package with `bin`. Runs via `bunx` and `npx` |
 | Output | Plain text, not JSON. 1-based `line:col`. Paths relative to the workspace root |

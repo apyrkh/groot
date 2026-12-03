@@ -6,6 +6,7 @@ import { detectRuntime, type Runtime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
 import { copyFixture } from "../fixture-helpers";
 
+// ts-ls goldens and call patterns: the engine is pinned (tsgo has its own tests).
 const runtime: Runtime = { ...detectRuntime(), writeStderr: () => {} };
 const logger = createLogger(runtime, "error");
 const cleanups: (() => void | Promise<void>)[] = [];
@@ -18,7 +19,7 @@ test("real engine: groot_status after one call shows one ready server", async ()
   const core = createToolCore({
     runtime,
     logger,
-    providers: [createTsProvider({ logger })],
+    providers: [createTsProvider({ logger, engine: "ts-ls" })],
     tools: allTools,
     version: "0.2.0-test",
   });

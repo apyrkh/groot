@@ -3,6 +3,7 @@ import type { LspDiagnostic } from "../../lsp/diagnostics";
 import type { Runtime } from "../../runtime";
 import { diskChangeNotifier } from "../disk-changes";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
+import { configGuard } from "./config-guard";
 import { tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
 import {
   majorOf,
@@ -202,9 +203,10 @@ function tsLs(override: string | undefined): Engine {
         workspaceSymbolPerProject: true,
         workspaceSymbols: (query, request) => tsserverWorkspaceSymbols(ctx.runtime, query, request),
         onNotification(method, params) {
-          if (method !== "$/typescriptVersion") return;
+          if (method !== "$/typescriptVersion") return undefined;
           const p = (params ?? {}) as { version?: string; source?: string };
           ctx.logger.info(`ts-ls reports typescript ${p.version ?? "?"} (${p.source ?? "?"})`);
+          return undefined;
         },
       };
     },
@@ -292,7 +294,7 @@ async function tscCommand(ctx: EngineContext, pkgDir: string, script: string): P
 }
 
 /**
- * `tsc` of TypeScript 7+: override, the workspace TypeScript, then `PATH`.
+ * `tsc` of TypeScript 7+: override, the workspace TypeScript, `PATH`, then the bundled one.
  * A `tsc` of a TypeScript package starts its native binary directly (see `nativeTsc`).
  */
 async function findTsgo(ctx: EngineContext, override: string | undefined): Promise<TsgoBinary> {
@@ -317,8 +319,17 @@ async function findTsgo(ctx: EngineContext, override: string | undefined): Promi
       return { ...(await tscCommand(ctx, pkg.dir, onPath)), version: pkg.version, source: "PATH" };
     }
   }
+  const bundled = runtime.resolvePackageDir("typescript-7");
+  if (bundled && (await runtime.exists(`${bundled}/bin/tsc`))) {
+    const version = (await readPackage(ctx, bundled)).version;
+    return {
+      ...(await tscCommand(ctx, bundled, `${bundled}/bin/tsc`)),
+      version,
+      source: "bundled",
+    };
+  }
   throw new Error(
-    `tsc of TypeScript 7 not found (checked node_modules/typescript in and under ${ctx.root}, PATH). Install it: npm i -D typescript@7`,
+    `tsc of TypeScript 7 not found (checked node_modules/typescript in and under ${ctx.root}, PATH, the bundled typescript-7); reinstall groot-mcp`,
   );
 }
 
@@ -349,7 +360,11 @@ function tsgo(override: string | undefined): Engine {
     async prepare(ctx): Promise<EngineSetup> {
       const bin = await findTsgo(ctx, override);
       ctx.logger.info(`typescript ${bin.version ?? "?"} (${bin.source}) for tsgo`);
+      // A TS 6 config with an option TS 7 removed: tsgo may answer wrong, so ts-ls serves.
+      const guard = configGuard(ctx);
       return {
+        onNotification: guard.notice,
+        checkStart: guard.checkStart,
         statusDetail: `TS ${bin.version ?? "?"} (${bin.source})`,
         command: bin.command,
         args: [...bin.prefix, "--lsp", "--stdio"],

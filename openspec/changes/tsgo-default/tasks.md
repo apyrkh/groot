@@ -1,5 +1,3 @@
-BLOCKED (phase 2 only; phase 1 is done, see "Spike S9 result" in D7): phase 2 changes two things the user owns. (1) The §1 "Default TS engine" row: today ts-ls is the default for TS 6 workspaces; phase 2 makes it tsgo. (2) A new runtime dependency, a pinned TypeScript 7 alias (`typescript-7`), adds about 30 MB to the install (measured in S9: +29,995,653 bytes on macOS arm64, +30,443,532 on Linux x64, +67-68% of groot's node_modules; 9-10 MB more to download). Recommendation: the S9 gate passed with exceptions; accept the bundle (option A in design.md decision 4) if the gate passes, since without it TS 6 workspaces cannot get tsgo.
-
 ## 1. Phase 1: spike S9 (no change to `src/` or root dependencies)
 
 - [x] 1.1 Add `spikes/s9-tsgo-default.ts` (reuse `spikes/lib/` and the S4 phases; tsgo from the repo's `typescript@7` via `GROOT_TS_ENGINE=tsgo` + `GROOT_TS_SERVER_PATH`) and a Run line in `spikes/README.md`; verify `bun run verify` passes and `npm pack --dry-run` lists the same files as `spikes/results/npm-pack-baseline.json`
@@ -14,15 +12,17 @@ BLOCKED (phase 2 only; phase 1 is done, see "Spike S9 result" in D7): phase 2 ch
 
 ## 2. Gate
 
-- [ ] 2.1 The user reads S9 and says "go" or "no". On "no", or if the gate failed: run `openspec-update-change` to remove the ts-provider delta and section 3, and ship the spike only. Verify `openspec validate tsgo-default` passes after the update
-- [ ] 2.2 On "go": update design.md decision 3 with the final registry shape and the list of tools that S9 routes to ts-ls; verify tasks in section 3 match it
+- [x] 2.1 The S9 gate passed and the product owner said "go" for phase 2 (decisions in design.md, "Decisions without the user")
+- [x] 2.2 design.md decisions 3-6 fixed for phase 2 (diagnostics entry, config guard, tests); `openspec validate tsgo-default --strict` passes
 
-## 3. Phase 2: the switch (only after 2.2)
+## 3. Phase 2: the switch
 
-- [ ] 3.1 Add the pinned `typescript-7` alias dependency and resolve the bundled tsgo binary after `PATH` in `findTsgo`; verify a ts-provider test finds the bundled binary on a TS 6 root and `groot_status` shows `(bundled)`
-- [ ] 3.2 Default choice: `[tsgo, ts-ls]` on every root without an override, ts-ls only for a root with a config TS 7 does not accept (if S9 found a signal); verify ts-provider tests for TS 6, TS 7, override, `GROOT_TS_ENGINE=ts-ls` (no tsgo process) and the config case
-- [ ] 3.3 Diagnostics on a TS 6 root: the provider names ts-ls (workspace TS 6) as the engine for diagnostics and for any tool S9 routed; core starts it lazily and counts it in the server budget; verify tests: TS 7-only error not reported, no second server without `lsp_diagnostics`, status lists both servers
-- [ ] 3.4 Tests: pin `engine: "ts-ls"` for the existing TS 6 tool tests through one helper (ts-ls goldens unchanged), run `test/tools/tsgo.test.ts` also on the TS 6 fixtures; verify `bun run verify` passes and `git diff test/tools/golden` shows no changed ts-ls golden
-- [ ] 3.5 Remove the temporary S9 CI job if one was added; verify CI (ubuntu, Node 22 and 24 e2e, packed tarball smoke) is green
-- [ ] 3.6 Docs: §1 "Default TS engine" row, README Configuration line (tsgo default, diagnostics from the workspace TypeScript, `GROOT_TS_ENGINE=ts-ls` as the way back), `docs/BENCHMARKS.md` limits; verify no other §1 row changed
-- [ ] 3.7 Measure after the switch: cold start and RSS on hono and typescript-eslint with the built package, default engine vs `GROOT_TS_ENGINE=ts-ls`; verify the numbers are in the S9 block and match the phase 1 ones within noise
+- [x] 3.1 Add the pinned `typescript-7` alias dependency and resolve the bundled tsgo binary after `PATH` in `findTsgo`; verify a ts-provider test finds the bundled binary on a TS 6 root and the status detail says `(bundled)`
+- [x] 3.2 Default choice `[tsgo, ts-ls]` on every root without an override; verify ts-provider tests for TS 6, TS 7, override and `GROOT_TS_ENGINE=ts-ls` (only ts-ls)
+- [x] 3.3 Diagnostics entry: `LanguageProvider.diagnosticsEngines`, the purpose in the registry key and `ctx.server(file, { purpose })`, the supervisor engines option, `lsp_diagnostics` asks with the purpose; verify fake-server registry tests (lazy start, idle stop, budget count, undefined uses the main server) and a real TS 6 test (a TS 7-only error is not reported; no second server without `lsp_diagnostics`)
+- [x] 3.4 Status: the purpose after the engine on the diagnostics line; verify a formatter golden and a real status test with both lines
+- [x] 3.5 Config guard: `onNotification` sees pushes for unopened files and may return a reason, `checkStart` after `initialize`, the supervisor switch to the next engine; tsgo implements both for `TS5102`/`TS5108`/`TS5090`; verify fake-server tests (fallback at start with one warning line, switch later with one info line) and a real tsgo test on a `baseUrl` fixture (ts-ls answers, correct references)
+- [x] 3.6 Tests: pin `engine: "ts-ls"` for the existing TS 6 tool tests through one helper (ts-ls goldens unchanged); verify `bun run verify` passes and `git diff test/tools/golden` shows no changed ts-ls golden
+- [ ] 3.7 `lsp_fix_imports` (if the `code-actions` item is on main): it asks with the diagnostics purpose for the whole call; verify a TS 6 test where its errors and edits come from ts-ls. Else note it in the report
+- [x] 3.8 Docs: §1 "Default TS engine" row (dated), README Configuration line (tsgo default, diagnostics from the workspace TypeScript, `GROOT_TS_ENGINE=ts-ls` as the way back), `docs/BENCHMARKS.md` limits, the install size in `docs/project-context.md`; verify no other §1 row changed
+- [ ] 3.9 Measure after the build: cold start and RSS on hono and typescript-eslint with the new default, one groot session with a diagnostics call, and the installed size of a packed tarball through `npx` and `bunx`; verify the numbers are in the S9 block

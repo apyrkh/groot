@@ -26,6 +26,7 @@ export interface ServerReadinessDeps {
 export class ServerReadiness {
   private readonly clock: Clock;
   private readonly capMs: number;
+  private readonly quietMs: number;
   private readonly toFileUri: (path: string) => string;
   private readonly server: Pick<ServerSupervisor, "client" | "launchedAt">;
   private _tracker: ReadinessTracker;
@@ -39,6 +40,7 @@ export class ServerReadiness {
   constructor(deps: ServerReadinessDeps) {
     this.clock = deps.clock;
     this.capMs = deps.capMs;
+    this.quietMs = deps.quietMs;
     this.toFileUri = deps.toFileUri;
     this.server = deps.server;
     this._tracker = new Readiness(deps.quietMs, this.clock);
@@ -55,7 +57,14 @@ export class ServerReadiness {
   }
 
   /** Picks the strategy after the first `initialize`. */
-  choose(setup: EngineSetup, caps: ServerCaps): void {
+  choose(setup: EngineSetup, caps: ServerCaps, fresh = false): void {
+    if (fresh) {
+      // A switch to another engine (see `ServerSupervisor`): start from the default again.
+      this.signalReadiness = undefined;
+      this.pullReadiness = undefined;
+      this.earlySignal = false;
+      this._tracker = new Readiness(this.quietMs, this.clock);
+    }
     if (setup.readySignal) {
       this.signalReadiness = new SignalReadiness(this.clock, this.server.launchedAt);
       if (this.earlySignal) this.signalReadiness.signal();

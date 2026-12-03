@@ -1,7 +1,7 @@
 import type { Logger } from "../logger";
 import { type Clock, systemClock } from "../lsp/readiness";
 import { type HandleTimeouts, ServerHandle } from "../lsp/server-handle";
-import type { LanguageProvider } from "../providers/types";
+import type { Engine, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { extname, resolve } from "./paths";
 import { resolveKey } from "./root-key";
@@ -35,6 +35,12 @@ export interface RegistryDeps {
   minEvictIdleMs?: number;
 }
 
+/**
+ * What a server is for. Missing: the server that serves the root. `diagnostics`: a separate
+ * server for diagnostics, when the provider asks for one (`LanguageProvider.diagnosticsEngines`).
+ */
+export type ServerPurpose = "diagnostics";
+
 /** A use of one server. Release it when the call is done, so idle timing can start. */
 export interface Lease {
   handle: ServerHandle;
@@ -46,6 +52,7 @@ interface Entry {
   key: string;
   provider: LanguageProvider;
   keyRoot: string;
+  purpose: ServerPurpose | undefined;
   start: Promise<ServerHandle>;
   inFlight: number;
   idleTimer: unknown;
@@ -63,6 +70,7 @@ interface Entry {
 export interface StoppedServer {
   provider: LanguageProvider;
   keyRoot: string;
+  purpose?: ServerPurpose;
   engine: string;
   /** Clock time of the stop. */
   at: number;
@@ -76,6 +84,7 @@ const STOPPED_KEPT = 5;
 export interface EntrySnapshot {
   provider: LanguageProvider;
   keyRoot: string;
+  purpose?: ServerPurpose;
   inFlight: number;
   lastUsedAt: number;
   /** Missing while the server is still starting. */
@@ -129,6 +138,7 @@ export class ProviderRegistry {
     return [...this.entries.values()].map((e) => ({
       provider: e.provider,
       keyRoot: e.keyRoot,
+      ...(e.purpose ? { purpose: e.purpose } : {}),
       inFlight: e.inFlight,
       lastUsedAt: e.lastUsedAt,
       handle: e.handle,
@@ -146,8 +156,11 @@ export class ProviderRegistry {
     return this.clock.now();
   }
 
-  /** Starts the server for the file's key on first use. */
-  async acquire(root: string, file: string): Promise<Lease> {
+  /**
+   * Starts the server for the file's key on first use. With a purpose, the provider may name
+   * a separate server for it (from the engine that serves the root); else the root's server.
+   */
+  async acquire(root: string, file: string, purpose?: ServerPurpose): Promise<Lease> {
     if (this.disposed) throw new Error("groot is shutting down");
     const path = resolve(root, file);
     const provider = this.providerFor(path);
@@ -159,8 +172,33 @@ export class ProviderRegistry {
       root,
       path,
     );
-    const key = `${keyRoot}\0${provider.id}`;
     if (this.disposed) throw new Error("groot is shutting down");
+    const main = await this.lease(provider, keyRoot, startFile);
+    if (purpose === undefined || !provider.diagnosticsEngines) return main;
+    const { runtime, logger } = this.deps;
+    const ctx = { root: keyRoot, runtime, logger, startFile };
+    let engines: Engine[] | undefined;
+    try {
+      engines = await provider.diagnosticsEngines(ctx, main.handle.engineId ?? "");
+    } catch (e) {
+      main.release();
+      throw e;
+    }
+    if (!engines) return main;
+    main.release();
+    if (this.disposed) throw new Error("groot is shutting down");
+    const own = engines;
+    return this.lease(provider, keyRoot, startFile, { purpose, engines: async () => own });
+  }
+
+  /** A lease on the entry of a key, created (and its server started) on first use. */
+  private async lease(
+    provider: LanguageProvider,
+    keyRoot: string,
+    startFile: string,
+    extra?: { purpose: ServerPurpose; engines: () => Promise<Engine[]> },
+  ): Promise<Lease> {
+    const key = `${keyRoot}\0${provider.id}${extra ? `\0${extra.purpose}` : ""}`;
 
     let entry = this.entries.get(key);
     if (entry?.handle?.status === "failed") {
@@ -206,6 +244,7 @@ export class ProviderRegistry {
         root: keyRoot,
         startFile,
         signal: this.disposing.signal,
+        ...(extra ? { engines: extra.engines } : {}),
         // Called after an await inside start, so `made` is set by then.
         onEngine: (name) => {
           if (made) made.engine = name;
@@ -215,6 +254,7 @@ export class ProviderRegistry {
         key,
         provider,
         keyRoot,
+        purpose: extra?.purpose,
         start,
         inFlight: 0,
         idleTimer: undefined,
@@ -392,6 +432,7 @@ export class ProviderRegistry {
       key: e.key,
       provider: e.provider,
       keyRoot: e.keyRoot,
+      ...(e.purpose ? { purpose: e.purpose } : {}),
       engine: e.handle?.engineName || e.engine,
       at: this.clock.now(),
       reason,

@@ -50,7 +50,8 @@ export const diagnosticsTool: ToolSpec = {
     const seen = new Set<string>();
     for (const file of files) {
       try {
-        const server = await ctx.server(file);
+        // A separate server may answer diagnostics (see `LanguageProvider.diagnosticsEngines`).
+        const server = await ctx.server(file, { purpose: "diagnostics" });
         if (seen.has(server.path)) continue; // same file under another spelling
         seen.add(server.path);
         slots.push({ file, server });

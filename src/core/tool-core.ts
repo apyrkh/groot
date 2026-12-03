@@ -22,7 +22,7 @@ import {
 } from "./notes";
 import { join, resolve } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
-import { type Lease, ProviderRegistry } from "./registry";
+import { type Lease, ProviderRegistry, type ServerPurpose } from "./registry";
 import { realFilePath } from "./root-key";
 import type { ServerStatus, StatusSnapshot, StoppedStatus } from "./status";
 import { anchorFile, type WarmResult, warmProjects } from "./workspace";
@@ -68,7 +68,11 @@ export interface ToolContext {
   root: string;
   signal: AbortSignal;
   logger: Logger;
-  server(file: string): Promise<ServerAccess>;
+  /**
+   * The server for a file, open and ready. With `purpose: "diagnostics"`, a tool whose answer
+   * holds diagnostics gets the server the provider names for them (it may be a second server).
+   */
+  server(file: string, opts?: { purpose?: ServerPurpose }): Promise<ServerAccess>;
   /** Reads a UTF-8 file from disk without opening it in a server. Undefined if unreadable. */
   readText(path: string): Promise<string | undefined>;
   /** Decoded absolute path of a `file://` URI (compare paths, never URI strings). */
@@ -195,7 +199,11 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     const rss = await deps.runtime.processTreeRss(pids);
     const servers = entries.map((e, n): ServerStatus => {
       const info = infos[n];
-      const base = { language: e.provider.id, root: e.keyRoot };
+      const base = {
+        language: e.provider.id,
+        root: e.keyRoot,
+        ...(e.purpose ? { purpose: e.purpose } : {}),
+      };
       if (!info) return { ...base, engine: e.engine, state: "starting", openDocs: 0 };
       const warmingMs = Math.max(0, Math.round(now - info.busySince));
       const state =
@@ -227,6 +235,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       (r): StoppedStatus => ({
         language: r.provider.id,
         root: r.keyRoot,
+        ...(r.purpose ? { purpose: r.purpose } : {}),
         engine: r.engine,
         ageMs: Math.max(0, Math.round(now - r.at)),
         reason: r.reason,
@@ -349,8 +358,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           if (found.length === 0 && failure !== undefined) throw failure;
           return found;
         },
-        async server(file) {
-          const lease = await registry.acquire(opts.root, file);
+        async server(file, how) {
+          const lease = await registry.acquire(opts.root, file, how?.purpose);
           leases.push(lease);
           await beforeCall(lease.handle);
           // The server is rooted at a realpath, so documents are keyed by realpath too.

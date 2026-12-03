@@ -1,5 +1,11 @@
 import type { Logger } from "../logger";
-import type { EngineSetup, FileMoveInput, LanguageProvider } from "../providers/types";
+import type {
+  Engine,
+  EngineContext,
+  EngineSetup,
+  FileMoveInput,
+  LanguageProvider,
+} from "../providers/types";
 import type { Runtime } from "../runtime";
 import type { ServerCaps } from "./caps";
 import { CancelledError, RequestTimeoutError } from "./client";
@@ -50,6 +56,8 @@ export interface ServerHandleDeps {
   signal?: AbortSignal;
   /** Called with the display name of each engine the start tries, in order. */
   onEngine?: (name: string) => void;
+  /** The engines to try instead of `provider.engines` (a server with a purpose). */
+  engines?: (ctx: EngineContext) => Promise<Engine[]>;
 }
 
 export interface ServerStatusInfo {
@@ -99,6 +107,7 @@ export class ServerHandle {
         clock: this.clock,
         timeouts: this.timeouts,
         ...(deps.onEngine ? { onEngine: deps.onEngine } : {}),
+        ...(deps.engines ? { engines: deps.engines } : {}),
       },
       {
         attach: (client, setup) => {
@@ -109,6 +118,7 @@ export class ServerHandle {
           this.ready.reset();
           this.diags.clear();
         },
+        switched: (setup, caps) => this.ready.choose(setup, caps, true),
         restarted: () => {
           for (const [path, doc] of this.docs.entries()) {
             this.sendDidOpen(path, doc);

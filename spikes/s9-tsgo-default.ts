@@ -26,7 +26,8 @@ const TS7_TSC = join(TS7_PKG, "bin", "tsc");
 const TS7_NATIVE = join(ROOT, "node_modules", "@typescript", `typescript-${platform()}-${arch()}`, "lib", "tsc");
 const TS6_TSC = join(import.meta.dirname, "node_modules", "typescript", "bin", "tsc");
 const TSLS = join(import.meta.dirname, "node_modules", ".bin", "typescript-language-server");
-type Engine = "ts-ls" | "tsgo";
+/** `default`: no engine option (phase 2: tsgo with a ts-ls diagnostics server on TS 6). */
+type Engine = "ts-ls" | "tsgo" | "default";
 
 const version = (dir: string) => JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).version as string;
 function header() {
@@ -59,7 +60,9 @@ const quiet: Runtime = { ...detectRuntime(), writeStderr: () => {} };
 function core(engine: Engine, logs?: string[]) {
   const runtime: Runtime = logs ? { ...quiet, writeStderr: (t) => void logs.push(redact(t.trim())) } : quiet;
   const logger = createLogger(runtime, logs ? "info" : "error");
-  const provider = createTsProvider(engine === "tsgo" ? { logger, engine: "tsgo", serverPath: TS7_TSC } : { logger, engine: "ts-ls" });
+  const provider = createTsProvider(
+    engine === "default" ? { logger } : engine === "tsgo" ? { logger, engine: "tsgo", serverPath: TS7_TSC } : { logger, engine: "ts-ls" },
+  );
   return createToolCore({ runtime, logger, providers: [provider], tools: allTools, version: "s9" });
 }
 type Core = ReturnType<typeof core>;
@@ -334,11 +337,11 @@ async function diagnostics() {
 }
 
 // ---------- Q4b and measures: a normal session through groot, today vs the phase 2 split ----------
-type Scenario = "ts-ls" | "tsgo+ts-ls-diag" | "tsgo";
+type Scenario = "ts-ls" | "tsgo+ts-ls-diag" | "tsgo" | "default";
 async function session(repo: string, scenario: Scenario) {
   const root = repoDir(repo);
   const syms = truth(repo);
-  const nav = core(scenario === "ts-ls" ? "ts-ls" : "tsgo");
+  const nav = core(scenario === "ts-ls" ? "ts-ls" : scenario === "default" ? "default" : "tsgo");
   const diagCore = scenario === "tsgo+ts-ls-diag" ? core("ts-ls") : nav;
   const r: Json = { scenario };
   try {
@@ -376,7 +379,9 @@ async function waitQuiet() {
 }
 async function cost() {
   const out: Json = { ...header(), phase: "cost", runs: RUNS, note: "RSS = process trees of the servers this process started; tsgo from the repo's TS 7; ts-ls with the workspace TS 6", repos: {} };
-  const scenarios: Scenario[] = ["ts-ls", "tsgo+ts-ls-diag", "tsgo"];
+  // S9_SCENARIOS=ts-ls,default measures the build after phase 2 (results: s9-cost-after.json).
+  const scenarios = (process.env.S9_SCENARIOS ?? "ts-ls,tsgo+ts-ls-diag,tsgo").split(",") as Scenario[];
+  const file = process.env.S9_SCENARIOS ? "s9-cost-after.json" : "s9-cost.json";
   for (const repo of repoIds) {
     const runs: Json[] = [];
     for (let i = 0; i < RUNS; i++) {
@@ -386,12 +391,12 @@ async function cost() {
         runs.push(r);
         console.error("cost", repo, i, sc, JSON.stringify(r));
         out.repos[repo] = { sha: REPOS[repo]!.sha, runs };
-        save("s9-cost.json", out);
+        save(file, out);
       }
     }
     const med = (sc: Scenario, k: string) => median(runs.filter((r) => r.scenario === sc).map((r) => r[k]));
     out.repos[repo].summary = Object.fromEntries(scenarios.map((sc) => [sc, Object.fromEntries(["firstDefinitionMs", "rssAfterFirstMB", "refsAndRenameMs", "rssAfterNavMB", "firstDiagnosticsMs", "allDiagnosticsMs", "rssEndMB"].map((k) => [k, med(sc, k)]))]));
-    save("s9-cost.json", out);
+    save(file, out);
   }
 }
 

@@ -1,5 +1,5 @@
 import type { Logger } from "../logger";
-import type { Engine, EngineSetup, LanguageProvider } from "../providers/types";
+import type { Engine, EngineContext, EngineSetup, LanguageProvider } from "../providers/types";
 import type { Runtime, SpawnedProcess } from "../runtime";
 import { parseCapabilities, type ServerCaps } from "./caps";
 import { CancelledError, LspClient, RequestTimeoutError } from "./client";
@@ -43,6 +43,8 @@ export interface SupervisorDeps {
   timeouts: SupervisorTimeouts;
   /** Called with the display name of each engine the start tries, in order. */
   onEngine?: (name: string) => void;
+  /** The engines to try instead of `provider.engines` (a server with a purpose). */
+  engines?: (ctx: EngineContext) => Promise<Engine[]>;
 }
 
 /** What the supervisor tells the other parts of a server handle. */
@@ -53,7 +55,12 @@ export interface SupervisorHooks {
   reset(): void;
   /** A restart's `initialize` is done: re-open the documents. */
   restarted(): void;
+  /** The running server switched to another engine; called before `restarted`. */
+  switched(setup: EngineSetup, caps: ServerCaps): void;
 }
+
+/** How long `EngineSetup.checkStart` may take before the start goes on without it. */
+const CHECK_START_MS = 5000;
 
 const STDERR_KEEP = 50;
 const STDERR_SHOWN = 10;
@@ -123,6 +130,9 @@ export class ServerSupervisor {
   private readonly clock: Clock;
   private readonly timeouts: SupervisorTimeouts;
   private readonly onEngine: ((name: string) => void) | undefined;
+  private readonly enginesOf: ((ctx: EngineContext) => Promise<Engine[]>) | undefined;
+  /** Engines after the one that runs, for a switch (see `EngineSetup.onNotification`). */
+  private remaining: Engine[] = [];
   private readonly hooks: SupervisorHooks;
   private _state: ServerState = "starting";
   private _caps: ServerCaps = parseCapabilities(null);
@@ -156,6 +166,7 @@ export class ServerSupervisor {
     this.clock = deps.clock;
     this.timeouts = deps.timeouts;
     this.onEngine = deps.onEngine;
+    this.enginesOf = deps.engines;
     this.hooks = hooks;
   }
 
@@ -322,7 +333,7 @@ export class ServerSupervisor {
   private async startEngines(signal?: AbortSignal): Promise<void> {
     const { provider, runtime, logger, root, startFile } = this;
     const ctx = { root, runtime, logger, ...(startFile ? { startFile } : {}) };
-    const engines = await provider.engines(ctx);
+    const engines = await (this.enginesOf ?? provider.engines.bind(provider))(ctx);
     if (engines.length === 0) throw new Error(`${provider.id}: no engine to start`);
     for (let i = 0; i < engines.length; i++) {
       const engine = engines[i] as Engine;
@@ -334,7 +345,9 @@ export class ServerSupervisor {
         if (signal?.aborted) throw new Error("groot is shutting down");
         this._setup = await engine.prepare(ctx);
         await this.launch(signal);
+        if (next) await this.checkStart(this._setup);
         this.fallbackLeft = false;
+        this.remaining = engines.slice(i + 1);
         return;
       } catch (e) {
         if (!next || signal?.aborted) throw e;
@@ -346,6 +359,62 @@ export class ServerSupervisor {
         await this.discardAttempt();
       }
     }
+  }
+
+  /** Runs the engine's start check; a refusal fails this attempt (the next engine starts). */
+  private async checkStart(setup: EngineSetup): Promise<void> {
+    const client = this._client;
+    if (!setup.checkStart || !client) return;
+    const reason = await this.race(
+      setup.checkStart({
+        request: (method, params) => client.request(method, params),
+        notify: (method, params) => client.notify(method, params),
+        ...(this.startFile ? { startFile: this.startFile } : {}),
+      }),
+      CHECK_START_MS,
+    );
+    if (typeof reason === "string") throw new Error(reason);
+  }
+
+  /** An engine notification; a reason from the engine switches the server (see `EngineSetup`). */
+  engineNotice(method: string, params: unknown): void {
+    const reason = this._setup?.onNotification?.(method, params);
+    if (typeof reason === "string") this.switchEngine(reason);
+  }
+
+  /**
+   * The running engine cannot serve this root: start the next engine of the list in its
+   * place, like a crash restart (pending requests fail with "retry", documents re-open).
+   */
+  private switchEngine(reason: string): void {
+    const next = this.remaining[0];
+    if (this._state !== "running" || this.stopping || !next) return;
+    this.remaining = this.remaining.slice(1);
+    const id = this.provider.id;
+    const from = this._engine ? engineName(this._engine) : id;
+    this.logger.info(
+      `[lsp:${id}] ${from} cannot serve this root: ${reason}; using ${engineName(next)}`,
+    );
+    this._state = "restarting";
+    this._client?.failPending(new Error(`${id} server switched to ${engineName(next)} — retry`));
+    const { runtime, logger, root, startFile } = this;
+    const ctx = { root, runtime, logger, ...(startFile ? { startFile } : {}) };
+    this.restartPromise = (async () => {
+      await this.discardAttempt();
+      this._engine = next;
+      this.onEngine?.(engineName(next));
+      try {
+        this._setup = await next.prepare(ctx);
+        await this.launch();
+        this.hooks.switched(this._setup, this._caps);
+        this.hooks.restarted();
+        if (!this.stopping) this._state = "running";
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        this.fail(`${id} server could not switch to ${engineName(next)}: ${msg}`, msg);
+        this.proc?.kill("SIGKILL");
+      }
+    })();
   }
 
   /** Stops a failed start attempt so the next engine starts clean. */
@@ -431,7 +500,9 @@ export class ServerSupervisor {
       const m = (params as { message?: string } | null)?.message;
       if (m) this.logger.debug(`[lsp:${id}] log: ${m}`);
     });
-    client.onOtherNotification((method, params) => setup.onNotification?.(method, params));
+    client.onOtherNotification((method, params) => {
+      if (client === this._client) this.engineNotice(method, params);
+    });
   }
 
   private readStderr(proc: SpawnedProcess): void {

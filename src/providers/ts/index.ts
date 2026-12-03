@@ -1,21 +1,11 @@
 import type { Logger } from "../../logger";
 import type { Engine, EngineContext, EngineLink, LanguageProvider } from "../types";
 import { createEngine, type TsEngineId } from "./engines";
+import { extensionOf, LANGUAGE_IDS } from "./language";
 import { tsImportLine, tsOutlineLabel } from "./outline";
 import { unownedTsFiles } from "./owners";
 import { isolatedTsDirs } from "./test-configs";
 import { majorOf, workspaceTypeScript } from "./typescript";
-
-const LANGUAGE_IDS: Record<string, string> = {
-  ".ts": "typescript",
-  ".mts": "typescript",
-  ".cts": "typescript",
-  ".tsx": "typescriptreact",
-  ".js": "javascript",
-  ".mjs": "javascript",
-  ".cjs": "javascript",
-  ".jsx": "javascriptreact",
-};
 
 const IDENTIFIER = /^[\p{ID_Start}$_][\p{ID_Continue}$\u200c\u200d]*$/u;
 const RESERVED = new Set(
@@ -44,18 +34,14 @@ function isSpec(relPath: string, dir: string): boolean {
   return SPEC_FILE.test(rel) || SPEC_DIR.test(rel);
 }
 
+export { extensionOf } from "./language";
+
 export interface TsProviderOptions {
   /** Value of GROOT_TS_ENGINE. */
   engine?: string | undefined;
   /** Value of GROOT_TS_SERVER_PATH: the engine binary. */
   serverPath?: string | undefined;
   logger: Logger;
-}
-
-export function extensionOf(path: string): string {
-  const base = path.slice(path.lastIndexOf("/") + 1);
-  const dot = base.lastIndexOf(".");
-  return dot <= 0 ? "" : base.slice(dot).toLowerCase();
 }
 
 const ENGINE_IDS: readonly string[] = ["ts-ls", "vtsls", "tsgo"];
@@ -72,13 +58,26 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
   // The fallback of tsgo never gets the override: that path is a TypeScript 7 tsc.
   const tsLsFallback = createEngine("ts-ls", undefined);
 
-  async function engines(ctx: EngineContext): Promise<Engine[]> {
+  async function engines(_ctx: EngineContext): Promise<Engine[]> {
     if (id === "tsgo" && chosen) return [chosen, tsLsFallback];
     if (chosen) return [chosen];
-    // Default: tsgo on a TypeScript 7 workspace. The override has meant the ts-ls binary.
+    // Default: tsgo (the workspace's TS 7, else the bundled one). The override has meant the
+    // ts-ls binary since v0.1.
     if (opts.serverPath) return [tsLs];
+    return [tsgo, tsLsFallback];
+  }
+
+  /**
+   * tsgo is TypeScript 7: on a workspace below 7 it reports errors the project's own `tsc`
+   * does not. Diagnostics there come from ts-ls with the workspace (or bundled) TypeScript 6.
+   */
+  async function diagnosticsEngines(
+    ctx: EngineContext,
+    servingEngineId: string,
+  ): Promise<Engine[] | undefined> {
+    if (servingEngineId !== "tsgo") return undefined;
     const ws = await workspaceTypeScript(ctx);
-    return majorOf(ws?.version) >= 7 ? [tsgo, tsLsFallback] : [tsLs];
+    return majorOf(ws?.version) >= 7 ? undefined : [tsLsFallback];
   }
 
   const links: Record<TsEngineId, EngineLink> = {
@@ -138,5 +137,6 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
       return undefined;
     },
     engines,
+    diagnosticsEngines,
   };
 }

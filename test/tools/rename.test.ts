@@ -19,6 +19,7 @@ import { sleep } from "../fake-lsp/helpers";
 import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
 
+// ts-ls goldens and call patterns: the engine is pinned (tsgo has its own tests).
 const base: Runtime = { ...detectRuntime(), writeStderr: () => {} };
 
 const cleanups: (() => void | Promise<void>)[] = [];
@@ -33,7 +34,7 @@ function setup(name: "single" | "monorepo", wrap?: (rt: Runtime) => Runtime) {
   const core = createToolCore({
     runtime,
     logger: log,
-    providers: [createTsProvider({ logger: log })],
+    providers: [createTsProvider({ logger: log, engine: "ts-ls" })],
     tools: allTools,
   });
   cleanups.push(() => fx.cleanup());
