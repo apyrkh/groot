@@ -28,6 +28,6 @@
 - [x] 6.1 Add `vue` to the harness (`Repo`, SHA, `spikes/README.md` clone and install lines); clone and install it; verify `tsc --noEmit` and the prop tests pass on the clean pin — tsc clean (7 s), 28 prop tests pass
 - [x] 6.2 Add task `vue-fix-imports` to `bench/ab/tasks.ts` with its setup patch, check and reference patch (`benchmark` spec), and the `imports` campaign; verify with `bench/ab/selftest.ts` that the reference passes, the setup-only copy fails, and a copy that imports `camelize` from `@vue/runtime-dom` fails — self-test 2 ok
 - [x] 6.3 Run `lsp_fix_imports` on the task's two files in a copy (ts-ls, then tsgo); record added, listed and removed names, passes and time in design.md "Build findings"
-- [ ] 6.4 Dry-run the A/B plan (10 runs, estimate). Ask the user before any paid run; put the results in `docs/BENCHMARKS.md` after, and the README line only if the reading in design.md Decision 8 shows a gain
-- [ ] 6.5 Run `bun run verify`; verify it is green with the task 1.1 count plus the new tests
-- [ ] 6.6 Stop any LSP, JVM or Gradle process left by the test runs
+- [x] 6.4 Dry-run the A/B plan (10 runs, estimate). Ask the user before any paid run (approved by the product owner; 10 runs, $0.85, no gain, no README claim); put the results in `docs/BENCHMARKS.md` after, and the README line only if the reading in design.md Decision 8 shows a gain
+- [x] 6.5 Run `bun run verify`; verify it is green with the task 1.1 count plus the new tests — 942 pass, 10 skip, 0 fail
+- [x] 6.6 Stop any LSP, JVM or Gradle process left by the test runs — none left; scratch vue copies removed

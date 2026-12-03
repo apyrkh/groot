@@ -76,6 +76,7 @@ When groot tools are present, use them on code instead of text search:
 | `lsp_workspace_symbol` | Find symbols by name across the workspace when you have no file yet (`query`, `limit`) |
 | `symbol_brief` | One call for a symbol: signature, first doc line, ref count and top callers, instead of definition + hover + references. `body: true` adds the source |
 | `lsp_rename` | A workspace-wide rename, written to disk (`dryRun: true` to preview) |
+| `lsp_fix_imports` | For up to 20 files: adds the missing imports the server is sure of, removes unused ones (TypeScript; Python adds only), and lists the names with several candidate modules. Written to disk (`dryRun: true` to preview) |
 | `groot_status` | Running language servers: root, readiness, memory, open files |
 
 Example output:

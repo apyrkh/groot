@@ -121,6 +121,9 @@ packages/runtime-core/src/componentPropsValidation.ts
 - **tsgo forced on vue** (`GROOT_TS_ENGINE=tsgo` on a TS 6 workspace, not a default setup): it removed the unused imports, but gave no single-candidate names and listed `.js` subpaths (`@vue/shared/src/index.js`), and its rewrite adds semicolons. On the TS 7 fixture (tsgo's default case) it matches ts-ls (`fix-imports-tsgo` golden). Left for `tsgo-default`, which decides tsgo on TS 6 workspaces.
 - **Harness:** `makeCopy` now copies the real folder of a clone. A worktree that links the main cache (`spikes/.cache/vue` → the main checkout's clone) otherwise copied the link, and the setup commit landed in the shared clone (found and reset at once).
 
+- **A/B result** (`imports` campaign, 10 runs, $0.85): groot used in 5/5 runs, one call each; pass 5/5 in both arms (after the check fix below); median $0.08 to 0.08, turns 7 to 8, tokens 133k to 139k. The gain rule is not met: no README claim. Details in `docs/BENCHMARKS.md` "Import fixes".
+- **Check bug found in the run:** the import strip of the check dropped the comments before the first import (its leading trivia), so three correct groot runs failed. Fixed (strip from the import itself, ignore blank lines); the three stored diffs re-checked and passed. The campaign stopped once because the check file changed during the run; the last two runs ran after the fix was committed.
+
 ## Risks / Trade-offs
 
 - [In barrel-heavy repos most names have several candidates, so the tool adds few] → it still lists the modules (the search the agent would do by hand) and removes unused imports; the A/B shows whether that is worth a call. A follow-up rule (prefer a module the file already imports, the `Update import from` titles) can come only if transcripts ask for it.
