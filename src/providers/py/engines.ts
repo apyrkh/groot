@@ -142,12 +142,14 @@ async function idFromPath(ctx: EngineContext, path: string): Promise<PyEngineId>
 }
 
 /**
- * basedpyright answers a move to another folder with wrong edits: it renames only the last
- * name (`pkg.util.mathx` to `pkg.util.summ` for a move to `pkg/lib/summ.py`). Spike S8.
+ * basedpyright answers a move to another folder with wrong edits. Its `willRenameFiles`
+ * handler replaces only the last module name (`pkg.util.mathx` to `pkg.util.summ` for a move
+ * to `pkg/lib/summ.py`) and has no code path for a changed package. Same on flat, `src/` and
+ * namespace layouts, and on every request variant tried (spike S10, up to 1.40.2).
  */
 export async function basedpyrightMoveCheck(input: FileMoveInput): Promise<string | undefined> {
   if (dirname(input.from) === dirname(input.to)) return undefined;
-  return "basedpyright updates imports only for a rename in the same folder, not for a move to another folder. Rename the file in place with lsp_move_file, or move it by hand and run lsp_diagnostics on the importers";
+  return "basedpyright cannot update imports for a move to another folder: its edit renames only the last module name and keeps the old package path (https://github.com/DetachHead/basedpyright). Rename the file in place with lsp_move_file, or move it by hand and run lsp_diagnostics on the importers";
 }
 
 function engineFor(id: PyEngineId, found: Found): Engine {

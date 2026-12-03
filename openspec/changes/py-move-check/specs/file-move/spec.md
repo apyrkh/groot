@@ -9,4 +9,4 @@ When a Python file is moved to another folder, `lsp_move_file` SHALL either appl
 
 #### Scenario: Server cannot do it
 - **WHEN** a Python file is moved to another folder and the server is known to return wrong edits
-- **THEN** the result is an error that names the server and says the server cannot update imports for a move to another folder, and no file changes
+- **THEN** the result is an error that names the server and says the server cannot update imports for a move to another folder (its edit renames only the last module name), and no file changes

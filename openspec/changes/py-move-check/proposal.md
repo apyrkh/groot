@@ -17,7 +17,7 @@
 
 ## Impact
 
-- Spike script: `spikes/s9-py-move.ts` (throwaway, like S8; reuses `spikes/lib/lsp.ts`). Results in `spikes/results/s9-py-move.json` (paths redacted).
+- Spike script: `spikes/s10-py-move.ts` (throwaway, like S8; reuses `spikes/lib/lsp.ts`). Results in `spikes/results/s10-py-move.json` (paths redacted).
 - Outcome A (fix): `src/providers/py/engines.ts` (hook removed or narrowed, maybe a setting or a pre-request), `test/tools/python.test.ts`, golden `test/tools/golden/py-move-other-folder.txt`, README line if it names the limit.
 - Outcome B (refusal): the text in `basedpyrightMoveCheck` and its golden only.
 - No change to `src/tools/`, `src/core/` or the tool schema budget.

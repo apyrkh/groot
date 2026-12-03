@@ -28,7 +28,7 @@ Not known:
 
 ### 1. Spike method
 
-One script `spikes/s9-py-move.ts` (throwaway, built on `spikes/lib/lsp.ts` and the S8 fixture code), at $0. For each case it starts basedpyright, opens the importer files, sends `workspace/willRenameFiles` and records the returned `WorkspaceEdit` (read only, nothing written). Questions and how each is answered:
+One script `spikes/s10-py-move.ts` (throwaway, built on `spikes/lib/lsp.ts` and the S8 fixture code), at $0. For each case it starts basedpyright, opens the importer files, sends `workspace/willRenameFiles` and records the returned `WorkspaceEdit` (read only, nothing written). Questions and how each is answered:
 
 1. **Is it the layout or the server?** Same move on three fixtures: S8 flat layout; `src/` layout with `pyproject.toml`; the same with no `__init__.py` (namespace packages). If any gives full-path edits, the cause is in how the server sees the project, and the engine can fix it.
 2. **Is it what we send?** Variants of the request: the old and new file as separate `didOpen` before the request; `didChangeWatchedFiles` created for the target folder first (the jdtls lesson); the file list with the folder pair instead of the file pair; the target already created as an empty file on disk. Same edit means the request is not the lever.
@@ -45,13 +45,29 @@ One script `spikes/s9-py-move.ts` (throwaway, built on `spikes/lib/lsp.ts` and t
 
 ### 3. Recording
 
-Result goes into this design under "Spike S9 result" (facts, numbers, cause, outcome, version), with one line in `docs/project-context.md` D7 item 3. Raw JSON in `spikes/results/s9-py-move.json`, paths redacted. Diff scan for local paths and emails before any push.
+Result goes into this design under "Spike S10 result" (facts, numbers, cause, outcome, version), with one line in `docs/project-context.md` D7 item 3. Raw JSON in `spikes/results/s10-py-move.json`, paths redacted. Diff scan for local paths and emails before any push.
 
 ### Decisions without the user
 - The spike runs on a fixture, not a private repo: the cause is a server behavior, so a synthetic layout is enough, and no anonymous mode is needed. A real medium Python repo is added only as a final check if outcome A is chosen (a public one, pinned by commit, like in S7).
 - The newest basedpyright is tried from a gitignored cache folder (`spikes/.cache/`); nothing is added to root dependencies.
 - No new tool argument, no change to the tool schema budget.
 - Only basedpyright is studied. pyright has no `willRenameFiles`; its message stays as it is.
+
+### Spike S10 result (2026-12-03): outcome B, the server cannot
+
+`spikes/s10-py-move.ts`, raw results in `spikes/results/s10-py-move.json`. basedpyright 1.40.2 (the newest on npm at the time).
+
+1. **Layout:** flat, `src/` and namespace-package layouts give the same edit. A move to `lib/summ.py` renames only the last name (`mathx` to `summ`) in 6 places; the package path stays (`pkg.util.summ`). Import errors after applying it and moving the file: 5 (a same-folder rename leaves 1: the parent-relative `from ..util.mathx`).
+2. **Request:** announcing the target folder with `didChangeWatchedFiles`, or having the target file on disk, changes nothing (same 6 edits).
+3. **Version:** 1.40.2 is the latest release; no newer one to try.
+4. **Settings:** not swept. The cause is in the code, not in a setting.
+5. **Cause (read in the shipped `pyright-langserver.js`):** the `willRenameFiles` handler builds one edit kind. For each name in an import whose dotted prefix equals the old module name and whose last part equals the old last name, it writes the new last name. It never compares the old and new package, and it skips `__init__` files. So it can express a rename, not a move. No request or layout can change that.
+6. **Cost of a fix:** not applicable. A fix needs groot to rewrite dotted paths itself, which the locked rule forbids.
+
+### Decisions without the user
+- Outcome B, by the rules above: no request, layout or version gives right edits, so the refusal stays.
+- The refusal names the engine and the one-line cause with one link, but no version (the hook is a plain function; a version in the text would break the golden on every upgrade). Deviation from the proposal's "server version" wish; the cause lines in the hook comment record 1.40.2.
+- `docs/project-context.md` D7 item 3 gets one result line.
 
 ## Risks / Trade-offs
 
