@@ -839,7 +839,7 @@ Build order. `needs` shows the dependencies. Rules: the same as A8. Items 2, 3, 
    - The Python server lookup in `node_modules/.bin` stays (the README documents it); C2 is read as "venv, then `node_modules/.bin`, then PATH".
    - A Python repo with no marker file but with a `package.json` stays skipped by the `lsp_workspace_symbol` warm-up. Accepted.
    - The 1.8x target for tasks 1-11 like for like is dropped: §1 says refactors first, tokens second.
-2. `move-polish` (needs: —) — a small fix for `lsp_move_file`. The first call does not refuse only because dependent projects are not loaded yet. Error texts for moves say "move", not "rename" or "symbol". Measure: calls per move on `hono-move-url` (now 2, target 1).
+2. `move-polish` (needs: —) — **done (branch `move-polish`).** A small fix for `lsp_move_file`. The first call does not refuse only because dependent projects are not loaded yet. Error texts for moves say "move", not "rename" or "symbol". Measure: calls per move on `hono-move-url` (was 2, target 1; now 1, see BENCHMARKS).
 3. `py-move-check` (needs: —) — a spike at $0: why Python moves work only inside one folder. Fix it if the server can do it. If not, the refusal stays and says so. No Python-only workaround in tool or core code.
 4. `tsgo-default` (needs: —) — tsgo as the default TS engine for TS 6 workspaces too (S4 in C3: cold start about 10x faster, 0 missing references on macOS). A spike first, then the switch. The spike must answer:
    - Linux CI: the S4 checks pass there (the open gate from S4).

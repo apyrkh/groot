@@ -247,6 +247,17 @@ describe("parseWorkspaceEdit", () => {
     ]);
   });
 
+  test("a protected file in a move says the file, in a rename the symbol", async () => {
+    const we = { changes: { "file:///w/node_modules/a.ts": [edit(0, 0, 1)] } };
+    const mv = await parseWorkspaceEdit(we, {
+      ...rules,
+      clientMove: { from: "/w/src/a.ts", to: "/w/lib/b.ts" },
+    });
+    expect(!mv.ok && mv.error).toContain("the file is used in node_modules/a.ts");
+    const rn = await parseWorkspaceEdit(we, rules);
+    expect(!rn.ok && rn.error).toContain("the symbol is used in node_modules/a.ts");
+  });
+
   test("overlapping edits are refused", async () => {
     const r = await parseWorkspaceEdit(
       { changes: { "file:///w/a.ts": [edit(0, 0, 5), edit(0, 3, 6)] } },
