@@ -43,14 +43,14 @@ An engine is **reliable** only if all cases pass on both repos. A single failure
 
 ## Output
 
-- `spikes/results/s9-move-symbol.json`: per repo, case and engine: pass or fail, kinds and titles seen, request and response shape (no file bodies), new `tsc` errors, wall time.
-- `docs/project-context.md` A7: "Spike S9 result (date)": a short table-free list per engine, the request that worked, the failing cases, and a recommendation: build `lsp_move_symbol` on engine X in the next build order, or drop it. D7 item 6 gets one line with the outcome.
+- `spikes/results/s11-move-symbol.json`: per repo, case and engine: pass or fail, kinds and titles seen, request and response shape (no file bodies), new `tsc` errors, wall time.
+- `docs/project-context.md` A7: "Spike S11 result (date)": a short table-free list per engine, the request that worked, the failing cases, and a recommendation: build `lsp_move_symbol` on engine X in the next build order, or drop it. D7 item 6 gets one line with the outcome.
 
 ## Decisions without the user
 
 - The pass rule is tsc-based (no new errors) plus the old file no longer declaring the symbol. It is stricter than "the edit looks right" and cheap to check. I chose it inside D7 item 6.
 - Two engines only: ts-ls and tsgo. No vtsls. Python and Java are out of scope (item 6 is TS only, D7 language rules).
-- Spike lives in the existing harness as `s9-move-symbol.ts` (S9 follows S8). Reused helpers are added to `spikes/lib/` only if two scripts need them.
+- Spike lives in the existing harness as `s11-move-symbol.ts` (S11 follows S8). Reused helpers are added to `spikes/lib/` only if two scripts need them.
 - Edits are applied by the spike's own small writer in a copy. The groot `lsp_rename` writer is not reused, so `src/` stays untouched.
 - Spike cost is $0: no agent runs, no A/B. A value test (A/B) belongs to the build item, if it exists.
 - A server that needs a UI target choice is "not reliable" unless the target can be given in the command arguments.
@@ -62,3 +62,11 @@ An engine is **reliable** only if all cases pass on both repos. A single failure
 - [Pass depends on the picked symbols] -> the symbols are listed in the result; four cases on two repos give 8 runs per engine, enough to see a pattern, not a proof.
 - [Server may change import style, not just paths (for example alias vs relative)] -> only tsc errors decide pass; style differences are noted.
 - [Results for macOS arm64 only] -> noted in the result.
+
+## Build deviations (recorded at apply time)
+
+- Case 2 (class) moves to a new file, not an existing one: ts-ls offers only "Move to a new file", and tsgo offers no move action. "Move to file" is not offered by either, which is part of the result.
+- `tse` was not in the shared clone cache, so it was cloned once into this worktree's `spikes/.cache` at the pinned SHA. `hono` came from the main checkout (`S11_DIR_HONO`), copied with `cp -cR` and never written to.
+- `tse` uses `tsc -b` on the package build and spec configs (the project's own build), after one build of the prepared copy; `hono` uses `tsc --noEmit -p` on `tsconfig.build.json` and `tsconfig.spec.json`.
+- The spike client answers `workspace/applyEdit` with `{ applied: true }` (additive change in `spikes/lib/lsp.ts`) because ts-ls sends the edit that way.
+- The "old path import that still compiles" rule (pass rule step 4) was not needed: no case left such an import.

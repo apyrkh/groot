@@ -372,6 +372,25 @@ Raw data in `spikes/results/`. Scripts and pinned repos in `spikes/README.md`.
   5. `pathToFileURL` differs: Bun leaves `@` unescaped, Node writes `%40`. Servers answer with `%40`. Compare URIs by decoded path (`fileURLToPath`), never as strings.
   6. Shutdown: `shutdown`, `exit`, then wait up to 3 s, then SIGKILL. ts-ls left no tsserver child behind in 20 of 20 runs.
 
+### Spike S11 result (2026-12-03): symbol move through LSP is not reliable
+
+D7 item 6 (`move-symbol-spike`). Script `spikes/s11-move-symbol.ts`, raw data `spikes/results/s11-move-symbol.json`. typescript-language-server 6.1.0 (TS 6 from the workspace), tsgo 7.0.2, macOS arm64. Repos: hono and typescript-eslint at the pinned SHAs, copied for each run (the clones are not touched). A case passes only if the repo's own `tsc` reports no new error, the symbol is declared once, and the old file no longer declares it. 4 cases per repo, 8 per engine.
+
+- **tsgo: 0 of 8.** `initialize` lists only `quickfix`, `source.organizeImports`, `source.removeUnusedImports`, `source.sortImports` and `source.fixAll` as code action kinds, and no `executeCommandProvider`. `textDocument/codeAction` returns an empty list for `refactor.move`, for `refactor`, and with no filter. There is no move refactor, so tsgo cannot do this. Not reliable.
+- **ts-ls: 5 of 8.** It offers only "Move to a new file" (`refactor.move.newFile`). "Move to file" (existing target) is not offered, so the target is always a new file next to the old one, named after the symbol (`src/utils/encodeBase64Url.ts`). It cannot move into an existing file. Not reliable.
+- **The request that worked on ts-ls:**
+  - `textDocument/codeAction` with the range of the declaration name and `context.only: ["refactor.move"]`. The answer is one action with no `edit`, only a `command`.
+  - `workspace/executeCommand` with `_typescript.applyRefactoring` and the action's own `arguments` (file, 1-based start and end of the name, refactor and action names `Move to a new file`).
+  - The command returns `null`. The edit arrives as a server request `workspace/applyEdit`, which the client must answer with `{ applied: true }`. The edit is plain text edits for the importers, the old file and the new file (the new file is created by text edits on a file that does not exist yet; no `create` resource operation). groot has no `applyEdit` handler today.
+- **Per case, ts-ls:**
+  - hono function `encodeBase64Url` (utils/encode.ts): fail, 4 new errors, all in `*.test.ts` files still importing the old path.
+  - hono class `HTTPException`: fail, 10 new errors in 8 `*.test.ts` files (15 files were edited, the tests were not).
+  - hono `raw` (barrel re-export by `helper/html`; hono has no path alias): pass.
+  - hono `parseBody` (local helpers, consts and types in the old file): fail, 1 new error in `body.test.ts`. The local dependencies were handled right.
+  - typescript-eslint `isTypeNeverType`, `NotSupportedError` (class), `isTypeAnyType` (barrel `export *` and package-name alias), `isNullableType` (local const and imports): all pass. These symbols have no importer in a test project, so this does not test the failure above. The baseline has 1 error that exists before the move.
+- **Why ts-ls fails:** every failure is the same. tsserver updates importers only in the project of the file it moves. hono's tests are a second project (`tsconfig.spec.json`), and their imports stay on the old path. Opening every importer first (all files that name the symbol) gave the same 4 errors, so it is not a groot readiness problem. The importers in the other project would have to be fixed by a second step that groot cannot do without language rules.
+- **Recommendation for the next build order:** do not build a `lsp_move_symbol` tool. tsgo has no refactor. ts-ls leaves broken imports in a second project, and can only create a new file, so the agent would still run `tsc` and fix by hand, which is the work the tool should remove. A tool could add value only after a server fix (tsserver updating all projects, or "Move to file" in ts-ls). Revisit when a new typescript-language-server or tsgo release lists `refactor.move` kinds: the spike script re-runs in about 10 minutes at $0. The user decides.
+
 ## A8. Build order
 
 ### Rules
@@ -830,7 +849,7 @@ Build order. `needs` shows the dependencies. Rules: the same as A8. Items 2, 3, 
    - `GROOT_TS_ENGINE=ts-ls` stays as the way back, and the fallback to ts-ls on a failed start stays.
    - Measure: cold start and RSS on hono and typescript-eslint, and the full test suite on both engines.
 5. `code-actions` (needs: —) — a new tool, limited to import work: organize imports, add missing imports, remove unused imports, for the files the agent names. Same safety rules as `lsp_rename`: it applies only what the server returns. Use case: after the agent moves or deletes code, the imports are wrong, and the agent fixes them by hand (it searches for the right import path through aliases and barrels, then runs the type check again). Measure: one A/B task with and without groot in a repo with path aliases. The README claims it only if the task shows a gain.
-6. `move-symbol-spike` (needs: —) — a spike: can the TS server move a function or a class to another file and update every import, through LSP, on ts-ls and on tsgo? No tool in this build order. It becomes an item of the next build order only if the spike shows it is reliable.
+6. `move-symbol-spike` (needs: —) — a spike: can the TS server move a function or a class to another file and update every import, through LSP, on ts-ls and on tsgo? No tool in this build order. It becomes an item of the next build order only if the spike shows it is reliable. **Done 2026-12-03 (S11, A7): not reliable. tsgo offers no move refactor (0 of 8). ts-ls passes 5 of 8: it leaves broken imports in a second tsconfig project (hono tests) and can only create a new file. No tool; revisit when a server release changes this.**
 7. `release-v0-6` (needs: 1-6) — version 0.6.0. The README says only what was measured.
 
 Not in this build order (no data asks for them): diagnostics delta, tree-sitter and `find_symbol`, the daemon, the config file, the plugin API, `name-addressing`, `offset` for `lsp_diagnostics`, Go and Rust.

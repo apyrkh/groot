@@ -1,0 +1,781 @@
+{
+ "versions": {
+  "ts6": {
+   "hono": "6.0.3",
+   "tse": "6.0.2"
+  },
+  "tsls": "6.1.0",
+  "tsgo": "7.0.2",
+  "platform": "darwin-arm64"
+ },
+ "results": [
+  {
+   "repo": "hono",
+   "case": "1-function",
+   "what": "exported function, relative imports",
+   "symbol": "encodeBase64Url in src/utils/encode.ts",
+   "engine": "ts-ls",
+   "baselineErrors": 0,
+   "codeActionKinds": [
+    "source.fixAll.ts",
+    "source.removeUnused.ts",
+    "source.addMissingImports.ts",
+    "quickfix",
+    "source.organizeImports.ts",
+    "source.removeUnusedImports.ts",
+    "source.sortImports.ts",
+    "refactor"
+   ],
+   "executeCommands": [
+    "_typescript.applyRefactoring",
+    "_typescript.configurePlugin",
+    "_typescript.organizeImports",
+    "_typescript.applyRenameFile",
+    "_typescript.goToSourceDefinition",
+    "_typescript.applyCodeActionCommand",
+    "_typescript.applyFixAllCodeAction",
+    "typescript.tsserverRequest"
+   ],
+   "openedFiles": 2,
+   "moveActionsSeen": [
+    {
+     "title": "Move to a new file",
+     "kind": "refactor.move.newFile",
+     "shape": "command _typescript.applyRefactoring"
+    }
+   ],
+   "onlyMoveFilterCount": 1,
+   "executeCommandReply": {
+    "result": "null"
+   },
+   "requestShape": {
+    "method": "textDocument/codeAction",
+    "only": [
+     "refactor.move"
+    ],
+    "range": "identifier range of the declaration name",
+    "then": {
+     "method": "workspace/executeCommand",
+     "command": "_typescript.applyRefactoring",
+     "arguments": "copied from the action (file, 1-based start and end of the name, refactor, action)",
+     "edit": "server sends workspace/applyEdit"
+    }
+   },
+   "editShape": [
+    {
+     "files": 3,
+     "textEdits": 5,
+     "creates": 0,
+     "renames": 0,
+     "deletes": 0
+    }
+   ],
+   "newErrors": 4,
+   "newErrorSamples": [
+    "TS2724 '\"../../utils/encode\"' has no exported member named 'encodeBase64Url'. Did you mean 'decodeBase64Url'?",
+    "TS2724 '\"../../utils/encode\"' has no exported member named 'encodeBase64Url'. Did you mean 'decodeBase64Url'?",
+    "TS2724 '\"../encode\"' has no exported member named 'encodeBase64Url'. Did you mean 'decodeBase64Url'?",
+    "TS2724 '\"./encode\"' has no exported member named 'encodeBase64Url'. Did you mean 'decodeBase64Url'?"
+   ],
+   "newErrorFiles": [
+    "src/middleware/jwk/index.test.ts",
+    "src/middleware/jwt/index.test.ts",
+    "src/utils/encode.test.ts",
+    "src/utils/jwt/jwt.test.ts"
+   ],
+   "declaredIn": [
+    "src/utils/encodeBase64Url.ts"
+   ],
+   "pass": false,
+   "reason": "4 new tsc error(s)",
+   "seconds": 15
+  },
+  {
+   "repo": "hono",
+   "case": "1-function",
+   "what": "exported function, relative imports",
+   "symbol": "encodeBase64Url in src/utils/encode.ts",
+   "engine": "tsgo",
+   "baselineErrors": 0,
+   "codeActionKinds": [
+    "quickfix",
+    "source.organizeImports",
+    "source.removeUnusedImports",
+    "source.sortImports",
+    "source.fixAll"
+   ],
+   "executeCommands": [],
+   "openedFiles": 2,
+   "moveActionsSeen": [],
+   "onlyMoveFilterCount": 0,
+   "pass": false,
+   "reason": "no move refactor offered",
+   "seconds": 37
+  },
+  {
+   "repo": "hono",
+   "case": "2-class",
+   "what": "exported class",
+   "symbol": "HTTPException in src/http-exception.ts",
+   "engine": "ts-ls",
+   "baselineErrors": 0,
+   "codeActionKinds": [
+    "source.fixAll.ts",
+    "source.removeUnused.ts",
+    "source.addMissingImports.ts",
+    "quickfix",
+    "source.organizeImports.ts",
+    "source.removeUnusedImports.ts",
+    "source.sortImports.ts",
+    "refactor"
+   ],
+   "executeCommands": [
+    "_typescript.applyRefactoring",
+    "_typescript.configurePlugin",
+    "_typescript.organizeImports",
+    "_typescript.applyRenameFile",
+    "_typescript.goToSourceDefinition",
+    "_typescript.applyCodeActionCommand",
+    "_typescript.applyFixAllCodeAction",
+    "typescript.tsserverRequest"
+   ],
+   "openedFiles": 2,
+   "moveActionsSeen": [
+    {
+     "title": "Move to a new file",
+     "kind": "refactor.move.newFile",
+     "shape": "command _typescript.applyRefactoring"
+    }
+   ],
+   "onlyMoveFilterCount": 1,
+   "executeCommandReply": {
+    "result": "null"
+   },
+   "requestShape": {
+    "method": "textDocument/codeAction",
+    "only": [
+     "refactor.move"
+    ],
+    "range": "identifier range of the declaration name",
+    "then": {
+     "method": "workspace/executeCommand",
+     "command": "_typescript.applyRefactoring",
+     "arguments": "copied from the action (file, 1-based start and end of the name, refactor, action)",
+     "edit": "server sends workspace/applyEdit"
+    }
+   },
+   "editShape": [
+    {
+     "files": 15,
+     "textEdits": 30,
+     "creates": 0,
+     "renames": 0,
+     "deletes": 0
+    }
+   ],
+   "newErrors": 10,
+   "newErrorSamples": [
+    "TS2305 Module '\"../../http-exception\"' has no exported member 'HTTPException'.",
+    "TS2305 Module '\"../../http-exception\"' has no exported member 'HTTPException'.",
+    "TS2305 Module '\"../../http-exception\"' has no exported member 'HTTPException'.",
+    "TS2305 Module '\"../../http-exception\"' has no exported member 'HTTPException'.",
+    "TS2305 Module '\"../http-exception\"' has no exported member 'HTTPException'."
+   ],
+   "newErrorFiles": [
+    "src/adapter/cloudflare-pages/handler.test.ts",
+    "src/hono.test.ts",
+    "src/http-exception.test.ts",
+    "src/middleware/jwk/index.test.ts",
+    "src/middleware/jwt/index.test.ts",
+    "src/middleware/timeout/index.test.ts",
+    "src/request.test.ts",
+    "src/validator/validator.test.ts"
+   ],
+   "declaredIn": [
+    "src/HTTPException.ts"
+   ],
+   "pass": false,
+   "reason": "10 new tsc error(s)",
+   "seconds": 14
+  },
+  {
+   "repo": "hono",
+   "case": "2-class",
+   "what": "exported class",
+   "symbol": "HTTPException in src/http-exception.ts",
+   "engine": "tsgo",
+   "baselineErrors": 0,
+   "codeActionKinds": [
+    "quickfix",
+    "source.organizeImports",
+    "source.removeUnusedImports",
+    "source.sortImports",
+    "source.fixAll"
+   ],
+   "executeCommands": [],
+   "openedFiles": 2,
+   "moveActionsSeen": [],
+   "onlyMoveFilterCount": 0,
+   "pass": false,
+   "reason": "no move refactor offered",
+   "seconds": 36
+  },
+  {
+   "repo": "hono",
+   "case": "3-barrel",
+   "what": "symbol re-exported by a barrel (no path alias in hono)",
+   "symbol": "raw in src/utils/html.ts",
+   "engine": "ts-ls",
+   "baselineErrors": 0,
+   "codeActionKinds": [
+    "source.fixAll.ts",
+    "source.removeUnused.ts",
+    "source.addMissingImports.ts",
+    "quickfix",
+    "source.organizeImports.ts",
+    "source.removeUnusedImports.ts",
+    "source.sortImports.ts",
+    "refactor"
+   ],
+   "executeCommands": [
+    "_typescript.applyRefactoring",
+    "_typescript.configurePlugin",
+    "_typescript.organizeImports",
+    "_typescript.applyRenameFile",
+    "_typescript.goToSourceDefinition",
+    "_typescript.applyCodeActionCommand",
+    "_typescript.applyFixAllCodeAction",
+    "typescript.tsserverRequest"
+   ],
+   "openedFiles": 2,
+   "moveActionsSeen": [
+    {
+     "title": "Move to a new file",
+     "kind": "refactor.move.newFile",
+     "shape": "command _typescript.applyRefactoring"
+    }
+   ],
+   "onlyMoveFilterCount": 1,
+   "executeCommandReply": {
+    "result": "null"
+   },
+   "requestShape": {
+    "method": "textDocument/codeAction",
+    "only": [
+     "refactor.move"
+    ],
+    "range": "identifier range of the declaration name",
+    "then": {
+     "method": "workspace/executeCommand",
+     "command": "_typescript.applyRefactoring",
+     "arguments": "copied from the action (file, 1-based start and end of the name, refactor, action)",
+     "edit": "server sends workspace/applyEdit"
+    }
+   },
+   "editShape": [
+    {
+     "files": 3,
+     "textEdits": 5,
+     "creates": 0,
+     "renames": 0,
+     "deletes": 0
+    }
+   ],
+   "newErrors": 0,
+   "newErrorSamples": [],
+   "newErrorFiles": [],
+   "declaredIn": [
+    "src/utils/raw.ts"
+   ],
+   "pass": true,
+   "seconds": 17
+  },
+  {
+   "repo": "hono",
+   "case": "3-barrel",
+   "what": "symbol re-exported by a barrel (no path alias in hono)",
+   "symbol": "raw in src/utils/html.ts",
+   "engine": "tsgo",
+   "baselineErrors": 0,
+   "codeActionKinds": [
+    "quickfix",
+    "source.organizeImports",
+    "source.removeUnusedImports",
+    "source.sortImports",
+    "source.fixAll"
+   ],
+   "executeCommands": [],
+   "openedFiles": 2,
+   "moveActionsSeen": [],
+   "onlyMoveFilterCount": 0,
+   "pass": false,
+   "reason": "no move refactor offered",
+   "seconds": 36
+  },
+  {
+   "repo": "hono",
+   "case": "4-local-deps",
+   "what": "function with local helpers, consts and types in the old file",
+   "symbol": "parseBody in src/utils/body.ts",
+   "engine": "ts-ls",
+   "baselineErrors": 0,
+   "codeActionKinds": [
+    "source.fixAll.ts",
+    "source.removeUnused.ts",
+    "source.addMissingImports.ts",
+    "quickfix",
+    "source.organizeImports.ts",
+    "source.removeUnusedImports.ts",
+    "source.sortImports.ts",
+    "refactor"
+   ],
+   "executeCommands": [
+    "_typescript.applyRefactoring",
+    "_typescript.configurePlugin",
+    "_typescript.organizeImports",
+    "_typescript.applyRenameFile",
+    "_typescript.goToSourceDefinition",
+    "_typescript.applyCodeActionCommand",
+    "_typescript.applyFixAllCodeAction",
+    "typescript.tsserverRequest"
+   ],
+   "openedFiles": 2,
+   "moveActionsSeen": [
+    {
+     "title": "Move to a new file",
+     "kind": "refactor.move.newFile",
+     "shape": "command _typescript.applyRefactoring"
+    }
+   ],
+   "onlyMoveFilterCount": 1,
+   "executeCommandReply": {
+    "result": "null"
+   },
+   "requestShape": {
+    "method": "textDocument/codeAction",
+    "only": [
+     "refactor.move"
+    ],
+    "range": "identifier range of the declaration name",
+    "then": {
+     "method": "workspace/executeCommand",
+     "command": "_typescript.applyRefactoring",
+     "arguments": "copied from the action (file, 1-based start and end of the name, refactor, action)",
+     "edit": "server sends workspace/applyEdit"
+    }
+   },
+   "editShape": [
+    {
+     "files": 4,
+     "textEdits": 9,
+     "creates": 0,
+     "renames": 0,
+     "deletes": 0
+    }
+   ],
+   "newErrors": 1,
+   "newErrorSamples": [
+    "TS2724 '\"./body\"' has no exported member named 'parseBody'. Did you mean 'ParseBody'?"
+   ],
+   "newErrorFiles": [
+    "src/utils/body.test.ts"
+   ],
+   "declaredIn": [
+    "src/utils/parseBody.ts"
+   ],
+   "pass": false,
+   "reason": "1 new tsc error(s)",
+   "seconds": 15
+  },
+  {
+   "repo": "hono",
+   "case": "4-local-deps",
+   "what": "function with local helpers, consts and types in the old file",
+   "symbol": "parseBody in src/utils/body.ts",
+   "engine": "tsgo",
+   "baselineErrors": 0,
+   "codeActionKinds": [
+    "quickfix",
+    "source.organizeImports",
+    "source.removeUnusedImports",
+    "source.sortImports",
+    "source.fixAll"
+   ],
+   "executeCommands": [],
+   "openedFiles": 2,
+   "moveActionsSeen": [],
+   "onlyMoveFilterCount": 0,
+   "pass": false,
+   "reason": "no move refactor offered",
+   "seconds": 36
+  },
+  {
+   "repo": "tse",
+   "case": "1-function",
+   "what": "exported function, relative imports",
+   "symbol": "isTypeNeverType in packages/type-utils/src/predicates.ts",
+   "engine": "ts-ls",
+   "baselineErrors": 1,
+   "codeActionKinds": [
+    "source.fixAll.ts",
+    "source.removeUnused.ts",
+    "source.addMissingImports.ts",
+    "quickfix",
+    "source.organizeImports.ts",
+    "source.removeUnusedImports.ts",
+    "source.sortImports.ts",
+    "refactor"
+   ],
+   "executeCommands": [
+    "_typescript.applyRefactoring",
+    "_typescript.configurePlugin",
+    "_typescript.organizeImports",
+    "_typescript.applyRenameFile",
+    "_typescript.goToSourceDefinition",
+    "_typescript.applyCodeActionCommand",
+    "_typescript.applyFixAllCodeAction",
+    "typescript.tsserverRequest"
+   ],
+   "openedFiles": 2,
+   "moveActionsSeen": [
+    {
+     "title": "Move to a new file",
+     "kind": "refactor.move.newFile",
+     "shape": "command _typescript.applyRefactoring"
+    }
+   ],
+   "onlyMoveFilterCount": 1,
+   "executeCommandReply": {
+    "result": "null"
+   },
+   "requestShape": {
+    "method": "textDocument/codeAction",
+    "only": [
+     "refactor.move"
+    ],
+    "range": "identifier range of the declaration name",
+    "then": {
+     "method": "workspace/executeCommand",
+     "command": "_typescript.applyRefactoring",
+     "arguments": "copied from the action (file, 1-based start and end of the name, refactor, action)",
+     "edit": "server sends workspace/applyEdit"
+    }
+   },
+   "editShape": [
+    {
+     "files": 2,
+     "textEdits": 2,
+     "creates": 0,
+     "renames": 0,
+     "deletes": 0
+    }
+   ],
+   "newErrors": 0,
+   "newErrorSamples": [],
+   "newErrorFiles": [],
+   "declaredIn": [
+    "packages/type-utils/src/isTypeNeverType.ts"
+   ],
+   "pass": true,
+   "seconds": 21
+  },
+  {
+   "repo": "tse",
+   "case": "1-function",
+   "what": "exported function, relative imports",
+   "symbol": "isTypeNeverType in packages/type-utils/src/predicates.ts",
+   "engine": "tsgo",
+   "baselineErrors": 1,
+   "codeActionKinds": [
+    "quickfix",
+    "source.organizeImports",
+    "source.removeUnusedImports",
+    "source.sortImports",
+    "source.fixAll"
+   ],
+   "executeCommands": [],
+   "openedFiles": 2,
+   "moveActionsSeen": [],
+   "onlyMoveFilterCount": 0,
+   "pass": false,
+   "reason": "no move refactor offered",
+   "seconds": 47
+  },
+  {
+   "repo": "tse",
+   "case": "2-class",
+   "what": "exported class",
+   "symbol": "NotSupportedError in packages/rule-schema-to-typescript-types/src/errors.ts",
+   "engine": "ts-ls",
+   "baselineErrors": 1,
+   "codeActionKinds": [
+    "source.fixAll.ts",
+    "source.removeUnused.ts",
+    "source.addMissingImports.ts",
+    "quickfix",
+    "source.organizeImports.ts",
+    "source.removeUnusedImports.ts",
+    "source.sortImports.ts",
+    "refactor"
+   ],
+   "executeCommands": [
+    "_typescript.applyRefactoring",
+    "_typescript.configurePlugin",
+    "_typescript.organizeImports",
+    "_typescript.applyRenameFile",
+    "_typescript.goToSourceDefinition",
+    "_typescript.applyCodeActionCommand",
+    "_typescript.applyFixAllCodeAction",
+    "typescript.tsserverRequest"
+   ],
+   "openedFiles": 1,
+   "moveActionsSeen": [
+    {
+     "title": "Move to a new file",
+     "kind": "refactor.move.newFile",
+     "shape": "command _typescript.applyRefactoring"
+    }
+   ],
+   "onlyMoveFilterCount": 1,
+   "executeCommandReply": {
+    "result": "null"
+   },
+   "requestShape": {
+    "method": "textDocument/codeAction",
+    "only": [
+     "refactor.move"
+    ],
+    "range": "identifier range of the declaration name",
+    "then": {
+     "method": "workspace/executeCommand",
+     "command": "_typescript.applyRefactoring",
+     "arguments": "copied from the action (file, 1-based start and end of the name, refactor, action)",
+     "edit": "server sends workspace/applyEdit"
+    }
+   },
+   "editShape": [
+    {
+     "files": 5,
+     "textEdits": 8,
+     "creates": 0,
+     "renames": 0,
+     "deletes": 0
+    }
+   ],
+   "newErrors": 0,
+   "newErrorSamples": [],
+   "newErrorFiles": [],
+   "declaredIn": [
+    "packages/rule-schema-to-typescript-types/src/NotSupportedError.ts"
+   ],
+   "pass": true,
+   "seconds": 18
+  },
+  {
+   "repo": "tse",
+   "case": "2-class",
+   "what": "exported class",
+   "symbol": "NotSupportedError in packages/rule-schema-to-typescript-types/src/errors.ts",
+   "engine": "tsgo",
+   "baselineErrors": 1,
+   "codeActionKinds": [
+    "quickfix",
+    "source.organizeImports",
+    "source.removeUnusedImports",
+    "source.sortImports",
+    "source.fixAll"
+   ],
+   "executeCommands": [],
+   "openedFiles": 1,
+   "moveActionsSeen": [],
+   "onlyMoveFilterCount": 0,
+   "pass": false,
+   "reason": "no move refactor offered",
+   "seconds": 46
+  },
+  {
+   "repo": "tse",
+   "case": "3-barrel-alias",
+   "what": "barrel export used through the package-name alias",
+   "symbol": "isTypeAnyType in packages/type-utils/src/predicates.ts",
+   "engine": "ts-ls",
+   "baselineErrors": 1,
+   "codeActionKinds": [
+    "source.fixAll.ts",
+    "source.removeUnused.ts",
+    "source.addMissingImports.ts",
+    "quickfix",
+    "source.organizeImports.ts",
+    "source.removeUnusedImports.ts",
+    "source.sortImports.ts",
+    "refactor"
+   ],
+   "executeCommands": [
+    "_typescript.applyRefactoring",
+    "_typescript.configurePlugin",
+    "_typescript.organizeImports",
+    "_typescript.applyRenameFile",
+    "_typescript.goToSourceDefinition",
+    "_typescript.applyCodeActionCommand",
+    "_typescript.applyFixAllCodeAction",
+    "typescript.tsserverRequest"
+   ],
+   "openedFiles": 2,
+   "moveActionsSeen": [
+    {
+     "title": "Move to a new file",
+     "kind": "refactor.move.newFile",
+     "shape": "command _typescript.applyRefactoring"
+    }
+   ],
+   "onlyMoveFilterCount": 1,
+   "executeCommandReply": {
+    "result": "null"
+   },
+   "requestShape": {
+    "method": "textDocument/codeAction",
+    "only": [
+     "refactor.move"
+    ],
+    "range": "identifier range of the declaration name",
+    "then": {
+     "method": "workspace/executeCommand",
+     "command": "_typescript.applyRefactoring",
+     "arguments": "copied from the action (file, 1-based start and end of the name, refactor, action)",
+     "edit": "server sends workspace/applyEdit"
+    }
+   },
+   "editShape": [
+    {
+     "files": 4,
+     "textEdits": 8,
+     "creates": 0,
+     "renames": 0,
+     "deletes": 0
+    }
+   ],
+   "newErrors": 0,
+   "newErrorSamples": [],
+   "newErrorFiles": [],
+   "declaredIn": [
+    "packages/type-utils/src/isTypeAnyType.ts"
+   ],
+   "pass": true,
+   "seconds": 19
+  },
+  {
+   "repo": "tse",
+   "case": "3-barrel-alias",
+   "what": "barrel export used through the package-name alias",
+   "symbol": "isTypeAnyType in packages/type-utils/src/predicates.ts",
+   "engine": "tsgo",
+   "baselineErrors": 1,
+   "codeActionKinds": [
+    "quickfix",
+    "source.organizeImports",
+    "source.removeUnusedImports",
+    "source.sortImports",
+    "source.fixAll"
+   ],
+   "executeCommands": [],
+   "openedFiles": 2,
+   "moveActionsSeen": [],
+   "onlyMoveFilterCount": 0,
+   "pass": false,
+   "reason": "no move refactor offered",
+   "seconds": 46
+  },
+  {
+   "repo": "tse",
+   "case": "4-local-deps",
+   "what": "function with a local const and imports in the old file",
+   "symbol": "isNullableType in packages/type-utils/src/predicates.ts",
+   "engine": "ts-ls",
+   "baselineErrors": 1,
+   "codeActionKinds": [
+    "source.fixAll.ts",
+    "source.removeUnused.ts",
+    "source.addMissingImports.ts",
+    "quickfix",
+    "source.organizeImports.ts",
+    "source.removeUnusedImports.ts",
+    "source.sortImports.ts",
+    "refactor"
+   ],
+   "executeCommands": [
+    "_typescript.applyRefactoring",
+    "_typescript.configurePlugin",
+    "_typescript.organizeImports",
+    "_typescript.applyRenameFile",
+    "_typescript.goToSourceDefinition",
+    "_typescript.applyCodeActionCommand",
+    "_typescript.applyFixAllCodeAction",
+    "typescript.tsserverRequest"
+   ],
+   "openedFiles": 2,
+   "moveActionsSeen": [
+    {
+     "title": "Move to a new file",
+     "kind": "refactor.move.newFile",
+     "shape": "command _typescript.applyRefactoring"
+    }
+   ],
+   "onlyMoveFilterCount": 1,
+   "executeCommandReply": {
+    "result": "null"
+   },
+   "requestShape": {
+    "method": "textDocument/codeAction",
+    "only": [
+     "refactor.move"
+    ],
+    "range": "identifier range of the declaration name",
+    "then": {
+     "method": "workspace/executeCommand",
+     "command": "_typescript.applyRefactoring",
+     "arguments": "copied from the action (file, 1-based start and end of the name, refactor, action)",
+     "edit": "server sends workspace/applyEdit"
+    }
+   },
+   "editShape": [
+    {
+     "files": 2,
+     "textEdits": 2,
+     "creates": 0,
+     "renames": 0,
+     "deletes": 0
+    }
+   ],
+   "newErrors": 0,
+   "newErrorSamples": [],
+   "newErrorFiles": [],
+   "declaredIn": [
+    "packages/type-utils/src/isNullableType.ts"
+   ],
+   "pass": true,
+   "seconds": 20
+  },
+  {
+   "repo": "tse",
+   "case": "4-local-deps",
+   "what": "function with a local const and imports in the old file",
+   "symbol": "isNullableType in packages/type-utils/src/predicates.ts",
+   "engine": "tsgo",
+   "baselineErrors": 1,
+   "codeActionKinds": [
+    "quickfix",
+    "source.organizeImports",
+    "source.removeUnusedImports",
+    "source.sortImports",
+    "source.fixAll"
+   ],
+   "executeCommands": [],
+   "openedFiles": 2,
+   "moveActionsSeen": [],
+   "onlyMoveFilterCount": 0,
+   "pass": false,
+   "reason": "no move refactor offered",
+   "seconds": 47
+  }
+ ]
+}
