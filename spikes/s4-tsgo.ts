@@ -13,6 +13,8 @@ const PHASE = process.argv[2] ?? "all";
 const RUNS = Number(process.argv[3] ?? 5);
 const repoIds = (process.argv[4] ?? "hono,tse").split(",");
 const NM = join(SPIKES, "node_modules");
+/** Result file prefix; S9 reruns these phases with S4_OUT=s9-<os> (default: s4). */
+const OUT = process.env.S4_OUT ?? "s4";
 
 const pkgVersion = (n: string) => JSON.parse(execFileSync("node", ["-p", `JSON.stringify(require("${NM}/${n}/package.json").version)`], { encoding: "utf8" }));
 function header() {
@@ -152,12 +154,12 @@ async function bakeoff() {
         const r = await bakeRun(e, repo, truth);
         runs.push(r);
         out.repos[repo] = { sha: REPOS[repo]!.sha, runs };
-        saveResult("s4-bakeoff.json", out);
+        saveResult(`${OUT}-bakeoff.json`, out);
         console.error("bakeoff", repo, i, e, r.coldStartMs, `${r.rssAfterFirstMB}/${r.rssAfterAllMB}MB`, r.symbols.map((s: any) => `${s.noDeps.missing}/${s.withDeps.missing}/${s.rename.missing}+${s.rename.extra}`).join(" "));
       }
     }
     out.repos[repo].summary = Object.fromEntries(S4_ENGINES.map((e) => [e, sum(runs.filter((r) => r.engine === e))]));
-    saveResult("s4-bakeoff.json", out);
+    saveResult(`${OUT}-bakeoff.json`, out);
   }
 }
 
@@ -232,7 +234,7 @@ async function readiness() {
         const r = await readyRun(v, repo, truth);
         runs.push(r);
         out.repos[repo] = { sha: REPOS[repo]!.sha, runs };
-        saveResult("s4-readiness.json", out);
+        saveResult(`${OUT}-readiness.json`, out);
         console.error("readiness", repo, i, v, r.readyAfterOpenMs, r.refsAfterReady, r.readyAfterDependentsMs, r.refsAfterDependents.class, JSON.stringify(r.signals));
       }
     }
@@ -255,7 +257,7 @@ async function readiness() {
       };
     }
     out.repos[repo].summary = summary;
-    saveResult("s4-readiness.json", out);
+    saveResult(`${OUT}-readiness.json`, out);
   }
 }
 const count = (xs: string[]) => xs.reduce((a: Record<string, number>, x) => ((a[x] = (a[x] ?? 0) + 1), a), {});
@@ -299,11 +301,11 @@ async function config() {
       rows.push({ tsconfig: tc, ts6: { version: out.versions.typescript6, ...ts6 }, ts7: { version: out.versions.typescript7, ...ts7 } });
       console.error("config", repo, tc, JSON.stringify(ts6.ts5Codes), JSON.stringify(ts7.ts5Codes), ts6.wallMs, ts7.wallMs);
       out.repos[repo] = { sha: REPOS[repo]!.sha, tsconfigs: rows };
-      saveResult("s4-config.json", out);
+      saveResult(`${OUT}-config.json`, out);
     }
     out.repos[repo] = { sha: REPOS[repo]!.sha, tsconfigs: rows };
   }
-  saveResult("s4-config.json", out);
+  saveResult(`${OUT}-config.json`, out);
 }
 
 // ---------- phase: ts7 ----------
@@ -384,7 +386,7 @@ async function ts7() {
     const p = join(CACHE, k, "node_modules");
     if (existsSync(p)) out.sizesMB[k] = Math.round(du(p) / 1024);
   }
-  saveResult("s4-ts7.json", out);
+  saveResult(`${OUT}-ts7.json`, out);
 }
 async function stableRefsAt(c: LspClient, uri: string, line: number, col: number) {
   let prev = -1;

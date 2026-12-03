@@ -84,3 +84,35 @@ jobs:
         run: GROOT_JDTLS_PATH="$HOME/jdtls/bin/jdtls" bun test test/tools/java.test.ts test/providers/java.test.ts
         env:
           GROOT_TEST_JAVA: "1"
+
+  # TEMPORARY (tsgo-default spike S9): S4 checks and install size on Linux x64.
+  # Removed before this branch leaves draft.
+  s9-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get install -y ripgrep
+      - run: bun install --frozen-lockfile && bun install --cwd spikes --frozen-lockfile
+      - name: Clone and install the pinned repos
+        run: |
+          mkdir -p spikes/.cache && cd spikes/.cache
+          git clone -q https://github.com/honojs/hono hono && git -C hono checkout -q 717dc17cb80bff270ddc557614fe3c3e1b916a1f
+          git clone -q https://github.com/typescript-eslint/typescript-eslint tse && git -C tse checkout -q 904973196321a8b480ae4da7414c7dfbd2dbc9ac
+          (cd hono && npx -y pnpm@12.6.0 install --frozen-lockfile --ignore-scripts)
+          (cd tse && npx -y pnpm@12.22.0 install --frozen-lockfile --ignore-scripts)
+      - name: S4 bakeoff on Linux (5 cold runs per engine per repo)
+        run: S4_OUT=s9-linux bun spikes/s4-tsgo.ts bakeoff 5
+      - name: S4 readiness on Linux
+        run: S4_OUT=s9-linux bun spikes/s4-tsgo.ts readiness 5
+      - name: Install size with and without a bundled TypeScript 7
+        run: bun run build && bash spikes/s9/install-size.sh > spikes/results/s9-install-linux-x64.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s9-linux
+          path: spikes/results/s9-*.json

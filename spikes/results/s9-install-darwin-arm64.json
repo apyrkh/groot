@@ -1,0 +1,73 @@
+{
+ "ts7": "7.0.2",
+ "runs": [
+  {
+   "variant": "base",
+   "runner": "npx",
+   "result": {
+    "node": "v24.18.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "nodeModulesBytes": 44444851,
+    "tsBytes": {
+     "typescript-6": 24346827,
+     "typescript-language-server": 2456190
+    }
+   }
+  },
+  {
+   "variant": "base",
+   "runner": "bunx",
+   "result": {
+    "node": "v24.18.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "nodeModulesBytes": 44444946,
+    "tsBytes": {
+     "typescript-6": 24346827,
+     "typescript-language-server": 2456190
+    }
+   }
+  },
+  {
+   "variant": "ts7",
+   "runner": "npx",
+   "result": {
+    "node": "v24.18.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "nodeModulesBytes": 74440504,
+    "tsBytes": {
+     "@typescript/typescript-darwin-arm64": 27498111,
+     "typescript-6": 24346827,
+     "typescript-7": 2497498,
+     "typescript-language-server": 2456190
+    },
+    "native": {
+     "found": true,
+     "version": "Version 7.0.2"
+    }
+   }
+  },
+  {
+   "variant": "ts7",
+   "runner": "bunx",
+   "result": {
+    "node": "v24.18.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "nodeModulesBytes": 74440599,
+    "tsBytes": {
+     "@typescript/typescript-darwin-arm64": 27498111,
+     "typescript-6": 24346827,
+     "typescript-7": 2497498,
+     "typescript-language-server": 2456190
+    },
+    "native": {
+     "found": true,
+     "version": "Version 7.0.2"
+    }
+   }
+  }
+ ]
+}
