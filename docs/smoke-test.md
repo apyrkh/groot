@@ -12,7 +12,7 @@ A short manual test on real projects, done before a release. The goal is to see 
 
 1. Use the published package (`npx -y groot-mcp@latest`), not a local build, unless you test a release candidate.
 2. Open the agent (for example Claude Code) in the repo and check that groot is connected (`/mcp` in Claude Code).
-3. Ask the agent to call `groot_status`. It shows the engine, the server version and the root.
+3. Ask the agent to call `groot_status`. It shows the running servers: root, readiness, memory and open files. Java shows `importing` during the first import.
 
 ## Tasks
 
