@@ -1,0 +1,9 @@
+Fixed imports in 2 files (applied)
+src/app.ts
+  added: User (./user), slugify (./util/slug), lower (./util/slug)
+  removed unused: zeta
+  several candidates, not added (write the import you want):
+    format (line 3): ./lib, ./lib/date, ./lib/money
+  errors left: 1 (lsp_diagnostics lists them)
+src/features/deep/page.ts
+  added: slugify (@/util/slug)

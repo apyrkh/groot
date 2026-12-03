@@ -126,6 +126,8 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     auxiliaryFile: (relPath) => AUXILIARY_FILE.test(relPath),
     outlineLabel: tsOutlineLabel,
     importLine: tsImportLine,
+    // ts-ls and tsgo: one quick fix per module; "Update" adds to an import the file has.
+    importFixModule: (title) => /^(?:Add|Update) import from "(.+)"$/.exec(title)?.[1],
     validateNewName(name, oldName) {
       // A private name (`#count`) stays private: any identifier name after the `#`.
       if (oldName.startsWith("#")) {

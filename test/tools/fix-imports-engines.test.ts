@@ -1,0 +1,105 @@
+// lsp_fix_imports on real servers: ts-ls, tsgo (TS 7 workspace) and basedpyright, on the
+// spike S12 fixtures (a path alias, a barrel, a name two modules export, an unused import).
+import { afterEach, describe, expect, test } from "bun:test";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { createToolCore } from "../../src/core/tool-core";
+import { createLogger } from "../../src/logger";
+import { createPyProvider } from "../../src/providers/py";
+import { createTsProvider } from "../../src/providers/ts";
+import type { LanguageProvider } from "../../src/providers/types";
+import { detectRuntime } from "../../src/runtime";
+import { allTools } from "../../src/tools";
+import { repoPyServer, repoTs7 } from "../fixture-helpers";
+import { expectGolden } from "./golden";
+
+const runtime = { ...detectRuntime(), writeStderr: () => {} };
+const logger = createLogger(runtime, "error");
+
+const cleanups: (() => void | Promise<void>)[] = [];
+afterEach(async () => {
+  for (const c of cleanups.splice(0).reverse()) await c();
+});
+
+const TS: Record<string, string> = {
+  "package.json": `{"name":"fx","type":"module"}\n`,
+  "tsconfig.json": `{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler","target":"es2022","noEmit":true,"types":[],"baseUrl":".","paths":{"@/*":["src/*"]}},"include":["src"]}\n`,
+  "src/lib/date.ts": `export const format = (d: Date) => d.toISOString();\nexport const parse = (s: string) => new Date(s);\n`,
+  "src/lib/money.ts": `export const format = (n: number) => n.toFixed(2);\n`,
+  "src/lib/index.ts": `export * from "./date";\n`,
+  "src/util/slug.ts": `export const slugify = (s: string) => s.toLowerCase();\nexport const lower = (s: string) => s.toLowerCase();\n`,
+  "src/user.ts": `export interface User { name: string }\n`,
+  "src/zeta.ts": `export const zeta = 3;\n`,
+  "src/app.ts": `import { zeta } from "./zeta";\n\nexport const run = (u: User) => slugify(u.name) + lower("A") + format(new Date());\n`,
+  "src/features/deep/page.ts": `export const p = slugify("A");\n`,
+};
+
+const PY: Record<string, string> = {
+  "pyproject.toml": `[project]\nname = "fx"\nversion = "0"\n`,
+  "pkg/__init__.py": "",
+  "pkg/util.py": `def slugify(s: str) -> str:\n    return s.lower()\n`,
+  "pkg/date.py": `def fmt(d) -> str:\n    return str(d)\n`,
+  "pkg/money.py": `def fmt(n) -> str:\n    return str(n)\n`,
+  "pkg/app.py": `import os\n\nX = slugify("A") + fmt(1)\n`,
+};
+
+function setup(files: Record<string, string>, provider: LanguageProvider, ts7 = false) {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "groot-fix-imports-")));
+  for (const [rel, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), text);
+  }
+  if (ts7) {
+    mkdirSync(join(dir, "node_modules"));
+    symlinkSync(repoTs7, join(dir, "node_modules/typescript"), "dir");
+  }
+  const core = createToolCore({ runtime, logger, providers: [provider], tools: allTools });
+  cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
+  cleanups.push(() => core.dispose());
+  const run = (tool: string, args: Record<string, unknown>) => core.run(tool, args, { root: dir });
+  const read = (rel: string) => readFileSync(join(dir, rel), "utf8");
+  return { run, read };
+}
+
+for (const engine of ["ts-ls", "tsgo"] as const) {
+  describe(`lsp_fix_imports (${engine})`, () => {
+    test("adds the sure names, lists format, removes zeta, uses the alias", async () => {
+      const { run, read } = setup(TS, createTsProvider({ logger }), engine === "tsgo");
+      const files = ["src/app.ts", "src/features/deep/page.ts"];
+      const r = await run("lsp_fix_imports", { files });
+      expect(r.isError).toBeUndefined();
+      expectGolden(`fix-imports-${engine}`, r.text);
+      const app = read("src/app.ts");
+      expect(app).not.toContain("zeta");
+      // slugify and lower: one import line from one module.
+      expect(app.match(/util\/slug/g)?.length).toBe(1);
+      expect(app).not.toMatch(/\bformat\b.*from/);
+      expect(read("src/features/deep/page.ts")).toContain("@/util/slug");
+      // Nothing left but the format error.
+      const d = await run("lsp_diagnostics", { files, severity: "error" });
+      expect(d.text.match(/format/g)?.length).toBe(1);
+    }, 60_000);
+  });
+}
+
+describe("lsp_fix_imports (basedpyright)", () => {
+  test("adds slugify, lists fmt, keeps the unused import and says so", async () => {
+    const { run, read } = setup(PY, createPyProvider({ logger, serverPath: repoPyServer }));
+    const r = await run("lsp_fix_imports", { files: ["pkg/app.py"] });
+    expect(r.isError).toBeUndefined();
+    expectGolden("fix-imports-basedpyright", r.text);
+    const app = read("pkg/app.py");
+    expect(app).toContain("from pkg.util import slugify");
+    expect(app).toContain("import os");
+    expect(app).not.toMatch(/import fmt/);
+  }, 60_000);
+});

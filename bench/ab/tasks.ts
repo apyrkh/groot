@@ -16,8 +16,9 @@ import {
   checkHonoRename,
   checkTseRename,
   checkTseTypeNameRename,
+  checkVueFixImports,
 } from "./checks/scripts";
-import { applyAndCommit, applyPatch, type Repo } from "./workspace";
+import { applyAndCommit, applyAndCommitAll, applyPatch, type Repo } from "./workspace";
 
 export const refDir = join(import.meta.dir, "ref");
 const ref = (name: string) => join(refDir, name);
@@ -216,6 +217,18 @@ export const TASKS: Task[] = [
     prompt: `Which files in \`src/\` (not tests) call the \`serveStatic\` defined in \`src/middleware/serve-static/index.ts\`, under any name? ${ANSWER_LINE}`,
     check: (_dir, text) => checkPaths(text, HONO_STATIC_FILES),
     reference: answerRef("hono-static-callers"),
+  },
+  {
+    // code-actions (D7 item 5): fix imports after a code move, in a repo with path aliases.
+    id: "vue-fix-imports",
+    repo: "vue",
+    kind: "fix",
+    prompt:
+      "I moved the prop validation code (`validateProps` and the functions it uses) from `packages/runtime-core/src/componentProps.ts` to the new file `packages/runtime-core/src/componentPropsValidation.ts`, but I did not fix the imports. Fix the imports in both files so that `pnpm check` passes. Do not change any other code.",
+    setup: (dir) =>
+      applyAndCommitAll(dir, ref("vue-fix-imports.setup.patch"), "Move prop validation"),
+    check: (dir) => checkVueFixImports(dir),
+    reference: patchRef("vue-fix-imports"),
   },
 ];
 

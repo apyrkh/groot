@@ -1,10 +1,10 @@
-// S11 (code-actions proposal): which import code actions the engines offer, and what they return.
-// Throwaway. Usage: bun spikes/s11-code-actions.ts <ts-ls|tsgo|basedpyright|jdtls|all>
-// Builds tiny fixtures in spikes/.cache/s11 (gitignored): a path alias, a barrel, an ambiguous
+// S12 (code-actions proposal): which import code actions the engines offer, and what they return.
+// Throwaway. Usage: bun spikes/s12-code-actions.ts <ts-ls|tsgo|basedpyright|jdtls|all>
+// Builds tiny fixtures in spikes/.cache/s12 (gitignored): a path alias, a barrel, an ambiguous
 // name (two modules export `format`), an unused import and unsorted imports. Asks for
 // `textDocument/codeAction` with each import kind, the quickfixes per diagnostic, and
 // `codeAction/resolve` when an action has no edit. Server requests (`workspace/applyEdit`) are
-// recorded, not applied. Writes spikes/results/s11-code-actions.json.
+// recorded, not applied. Writes spikes/results/s12-code-actions.json.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -12,7 +12,7 @@ import { CAPABILITIES, type Json, LspClient } from "./lib/lsp.ts";
 
 const SPIKES = import.meta.dirname;
 const REPO = join(SPIKES, "..");
-const WORK = join(SPIKES, ".cache/s11");
+const WORK = join(SPIKES, ".cache/s12");
 const BIN = join(REPO, "node_modules/.bin");
 const JDK =
   process.env.S7_JAVA_HOME ?? "/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home";
@@ -262,7 +262,7 @@ for (const s of WHICH === "all" ? ALL : [WHICH as Srv]) {
   console.error(JSON.stringify(r, null, 2));
   results.push(r);
 }
-const out = join(SPIKES, "results/s11-code-actions.json");
+const out = join(SPIKES, "results/s12-code-actions.json");
 let prev: Json[] = [];
 try {
   prev = JSON.parse(readFileSync(out, "utf8"));

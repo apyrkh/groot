@@ -5,9 +5,9 @@
 - `handle.diagnostics(path)` gives fresh diagnostics for push and pull servers (`lsp_diagnostics` uses it).
 - Budgets now: guide 263 of 270 tokens; instructions block 143 of 150; tool schemas under 1,800.
 
-### Spike S11 (2026-12-03): what the servers offer
+### Spike S12 (2026-12-03): what the servers offer
 
-`spikes/s11-code-actions.ts` (tiny fixtures) and `spikes/s11-code-actions-vue.ts` (a real code move in `vuejs/core`, no install needed). Raw results in `spikes/results/s11-code-actions*.json`.
+`spikes/s12-code-actions.ts` (tiny fixtures) and `spikes/s12-code-actions-vue.ts` (a real code move in `vuejs/core`, no install needed). Raw results in `spikes/results/s12-code-actions*.json`.
 
 - **typescript-language-server 6.1.0** (TS 6.0.3): kinds `quickfix`, `source.addMissingImports.ts`, `source.removeUnusedImports.ts`, `source.organizeImports.ts`, `source.sortImports.ts`, `source.removeUnused.ts`, `source.fixAll.ts`. A request with `only: ["source.removeUnusedImports"]` gets the `.ts` sub-kind, but ts-ls also returns quickfix actions for the passed diagnostics, whatever `only` says. Import quick fixes: title `Add import from "<module>"`, one per module, with an `edit` (and a `_typescript.applyCodeActionCommand` command that is not needed). `source.organizeImports` does not remove unused imports while the file has errors (`skipDestructiveCodeActions`); `source.removeUnusedImports` does.
 - **tsgo** (TypeScript 7.0.2): kinds `quickfix`, `source.organizeImports`, `source.removeUnusedImports`, `source.sortImports`, `source.fixAll`. No `addMissingImports` kind. Same import quick fix titles and edits as ts-ls. `source.fixAll` adds imports **and other fixes** (in vue it also added `: void` to a function).
@@ -23,7 +23,7 @@
 - Never write an import the server was not sure of.
 
 **Non-Goals:**
-- Sorting or grouping imports (`organizeImports`, `sortImports`). See `tasks.md` BLOCKED.
+- Sorting or grouping imports (`organizeImports`, `sortImports`): dropped by the product owner (see below).
 - Any other code action: quick fixes, `fixAll`, refactors.
 - Choosing among candidates (by distance, by existing imports, by the file's neighbors).
 - Fixing import paths that point to a wrong module (a moved symbol): no server offers that as an import fix.
@@ -45,19 +45,19 @@
 - New optional `LanguageProvider.importFixModule?(title: string): string | undefined`: the module of a single import fix, or undefined. TS (both engines): `Add import from "<m>"` and `Update import from "<m>"`; Python: `from <m> import <name>` and `import <m>`. "Add all missing imports" does not match. Language details stay in the provider.
 - Only the action's `edit` is used; resolve when there is no edit and the server can resolve; never `workspace/executeCommand`.
 
-Alternative: the server's "add all missing imports" (`source.addMissingImports.ts`, or `source.fixAll` on tsgo). Rejected: it picks a module for every ambiguous name with no word (S11), and on tsgo it also makes non-import fixes.
+Alternative: the server's "add all missing imports" (`source.addMissingImports.ts`, or `source.fixAll` on tsgo). Rejected: it picks a module for every ambiguous name with no word (S12), and on tsgo it also makes non-import fixes.
 
 ### 3. Ambiguity rule: two or more candidates → not added, listed
 
-- The tool does not pick, not even when all candidates are re-exports of one declaration: groot cannot tell that from the titles, and S11 shows that even then the path matters (a self-import or a wrong package compiles but is wrong).
-- The list gives the name, the line of its first use and up to 4 modules in the server's order, `+K more`; up to 10 names per file. The agent writes the import it wants (one Edit), then may call again.
-- Alternatives: pick the server's first and say so (rejected: S11 shows wrong first picks that compile); count declarations with `workspace/symbol` (rejected: misses library modules, and still does not choose the path).
+- The tool does not pick, not even when all candidates are re-exports of one declaration: groot cannot tell that from the titles, and S12 shows that even then the path matters (a self-import or a wrong package compiles but is wrong).
+- The list gives the name, the line of its first use and up to 4 modules in the server's order, `+K more`; up to 20 names per file (built: vue has 12; with 10 the last two hid behind `+2 more names`). The agent writes the import it wants (one Edit), then may call again.
+- Alternatives: pick the server's first and say so (rejected: S12 shows wrong first picks that compile); count declarations with `workspace/symbol` (rejected: misses library modules, and still does not choose the path).
 
 ### 4. Passes on disk
 
-- Per pass and file: the one-candidate names, at most one name per module, non-overlapping edits (same-position inserts are allowed, as in `parseWorkspaceEdit`). Then write, announce, sync, and read diagnostics again. A second name from the same module then comes as `Update import from`, and joins the same import line.
+- Per pass and file: the one-candidate names, at most one name per module, edits that neither overlap nor start at the same place (built: two new import lines inserted at one place went in between each other's blank lines on vue; one per pass lets the server place the second next to the first). Then write, announce, sync, and read diagnostics again. A second name from the same module then comes as `Update import from`, and joins the same import line.
 - Why on disk and not in memory: the server must see the new text to compute the next edit; groot's documents follow the disk, and a text that is only in the server would leak into parallel calls.
-- At most 5 passes. A failed later pass restores the text before the call (guarded), so the call is all or nothing.
+- At most 10 passes (built: 5 would cap a file at 5 new modules). A failed later pass restores the text before the call (guarded), so the call is all or nothing.
 - `dryRun`: the first pass only, nothing written; every one-candidate name is shown as "would add" (its module is known from pass 1).
 
 ### 5. Remove unused: one source action per file, after the adds
@@ -97,32 +97,42 @@ packages/runtime-core/src/componentPropsValidation.ts
 - Prompt and check: see the `benchmark` spec. The check also blocks wrong modules (only `@vue/shared`, `@vue/reactivity` and `./...` inside runtime-core), so a wrong guess that compiles still fails.
 - Arms `plain` and `plain+groot+instr`, 5 repeats, `sonnet`, Claude Code, campaign `imports` (cap about $1.50, per run $0.50). Spend needs the user's OK.
 - Report: groot use rate; then turns, tool calls, tokens, $, wall time; pass rate as a guard. Reading fixed in advance: a gain is 2 turns or 15% fewer tokens or $ at an equal or better pass rate; otherwise the README claims nothing for `lsp_fix_imports`.
-- Expectation, honestly: on this task groot adds 4 names (with `PropConstructor`) and removes 5; the agent still writes 4 to 5 import lines, for 12 names. The gain may be small. It is the target case (aliases and barrels), so it is the fair test.
+- Expectation, honestly: on this task groot adds 4 names (with `PropConstructor`) and removes 5; the agent still writes 3 to 4 import lines, for 12 names. The gain may be small. It is the target case (aliases and barrels), so it is the fair test.
 
 ## Decisions without the user
 
 - Tool name `lsp_fix_imports`, args `files` and `dryRun` only.
 - Ambiguity: two or more candidates → never written, listed with up to 4 modules; no ranking, no pick.
 - No server "add all" or `fixAll` action; per-name quick fixes only.
-- Passes on disk, max 5, at most one name per module per pass; all or nothing across passes.
+- Passes on disk, max 10, at most one name per module and per place per pass; all or nothing across passes.
 - Remove unused after the adds; removed names by identifier diff.
 - One optional provider field `importFixModule` (TS and Python set it); no engine field (ts-ls and tsgo share titles).
 - Java not supported in this item (needs Java-specific rules).
 - Output by name, not by position.
 - A/B repo `vuejs/core` (new pinned repo), task `vue-fix-imports`, check that blocks wrong modules.
-- Spike name S11 (S9 and S10 are taken by the parallel `tsgo-default` and `py-move-check` items); scripts and results committed under `spikes/` like S8, with local paths replaced.
-- Proposed budgets: guide 270 → 290, instructions block 150 → 165 (the new lines cost about 20 and 15 tokens; both are near their caps). Needs the user's yes, like the last raise.
+- Budgets kept (guide 270, instructions block 150): the new lines fit after tightening other lines without losing meaning ("grep needs extra reads and can drop lines", "lists text mentions left", "When groot tools are present"). Guide 270 of 270, block 150 of 150. No raise.
+- Spike name S12 (S9 is `tsgo-default`, S10 the Python move spike, S11 the move-symbol spike); scripts and results committed under `spikes/` like S8, with local paths replaced.
+
+## Build findings (2026-12-03)
+
+- **vue task, ts-ls** (the default engine there, TS 6.0.3; `fix.tmp` run on a copy after the setup commit): one call, about 2.4 s. Added `validateProps` (old file), `Data`, `PropOptions`, `PropConstructor` (new file); removed the 5 unused imports; listed 12 names with several candidates; 17 errors left (all from the listed names). The dry run gives the same lists (2.3 s).
+- **Style drift on ts-ls too:** ts-ls's `removeUnusedImports` re-indents the import block it rewrites (4 spaces, vue uses 2), like tsgo in the spike. The code still compiles and only import lines change. New imports use double quotes when the file has no import to copy the style from. groot applies the server's edit as is.
+- **Odd candidates:** ts-ls lists `node:console` for `warn` and `node:util` for `isArray` (Node globals in the program). They only show in the list; nothing is written for those names.
+- **tsgo forced on vue** (`GROOT_TS_ENGINE=tsgo` on a TS 6 workspace, not a default setup): it removed the unused imports, but gave no single-candidate names and listed `.js` subpaths (`@vue/shared/src/index.js`), and its rewrite adds semicolons. On the TS 7 fixture (tsgo's default case) it matches ts-ls (`fix-imports-tsgo` golden). Left for `tsgo-default`, which decides tsgo on TS 6 workspaces.
+- **Harness:** `makeCopy` now copies the real folder of a clone. A worktree that links the main cache (`spikes/.cache/vue` → the main checkout's clone) otherwise copied the link, and the setup commit landed in the shared clone (found and reset at once).
 
 ## Risks / Trade-offs
 
 - [In barrel-heavy repos most names have several candidates, so the tool adds few] → it still lists the modules (the search the agent would do by hand) and removes unused imports; the A/B shows whether that is worth a call. A follow-up rule (prefer a module the file already imports, the `Update import from` titles) can come only if transcripts ask for it.
 - [Passes cost one diagnostics wait each] → at most 5; tsgo pulls in milliseconds; on ts-ls a pass waits for push diagnostics (about 1-2 s on vue).
 - [tsgo rewrites the import block style (semicolons, indent)] → it compiles; the output does not hide it, the agent's formatter fixes it. Not groot's to change.
+- [Removed names come from a word diff: words of a dropped module path can show up in the list] → cosmetic; the edit itself is the server's.
 - [Remove unused on a file with syntax errors may remove too much] → only on the agent's named files, all or nothing, shown by name; ts-ls's own organize guard does not apply to this kind.
 - [A server answers `only` with other kinds] → the tool filters by kind and by the provider's title rule.
 - [Candidates from projects that are not loaded are missing] → a name with no candidate counts as an error left; `lsp_diagnostics` shows it.
 
-## Open Questions
+## Decisions by the product owner (2026-12-03)
 
-- Budgets: guide 270 → 290 and instructions block 150 → 165 tokens? Recommendation: yes. The other way is to cut text from other lines, which the guide spec requires.
-- The paid A/B run (10 runs, about $1.50) and the new pinned repo `vuejs/core` (about 1 GB with `node_modules` in `spikes/.cache`)? Recommendation: yes.
+- Sorting (`organizeImports`) is dropped from this item: spike S12 shows it rewrites import blocks the agent did not touch, in the server's style.
+- Budgets: first fit the new lines into the current guide and instructions budgets by tightening the existing lines; raise a budget only if that fails, by the smallest step.
+- The paid A/B run (10 runs, `sonnet`, about $1.50) and the pinned `vuejs/core` clone are approved. The README claims the tool only if the gain rule (Decision 8) is met; the tool ships either way.

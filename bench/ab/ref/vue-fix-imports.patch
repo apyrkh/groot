@@ -1,0 +1,60 @@
+diff --git a/packages/runtime-core/src/componentProps.ts b/packages/runtime-core/src/componentProps.ts
+index 101cdf4..407d16f 100644
+--- a/packages/runtime-core/src/componentProps.ts
++++ b/packages/runtime-core/src/componentProps.ts
+@@ -1,7 +1,6 @@
+ import {
+   TriggerOpTypes,
+   shallowReactive,
+-  shallowReadonly,
+   toRaw,
+   trigger,
+ } from '@vue/reactivity'
+@@ -11,7 +10,6 @@ import {
+   type IfAny,
+   PatchFlags,
+   camelize,
+-  capitalize,
+   extend,
+   hasOwn,
+   hyphenate,
+@@ -21,9 +19,6 @@ import {
+   isOn,
+   isReservedProp,
+   isString,
+-  isSymbol,
+-  makeMap,
+-  toRawType,
+ } from '@vue/shared'
+ import { warn } from './warning'
+ import {
+@@ -40,6 +35,7 @@ import { isCompatEnabled, softAssertCompatEnabled } from './compat/compatConfig'
+ import { DeprecationTypes } from './compat/compatConfig'
+ import { shouldSkipAttr } from './compat/attrsFallthrough'
+ import { createInternalObject } from './internalObject'
++import { validateProps } from './componentPropsValidation'
+ 
+ export type ComponentPropsOptions<P = Data> =
+   ComponentObjectPropsOptions<P> | string[]
+diff --git a/packages/runtime-core/src/componentPropsValidation.ts b/packages/runtime-core/src/componentPropsValidation.ts
+index bb08707..d3295f1 100644
+--- a/packages/runtime-core/src/componentPropsValidation.ts
++++ b/packages/runtime-core/src/componentPropsValidation.ts
+@@ -1,3 +1,17 @@
++import { shallowReadonly, toRaw } from '@vue/reactivity'
++import {
++  camelize,
++  capitalize,
++  isArray,
++  isObject,
++  isSymbol,
++  makeMap,
++  toRawType,
++} from '@vue/shared'
++import type { ComponentInternalInstance, Data } from './component'
++import type { Prop, PropConstructor, PropOptions } from './componentProps'
++import { warn } from './warning'
++
+ // dev only
+ // use function string name to check type constructors
+ // so that it works across vms / iframes.

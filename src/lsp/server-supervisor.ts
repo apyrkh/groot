@@ -91,6 +91,16 @@ const CLIENT_CAPABILITIES = {
     hover: { contentFormat: ["markdown", "plaintext"] },
     documentSymbol: { hierarchicalDocumentSymbolSupport: true },
     publishDiagnostics: { versionSupport: true },
+    // lsp_fix_imports: import quick fixes and the remove-unused source action, with edits.
+    codeAction: {
+      dynamicRegistration: false,
+      isPreferredSupport: true,
+      dataSupport: true,
+      resolveSupport: { properties: ["edit"] },
+      codeActionLiteralSupport: {
+        codeActionKind: { valueSet: ["", "quickfix", "source", "source.removeUnusedImports"] },
+      },
+    },
   },
 };
 

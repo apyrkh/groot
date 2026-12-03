@@ -257,6 +257,12 @@ export interface LanguageProvider {
    */
   importLine?(lines: readonly string[], index: number): boolean;
   /**
+   * The module of a quick fix that adds one import, read from its title (for example
+   * `Add import from "./a"` gives `./a`); undefined for any other action. `lsp_fix_imports` uses
+   * only these quick fixes; a provider without this field gets no import fixes.
+   */
+  importFixModule?(title: string): string | undefined;
+  /**
    * The engines to try for this root, in order: the first that starts serves the root, the
    * rest are fallbacks. Must not be empty.
    */

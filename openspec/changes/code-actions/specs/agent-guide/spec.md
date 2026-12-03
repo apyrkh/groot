@@ -15,15 +15,8 @@ The guide SHALL say: when to use groot instead of grep or Read (medium and large
 - **WHEN** the guide is read
 - **THEN** it does not contain "tiny repos" and does not tell the agent that `rg` or `tsc` are fine
 
-### Requirement: Guide token budget
-The guide SHALL be at most 290 tokens, counted with the o200k_base tokenizer as a proxy. Each later tool item SHALL add its line to the single guide source and stay within the budget.
-
-#### Scenario: Budget test
-- **WHEN** the tests run
-- **THEN** a test counts the guide tokens and fails above 290
-
 ### Requirement: Agent instructions block
-groot SHALL ship a short instructions block for a user's own agent instruction file (`CLAUDE.md`, `AGENTS.md` or the like). The block SHALL be a header, one line that says when the rules apply, and one rule per line; each rule starts with the backticked tool name, then the case in the agent's words, and the callers, rename and file move rules SHALL say what the tool gives. Rules SHALL NOT name the replaced habit as a negation (such as "not `sed`"); the contrast with text search is stated once, in the line before the rules. It SHALL cover at least: `lsp_references` for who calls X or where X is used; `lsp_rename` for renaming a symbol; `lsp_move_file` for moving or renaming a file; `lsp_fix_imports` for fixing imports after moving code; `lsp_definition` with `body: true` for reading one function or class; `outline` for what a large file holds; `lsp_diagnostics` after edits, with the changed files. It SHALL say that the rules apply when the groot tools are present. It SHALL use plain tool names with no client-specific prefix, and SHALL hold no paths, user names or repo-specific facts. It SHALL be at most 165 tokens, counted with the o200k_base tokenizer as a proxy. It SHALL NOT change the server `instructions` text.
+groot SHALL ship a short instructions block for a user's own agent instruction file (`CLAUDE.md`, `AGENTS.md` or the like). The block SHALL be a header, one line that says when the rules apply, and one rule per line; each rule starts with the backticked tool name, then the case in the agent's words, and the callers, rename and file move rules SHALL say what the tool gives. Rules SHALL NOT name the replaced habit as a negation (such as "not `sed`"); the contrast with text search is stated once, in the line before the rules. It SHALL cover at least: `lsp_references` for who calls X or where X is used; `lsp_rename` for renaming a symbol; `lsp_move_file` for moving or renaming a file; `lsp_fix_imports` for fixing imports after moving code; `lsp_definition` with `body: true` for reading one function or class; `outline` for what a large file holds; `lsp_diagnostics` after edits, with the changed files. It SHALL say that the rules apply when the groot tools are present. It SHALL use plain tool names with no client-specific prefix, and SHALL hold no paths, user names or repo-specific facts. It SHALL be at most 150 tokens, counted with the o200k_base tokenizer as a proxy. It SHALL NOT change the server `instructions` text.
 
 #### Scenario: Rules present
 - **WHEN** the block is read
@@ -35,7 +28,7 @@ groot SHALL ship a short instructions block for a user's own agent instruction f
 
 #### Scenario: Budget test
 - **WHEN** the tests run
-- **THEN** a test counts the block tokens and fails above 165
+- **THEN** a test counts the block tokens and fails above 150
 
 #### Scenario: Only real tools
 - **WHEN** the block names a tool

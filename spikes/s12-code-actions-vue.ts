@@ -1,10 +1,10 @@
-// S11, real repo part: the import fixes ts-ls and tsgo offer after a code move in vuejs/core.
-// Throwaway. Usage: bun spikes/s11-code-actions-vue.ts <vue clone at SHA below> <ts-ls|tsgo|all>
+// S12, real repo part: the import fixes ts-ls and tsgo offer after a code move in vuejs/core.
+// Throwaway. Usage: bun spikes/s12-code-actions-vue.ts <vue clone at SHA below> <ts-ls|tsgo|all>
 // The clone needs no install (the servers read only its sources). The script resets the two
 // files, then makes the A/B starting state: the prop validation helpers of
 // `componentProps.ts` move to a new file `componentPropsValidation.ts` with no imports.
 // It records, per missing name, the import candidates of the quickfix, the server's fix-all
-// pick, and the unused-import edits of the old file. Writes spikes/results/s11-code-actions-vue.json.
+// pick, and the unused-import edits of the old file. Writes spikes/results/s12-code-actions-vue.json.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -145,12 +145,12 @@ async function run(srv: "ts-ls" | "tsgo"): Promise<Json> {
   return res;
 }
 
-if (!VUE) throw new Error("usage: bun spikes/s11-code-actions-vue.ts <vue clone> <ts-ls|tsgo|all>");
+if (!VUE) throw new Error("usage: bun spikes/s12-code-actions-vue.ts <vue clone> <ts-ls|tsgo|all>");
 const results: Json[] = [];
 for (const s of WHICH === "all" ? (["ts-ls", "tsgo"] as const) : [WHICH as "ts-ls" | "tsgo"]) {
   const r = await run(s).catch((e) => ({ server: s, error: String(e) }));
   console.error(JSON.stringify(r, null, 2));
   results.push(r);
 }
-const out = join(SPIKES, "results/s11-code-actions-vue.json");
+const out = join(SPIKES, "results/s12-code-actions-vue.json");
 writeFileSync(out, `${JSON.stringify(results, null, 2).replaceAll(REPO, "<repo>").replaceAll(VUE, "<vue>")}\n`);

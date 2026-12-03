@@ -219,4 +219,10 @@ describe.skipIf(!enabled)("Java fixture (jdtls)", () => {
       isError: true,
     });
   }, 60_000);
+
+  test("lsp_fix_imports: not supported for Java, nothing written", async () => {
+    const before = readFileSync(join(fx.dir, MAIN), "utf8");
+    await golden("fix-imports", "lsp_fix_imports", { files: [MAIN] });
+    expect(readFileSync(join(fx.dir, MAIN), "utf8")).toBe(before);
+  }, 60_000);
 });

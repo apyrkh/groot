@@ -467,3 +467,21 @@ describe("tsgo engine", () => {
     expect(setup.statusDetail).toBe("TS ? (override)");
   });
 });
+
+describe("TS provider: import quick fixes (spike S12 titles)", () => {
+  const p = createTsProvider({ logger: quiet });
+  test("single import fixes give their module", () => {
+    expect(p.importFixModule?.('Add import from "./lib/date"')).toBe("./lib/date");
+    expect(p.importFixModule?.('Update import from "@vue/shared"')).toBe("@vue/shared");
+  });
+  test("other quick fixes give undefined", () => {
+    for (const t of [
+      "Add all missing imports",
+      "Add missing function declaration 'slugify'",
+      "Change spelling to 'FormData'",
+      "Remove Unused Imports",
+    ]) {
+      expect(p.importFixModule?.(t)).toBeUndefined();
+    }
+  });
+});

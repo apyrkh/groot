@@ -45,7 +45,7 @@ A name with exactly one candidate SHALL be added with that candidate's edit. A n
 - **THEN** it is not added, and the output lists both candidates
 
 ### Requirement: Adding in passes
-The tool SHALL add names in passes. One pass SHALL apply, per file, the edits of names with one candidate, at most one name per module, and only edits that do not overlap. Edits SHALL stay inside the named file; an edit for another file SHALL refuse the whole call. After a pass is written and synced, the next pass SHALL read the diagnostics and candidates again, so a second name from the same module joins the import the first pass wrote. Passes SHALL stop when a pass adds nothing, or after 5 passes. A `dryRun` SHALL compute only the first pass and SHALL list every name with one candidate as "would add", with no write.
+The tool SHALL add names in passes. One pass SHALL apply, per file, the edits of names with one candidate, at most one name per module, and only edits that do not overlap or start at the same place (two new import lines go to two passes, so the server places the second next to the first). Edits SHALL stay inside the named file; an edit for another file SHALL refuse the whole call. After a pass is written and synced, the next pass SHALL read the diagnostics and candidates again, so a second name from the same module joins the import the first pass wrote. Passes SHALL stop when a pass adds nothing, or after 10 passes. A `dryRun` SHALL compute only the first pass and SHALL list every name with one candidate as "would add", with no write.
 
 #### Scenario: Two names from one module
 - **WHEN** `isArray` and `isObject` each have the one candidate `@vue/shared` and the file has no import from it
@@ -77,7 +77,7 @@ Each pass SHALL be planned in memory from the server's snapshot of each file, wi
 The first line SHALL be `Fixed imports in N file(s) (applied)`, or `Would fix imports in N file(s) (dry run, nothing written)`, where N counts files with a change. Then one section per named file, in path order, with the path relative to the root on its own line and, indented, only the lines that apply:
 - `added: <name> (<module>), ...` (`would add:` for a dry run);
 - `removed unused: <name>, ...` (`would remove unused:`);
-- `several candidates, not added (write the import you want):` then one line per name: `<name> (line L): <module>, <module>, ...`, at most 4 modules and `+K more`, at most 10 names and `+K more names`;
+- `several candidates, not added (write the import you want):` then one line per name: `<name> (line L): <module>, <module>, ...`, at most 4 modules and `+K more`, at most 20 names and `+K more names`;
 - `errors left: E (lsp_diagnostics lists them)`, from the last diagnostics read, when E > 0;
 - a not-supported line from the support check or the remove step;
 - `no import changes` when nothing else applies.

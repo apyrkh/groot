@@ -326,3 +326,55 @@ export function checkClickRename(dir: string): CheckResult {
     }),
   ]);
 }
+
+const VUE_SRC = "packages/runtime-core/src";
+export const VUE_OLD = `${VUE_SRC}/componentProps.ts`;
+export const VUE_NEW = `${VUE_SRC}/componentPropsValidation.ts`;
+/** The modules runtime-core may import from; relative paths must stay in its `src`. */
+const VUE_ALLOWED = new Set(["@vue/shared", "@vue/reactivity"]);
+
+/** The file text without its import declarations, and the module of each import. */
+function splitImports(file: string, text: string): { rest: string; modules: string[] } {
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const modules: string[] = [];
+  let rest = text;
+  for (const st of [...sf.statements].reverse()) {
+    if (!ts.isImportDeclaration(st)) continue;
+    modules.unshift((st.moduleSpecifier as ts.StringLiteral).text);
+    rest = rest.slice(0, st.getFullStart()) + rest.slice(st.getEnd());
+  }
+  return { rest: rest.replace(/^\s+/, ""), modules };
+}
+
+export function checkVueFixImports(dir: string): CheckResult {
+  return all([
+    () => {
+      const changed = git(dir, ["status", "--porcelain", "--untracked-files=all"])
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => l.slice(3))
+        .filter((f) => f !== VUE_OLD && f !== VUE_NEW);
+      return changed.length === 0 ? ok : fail(`changed: ${changed.join(", ")}`);
+    },
+    () => {
+      for (const f of [VUE_OLD, VUE_NEW]) {
+        const now = splitImports(f, read(dir, f)).rest;
+        const before = splitImports(f, git(dir, ["show", `HEAD:${f}`])).rest;
+        if (now !== before) return fail(`code other than imports changed in ${f}`);
+      }
+      return ok;
+    },
+    () => {
+      const bad = splitImports(VUE_NEW, read(dir, VUE_NEW)).modules.filter(
+        (m) => !VUE_ALLOWED.has(m) && !m.startsWith("./"),
+      );
+      return bad.length === 0 ? ok : fail(`${VUE_NEW} imports from ${bad.join(", ")}`);
+    },
+    cmd(dir, "tsc", "node_modules/.bin/tsc", ["--noEmit", "-p", "tsconfig.json"]),
+    cmd(dir, "vitest", "node_modules/.bin/vitest", [
+      "run",
+      ...VITEST,
+      "packages/runtime-core/__tests__/componentProps.spec.ts",
+    ]),
+  ]);
+}

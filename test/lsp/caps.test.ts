@@ -89,3 +89,32 @@ describe("parseCapabilities: file operations", () => {
     expect(parseCapabilities({ capabilities: { workspace: {} } }).willRenameFiles).toBe(false);
   });
 });
+
+describe("code action capabilities", () => {
+  test("true: supported, no kinds, no resolve", () => {
+    const c = parseCapabilities({ capabilities: { codeActionProvider: true } });
+    expect(c.codeAction).toBe(true);
+    expect(c.codeActionKinds).toEqual([]);
+    expect(c.codeActionResolve).toBe(false);
+  });
+
+  test("object with kinds and resolve", () => {
+    const c = parseCapabilities({
+      capabilities: {
+        codeActionProvider: {
+          codeActionKinds: ["quickfix", "source.removeUnusedImports.ts", 3],
+          resolveProvider: true,
+        },
+      },
+    });
+    expect(c.codeAction).toBe(true);
+    expect(c.codeActionKinds).toEqual(["quickfix", "source.removeUnusedImports.ts"]);
+    expect(c.codeActionResolve).toBe(true);
+  });
+
+  test("missing", () => {
+    const c = parseCapabilities({ capabilities: {} });
+    expect(c.codeAction).toBe(false);
+    expect(c.codeActionKinds).toEqual([]);
+  });
+});
