@@ -333,7 +333,7 @@ export const VUE_NEW = `${VUE_SRC}/componentPropsValidation.ts`;
 /** The modules runtime-core may import from; relative paths must stay in its `src`. */
 const VUE_ALLOWED = new Set(["@vue/shared", "@vue/reactivity"]);
 
-/** The file text without its import declarations, and the module of each import. */
+/** The file text without its import declarations and blank lines, and the module of each import. */
 function splitImports(file: string, text: string): { rest: string; modules: string[] } {
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const modules: string[] = [];
@@ -341,9 +341,11 @@ function splitImports(file: string, text: string): { rest: string; modules: stri
   for (const st of [...sf.statements].reverse()) {
     if (!ts.isImportDeclaration(st)) continue;
     modules.unshift((st.moduleSpecifier as ts.StringLiteral).text);
-    rest = rest.slice(0, st.getFullStart()) + rest.slice(st.getEnd());
+    // From the import itself: comments before it (its leading trivia) are code, and stay.
+    rest = rest.slice(0, st.getStart(sf)) + rest.slice(st.getEnd());
   }
-  return { rest: rest.replace(/^\s+/, ""), modules };
+  // Blank lines do not count: a server may insert imports with blank lines around them.
+  return { rest: rest.replace(/^[ \t]*\r?\n/gm, ""), modules };
 }
 
 export function checkVueFixImports(dir: string): CheckResult {
