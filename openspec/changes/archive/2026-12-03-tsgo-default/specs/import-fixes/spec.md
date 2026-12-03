@@ -13,3 +13,7 @@ Before tsgo's code actions for a file, groot SHALL tell tsgo the style of that f
 #### Scenario: Two styles in one call
 - **WHEN** `lsp_fix_imports` adds and removes imports on a TS 7 workspace in a 2-space file without semicolons and in a 4-space file with semicolons
 - **THEN** each file keeps its indent and its semicolon style
+
+#### Scenario: Parallel calls
+- **WHEN** several `lsp_fix_imports` calls on files with different styles run at the same time on one tsgo server
+- **THEN** the style notice and the code-action request of one file run one at a time per server, so each file keeps its own style

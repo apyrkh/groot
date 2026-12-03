@@ -50,7 +50,16 @@ export function configGuard(ctx: EngineContext) {
     const text = await ctx.runtime.readFile(file).catch(() => undefined);
     if (text === undefined) return reason;
     const uri = ctx.runtime.toFileUri(file);
+    if (io.signal.aborted) return reason;
     io.notify("textDocument/didOpen", { textDocument: { uri, languageId, version: 1, text } });
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      io.notify("textDocument/didClose", { textDocument: { uri } });
+    };
+    // The start went on without this check: close now, a later close would hit groot's open.
+    io.signal.addEventListener("abort", close, { once: true });
     try {
       await io.request("textDocument/diagnostic", { textDocument: { uri } }).catch(() => {});
       if (pushes === 0 && reason === undefined) {
@@ -64,7 +73,8 @@ export function configGuard(ctx: EngineContext) {
       }
     } finally {
       wake = undefined;
-      io.notify("textDocument/didClose", { textDocument: { uri } });
+      io.signal.removeEventListener("abort", close);
+      close();
     }
     return reason;
   }

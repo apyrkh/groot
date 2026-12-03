@@ -375,15 +375,31 @@ export class ServerSupervisor {
   private async checkStart(setup: EngineSetup): Promise<void> {
     const client = this._client;
     if (!setup.checkStart || !client) return;
-    const reason = await this.race(
-      setup.checkStart({
-        request: (method, params) => client.request(method, params),
-        notify: (method, params) => client.notify(method, params),
-        ...(this.startFile ? { startFile: this.startFile } : {}),
-      }),
-      CHECK_START_MS,
-    );
-    if (typeof reason === "string") throw new Error(reason);
+    const id = this.provider.id;
+    // An exit during the check fails this attempt: the check swallows request errors, and a
+    // dead process must not be marked as running.
+    const exited = this.procExited.then((): never => {
+      throw new Error(`${id} server exited during start`);
+    });
+    const done = new AbortController();
+    try {
+      const reason = await this.race(
+        Promise.race([
+          setup.checkStart({
+            request: (method, params) => client.request(method, params),
+            notify: (method, params) => client.notify(method, params),
+            signal: done.signal,
+            ...(this.startFile ? { startFile: this.startFile } : {}),
+          }),
+          exited,
+        ]),
+        CHECK_START_MS,
+      );
+      if (typeof reason === "string") throw new Error(reason);
+    } finally {
+      // After a timeout the check undoes what it opened now, before groot opens its documents.
+      done.abort();
+    }
   }
 
   /** An engine notification; a reason from the engine switches the server (see `EngineSetup`). */
@@ -409,10 +425,11 @@ export class ServerSupervisor {
     this._client?.failPending(new Error(`${id} server switched to ${engineName(next)} — retry`));
     const { runtime, logger, root, startFile } = this;
     const ctx = { root, runtime, logger, ...(startFile ? { startFile } : {}) };
+    // Set before the first await: a caller that reads the engine meanwhile sees the next one.
+    this._engine = next;
+    this.onEngine?.(engineName(next));
     this.restartPromise = (async () => {
       await this.discardAttempt();
-      this._engine = next;
-      this.onEngine?.(engineName(next));
       try {
         this._setup = await next.prepare(ctx);
         await this.launch();

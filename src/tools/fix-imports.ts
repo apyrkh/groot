@@ -266,12 +266,13 @@ async function actions(
   only: string,
 ): Promise<CodeAction[]> {
   // The engine may tell the server the file's style first, so the edits keep it.
-  s.access.handle.beforeEdits(s.access.path);
-  const got = await ask<unknown[] | null>(ctx, s, "textDocument/codeAction", {
-    textDocument: textDocument(ctx, s),
-    range,
-    context: { diagnostics, only: [only], triggerKind: 1 },
-  });
+  const got = await s.access.handle.withFileStyle(s.access.path, () =>
+    ask<unknown[] | null>(ctx, s, "textDocument/codeAction", {
+      textDocument: textDocument(ctx, s),
+      range,
+      context: { diagnostics, only: [only], triggerKind: 1 },
+    }),
+  );
   // Some servers answer `only` with other kinds too (ts-ls): keep the wanted kind.
   return (got ?? []).filter(
     (a): a is CodeAction =>

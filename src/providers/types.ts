@@ -189,6 +189,11 @@ export interface EngineSetup {
 export interface StartCheckInput {
   request(method: string, params: unknown): Promise<unknown>;
   notify(method: string, params: unknown): void;
+  /**
+   * Aborted when the start goes on (the check is done or ran out of time): undo what the check
+   * opened at once, so a late close does not hit a document groot opens next.
+   */
+  signal: AbortSignal;
   /** Realpath of the start file, when there is one. */
   startFile?: string;
 }

@@ -9,6 +9,7 @@ import { CONFIG_WAIT_MS, configGuard } from "../../src/providers/ts/config-guard
 import { importSemicolons, indentOf, tsgoFormatSettings } from "../../src/providers/ts/format";
 import type { EngineContext, LanguageProvider } from "../../src/providers/types";
 import { detectRuntime, type Runtime } from "../../src/runtime";
+import { waitFor } from "../fake-lsp/helpers";
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-ts-")));
 afterAll(() => rmSync(base, { recursive: true, force: true }));
@@ -535,6 +536,7 @@ describe("tsgo config guard", () => {
     const t0 = performance.now();
     const reason = await g.checkStart({
       startFile: file,
+      signal: new AbortController().signal,
       notify: (m) => void sent.push(m),
       request: async (m) => {
         sent.push(m);
@@ -571,6 +573,38 @@ describe("tsgo config guard", () => {
     const none = await startCheck(undefined);
     expect(none.reason).toBeUndefined();
     expect(none.ms).toBeGreaterThanOrEqual(CONFIG_WAIT_MS - 5);
+  });
+
+  test("start check: an abort (the start went on) closes the file at once, never later", async () => {
+    const root = newRoot();
+    const file = join(root, "src/a.ts");
+    put(file, "export const a = 1;\n");
+    const g = configGuard(ctxFor(root).ctx);
+    const sent: string[] = [];
+    let answer: (v: unknown) => void = () => {};
+    const done = new AbortController();
+    const check = g.checkStart({
+      startFile: file,
+      signal: done.signal,
+      notify: (m) => void sent.push(m),
+      request: (m) => {
+        sent.push(m);
+        return new Promise((r) => {
+          answer = r;
+        });
+      },
+    });
+    await waitFor(() => sent.length === 2, 3000, "the pull");
+    done.abort();
+    expect(sent).toEqual([
+      "textDocument/didOpen",
+      "textDocument/diagnostic",
+      "textDocument/didClose",
+    ]);
+    // The pull answers late: no second close (groot may have opened the file by now).
+    answer({ items: [] });
+    await check;
+    expect(sent.filter((m) => m === "textDocument/didClose")).toHaveLength(1);
   });
 });
 
@@ -623,6 +657,11 @@ describe("tsgo format settings of a file (before its code actions)", () => {
     );
     expect(importSemicolons('import { a } from "./m";\nimport "./side";\n')).toBe("insert");
     expect(importSemicolons("export const k = 1;\n")).toBeUndefined();
+    expect(
+      importSemicolons(
+        "import a from './a';\nimport b from './b'; /* x */\nimport c from './c'; // y\n",
+      ),
+    ).toBe("insert");
     expect(tsgoFormatSettings("import {\n  a,\n} from './m'\n")).toEqual({
       typescript: {
         format: { indentSize: 2, tabSize: 2, convertTabsToSpaces: true, semicolons: "remove" },

@@ -83,7 +83,8 @@ const targets: Target[] = [
   },
   {
     name: "ts-ls",
-    provider: createTsProvider({ logger }),
+    // Pinned: the default on this TS 6 fixture is tsgo, and this target covers ts-ls (tsserver children).
+    provider: createTsProvider({ logger, engine: "ts-ls" }),
     root: fixture,
     file: `${fixture}/src/index.ts`,
     probe: definitionProbe(fixture),

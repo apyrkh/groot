@@ -51,7 +51,7 @@ export function importSemicolons(text: string): "insert" | "remove" | undefined 
   for (const line of text.split(/\r\n|\r|\n/)) {
     // A one-line import, or the closing line of a multi-line one (`} from "./m"`).
     if (!/^\s*(?:import\b.*\bfrom\s|import\s+["']|\}\s*from\s)/.test(line)) continue;
-    if (/;\s*(?:\/\/.*)?$/.test(line)) withSemi++;
+    if (/;\s*(?:\/\/.*|\/\*.*\*\/\s*)?$/.test(line)) withSemi++;
     else without++;
   }
   if (withSemi === 0 && without === 0) return undefined;
