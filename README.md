@@ -29,7 +29,7 @@ Works on TypeScript, JavaScript, Python and Java projects. Needs Node 22+ or Bun
   - tse rename: 7 to 4 turns.
   - hono callers: tokens -29%, correct 5/5 against 3/5 without groot.
 - **Smaller tool output.** Tool output is 5.4x smaller than `grep + read` over 26 tasks, tool schemas included. This is tool output only, not whole agent tasks ([details](docs/BENCHMARKS.md#tokens)).
-- **Fast.** Warm calls take under 35 ms (p50). A cold start takes about 1.5 s, and up to 8 s on a big monorepo.
+- **Fast.** Warm calls take under 35 ms (p50). On TypeScript the first call takes about 0.1 s on hono, with the default tsgo engine ([details](docs/BENCHMARKS.md)).
 - **Easy to call, any client.** Agents pass `file + line + symbol`, with no exact columns. Works in Claude Code, Codex CLI, Gemini CLI and Cursor.
 
 ## Teach your agent
@@ -76,6 +76,7 @@ When groot tools are present, use them on code instead of text search:
 | `lsp_workspace_symbol` | Find symbols by name across the workspace when you have no file yet (`query`, `limit`) |
 | `symbol_brief` | One call for a symbol: signature, first doc line, ref count and top callers, instead of definition + hover + references. `body: true` adds the source |
 | `lsp_rename` | A workspace-wide rename, written to disk (`dryRun: true` to preview) |
+| `lsp_move_file` | Moves or renames a file and updates every import, in one call. Written to disk (`dryRun: true` to preview). TypeScript and Java; on Python only a rename in the same folder (a move to another folder is refused: basedpyright renames only the last module name) |
 | `lsp_fix_imports` | For up to 20 files: adds the missing imports the server is sure of, removes unused ones (TypeScript; Python adds only), and lists the names with several candidate modules. Written to disk (`dryRun: true` to preview) |
 | `groot_status` | Running language servers: root, readiness, memory, open files |
 
