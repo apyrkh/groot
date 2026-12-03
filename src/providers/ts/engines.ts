@@ -3,6 +3,7 @@ import type { LspDiagnostic } from "../../lsp/diagnostics";
 import type { Runtime } from "../../runtime";
 import { diskChangeNotifier } from "../disk-changes";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
+import { fileFormatting } from "./format";
 import { tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
 import {
   majorOf,
@@ -191,7 +192,12 @@ function tsLs(override: string | undefined): Engine {
           // lsp_rename starts at the declaration, so imports are renamed, not aliased.
           preferences: { providePrefixAndSuffixTextForRename: true },
         },
-        configuration: () => null,
+        // ts-ls asks per file; tsserver's default indent (4 spaces) would restyle the import
+        // blocks that code actions rewrite (lsp_fix_imports).
+        configuration: (section, scopeUri) =>
+          section === "formattingOptions" && scopeUri
+            ? fileFormatting(ctx.runtime, scopeUri)
+            : null,
         pullDiagnostics: tsserverDiagnostics,
         diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime),
         // tsserver answers implementations from the declaring project only.

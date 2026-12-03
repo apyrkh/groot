@@ -103,3 +103,26 @@ describe("lsp_fix_imports (basedpyright)", () => {
     expect(app).not.toMatch(/import fmt/);
   }, 60_000);
 });
+
+describe("lsp_fix_imports keeps the file's indent (ts-ls)", () => {
+  const STYLE: Record<string, string> = {
+    "package.json": `{"name":"fx","type":"module"}\n`,
+    "tsconfig.json": `{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler","noEmit":true,"types":[]},"include":["src"]}\n`,
+    "src/m.ts": "export const a = 1\nexport const b = 2\nexport const c = 3\n",
+    "src/add.ts": "import {\n  a,\n  b,\n} from './m'\n\nexport const x = a + b + c\n",
+    "src/remove.ts": "import {\n  a,\n  b,\n  c,\n} from './m'\n\nexport const x = a + b\n",
+  };
+
+  test("a 2-space multi-line import stays 2-space after an add and after remove-unused", async () => {
+    const { run, read } = setup(STYLE, createTsProvider({ logger }));
+    const r = await run("lsp_fix_imports", { files: ["src/add.ts", "src/remove.ts"] });
+    expect(r.isError).toBeUndefined();
+    expect(read("src/add.ts")).toBe(
+      "import {\n  a,\n  b,\n  c,\n} from './m'\n\nexport const x = a + b + c\n",
+    );
+    const removed = read("src/remove.ts");
+    expect(removed.split(" from ")[0]).not.toMatch(/\bc\b/);
+    expect(removed).toContain("\n  a,\n  b");
+    expect(removed).not.toMatch(/^ {4}/m);
+  }, 60_000);
+});

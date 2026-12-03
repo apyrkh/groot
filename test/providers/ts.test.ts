@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { scanTree } from "../../src/core/dependents";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
+import { indentOf } from "../../src/providers/ts/format";
 import type { EngineContext, LanguageProvider } from "../../src/providers/types";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 
@@ -483,5 +484,23 @@ describe("TS provider: import quick fixes (spike S12 titles)", () => {
     ]) {
       expect(p.importFixModule?.(t)).toBeUndefined();
     }
+  });
+});
+
+describe("TS provider: the indent of a file (formattingOptions for ts-ls)", () => {
+  test("spaces, tabs, JSDoc lines, none", () => {
+    expect(indentOf("import {\n  a,\n} from './m'\nfunction f() {\n    return 1\n}\n")).toEqual({
+      tabSize: 2,
+      insertSpaces: true,
+    });
+    expect(indentOf("function f() {\n\treturn 1\n\t\tx\n}\n")).toEqual({
+      tabSize: 4,
+      insertSpaces: false,
+    });
+    expect(indentOf("/**\n * doc\n */\nfunction f() {\n    return 1\n}\n")).toEqual({
+      tabSize: 4,
+      insertSpaces: true,
+    });
+    expect(indentOf("export const a = 1\n")).toBeUndefined();
   });
 });

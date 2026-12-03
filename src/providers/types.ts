@@ -65,8 +65,11 @@ export interface EngineSetup {
   args: string[];
   env?: Record<string, string>;
   initializationOptions?: unknown;
-  /** Answer for one `workspace/configuration` item. */
-  configuration(section: string | undefined): unknown;
+  /**
+   * Answer for one `workspace/configuration` item; `scopeUri` is the file it is asked for, when
+   * the server names one. May return a promise.
+   */
+  configuration(section: string | undefined, scopeUri?: string): unknown;
   /**
    * Diagnostics of an open document for the state the server has now, for engines whose
    * push diagnostics cannot say "done" (no version, no message for a clean file).

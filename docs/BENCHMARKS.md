@@ -415,7 +415,7 @@ Task `vue-fix-imports`: in `vuejs/core` (pinned `ce70d74`; path aliases `@vue/*`
 - Groot use: 5/5 runs, one `lsp_fix_imports` call each (plus one `ToolSearch`, since the tool is not always loaded). The call added 4 names, removed the 5 unused imports and listed 12 names with several candidates; the agents then wrote the other imports by hand (one `Edit` or `sed` per file).
 - Pass: plain 5/5, groot 5/5. Three groot runs first failed on a check bug (the import strip also dropped the comments before the first import, and ts-ls inserts its imports after a leading comment); fixed in the check, the three stored diffs re-checked and passed, and the records say so.
 - Median per run, plain then groot: $0.08 to 0.08, turns 7 to 8, tool calls 6 to 7, input+cache tokens 133k to 139k, output tokens 1.8k to 1.8k, wall time 19 s to 21 s.
-- One run spent a turn on style: ts-ls's remove-unused edit re-indents the import block (4 spaces), and the agent ran `prettier` to undo it.
+- One run spent a turn on style: ts-ls's remove-unused edit re-indents the import block (4 spaces), and the agent ran `prettier` to undo it. Fixed after the run: groot now gives ts-ls the indent of each file (its `formattingOptions` request).
 
 Reading: the gain rule (2 turns or 15% fewer tokens or $, at an equal pass rate) is not met. On this task a plain agent copies the imports of the old file, which already holds the right modules, so groot has little to add; the value is that groot never writes a guessed module (the servers' own "add all" picks were wrong here, spike S12). No README claim for `lsp_fix_imports`. 5 runs per arm: one sample, one model, one client.
 

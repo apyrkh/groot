@@ -31,3 +31,8 @@
 - [x] 6.4 Dry-run the A/B plan (10 runs, estimate). Ask the user before any paid run (approved by the product owner; 10 runs, $0.85, no gain, no README claim); put the results in `docs/BENCHMARKS.md` after, and the README line only if the reading in design.md Decision 8 shows a gain
 - [x] 6.5 Run `bun run verify`; verify it is green with the task 1.1 count plus the new tests — 942 pass, 10 skip, 0 fail
 - [x] 6.6 Stop any LSP, JVM or Gradle process left by the test runs — none left; scratch vue copies removed
+
+## 7. Follow-up: keep the file's indent
+
+- [x] 7.1 ts-ls: answer `formattingOptions` per file with the file's indent unit (TS provider); verify with a real-server test that a 2-space multi-line import keeps its indent after an add and after remove-unused (fails without the fix)
+- [x] 7.2 Record the tsgo style finding in design.md and for `tsgo-default` in docs/project-context.md

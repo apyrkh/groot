@@ -9,7 +9,11 @@ Start SHALL send `initialize` with the root as `rootUri` and the only workspace 
 
 #### Scenario: Configuration request
 - **WHEN** the server sends `workspace/configuration`
-- **THEN** groot answers with the engine's settings for each requested section, in order
+- **THEN** groot answers with the engine's settings for each requested section and file (`scopeUri`), in order
+
+#### Scenario: Formatting options of a file (ts-ls)
+- **WHEN** ts-ls asks for the section `formattingOptions` with the `scopeUri` of a file indented with 2 spaces
+- **THEN** groot answers `tabSize: 2, insertSpaces: true`
 
 #### Scenario: File operations
 - **WHEN** the server declares `workspace.fileOperations.willRename` with filters

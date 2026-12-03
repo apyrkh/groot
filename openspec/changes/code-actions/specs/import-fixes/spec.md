@@ -58,6 +58,10 @@ After the adding passes, the tool SHALL ask each file's server for the action of
 - **WHEN** `componentProps.ts` still imports `capitalize` and `makeMap`, which the moved code used
 - **THEN** both imports are removed, and the output lists them as removed
 
+#### Scenario: Indent kept (ts-ls)
+- **WHEN** a file imports with a 2-space multi-line block and one name in it is unused, or one name is added to it
+- **THEN** the block keeps its 2-space indent
+
 #### Scenario: Python
 - **WHEN** a Python file with an unused import is named and `basedpyright` serves it
 - **THEN** the import stays, and the section says that `basedpyright` does not remove unused imports
