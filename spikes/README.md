@@ -111,3 +111,11 @@ Tiny built-in fixtures (TS, Python, Java) in `spikes/.cache/s8/`. Asks each serv
 ```sh
 bun spikes/s8-file-rename.ts all       # or one of: ts-ls tsgo basedpyright pyright jdtls; writes results/s8-file-rename.json
 ```
+
+## S11 (code actions for imports)
+
+```sh
+bun spikes/s11-code-actions.ts all       # ts-ls, tsgo, basedpyright, jdtls on tiny fixtures
+git clone https://github.com/vuejs/core <dir> && git -C <dir> checkout ce70d74e973e9a0e48af3d828955d592a0dfb979
+bun spikes/s11-code-actions-vue.ts <dir> all   # ts-ls and tsgo after a code move in vue (no install needed)
+```
