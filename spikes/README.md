@@ -34,6 +34,10 @@ bun spikes/s1-crosspackage.ts 3              # S1 extra: cross-package reference
 bun spikes/s2-readiness.ts 10                # S2: 10 cold poll runs + 10 cold algorithm runs per engine per repo
 bun spikes/s3-runtime-parity.ts all 20       # S3: bun/bun-spawn, node/node-cp, bun/node-cp, then compare
 bun spikes/s4-tsgo.ts all 5                  # S4: tsgo (TS 7) vs ts-ls: bakeoff, readiness, config, ts7 (phases can run alone)
+S4_OUT=s9-darwin bun spikes/s4-tsgo.ts bakeoff 3   # S9 Q1/measures: the S4 phases again, results as s9-<os>-*.json
+bun spikes/s9-tsgo-default.ts parity|code-actions|config|diagnostics|cost [runs]   # S9: tsgo as the default on TS 6 workspaces
+S9_TSC=$PWD/node_modules/typescript/bin/tsc UPDATE_GOLDEN=1 bun test --preload ./spikes/s9/preload-tsgo.ts test/tools   # S9 Q3: tool goldens on tsgo; git diff test/tools/golden, then git checkout it
+bun run build && bash spikes/s9/install-size.sh > spikes/results/s9-install-<os>-<cpu>.json   # S9 Q2: install size via npx and bunx
 bun spikes/s11-move-symbol.ts                # S11: move a symbol to a new file through code actions, judged by the repo's own tsc (works in copies of the clones; set S11_DIR_HONO / S11_DIR_TSE to use other clone dirs)
 ```
 

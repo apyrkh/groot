@@ -5,9 +5,11 @@ import { dirname, join } from "node:path";
 import { scanTree } from "../../src/core/dependents";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
-import { indentOf } from "../../src/providers/ts/format";
+import { CONFIG_WAIT_MS, configGuard } from "../../src/providers/ts/config-guard";
+import { importSemicolons, indentOf, tsgoFormatSettings } from "../../src/providers/ts/format";
 import type { EngineContext, LanguageProvider } from "../../src/providers/types";
 import { detectRuntime, type Runtime } from "../../src/runtime";
+import { waitFor } from "../fake-lsp/helpers";
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-ts-")));
 afterAll(() => rmSync(base, { recursive: true, force: true }));
@@ -109,26 +111,26 @@ describe("TS provider: files", () => {
   });
 
   test("provider has no engine runtime state until prepared", async () => {
-    expect((await enginesFor(p, newRoot())).map((e) => e.id)).toEqual(["ts-ls"]);
+    expect((await enginesFor(p, newRoot())).map((e) => e.id)).toEqual(["tsgo", "ts-ls"]);
   });
 });
 
 describe("TS engines", () => {
-  test("default is ts-ls, vtsls is opt-in, unknown warns and uses the default", async () => {
+  test("default is tsgo with the ts-ls fallback, vtsls is opt-in, unknown warns and uses the default", async () => {
     const lines: string[] = [];
     const rt = { ...detectRuntime(), writeStderr: (t: string) => void lines.push(t) };
     const log = createLogger(rt, "info");
     const ids = async (engine?: string, root = newRoot()) =>
       (await enginesFor(createTsProvider({ logger: log, engine }), root)).map((e) => e.id);
-    expect(await ids()).toEqual(["ts-ls"]);
+    expect(await ids()).toEqual(["tsgo", "ts-ls"]);
     expect(await ids("vtsls")).toEqual(["vtsls"]);
     expect(await ids("ts-ls")).toEqual(["ts-ls"]);
     expect(lines).toHaveLength(0);
-    expect(await ids("foo")).toEqual(["ts-ls"]);
+    expect(await ids("foo")).toEqual(["tsgo", "ts-ls"]);
     expect(lines.join("")).toContain('unknown GROOT_TS_ENGINE "foo", using the default');
   });
 
-  test("choice per root: tsgo with ts-ls fallback on TS 7, opt-in on TS 6", async () => {
+  test("choice per root: tsgo with ts-ls fallback on TS 7 and TS 6, ts-ls as the way back", async () => {
     const ids = async (opts: { engine?: string; serverPath?: string }, root: string) =>
       (await enginesFor(createTsProvider({ logger: quiet, ...opts }), root)).map((e) => e.id);
     const ts7 = newRoot();
@@ -136,7 +138,8 @@ describe("TS engines", () => {
     const ts6 = newRoot();
     putTs(ts6, "6.0.3");
     expect(await ids({}, ts7)).toEqual(["tsgo", "ts-ls"]);
-    expect(await ids({}, ts6)).toEqual(["ts-ls"]);
+    expect(await ids({}, ts6)).toEqual(["tsgo", "ts-ls"]);
+    expect(await ids({ engine: "ts-ls" }, ts6)).toEqual(["ts-ls"]);
     expect(await ids({ engine: "tsgo" }, ts6)).toEqual(["tsgo", "ts-ls"]);
     expect(await ids({ engine: "ts-ls" }, ts7)).toEqual(["ts-ls"]);
     expect(await ids({ engine: "vtsls" }, ts7)).toEqual(["vtsls"]);
@@ -169,7 +172,7 @@ describe("TS engines", () => {
     const p1 = createTsProvider({ logger: quiet, serverPath: override });
     expect((await prepareFirst(p1, root, { which })).command).toBe(override);
 
-    const p2 = createTsProvider({ logger: quiet });
+    const p2 = createTsProvider({ logger: quiet, engine: "ts-ls" });
     const s2 = await prepareFirst(p2, root, { which });
     expect(s2.command).toBe(project);
     expect(s2.args).toEqual(["--stdio"]);
@@ -198,7 +201,7 @@ describe("TS engines", () => {
   });
 
   test("ts-ls ignores a missing bundled package with a clear error", async () => {
-    const p = createTsProvider({ logger: quiet });
+    const p = createTsProvider({ logger: quiet, engine: "ts-ls" });
     await expect(
       prepareFirst(p, newRoot(), { resolvePackageDir: () => undefined }),
     ).rejects.toThrow("typescript-language-server not found");
@@ -266,7 +269,8 @@ describe("TypeScript pick", () => {
     expect((await ts(ws).run()).statusDetail).toBe("TS 5.4.2 (workspace)");
     const names = async (engine?: string) =>
       (await enginesFor(createTsProvider({ logger: quiet, engine }), newRoot())).map((e) => e.name);
-    expect(await names()).toEqual(["typescript-language-server"]);
+    expect(await names()).toEqual(["tsgo", "typescript-language-server"]);
+    expect(await names("ts-ls")).toEqual(["typescript-language-server"]);
     expect(await names("vtsls")).toEqual(["vtsls"]);
     expect(await names("tsgo")).toEqual(["tsgo", "typescript-language-server"]);
   });
@@ -449,11 +453,25 @@ describe("tsgo engine", () => {
     expect(setup.statusDetail).toBe("TS 7.1.0 (PATH)");
   });
 
-  test("PATH tsc of TS 6 is skipped: not found, one line", async () => {
+  test("PATH tsc of TS 6 is skipped: the bundled TypeScript 7 runs", async () => {
     const root = newRoot();
     putTs(root, "6.0.3");
     const bin = putTsPkg(join(base, "global6/typescript"), "6.0.3");
-    const err = await prepareTsgo(root, { which: async () => bin }).catch((e: Error) => e);
+    const { setup } = await prepareTsgo(root, { which: async () => bin });
+    const { platform, arch } = detectRuntime();
+    expect(setup.command).toContain(`@typescript/typescript-${platform}-${arch}/lib/tsc`);
+    expect(setup.args).toEqual(["--lsp", "--stdio"]);
+    expect(setup.statusDetail).toMatch(/^TS 7\.\d+\.\d+ \(bundled\)$/);
+  });
+
+  test("no TypeScript 7 anywhere: not found, one line", async () => {
+    const root = newRoot();
+    putTs(root, "6.0.3");
+    const bin = putTsPkg(join(base, "global6b/typescript"), "6.0.3");
+    const err = await prepareTsgo(root, {
+      which: async () => bin,
+      resolvePackageDir: () => undefined,
+    }).catch((e: Error) => e);
     expect((err as Error).message).toContain("tsc of TypeScript 7 not found");
     expect((err as Error).message.split("\n")).toHaveLength(1);
   });
@@ -466,6 +484,127 @@ describe("tsgo engine", () => {
     const { setup } = await prepareTsgo(root, {}, override);
     expect(setup.command).toBe(override);
     expect(setup.statusDetail).toBe("TS ? (override)");
+  });
+});
+
+describe("TS diagnostics engines (tsgo on a TS 6 workspace)", () => {
+  const p = createTsProvider({ logger: quiet });
+  const ids = async (root: string, serving: string) =>
+    (await p.diagnosticsEngines?.(ctxFor(root).ctx, serving))?.map((e) => e.id);
+
+  test("ts-ls answers diagnostics when tsgo serves a root below TS 7 or with no TypeScript", async () => {
+    const ts6 = newRoot();
+    putTs(ts6, "6.0.3");
+    expect(await ids(ts6, "tsgo")).toEqual(["ts-ls"]);
+    expect(await ids(newRoot(), "tsgo")).toEqual(["ts-ls"]);
+  });
+
+  test("no second server on a TS 7 root or when ts-ls serves", async () => {
+    const ts7 = newRoot();
+    putTs(ts7, "7.0.2", false);
+    expect(await ids(ts7, "tsgo")).toBeUndefined();
+    const ts6 = newRoot();
+    putTs(ts6, "6.0.3");
+    expect(await ids(ts6, "ts-ls")).toBeUndefined();
+  });
+});
+
+describe("tsgo config guard", () => {
+  const push = (uri: string, codes: number[]) => ({
+    uri,
+    diagnostics: codes.map((code) => ({ code, message: `Option removed (${code}).\n  more` })),
+  });
+
+  test("a removed option in a project config is a reason; others are not", () => {
+    const g = configGuard(ctxFor(newRoot()).ctx);
+    const pd = "textDocument/publishDiagnostics";
+    expect(g.notice(pd, push("file:///r/tsconfig.json", []))).toBeUndefined();
+    expect(g.notice(pd, push("file:///r/src/a.ts", [5102]))).toBeUndefined();
+    expect(g.notice("$/progress", push("file:///r/tsconfig.json", [5102]))).toBeUndefined();
+    expect(g.notice(pd, push("file:///r/tsconfig.json", [2307]))).toBeUndefined();
+    expect(g.notice(pd, push("file:///r/pkg/tsconfig.build.json", [5108]))).toBe(
+      "tsconfig.build.json: TS5108 Option removed (5108).",
+    );
+  });
+
+  const startCheck = async (codes: number[] | undefined) => {
+    const root = newRoot();
+    const file = join(root, "src/a.ts");
+    put(file, "export const a = 1;\n");
+    const g = configGuard(ctxFor(root).ctx);
+    const sent: string[] = [];
+    const t0 = performance.now();
+    const reason = await g.checkStart({
+      startFile: file,
+      signal: new AbortController().signal,
+      notify: (m) => void sent.push(m),
+      request: async (m) => {
+        sent.push(m);
+        if (codes) {
+          setTimeout(
+            () =>
+              g.notice(
+                "textDocument/publishDiagnostics",
+                push(`file://${root}/tsconfig.json`, codes),
+              ),
+            20,
+          );
+        }
+        return { items: [] };
+      },
+    });
+    return { reason, sent, ms: performance.now() - t0 };
+  };
+
+  test("start check: opens the start file, waits for the config push, closes it", async () => {
+    const ok = await startCheck([]);
+    expect(ok.reason).toBeUndefined();
+    expect(ok.sent).toEqual([
+      "textDocument/didOpen",
+      "textDocument/diagnostic",
+      "textDocument/didClose",
+    ]);
+    expect(ok.ms).toBeLessThan(CONFIG_WAIT_MS);
+    const bad = await startCheck([5102]);
+    expect(bad.reason).toBe("tsconfig.json: TS5102 Option removed (5102).");
+  });
+
+  test("start check: no config push ends after the short wait", async () => {
+    const none = await startCheck(undefined);
+    expect(none.reason).toBeUndefined();
+    expect(none.ms).toBeGreaterThanOrEqual(CONFIG_WAIT_MS - 5);
+  });
+
+  test("start check: an abort (the start went on) closes the file at once, never later", async () => {
+    const root = newRoot();
+    const file = join(root, "src/a.ts");
+    put(file, "export const a = 1;\n");
+    const g = configGuard(ctxFor(root).ctx);
+    const sent: string[] = [];
+    let answer: (v: unknown) => void = () => {};
+    const done = new AbortController();
+    const check = g.checkStart({
+      startFile: file,
+      signal: done.signal,
+      notify: (m) => void sent.push(m),
+      request: (m) => {
+        sent.push(m);
+        return new Promise((r) => {
+          answer = r;
+        });
+      },
+    });
+    await waitFor(() => sent.length === 2, 3000, "the pull");
+    done.abort();
+    expect(sent).toEqual([
+      "textDocument/didOpen",
+      "textDocument/diagnostic",
+      "textDocument/didClose",
+    ]);
+    // The pull answers late: no second close (groot may have opened the file by now).
+    answer({ items: [] });
+    await check;
+    expect(sent.filter((m) => m === "textDocument/didClose")).toHaveLength(1);
   });
 });
 
@@ -508,5 +647,36 @@ describe("TS provider: the indent of a file (formattingOptions for ts-ls)", () =
     const text =
       "function f() {\n    const s = `\n  text\n`\n    if (s) {\n        g(a,\n          b)\n    }\n}\n";
     expect(indentOf(text)).toEqual({ tabSize: 4, insertSpaces: true });
+  });
+});
+
+describe("tsgo format settings of a file (before its code actions)", () => {
+  test("indent and import semicolons", () => {
+    expect(importSemicolons("import { a } from './m'\nimport {\n  b,\n} from './n'\n")).toBe(
+      "remove",
+    );
+    expect(importSemicolons('import { a } from "./m";\nimport "./side";\n')).toBe("insert");
+    expect(importSemicolons("export const k = 1;\n")).toBeUndefined();
+    expect(
+      importSemicolons(
+        "import a from './a';\nimport b from './b'; /* x */\nimport c from './c'; // y\n",
+      ),
+    ).toBe("insert");
+    expect(tsgoFormatSettings("import {\n  a,\n} from './m'\n")).toEqual({
+      typescript: {
+        format: { indentSize: 2, tabSize: 2, convertTabsToSpaces: true, semicolons: "remove" },
+      },
+      javascript: {
+        format: { indentSize: 2, tabSize: 2, convertTabsToSpaces: true, semicolons: "remove" },
+      },
+      "js/ts": {
+        format: { indentSize: 2, tabSize: 2, convertTabsToSpaces: true, semicolons: "remove" },
+      },
+    });
+    expect(tsgoFormatSettings("export const k = 1\n")).toEqual({
+      typescript: { format: { semicolons: "ignore" } },
+      javascript: { format: { semicolons: "ignore" } },
+      "js/ts": { format: { semicolons: "ignore" } },
+    });
   });
 });

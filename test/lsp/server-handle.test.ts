@@ -4,8 +4,9 @@ import { CancelledError, RequestTimeoutError } from "../../src/lsp/client";
 import { PullReadiness } from "../../src/lsp/pull-readiness";
 import { Readiness, systemClock } from "../../src/lsp/readiness";
 import { ServerHandle } from "../../src/lsp/server-handle";
-import type { Engine } from "../../src/providers/types";
+import type { Engine, EngineSetup } from "../../src/providers/types";
 import { makeEnv, pidAlive, sleep, type TestEnv, waitFor } from "../fake-lsp/helpers";
+import { createFakeProvider } from "../fake-lsp/provider";
 import type { Scenario } from "../fake-lsp/server";
 
 interface State {
@@ -888,5 +889,124 @@ describe("start cleanup", () => {
     expect((err as Error).message).toBe("bad readiness");
     expect(pid).toBeDefined();
     await waitFor(() => !pidAlive(pid), 3000, "process exit");
+  });
+});
+
+describe("engine hooks (start check, switch, file style)", () => {
+  /** A fake engine (same scenario) with extra setup fields, tried before the plain fake engine. */
+  function guarded(extra: Partial<EngineSetup>, scenario: Scenario = {}): Engine {
+    const plain = createFakeProvider(scenario);
+    return {
+      id: "guarded",
+      name: "guarded-engine",
+      prepare: async (ctx) => ({
+        ...((await (await plain.engines(ctx))[0]?.prepare(ctx)) as EngineSetup),
+        ...extra,
+      }),
+    };
+  }
+  const warnLines = () => env.logs.filter((l) => l.includes("] warn:") || l.includes("] error:"));
+
+  test("a start check that refuses: the next engine runs, one warning line with the reason", async () => {
+    const g = guarded({ checkStart: async () => "tsconfig.json: TS5102 Option removed" });
+    env = makeEnv({}, { before: [g] });
+    const h = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider: env.provider,
+      root: env.root,
+    });
+    handles.push(h);
+    expect(h.statusInfo().engine).toBe("fake-engine");
+    const lines = warnLines();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("guarded-engine could not start: tsconfig.json: TS5102");
+    expect(lines[0]).toContain("using fake-engine");
+  });
+
+  test("withFileStyle: the style hook and its request run one at a time per server", async () => {
+    const order: string[] = [];
+    const g = guarded({
+      beforeEdits: ({ text }) => void order.push(`style ${text.trim()}`),
+    });
+    env = makeEnv({}, { before: [g] });
+    const h = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider: env.provider,
+      root: env.root,
+    });
+    handles.push(h);
+    const a = env.file("a.fake", "A\n");
+    const b = env.file("b.fake", "B\n");
+    await h.open(a);
+    await h.open(b);
+    const ask = (name: string, ms: number) => async () => {
+      order.push(`ask ${name}`);
+      await sleep(ms);
+      order.push(`done ${name}`);
+      return name;
+    };
+    const got = await Promise.all([
+      h.withFileStyle(a, ask("a", 100)),
+      h.withFileStyle(b, ask("b", 10)),
+    ]);
+    expect(got).toEqual(["a", "b"]);
+    expect(order).toEqual(["style A", "ask a", "done a", "style B", "ask b", "done b"]);
+  });
+
+  test("a crash during the start check: the next engine runs (no dead process marked running)", async () => {
+    // The check swallows request errors and answers late; the exit must still fail the attempt.
+    const g = guarded(
+      { checkStart: () => new Promise((r) => setTimeout(() => r(undefined), 1000)) },
+      { crashAfterInitMs: 50 },
+    );
+    env = makeEnv({}, { before: [g] });
+    const h = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider: env.provider,
+      root: env.root,
+    });
+    handles.push(h);
+    expect(h.statusInfo().engine).toBe("fake-engine");
+    expect(h.status).toBe("running");
+    expect(pidAlive(h.pid as number)).toBe(true);
+    const lines = warnLines();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("guarded-engine could not start: fake server exited during start");
+  });
+
+  test("a notice with a reason later: the server switches to the next engine and reopens files", async () => {
+    const scenario: Scenario = {
+      diag: { mode: "push" },
+      notifications: [{ method: "fake/refuse", params: {}, ms: 300 }],
+    };
+    const g = guarded(
+      {
+        onNotification: (method) =>
+          method === "fake/refuse" ? "config removed an option" : undefined,
+      },
+      scenario,
+    );
+    env = makeEnv(scenario, { before: [g], quietMs: 50 });
+    const h = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider: env.provider,
+      root: env.root,
+    });
+    handles.push(h);
+    expect(h.statusInfo().engine).toBe("guarded-engine");
+    await h.open(env.file("a.fake"));
+    await waitFor(
+      () => h.statusInfo().engine === "fake-engine" && h.status === "running",
+      5000,
+      "switch",
+    );
+    expect((await state(h)).received).toContain("textDocument/didOpen");
+    expect((await h.waitReady()).ready).toBe(true);
+    expect(env.logs.filter((l) => l.includes("cannot serve this root"))).toHaveLength(1);
+    expect(warnLines()).toHaveLength(0);
   });
 });

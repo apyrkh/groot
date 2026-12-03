@@ -1,0 +1,1615 @@
+{
+ "date": "2026-12-03T21:19:22.505Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "tsls": "6.1.0",
+  "typescript6": "6.0.3",
+  "typescript7": "7.0.2",
+  "node": "v24.18.1",
+  "bunNodeCompat": "v26.12.1",
+  "bun": "1.4.6"
+ },
+ "runsPerEngine": 3,
+ "phase": "bakeoff",
+ "repos": {
+  "hono": {
+   "sha": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+   "runs": [
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "dependentsOpened": 2,
+       "readyMs": 500,
+       "noDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 41,
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "dependentsOpened": 2,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 57,
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "dependentsOpened": 2,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 44,
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 67,
+     "coldStartMs": 1473,
+     "rssAfterFirstMB": 953,
+     "processTree": [
+      "node",
+      "node",
+      "node",
+      "node"
+     ],
+     "serverInfo": null,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"workspace\"}",
+     "rssAfterAllMB": 1552,
+     "processesGone3sAfterShutdown": true
+    },
+    {
+     "engine": "tsgo",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 41,
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 57,
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 44,
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 665,
+     "coldStartMs": 736,
+     "rssAfterFirstMB": 207,
+     "processTree": [
+      "tsc"
+     ],
+     "serverInfo": {
+      "name": "typescript-go",
+      "version": "7.0.2"
+     },
+     "tsVersionMsg": null,
+     "rssAfterAllMB": 92,
+     "processesGone3sAfterShutdown": true
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "dependentsOpened": 2,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 41,
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "dependentsOpened": 2,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 57,
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "dependentsOpened": 2,
+       "readyMs": 0,
+       "noDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 44,
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 70,
+     "coldStartMs": 1383,
+     "rssAfterFirstMB": 947,
+     "processTree": [
+      "node",
+      "node",
+      "node",
+      "node"
+     ],
+     "serverInfo": null,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"workspace\"}",
+     "rssAfterAllMB": 1556,
+     "processesGone3sAfterShutdown": true
+    },
+    {
+     "engine": "tsgo",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 41,
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 57,
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 44,
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 92,
+     "coldStartMs": 176,
+     "rssAfterFirstMB": 201,
+     "processTree": [
+      "tsc"
+     ],
+     "serverInfo": {
+      "name": "typescript-go",
+      "version": "7.0.2"
+     },
+     "tsVersionMsg": null,
+     "rssAfterAllMB": 170,
+     "processesGone3sAfterShutdown": true
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "dependentsOpened": 2,
+       "readyMs": 500,
+       "noDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 41,
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "dependentsOpened": 2,
+       "readyMs": 500,
+       "noDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 57,
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "dependentsOpened": 2,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 44,
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 113,
+     "coldStartMs": 1810,
+     "rssAfterFirstMB": 953,
+     "processTree": [
+      "node",
+      "node",
+      "node",
+      "node"
+     ],
+     "serverInfo": null,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"workspace\"}",
+     "rssAfterAllMB": 1538,
+     "processesGone3sAfterShutdown": true
+    },
+    {
+     "engine": "tsgo",
+     "symbols": [
+      {
+       "name": "compose",
+       "truthRefs": 41,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 41,
+        "got": 41,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "HonoRequest",
+       "truthRefs": 54,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 57,
+        "got": 57,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 3,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "parseBody",
+       "truthRefs": 44,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 44,
+        "got": 44,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 72,
+     "coldStartMs": 157,
+     "rssAfterFirstMB": 204,
+     "processTree": [
+      "tsc"
+     ],
+     "serverInfo": {
+      "name": "typescript-go",
+      "version": "7.0.2"
+     },
+     "tsVersionMsg": null,
+     "rssAfterAllMB": 311,
+     "processesGone3sAfterShutdown": true
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "runs": 3,
+     "coldStartMsMedian": 1473,
+     "coldStartMs": [
+      1473,
+      1383,
+      1810
+     ],
+     "rssAfterFirstMBMedian": 953,
+     "rssAfterAllMBMedian": 1552,
+     "refsMissingNoDeps": 0,
+     "refsExtraNoDeps": 0,
+     "docExtraNoDeps": 9,
+     "refsMissingWithDeps": 0,
+     "refsExtraWithDeps": 0,
+     "docExtraWithDeps": 9,
+     "prepareRenameOk": "9/9",
+     "renameMissing": 0,
+     "renameExtra": 0,
+     "renameDocExtra": 9,
+     "renameErrors": 0,
+     "readyCaps": 0,
+     "cleanExits": 3
+    },
+    "tsgo": {
+     "runs": 3,
+     "coldStartMsMedian": 176,
+     "coldStartMs": [
+      736,
+      176,
+      157
+     ],
+     "rssAfterFirstMBMedian": 204,
+     "rssAfterAllMBMedian": 170,
+     "refsMissingNoDeps": 0,
+     "refsExtraNoDeps": 0,
+     "docExtraNoDeps": 9,
+     "refsMissingWithDeps": 0,
+     "refsExtraWithDeps": 0,
+     "docExtraWithDeps": 9,
+     "prepareRenameOk": "9/9",
+     "renameMissing": 0,
+     "renameExtra": 0,
+     "renameDocExtra": 9,
+     "renameErrors": 0,
+     "readyCaps": 9,
+     "cleanExits": 3
+    }
+   }
+  },
+  "tse": {
+   "sha": "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
+   "runs": [
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "dependentsOpened": 5,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 17,
+        "missing": 1,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [
+         "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+        ],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 152,
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       }
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "dependentsOpened": 2,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 7,
+        "missing": 42,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+         "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+         "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+        ],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 49,
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "dependentsOpened": 1,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 12,
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 63,
+     "coldStartMs": 1222,
+     "rssAfterFirstMB": 808,
+     "processTree": [
+      "node",
+      "node",
+      "node",
+      "node"
+     ],
+     "serverInfo": null,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"bundled\"}",
+     "rssAfterAllMB": 1088,
+     "processesGone3sAfterShutdown": true
+    },
+    {
+     "engine": "tsgo",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "dependentsOpened": 5,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       },
+       "withDeps": {
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 152,
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       }
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 49,
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "dependentsOpened": 1,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 12,
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 67,
+     "coldStartMs": 127,
+     "rssAfterFirstMB": 118,
+     "processTree": [
+      "tsc"
+     ],
+     "serverInfo": {
+      "name": "typescript-go",
+      "version": "7.0.2"
+     },
+     "tsVersionMsg": null,
+     "rssAfterAllMB": 589,
+     "processesGone3sAfterShutdown": true
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "dependentsOpened": 5,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 17,
+        "missing": 1,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [
+         "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+        ],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 152,
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       }
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "dependentsOpened": 2,
+       "readyMs": 500,
+       "noDeps": {
+        "got": 7,
+        "missing": 42,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+         "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+         "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+        ],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 49,
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "dependentsOpened": 1,
+       "readyMs": 500,
+       "noDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 12,
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 81,
+     "coldStartMs": 1215,
+     "rssAfterFirstMB": 810,
+     "processTree": [
+      "node",
+      "node",
+      "node",
+      "node"
+     ],
+     "serverInfo": null,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"bundled\"}",
+     "rssAfterAllMB": 1264,
+     "processesGone3sAfterShutdown": true
+    },
+    {
+     "engine": "tsgo",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "dependentsOpened": 5,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       },
+       "withDeps": {
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 152,
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       }
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 49,
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "dependentsOpened": 1,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 12,
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 76,
+     "coldStartMs": 123,
+     "rssAfterFirstMB": 120,
+     "processTree": [
+      "tsc"
+     ],
+     "serverInfo": {
+      "name": "typescript-go",
+      "version": "7.0.2"
+     },
+     "tsVersionMsg": null,
+     "rssAfterAllMB": 705,
+     "processesGone3sAfterShutdown": true
+    },
+    {
+     "engine": "ts-ls",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "dependentsOpened": 5,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 17,
+        "missing": 1,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [
+         "packages/eslint-plugin/src/rules/no-meaningless-void-operator.ts:54:33"
+        ],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 152,
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       }
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "dependentsOpened": 2,
+       "readyMs": 500,
+       "noDeps": {
+        "got": 7,
+        "missing": 42,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:19:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:207:12",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:256:14",
+         "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:108:6",
+         "packages/eslint-plugin/src/rules/no-redundant-type-constituents.ts:9:2"
+        ],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 49,
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "dependentsOpened": 1,
+       "readyMs": 501,
+       "noDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 12,
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 99,
+     "coldStartMs": 1178,
+     "rssAfterFirstMB": 811,
+     "processTree": [
+      "node",
+      "node",
+      "node",
+      "node"
+     ],
+     "serverInfo": null,
+     "tsVersionMsg": "{\"version\":\"6.0.3\",\"source\":\"bundled\"}",
+     "rssAfterAllMB": 1222,
+     "processesGone3sAfterShutdown": true
+    },
+    {
+     "engine": "tsgo",
+     "symbols": [
+      {
+       "name": "getParserServices",
+       "truthRefs": 18,
+       "dependentsOpened": 5,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       },
+       "withDeps": {
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 152,
+        "got": 152,
+        "missing": 0,
+        "extra": 134,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": [
+         "packages/eslint-plugin/src/rules/await-thenable.ts:15:2",
+         "packages/eslint-plugin/src/rules/await-thenable.ts:80:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:10:21",
+         "packages/eslint-plugin/src/rules/consistent-return.ts:42:21",
+         "packages/eslint-plugin/src/rules/consistent-type-assertions.ts:147:31"
+        ]
+       }
+      },
+      {
+       "name": "isTypeAnyType",
+       "truthRefs": 49,
+       "dependentsOpened": 2,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 49,
+        "got": 49,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      },
+      {
+       "name": "getStaticStringValue",
+       "truthRefs": 12,
+       "dependentsOpened": 1,
+       "readyMs": "cap",
+       "noDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "withDeps": {
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       },
+       "prepareRenameOk": true,
+       "rename": {
+        "edits": 12,
+        "got": 12,
+        "missing": 0,
+        "extra": 0,
+        "docExtra": 0,
+        "missingSample": [],
+        "extraSample": []
+       }
+      }
+     ],
+     "initMs": 75,
+     "coldStartMs": 115,
+     "rssAfterFirstMB": 119,
+     "processTree": [
+      "tsc"
+     ],
+     "serverInfo": {
+      "name": "typescript-go",
+      "version": "7.0.2"
+     },
+     "tsVersionMsg": null,
+     "rssAfterAllMB": 829,
+     "processesGone3sAfterShutdown": true
+    }
+   ],
+   "summary": {
+    "ts-ls": {
+     "runs": 3,
+     "coldStartMsMedian": 1215,
+     "coldStartMs": [
+      1222,
+      1215,
+      1178
+     ],
+     "rssAfterFirstMBMedian": 810,
+     "rssAfterAllMBMedian": 1222,
+     "refsMissingNoDeps": 129,
+     "refsExtraNoDeps": 0,
+     "docExtraNoDeps": 0,
+     "refsMissingWithDeps": 0,
+     "refsExtraWithDeps": 402,
+     "docExtraWithDeps": 0,
+     "prepareRenameOk": "9/9",
+     "renameMissing": 0,
+     "renameExtra": 402,
+     "renameDocExtra": 0,
+     "renameErrors": 0,
+     "readyCaps": 0,
+     "cleanExits": 3
+    },
+    "tsgo": {
+     "runs": 3,
+     "coldStartMsMedian": 123,
+     "coldStartMs": [
+      127,
+      123,
+      115
+     ],
+     "rssAfterFirstMBMedian": 119,
+     "rssAfterAllMBMedian": 705,
+     "refsMissingNoDeps": 0,
+     "refsExtraNoDeps": 402,
+     "docExtraNoDeps": 0,
+     "refsMissingWithDeps": 0,
+     "refsExtraWithDeps": 402,
+     "docExtraWithDeps": 0,
+     "prepareRenameOk": "9/9",
+     "renameMissing": 0,
+     "renameExtra": 402,
+     "renameDocExtra": 0,
+     "renameErrors": 0,
+     "readyCaps": 9,
+     "cleanExits": 3
+    }
+   }
+  }
+ },
+ "note": "hono from the first session, tse rerun after a path fix (the cache link made server paths not match); both on the same machine"
+}

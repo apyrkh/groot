@@ -165,8 +165,37 @@ export interface EngineSetup {
    * Used by `lsp_hover` and `symbol_brief`.
    */
   cleanHover?(text: string): string;
-  /** Engine-specific notifications (for example a version notice). */
-  onNotification?(method: string, params: unknown): void;
+  /**
+   * Engine-specific notifications (for example a version notice), and
+   * `textDocument/publishDiagnostics` for files groot did not open (for example a project
+   * config). A returned one-line reason means this engine cannot serve the root: a running
+   * server then switches to the next engine of its list.
+   */
+  onNotification?(method: string, params: unknown): string | undefined;
+  /**
+   * Runs right after `initialize` when another engine is left: a one-line reason refuses this
+   * root, and the next engine starts instead (the fallback warning names the reason).
+   */
+  checkStart?(io: StartCheckInput): Promise<string | undefined>;
+  /**
+   * Runs before groot asks the server for edits in an open file (code actions): the engine may
+   * tell the server the style of that file (for example its indent) through `notify`, for a
+   * server that reads its format settings only from the client's settings, not per file.
+   */
+  beforeEdits?(input: { text: string; notify(method: string, params: unknown): void }): void;
+}
+
+/** What `EngineSetup.checkStart` gets: the new server and the file whose call starts it. */
+export interface StartCheckInput {
+  request(method: string, params: unknown): Promise<unknown>;
+  notify(method: string, params: unknown): void;
+  /**
+   * Aborted when the start goes on (the check is done or ran out of time): undo what the check
+   * opened at once, so a late close does not hit a document groot opens next.
+   */
+  signal: AbortSignal;
+  /** Realpath of the start file, when there is one. */
+  startFile?: string;
 }
 
 export interface Engine {
@@ -272,4 +301,9 @@ export interface LanguageProvider {
    * rest are fallbacks. Must not be empty.
    */
   engines(ctx: EngineContext): Promise<Engine[]>;
+  /**
+   * The engines for a separate diagnostics server of this root, when the engine that serves
+   * the root (`servingEngineId`) must not answer diagnostics there; undefined when it does.
+   */
+  diagnosticsEngines?(ctx: EngineContext, servingEngineId: string): Promise<Engine[] | undefined>;
 }

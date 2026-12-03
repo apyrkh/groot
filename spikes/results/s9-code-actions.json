@@ -1,0 +1,1142 @@
+{
+ "date": "2026-12-03T20:51:15.614Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "typescript7": "7.0.2",
+  "typescript6Cli": "6.0.3",
+  "tsls": "6.1.0",
+  "bun": "1.4.6"
+ },
+ "otherServersAtStart": 4,
+ "phase": "code-actions",
+ "fixture": "test/fixtures/single (TS 6, no workspace TypeScript) + src/probe.ts",
+ "engines": {
+  "ts-ls": {
+   "codeActionProvider": {
+    "codeActionKinds": [
+     "source.fixAll.ts",
+     "source.removeUnused.ts",
+     "source.addMissingImports.ts",
+     "quickfix",
+     "source.organizeImports.ts",
+     "source.removeUnusedImports.ts",
+     "source.sortImports.ts",
+     "refactor"
+    ],
+    "resolveProvider": true
+   },
+   "executeCommands": [
+    "_typescript.applyRefactoring",
+    "_typescript.configurePlugin",
+    "_typescript.organizeImports",
+    "_typescript.applyRenameFile",
+    "_typescript.goToSourceDefinition",
+    "_typescript.applyCodeActionCommand",
+    "_typescript.applyFixAllCodeAction",
+    "typescript.tsserverRequest"
+   ],
+   "diagnostics": [
+    "2305 1",
+    "2304 5",
+    "6133 1"
+   ],
+   "byKind": {
+    "source": [
+     {
+      "title": "Fix all fixable JS/TS issues",
+      "kind": "source.fixAll.ts",
+      "edits": [],
+      "newTexts": [],
+      "data": false
+     },
+     {
+      "title": "Remove all unused code",
+      "kind": "source.removeUnused.ts",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "data": false
+     },
+     {
+      "title": "Add all missing imports",
+      "kind": "source.addMissingImports.ts",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "data": false
+     },
+     {
+      "title": "Update import from \"./math\"",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+      "data": false
+     },
+     {
+      "title": "Add missing function declaration 'add'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:10"
+      ],
+      "newTexts": [
+       "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+      "data": false
+     },
+     {
+      "title": "Remove import from './math'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"unusedIdentifier\",\"description\":\"Remove import from './math'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",",
+      "data": false
+     },
+     {
+      "title": "Organize Imports",
+      "kind": "source.organizeImports.ts",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus, subtract } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     },
+     {
+      "title": "Sort Imports",
+      "kind": "source.sortImports.ts",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus, subtract } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     },
+     {
+      "title": "Remove Unused Imports",
+      "kind": "source.removeUnusedImports.ts",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     }
+    ],
+    "source.organizeImports": [
+     {
+      "title": "Update import from \"./math\"",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+      "data": false
+     },
+     {
+      "title": "Add missing function declaration 'add'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:10"
+      ],
+      "newTexts": [
+       "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+      "data": false
+     },
+     {
+      "title": "Remove import from './math'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"unusedIdentifier\",\"description\":\"Remove import from './math'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",",
+      "data": false
+     },
+     {
+      "title": "Organize Imports",
+      "kind": "source.organizeImports.ts",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus, subtract } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     }
+    ],
+    "source.organizeImports.ts": [
+     {
+      "title": "Update import from \"./math\"",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+      "data": false
+     },
+     {
+      "title": "Add missing function declaration 'add'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:10"
+      ],
+      "newTexts": [
+       "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+      "data": false
+     },
+     {
+      "title": "Remove import from './math'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"unusedIdentifier\",\"description\":\"Remove import from './math'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",",
+      "data": false
+     },
+     {
+      "title": "Organize Imports",
+      "kind": "source.organizeImports.ts",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus, subtract } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     }
+    ],
+    "source.addMissingImports": [
+     {
+      "title": "Add all missing imports",
+      "kind": "source.addMissingImports.ts",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "data": false
+     },
+     {
+      "title": "Update import from \"./math\"",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+      "data": false
+     },
+     {
+      "title": "Add missing function declaration 'add'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:10"
+      ],
+      "newTexts": [
+       "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+      "data": false
+     },
+     {
+      "title": "Remove import from './math'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"unusedIdentifier\",\"description\":\"Remove import from './math'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",",
+      "data": false
+     }
+    ],
+    "source.addMissingImports.ts": [
+     {
+      "title": "Add all missing imports",
+      "kind": "source.addMissingImports.ts",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "data": false
+     },
+     {
+      "title": "Update import from \"./math\"",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+      "data": false
+     },
+     {
+      "title": "Add missing function declaration 'add'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:10"
+      ],
+      "newTexts": [
+       "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+      "data": false
+     },
+     {
+      "title": "Remove import from './math'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"unusedIdentifier\",\"description\":\"Remove import from './math'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",",
+      "data": false
+     }
+    ],
+    "source.removeUnusedImports": [
+     {
+      "title": "Update import from \"./math\"",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+      "data": false
+     },
+     {
+      "title": "Add missing function declaration 'add'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:10"
+      ],
+      "newTexts": [
+       "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+      "data": false
+     },
+     {
+      "title": "Remove import from './math'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"unusedIdentifier\",\"description\":\"Remove import from './math'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",",
+      "data": false
+     },
+     {
+      "title": "Remove Unused Imports",
+      "kind": "source.removeUnusedImports.ts",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     }
+    ],
+    "source.removeUnused": [
+     {
+      "title": "Remove all unused code",
+      "kind": "source.removeUnused.ts",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "data": false
+     },
+     {
+      "title": "Update import from \"./math\"",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+      "data": false
+     },
+     {
+      "title": "Add missing function declaration 'add'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:10"
+      ],
+      "newTexts": [
+       "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+      "data": false
+     },
+     {
+      "title": "Remove import from './math'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"unusedIdentifier\",\"description\":\"Remove import from './math'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",",
+      "data": false
+     }
+    ],
+    "source.removeUnused.ts": [
+     {
+      "title": "Remove all unused code",
+      "kind": "source.removeUnused.ts",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "data": false
+     },
+     {
+      "title": "Update import from \"./math\"",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+      "data": false
+     },
+     {
+      "title": "Add missing function declaration 'add'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:10"
+      ],
+      "newTexts": [
+       "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+      "data": false
+     },
+     {
+      "title": "Remove import from './math'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"unusedIdentifier\",\"description\":\"Remove import from './math'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",",
+      "data": false
+     }
+    ],
+    "source.fixAll": [
+     {
+      "title": "Fix all fixable JS/TS issues",
+      "kind": "source.fixAll.ts",
+      "edits": [],
+      "newTexts": [],
+      "data": false
+     },
+     {
+      "title": "Update import from \"./math\"",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+      "data": false
+     },
+     {
+      "title": "Add missing function declaration 'add'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:10"
+      ],
+      "newTexts": [
+       "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+      "data": false
+     },
+     {
+      "title": "Remove import from './math'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"unusedIdentifier\",\"description\":\"Remove import from './math'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",",
+      "data": false
+     }
+    ],
+    "source.fixAll.ts": [
+     {
+      "title": "Fix all fixable JS/TS issues",
+      "kind": "source.fixAll.ts",
+      "edits": [],
+      "newTexts": [],
+      "data": false
+     },
+     {
+      "title": "Update import from \"./math\"",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+      "data": false
+     },
+     {
+      "title": "Add missing function declaration 'add'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:10"
+      ],
+      "newTexts": [
+       "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+      "data": false
+     },
+     {
+      "title": "Remove import from './math'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"unusedIdentifier\",\"description\":\"Remove import from './math'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",",
+      "data": false
+     }
+    ],
+    "source.sortImports": [
+     {
+      "title": "Update import from \"./math\"",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+      "data": false
+     },
+     {
+      "title": "Add missing function declaration 'add'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:10"
+      ],
+      "newTexts": [
+       "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+      "data": false
+     },
+     {
+      "title": "Remove import from './math'",
+      "kind": "quickfix",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       ""
+      ],
+      "command": "_typescript.applyCodeActionCommand",
+      "commandArgs": "[{\"action\":{\"fixName\":\"unusedIdentifier\",\"description\":\"Remove import from './math'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",",
+      "data": false
+     },
+     {
+      "title": "Sort Imports",
+      "kind": "source.sortImports.ts",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus, subtract } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     }
+    ]
+   },
+   "quickfixMissingName": [
+    {
+     "title": "Update import from \"./math\"",
+     "kind": "quickfix",
+     "edits": [
+      "src/probe.ts:1"
+     ],
+     "newTexts": [
+      "add, "
+     ],
+     "command": "_typescript.applyCodeActionCommand",
+     "commandArgs": "[{\"action\":{\"fixName\":\"import\",\"description\":\"Update import from \\\"./math\\\"\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"textCha",
+     "data": false
+    },
+    {
+     "title": "Add missing function declaration 'add'",
+     "kind": "quickfix",
+     "edits": [
+      "src/probe.ts:10"
+     ],
+     "newTexts": [
+      "\nfunction add(arg0: number, arg1: number) {\n    throw new Error(\"Function not im"
+     ],
+     "command": "_typescript.applyCodeActionCommand",
+     "commandArgs": "[{\"action\":{\"fixName\":\"fixMissingFunctionDeclaration\",\"description\":\"Add missing function declaration 'add'\",\"changes\":[{\"fileName\":\"<tmp>/s9-ca-Yljq",
+     "data": false
+    }
+   ],
+   "refactors cursor": [
+    {
+     "title": "Convert named export to default export",
+     "kind": "refactor.rewrite.export.default",
+     "edits": [],
+     "newTexts": [],
+     "command": "_typescript.applyRefactoring",
+     "commandArgs": "[{\"file\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"startLine\":7,\"startOffset\":19,\"endLine\":7,\"endOffset\":19,\"refactor\":\"Convert export\",\"action\":\"Con",
+     "data": false
+    },
+    {
+     "title": "Convert namespace import to named imports",
+     "kind": "refactor.rewrite.import.named",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not an import declaration."
+    },
+    {
+     "title": "Convert named imports to default import",
+     "kind": "refactor.rewrite.import.default",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not an import declaration."
+    },
+    {
+     "title": "Convert named imports to namespace import",
+     "kind": "refactor.rewrite.import.namespace",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not an import declaration."
+    },
+    {
+     "title": "Extract to typedef",
+     "kind": "refactor.extract.typedef",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not a valid type node"
+    },
+    {
+     "title": "Extract to type alias",
+     "kind": "refactor.extract.type",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not a valid type node"
+    },
+    {
+     "title": "Extract to interface",
+     "kind": "refactor.extract.interface",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not a valid type node"
+    },
+    {
+     "title": "Move to a new file",
+     "kind": "refactor.move.newFile",
+     "edits": [],
+     "newTexts": [],
+     "command": "_typescript.applyRefactoring",
+     "commandArgs": "[{\"file\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"startLine\":7,\"startOffset\":19,\"endLine\":7,\"endOffset\":19,\"refactor\":\"Move to a new file\",\"action\":",
+     "data": false
+    },
+    {
+     "title": "Add braces to arrow function",
+     "kind": "refactor.rewrite.arrow.braces.add",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Containing function is not an arrow function"
+    },
+    {
+     "title": "Remove braces from arrow function",
+     "kind": "refactor.rewrite.arrow.braces.remove",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Containing function is not an arrow function"
+    },
+    {
+     "title": "Convert parameters to destructured object",
+     "kind": "refactor.rewrite.parameters.toDestructured",
+     "edits": [],
+     "newTexts": [],
+     "command": "_typescript.applyRefactoring",
+     "commandArgs": "[{\"file\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"startLine\":7,\"startOffset\":19,\"endLine\":7,\"endOffset\":19,\"refactor\":\"Convert parameters to destruc",
+     "data": false
+    },
+    {
+     "title": "Convert to template string",
+     "kind": "refactor.rewrite.string",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Can only convert string concatenations and string literals"
+    },
+    {
+     "title": "Convert to optional chain expression",
+     "kind": "refactor.rewrite.expression.optionalChain",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Could not find convertible access expression"
+    },
+    {
+     "title": "Extract function",
+     "kind": "refactor.extract.function",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Select more than a single identifier."
+    },
+    {
+     "title": "Extract constant",
+     "kind": "refactor.extract.constant",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Select more than a single identifier."
+    },
+    {
+     "title": "Generate 'get' and 'set' accessors",
+     "kind": "refactor.rewrite.property.generateAccessors",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Could not find property for which to generate accessor"
+    },
+    {
+     "title": "Infer function return type",
+     "kind": "refactor.rewrite.function.returnType",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Return type must be inferred from a function"
+    }
+   ],
+   "refactors selection": [
+    {
+     "title": "Convert named export to default export",
+     "kind": "refactor.rewrite.export.default",
+     "edits": [],
+     "newTexts": [],
+     "command": "_typescript.applyRefactoring",
+     "commandArgs": "[{\"file\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"startLine\":7,\"startOffset\":1,\"endLine\":9,\"endOffset\":2,\"refactor\":\"Convert export\",\"action\":\"Conve",
+     "data": false
+    },
+    {
+     "title": "Convert namespace import to named imports",
+     "kind": "refactor.rewrite.import.named",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not an import declaration."
+    },
+    {
+     "title": "Convert named imports to default import",
+     "kind": "refactor.rewrite.import.default",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not an import declaration."
+    },
+    {
+     "title": "Convert named imports to namespace import",
+     "kind": "refactor.rewrite.import.namespace",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not an import declaration."
+    },
+    {
+     "title": "Extract to typedef",
+     "kind": "refactor.extract.typedef",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not a valid type node"
+    },
+    {
+     "title": "Extract to type alias",
+     "kind": "refactor.extract.type",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not a valid type node"
+    },
+    {
+     "title": "Extract to interface",
+     "kind": "refactor.extract.interface",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Selection is not a valid type node"
+    },
+    {
+     "title": "Move to a new file",
+     "kind": "refactor.move.newFile",
+     "edits": [],
+     "newTexts": [],
+     "command": "_typescript.applyRefactoring",
+     "commandArgs": "[{\"file\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"startLine\":7,\"startOffset\":1,\"endLine\":9,\"endOffset\":2,\"refactor\":\"Move to a new file\",\"action\":\"M",
+     "data": false
+    },
+    {
+     "title": "Add braces to arrow function",
+     "kind": "refactor.rewrite.arrow.braces.add",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Containing function is not an arrow function"
+    },
+    {
+     "title": "Remove braces from arrow function",
+     "kind": "refactor.rewrite.arrow.braces.remove",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Containing function is not an arrow function"
+    },
+    {
+     "title": "Convert parameters to destructured object",
+     "kind": "refactor.rewrite.parameters.toDestructured",
+     "edits": [],
+     "newTexts": [],
+     "command": "_typescript.applyRefactoring",
+     "commandArgs": "[{\"file\":\"<tmp>/s9-ca-YljqHE/single/src/probe.ts\",\"startLine\":7,\"startOffset\":1,\"endLine\":9,\"endOffset\":2,\"refactor\":\"Convert parameters to destructu",
+     "data": false
+    },
+    {
+     "title": "Convert to template string",
+     "kind": "refactor.rewrite.string",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Can only convert string concatenations and string literals"
+    },
+    {
+     "title": "Convert to optional chain expression",
+     "kind": "refactor.rewrite.expression.optionalChain",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Could not find convertible access expression"
+    },
+    {
+     "title": "Extract function",
+     "kind": "refactor.extract.function",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Cannot extract exported declaration"
+    },
+    {
+     "title": "Extract constant",
+     "kind": "refactor.extract.constant",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Cannot extract exported declaration"
+    },
+    {
+     "title": "Generate 'get' and 'set' accessors",
+     "kind": "refactor.rewrite.property.generateAccessors",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Could not find property for which to generate accessor"
+    },
+    {
+     "title": "Infer function return type",
+     "kind": "refactor.rewrite.function.returnType",
+     "edits": [],
+     "newTexts": [],
+     "data": false,
+     "disabled": "Return type must be inferred from a function"
+    }
+   ]
+  },
+  "tsgo": {
+   "codeActionProvider": {
+    "codeActionKinds": [
+     "quickfix",
+     "source.organizeImports",
+     "source.removeUnusedImports",
+     "source.sortImports",
+     "source.fixAll"
+    ]
+   },
+   "executeCommands": null,
+   "diagnostics": [
+    "2305 1",
+    "2304 5",
+    "6133 1"
+   ],
+   "byKind": {
+    "source": [
+     {
+      "title": "Organize Imports",
+      "kind": "source.organizeImports",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     },
+     {
+      "title": "Remove Unused Imports",
+      "kind": "source.removeUnusedImports",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     },
+     {
+      "title": "Sort Imports",
+      "kind": "source.sortImports",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus, subtract } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     },
+     {
+      "title": "Fix All",
+      "kind": "source.fixAll",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "data": false
+     }
+    ],
+    "source.organizeImports": [
+     {
+      "title": "Organize Imports",
+      "kind": "source.organizeImports",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     }
+    ],
+    "source.organizeImports.ts": [],
+    "source.addMissingImports": [],
+    "source.addMissingImports.ts": [],
+    "source.removeUnusedImports": [
+     {
+      "title": "Remove Unused Imports",
+      "kind": "source.removeUnusedImports",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     }
+    ],
+    "source.removeUnused": [],
+    "source.removeUnused.ts": [],
+    "source.fixAll": [
+     {
+      "title": "Fix All",
+      "kind": "source.fixAll",
+      "edits": [
+       "src/probe.ts:1"
+      ],
+      "newTexts": [
+       "add, "
+      ],
+      "data": false
+     }
+    ],
+    "source.fixAll.ts": [],
+    "source.sortImports": [
+     {
+      "title": "Sort Imports",
+      "kind": "source.sortImports",
+      "edits": [
+       "src/probe.ts:1",
+       "src/probe.ts:2"
+      ],
+      "newTexts": [
+       "import { add as plus, subtract } from \"./math\";\n",
+       ""
+      ],
+      "data": false
+     }
+    ]
+   },
+   "quickfixMissingName": [
+    {
+     "title": "Update import from \"./math\"",
+     "kind": "quickfix",
+     "edits": [
+      "src/probe.ts:1"
+     ],
+     "newTexts": [
+      "add, "
+     ],
+     "data": false
+    }
+   ],
+   "refactors cursor": [],
+   "refactors selection": []
+  }
+ }
+}

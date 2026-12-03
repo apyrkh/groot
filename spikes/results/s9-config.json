@@ -1,0 +1,182 @@
+{
+ "date": "2026-12-03T20:51:58.146Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "typescript7": "7.0.2",
+  "typescript6Cli": "6.0.3",
+  "tsls": "6.1.0",
+  "bun": "1.4.6"
+ },
+ "otherServersAtStart": 7,
+ "phase": "config",
+ "note": "src/lib/util.ts helper: expected 2 uses (a.ts, b.ts)",
+ "configs": {
+  "baseUrl-bare-imports": {
+   "tsc6": [],
+   "tsc7": [
+    "tsconfig.json(3,5): error TS5102: Option 'baseUrl' has been removed. Please remove it from your configuration."
+   ],
+   "tsgoOpenedAtMs": 8,
+   "tsgoPullAnsweredAtMs": 29,
+   "tsgoPullA": [
+    "2307 Cannot find module 'lib/util' or its corresponding type declarations."
+   ],
+   "tsgoSignals": [
+    {
+     "ms": 57,
+     "push": "tsconfig.json",
+     "diags": [
+      "5102 Option 'baseUrl' has been removed. Please remove it from your configuration.\n  Use '\"paths\": {\"*\": [\"./src/*\"]}' instead"
+     ]
+    },
+    {
+     "window/logMessage": "error handling method 'exit': EOF"
+    }
+   ],
+   "ts-ls": {
+    "references": "helper: 4 refs in 2 files\nsrc/a.ts\n  1:10  import { helper } from \"lib/util\";\n  2:18  in a: export const a = helper(1);\nsrc/b.ts\n  1:10  import { helper } from \"lib/util\";\n  2:18  in b: export const b = helper(2);",
+    "diagnostics": "clean: src/a.ts",
+    "warnLogs": []
+   },
+   "tsgo": {
+    "references": "no references found for helper at 1:17",
+    "diagnostics": "src/a.ts — 1 error\nE 1:24  TS2307 Cannot find module 'lib/util' or its corresponding type declarations.",
+    "warnLogs": []
+   }
+  },
+  "baseUrl-paths": {
+   "tsc6": [],
+   "tsc7": [
+    "tsconfig.json(3,5): error TS5102: Option 'baseUrl' has been removed. Please remove it from your configuration.",
+    "tsconfig.json(6,9): error TS5090: Non-relative paths are not allowed. Did you forget a leading './'?"
+   ],
+   "tsgoOpenedAtMs": 10,
+   "tsgoPullAnsweredAtMs": 36,
+   "tsgoPullA": [],
+   "tsgoSignals": [
+    {
+     "ms": 66,
+     "push": "tsconfig.json",
+     "diags": [
+      "5102 Option 'baseUrl' has been removed. Please remove it from your configuration.\n  Use '\"paths\": {\"*\": [\"./*\"]}' instead.",
+      "5090 Non-relative paths are not allowed. Did you forget a leading './'?"
+     ]
+    },
+    {
+     "window/logMessage": "error handling method 'exit': EOF"
+    }
+   ],
+   "ts-ls": {
+    "references": "helper: 4 refs in 2 files\nsrc/a.ts\n  1:10  import { helper } from \"@lib/util\";\n  2:18  in a: export const a = helper(1);\nsrc/b.ts\n  1:10  import { helper } from \"@lib/util\";\n  2:18  in b: export const b = helper(2);",
+    "diagnostics": "clean: src/a.ts",
+    "warnLogs": []
+   },
+   "tsgo": {
+    "references": "helper: 4 refs in 2 files\nsrc/a.ts\n  1:10  import { helper } from \"@lib/util\";\n  2:18  in a: export const a = helper(1);\nsrc/b.ts\n  1:10  import { helper } from \"@lib/util\";\n  2:18  in b: export const b = helper(2);",
+    "diagnostics": "clean: src/a.ts",
+    "warnLogs": []
+   }
+  },
+  "node10": {
+   "tsc6": [],
+   "tsc7": [
+    "tsconfig.json(3,25): error TS5108: Option 'moduleResolution=node10' has been removed. Please remove it from your configuration."
+   ],
+   "tsgoOpenedAtMs": 7,
+   "tsgoPullAnsweredAtMs": 27,
+   "tsgoPullA": [],
+   "tsgoSignals": [
+    {
+     "ms": 57,
+     "push": "tsconfig.json",
+     "diags": [
+      "5108 Option 'moduleResolution=node10' has been removed. Please remove it from your configuration."
+     ]
+    },
+    {
+     "window/logMessage": "error handling method 'exit': EOF"
+    }
+   ],
+   "ts-ls": {
+    "references": "helper: 4 refs in 2 files\nsrc/a.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in a: export const a = helper(1);\nsrc/b.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in b: export const b = helper(2);",
+    "diagnostics": "clean: src/a.ts",
+    "warnLogs": []
+   },
+   "tsgo": {
+    "references": "helper: 4 refs in 2 files\nsrc/a.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in a: export const a = helper(1);\nsrc/b.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in b: export const b = helper(2);",
+    "diagnostics": "clean: src/a.ts",
+    "warnLogs": []
+   }
+  },
+  "target-es5": {
+   "tsc6": [],
+   "tsc7": [
+    "tsconfig.json(3,15): error TS5108: Option 'target=ES5' has been removed. Please remove it from your configuration.",
+    "tsconfig.json(10,25): error TS5108: Option 'moduleResolution=node10' has been removed. Please remove it from your configuration."
+   ],
+   "tsgoOpenedAtMs": 6,
+   "tsgoPullAnsweredAtMs": 27,
+   "tsgoPullA": [],
+   "tsgoSignals": [
+    {
+     "ms": 45,
+     "push": "tsconfig.json",
+     "diags": [
+      "5108 Option 'target=ES5' has been removed. Please remove it from your configuration.",
+      "5108 Option 'moduleResolution=node10' has been removed. Please remove it from your configuration."
+     ]
+    },
+    {
+     "window/logMessage": "error handling method 'exit': EOF"
+    }
+   ],
+   "ts-ls": {
+    "references": "helper: 4 refs in 2 files\nsrc/a.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in a: export const a = helper(1);\nsrc/b.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in b: export const b = helper(2);",
+    "diagnostics": "clean: src/a.ts",
+    "warnLogs": []
+   },
+   "tsgo": {
+    "references": "helper: 4 refs in 2 files\nsrc/a.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in a: export const a = helper(1);\nsrc/b.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in b: export const b = helper(2);",
+    "diagnostics": "clean: src/a.ts",
+    "warnLogs": []
+   }
+  },
+  "classic": {
+   "tsc6": [],
+   "tsc7": [
+    "tsconfig.json(3,25): error TS5108: Option 'moduleResolution=Classic' has been removed. Please remove it from your configuration."
+   ],
+   "tsgoOpenedAtMs": 8,
+   "tsgoPullAnsweredAtMs": 29,
+   "tsgoPullA": [],
+   "tsgoSignals": [
+    {
+     "ms": 78,
+     "push": "tsconfig.json",
+     "diags": [
+      "5108 Option 'moduleResolution=Classic' has been removed. Please remove it from your configuration."
+     ]
+    },
+    {
+     "window/logMessage": "error handling method 'exit': EOF"
+    }
+   ],
+   "ts-ls": {
+    "references": "helper: 4 refs in 2 files\nsrc/a.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in a: export const a = helper(1);\nsrc/b.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in b: export const b = helper(2);",
+    "diagnostics": "clean: src/a.ts",
+    "warnLogs": []
+   },
+   "tsgo": {
+    "references": "helper: 4 refs in 2 files\nsrc/a.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in a: export const a = helper(1);\nsrc/b.ts\n  1:10  import { helper } from \"./lib/util\";\n  2:18  in b: export const b = helper(2);",
+    "diagnostics": "clean: src/a.ts",
+    "warnLogs": []
+   }
+  }
+ }
+}

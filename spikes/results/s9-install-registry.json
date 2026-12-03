@@ -1,0 +1,16 @@
+{
+ "date": "2026-12-03",
+ "source": "npm registry: packed = tarball bytes (npm pack <spec>), unpacked = dist.unpackedSize (npm view)",
+ "packages": {
+  "typescript@7.0.2": { "packed": 365612, "unpacked": 2497498 },
+  "@typescript/typescript-darwin-arm64@7.0.2": { "packed": 9270373, "unpacked": 27498111 },
+  "@typescript/typescript-darwin-x64@7.0.2": { "packed": 10057523, "unpacked": 28815671 },
+  "@typescript/typescript-linux-x64@7.0.2": { "packed": 9669334, "unpacked": 27945990 },
+  "@typescript/typescript-linux-arm64@7.0.2": { "packed": 8900516, "unpacked": 26717198 },
+  "@typescript/typescript-win32-x64@7.0.2": { "packed": 9776626, "unpacked": 28365027 },
+  "@typescript/typescript-win32-arm64@7.0.2": { "packed": 8900840, "unpacked": 26801387 },
+  "typescript@6.0.3 (bundled today)": { "packed": 4515854, "unpacked": 24346827 },
+  "typescript-language-server@6.1.0 (bundled today)": { "packed": 523059, "unpacked": 2456190 }
+ },
+ "note": "npm and bun install only the platform package of the machine (optionalDependencies with os/cpu)"
+}

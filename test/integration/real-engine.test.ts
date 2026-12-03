@@ -9,6 +9,7 @@ import { createTsProvider } from "../../src/providers/ts";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { copyFixture } from "../fixture-helpers";
 
+// ts-ls goldens and call patterns: the engine is pinned (tsgo has its own tests).
 const runtime: Runtime = { ...detectRuntime(), writeStderr: () => {} };
 const logger = createLogger(runtime, "error");
 
@@ -27,7 +28,7 @@ function setup(name: "single" | "monorepo", opts: { ts7?: boolean } = {}) {
   const registry = new ProviderRegistry({
     runtime,
     logger,
-    providers: [createTsProvider({ logger })],
+    providers: [createTsProvider({ logger, ...(opts.ts7 ? {} : { engine: "ts-ls" }) })],
   });
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => registry.dispose());

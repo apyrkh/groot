@@ -27,7 +27,10 @@ export interface ServerDiagnosticsDeps {
   runtime: Runtime;
   timeouts: DiagnosticsTimeouts;
   /** Read live: a restart replaces the client, the setup and the caps. */
-  server: Pick<ServerSupervisor, "client" | "state" | "caps" | "setup" | "request">;
+  server: Pick<
+    ServerSupervisor,
+    "client" | "state" | "caps" | "setup" | "request" | "engineNotice"
+  >;
   docs: Pick<DocumentStore, "has" | "version">;
   /** A publish for an open document arrived (before its version check). */
   onOpenDocPublish(): void;
@@ -78,7 +81,11 @@ export class ServerDiagnostics {
         return;
       }
       // Compare by decoded path: servers escape "@" and friends their own way.
-      if (!this.docs.has(path)) return;
+      if (!this.docs.has(path)) {
+        // Not a document of groot (for example a project config): the engine may read it.
+        this.server.engineNotice("textDocument/publishDiagnostics", params);
+        return;
+      }
       this.onOpenDocPublish();
       const p = params as { version?: unknown; diagnostics?: unknown };
       const v = typeof p.version === "number" ? p.version : undefined;

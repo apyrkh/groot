@@ -30,10 +30,15 @@ function showState(s: ServerStatus): string {
     : `importing ${Math.round(ms / 1000)}s`;
 }
 
+/** A server with a purpose (a second server of the root) names it after the engine. */
+function withPurpose(head: string, purpose: string | undefined): string {
+  return purpose ? `${head} · ${purpose}` : head;
+}
+
 function serverLine(s: ServerStatus, home: string | undefined): string {
   const root = `${s.language}  ${showRoot(s.root, home)}`;
   // The engine is unknown for a moment at the start of a server.
-  const head = s.engine ? `${root}  ${s.engine}` : root;
+  const head = withPurpose(s.engine ? `${root}  ${s.engine}` : root, s.purpose);
   if (s.state === "starting") return `${head} · starting`;
   const parts = [s.detail ? `${head} · ${s.detail}` : head, showState(s), showRss(s.rssBytes)];
   parts.push(`${s.openDocs} open`, showIdle(s.idleMs));
@@ -55,7 +60,7 @@ function showReason(r: StopReason): string {
 
 function stoppedLine(s: StoppedStatus, home: string | undefined): string {
   const root = `${s.language}  ${showRoot(s.root, home)}`;
-  const head = s.engine ? `${root}  ${s.engine}` : root;
+  const head = withPurpose(s.engine ? `${root}  ${s.engine}` : root, s.purpose);
   return `${head} · stopped ${showAge(s.ageMs)} ago (${showReason(s.reason)})`;
 }
 

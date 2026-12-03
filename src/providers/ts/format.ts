@@ -41,6 +41,42 @@ export function indentOf(text: string): IndentOptions | undefined {
   return { tabSize: unit || 4, insertSpaces: true };
 }
 
+/**
+ * Semicolons of a file's import lines: `insert` when most end with one, `remove` when most do
+ * not, undefined when the file has no single-line or closing import line.
+ */
+export function importSemicolons(text: string): "insert" | "remove" | undefined {
+  let withSemi = 0;
+  let without = 0;
+  for (const line of text.split(/\r\n|\r|\n/)) {
+    // A one-line import, or the closing line of a multi-line one (`} from "./m"`).
+    if (!/^\s*(?:import\b.*\bfrom\s|import\s+["']|\}\s*from\s)/.test(line)) continue;
+    if (/;\s*(?:\/\/.*|\/\*.*\*\/\s*)?$/.test(line)) withSemi++;
+    else without++;
+  }
+  if (withSemi === 0 && without === 0) return undefined;
+  return withSemi >= without ? "insert" : "remove";
+}
+
+/**
+ * tsgo's format settings for one file (it reads them from the client's settings, not per file):
+ * the file's indent and the semicolons of its import lines.
+ */
+export function tsgoFormatSettings(text: string): Record<string, unknown> {
+  const indent = indentOf(text);
+  const format = {
+    ...(indent
+      ? {
+          indentSize: indent.tabSize,
+          tabSize: indent.tabSize,
+          convertTabsToSpaces: indent.insertSpaces,
+        }
+      : {}),
+    semicolons: importSemicolons(text) ?? "ignore",
+  };
+  return { typescript: { format }, javascript: { format }, "js/ts": { format } };
+}
+
 /** The `formattingOptions` answer for one file: its own indent, or `{}` (server defaults). */
 export async function fileFormatting(
   runtime: Runtime,

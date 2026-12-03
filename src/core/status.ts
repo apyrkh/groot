@@ -5,6 +5,8 @@ export interface ServerStatus {
   /** Provider id. */
   language: string;
   root: string;
+  /** Set for a server with a purpose (for example `diagnostics`), shown after the engine. */
+  purpose?: string;
   engine: string;
   detail?: string;
   state: ServerState;
@@ -31,6 +33,7 @@ export type StopReason =
 export interface StoppedStatus {
   language: string;
   root: string;
+  purpose?: string;
   engine: string;
   /** Ms since the stop. */
   ageMs: number;

@@ -9,6 +9,7 @@ import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
 
+// ts-ls goldens and call patterns: the engine is pinned (tsgo has its own tests).
 const runtime = { ...detectRuntime(), writeStderr: () => {} };
 const logger = createLogger(runtime, "error");
 
@@ -22,7 +23,7 @@ function setup(name: "single" | "monorepo") {
   const core = createToolCore({
     runtime,
     logger,
-    providers: [createTsProvider({ logger })],
+    providers: [createTsProvider({ logger, engine: "ts-ls" })],
     tools: readTools,
   });
   cleanups.push(() => fx.cleanup());

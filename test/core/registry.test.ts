@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProviderRegistry } from "../../src/core/registry";
 import { resolveKeyRoot } from "../../src/core/root-key";
+import type { Engine, EngineSetup, LanguageProvider } from "../../src/providers/types";
 import type { Runtime } from "../../src/runtime";
 import { makeEnv, pidAlive, sleep, type TestEnv, waitFor } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
@@ -396,5 +397,74 @@ describe("registry snapshot", () => {
     await clock.advance(500); // 1000 ms after the release: the idle shutdown fires on time
     expect(reg.size).toBe(0);
     expect(reg.snapshot()).toEqual([]);
+  });
+});
+
+describe("diagnostics server (provider purpose)", () => {
+  /** The fake provider with a diagnostics server: a second fake engine named `diag-engine`. */
+  function withDiagnostics(answer: boolean, over: { idleMs?: number } = {}) {
+    env = makeEnv({});
+    const fake = env.provider;
+    const diag: Engine = {
+      id: "diag",
+      name: "diag-engine",
+      prepare: async (ctx) => (await fake.engines(ctx))[0]?.prepare(ctx) as Promise<EngineSetup>,
+    };
+    const served: string[] = [];
+    const provider: LanguageProvider = {
+      ...fake,
+      diagnosticsEngines: async (_ctx, serving) => {
+        served.push(serving);
+        return answer ? [diag] : undefined;
+      },
+    };
+    let spawns = 0;
+    const runtime: Runtime = {
+      ...env.runtime,
+      spawn: (...a) => {
+        spawns++;
+        return env.runtime.spawn(...a);
+      },
+    };
+    reg = new ProviderRegistry({ runtime, logger: env.logger, providers: [provider], ...over });
+    return { reg, served, spawns: () => spawns };
+  }
+
+  test("a second server starts only for the purpose, named by the serving engine", async () => {
+    const s = withDiagnostics(true);
+    const f = env.file("a.fake");
+    const main = await s.reg.acquire(env.root, f);
+    expect(s.spawns()).toBe(1);
+    const d = await s.reg.acquire(env.root, f, "diagnostics");
+    expect(s.served).toEqual(["fake-engine"]);
+    expect(s.spawns()).toBe(2);
+    expect(d.handle).not.toBe(main.handle);
+    expect(d.handle.engineName).toBe("diag-engine");
+    const again = await s.reg.acquire(env.root, f, "diagnostics");
+    expect(again.handle).toBe(d.handle);
+    expect(s.spawns()).toBe(2);
+    const snap = s.reg.snapshot();
+    expect(snap.map((e) => e.purpose)).toEqual([undefined, "diagnostics"]);
+    for (const l of [main, d, again]) l.release();
+  });
+
+  test("no purpose server when the provider says the root's server answers", async () => {
+    const s = withDiagnostics(false);
+    const f = env.file("a.fake");
+    const d = await s.reg.acquire(env.root, f, "diagnostics");
+    expect(d.handle.engineName).toBe("fake-engine");
+    expect(s.spawns()).toBe(1);
+    expect(s.reg.size).toBe(1);
+    d.release();
+  });
+
+  test("the purpose server stops when idle, like any server", async () => {
+    const s = withDiagnostics(true, { idleMs: 200 });
+    const f = env.file("a.fake");
+    const d = await s.reg.acquire(env.root, f, "diagnostics");
+    const pid = d.handle.pid;
+    d.release();
+    await waitFor(() => !pidAlive(pid), 3000, "idle exit");
+    expect(s.reg.stopped().some((r) => r.purpose === "diagnostics")).toBe(true);
   });
 });

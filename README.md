@@ -113,7 +113,7 @@ Total over 26 tasks: 9207 tokens with groot, including the 1161-token tool schem
 ## Configuration & limits
 
 - `GROOT_LOG`: `error` | `info` (default) | `debug`. Logs go to stderr only.
-- `GROOT_TS_ENGINE`: `ts-ls`, `vtsls` (install it yourself) or `tsgo`. Default: `tsgo` (the native TS 7 server) on `typescript@>=7` workspaces, falling back to `ts-ls`; else `ts-ls`. `GROOT_TS_SERVER_PATH` sets the server binary.
+- `GROOT_TS_ENGINE`: `tsgo`, `ts-ls` or `vtsls` (install it yourself). Default: `tsgo` (the native TS 7 server: the workspace's TypeScript 7, else the bundled one), falling back to `ts-ls`. On a workspace below TypeScript 7, `lsp_diagnostics` and `lsp_fix_imports` come from `ts-ls` with the workspace TypeScript (a second server, started on the first diagnostics call), so they see only the errors the project's own `tsc` reports; a `tsconfig.json` with an option TypeScript 7 removed (for example `baseUrl`) gets `ts-ls` for everything. `GROOT_TS_ENGINE=ts-ls` is the way back. `GROOT_TS_SERVER_PATH` sets the server binary.
 - Python: groot does not bundle a server. Install `basedpyright` (preferred) or `pyright` in the project:
 
   ```sh

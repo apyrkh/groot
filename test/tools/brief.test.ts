@@ -11,6 +11,7 @@ import type { Scenario } from "../fake-lsp/server";
 import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
 
+// ts-ls goldens and call patterns: the engine is pinned (tsgo has its own tests).
 const runtime = { ...detectRuntime(), writeStderr: () => {} };
 const logger = createLogger(runtime, "error");
 
@@ -144,7 +145,7 @@ describe("symbol_brief on the TS fixtures", () => {
     const core = createToolCore({
       runtime,
       logger,
-      providers: [createTsProvider({ logger })],
+      providers: [createTsProvider({ logger, engine: "ts-ls" })],
       tools: allTools,
     });
     cleanups.push(() => fx.cleanup());

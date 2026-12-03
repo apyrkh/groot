@@ -104,7 +104,7 @@ describe("lsp_fix_imports (basedpyright)", () => {
   }, 60_000);
 });
 
-describe("lsp_fix_imports keeps the file's indent (ts-ls)", () => {
+describe("lsp_fix_imports on a TS 6 workspace: the ts-ls server, the file's indent", () => {
   const STYLE: Record<string, string> = {
     "package.json": `{"name":"fx","type":"module"}\n`,
     "tsconfig.json": `{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler","noEmit":true,"types":[]},"include":["src"]}\n`,
@@ -115,6 +115,7 @@ describe("lsp_fix_imports keeps the file's indent (ts-ls)", () => {
   };
 
   test("a 2-space multi-line import stays 2-space after an add and after remove-unused", async () => {
+    // No TypeScript of its own: tsgo (bundled TS 7) serves the root, ts-ls fixes the imports.
     const { run, read } = setup(STYLE, createTsProvider({ logger }));
     const r = await run("lsp_fix_imports", {
       files: ["src/add.ts", "src/only.ts", "src/remove.ts"],
@@ -129,5 +130,51 @@ describe("lsp_fix_imports keeps the file's indent (ts-ls)", () => {
     expect(removed.split(" from ")[0]).not.toMatch(/\bc\b/);
     expect(removed).toContain("\n  a,\n  b");
     expect(removed).not.toMatch(/^ {4}/m);
+    // Which servers served the root: tsgo, and the ts-ls server that fixed the imports.
+    const status = (await run("groot_status", {})).text;
+    expect(status).toMatch(/ {2}tsgo · TS 7\.\d+\.\d+ \((bundled|PATH)\) · ready/);
+    expect(status).toMatch(
+      / {2}typescript-language-server · diagnostics · TS 6\.\d+\.\d+ \(bundled\) · ready · [^·]+ · 3 open/,
+    );
+  }, 60_000);
+});
+
+describe("lsp_fix_imports on a TS 7 workspace (tsgo) keeps the file's style", () => {
+  const STYLE7: Record<string, string> = {
+    "package.json": `{"name":"fx","type":"module"}\n`,
+    "tsconfig.json": `{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler","noEmit":true,"types":[]},"include":["src"]}\n`,
+    "src/m.ts": "export const a = 1\nexport const b = 2\nexport const c = 3\n",
+    "src/z.ts": "export const zz = 1\n",
+    // 2 spaces, no semicolons.
+    "src/add2.ts": "import {\n  a,\n  b,\n} from './m'\n\nexport const x = a + b + c\n",
+    "src/remove2.ts":
+      "import {\n  a,\n  b,\n} from './m'\nimport { zz } from './z'\n\nexport const x = a + b\n",
+    // 4 spaces, semicolons.
+    "src/add4.ts": "import {\n    a,\n    b,\n} from './m';\n\nexport const x = a + b + c;\n",
+    "src/remove4.ts":
+      "import {\n    a,\n    b,\n} from './m';\nimport { zz } from './z';\n\nexport const x = a + b;\n",
+  };
+
+  test("2-space no-semicolon and 4-space semicolon files keep their style after an add and a remove", async () => {
+    const { run, read } = setup(STYLE7, createTsProvider({ logger }), true);
+    const r = await run("lsp_fix_imports", {
+      files: ["src/add2.ts", "src/remove2.ts", "src/add4.ts", "src/remove4.ts"],
+    });
+    expect(r.isError).toBeUndefined();
+    expect(read("src/add2.ts")).toBe(
+      "import {\n  a,\n  b,\n  c,\n} from './m'\n\nexport const x = a + b + c\n",
+    );
+    expect(read("src/add4.ts")).toBe(
+      "import {\n    a,\n    b,\n    c,\n} from './m';\n\nexport const x = a + b + c;\n",
+    );
+    expect(read("src/remove2.ts")).toBe(
+      "import {\n  a,\n  b,\n} from './m'\n\nexport const x = a + b\n",
+    );
+    expect(read("src/remove4.ts")).toBe(
+      "import {\n    a,\n    b,\n} from './m';\n\nexport const x = a + b;\n",
+    );
+    const status = (await run("groot_status", {})).text;
+    expect(status).toMatch(/ {2}tsgo · TS 7\.\d+\.\d+ \(workspace\) · ready/);
+    expect(status).not.toContain("diagnostics");
   }, 60_000);
 });

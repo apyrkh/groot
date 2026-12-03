@@ -1,0 +1,72 @@
+{
+ "date": "2026-12-03T20:57:11.153Z",
+ "machine": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Pro",
+  "cores": 12,
+  "memGB": 18
+ },
+ "versions": {
+  "typescript7": "7.0.2",
+  "typescript6Cli": "6.0.3",
+  "tsls": "6.1.0",
+  "bun": "1.4.6"
+ },
+ "otherServersAtStart": 5,
+ "phase": "diagnostics",
+ "note": "keys are file:line code; TS 7-only = in tsc 7 but not tsc 6 (CLI); then tsgo pull for those files",
+ "repos": {
+  "hono tsconfig.spec.json": {
+   "tsc6Errors": 0,
+   "tsc7Errors": 4,
+   "ts7Only": 4,
+   "ts6Only": 0,
+   "ts7OnlySample": [
+    "src/hono.test.ts:3522 TS2578",
+    "src/hono.test.ts:3525 TS2769",
+    "src/hono.test.ts:3653 TS2578",
+    "src/hono.test.ts:3656 TS2769"
+   ],
+   "ts6OnlySample": [],
+   "files": [
+    "src/hono.test.ts"
+   ],
+   "ts7OnlySeenByAgent": {
+    "tsgo": 4,
+    "ts-ls": 0
+   },
+   "tsgoText": "src/hono.test.ts — 4 errors\nE 3522:3  TS2578 Unused '@ts-expect-error' directive.\nE 3525:5  TS2769 No overload matches this call. The last overload gave the following error. Argument of type 'string' is not assignable to parameter of type 'string[]'.\nE 3653:3  TS2578 Unused '@ts-expect-error' directive.\nE 3656:5  TS2769 No overload matches this call. The last overload gave the following error. Argument of type 'string' is not assignable to parameter of type 'string[]'.",
+   "tslsText": "clean: src/hono.test.ts"
+  },
+  "tse packages/eslint-plugin/tsconfig.build.json": {
+   "tsc6Errors": 1389,
+   "tsc7Errors": 1389,
+   "ts7Only": 4,
+   "ts6Only": 4,
+   "ts7OnlySample": [
+    "packages/eslint-plugin/src/rules/no-base-to-string.ts:208 TS2739",
+    "packages/eslint-plugin/src/rules/no-base-to-string.ts:278 TS2739",
+    "packages/eslint-plugin/src/rules/no-unnecessary-condition.ts:80 TS2739",
+    "packages/eslint-plugin/src/util/truthinessUtils.ts:10 TS2739"
+   ],
+   "ts6OnlySample": [
+    "packages/eslint-plugin/src/rules/no-base-to-string.ts:208 TS2345",
+    "packages/eslint-plugin/src/rules/no-base-to-string.ts:278 TS2345",
+    "packages/eslint-plugin/src/rules/no-unnecessary-condition.ts:80 TS2345",
+    "packages/eslint-plugin/src/util/truthinessUtils.ts:10 TS2345"
+   ],
+   "files": [
+    "packages/eslint-plugin/src/rules/no-base-to-string.ts",
+    "packages/eslint-plugin/src/rules/no-unnecessary-condition.ts",
+    "packages/eslint-plugin/src/util/truthinessUtils.ts"
+   ],
+   "ts7OnlySeenByAgent": {
+    "tsgo": 0,
+    "ts-ls": 0
+   },
+   "tsgoText": "packages/eslint-plugin/src/rules/no-unnecessary-condition.ts — 1 error\nE 994:34  TS2339 Property 'loc' does not exist on type 'never'.\nclean: packages/eslint-plugin/src/rules/no-base-to-string.ts, packages/eslint-plugin/src/util/truthinessUtils.ts",
+   "tslsText": "packages/eslint-plugin/src/rules/no-unnecessary-condition.ts — 1 error\nE 994:34  TS2339 Property 'loc' does not exist on type 'never'.\nclean: packages/eslint-plugin/src/rules/no-base-to-string.ts, packages/eslint-plugin/src/util/truthinessUtils.ts"
+  }
+ }
+}

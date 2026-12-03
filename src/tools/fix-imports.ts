@@ -106,7 +106,9 @@ export const fixImportsTool: ToolSpec = {
       const kind = await ctx.pathKind(resolve(ctx.root, file));
       if (kind === "dir") return err(`lsp_fix_imports takes files; ${file} is a folder`);
       if (kind === undefined) return err(`file not found: ${file}`);
-      const access = await ctx.server(file);
+      // Errors and code actions from one server, the one whose errors match the project's own
+      // checker (on a TS 6 workspace a ts-ls server next to tsgo; see `diagnosticsEngines`).
+      const access = await ctx.server(file, { purpose: "diagnostics" });
       const { handle } = access;
       const bad = await ignoredSegment(
         handle.root,
@@ -263,11 +265,14 @@ async function actions(
   diagnostics: readonly LspDiagnostic[],
   only: string,
 ): Promise<CodeAction[]> {
-  const got = await ask<unknown[] | null>(ctx, s, "textDocument/codeAction", {
-    textDocument: textDocument(ctx, s),
-    range,
-    context: { diagnostics, only: [only], triggerKind: 1 },
-  });
+  // The engine may tell the server the file's style first, so the edits keep it.
+  const got = await s.access.handle.withFileStyle(s.access.path, () =>
+    ask<unknown[] | null>(ctx, s, "textDocument/codeAction", {
+      textDocument: textDocument(ctx, s),
+      range,
+      context: { diagnostics, only: [only], triggerKind: 1 },
+    }),
+  );
   // Some servers answer `only` with other kinds too (ts-ls): keep the wanted kind.
   return (got ?? []).filter(
     (a): a is CodeAction =>

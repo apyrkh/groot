@@ -1,7 +1,10 @@
 // Pinned real repos and the symbols used for ground truth. Clone dir: spikes/.cache/<id>.
+import { existsSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 
-export const CACHE = join(import.meta.dirname, ".cache");
+// Real path: .cache may be a link to another checkout's clones, and servers answer with real paths.
+const cacheLink = join(import.meta.dirname, ".cache");
+export const CACHE = existsSync(cacheLink) ? realpathSync(cacheLink) : cacheLink;
 
 export interface RepoSpec {
   id: string;
