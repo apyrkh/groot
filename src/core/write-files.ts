@@ -55,7 +55,7 @@ export async function writeAll(
     if ((st.mode & 0o200) === 0) return refused(f.path, "is read-only");
     if (st.nlink > 1) return refused(f.path, "has hard links (a replace would split them)");
     if (f.moveTo !== undefined && (await runtime.stat(f.moveTo))) {
-      return refused(f.moveTo, "exists (the server wants to rename a file to it)");
+      return refused(f.moveTo, "exists (a file would be moved there)");
     }
     modes.set(f.path, st.mode);
   }
