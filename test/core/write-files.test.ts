@@ -235,7 +235,7 @@ describe("writeAll", () => {
       writeFileSync(join(d, "Root.java"), "mine\n");
       const res = await writeAll(rt, [a]);
       expect(!res.ok && res.error).toBe(
-        `rename refused, nothing written: ${join(d, "Root.java")} exists (the server wants to rename a file to it)`,
+        `rename refused, nothing written: ${join(d, "Root.java")} exists (a file would be moved there)`,
       );
       expect(readFileSync(join(d, "Root.java"), "utf8")).toBe("mine\n");
       expect(files(d)).toEqual(["Base.java", "Root.java"]);
