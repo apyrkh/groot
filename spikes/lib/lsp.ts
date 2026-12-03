@@ -117,6 +117,8 @@ export class LspClient {
       result = msg.params.items.map((i: Json) => cfg[i.section] ?? null);
     } else if (msg.method === "workspace/workspaceFolders") {
       result = [{ uri: pathToFileURL(this.opts.rootDir).href, name: "root" }];
+    } else if (msg.method === "workspace/applyEdit") {
+      result = { applied: true };
     }
     this.send({ jsonrpc: "2.0", id: msg.id, result });
   }
