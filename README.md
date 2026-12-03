@@ -29,7 +29,7 @@ Works on TypeScript, JavaScript, Python and Java projects. Needs Node 22+ or Bun
   - tse rename: 7 to 4 turns.
   - hono callers: tokens -29%, correct 5/5 against 3/5 without groot.
 - **Smaller tool output.** Tool output is 5.4x smaller than `grep + read` over 26 tasks, tool schemas included. This is tool output only, not whole agent tasks ([details](docs/BENCHMARKS.md#tokens)).
-- **Fast.** Warm calls take under 35 ms (p50). On TypeScript the first call takes about 0.1 s on hono, with the default tsgo engine ([details](docs/BENCHMARKS.md)).
+- **Fast.** Warm calls take under 35 ms (p50). The first TypeScript call takes about 0.1 s on hono (default tsgo engine). Other languages start slower. On a workspace below TypeScript 7, the first `lsp_diagnostics` starts a second server (about 1.2 s) ([details](docs/BENCHMARKS.md#latency)).
 - **Easy to call, any client.** Agents pass `file + line + symbol`, with no exact columns. Works in Claude Code, Codex CLI, Gemini CLI and Cursor.
 
 ## Teach your agent
