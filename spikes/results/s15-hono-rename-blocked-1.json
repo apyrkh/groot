@@ -1,0 +1,209 @@
+{
+ "date": "2026-12-04",
+ "task": "hono-rename",
+ "codex": "codex-cli 0.172.0",
+ "model": "gpt-6-luna (Codex default, default effort)",
+ "sandbox": "workspace-write",
+ "rows": [
+  {
+   "arm": "plain",
+   "run": 1,
+   "pass": true,
+   "reason": "ok",
+   "wallS": 40.2,
+   "timedOut": false,
+   "rateLimited": false,
+   "messages": 2,
+   "toolCalls": 3,
+   "shellCalls": 2,
+   "mcpCalls": 0,
+   "fileChanges": 1,
+   "usage": {
+    "input": 72268,
+    "cached": 62592,
+    "output": 1879,
+    "reasoning": 114
+   },
+   "groot": {},
+   "otherMcp": {},
+   "shell": {
+    "rg": 2,
+    "git": 1
+   },
+   "commands": [
+    "/bin/zsh -lc 'rg -n \"mergePath\" .'",
+    "/bin/zsh -lc 'rg -n \"mergePath|joinPaths\" src/utils/url.ts src/utils/url.test.ts src/hono-base.ts && git diff --check && git diff --stat'"
+   ],
+   "leftover": 0,
+   "stderrTail": "Reading additional input from stdin..."
+  },
+  {
+   "arm": "groot",
+   "run": 1,
+   "pass": false,
+   "reason": "src/utils/url.ts does not export joinPaths",
+   "wallS": 8.9,
+   "timedOut": false,
+   "rateLimited": false,
+   "messages": 2,
+   "toolCalls": 1,
+   "shellCalls": 0,
+   "mcpCalls": 1,
+   "fileChanges": 0,
+   "usage": {
+    "input": 57826,
+    "cached": 47488,
+    "output": 153,
+    "reasoning": 0
+   },
+   "groot": {
+    "outline": 1
+   },
+   "otherMcp": {},
+   "shell": {},
+   "commands": [],
+   "leftover": 0,
+   "stderrTail": "Reading additional input from stdin..."
+  },
+  {
+   "arm": "groot",
+   "run": 2,
+   "pass": true,
+   "reason": "ok",
+   "wallS": 23.9,
+   "timedOut": false,
+   "rateLimited": false,
+   "messages": 3,
+   "toolCalls": 5,
+   "shellCalls": 3,
+   "mcpCalls": 2,
+   "fileChanges": 0,
+   "usage": {
+    "input": 129191,
+    "cached": 101120,
+    "output": 843,
+    "reasoning": 208
+   },
+   "groot": {
+    "lsp_rename": 1,
+    "lsp_diagnostics": 1
+   },
+   "otherMcp": {},
+   "shell": {
+    "rg": 2,
+    "python3": 1,
+    "git": 1
+   },
+   "commands": [
+    "/bin/zsh -lc 'rg -n \"mergePath\" .'",
+    "/bin/zsh -lc \"python3 - <<'PY'\nfrom pathlib import Path\nfiles = [Path('src/utils/url.ts'), Path('src/utils/url.test.ts'), Path('src/hono-base.ts')]\nfor path in files:\n    text = path.read_text()\n    path.write_text(text.replace('mergePath', 'joinPaths'))\nPY\n\ngit diff -- src/utils/url.ts src/utils/ur",
+    "/bin/zsh -lc 'rg -n \"mergePath|joinPaths\" src'"
+   ],
+   "leftover": 0,
+   "stderrTail": "Reading additional input from stdin..."
+  },
+  {
+   "arm": "plain",
+   "run": 2,
+   "pass": false,
+   "reason": "changed: src/client",
+   "wallS": 13.3,
+   "timedOut": false,
+   "rateLimited": false,
+   "messages": 3,
+   "toolCalls": 3,
+   "shellCalls": 3,
+   "mcpCalls": 0,
+   "fileChanges": 0,
+   "usage": {
+    "input": 74279,
+    "cached": 57728,
+    "output": 350,
+    "reasoning": 0
+   },
+   "groot": {},
+   "otherMcp": {},
+   "shell": {
+    "rg": 3,
+    "sed": 1,
+    "python3": 1
+   },
+   "commands": [
+    "/bin/zsh -lc 'rg -n \"mergePath\" .'",
+    "/bin/zsh -lc \"sed -n '1,45p' src/client/utils.ts && sed -n '165,205p' src/utils/url.ts && rg -n \\\"client/utils|mergePath\\\" src\"",
+    "/bin/zsh -lc \"python3 - <<'PY'\nfrom pathlib import Path\nfor p in Path('src').rglob('*'):\n    if p.is_file():\n        s=p.read_text()\n        if 'mergePath' in s:\n            p.write_text(s.replace('mergePath','joinPaths'))\nPY\nrg -n \\\"mergePath|joinPaths\\\" src\""
+   ],
+   "leftover": 0,
+   "stderrTail": "Reading additional input from stdin..."
+  },
+  {
+   "arm": "plain",
+   "run": 3,
+   "pass": false,
+   "reason": "changed: src/client",
+   "wallS": 9.4,
+   "timedOut": false,
+   "rateLimited": false,
+   "messages": 2,
+   "toolCalls": 2,
+   "shellCalls": 2,
+   "mcpCalls": 0,
+   "fileChanges": 0,
+   "usage": {
+    "input": 50785,
+    "cached": 38656,
+    "output": 244,
+    "reasoning": 0
+   },
+   "groot": {},
+   "otherMcp": {},
+   "shell": {
+    "rg": 2,
+    "xargs": 1,
+    "perl": 1
+   },
+   "commands": [
+    "/bin/zsh -lc 'rg -n \"mergePath\" .'",
+    "/bin/zsh -lc \"rg -l \\\"mergePath\\\" --glob '\"'!node_modules/**'\"' | xargs perl -pi -e 's/mergePath/joinPaths/g'\""
+   ],
+   "leftover": 0,
+   "stderrTail": "Reading additional input from stdin..."
+  },
+  {
+   "arm": "groot",
+   "run": 3,
+   "pass": true,
+   "reason": "ok",
+   "wallS": 25,
+   "timedOut": false,
+   "rateLimited": false,
+   "messages": 3,
+   "toolCalls": 4,
+   "shellCalls": 3,
+   "mcpCalls": 1,
+   "fileChanges": 0,
+   "usage": {
+    "input": 131149,
+    "cached": 114176,
+    "output": 887,
+    "reasoning": 289
+   },
+   "groot": {
+    "outline": 1
+   },
+   "otherMcp": {},
+   "shell": {
+    "rg": 2,
+    "python3": 1,
+    "git": 1
+   },
+   "commands": [
+    "/bin/zsh -lc \"rg -n '\\\\bmergePath\\\\b'\"",
+    "/bin/zsh -lc \"python3 - <<'PY'\nfrom pathlib import Path\nfiles = [Path('src/hono-base.ts'), Path('src/utils/url.ts'), Path('src/utils/url.test.ts')]\nfor path in files:\n    text = path.read_text()\n    path.write_text(text.replace('mergePath', 'joinPaths'))\nPY\ngit diff -- src/hono-base.ts src/utils/url",
+    "/bin/zsh -lc \"rg -n '\\\\bmergePath\\\\b|\\\\bjoinPaths\\\\b' src\""
+   ],
+   "leftover": 0,
+   "stderrTail": "Reading additional input from stdin..."
+  }
+ ]
+}
