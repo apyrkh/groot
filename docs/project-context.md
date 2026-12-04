@@ -935,6 +935,8 @@ The spike in item 4 showed no gain, so items 5, 6 and 7 dropped out on 2026-12-0
 
 Not in this build order: Go and Rust (the user's rule: no new languages yet), `lsp_move_symbol` (S11: the servers cannot do it; run `spikes/s11-move-symbol.ts` again when a server release lists `refactor.move`), the daemon (tsgo cut the memory, the gate is not open), the config file, the plugin API.
 
+CLI: the line "The CLI is not planned" (C2, and the gated note in Part B) is reopened by the user's decision of 2026-12-04, for spike S16 (`cli-spike`, groot as a shell command). See "Spike S16 result" below.
+
 Open question for a later build order (the user's decision): tree-sitter could let groot do refactors that the servers cannot (move a symbol, fix Python imports on a move to another folder). Then groot rewrites code by its own rules, and "apply only what the server returns" no longer holds. That changes the product from a bridge to LSP into a refactoring engine. It is not in D8.
 
 Risk: items 4 to 7 are a guess until the spike. So the spike comes first, and the tools come only after it.
@@ -1040,7 +1042,7 @@ D8 item 8 (`other-clients`), Codex CLI only. Script `spikes/s15-codex.ts`, raw d
 - `hono-move-url`, plain: pass 2/3; calls 7, 16, 12 (12); messages 4, 4, 5; input 232k, 602k, 958k (602k); output 2.1k, 3.1k, 4.0k; wall 47.7, 252.4, 176.5 s (176.5).
 - `hono-move-url`, groot: pass 1/3; calls 17, 14, 20 (17); messages 5, 5, 6; input 636k, 1,070k, 1,150k (1,070k); output 2.9k, 3.1k, 3.7k; wall 228.9, 150.0, 165.7 s (165.7).
 - Failures: rename plain run 3 changed `src/client` (the check forbids it). move-url plain run 1 left an import of the old path in `src/utils/mount.test.ts`. move-url groot runs 1 and 3 failed only because the agent kept `src/utils/url.ts` as a re-export; the check wants the file gone. The agents in all six move-url runs added a `hono/http/url` package entry, and most kept the old path working. The check is strict on a choice the prompt does not settle; it is not a groot fault, but it can hit both arms.
-- By the D7 rule (equal pass count and fewer turns, or 15% fewer tokens): no gain on either task. Codex finished rename in 2 to 7 calls without groot. With groot it made more calls, used more input tokens and took longer (rename 177k against 75k input). The pass count is 3/3 against 2/3 on rename, but the one plain miss is a single run.
+- By the D7 rule (equal pass count and fewer turns, or 15% fewer tokens): no gain on either task. Codex finished rename in 2 to 7 calls without groot. With groot it made more calls and used more input tokens on both tasks (rename 177k against 75k input; move 1,070k against 602k), and took longer on rename (27.7 s against 16.1 s). On move the median wall time was a little lower with groot (166 s against 177 s), inside the spread of 3 runs. The pass count is 3/3 against 2/3 on rename, but the one plain miss is a single run.
 
 **d. Which tools Codex used on its own** (counts over the 3 runs of an arm; the prompts do not name a tool).
 - groot arm, rename: `lsp_rename` 5 (every run), `outline` 2, `lsp_diagnostics` 2, `lsp_workspace_symbol` 1, `lsp_references` 1, `lsp_definition` 1.
@@ -1049,9 +1051,46 @@ D8 item 8 (`other-clients`), Codex CLI only. Script `spikes/s15-codex.ts`, raw d
 - Shell in the plain arm, rename: `rg` 5, `python3` 3, `git` 3, `sed` 1. Move: `rg` 18, `cat` 6, `git` 6, `python3` 5, `sed` 4, `tsc` 3, `head` 2, `find` 2, `ls` 2, `vitest` 1. Edits were `python3` or `sed` scripts, and 2 patch-tool edits in one run.
 - So Codex picks the right groot tool for a rename or a move in every run, with no hint beyond `AGENTS.md`. It still uses `rg` to look first and `rg`, `cat` and `sed` for reads, as Claude Code did in S13. It does not trust the result alone: it ran `tsc` or `lsp_diagnostics` after.
 
-**Verdict.** "Works with any MCP client" holds for Codex CLI: start, tools listed, calls work, and the agent uses the refactor tools by itself. The gain does not show on these two tasks: a plain Codex does a rename in about 3 calls with `rg` and a script. Move needs the approval key and still costs more than plain here.
+**Verdict.** "Works with any MCP client" holds for Codex CLI: start, tools listed, calls work, and the agent uses the refactor tools by itself. By the rule there is no gain in Codex on these two tasks (and on two tasks, one model and 3 runs per arm, this is a first signal, not a rate): a plain Codex does a rename in about 3 calls with `rg` and a script. Move needs the approval key and still costs more than plain here.
 
 **Limits.** n = 3 per arm and two tasks. One model. Non-interactive mode only (the interactive TUI asks for approval by itself, so the key may not be needed there; not tested). No turn count in Codex, so "calls" and "messages" stand in. Plain arm has `rg` (the Claude Code A/B hides `rg` and `fd` in plain arms; here it was left on, as a Codex user has it). Token numbers are Codex's own usage events, not a price. Wall time includes the groot start in the groot arm. The `hono-move-url` check is strict about the old path (see c). `--ignore-user-config` removed the user's other MCP servers, plugins and instructions; no `AGENTS.md` was found in `~/.codex`. Quota: no rate-limit or quota error in any run.
+
+### Spike S16 result (2026-12-04): agents call `groot` as a shell command on their own; no daemon needed
+
+Why: a scan of the user's real Claude Code sessions (about 23,000 tool calls) showed that 82-91% of calls happen in subagents, that agents work almost only through the shell (`cat`, `sed -n`, `rg`), and that groot's MCP tools were called 0 times, even in this repo. Instructions about shell commands ("prefer `rg`") are followed. The user reopened the CLI line for this spike (see the D8 text).
+
+Prototype (branch `cli-spike`): a second front end over the unchanged `ToolCore`, bin `groot` next to `groot-mcp` (`src/groot.ts`, `src/shell/shell.ts`, the shared start-up in `src/boot.ts`). Commands `refs`, `def` (`--no-body`), `outline` (`--depth`), `symbols`, `rename` (`--dry-run`), `--help` (18 lines). A name without a file goes through the workspace symbol search: one exact match runs, several print one ready command per match and exit 2. Root: the nearest folder with `.git`, else the working directory. Output is the existing formatters' text on stdout; errors are one line on stderr, exit 1. Each call starts the server, answers and stops it. Scripts `spikes/s16-measure.ts`, `spikes/s16-probe.ts`, the instruction block `spikes/s16/agent-instructions-shell.md`; raw data `spikes/results/s16-*`. Claude Code 2.1.336, sonnet, effort medium, tsgo. Total spend $0.55.
+
+**1. Latency: fine without a daemon.** New process per call, `node dist/groot.js`, median of 5 (milliseconds):
+- hono: `refs compose` 198, `refs mergePath src/utils/url.ts` 202, `refs mergePath` (ambiguous, exit 2) 146, `def compose` 199, `outline src/hono-base.ts` 268, `symbols Router` 178, `rename compose composeAll --dry-run` 212. `rg -n mergePath`: 14.
+- typescript-eslint: `refs isTypeAnyType` 631 (48 refs in 19 files), `refs getParserServices <file>` 757 (147 refs in 72 files), `def` 330 to 334, `outline` 93, `symbols` 324, `rename isTypeAnyType isAnyType --dry-run` 677. `rg -n getParserServices`: 133.
+- One outlier: the first call on a fresh hono copy once took 2.7 s (disk cache); the other first calls were 0.15 to 0.75 s.
+- Python works for free (click, basedpyright): `refs process_value` 1.9 s cold. Java not tried (jdtls needs 7 to 17 s, S13: that one would need a daemon).
+- So groot is 10 to 15 times slower than `rg`, but well under the 2 s bar. No daemon is needed for TypeScript.
+
+**2. Output size against the shell way** (o200k tokens, hono, 5 symbols with their file given):
+- `groot refs X` against `rg -n X`: mergePath 159 / 1,150, compose 207 / 2,831, HonoRequest 299 / 1,621, parseBody 222 / 2,177, getCookie 188 / 1,044. Sum 1,075 / 8,823 (8.2x less). `rg -nw` is a bit smaller (7,645, so 7.1x less).
+- `groot def X` against `cat` of the defining file: 141 / 2,897, 392 / 522, 471 / 3,890 (a 415-line class: the body is cut after 60 lines with a pointer), 152 / 2,123, 184 / 1,121. Sum 1,340 / 10,553 (7.9x less).
+- By name only, 3 of the 5 names are ambiguous in hono (`mergePath` and `HonoRequest` also exist in `src/client`, `parseBody` is also a method). That costs one more call, about 40 tokens.
+
+**3. Adoption probe** (fresh hono copy, no MCP server, Agent tool denied; `groot` arm: wrapper on PATH and the 5-line block as `CLAUDE.md`; control: neither; 3 runs each):
+- `hono-callers`: groot 3/3 pass, 4 turns each, $0.035 to $0.038. Control 0/3 pass (each missed `request`, the arrow property at `hono-base.ts:530`), 5 turns each, $0.037 to $0.038.
+- `hono-rename`: groot 3/3 pass, 5, 5, 4 turns, $0.035 to $0.040. Control 3/3 pass (`grep` + `sed -i`), 4, 4, 3 turns, $0.034 to $0.047.
+- `groot` was called in 6 of 6 runs, by the agent's own choice: always `refs mergePath` or `rename mergePath joinPaths` by name, exit 2 with two candidates, then the printed command for `src/utils/url.ts:187`. 2 calls per run, never `--help`. Afterwards the agent still ran one `sed -n` or `grep` to check.
+- Delegation (1 run, told to delegate to a subagent): the subagent ran `groot refs` twice in the same way. The main agent had also run it twice before delegating. Pass, $0.094.
+- Compare S13 and the dogfood scan: with MCP, the same agents called groot tools 0 times.
+
+**Verdict: the idea passes, as a first signal.** With a 5-line `CLAUDE.md` block, the agent called the shell command by itself in all 6 runs, and a subagent did too in the one delegation run. MCP tools got 0 calls in S13 and the dogfood scan, but those were other tasks and setups, so this is not a direct A/B. Cold calls are 0.1 to 0.8 s on TypeScript, so no daemon is needed. On 5 hono symbols, the answers are about 8 times smaller than `rg -n` or `cat` of the file.
+
+**Limits.**
+- n = 3 per arm, two tasks, both on `mergePath` in one repo, one model (sonnet). The 3/3 against 0/3 on `hono-callers` is one missed reference, not a general accuracy rate. They sit at the turn floor, so turns say nothing; the control misses on `hono-callers` are a correctness signal, not a speed one.
+- The ambiguous-name round trip happened in every run (`mergePath` exists twice in hono). It works, but it is one extra call. Methods with the same name (`Parameter.process_value`, `Option.process_value`) and test-file locals (12 matches for `Context` in hono) also make lists. The list is not cut yet.
+- The root rule is "nearest `.git`, else the working directory". A copy without `.git` uses the working directory.
+- Only TypeScript is measured. Python works in a quick try; Java would need a daemon.
+- `groot` on PATH was a wrapper in a temp folder. Install (`npx`/`bunx` per call is too slow, per the Part B note) is not designed.
+- This is a prototype, built without the full process: no OpenSpec change, no review.
+
+Recommendation: build it as a product item with the full process. Ship the `groot` bin and the shell block next to the MCP server, with the same core. No daemon for now; look again only for Java or if a call goes over 2 s on a real repo.
 
 ---
 

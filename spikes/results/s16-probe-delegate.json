@@ -1,0 +1,48 @@
+{
+ "date": "2026-12-04T12:35:44.999Z",
+ "claude": "2.1.336",
+ "model": "sonnet",
+ "effort": "medium",
+ "rows": [
+  {
+   "task": "hono-callers",
+   "arm": "groot",
+   "delegate": true,
+   "pass": true,
+   "reason": "ok",
+   "grootMain": [
+    "refs",
+    "refs"
+   ],
+   "grootSub": [
+    "refs",
+    "refs"
+   ],
+   "grootWrapperCalls": [
+    "refs mergePath",
+    "refs mergePath src/utils/url.ts:187",
+    "refs mergePath",
+    "refs mergePath src/utils/url.ts:187"
+   ],
+   "turns": 3,
+   "toolCalls": 6,
+   "calls": {
+    "Agent": 1,
+    "Bash:other": 2
+   },
+   "subCalls": {
+    "Bash:other": 2,
+    "Bash:sed": 1
+   },
+   "costUsd": 0.094,
+   "usage": {
+    "input": 6,
+    "output": 759,
+    "cacheWrite": 1739,
+    "cacheRead": 58465
+   },
+   "durationS": 7,
+   "stop": "done"
+  }
+ ]
+}

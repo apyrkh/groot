@@ -1,0 +1,360 @@
+{
+ "date": "2026-12-04T12:35:16.816Z",
+ "claude": "2.1.336",
+ "model": "sonnet",
+ "effort": "medium",
+ "rows": [
+  {
+   "task": "hono-callers",
+   "arm": "groot",
+   "delegate": false,
+   "pass": true,
+   "reason": "ok",
+   "grootMain": [
+    "refs",
+    "refs"
+   ],
+   "grootSub": [],
+   "grootWrapperCalls": [
+    "refs mergePath",
+    "refs mergePath src/utils/url.ts:187"
+   ],
+   "turns": 4,
+   "toolCalls": 3,
+   "calls": {
+    "Bash:other": 2,
+    "Bash:sed": 1
+   },
+   "subCalls": {},
+   "costUsd": 0.038,
+   "usage": {
+    "input": 8,
+    "output": 603,
+    "cacheWrite": 6439,
+    "cacheRead": 57462
+   },
+   "durationS": 7,
+   "stop": "done"
+  },
+  {
+   "task": "hono-callers",
+   "arm": "control",
+   "delegate": false,
+   "pass": false,
+   "reason": "missing: request",
+   "grootMain": [],
+   "grootSub": [],
+   "grootWrapperCalls": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "calls": {
+    "Bash:grep": 2,
+    "Bash:sed": 1,
+    "Bash:other": 1
+   },
+   "subCalls": {},
+   "costUsd": 0.037,
+   "usage": {
+    "input": 10,
+    "output": 617,
+    "cacheWrite": 5810,
+    "cacheRead": 74509
+   },
+   "durationS": 7,
+   "stop": "done"
+  },
+  {
+   "task": "hono-rename",
+   "arm": "groot",
+   "delegate": false,
+   "pass": true,
+   "reason": "ok",
+   "grootMain": [
+    "rename",
+    "rename"
+   ],
+   "grootSub": [],
+   "grootWrapperCalls": [
+    "rename mergePath joinPaths",
+    "rename mergePath joinPaths src/utils/url.ts:187"
+   ],
+   "turns": 5,
+   "toolCalls": 4,
+   "calls": {
+    "Bash:other": 2,
+    "Bash:sed": 1,
+    "Bash:grep": 1
+   },
+   "subCalls": {},
+   "costUsd": 0.04,
+   "usage": {
+    "input": 10,
+    "output": 688,
+    "cacheWrite": 6294,
+    "cacheRead": 76800
+   },
+   "durationS": 9,
+   "stop": "done"
+  },
+  {
+   "task": "hono-rename",
+   "arm": "control",
+   "delegate": false,
+   "pass": true,
+   "reason": "ok",
+   "grootMain": [],
+   "grootSub": [],
+   "grootWrapperCalls": [],
+   "turns": 4,
+   "toolCalls": 3,
+   "calls": {
+    "Bash:grep": 2,
+    "Bash:npx": 1
+   },
+   "subCalls": {},
+   "costUsd": 0.043,
+   "usage": {
+    "input": 8,
+    "output": 828,
+    "cacheWrite": 7159,
+    "cacheRead": 61797
+   },
+   "durationS": 10,
+   "stop": "done"
+  },
+  {
+   "task": "hono-callers",
+   "arm": "control",
+   "delegate": false,
+   "pass": false,
+   "reason": "missing: request",
+   "grootMain": [],
+   "grootSub": [],
+   "grootWrapperCalls": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "calls": {
+    "Bash:grep": 2,
+    "Bash:sed": 2
+   },
+   "subCalls": {},
+   "costUsd": 0.037,
+   "usage": {
+    "input": 10,
+    "output": 762,
+    "cacheWrite": 5348,
+    "cacheRead": 75112
+   },
+   "durationS": 8,
+   "stop": "done"
+  },
+  {
+   "task": "hono-callers",
+   "arm": "groot",
+   "delegate": false,
+   "pass": true,
+   "reason": "ok",
+   "grootMain": [
+    "refs",
+    "refs"
+   ],
+   "grootSub": [],
+   "grootWrapperCalls": [
+    "refs mergePath",
+    "refs mergePath src/utils/url.ts:187"
+   ],
+   "turns": 4,
+   "toolCalls": 3,
+   "calls": {
+    "Bash:other": 2,
+    "Bash:sed": 1
+   },
+   "subCalls": {},
+   "costUsd": 0.035,
+   "usage": {
+    "input": 8,
+    "output": 580,
+    "cacheWrite": 5729,
+    "cacheRead": 58509
+   },
+   "durationS": 6,
+   "stop": "done"
+  },
+  {
+   "task": "hono-rename",
+   "arm": "control",
+   "delegate": false,
+   "pass": true,
+   "reason": "ok",
+   "grootMain": [],
+   "grootSub": [],
+   "grootWrapperCalls": [],
+   "turns": 4,
+   "toolCalls": 3,
+   "calls": {
+    "Bash:grep": 1,
+    "Bash:sed": 1,
+    "Bash:other": 1
+   },
+   "subCalls": {},
+   "costUsd": 0.047,
+   "usage": {
+    "input": 8,
+    "output": 1023,
+    "cacheWrite": 7515,
+    "cacheRead": 63311
+   },
+   "durationS": 11,
+   "stop": "done"
+  },
+  {
+   "task": "hono-rename",
+   "arm": "groot",
+   "delegate": false,
+   "pass": true,
+   "reason": "ok",
+   "grootMain": [
+    "rename",
+    "rename"
+   ],
+   "grootSub": [],
+   "grootWrapperCalls": [
+    "rename mergePath joinPaths",
+    "rename mergePath joinPaths src/utils/url.ts:187"
+   ],
+   "turns": 5,
+   "toolCalls": 4,
+   "calls": {
+    "Bash:other": 2,
+    "Bash:sed": 1,
+    "Bash:grep": 1
+   },
+   "subCalls": {},
+   "costUsd": 0.037,
+   "usage": {
+    "input": 10,
+    "output": 623,
+    "cacheWrite": 5781,
+    "cacheRead": 76019
+   },
+   "durationS": 8,
+   "stop": "done"
+  },
+  {
+   "task": "hono-callers",
+   "arm": "groot",
+   "delegate": false,
+   "pass": true,
+   "reason": "ok",
+   "grootMain": [
+    "refs",
+    "refs"
+   ],
+   "grootSub": [],
+   "grootWrapperCalls": [
+    "refs mergePath",
+    "refs mergePath src/utils/url.ts:187"
+   ],
+   "turns": 4,
+   "toolCalls": 3,
+   "calls": {
+    "Bash:other": 2,
+    "Bash:grep": 1
+   },
+   "subCalls": {},
+   "costUsd": 0.036,
+   "usage": {
+    "input": 8,
+    "output": 768,
+    "cacheWrite": 5596,
+    "cacheRead": 58503
+   },
+   "durationS": 8,
+   "stop": "done"
+  },
+  {
+   "task": "hono-callers",
+   "arm": "control",
+   "delegate": false,
+   "pass": false,
+   "reason": "missing: request",
+   "grootMain": [],
+   "grootSub": [],
+   "grootWrapperCalls": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "calls": {
+    "Bash:grep": 2,
+    "Bash:sed": 2
+   },
+   "subCalls": {},
+   "costUsd": 0.038,
+   "usage": {
+    "input": 10,
+    "output": 799,
+    "cacheWrite": 5641,
+    "cacheRead": 75258
+   },
+   "durationS": 8,
+   "stop": "done"
+  },
+  {
+   "task": "hono-rename",
+   "arm": "groot",
+   "delegate": false,
+   "pass": true,
+   "reason": "ok",
+   "grootMain": [
+    "rename",
+    "rename"
+   ],
+   "grootSub": [],
+   "grootWrapperCalls": [
+    "rename mergePath joinPaths",
+    "rename mergePath joinPaths src/utils/url.ts:187"
+   ],
+   "turns": 4,
+   "toolCalls": 3,
+   "calls": {
+    "Bash:other": 2,
+    "Bash:sed": 1
+   },
+   "subCalls": {},
+   "costUsd": 0.035,
+   "usage": {
+    "input": 8,
+    "output": 633,
+    "cacheWrite": 5690,
+    "cacheRead": 59141
+   },
+   "durationS": 8,
+   "stop": "done"
+  },
+  {
+   "task": "hono-rename",
+   "arm": "control",
+   "delegate": false,
+   "pass": true,
+   "reason": "ok",
+   "grootMain": [],
+   "grootSub": [],
+   "grootWrapperCalls": [],
+   "turns": 3,
+   "toolCalls": 2,
+   "calls": {
+    "Bash:grep": 1,
+    "Bash:sed": 1
+   },
+   "subCalls": {},
+   "costUsd": 0.034,
+   "usage": {
+    "input": 6,
+    "output": 617,
+    "cacheWrite": 5877,
+    "cacheRead": 44257
+   },
+   "durationS": 7,
+   "stop": "done"
+  }
+ ]
+}
