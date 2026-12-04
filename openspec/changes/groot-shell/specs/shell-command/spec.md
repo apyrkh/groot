@@ -34,7 +34,7 @@ A `<name>` MAY be `Container.member` to match a member of one container. Files a
 - **THEN** stdout is the `lsp_references` text for that place, followed by a newline
 
 ### Requirement: Output and exit codes
-stdout SHALL carry the answer only. An error SHALL be exactly one line on stderr, starting with `groot: `, with paths relative to the working directory, and stdout empty. Logs SHALL be off unless `GROOT_LOG` is set. Exit codes SHALL be: 0 for an answer (also after a pick, see "Pick for reads"), 1 for an error, 2 when a name has several matches and groot printed the list instead of an answer.
+stdout SHALL carry the answer only. An error SHALL be exactly one line on stderr, starting with `groot: `, with paths relative to the working directory, and stdout empty. Logs SHALL be off unless `GROOT_LOG` is set. Exit codes SHALL be: 0 for an answer, 1 for an error, 2 when a name has several matches and groot printed the list instead of an answer.
 
 #### Scenario: Missing file
 - **WHEN** `groot outline nope.ts` runs and the file does not exist
@@ -62,10 +62,10 @@ Every argument that starts with `-` and is longer than one character SHALL be re
 ### Requirement: Name resolution
 A command that takes a `<name>` SHALL find the place as follows:
 - With `file:line`: that place, by the usual line and ±3 lines search.
-- With a file and no line: a declaration of the name in that file (from the workspace symbol search or the file's outline). If the file has none, the matches of the name in the file in order, and the first one that the language server resolves to a definition; a match the server does not resolve (for example in a comment or a string) SHALL be skipped. If none resolves, the error says so and asks for `file:line`.
+- With a file and no line: the declarations of the name in that file (from the workspace symbol search or the file's outline). If the file has none, the matches of the name in the file in order, each resolved by the language server to its definition; a match the server does not resolve (for example in a comment or a string) SHALL be skipped. Matches that resolve to the same definition SHALL count as one match. If none resolves, the error says so and asks for `file:line`.
 - With no file: the workspace symbol search, kept to exact matches of the name. Several entries with the same name in the same file (overloads, merged declarations) SHALL count as one match.
 - One match: run it. No match: an error.
-- Several matches: see "Ranking and list" and the per-command rules.
+- Several matches: see "Never guess" and "Ranking and list".
 
 #### Scenario: Comment before the declaration
 - **WHEN** a file mentions `run` in a comment on line 2 and declares `function run` on line 5, and `groot def run <file>` runs
@@ -90,27 +90,24 @@ When a name has several matches, each SHALL get a tier from the language provide
 - **WHEN** the agent runs one printed command as it is
 - **THEN** it answers with exit code 0
 
-### Requirement: Pick for reads
-For `refs` and `def`, when the best tier that holds any match is tier 1 or tier 2 and holds exactly one match, groot SHALL run that match. The first line of stdout SHALL then be `picked <path>:<line> (<tier word>); others: <ready command>` for up to 2 others, plus `(+<n> more)` when there are more, then the normal answer, with exit code 0. The tier word SHALL be `exported` for tier 1 and `not in tests` for tier 2. When the best tier holds two or more matches, or every match is in tests, groot SHALL print the list and exit 2.
+### Requirement: Never guess
+groot SHALL never choose among several matches, for any command (`refs`, `def`, `rename`), whatever the tiers. Several matches SHALL print the list (see "Ranking and list") and exit 2, with nothing written. With a file and no line, several declarations of the name in that file, or matches in that file that resolve to more than one definition, SHALL be listed the same way. `mv` takes paths only and SHALL behave as `lsp_move_file`.
 
 #### Scenario: One exported, one local
 - **WHEN** `HonoRequest` is an exported class in `src/request.ts` and a non-exported type in `src/client/types.ts`, and `groot refs HonoRequest` runs
-- **THEN** the first line is `picked src/request.ts:34 (exported); others: groot refs HonoRequest src/client/types.ts:28`, the references of the class follow, and the exit code is 0
+- **THEN** both ready commands are listed, `groot refs HonoRequest src/request.ts:<line>` first, nothing else is printed, and the exit code is 2
 
 #### Scenario: Two exported
-- **WHEN** `mergePath` is exported in two non-test files and `groot def mergePath` runs
+- **WHEN** a name is exported in two non-test files and `groot def <name>` runs
 - **THEN** both ready commands are listed and the exit code is 2
 
 #### Scenario: Only in tests
 - **WHEN** every match of a name is in test files
 - **THEN** the list is printed and the exit code is 2
 
-### Requirement: Writes never guess
-`rename` SHALL never pick among several matches: it SHALL print the list and exit 2, whatever the tiers. With a file and no line, when the name has several declarations in that file, or its matches in that file resolve to more than one definition, `rename` SHALL list them and exit 2. `mv` takes paths only and SHALL behave as `lsp_move_file`.
-
 #### Scenario: Rename with one exported match and a test match
 - **WHEN** a name is exported in one source file and declared again in a test file, and `groot rename <name> <new>` runs
-- **THEN** nothing is written, both ready commands are listed, and the exit code is 2
+- **THEN** nothing is written, both ready commands are listed, the source match first, and the exit code is 2
 
 ### Requirement: Shell instructions block
 groot SHALL ship a short instructions block for a user's agent instruction file. It SHALL have one source in the code. `groot instructions` SHALL print it, the package SHALL ship it as `skills/groot/shell-instructions.md`, and the README SHALL hold it verbatim; a test SHALL fail when a copy differs from the source. The block SHALL tell the agent to use `groot` when it knows a symbol name, and name `refs`, `def`, `rename`, `mv`, `outline`, `symbols`, the meaning of exit code 2 (run one printed command), and `groot --help`. It SHALL hold no paths, user names or repo facts, and SHALL be at most 150 tokens (o200k_base as a proxy). It SHALL NOT change the MCP instructions block or the server guide.
@@ -131,7 +128,7 @@ A global install (`npm i -g groot-mcp` or `bun add -g groot-mcp`) SHALL put both
 - **THEN** `groot --version` and `groot --help` run and exit 0
 
 ### Requirement: Output locked
-The help text, the list, the pick line, the errors and the `instructions` output SHALL be locked by golden tests, like the MCP tool output.
+The help text, the list, the errors and the `instructions` output SHALL be locked by golden tests, like the MCP tool output.
 
 #### Scenario: Golden change
 - **WHEN** a change alters one of these outputs and the golden file is not updated
