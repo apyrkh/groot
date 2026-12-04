@@ -927,6 +927,7 @@ Goal 2: understand the code structure.
 Proof and reach.
 
 8. `other-clients` (needs: —) — run groot in Codex CLI and Gemini CLI: it starts, lists the tools, and one refactor task is measured with and without groot. §0 says "works with any MCP client", and this was never tested. These clients have no LSP tool of their own, so the gain may be larger there. Needs the user's accounts for those clients.
+   **Done 2026-12-04 (S15), Codex CLI only: it works; see "Spike S15 result" below.** Gemini CLI is not installed, so it was skipped and stays untested.
 9. `post-release-docs` (needs: —) — the status line says that 0.6.0 is published. **Done with this plan:** the user published 0.6.0 on npm on 2026-12-04; tag `v0.6.0` is pushed.
 10. `release-v0-7` (needs: 1-4, 8, 9; items 5, 6 and 7 are dropped) — version 0.7.0. The README says only what was measured.
 
@@ -1024,6 +1025,33 @@ D8 item 2 (`edit-hook-spike`). Scripts `spikes/s14-edit-hook.ts` (latency), `spi
 - The gain is 2 turns in 16 on a task shaped to fit it, with no saving in cost. Most of the reports are mid-change noise.
 - Not worth a `groot-mcp check <file>` command or a socket. If the user wants it, a short recipe in the README (a 20-line command hook that runs the project's `tsc`) is enough, and it needs no code in `src/`.
 - Item 1 (`edit-diagnostics`) is the better route: the errors come in the answer of a refactor tool the agent already called, in any client.
+
+### Spike S15 result (2026-12-04): groot starts in Codex CLI and its tools work; no gain on two refactors
+
+D8 item 8 (`other-clients`), Codex CLI only. Script `spikes/s15-codex.ts`, raw data `spikes/results/s15-*.json`. Codex CLI 0.172.0, its default model `gpt-6-luna` with the default effort, hono at the pinned commit, tasks `hono-rename` and `hono-move-url` from `bench/ab/tasks.ts` (same prompt, same check), a fresh copy per run, 3 runs per arm, arms interleaved. `codex exec --json --ephemeral --ignore-user-config -s workspace-write`. groot is the local build, added per run with `-c mcp_servers.groot.*`. The groot arm also has groot's shipped instructions as `AGENTS.md`. Gemini CLI is not installed: skipped.
+
+**a. Does it start, and are the tools listed? Yes.** Codex lists all 10 tools (`groot_status`, `lsp_definition`, `lsp_diagnostics`, `lsp_hover`, `lsp_move_file`, `lsp_references`, `lsp_rename`, `lsp_workspace_symbol`, `outline`, `symbol_brief`). The language server (tsgo) worked inside the `workspace-write` sandbox: the MCP server runs outside it.
+
+**b. A setting is needed: tool approval.** In `codex exec` the approval policy is `never`, and every groot call failed with "MCP tool call requires approval, but approval policy is never". The agent then did the task with shell commands and told us that groot was blocked. The fix is one config key per server: `mcp_servers.groot.default_tools_approval_mode="approve"`. 18 earlier runs ran without it (files `s15-*-blocked*.json`); they are not used below. A user who runs `codex exec` with groot must set this key, or groot does nothing. This is a doc item for the README (not written here).
+
+**c. Numbers** (medians; per-run values in order, runs 1 to 3). Codex has no turn count: "calls" are shell commands + groot calls + file edits, and "messages" are the agent's text messages. Input tokens include the cached part (about 80 to 95%).
+- `hono-rename`, plain: pass 2/3; calls 4, 3, 2 (3); messages 2 in every run; input 95.7k, 74.7k, 50.9k (74.7k); output 666, 596, 307; wall 18.4, 16.1, 15.7 s (16.1).
+- `hono-rename`, groot: pass 3/3; calls 5, 7, 6 (6); messages 3 in every run; input 146k, 194k, 177k (177k); output 923, 989, 922; wall 27.7, 30.9, 26.6 s (27.7).
+- `hono-move-url`, plain: pass 2/3; calls 7, 16, 12 (12); messages 4, 4, 5; input 232k, 602k, 958k (602k); output 2.1k, 3.1k, 4.0k; wall 47.7, 252.4, 176.5 s (176.5).
+- `hono-move-url`, groot: pass 1/3; calls 17, 14, 20 (17); messages 5, 5, 6; input 636k, 1,070k, 1,150k (1,070k); output 2.9k, 3.1k, 3.7k; wall 228.9, 150.0, 165.7 s (165.7).
+- Failures: rename plain run 3 changed `src/client` (the check forbids it). move-url plain run 1 left an import of the old path in `src/utils/mount.test.ts`. move-url groot runs 1 and 3 failed only because the agent kept `src/utils/url.ts` as a re-export; the check wants the file gone. The agents in all six move-url runs added a `hono/http/url` package entry, and most kept the old path working. The check is strict on a choice the prompt does not settle; it is not a groot fault, but it can hit both arms.
+- By the D7 rule (equal pass count and fewer turns, or 15% fewer tokens): no gain on either task. Codex finished rename in 2 to 7 calls without groot. With groot it made more calls, used more input tokens and took longer (rename 177k against 75k input). The pass count is 3/3 against 2/3 on rename, but the one plain miss is a single run.
+
+**d. Which tools Codex used on its own** (counts over the 3 runs of an arm; the prompts do not name a tool).
+- groot arm, rename: `lsp_rename` 5 (every run), `outline` 2, `lsp_diagnostics` 2, `lsp_workspace_symbol` 1, `lsp_references` 1, `lsp_definition` 1.
+- groot arm, move: `lsp_move_file` 5 (every run, 1 to 2 calls), `lsp_diagnostics` 3, `groot_status` 1.
+- Shell in the groot arm, rename: `rg` 2, `sed` 1; 1 file edit by Codex's own patch tool in each run. Move: `rg` 12, `cat` 6, `git` 6, `ls` 5, `head` 5, `tsc` 3, `node` 2, `sed` 1, `find` 1; 1 patch-tool edit per run.
+- Shell in the plain arm, rename: `rg` 5, `python3` 3, `git` 3, `sed` 1. Move: `rg` 18, `cat` 6, `git` 6, `python3` 5, `sed` 4, `tsc` 3, `head` 2, `find` 2, `ls` 2, `vitest` 1. Edits were `python3` or `sed` scripts, and 2 patch-tool edits in one run.
+- So Codex picks the right groot tool for a rename or a move in every run, with no hint beyond `AGENTS.md`. It still uses `rg` to look first and `rg`, `cat` and `sed` for reads, as Claude Code did in S13. It does not trust the result alone: it ran `tsc` or `lsp_diagnostics` after.
+
+**Verdict.** "Works with any MCP client" holds for Codex CLI: start, tools listed, calls work, and the agent uses the refactor tools by itself. The gain does not show on these two tasks: a plain Codex does a rename in about 3 calls with `rg` and a script. Move needs the approval key and still costs more than plain here.
+
+**Limits.** n = 3 per arm and two tasks. One model. Non-interactive mode only (the interactive TUI asks for approval by itself, so the key may not be needed there; not tested). No turn count in Codex, so "calls" and "messages" stand in. Plain arm has `rg` (the Claude Code A/B hides `rg` and `fd` in plain arms; here it was left on, as a Codex user has it). Token numbers are Codex's own usage events, not a price. Wall time includes the groot start in the groot arm. The `hono-move-url` check is strict about the old path (see c). `--ignore-user-config` removed the user's other MCP servers, plugins and instructions; no `AGENTS.md` was found in `~/.codex`. Quota: no rate-limit or quota error in any run.
 
 ---
 
