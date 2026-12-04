@@ -1,6 +1,6 @@
 import { MAX_OPEN_DOCS, MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
-import type { LanguageProvider } from "../providers/types";
+import type { FileScopeTest, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { everyFileIsolated, MAX_FILE_BYTES, type TreeScan, wordRegex } from "./dependents";
 import { join, relative } from "./paths";
@@ -87,10 +87,15 @@ export async function warmProjects(
   const openGroups = new Set(open.map((p) => keyOf(relative(root, p))));
   const unloaded = [...firstOf].filter(([key]) => !openGroups.has(key)).map(([, rel]) => rel);
 
+  const asked = query && query.text.trim() !== "" ? query : undefined;
+  const scope =
+    asked && provider.fileScope
+      ? await provider.fileScope(asked.runtime, root, scan, handle.engineId)
+      : undefined;
   const byQuery = !handle.workspaceSymbolPerProject && handle.workspaceSymbolQueryProjects;
   const holders =
-    byQuery && query && query.text.trim() !== ""
-      ? await queryHolders(query, root, order, keyOf, openGroups, signal)
+    byQuery && asked
+      ? await queryHolders(asked, root, order, keyOf, open, scope, signal)
       : undefined;
   const perProject = handle.workspaceSymbolPerProject || holders !== undefined;
   // A query engine needs only the projects that hold the query (opened at the file that holds it).
@@ -114,7 +119,8 @@ export async function warmProjects(
     }
   }
   const failed = chosen.length - opened;
-  const matches = query ? await openQueryFiles(handle, scan, query, signal) : undefined;
+  const matches =
+    asked && scope ? await openQueryFiles(handle, scan, asked, scope, signal) : undefined;
   const all = opened + (matches?.opened ?? 0);
   const ready = all > 0 ? await handle.waitReady(signal) : { ready: true, ms: 0 };
   const projectsCapped = left > 0 || (perProject && (scan.walkCapped || failed > 0));
@@ -145,16 +151,29 @@ async function textHolding(query: WarmQuery, abs: string): Promise<string | unde
 /**
  * For `workspaceSymbolQueryProjects`: the first file (in warm-up order) that holds the query of
  * each project with no open document. A project without one cannot declare the query's name.
+ * An isolated file (no config owns it) neither loads its project when opened nor shows that the
+ * project is loaded when open, so it is never the pick and never counts as the project's open file.
  */
 async function queryHolders(
   query: WarmQuery,
   root: string,
   order: readonly string[],
   keyOf: (rel: string) => string,
-  openGroups: ReadonlySet<string>,
+  open: readonly string[],
+  scope: FileScopeTest | undefined,
   signal?: AbortSignal,
 ): Promise<string[]> {
-  const todo = order.map((rel) => ({ rel, key: keyOf(rel) })).filter((c) => !openGroups.has(c.key));
+  const owned = (rel: string) => scope?.(rel) !== "isolated";
+  const openGroups = new Set(
+    open
+      .map((p) => relative(root, p))
+      .filter(owned)
+      .map(keyOf),
+  );
+  const todo = order
+    .filter(owned)
+    .map((rel) => ({ rel, key: keyOf(rel) }))
+    .filter((c) => !openGroups.has(c.key));
   const picks = new Map<string, string>();
   for (let i = 0; i < todo.length; i += BATCH) {
     if (signal?.aborted) break;
@@ -179,12 +198,11 @@ async function openQueryFiles(
   handle: ServerHandle,
   scan: TreeScan,
   query: WarmQuery,
+  test: FileScopeTest,
   signal?: AbortSignal,
 ): Promise<{ opened: number; left: number } | undefined> {
   const { provider, root } = handle;
   const needle = query.text.trim();
-  if (needle === "" || !provider.fileScope) return undefined;
-  const test = await provider.fileScope(query.runtime, root, scan, handle.engineId);
   if (!everyFileIsolated(scan.candidates, (rel) => test(rel) === "isolated")) return undefined;
 
   const word = wordRegex(needle);

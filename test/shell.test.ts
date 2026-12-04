@@ -147,6 +147,13 @@ describe("groot bin in a monorepo with no root tsconfig (default engine)", () =>
     "packages/pkg-02/src/widget.ts",
     "export function makeWidget(): number {\n  return 1;\n}\n",
   );
+  // Before src/ in warm-up order, but outside the package's tsconfig: tsgo opens it in an
+  // inferred project and, for a composite config, does not load the package's project.
+  write("packages/pkg-02/scripts/note.ts", "// makeWidget lives in src\nexport const x = 1;\n");
+  write(
+    "packages/pkg-02/tsconfig.json",
+    '{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler","composite":true},"include":["src"]}\n',
+  );
   write(
     "packages/pkg-01/src/use.ts",
     'import { makeWidget } from "../../pkg-00/src/widget";\nexport const w = makeWidget();\n',

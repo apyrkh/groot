@@ -208,6 +208,8 @@ describe("lsp_workspace_symbol with the fake server", () => {
       files?: number;
       beside?: boolean;
       isolateAll?: boolean;
+      /** Files no project config owns (the rest are owned). */
+      isolate?: (rel: string) => boolean;
       cap?: number;
       /** Like tsgo: per-project search, but projects it loads on its own are not told. */
       queryProjects?: boolean;
@@ -242,7 +244,13 @@ describe("lsp_workspace_symbol with the fake server", () => {
       providers: [
         opts.isolateAll
           ? { ...env.provider, fileScope: async () => () => "isolated" as const }
-          : env.provider,
+          : opts.isolate
+            ? {
+                ...env.provider,
+                fileScope: async () => (rel: string) =>
+                  opts.isolate?.(rel) ? ("isolated" as const) : undefined,
+              }
+            : env.provider,
       ],
       tools: [workspaceSymbolTool, stateTool],
     });
@@ -481,6 +489,21 @@ describe("lsp_workspace_symbol with the fake server", () => {
       `${root}/pkg00/src/f0.fake`,
       `${root}/pkg02/src/f2.fake`,
       `${root}/pkg04/src/f1.fake`,
+    ]);
+  });
+
+  test("a query engine skips a file no config owns: opening it would not load the project", async () => {
+    const { ask, open, root } = make(
+      { workspaceSymbol: [] },
+      { queryProjects: true, projects: 4, files: 2, isolate: (rel) => rel === "pkg02/a.fake" },
+    );
+    // First in warm-up order (shallower), but outside the package's config.
+    env.file("pkg02/a.fake", "Thing");
+    env.file("pkg02/src/f1.fake", "Thing");
+    await ask();
+    expect((await open()).sort()).toEqual([
+      `${root}/pkg00/src/f0.fake`,
+      `${root}/pkg02/src/f1.fake`,
     ]);
   });
 
