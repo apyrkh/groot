@@ -48,7 +48,8 @@ export interface SymbolSearch {
   /**
    * True when `exact` may be incomplete: the server's answer was cut inside the exact matches
    * (a ranked answer lists them first, so a cut that ends on one may have dropped more), or
-   * more matches came than this tool looks at.
+   * more matches came than this tool looks at, or files that hold the query stayed closed in a
+   * root with no project config.
    */
   exactCut: boolean;
 }
@@ -90,12 +91,12 @@ export async function searchWorkspaceSymbols(
       return r;
     };
     const all = raw ?? [];
-    // A ranked answer lists exact names first: one that is at its cap and ends on one may have
-    // dropped more. Without a cap, the answer is cut at what this tool looks at.
-    const cap = Math.min(handle.workspaceSymbolCap ?? MAX_CONSIDERED + 1, MAX_CONSIDERED + 1);
-    const last = all[all.length - 1];
-    if (last && all.length >= cap && last.name.toLowerCase() === query.toLowerCase())
-      exactCut = true;
+    // A ranked answer lists exact names first: one cut at the engine's cap, or at what this tool
+    // looks at, whose last kept entry is an exact name may have dropped more.
+    const cap = handle.workspaceSymbolCap;
+    const cutHere = all.length > MAX_CONSIDERED || (cap !== undefined && all.length >= cap);
+    const last = all[Math.min(all.length, MAX_CONSIDERED) - 1];
+    if (cutHere && last && last.name.toLowerCase() === query.toLowerCase()) exactCut = true;
     for (const s of all.slice(0, MAX_CONSIDERED)) {
       let path: string;
       try {
@@ -161,6 +162,8 @@ export async function searchWorkspaceSymbols(
       if (isExact) exact.push(match);
       if (entries.length < limit) entries.push(match);
     }
+    // Files that hold the query stayed closed, so a server that sees only open files missed them.
+    if (space.warm.filesLeft) exactCut = true;
     const note = warmupNote(space.warm);
     if (note) notes.push(note);
     if (space.warmingMs !== undefined) warmingMs = Math.max(warmingMs ?? 0, space.warmingMs);

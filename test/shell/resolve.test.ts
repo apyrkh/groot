@@ -212,6 +212,24 @@ describe("shell fixture: a common name keeps every exact match", () => {
   });
 });
 
+describe("shell fixture: a server answer cut inside one name is listed, never run", () => {
+  const { fx, sh } = shellOn("shell");
+  // 300 merged declarations in one file fill the server's cap and hide the one in other.ts.
+  const merged = Array.from({ length: 300 }, (_, i) => `export interface Cutoff { a${i}: 1 }\n`);
+  writeFileSync(join(fx.dir, "src/merged.ts"), merged.join(""));
+  writeFileSync(join(fx.dir, "src/other.ts"), "export function Cutoff() { return 1; }\n");
+
+  test("rename lists with the cut header and writes nothing", async () => {
+    const before = readFileSync(join(fx.dir, "src/merged.ts"), "utf8");
+    const out = await sh("rename", "Cutoff", "Cut");
+    expect(out.code).toBe(2);
+    expect(out.stdout.split("\n")[0]).toBe(
+      'at least 1 matches for "Cutoff"; the search was cut, so more may exist; run one:',
+    );
+    expect(readFileSync(join(fx.dir, "src/merged.ts"), "utf8")).toBe(before);
+  });
+});
+
 describe("shell fixture: a file without a line checks the whole file or says it did not", () => {
   const { fx, sh } = shellOn("shell");
   const mentions = (n: number) => "// greet\n".repeat(n);
@@ -235,7 +253,14 @@ describe("shell fixture: a file without a line checks the whole file or says it 
 });
 
 describe("shell fixture: flags and paths from a subfolder", () => {
-  const { sh } = shellOn("shell", "src/lib");
+  const { fx, sh } = shellOn("shell", "src/lib");
+  mkdirSync(join(fx.dir, "src/with space"));
+  writeFileSync(join(fx.dir, "src/with space/s.ts"), "export const s = 1;\n");
+
+  test("a path with a space in a tool error stays one path", async () => {
+    const out = await sh("mv", "greet.ts", "../with space/s.ts", "--dry-run");
+    expect(out.stderr).toBe("newPath exists: ../with space/s.ts");
+  });
 
   test("--offset 0 is the first page", async () => {
     const plain = await sh("refs", "greet");
@@ -249,6 +274,25 @@ describe("shell fixture: flags and paths from a subfolder", () => {
     expect(exists.stderr).toBe("newPath exists: ../body.ts");
     const hidden = await sh("mv", "greet.ts", ".git/x.ts");
     expect(hidden.stderr).toBe("groot does not move files under .git: .git/x.ts");
+  });
+});
+
+describe("plain JavaScript without a config: query files left closed", () => {
+  const { fx, sh } = shellOn("plain-js-bare");
+  mkdirSync(join(fx.dir, "src/many"));
+  for (let i = 10; i < 70; i++)
+    writeFileSync(
+      join(fx.dir, `src/many/a${i}.js`),
+      `// call runIt here\nexport const v${i} = 1;\n`,
+    );
+  mkdirSync(join(fx.dir, "src/zz"));
+  writeFileSync(join(fx.dir, "src/zz/one.js"), "export function runIt() { return 1; }\n");
+  writeFileSync(join(fx.dir, "src/zz/two.js"), "export function runIt() { return 2; }\n");
+
+  test("a name lookup says the search was cut, never one match or no symbol", async () => {
+    const out = await sh("refs", "runIt");
+    expect(out.code).not.toBe(0);
+    expect(out.stdout + out.stderr).toContain("the search was cut");
   });
 });
 

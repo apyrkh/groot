@@ -395,16 +395,35 @@ async function resolveName(r: Resolver, where: string | undefined): Promise<Reso
  */
 async function pathsFromCwd(deps: ShellDeps, root: string, line: string): Promise<string> {
   const re = /[^\s"'`()<>,;=]+/g;
+  const next = / [^\s"'`()<>,;=]+/y;
+  const split = (w: string) => /^(.*?)((?::\d+){0,2}[.,:]*)$/.exec(w) as RegExpExecArray;
+  const absOf = (p: string) => (p.startsWith("/") ? p : join(root, p));
   let out = "";
   let last = 0;
-  for (const m of line.matchAll(re)) {
-    const word = m[0];
-    const parts = /^(.*?)((?::\d+){0,2}[.,:]*)$/.exec(word) as RegExpExecArray;
+  for (let m = re.exec(line); m; m = re.exec(line)) {
+    let word = m[0];
+    // A path with spaces: take the next words too while the longer path is in the root.
+    if (word.includes("/")) {
+      next.lastIndex = m.index + word.length;
+      for (let k = 0; k < 4 && next.exec(line); k++) {
+        const longer = line.slice(m.index, next.lastIndex);
+        const longPath = split(longer)[1] as string;
+        const dir = dirname(longPath);
+        if (
+          (await deps.exists(absOf(longPath))) ||
+          (dir.includes(" ") && (await deps.exists(absOf(dir))))
+        ) {
+          word = longer;
+          re.lastIndex = next.lastIndex;
+        }
+      }
+    }
+    const parts = split(word);
     const path = parts[1] as string;
     const slashed = path.includes("/");
     // A word with no slash is a path only when a file of that name is in the root.
     if (!slashed && !/^[\w@+-][\w@.+-]*\.\w+$/.test(path)) continue;
-    const abs = path.startsWith("/") ? path : join(root, path);
+    const abs = absOf(path);
     if (!isInside(abs, root)) continue;
     if (!slashed && (deps.cwd === root || !(await deps.exists(abs)))) continue;
     const shown = fromCwd(deps.cwd, abs);

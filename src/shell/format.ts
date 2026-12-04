@@ -78,6 +78,6 @@ export const noSymbol = (name: string, symbol: string) =>
 export const notResolvedInFile = (symbol: string, file: string) =>
   `no declaration or use of "${symbol}" in ${file}; give ${file}:<line>`;
 export const noSymbolCut = (name: string, symbol: string) =>
-  `no symbol named "${name}" in the part of the search that ran (the server cut it); give a file, or try: groot symbols ${symbol}`;
+  `no symbol named "${name}" in the part of the search that ran (the search was cut); give a file, or try: groot symbols ${symbol}`;
 export const checkedOnly = (symbol: string, file: string, n: number) =>
   `checked only the first ${n} matches of "${symbol}" in ${file}; give ${file}:<line>`;

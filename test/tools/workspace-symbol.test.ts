@@ -306,9 +306,22 @@ describe("lsp_workspace_symbol with the fake server", () => {
     const b = (await big.ask("Thing", 5)).data as SymbolSearch;
     expect(b.exact).toHaveLength(500);
     expect(b.exactCut).toBe(true);
-    // The same count ending on a longer name: the exact names came first, none was lost.
-    const ranked = make({ workspaceSymbol: many(520, "ThingElse") }, { projects: 1 });
-    expect(((await ranked.ask("Thing", 5)).data as SymbolSearch).exactCut).toBe(false);
+    // Exact names past the 500 looked at, then longer names: the cut lost exact names.
+    const mixed = (exacts: number, n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        name: i < exacts ? "Thing" : "ThingElse",
+        kind: 12,
+        line: i,
+      }));
+    const over = make({ workspaceSymbol: mixed(510, 520) }, { projects: 1 });
+    const c = (await over.ask("Thing", 5)).data as SymbolSearch;
+    expect(c.exact).toHaveLength(500);
+    expect(c.exactCut).toBe(true);
+    // The exact names end inside the part looked at: none was lost.
+    const ranked = make({ workspaceSymbol: mixed(300, 520) }, { projects: 1 });
+    const d = (await ranked.ask("Thing", 5)).data as SymbolSearch;
+    expect(d.exact).toHaveLength(300);
+    expect(d.exactCut).toBe(false);
   });
 
   test("a folder named like build output is skipped only beside a build file", async () => {

@@ -376,10 +376,15 @@ function tsgo(override: string | undefined): Engine {
         // Only for a root over the scan cap: its watcher saw back-to-back edits about 145 ms late.
         diagnosticsSettleMs: TSGO_SETTLE_MS,
         unrelatedMoveEdit: samePathRewrite,
+        // tsgo cuts `workspace/symbol` at 256 matches, as navto does (checked with tsgo 7.0.2).
+        workspaceSymbolCap: TSGO_WORKSPACE_SYMBOL_CAP,
       };
     },
   };
 }
+
+/** Most matches one `workspace/symbol` answer of tsgo holds. */
+const TSGO_WORKSPACE_SYMBOL_CAP = 256;
 
 export function createEngine(id: TsEngineId, serverPath: string | undefined): Engine {
   if (id === "tsgo") return tsgo(serverPath);
