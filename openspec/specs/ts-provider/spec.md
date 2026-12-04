@@ -101,7 +101,7 @@ The provider SHALL mark a file as isolated (see lsp-lifecycle) in two cases. Rea
    - an `exclude` entry matches the file;
    - the file is JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`), the config is a `tsconfig.json` with no `extends`, and `compilerOptions` sets neither `allowJs` nor `checkJs`.
 
-   A config that cannot be read, an `extends` with no local `include`, or an entry that cannot be parsed counts as owning the file (today's behavior), so a wrong guess never isolates a whole package. A file with no config above it is isolated. When the root holds no `tsconfig.json` or `jsconfig.json` at all, no file is isolated by this rule.
+   A config that cannot be read, an `extends` with no local `include`, or an entry that cannot be parsed counts as owning the file (today's behavior), so a wrong guess never isolates a whole package. A file with no config above it is isolated. When the root holds no `tsconfig.json` or `jsconfig.json` at all, every file is isolated by this rule: both engines (tsgo and typescript-language-server) then build one inferred project from the open files and what they import, so a file that uses the name is seen only once it is open.
 
 The rules read only config files of folders found by the tree scan (`tsconfig.json`, `jsconfig.json` and their test configs and linked configs), once per step. On macOS and Windows, config paths match without case, as tsserver does there.
 
@@ -120,6 +120,10 @@ The rules read only config files of folders found by the tree scan (`tsconfig.js
 #### Scenario: Unknown include
 - **WHEN** a package `tsconfig.json` has `extends` and no local `include`
 - **THEN** its files are not isolated by rule 2, and the package is still one group
+
+#### Scenario: Plain JavaScript with no config
+- **WHEN** the root has a `package.json` and `.js`, `.mjs` and `.jsx` files and no `tsconfig.json` or `jsconfig.json`, and three files import `joinPath` from `src/path.js`
+- **THEN** `lsp_references` from the declaration lists all three files and `lsp_rename` edits all of them, on tsgo and on ts-ls
 
 ### Requirement: Status name and detail
 Each TS engine SHALL give a display name for `groot_status`: `typescript-language-server`, `vtsls` or `tsgo`. After it is prepared, it SHALL give a status detail `TS <version> (<source>)`. For ts-ls and vtsls it is the TypeScript groot chose, with source `workspace` or `bundled`; it SHALL come from groot's own choice, not from `$/typescriptVersion`. For `tsgo` it is the version of the TypeScript package that owns the `tsc`, with source `workspace`, `PATH` or `override` (`GROOT_TS_SERVER_PATH`), and `?` when the version cannot be read.

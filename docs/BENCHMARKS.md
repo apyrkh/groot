@@ -158,7 +158,7 @@ Limits:
 - `rg -w` finds the original name only. Uses under another name (`export { a as b }`, `import { a as b }`) are not in the oracle; they show up as groot-only.
 - Comments, docstrings and strings that hold the name are in the oracle; the notes file explains them once per pinned commit.
 - The C7 baselines search `src` (or `packages`) only, so their misses include tests and other folders. They are reported, not changed.
-- A plain JS repo with no `tsconfig.json` or `jsconfig.json` anywhere: no file counts as "not owned by a config", so references may still miss a file there with no note.
+- A plain JS repo with no `tsconfig.json` or `jsconfig.json` anywhere: fixed later (`fix-plain-js-scope`): every file there is opened on its own when it uses the name, up to the open-file limit; past it the rest is named as not searched.
 - Committed vendored code that uses the same name is not detected: when the server finds a use there, a rename edits it. The rename answer lists every changed file, so the edit is visible.
 
 ## Latency
@@ -446,7 +446,7 @@ Rename checks every file again right before writing. If a file changed meanwhile
 - Rename refuses resource operations (file renames) and edits outside the workspace, under `.git`, or in ignored folders (`node_modules`, `dist`, `build`, `coverage`).
 - After an outside edit to a file groot never opened, groot checks the shown result lines against the disk and asks again. Not caught: references on other pages, and a shift that still lands on a whole identifier.
 - The text scan that opens dependent projects (before references and rename) stops at 50 000 files and skips files over 1 MB.
-- References and rename in a plain JS repo with no `tsconfig.json` or `jsconfig.json` may miss a file with no note. Committed vendored code that uses the same name is not detected; a rename edits it when the server finds it there, and lists the file.
+- References and rename in a plain JS repo with no `tsconfig.json` or `jsconfig.json` open each file that uses the name, up to 48 per call; when more files use it, references name the rest as not searched and rename is refused. Committed vendored code that uses the same name is not detected; a rename edits it when the server finds it there, and lists the file.
 - `vtsls` is not bundled. Install it yourself to use `GROOT_TS_ENGINE=vtsls`.
 - A workspace TypeScript 6 without `tsserver.js` makes the server fall back to the bundled TypeScript 6. From v0.6 `tsgo` is the default engine on every workspace (S9 in `docs/project-context.md` has its numbers); these benchmarks were measured with `ts-ls`.
 - `ts-ls` with an overloaded function: references without the declaration still list the overload signatures that the server's definition answer does not name (one of three is left out). tsgo leaves out all of them.

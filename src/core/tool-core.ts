@@ -106,8 +106,9 @@ export interface ToolContext {
   /**
    * One server per language that has source files in the root. Each has the files open that
    * a workspace-wide query needs (see `warmProjects`) and is ready, or warming at the cap.
+   * `query` is the text searched for, when the warm-up may open files that hold it.
    */
-  workspaces(): Promise<WorkspaceAccess[]>;
+  workspaces(query?: string): Promise<WorkspaceAccess[]>;
   /** Opens one file per dependent project of `identifier`, then waits for readiness (A5). */
   openDependents(handle: ServerHandle, identifier: string): Promise<DependentsResult>;
   /** Lines in the server's root that still use `needle`, outside the edited places. */
@@ -324,7 +325,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           findMentions(deps.runtime, handle.provider, handle.root, needle, edited, signal),
         makeDirs: (path) => deps.runtime.mkdir(path),
         removeDir: (path) => deps.runtime.rmdir(path),
-        async workspaces() {
+        async workspaces(query) {
           const realRoot = await deps.runtime.realpath(opts.root);
           const found: WorkspaceAccess[] = [];
           let failure: unknown;
@@ -343,7 +344,12 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
               const lease = await registry.acquire(opts.root, join(realRoot, anchor));
               leases.push(lease);
               await beforeCall(lease.handle);
-              const warm = await warmProjects(lease.handle, scan, signal);
+              const warm = await warmProjects(
+                lease.handle,
+                scan,
+                signal,
+                query === undefined ? undefined : { runtime: deps.runtime, text: query },
+              );
               // The warm-up waited already when it opened files; one wait per call is enough.
               const ready = warm.opened > 0 ? warm : await lease.handle.waitReady(signal);
               const state = settle(lease.handle, ready);
