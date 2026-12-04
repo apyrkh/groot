@@ -185,3 +185,41 @@ describe("groot bin in a monorepo with no root tsconfig (default engine)", () =>
     expect(out.out).toContain("packages/pkg-01/src/use.ts: 1:10, 2:18");
   });
 });
+
+describe("groot bin: a rename whose importers are in more packages than one run loads", () => {
+  // pkg-00 declares makeThing; 14 packages import it, 2 more than the dependents step loads.
+  const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-shell-many-")));
+  afterAll(() => rmSync(base, { recursive: true, force: true }));
+  const files = new Map<string, string>();
+  const write = (rel: string, text: string) => {
+    mkdirSync(dirname(join(base, rel)), { recursive: true });
+    writeFileSync(join(base, rel), text);
+    files.set(rel, text);
+  };
+  mkdirSync(join(base, ".git"));
+  write("package.json", '{"name":"mono","private":true}\n');
+  for (let i = 0; i <= 14; i++) {
+    const p = `pkg-${String(i).padStart(2, "0")}`;
+    write(`packages/${p}/package.json`, `{"name":"${p}"}\n`);
+    write(
+      `packages/${p}/tsconfig.json`,
+      '{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler"},"include":["src"]}\n',
+    );
+    write(
+      `packages/${p}/src/index.ts`,
+      i === 0
+        ? "export function makeThing(): number {\n  return 1;\n}\n"
+        : `import { makeThing } from "../../pkg-00/src/index";\nexport const t${i} = makeThing();\n`,
+    );
+  }
+
+  test("refused with honest ways on, nothing written", () => {
+    const out = runIn(base, "rename", "makeThing", "makeStuff", "packages/pkg-00/src/index.ts:1");
+    expect(out.code).toBe(1);
+    expect(out.out).toBe("");
+    expect(out.err).toBe(
+      'groot: rename not started, nothing written: 2 files use "makeThing" in projects that one groot run cannot load (at most 12 per run): packages/pkg-13/src/index.ts, packages/pkg-14/src/index.ts. A repeat of this command does not get further; use --dry-run for the edits known now and change the rest by hand, or rename through the groot MCP server (lsp_rename loads the rest over repeat calls)\n',
+    );
+    for (const [rel, text] of files) expect(readFileSync(join(base, rel), "utf8")).toBe(text);
+  });
+});

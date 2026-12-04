@@ -13,3 +13,8 @@
 
 - [x] 3.1 `bun run verify` green, no golden changed
 - [x] 3.2 Completeness note for task 29; full `bun bench/tokens.ts` run; README and BENCHMARKS numbers from its output
+
+## 4. Review fixes
+
+- [x] 4.1 Warm-up: an isolated file is never the project's pick and does not count as its open file; fake-server test and the real tsgo shell test (composite package with `scripts/`) fail on the old code
+- [x] 4.2 Shell: honest refusal for a rename with more importing packages than one run loads (tool data `RenameUnsearched`); real tsgo shell test, nothing written

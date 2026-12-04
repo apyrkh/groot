@@ -37,6 +37,17 @@ const CAPPED_NOTE =
 const ALWAYS_PROTECTED = [".git"];
 
 const err = (text: string): ToolResult => ({ text, isError: true });
+
+/**
+ * Data of a rename refused because files that use the name are in projects left unloaded
+ * (root-relative paths), so a one-shot front end can word its own way on.
+ */
+export interface RenameUnsearched {
+  symbol: string;
+  files: string[];
+  /** More separate projects than can stay loaded at once: repeat calls do not help. */
+  tooMany: boolean;
+}
 /** Error text without the JSON-RPC wrapper ("Request x failed with message: ..."). */
 const message = (e: unknown) =>
   (e instanceof Error ? e.message : String(e)).replace(/^Request \S+ failed with message: /, "");
@@ -89,7 +100,12 @@ export const renameTool: ToolSpec = {
       if (deps.walkCapped || (deps.capped && deps.unsearched.length === 0)) notes.push(CAPPED_NOTE);
       unsearched = deps.unsearched;
       if (unsearched.length > 0 && !dryRun) {
-        return err(unsearchedRefusal(unsearched, found.symbol, deps.tooMany));
+        const data: RenameUnsearched = {
+          symbol: found.symbol,
+          files: unsearched.map((f) => f.path),
+          tooMany: deps.tooMany,
+        };
+        return { ...err(unsearchedRefusal(unsearched, found.symbol, deps.tooMany)), data };
       }
       notes.push(...unsearchedNotes(unsearched, found.symbol, deps.tooMany));
     }
