@@ -1,6 +1,0 @@
-Would fix imports in 1 file (dry run, nothing written)
-src/app.fake
-  would add: User (./user), slugify (./util), lower (./util)
-  would remove unused: zeta
-  several candidates, not added (write the import you want):
-    format (line 4): ./lib, ./money

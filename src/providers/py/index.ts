@@ -76,9 +76,6 @@ export function createPyProvider(opts: PyProviderOptions): LanguageProvider {
       }),
     outlineLabel: pyOutlineLabel,
     importLine: pyImportLine,
-    // basedpyright: one quick fix per module, titled as the import line it adds.
-    importFixModule: (title) =>
-      /^(?:from (\S+) import [\w.]+|import ([\w.]+))$/.exec(title)?.slice(1).find(Boolean),
     validateNewName(name) {
       if (!IDENTIFIER.test(name)) return `"${name}" is not a valid identifier`;
       if (KEYWORDS.has(name)) return `"${name}" is a reserved word`;

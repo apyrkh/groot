@@ -101,28 +101,6 @@ export interface Scenario {
    * becomes the root URI.
    */
   definitionUri?: string;
-  /**
-   * Import code actions on a tiny language: `import a, b from m` lines at the top, `@name` uses
-   * below. A use with no import is an error on the name. Quick fixes per module that exports it
-   * (`Add import from "m"` / `Update import from "m"`), plus decoys; `source.removeUnusedImports.fake`
-   * rewrites the import lines. Diagnostics follow `diag`.
-   */
-  imports?: {
-    /** Module → the names it exports, in the order the quick fixes list them. */
-    exports: Record<string, string[]>;
-    /** Import fixes carry only a command. */
-    commandOnly?: boolean;
-    /** Import fixes carry no edit, only `data`; `codeAction/resolve` gives the edit. */
-    resolve?: boolean;
-    /** The import edit also changes `src/other.fake`. */
-    otherFile?: boolean;
-    /** No remove-unused action and kind. */
-    noRemove?: boolean;
-    /** Answer `textDocument/codeAction` with an error after this many requests. */
-    failAfter?: number;
-    /** Wait this long before each `textDocument/codeAction` answer. */
-    delayMs?: number;
-  };
 }
 
 interface Params {
@@ -133,16 +111,6 @@ interface Params {
   contentChanges?: { text: string }[];
   ms?: number;
   item: { uri: string };
-  context?: {
-    diagnostics: {
-      range: {
-        start: { line: number; character: number };
-        end: { line: number; character: number };
-      };
-    }[];
-    only?: string[];
-  };
-  data?: { uri: string; name: string; module: string };
   id: number | string;
 }
 interface Msg {
@@ -158,7 +126,6 @@ const openDocs = new Map<string, string>();
 /** uri -> latest version and text the client sent. */
 const docState = new Map<string, { version: number; text: string }>();
 let requestCount = 0;
-let codeActionCount = 0;
 /** URIs of the documentSymbol requests, in order. */
 const symbolUris: string[] = [];
 let configReply: unknown;
@@ -194,127 +161,7 @@ if (scenario.stderrFloodBytes) {
 for (const l of scenario.stderrLines ?? []) process.stderr.write(`${l}\n`);
 if (scenario.stderrRaw) process.stderr.write(scenario.stderrRaw);
 
-const IMPORT_LINE = /^import (.+) from (\S+)$/;
-
-/** The import lines of a fake document: line, names, module. */
-function importsOf(text: string) {
-  return text.split("\n").flatMap((l, line) => {
-    const m = IMPORT_LINE.exec(l);
-    return m ? [{ line, names: (m[1] as string).split(", "), module: m[2] as string }] : [];
-  });
-}
-
-/** `@name` uses outside import lines whose name no import holds. */
-function missingOf(text: string) {
-  const have = new Set(importsOf(text).flatMap((i) => i.names));
-  return text.split("\n").flatMap((l, line) =>
-    IMPORT_LINE.test(l)
-      ? []
-      : [...l.matchAll(/@(\w+)/g)]
-          .filter((m) => !have.has(m[1] as string))
-          .map((m) => ({
-            range: {
-              start: { line, character: (m.index as number) + 1 },
-              end: { line, character: (m.index as number) + 1 + (m[1] as string).length },
-            },
-            severity: 1,
-            source: "fake",
-            message: `cannot find ${m[1]}`,
-          })),
-  );
-}
-
-function insert(line: number, character: number, newText: string) {
-  return { range: { start: { line, character }, end: { line, character } }, newText };
-}
-
-/** The edit that imports `name` from `module` into `text`. */
-function importEdit(uri: string, text: string, name: string, module: string) {
-  const imports = importsOf(text);
-  const has = imports.find((i) => i.module === module);
-  const lines = text.split("\n");
-  const edit = has
-    ? insert(has.line, (lines[has.line] as string).indexOf(" from "), `, ${name}`)
-    : insert(
-        imports.length > 0 ? (imports.at(-1)?.line as number) + 1 : 0,
-        0,
-        `import ${name} from ${module}\n`,
-      );
-  const changes: Record<string, unknown[]> = { [uri]: [edit] };
-  if (scenario.imports?.otherFile) changes[`${rootUri}/src/other.fake`] = [insert(0, 0, "x")];
-  return { changes };
-}
-
-function codeActions(uri: string, params: Params): unknown[] {
-  const imp = scenario.imports;
-  const text = docState.get(uri)?.text ?? "";
-  const ctx = params.context ?? { diagnostics: [], only: [] };
-  const out: unknown[] = [];
-  const wants = (k: string) => (ctx.only ?? []).some((o) => k === o || k.startsWith(`${o}.`));
-  if (wants("quickfix")) {
-    for (const d of ctx.diagnostics) {
-      const line = text.split("\n")[d.range.start.line] ?? "";
-      const name = line.slice(d.range.start.character, d.range.end.character);
-      for (const [module, names] of Object.entries(imp?.exports ?? {})) {
-        if (!names.includes(name)) continue;
-        const has = importsOf(text).some((i) => i.module === module);
-        const title = `${has ? "Update" : "Add"} import from "${module}"`;
-        const edit = importEdit(uri, text, name, module);
-        if (imp?.commandOnly)
-          out.push({ title, kind: "quickfix", command: { title, command: "fake.apply" } });
-        else if (imp?.resolve) out.push({ title, kind: "quickfix", data: { uri, name, module } });
-        else out.push({ title, kind: "quickfix", edit });
-      }
-      out.push({
-        title: "Add all missing imports",
-        kind: "quickfix",
-        edit: { changes: { [uri]: [insert(0, 0, "import all\n")] } },
-      });
-      out.push({
-        title: `Add missing function declaration '${name}'`,
-        kind: "quickfix",
-        edit: { changes: { [uri]: [insert(0, 0, `function ${name}\n`)] } },
-      });
-    }
-  }
-  if (wants("source.removeUnusedImports") && !imp?.noRemove) {
-    const used = new Set(
-      text
-        .split("\n")
-        .filter((l) => !IMPORT_LINE.test(l))
-        .flatMap((l) => [...l.matchAll(/@(\w+)/g)].map((m) => m[1] as string)),
-    );
-    const edits = importsOf(text).flatMap((i) => {
-      const keep = i.names.filter((n) => used.has(n));
-      if (keep.length === i.names.length) return [];
-      return [
-        {
-          range: { start: { line: i.line, character: 0 }, end: { line: i.line + 1, character: 0 } },
-          newText: keep.length > 0 ? `import ${keep.join(", ")} from ${i.module}\n` : "",
-        },
-      ];
-    });
-    // Like ts-ls: a quick fix comes back too, whatever `only` says.
-    out.push({
-      title: "Delete everything",
-      kind: "quickfix",
-      edit: { changes: { [uri]: [insert(0, 0, "junk\n")] } },
-    });
-    out.push({
-      title: "Remove Unused Imports",
-      kind: "source.removeUnusedImports.fake",
-      edit: { changes: { [uri]: edits } },
-    });
-  }
-  return out;
-}
-
 function diagFor(text: string) {
-  const missing = scenario.imports ? missingOf(text) : [];
-  return [...missing, ...diagForErr(text)];
-}
-
-function diagForErr(text: string) {
   return text.split("\n").flatMap((l, line) =>
     l.includes("ERR")
       ? [
@@ -402,17 +249,6 @@ async function onRequest(id: number | string, method: string, params: Params): P
               }
             : {}),
           ...(scenario.diag?.mode === "pull" ? { diagnosticProvider: {} } : {}),
-          ...(scenario.imports
-            ? {
-                codeActionProvider: {
-                  codeActionKinds: [
-                    "quickfix",
-                    ...(scenario.imports.noRemove ? [] : ["source.removeUnusedImports.fake"]),
-                  ],
-                  resolveProvider: scenario.imports.resolve === true,
-                },
-              }
-            : {}),
         },
       },
     });
@@ -559,28 +395,6 @@ async function onRequest(id: number | string, method: string, params: Params): P
         ),
       });
       break;
-    case "textDocument/codeAction":
-      codeActionCount++;
-      if (scenario.imports?.delayMs) await sleep(scenario.imports.delayMs);
-      if (codeActionCount > (scenario.imports?.failAfter ?? Number.POSITIVE_INFINITY)) {
-        await send({ id, error: { code: -32603, message: "fake code action failure" } });
-        break;
-      }
-      await send({ id, result: codeActions(params.textDocument.uri, params) });
-      break;
-    case "codeAction/resolve": {
-      const a = params as unknown as {
-        title: string;
-        kind: string;
-        data: { uri: string; name: string; module: string };
-      };
-      const text = docState.get(a.data.uri)?.text ?? "";
-      await send({
-        id,
-        result: { ...a, edit: importEdit(a.data.uri, text, a.data.name, a.data.module) },
-      });
-      break;
-    }
     case "fake/crash":
       process.exit(1);
       break;

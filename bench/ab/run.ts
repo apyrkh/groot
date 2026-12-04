@@ -111,6 +111,7 @@ const PRESETS: Record<string, Preset> = {
     arms: ["plain", "plain+groot+instr"],
   },
   // code-actions (D7 item 5): fix imports after a code move, with and without groot.
+  // Historical: the tool was removed in v0.7; the groot arm now has no such tool.
   imports: {
     tasks: ["vue-fix-imports"],
     repeats: 5,

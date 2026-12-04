@@ -1,3 +1,0 @@
-Fixed imports in 0 files (applied)
-app/src/main/java/demo/app/Main.java
-  import fixes are not supported for Java files

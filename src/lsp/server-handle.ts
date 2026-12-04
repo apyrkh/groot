@@ -89,8 +89,6 @@ export class ServerHandle {
   private readonly docs: DocumentStore;
   private readonly diags: ServerDiagnostics;
   private beforeRun: Promise<number | undefined> | undefined;
-  /** The last `withFileStyle` run (see there). */
-  private styleQueue: Promise<unknown> = Promise.resolve();
 
   private constructor(deps: ServerHandleDeps) {
     this.root = deps.root;
@@ -396,25 +394,6 @@ export class ServerHandle {
   /** The state the server has for an open file, without touching the disk. */
   snapshot(path: string): ReturnType<DocumentStore["peek"]> {
     return this.docs.peek(path);
-  }
-
-  /**
-   * Runs `ask` (a request for edits in this open file) after `EngineSetup.beforeEdits`. With the
-   * hook, the hook and `ask` run one at a time per server: the hook changes a server-wide
-   * setting, so a parallel call must not change it before this answer is in.
-   */
-  async withFileStyle<T>(path: string, ask: () => Promise<T>): Promise<T> {
-    if (!this.sup.setup?.beforeEdits) return ask();
-    const run = this.styleQueue.then(async () => {
-      // Wait out a restart or an engine switch: a notice to the old process would be lost.
-      await this.sup.usable();
-      const hook = this.sup.setup?.beforeEdits;
-      const doc = this.docs.peek(path);
-      if (hook && doc) hook({ text: doc.text, notify: (m, p) => this.sup.notify(m, p) });
-      return ask();
-    });
-    this.styleQueue = run.catch(() => {});
-    return run;
   }
 
   /** Same as `sync`; kept for callers that only need the file to be open. */

@@ -33,7 +33,7 @@ for (const runtime of runtimesUnderTest()) {
       );
     });
 
-    test("initialize and tools/list return the eleven tools", async () => {
+    test("initialize and tools/list return the ten tools", async () => {
       session = startServer(runtime);
       const init = await initialize(session);
       const result = init.result as {
@@ -53,7 +53,6 @@ for (const runtime of runtimesUnderTest()) {
         "lsp_diagnostics",
         "lsp_rename",
         "lsp_move_file",
-        "lsp_fix_imports",
         "outline",
         "symbol_brief",
         "lsp_workspace_symbol",
