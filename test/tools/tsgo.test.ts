@@ -370,6 +370,19 @@ describe("lsp_move_file (tsgo)", () => {
     expect(read("src/broken.ts")).toBe(broken);
   }, 60_000);
 
+  test("a folder-only import of the moved index file is updated, not dropped", async () => {
+    const { call, path, read } = setup("single");
+    mkdirSync(path("src/x"));
+    writeFileSync(path("src/x/index.ts"), "export const x = 1;\n");
+    writeFileSync(path("src/slash.ts"), 'import { x } from "./x/";\n\nexport const s = x;\n');
+    const r = await call("lsp_move_file", { file: "src/x/index.ts", newPath: "src/x.ts" });
+    expect(r.isError).toBeUndefined();
+    expect(r.text).not.toContain("not applied");
+    expect(read("src/slash.ts")).not.toContain('"./x/"');
+    const d = await call("lsp_diagnostics", { files: ["src/slash.ts"] });
+    expect(d.text).toBe("clean: src/slash.ts");
+  }, 60_000);
+
   test("a dependency that imports the moved file still refuses the move", async () => {
     const { call, path, read } = setup("single");
     addUnrelatedImports(path);
