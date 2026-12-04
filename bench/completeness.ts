@@ -20,7 +20,7 @@ export interface AnswerFiles {
 
 const NOT_SEARCHED = /^not searched: (.+) — \d+ mentions?$/;
 const MORE_NOT_SEARCHED = /^\(\+(\d+) more not searched; (.+)\)$/;
-const REPEAT = /repeat the call to load them, (\d+) more calls?$/;
+const REPEAT = /repeat the command to load them, (\d+) more calls?; or search these files as text$/;
 const AS_TEXT = /search these files as text$/;
 
 /** Reads the `not searched:` lines and the way-on line at the end of an answer. */
@@ -54,7 +54,7 @@ export type NextStep =
   | { do: "repeat"; left: number }
   | { do: "rg"; paths: string[]; wide: boolean };
 
-/** Decides what an agent does after an answer: repeat the call, run one `rg -w`, or stop. */
+/** Decides what an agent does after an answer: repeat the command, run one `rg -w`, or stop. */
 export function nextStep(u: Unsearched, left: number | undefined): NextStep {
   if (u.way === undefined) return { do: "stop" };
   if (u.way.kind === "repeat") {
@@ -103,7 +103,7 @@ export function parseReferences(pages: readonly string[]): AnswerFiles {
     const body = lines.slice(1);
     for (const [i, line] of body.entries()) {
       if (line === "" || NOT_SEARCHED.test(line)) continue;
-      if (/^\+\d+ more → offset=/.test(line) || line === "snippets=true for source lines") continue;
+      if (/^\+\d+ more → --offset /.test(line) || line === "--snippets for source lines") continue;
       // A note is `(...)`; a path may start with `(` too (a route group), so a path line is
       // told by its shape: positions after it (compact form) or a snippet line below it.
       const isPath = !line.startsWith("(") || COMPACT.test(line) || SNIPPET.test(body[i + 1] ?? "");
@@ -264,8 +264,8 @@ export const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * unsearched files groot refuses it (so there is no answer to follow), and a repeat call would
  * rename again, after the old name is gone. A dry run and references do follow them.
  */
-export const followsNotes = (tool: string, args: { dryRun?: boolean }) =>
-  tool !== "lsp_rename" || args.dryRun === true;
+export const followsNotes = (cmd: string, args: { dryRun?: boolean }) =>
+  cmd !== "rename" || args.dryRun === true;
 
 /** Files of the lines of an `rg -n` output, in order, without empty lines (empty output: none). */
 export function renameFiles(output: string): string[] {

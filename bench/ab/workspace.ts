@@ -105,7 +105,7 @@ export function applyAndCommit(dir: string, patch: string, message: string): voi
 }
 
 /** The file groot ships for a user's `CLAUDE.md`. */
-export const instructionsPath = join(repoRoot, "skills/groot/agent-instructions.md");
+export const instructionsPath = join(repoRoot, "skills/groot/mcp-instructions.md");
 
 /** The line a shipped `code_map` would add to the instructions block (S13 map arm only). */
 export const MAP_INSTRUCTION =

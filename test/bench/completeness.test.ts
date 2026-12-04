@@ -48,7 +48,7 @@ describe("not searched notes", () => {
 
   test("+N more not searched, repeat 2 calls", () => {
     const files = Array.from({ length: 14 }, (_, i) => ({ path: `t/m${i}.test.ts`, mentions: 2 }));
-    const u = parseUnsearched(unsearchedNotes(files, "computeTotal", false).join("\n"));
+    const u = parseUnsearched(unsearchedNotes(files, false).join("\n"));
     expect(u.files).toHaveLength(5);
     expect(u.more).toBe(9);
     expect(u.way).toEqual({ kind: "repeat", calls: 2 });
@@ -56,7 +56,7 @@ describe("not searched notes", () => {
 
   test("search as text", () => {
     const files = [{ path: "t/a.test.ts", mentions: 1 }];
-    const u = parseUnsearched(unsearchedNotes(files, "computeTotal", true).join("\n"));
+    const u = parseUnsearched(unsearchedNotes(files, true).join("\n"));
     expect(u.files).toEqual(["t/a.test.ts"]);
     expect(u.way).toEqual({ kind: "text" });
   });
@@ -113,7 +113,7 @@ describe("answer parsers on recorded outputs", () => {
       "src/f00.ts: 1:3, 2:3, 3:3, 4:3, 5:3, 6:3, 7:3, 8:3 +2 more",
       "src/f01.ts: 1:3",
       "not searched: t/x.test.ts — 2 mentions",
-      "(repeat the call to load them, 1 more call)",
+      "(repeat the command to load them, 1 more call; or search these files as text)",
     ].join("\n");
     const a = parseRename(text);
     expect(a.files.get("src/f00.ts")).toBe(10);
@@ -284,10 +284,10 @@ describe("enclosing names", () => {
 
 describe("review fixes", () => {
   test("applied rename does not follow notes; dry run and references do", () => {
-    expect(followsNotes("lsp_rename", {})).toBe(false);
-    expect(followsNotes("lsp_rename", { dryRun: false })).toBe(false);
-    expect(followsNotes("lsp_rename", { dryRun: true })).toBe(true);
-    expect(followsNotes("lsp_references", {})).toBe(true);
+    expect(followsNotes("rename", {})).toBe(false);
+    expect(followsNotes("rename", { dryRun: false })).toBe(false);
+    expect(followsNotes("rename", { dryRun: true })).toBe(true);
+    expect(followsNotes("refs", {})).toBe(true);
   });
 
   test("paths that start with ( are kept (references, both forms)", () => {

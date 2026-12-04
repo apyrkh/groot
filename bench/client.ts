@@ -14,7 +14,13 @@ export function copyFixture(name: "single" | "monorepo" | "python"): string {
 }
 
 export interface Client {
-  call(name: string, args: object, timeoutMs?: number): Promise<string>;
+  /**
+   * Calls a tool of the server: `groot` with `{ command }` (a groot command line), or
+   * `groot_status` with no arguments. Returns the answer text.
+   */
+  call(name: "groot" | "groot_status", args: object, timeoutMs?: number): Promise<string>;
+  /** The server `instructions` of `initialize`: put into the model's context once per session. */
+  instructions: string;
   /** Raw `tools/list` result: what the client puts into the model's context once per session. */
   listTools(): Promise<unknown>;
   close(): void;
@@ -78,8 +84,9 @@ export async function startClient(
       });
       proc.stdin?.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
     });
+  let init: Record<string, unknown>;
   try {
-    await rpc(
+    init = await rpc(
       "initialize",
       {
         protocolVersion: "2025-06-18",
@@ -94,12 +101,15 @@ export async function startClient(
   }
   proc.stdin?.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
   return {
-    // Throws on a tool error or a "warming up" reply, so a benchmark never counts or times a failure.
+    instructions: String(
+      (init.result as { instructions?: string } | undefined)?.instructions ?? "",
+    ),
+    // Throws on a tool error or a "still loading" reply, so a benchmark never counts or times a failure.
     async call(name, args, timeoutMs = 120_000) {
       const m = await rpc("tools/call", { name, arguments: args }, timeoutMs);
       const r = m.result as { content?: { text: string }[]; isError?: boolean } | undefined;
       const text = r?.content?.[0]?.text;
-      if (text === undefined || r?.isError || text.includes("warming up"))
+      if (text === undefined || r?.isError || text.includes("was still loading after"))
         throw new Error(`${name} failed: ${(text ?? JSON.stringify(m.error ?? m)).slice(0, 300)}`);
       return text;
     },

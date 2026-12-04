@@ -1,4 +1,4 @@
-// Ground truth for the noisy find tasks, no model: groot's `lsp_references` on each symbol, for a
+// Ground truth for the noisy find tasks, no model: groot's `refs` command on each symbol, for a
 // by-hand review (the reference answers in `ref/` are written from it).
 // Usage: bun run build && bun bench/ab/truth.ts <hono-get|click-invoke|mockito-mock|hono-static>
 import { spawnSync } from "node:child_process";
@@ -60,22 +60,22 @@ const c = await startClient(join(cache, t.repo), "node", {
   ...javaEnvOf(process.env),
 });
 try {
-  const args = { file: t.file, line: t.line, symbol: t.symbol, limit: 200, snippets: true };
+  const command = `refs ${t.symbol} ${t.file}:${t.line} --limit 200 --snippets`;
   let done = false;
   for (let i = 0; i < 40 && !done; i++) {
-    const out = await c.call("lsp_references", args, 120_000);
+    const out = await c.call("groot", { command }, 120_000);
     if (/is importing the project/.test(out)) {
       await new Promise((r) => setTimeout(r, 5_000));
       continue;
     }
     // A partial answer: each repeat loads more files.
-    if (/repeat the call to load them/.test(out)) continue;
+    if (/repeat the command to load them/.test(out)) continue;
     // More than one page (limit max 200): fetch the rest by offset.
     let all = out;
     for (let page = out; ; ) {
-      const next = /→ offset=(\d+)/.exec(page)?.[1];
+      const next = /→ --offset (\d+)/.exec(page)?.[1];
       if (!next) break;
-      page = await c.call("lsp_references", { ...args, offset: Number(next) }, 120_000);
+      page = await c.call("groot", { command: `${command} --offset ${next}` }, 120_000);
       all += `\n${page}`;
     }
     console.log(all);

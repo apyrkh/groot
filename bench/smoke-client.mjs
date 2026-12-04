@@ -1,4 +1,4 @@
-// Starts the given command as an MCP server, lists tools and runs one definition call.
+// Starts the given command as an MCP server, lists tools and runs one `def` command.
 import { spawn } from "node:child_process";
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -49,13 +49,17 @@ p.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initial
 const tools = (await rpc("tools/list", {})).result.tools.map((t) => t.name);
 console.log("tools:", tools.join(", "));
 const r = await rpc("tools/call", {
-  name: "lsp_definition",
-  arguments: { file: "src/index.ts", line: 3, symbol: "add" },
+  name: "groot",
+  arguments: { command: "def add src/index.ts:3 --no-body" },
 });
 console.log("definition:", r.result.content[0].text.split("\n")[0]);
 done = true;
 p.stdin.end();
 const code = await new Promise((r) => p.once("exit", r));
 console.log("exit code", code);
-if (tools.length !== 10 || code !== 0 || !r.result.content[0].text.startsWith("add"))
+if (
+  tools.join(",") !== "groot,groot_status" ||
+  code !== 0 ||
+  !r.result.content[0].text.startsWith("add")
+)
   process.exit(1);

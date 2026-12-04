@@ -48,7 +48,7 @@ export type StopReason = "done" | "budget" | "error" | "timeout" | "none";
 
 export interface RunMetrics {
   start: StartInfo | null;
-  /** Tool calls of the main agent by key: `Read`, `Bash:rg`, `groot:lsp_references`, ... */
+  /** Tool calls of the main agent by key: `Read`, `Bash:rg`, `groot:refs` (a command of the `groot` tool), ... */
   calls: Record<string, number>;
   /** Tool calls made inside subagents (assistant events with a parent tool id), by key. */
   subCalls: Record<string, number>;
@@ -81,8 +81,28 @@ export function bashKey(command: string): string {
   return `Bash:${SHELL_WORDS.has(first) ? first : "other"}`;
 }
 
+/**
+ * The command of a `groot` tool call: its first word (after an optional `groot`), its other
+ * words, and the file of the first place among them (`<file>` or `<file>:<line>[:<col>]`).
+ */
+export function grootCommand(input: Record<string, unknown>): {
+  cmd: string;
+  words: string[];
+  file: string;
+} {
+  const all = (typeof input.command === "string" ? input.command : "").trim().split(/\s+/);
+  const words = all[0] === "groot" ? all.slice(1) : all;
+  const place = words.slice(1).find((w) => !w.startsWith("-") && /[/.]/.test(w)) ?? "";
+  return {
+    cmd: words[0] ?? "",
+    words: words.slice(1),
+    file: place.replace(/^'|'$/g, "").replace(/(?::\d+){1,2}$/, ""),
+  };
+}
+
 export function toolKey(name: string, input: Record<string, unknown>): string {
   if (name === "Bash") return bashKey(typeof input.command === "string" ? input.command : "");
+  if (name === "mcp__groot__groot") return `groot:${grootCommand(input).cmd || "?"}`;
   if (name.startsWith("mcp__groot__")) return `groot:${name.slice("mcp__groot__".length)}`;
   if (name === "Task") return "Agent";
   return name;
@@ -137,7 +157,7 @@ export function parseStream(text: string): RunMetrics {
     finalText: "",
     traces: { bodyTrue: 0, readAfterNav: 0, referencePages: 0 },
   };
-  // The file of the main agent's last `lsp_definition` / `symbol_brief` call, until another call.
+  // The file named in the main agent's last `def` / `brief` command, until another call.
   let navFile = "";
   for (const line of text.split("\n")) {
     if (!line.trim().startsWith("{")) continue;
@@ -161,11 +181,19 @@ export function parseStream(text: string): RunMetrics {
         bucket[key] = (bucket[key] ?? 0) + 1;
         m.toolCalls++;
         if (sub) continue;
-        if (key.startsWith("groot:") && input.body === true) m.traces.bodyTrue++;
-        if (key === "groot:lsp_references" && num(input.offset) > 0) m.traces.referencePages++;
+        const g = grootCommand(input);
+        const flag = (f: string) => g.words.some((w) => w === f || w.startsWith(`${f}=`));
+        // A body: `def` prints it unless `--no-body`; `brief` only with `--body`.
+        if (key === "groot:def" ? !flag("--no-body") : key === "groot:brief" && flag("--body"))
+          m.traces.bodyTrue++;
+        if (
+          key === "groot:refs" &&
+          flag("--offset") &&
+          !/--offset[= ]0(?:\s|$)/.test(str(input.command))
+        )
+          m.traces.referencePages++;
         if (key === "Read" && sameFile(str(input.file_path), navFile)) m.traces.readAfterNav++;
-        navFile =
-          key === "groot:lsp_definition" || key === "groot:symbol_brief" ? str(input.file) : "";
+        navFile = key === "groot:def" || key === "groot:brief" ? g.file : "";
       }
     } else if (e.type === "result") {
       const u = obj(e.usage);

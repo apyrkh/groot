@@ -7,7 +7,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { GUIDE_LINES, INSTRUCTIONS_HEADER } from "../../src/guide";
+import { INSTRUCTIONS_HEADER, INSTRUCTIONS_INTRO } from "../../src/guide";
 import { type Arm, checkStart, hasGroot, hasInstr, isRich, parseStream } from "./stream";
 
 export interface ProbeRequest {
@@ -125,7 +125,7 @@ export function startFakeApi(): FakeApi {
       let stop = "end_turn";
       if (main && !toolResult) {
         block = { type: "tool_use", id: "toolu_probe", name: "Bash" };
-        partial = JSON.stringify({ command: PROBE_COMMAND, description: "probe" });
+        partial = JSON.stringify({ command: PROBE_COMMAND });
         stop = "tool_use";
       }
       if (body.stream !== true) {
@@ -204,11 +204,14 @@ export function judgeProbe(
       problems.push(`tool ${t} offered`);
     }
   }
-  const guide = all.includes(GUIDE_LINES[0] ?? "\u0000");
+  // The server `instructions`: the MCP form of the block, told by its intro line.
+  const guide = all.includes(INSTRUCTIONS_INTRO.mcp);
   if (guide !== hasGroot(arm)) problems.push(`groot guide ${guide ? "present" : "missing"}`);
   const rich = all.includes(guidanceMarker);
   if (rich !== isRich(arm)) problems.push(`rich guidance ${rich ? "present" : "missing"}`);
-  const instr = all.includes(INSTRUCTIONS_HEADER);
+  // The block in the copy's CLAUDE.md has the header; the server `instructions` have it too, so
+  // the header counts only once more than the guide.
+  const instr = all.split(INSTRUCTIONS_HEADER.mcp).length - 1 > (guide ? 1 : 0);
   if (instr !== hasInstr(arm)) problems.push(`instructions block ${instr ? "present" : "missing"}`);
   const result = main.map((r) => r.toolResult).join("\n");
   if (!result.includes("PROBE_END")) problems.push("scripted shell command did not finish");
