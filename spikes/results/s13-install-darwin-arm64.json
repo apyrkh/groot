@@ -1,0 +1,14 @@
+{
+"versions": {"web-tree-sitter": "0.27.2", "@vscode/tree-sitter-wasm": "0.3.1"},
+"registryTarballBytes": {"web-tree-sitter": 1163420, "@vscode/tree-sitter-wasm": 2053205},
+"fiveGrammarWasmBytes": 4143781,
+"runs": [
+{"variant": "deps", "runner": "npx", "tarballBytes": 1179, "cold": {"wallMs": 1239, "probe": {"runtime":"node v24.18.1","importMs":2,"initMs":3.3,"grammarMs":{"typescript":4.5,"tsx":2,"javascript":1.8,"python":1.2,"java":1},"totalMs":15.9,"nodeModulesBytes":26770118,"sizes":{"@vscode/tree-sitter-wasm":22082102,"s13-probe-deps":2335,"web-tree-sitter":4685681}}}, "warm": {"wallMs": 626, "probe": {"runtime":"node v24.18.1","importMs":2.1,"initMs":3.4,"grammarMs":{"typescript":4.6,"tsx":2,"javascript":1.9,"python":1.2,"java":1.2},"totalMs":16.4,"nodeModulesBytes":26770118,"sizes":{"@vscode/tree-sitter-wasm":22082102,"s13-probe-deps":2335,"web-tree-sitter":4685681}}}}
+,
+{"variant": "deps", "runner": "bunx", "tarballBytes": 1179, "cold": {"wallMs": 467, "probe": {"runtime":"node v24.18.1","importMs":5,"initMs":4.4,"grammarMs":{"typescript":5.5,"tsx":3.1,"javascript":1.9,"python":1.5,"java":1.5},"totalMs":23.1,"nodeModulesBytes":26770213,"sizes":{"@vscode/tree-sitter-wasm":22082102,"s13-probe":2430,"web-tree-sitter":4685681}}}, "warm": {"wallMs": 109, "probe": {"runtime":"node v24.18.1","importMs":2.1,"initMs":3.2,"grammarMs":{"typescript":4.7,"tsx":2.4,"javascript":2,"python":1.3,"java":1.1},"totalMs":16.7,"nodeModulesBytes":26770213,"sizes":{"@vscode/tree-sitter-wasm":22082102,"s13-probe":2430,"web-tree-sitter":4685681}}}}
+,
+{"variant": "vendor", "runner": "npx", "tarballBytes": 456799, "cold": {"wallMs": 627, "probe": {"runtime":"node v24.18.1","importMs":2.1,"initMs":3.4,"grammarMs":{"typescript":4.7,"tsx":2.1,"javascript":1.9,"python":1.2,"java":1.1},"totalMs":16.5,"nodeModulesBytes":8831774,"sizes":{"s13-probe-vendor":4146093,"web-tree-sitter":4685681}}}, "warm": {"wallMs": 606, "probe": {"runtime":"node v24.18.1","importMs":2.3,"initMs":3.5,"grammarMs":{"typescript":5,"tsx":2.2,"javascript":2,"python":1.2,"java":1.1},"totalMs":17.3,"nodeModulesBytes":8831774,"sizes":{"s13-probe-vendor":4146093,"web-tree-sitter":4685681}}}}
+,
+{"variant": "vendor", "runner": "bunx", "tarballBytes": 456799, "cold": {"wallMs": 437, "probe": {"runtime":"node v24.18.1","importMs":3.8,"initMs":3.4,"grammarMs":{"typescript":5.7,"tsx":2.7,"javascript":2.1,"python":1.3,"java":1.3},"totalMs":20.3,"nodeModulesBytes":8831869,"sizes":{"s13-probe":4146188,"web-tree-sitter":4685681}}}, "warm": {"wallMs": 96, "probe": {"runtime":"node v24.18.1","importMs":1.9,"initMs":2.9,"grammarMs":{"typescript":4.3,"tsx":1.9,"javascript":1.7,"python":1.1,"java":1},"totalMs":14.9,"nodeModulesBytes":8831869,"sizes":{"s13-probe":4146188,"web-tree-sitter":4685681}}}}
+]
+}

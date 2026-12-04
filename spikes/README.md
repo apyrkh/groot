@@ -146,3 +146,16 @@ bun spikes/s13/levels.ts <repo root> <folder>...                            # to
 - Files: `git ls-files -co --exclude-standard` in a git repo, else a walk that skips `node_modules`, `dist` and dot folders. Test and fixture files are one count per folder.
 - Degrade order when the map does not fit the budget: full (signatures, methods with signatures) → method names only → no method lists → names only, one line per file → exported names only → folder counts. The last line says the level and what was left out, with counts.
 - `spikes/s13/server.ts` is a spike-only MCP proxy for the A/B map arm: it runs groot as shipped and adds one tool, `code_map`.
+
+Measures (results in `results/s13-*`):
+
+```sh
+bash spikes/s13/install-size.sh > spikes/results/s13-install-<os>-<cpu>.json   # packed tarball via npx and bunx, empty caches
+bash spikes/s13/build-time.sh 3 spikes/.cache/hono spikes/.cache/tse spikes/.cache/vue > spikes/results/s13-build-time.jsonl
+bun spikes/s13/quality.ts spikes/.cache/<repo>...                               # parse errors, cut signatures, biggest files
+bun run build && bun spikes/s13-compare.ts outline hono src Router compose      # map vs outline per file vs lsp_workspace_symbol
+bun spikes/s13-compare.ts cold click src/click/core.py 3                        # time to the first outline; Java: add GROOT_JAVA_HOME=... XDG_CACHE_HOME=<scratch>
+bun bench/ab/run.ts --campaign codemap                                          # the A/B run: plain, groot, groot + map (spends money)
+```
+
+The worktree needs `spikes/.cache` (a link to the main checkout's clones is fine).
