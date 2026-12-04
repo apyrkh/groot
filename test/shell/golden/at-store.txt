@@ -1,0 +1,25 @@
+src/store.ts:10,12 → method add (lines 9-13) in class Store (lines 6-14)
+    add(path: string): string {
+      const full = mergePath(this.base, path);
+      const clean = (p: string) => p.replace(/\/+/g, "/");
+      return clean(full);
+    }
+
+src/store.ts:11 → function clean (lines 11-11) in method add (lines 9-13)
+      const clean = (p: string) => p.replace(/\/+/g, "/");
+
+src/store.ts:7 → property base (lines 7-7) in class Store (lines 6-14)
+    private base = "/";
+
+src/store.ts:18 → function collect (lines 16-22)
+  export function collect(paths: string[]): string[] {
+    const out: string[] = [];
+    for (const p of paths) {
+      out.push(p);
+    }
+    return out;
+  }
+
+src/store.ts:4 → const ROOTS (lines 4-4)
+  export const ROOTS = ["/a", "/b"];
+

@@ -1,0 +1,10 @@
+greet → src/lib/greet.ts:1:17
+  export function greet(name: string): string {
+
+urlOf → src/client/types.ts:4:17
+  export function urlOf(req: HonoRequest): string {
+
+2 matches for "mergePath"; run one:
+groot def mergePath src/router/path.ts:1 --no-body   # mergePath
+groot def mergePath src/utils/url.ts:1 --no-body   # mergePath
+

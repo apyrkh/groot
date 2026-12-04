@@ -82,6 +82,27 @@ describe("groot bin", () => {
     expect(out.err).toBe('groot: no symbol named "noSuchName"; try: groot symbols noSuchName\n');
   });
 
+  test("at with several places: answers on stdout, one prefixed line per error, exit 1", () => {
+    const out = run("at", "src/store.ts:19", "nope.ts:1", "src/store.ts:1", "--no-body");
+    expect(out.code).toBe(1);
+    expect(out.out).toStartWith("src/store.ts:19 → function collect (lines 16-22)\n");
+    expect(out.err).toBe(
+      "groot: file not found: nope.ts\ngroot: line 1 of src/store.ts is at the top level of the file, outside every symbol; see groot outline src/store.ts\n",
+    );
+  });
+
+  test("def after a name: a missing file with a line is a file, a bare one is a name", () => {
+    expect(run("def", "greet", "nope.ts:3")).toEqual({
+      out: "",
+      err: "groot: file not found: nope.ts\n",
+      code: 1,
+    });
+    const bare = run("def", "greet", "nope.ts", "--no-body");
+    expect(bare.out).toStartWith("greet → src/lib/greet.ts:1:17\n");
+    expect(bare.err).toBe('groot: no symbol named "nope.ts"; try: groot symbols ts\n');
+    expect(bare.code).toBe(1);
+  });
+
   test("several matches: the list on stdout, exit 2", () => {
     const out = run("refs", "HonoRequest");
     expect(out.code).toBe(2);

@@ -39,10 +39,10 @@ function fake(files: readonly string[] = [], answer: ToolResult = { text: "answe
 }
 
 describe("help and version", () => {
-  test("help: golden, at most 25 lines, one example per command", async () => {
+  test("help: golden, at most 28 lines, one example per command", async () => {
     golden("help", HELP);
-    expect(HELP.split("\n").length).toBeLessThanOrEqual(25);
-    for (const c of ["refs", "def", "outline", "symbols", "rename", "mv", "instructions"])
+    expect(HELP.split("\n").length).toBeLessThanOrEqual(28);
+    for (const c of ["refs", "def", "at", "outline", "symbols", "rename", "mv", "instructions"])
       expect(HELP.split("\n").filter((l) => l.startsWith(`    groot ${c} `))).toHaveLength(1);
     expect(HELP).toContain("A hint x=N in an answer is the flag --x=N.");
     const { sh } = fake();
@@ -263,7 +263,7 @@ describe("the shell instructions block", () => {
     const lines = block.trimEnd().split("\n");
     expect(lines[0]).toBe(SHELL_INSTRUCTIONS_HEADER);
     expect(lines[1]).toBe(SHELL_INSTRUCTIONS_INTRO);
-    for (const c of ["refs", "def", "rename", "mv", "outline", "symbols"])
+    for (const c of ["refs", "def", "at", "rename", "mv", "outline", "symbols"])
       expect(block).toContain(`- \`groot ${c} `);
     for (const l of lines.slice(2, -2)) expect(l).toMatch(/^- `groot [^`]+`.* - \S/);
     expect(lines.at(-2)).toContain("exits with code 2");
