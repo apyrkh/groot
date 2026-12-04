@@ -22,6 +22,37 @@ Any MCP client:
 
 Built for TypeScript and JavaScript. Python and Java still work, but are frozen at their 0.6 level, with no new features. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses the client's workspace root, or the current directory.
 
+## Shell command
+
+The package also has a `groot` command for agents that work in a shell. It takes a symbol name, with no file and no column, and prints the same short text as the MCP tools. A global install puts `groot-mcp` and `groot` on your PATH:
+
+```sh
+npm i -g groot-mcp   # or: bun add -g groot-mcp
+groot refs mergePath
+groot rename mergePath joinPaths --dry-run
+```
+
+Without an install, use `npx -y -p groot-mcp groot …` (about 0.3 s more per call) or `bunx -p groot-mcp groot …` (about 0.01 s more when cached). Each call starts the language server and stops it. When a name has several matches, `groot` prints one ready command per match and exits with code 2. Run `groot --help` for all commands.
+
+Paste this block into your `CLAUDE.md` or `AGENTS.md`, or append it with `groot instructions >> AGENTS.md`:
+
+````md
+## Code navigation: `groot` (on PATH)
+`groot`: TypeScript and JavaScript code navigation by a real language server. Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.
+- `groot def <name>` - the source of a function, class or type, not the whole file (instead of `cat`)
+- `groot def <name> --no-body` - only where it is defined
+- `groot refs <name>` - every use, with its enclosing function (instead of `rg <name>`)
+- `groot refs <name> <file>` or `<file>:<line>` - the same, when the name exists in several places
+- `groot outline <file>` - what a file holds, with line numbers; add `--depth 1` for the top level only
+- `groot symbols <query>` - find symbols by a part of the name
+- `groot rename <old> <new> --dry-run` - preview a rename in every file
+- `groot rename <old> <new>` - rename the real symbol in every file, not text matches (instead of `sed -i`)
+- `groot mv <from> <to> --dry-run` - preview a file move
+- `groot mv <from> <to>` - move a file and update every import (instead of `git mv`)
+- Several matches: groot prints one ready command per match and exits with code 2; run the right one.
+- `groot --help` - all options
+````
+
 ## Why groot
 
 - **Safe refactors.** `lsp_rename` edits only the real symbol, not other symbols with the same name or strings, and lists the text mentions it left (comments, test titles). References follow barrel re-exports (`export *`) across packages. On renames and multi-site callers, agents with groot used fewer tokens and turns in an A/B test ([details](docs/BENCHMARKS.md#rerun-with-instructions-2026-12-02)):

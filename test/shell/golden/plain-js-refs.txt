@@ -1,0 +1,8 @@
+joinPath: 4 refs in 2 files
+src/app.js
+  1:10  import { joinPath } from "./path.js";
+  4:10  in home: return joinPath("/home", user);
+src/other.js
+  1:10  import { joinPath } from "./path.js";
+  3:20  in tmp: export const tmp = joinPath("/tmp", "x");
+

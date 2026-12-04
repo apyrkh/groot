@@ -22,6 +22,11 @@ import {
 } from "./format/definition";
 import { lineAt, trailer } from "./format/shared";
 
+/** The targets as data (`ToolResult.data` of `lsp_definition`): every place, not one page. */
+export interface DefinitionData {
+  places: readonly Place[];
+}
+
 const MAX_STABLE_TRIES = 3;
 const MAX_USE_SITES = 8;
 
@@ -203,6 +208,7 @@ export const definitionTool: ToolSpec = {
         ...(body?.index === undefined && body ? { noBody: body.none } : {}),
         notes: trailer(found.notes, warmingMs),
       }),
+      data: { places } satisfies DefinitionData,
     };
   },
 };

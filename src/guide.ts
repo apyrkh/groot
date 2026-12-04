@@ -80,3 +80,40 @@ When groot tools are present, use them on code instead of text search:
 ${INSTRUCTION_LINES.map((l) => `- ${l}`).join("\n")}
 `;
 }
+
+export const SHELL_INSTRUCTIONS_BUDGET = 350;
+export const SHELL_INSTRUCTIONS_HEADER = "## Code navigation: `groot` (on PATH)";
+
+/** What `groot` is and when to use it: the line under the header. */
+export const SHELL_INSTRUCTIONS_INTRO =
+  "`groot`: TypeScript and JavaScript code navigation by a real language server. Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.";
+
+/**
+ * One line per usage form, `` `example` - what it does ``; then several matches; `--help` last.
+ * Rules for the `groot` shell command, for a user's own `CLAUDE.md` or `AGENTS.md`.
+ */
+export const SHELL_INSTRUCTION_LINES: readonly string[] = [
+  "`groot def <name>` - the source of a function, class or type, not the whole file (instead of `cat`)",
+  "`groot def <name> --no-body` - only where it is defined",
+  "`groot refs <name>` - every use, with its enclosing function (instead of `rg <name>`)",
+  "`groot refs <name> <file>` or `<file>:<line>` - the same, when the name exists in several places",
+  "`groot outline <file>` - what a file holds, with line numbers; add `--depth 1` for the top level only",
+  "`groot symbols <query>` - find symbols by a part of the name",
+  "`groot rename <old> <new> --dry-run` - preview a rename in every file",
+  "`groot rename <old> <new>` - rename the real symbol in every file, not text matches (instead of `sed -i`)",
+  "`groot mv <from> <to> --dry-run` - preview a file move",
+  "`groot mv <from> <to>` - move a file and update every import (instead of `git mv`)",
+  "Several matches: groot prints one ready command per match and exits with code 2; run the right one.",
+  "`groot --help` - all options",
+];
+
+/**
+ * Contents of `skills/groot/shell-instructions.md`, printed by `groot instructions` and pasted
+ * into the README.
+ */
+export function renderShellInstructions(): string {
+  return `${SHELL_INSTRUCTIONS_HEADER}
+${SHELL_INSTRUCTIONS_INTRO}
+${SHELL_INSTRUCTION_LINES.map((l) => `- ${l}`).join("\n")}
+`;
+}

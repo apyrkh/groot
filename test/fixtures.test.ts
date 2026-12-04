@@ -20,6 +20,14 @@ describe("fixtures compile clean with the bundled TypeScript 6", () => {
     expect(res.status).toBe(0);
   });
 
+  test("shell command cases", () => {
+    const fx = copyFixture("shell");
+    copies.push(fx);
+    const res = spawnSync("node", [bundledTsc, "-p", "."], { cwd: fx.dir, encoding: "utf8" });
+    expect(res.stdout + res.stderr).toBe("");
+    expect(res.status).toBe(0);
+  });
+
   test("monorepo with project references", () => {
     const fx = copyFixture("monorepo");
     copies.push(fx);

@@ -16,7 +16,7 @@ import {
   warmupNote,
 } from "../../src/tools/format/workspace-symbol";
 import { outlineTool } from "../../src/tools/outline";
-import { workspaceSymbolTool } from "../../src/tools/workspace-symbol";
+import { type SymbolSearch, workspaceSymbolTool } from "../../src/tools/workspace-symbol";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
 import { copyFixture } from "../fixture-helpers";
@@ -123,6 +123,15 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
         }
       }, 60_000);
 
+      test("monorepo: matches as data, with the TS tiers", async () => {
+        const { call } = setup("monorepo", ts7);
+        const data = (await call({ query: "a" })).data as SymbolSearch;
+        const rows = data.entries.map((m) => `${m.path}:${m.line} ${m.name} ${m.tier}`);
+        expect(rows).toContain("packages/app-a/src/shape.ts:3 Square 1");
+        expect(rows).toContain("packages/app-a/src/shape.ts:4 Square.area 2");
+        for (const m of data.entries) expect(m.lineText.length).toBeGreaterThan(0);
+      }, 60_000);
+
       test("monorepo: the last file used does not narrow the search", async () => {
         const { call, outline } = setup("monorepo", ts7);
         const first = await call({ query: "lookupToken" });
@@ -154,7 +163,8 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
         expect(one.text.split("\n")).toHaveLength(2);
         expect(one.text).toMatch(/\n\+\d+ more → limit=\d+ or a longer query$/);
         const none = await call({ query: "qqqNoSuchSymbol" });
-        expect(none).toEqual({ text: 'no symbol matches "qqqNoSuchSymbol"' });
+        expect(none.text).toBe('no symbol matches "qqqNoSuchSymbol"');
+        expect(none.isError).toBeUndefined();
         expect(await call({ query: "  " })).toEqual({
           text: 'bad argument "query": must not be empty',
           isError: true,
@@ -249,6 +259,16 @@ describe("lsp_workspace_symbol with the fake server", () => {
       "Thing  class  pkg00/src/f0.fake:1\nThing.size  property  pkg00/src/f0.fake:3\nNoRange  function  pkg00/src/f0.fake",
     );
     expect(root).toBeTruthy();
+    // The same matches as data, for the shell; a provider without `symbolTier` gives tier 2.
+    const data = res.data as SymbolSearch;
+    expect(data.total).toBe(3);
+    expect(
+      data.entries.map((m) => [m.name, m.file.slice(root.length + 1), m.line, m.tier]),
+    ).toEqual([
+      ["Thing", "pkg00/src/f0.fake", 1, 2],
+      ["Thing.size", "pkg00/src/f0.fake", 3, 2],
+      ["NoRange", "pkg00/src/f0.fake", undefined, 2],
+    ]);
   });
 
   test("a folder named like build output is skipped only beside a build file", async () => {

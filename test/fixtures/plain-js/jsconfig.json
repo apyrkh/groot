@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "checkJs": false, "module": "ESNext", "target": "ES2022" },
+  "include": ["src"]
+}

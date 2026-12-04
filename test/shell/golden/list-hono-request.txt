@@ -1,0 +1,4 @@
+2 matches for "HonoRequest"; run one:
+groot refs HonoRequest src/request.ts:4   # HonoRequest
+groot refs HonoRequest src/client/types.ts:2   # HonoRequest
+

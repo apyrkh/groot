@@ -1,0 +1,8 @@
+12 matches for "Context"; run one:
+groot refs Context src/a.ts:1   # Context
+groot refs Context src/b.ts:3   # Context
+groot refs Context src/c.ts:1   # Context
+groot refs Context src/d.ts:1   # Types.Context
+groot refs Context test/c0.test.ts:1   # Context
++7 more (7 in tests): add a file, e.g. groot refs Context <file>
+

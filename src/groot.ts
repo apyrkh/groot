@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+import pkg from "../package.json" with { type: "json" };
 import { bootCore } from "./boot";
-import { createLogger, parseLogLevel } from "./logger";
+import { createLogger, type Logger, parseLogLevel } from "./logger";
 import { detectRuntime } from "./runtime";
 import { runShell } from "./shell/shell";
 import { redirectConsoleToStderr } from "./stdio-guard";
@@ -9,8 +10,10 @@ import { redirectConsoleToStderr } from "./stdio-guard";
 const SHUTDOWN_CAP_MS = 3000;
 
 const runtime = detectRuntime();
-// Quiet by default: an agent reads stderr together with the answer.
-const logger = createLogger(runtime, parseLogLevel(runtime.getEnv("GROOT_LOG") ?? "error"));
+// Off unless GROOT_LOG is set: an error is one line on stderr, and the agent reads it.
+const level = runtime.getEnv("GROOT_LOG");
+const silent: Logger = { error() {}, warn() {}, info() {}, debug() {} };
+const logger = level ? createLogger(runtime, parseLogLevel(level)) : silent;
 redirectConsoleToStderr(runtime.createStderrConsole());
 
 async function main(): Promise<number> {
@@ -20,8 +23,10 @@ async function main(): Promise<number> {
       {
         core,
         cwd: runtime.cwd(),
+        version: pkg.version,
         exists: (p) => runtime.exists(p),
         readText: (p) => runtime.readFile(p).catch(() => undefined),
+        realpath: (p) => runtime.realpath(p).catch(() => p),
       },
       runtime.argv,
     );

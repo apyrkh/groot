@@ -1,0 +1,4 @@
+2 matches for "parseBody"; run one:
+groot rename parseBody readBody src/body.ts:1   # parseBody
+groot rename parseBody readBody test/body.test.ts:3   # parseBody
+
