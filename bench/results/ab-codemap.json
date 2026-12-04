@@ -1,0 +1,1372 @@
+{
+  "campaign": "codemap",
+  "date": "2026-12-04",
+  "agent": "Claude Code",
+  "versions": [
+    "2.1.336"
+  ],
+  "models": [
+    "sonnet"
+  ],
+  "efforts": [
+    "medium"
+  ],
+  "groot": {
+    "version": "0.6.0",
+    "commit": "1e0c82d"
+  },
+  "repos": {
+    "hono": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+    "tse": "904973196321a8b480ae4da7414c7dfbd2dbc9ac"
+  },
+  "note": "Report by baseline: compare plain+groot only with plain, rich+groot only with rich.",
+  "caveats": [],
+  "stats": [
+    {
+      "task": "hono-request-flow",
+      "arm": "plain",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0484271,
+        "min": 0.042862700000000004,
+        "max": 0.09671910000000002
+      },
+      "turns": {
+        "median": 3,
+        "min": 3,
+        "max": 5
+      },
+      "toolCalls": {
+        "median": 2,
+        "min": 2,
+        "max": 4
+      },
+      "inputTokens": {
+        "median": 50905,
+        "min": 49254,
+        "max": 68160
+      },
+      "outputTokens": {
+        "median": 1352,
+        "min": 1167,
+        "max": 1516
+      },
+      "wallSec": {
+        "median": 12.929,
+        "min": 11.967,
+        "max": 15.426
+      },
+      "toolMix": {
+        "Bash:grep": 6,
+        "Read": 6,
+        "Bash:sed": 1
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0554911,
+        "min": 0.049021800000000004,
+        "max": 0.056033400000000004
+      },
+      "turns": {
+        "median": 4,
+        "min": 3,
+        "max": 4
+      },
+      "toolCalls": {
+        "median": 3,
+        "min": 2,
+        "max": 3
+      },
+      "inputTokens": {
+        "median": 55852,
+        "min": 55030,
+        "max": 55979
+      },
+      "outputTokens": {
+        "median": 1298,
+        "min": 1063,
+        "max": 1373
+      },
+      "wallSec": {
+        "median": 13.044,
+        "min": 12.198,
+        "max": 13.647
+      },
+      "toolMix": {
+        "Bash:grep": 5,
+        "Bash:sed": 2,
+        "Read": 4,
+        "Bash:other": 2
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr+map",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0587587,
+        "min": 0.0515321,
+        "max": 0.10400019999999999
+      },
+      "turns": {
+        "median": 4,
+        "min": 3,
+        "max": 5
+      },
+      "toolCalls": {
+        "median": 3,
+        "min": 2,
+        "max": 4
+      },
+      "inputTokens": {
+        "median": 58522,
+        "min": 55434,
+        "max": 76176
+      },
+      "outputTokens": {
+        "median": 1343,
+        "min": 1202,
+        "max": 1516
+      },
+      "wallSec": {
+        "median": 14.323,
+        "min": 13.267,
+        "max": 15.271
+      },
+      "toolMix": {
+        "ToolSearch": 4,
+        "Bash:grep": 6,
+        "Read": 3,
+        "Bash:sed": 3
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "tse-parser-option",
+      "arm": "plain",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0566518,
+        "min": 0.054823,
+        "max": 0.06976410000000001
+      },
+      "turns": {
+        "median": 4,
+        "min": 4,
+        "max": 5
+      },
+      "toolCalls": {
+        "median": 3,
+        "min": 3,
+        "max": 4
+      },
+      "inputTokens": {
+        "median": 68229,
+        "min": 67346,
+        "max": 88526
+      },
+      "outputTokens": {
+        "median": 2196,
+        "min": 1848,
+        "max": 2316
+      },
+      "wallSec": {
+        "median": 21.022,
+        "min": 20.167,
+        "max": 22.456
+      },
+      "toolMix": {
+        "Bash:grep": 16,
+        "Bash:other": 1
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr",
+      "n": 5,
+      "pass": 4,
+      "costUsd": {
+        "median": 0.07150100000000001,
+        "min": 0.059497999999999995,
+        "max": 0.07300000000000001
+      },
+      "turns": {
+        "median": 5,
+        "min": 4,
+        "max": 6
+      },
+      "toolCalls": {
+        "median": 4,
+        "min": 3,
+        "max": 5
+      },
+      "inputTokens": {
+        "median": 96498,
+        "min": 73935,
+        "max": 113311
+      },
+      "outputTokens": {
+        "median": 2040,
+        "min": 1704,
+        "max": 2319
+      },
+      "wallSec": {
+        "median": 22.027,
+        "min": 17.771,
+        "max": 23.701
+      },
+      "toolMix": {
+        "Bash:grep": 19,
+        "Bash:sed": 1,
+        "Bash:other": 1
+      },
+      "stops": {
+        "done": 5
+      }
+    },
+    {
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr+map",
+      "n": 5,
+      "pass": 5,
+      "costUsd": {
+        "median": 0.0712084,
+        "min": 0.065884,
+        "max": 0.0743473
+      },
+      "turns": {
+        "median": 5,
+        "min": 5,
+        "max": 6
+      },
+      "toolCalls": {
+        "median": 4,
+        "min": 4,
+        "max": 5
+      },
+      "inputTokens": {
+        "median": 95689,
+        "min": 93543,
+        "max": 114900
+      },
+      "outputTokens": {
+        "median": 2177,
+        "min": 2058,
+        "max": 2246
+      },
+      "wallSec": {
+        "median": 22.746,
+        "min": 19.524,
+        "max": 23.128
+      },
+      "toolMix": {
+        "ToolSearch": 3,
+        "Bash:grep": 17,
+        "Bash:sed": 1
+      },
+      "stops": {
+        "done": 5
+      }
+    }
+  ],
+  "runs": [
+    {
+      "id": "hono-request-flow.plain.r1",
+      "task": "hono-request-flow",
+      "arm": "plain",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.09671910000000002,
+      "usage": {
+        "input": 8,
+        "output": 1516,
+        "cacheWrite": 19161,
+        "cacheRead": 48991
+      },
+      "wallMs": 15426,
+      "calls": {
+        "Bash:grep": 1,
+        "Read": 3
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain+groot+instr+map.r1",
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr+map",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.10400019999999999,
+      "usage": {
+        "input": 8,
+        "output": 1382,
+        "cacheWrite": 21166,
+        "cacheRead": 55002
+      },
+      "wallMs": 15271,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 2,
+        "Read": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain+groot+instr+map.r1",
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr+map",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 6,
+      "toolCalls": 5,
+      "costUsd": 0.0712084,
+      "usage": {
+        "input": 12,
+        "output": 2068,
+        "cacheWrite": 10004,
+        "cacheRead": 104884
+      },
+      "wallMs": 22746,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 4
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain.r1",
+      "task": "tse-parser-option",
+      "arm": "plain",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0639115,
+      "usage": {
+        "input": 10,
+        "output": 2196,
+        "cacheWrite": 8602,
+        "cacheRead": 75235
+      },
+      "wallMs": 22456,
+      "calls": {
+        "Bash:grep": 4
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain+groot+instr.r1",
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.049021800000000004,
+      "usage": {
+        "input": 6,
+        "output": 1063,
+        "cacheWrite": 8430,
+        "cacheRead": 46598
+      },
+      "wallMs": 13113,
+      "calls": {
+        "Bash:grep": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain+groot+instr.r1",
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": false,
+      "checkReason": "missing: /packages\\/types\\/src\\/parser-options\\.ts/, /\\bparseroptions\\b/",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 6,
+      "toolCalls": 5,
+      "costUsd": 0.07150100000000001,
+      "usage": {
+        "input": 12,
+        "output": 2002,
+        "cacheWrite": 10289,
+        "cacheRead": 103010
+      },
+      "wallMs": 22027,
+      "calls": {
+        "Bash:grep": 5
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain.r2",
+      "task": "hono-request-flow",
+      "arm": "plain",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.051373199999999994,
+      "usage": {
+        "input": 6,
+        "output": 1427,
+        "cacheWrite": 8192,
+        "cacheRead": 43232
+      },
+      "wallMs": 14056,
+      "calls": {
+        "Bash:grep": 2,
+        "Read": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain.r2",
+      "task": "tse-parser-option",
+      "arm": "plain",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.054823,
+      "usage": {
+        "input": 8,
+        "output": 1848,
+        "cacheWrite": 7588,
+        "cacheRead": 59750
+      },
+      "wallMs": 21022,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain+groot+instr+map.r2",
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr+map",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0515321,
+      "usage": {
+        "input": 6,
+        "output": 1202,
+        "cacheWrite": 8707,
+        "cacheRead": 46721
+      },
+      "wallMs": 13336,
+      "calls": {
+        "Bash:grep": 1,
+        "Read": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain+groot+instr.r2",
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.059497999999999995,
+      "usage": {
+        "input": 8,
+        "output": 1704,
+        "cacheWrite": 8987,
+        "cacheRead": 64940
+      },
+      "wallMs": 17771,
+      "calls": {
+        "Bash:grep": 2,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain+groot+instr+map.r2",
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr+map",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0743473,
+      "usage": {
+        "input": 10,
+        "output": 2246,
+        "cacheWrite": 10846,
+        "cacheRead": 84833
+      },
+      "wallMs": 23128,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 3
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain+groot+instr.r2",
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0554911,
+      "usage": {
+        "input": 6,
+        "output": 1298,
+        "cacheWrite": 9462,
+        "cacheRead": 46511
+      },
+      "wallMs": 12198,
+      "calls": {
+        "Bash:grep": 1,
+        "Read": 2
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain+groot+instr.r3",
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.07300000000000001,
+      "usage": {
+        "input": 10,
+        "output": 2040,
+        "cacheWrite": 11008,
+        "cacheRead": 85480
+      },
+      "wallMs": 21898,
+      "calls": {
+        "Bash:grep": 4
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain.r3",
+      "task": "hono-request-flow",
+      "arm": "plain",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0484271,
+      "usage": {
+        "input": 6,
+        "output": 1352,
+        "cacheWrite": 7643,
+        "cacheRead": 43231
+      },
+      "wallMs": 12929,
+      "calls": {
+        "Bash:grep": 1,
+        "Read": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain+groot+instr+map.r3",
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr+map",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0587587,
+      "usage": {
+        "input": 8,
+        "output": 1278,
+        "cacheWrite": 9843,
+        "cacheRead": 65907
+      },
+      "wallMs": 14323,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain.r3",
+      "task": "tse-parser-option",
+      "arm": "plain",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.06976410000000001,
+      "usage": {
+        "input": 10,
+        "output": 2316,
+        "cacheWrite": 9675,
+        "cacheRead": 78841
+      },
+      "wallMs": 22125,
+      "calls": {
+        "Bash:grep": 4
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain+groot+instr.r3",
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.056033400000000004,
+      "usage": {
+        "input": 6,
+        "output": 1373,
+        "cacheWrite": 9412,
+        "cacheRead": 46434
+      },
+      "wallMs": 13647,
+      "calls": {
+        "Bash:grep": 1,
+        "Read": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain+groot+instr+map.r3",
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr+map",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0703072,
+      "usage": {
+        "input": 10,
+        "output": 2193,
+        "cacheWrite": 9977,
+        "cacheRead": 84492
+      },
+      "wallMs": 22575,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 3
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain+groot+instr.r4",
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 6,
+      "toolCalls": 5,
+      "costUsd": 0.070712,
+      "usage": {
+        "input": 12,
+        "output": 2319,
+        "cacheWrite": 9330,
+        "cacheRead": 101780
+      },
+      "wallMs": 23701,
+      "calls": {
+        "Bash:grep": 5
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain.r4",
+      "task": "tse-parser-option",
+      "arm": "plain",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0566518,
+      "usage": {
+        "input": 8,
+        "output": 2219,
+        "cacheWrite": 7083,
+        "cacheRead": 61138
+      },
+      "wallMs": 20167,
+      "calls": {
+        "Bash:grep": 3
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain.r4",
+      "task": "hono-request-flow",
+      "arm": "plain",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0466147,
+      "usage": {
+        "input": 6,
+        "output": 1167,
+        "cacheWrite": 7652,
+        "cacheRead": 43247
+      },
+      "wallMs": 11967,
+      "calls": {
+        "Bash:grep": 1,
+        "Read": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain+groot+instr.r4",
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0557848,
+      "usage": {
+        "input": 6,
+        "output": 1320,
+        "cacheWrite": 9484,
+        "cacheRead": 46368
+      },
+      "wallMs": 13044,
+      "calls": {
+        "Bash:grep": 1,
+        "Read": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain+groot+instr+map.r4",
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr+map",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0736759,
+      "usage": {
+        "input": 10,
+        "output": 2177,
+        "cacheWrite": 10829,
+        "cacheRead": 85699
+      },
+      "wallMs": 22950,
+      "calls": {
+        "Bash:grep": 3,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain+groot+instr+map.r4",
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr+map",
+      "repeat": 4,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.056399700000000004,
+      "usage": {
+        "input": 6,
+        "output": 1343,
+        "cacheWrite": 9558,
+        "cacheRead": 47257
+      },
+      "wallMs": 13267,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain.r5",
+      "task": "tse-parser-option",
+      "arm": "plain",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 4,
+      "toolCalls": 3,
+      "costUsd": 0.0557448,
+      "usage": {
+        "input": 8,
+        "output": 1921,
+        "cacheWrite": 7624,
+        "cacheRead": 60228
+      },
+      "wallMs": 20374,
+      "calls": {
+        "Bash:grep": 3
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain+groot+instr.r5",
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.0491561,
+      "usage": {
+        "input": 6,
+        "output": 1126,
+        "cacheWrite": 8303,
+        "cacheRead": 46721
+      },
+      "wallMs": 12935,
+      "calls": {
+        "Bash:grep": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain+groot+instr+map.r5",
+      "task": "hono-request-flow",
+      "arm": "plain+groot+instr+map",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0635999,
+      "usage": {
+        "input": 6,
+        "output": 1516,
+        "cacheWrite": 10917,
+        "cacheRead": 47599
+      },
+      "wallMs": 14933,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 1,
+        "Read": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-request-flow.plain.r5",
+      "task": "hono-request-flow",
+      "arm": "plain",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 3,
+      "toolCalls": 2,
+      "costUsd": 0.042862700000000004,
+      "usage": {
+        "input": 6,
+        "output": 1187,
+        "cacheWrite": 6681,
+        "cacheRead": 42567
+      },
+      "wallMs": 11988,
+      "calls": {
+        "Bash:grep": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain+groot+instr+map.r5",
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr+map",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.065884,
+      "usage": {
+        "input": 10,
+        "output": 2058,
+        "cacheWrite": 9213,
+        "cacheRead": 84320
+      },
+      "wallMs": 19524,
+      "calls": {
+        "Bash:grep": 4
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "tse-parser-option.plain+groot+instr.r5",
+      "task": "tse-parser-option",
+      "arm": "plain+groot+instr",
+      "repeat": 5,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.07203140000000001,
+      "usage": {
+        "input": 10,
+        "output": 2306,
+        "cacheWrite": 10144,
+        "cacheRead": 83754
+      },
+      "wallMs": 23032,
+      "calls": {
+        "Bash:grep": 3,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    }
+  ]
+}
