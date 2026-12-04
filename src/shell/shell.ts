@@ -57,8 +57,8 @@ export interface ShellDeps {
    * class (`LanguageProvider.identifierChars`); undefined when the language has no rule.
    */
   identifierChars?(file: string): string | undefined;
-  /** True when a language provider takes files with this path's extension. */
-  isSourceFile?(path: string): boolean;
+  /** True when the path is an existing file (not a folder); `exists` when not given. */
+  isFile?(path: string): Promise<boolean>;
   /** Realpath of a path; the path itself when it cannot be resolved. */
   realpath(path: string): Promise<string>;
 }
@@ -508,18 +508,17 @@ function combine(outs: readonly ShellOutput[]): ShellOutput {
 }
 
 /** A `file:line` argument; an optional `:column` (a stack-trace place) is dropped. */
-const FILE_LINE = /^(.*?):(\d+)(?::\d+)?$/;
+const FILE_LINE = /^(.*?):(-?\d+)(?::\d+)?$/;
 
 /**
- * An argument after a name is that name's file when it has a path separator, ends in an
- * extension a language provider takes, or names an existing file (each with an optional
- * `:line`). Otherwise it is a name.
+ * An argument after a name is that name's file when it has a path separator, ends in
+ * `:<line>`, or names an existing file (not a folder). Otherwise it is a name: a name never
+ * holds a `/` or a `:`, while a dotted name may end like a file (`event.ts`).
  */
 async function isFileRef(deps: ShellDeps, arg: string): Promise<boolean> {
-  if (arg.includes("/") || arg.includes("\\")) return true;
-  const path = /^(.*?):\d+$/.exec(arg)?.[1] ?? arg;
-  if (deps.isSourceFile?.(path)) return true;
-  return path !== "" && deps.exists(resolve(deps.cwd, path));
+  if (arg.includes("/") || arg.includes("\\") || /:\d+$/.test(arg)) return true;
+  const abs = resolve(deps.cwd, arg);
+  return deps.isFile ? deps.isFile(abs) : deps.exists(abs);
 }
 
 /** The names of `groot def` with their files, or the argument that is a file without a name. */

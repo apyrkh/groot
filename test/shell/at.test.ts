@@ -81,4 +81,16 @@ describe("formatAt", () => {
         }),
     );
   });
+
+  test("a symbol named like its kind keeps its name, as in outline; only a constructor drops it", () => {
+    const header = (label: string, name: string) =>
+      formatAt({
+        file: "a.ts",
+        lines: [2],
+        symbol: { label, name, startLine: 2, endLine: 4 },
+        nameLine: "",
+      });
+    expect(header("method", "method")).toBe("a.ts:2 → method method (lines 2-4)\n");
+    expect(header("constructor", "constructor")).toBe("a.ts:2 → constructor (lines 2-4)\n");
+  });
 });

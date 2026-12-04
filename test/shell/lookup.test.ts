@@ -186,9 +186,9 @@ describe("paths in a tool error, from a subfolder", () => {
 describe("groot def with several names: which argument is a file", () => {
   /**
    * A core that finds one declaration per name, in a file named after it: none for a name
-   * that starts with `no`, two for `twice`, and `add` as `Store.add`.
+   * that starts with `no`, two for `twice`, `add` as `Store.add` and `ts` as `event.ts`.
    */
-  function grammar(onDisk: readonly string[]) {
+  function grammar(onDisk: readonly string[], folders: readonly string[] = []) {
     const asked: string[] = [];
     const deps: ShellDeps = {
       core: {
@@ -200,7 +200,7 @@ describe("groot def with several names: which argument is a file", () => {
               ? []
               : name === "twice"
                 ? [match("src/a.ts", 1, name), match("src/b.ts", 1, name)]
-                : [match(`src/${name}.ts`, 1, name === "add" ? "Store.add" : name)];
+                : [match(`src/${name}.ts`, 1, { add: "Store.add", ts: "event.ts" }[name] ?? name)];
             return { text: "", data: { entries: [], total: 0, notes: [], exact, exactCut: false } };
           }
           asked.push(`${String(a.file).replace("/w/", "")}:${a.line}`);
@@ -209,9 +209,9 @@ describe("groot def with several names: which argument is a file", () => {
       },
       cwd: "/w",
       version: "0.0.0",
-      exists: async (p) => p === "/w/.git" || onDisk.includes(p),
+      exists: async (p) => p === "/w/.git" || onDisk.includes(p) || folders.includes(p),
+      isFile: async (p) => onDisk.includes(p),
       readText: async () => "",
-      isSourceFile: (p) => /\.(ts|js)$/.test(p),
       realpath: async (p) => p,
     };
     return { asked, sh: (...argv: string[]) => runShell(deps, argv) };
@@ -233,9 +233,16 @@ describe("groot def with several names: which argument is a file", () => {
     expect(asked).toEqual([]);
   });
 
-  test("a missing file with a slash or a source extension is a file, with its error", async () => {
+  test("a folder is not a file: `build` after a name is a name", async () => {
+    const { asked, sh } = grammar([], ["/w/build"]);
+    const out = await sh("def", "run", "build", "--no-body");
+    expect(out.code).toBe(0);
+    expect(asked).toEqual(["src/run.ts:1", "src/build.ts:1"]);
+  });
+
+  test("a missing file with a slash or a line is a file, with its error", async () => {
     const { sh } = grammar([]);
-    expect(await sh("def", "run", "nope.ts")).toEqual({
+    expect(await sh("def", "run", "nope.ts:3")).toEqual({
       stdout: "",
       stderr: "file not found: nope.ts",
       code: 1,
@@ -244,6 +251,25 @@ describe("groot def with several names: which argument is a file", () => {
     expect(out.stderr).toBe("file not found: src/nope");
     expect(out.stdout).toBe("def src/go.ts:1\n");
     expect(out.code).toBe(1);
+  });
+
+  test("a dotted name that ends like a file is a name unless that file exists", async () => {
+    const { asked, sh } = grammar([]);
+    // First argument: always a name. Later: no such file, so a name too.
+    const out = await sh("def", "event.ts", "run", "event.ts");
+    expect(out.code).toBe(0);
+    expect(asked).toEqual(["src/ts.ts:1", "src/run.ts:1", "src/ts.ts:1"]);
+    // A missing bare file name is read as a name, by the same rule.
+    const missing = await sh("def", "run", "nope.ts");
+    expect(missing.stdout).toBe("def src/run.ts:1\n");
+    expect(missing.stderr).toBe('no symbol named "nope.ts"; try: groot symbols ts');
+    expect(missing.code).toBe(1);
+    // The same argument when the file exists is the file of the name before it.
+    const onDisk = grammar(["/w/event.ts"]);
+    expect((await onDisk.sh("def", "run", "event.ts")).stderr).toBe(
+      'no declaration or use of "run" in event.ts; give event.ts:<line>',
+    );
+    expect(onDisk.asked).toEqual([]);
   });
 
   test("the first argument is a name; a file after a file is an error before any call", async () => {

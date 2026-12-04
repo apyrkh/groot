@@ -90,12 +90,16 @@ describe("groot bin", () => {
     );
   });
 
-  test("def with a missing source file after a name keeps its error", () => {
-    expect(run("def", "greet", "nope.ts")).toEqual({
+  test("def after a name: a missing file with a line is a file, a bare one is a name", () => {
+    expect(run("def", "greet", "nope.ts:3")).toEqual({
       out: "",
       err: "groot: file not found: nope.ts\n",
       code: 1,
     });
+    const bare = run("def", "greet", "nope.ts", "--no-body");
+    expect(bare.out).toStartWith("greet → src/lib/greet.ts:1:17\n");
+    expect(bare.err).toBe('groot: no symbol named "nope.ts"; try: groot symbols ts\n');
+    expect(bare.code).toBe(1);
   });
 
   test("several matches: the list on stdout, exit 2", () => {

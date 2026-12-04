@@ -34,7 +34,7 @@ const sh = (...argv: string[]) =>
       version: "0.0.0",
       exists: (p) => runtime.exists(p),
       readText: (p) => runtime.readFile(p).catch(() => undefined),
-      isSourceFile: (p) => provider.languageIdFor(p) !== undefined,
+      isFile: async (p) => (await runtime.stat(p))?.isFile === true,
       realpath: (p) => runtime.realpath(p).catch(() => p),
     },
     argv,

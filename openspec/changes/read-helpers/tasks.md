@@ -7,7 +7,7 @@
 
 ## 2. Several names in `groot def`
 
-- [x] 2.1 The file rule (separator, source extension, existing file) and the groups; a file after a file is a usage error
+- [x] 2.1 The file rule (separator, `:<line>`, existing file, not a folder) and the groups; a file after a file is a usage error
 - [x] 2.2 Answers in order, empty line between them, exit 0/2/1; single-name output unchanged
 - [x] 2.3 Stub-core grammar tests and real-server tests
 

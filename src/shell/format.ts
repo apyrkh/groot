@@ -10,7 +10,7 @@ export const LIST_SIZE = 5;
 
 export const HELP = `groot: TypeScript and JavaScript code navigation by a real language server.
 Give a symbol NAME; add <file> or <file>:<line> only when groot lists several matches.
-After a name, an argument is its file when it has a /, a source file extension, or names a file.
+After a name, an argument is its file when it has a / or a :<line>, or names a file.
 
   groot def <name> [<file>[:<line>]] [<name> …] [--no-body] - the source of a function, class or type
     groot def compose HonoRequest src/request.ts
@@ -98,7 +98,7 @@ export interface AtInput {
 const NAME_LINE_MAX = 120;
 
 const atSymbol = (s: AtSymbol) =>
-  `${s.label}${s.name === s.label ? "" : ` ${s.name}`} (lines ${s.startLine}-${s.endLine})`;
+  `${s.label}${s.label === "constructor" && s.name === s.label ? "" : ` ${s.name}`} (lines ${s.startLine}-${s.endLine})`;
 
 /**
  * The symbol around one or more lines of a file: one header line (the asked place, the

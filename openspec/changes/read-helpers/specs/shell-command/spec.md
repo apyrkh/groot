@@ -104,7 +104,7 @@ Several places SHALL be answered in order; places inside the same symbol SHALL p
 - **THEN** stdout holds the answer for line 10, stderr holds `groot: file not found: src/nope.ts` and `groot: no line 99 in src/store.ts: it has 24 lines`, and the exit code is 1
 
 ### Requirement: Several names in def
-`groot def` SHALL take several names: `groot def <name> [<file>[:<line>]] [<name> [<file>[:<line>]] …]`. The first argument SHALL be a name. Each later argument SHALL be the file of the name before it when it contains a path separator, ends in a file extension that a language provider takes, or names an existing file (each with an optional `:<line>`); otherwise it SHALL be a name. A file that does not follow a name (a file after a file) SHALL be a usage error before any call. The help SHALL state this rule.
+`groot def` SHALL take several names: `groot def <name> [<file>[:<line>]] [<name> [<file>[:<line>]] …]`. The first argument SHALL be a name. Each later argument SHALL be the file of the name before it when it contains a path separator, ends in `:<line>`, or names an existing file (not a folder); otherwise it SHALL be a name. A name never holds a `/` or a `:`, so the rule never reads a name with a place as a file; a dotted name that ends like a file name (`event.ts`) is a name unless that file exists. A file that does not follow a name (a file after a file) SHALL be a usage error before any call. The help SHALL state this rule.
 
 Each name SHALL be resolved and answered in order, exactly as a single `groot def` of it would answer (same text, same list with ready commands, same error line), all in one process with one language server start. `--no-body` SHALL apply to every name. A call with one name SHALL behave exactly as before.
 
@@ -120,9 +120,19 @@ Each name SHALL be resolved and answered in order, exactly as a single `groot de
 - **WHEN** `groot def run build` runs and a file `build` exists in the working directory
 - **THEN** `build` is the file of `run`
 
-#### Scenario: A missing source file keeps its error
-- **WHEN** `groot def run nope.ts` runs and `nope.ts` does not exist
+#### Scenario: A folder is not a file
+- **WHEN** `groot def compile build` runs and `build` is a folder
+- **THEN** `build` is a second name
+
+#### Scenario: A missing file
+- **WHEN** `groot def run nope.ts:3` runs and `nope.ts` does not exist
 - **THEN** stderr is `groot: file not found: nope.ts` and the exit code is 1
+- **WHEN** `groot def run nope.ts` runs and `nope.ts` does not exist
+- **THEN** `nope.ts` is a second name: stdout is the answer for `run`, stderr is the `no symbol named "nope.ts"` line, and the exit code is 1
+
+#### Scenario: A dotted name that ends like a file name
+- **WHEN** `groot def event.ts` or `groot def run event.ts` runs and no file `event.ts` exists
+- **THEN** `event.ts` is a name (member `ts` of `event`)
 
 #### Scenario: An unknown name among others
 - **WHEN** `groot def noSuchName greet` runs

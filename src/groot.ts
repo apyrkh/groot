@@ -27,7 +27,7 @@ async function main(): Promise<number> {
         exists: (p) => runtime.exists(p),
         readText: (p) => runtime.readFile(p).catch(() => undefined),
         identifierChars: (p) => providers.find((v) => v.languageIdFor(p))?.identifierChars,
-        isSourceFile: (p) => providers.some((v) => v.languageIdFor(p) !== undefined),
+        isFile: async (p) => (await runtime.stat(p))?.isFile === true,
         realpath: (p) => runtime.realpath(p).catch(() => p),
       },
       runtime.argv,
