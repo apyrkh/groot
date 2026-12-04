@@ -18,3 +18,4 @@
 
 - [x] 4.1 Warm-up: an isolated file is never the project's pick and does not count as its open file; fake-server test and the real tsgo shell test (composite package with `scripts/`) fail on the old code
 - [x] 4.2 Shell: honest refusal for a rename with more importing packages than one run loads (tool data `RenameUnsearched`); real tsgo shell test, nothing written
+- [x] 4.3 From the code review: a file too large to read counts as a holder (fake-server test fails on the old code); the fallback file of a query engine cuts nothing when it fails; the BENCHMARKS like-for-like numbers from the fresh run

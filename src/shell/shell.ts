@@ -1,4 +1,3 @@
-import { MAX_DEPENDENT_FILES } from "../core/dependents";
 import { dirname, isInside, join, relative, resolve } from "../core/paths";
 import type { ToolCore, ToolResult } from "../core/tool-core";
 import { renderShellInstructions } from "../guide";
@@ -533,12 +532,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       );
       const refused = res.isError ? (res.data as RenameUnsearched | undefined) : undefined;
       if (refused) {
-        const text = renameUnsearched(
-          refused.symbol,
-          refused.files,
-          refused.tooMany,
-          MAX_DEPENDENT_FILES,
-        );
+        const text = renameUnsearched(refused.symbol, refused.files, refused.tooMany);
         return print(deps, root, { text, isError: true });
       }
       return print(deps, root, res);

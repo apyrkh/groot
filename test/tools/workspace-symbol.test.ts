@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { MAX_FILE_BYTES } from "../../src/core/dependents";
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { MAX_WARM_PROJECTS } from "../../src/core/workspace";
 import { createLogger } from "../../src/logger";
@@ -504,6 +505,16 @@ describe("lsp_workspace_symbol with the fake server", () => {
     expect((await open()).sort()).toEqual([
       `${root}/pkg00/src/f0.fake`,
       `${root}/pkg02/src/f1.fake`,
+    ]);
+  });
+
+  test("a query engine counts a file too large to read as a holder", async () => {
+    const { ask, open, root } = make({ workspaceSymbol: [] }, { queryProjects: true, projects: 4 });
+    env.file("pkg02/src/f0.fake", "x".repeat(MAX_FILE_BYTES + 1));
+    await ask();
+    expect((await open()).sort()).toEqual([
+      `${root}/pkg00/src/f0.fake`,
+      `${root}/pkg02/src/f0.fake`,
     ]);
   });
 

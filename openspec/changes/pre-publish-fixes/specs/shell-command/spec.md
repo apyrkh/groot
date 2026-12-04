@@ -17,4 +17,4 @@ stdout SHALL carry the answer only. An error SHALL be exactly one line on stderr
 
 #### Scenario: Rename with more importing packages than one run loads
 - **WHEN** 14 packages import a function of `pkg-00`, the root has no tsconfig, and `groot rename makeThing makeStuff packages/pkg-00/src/index.ts:1` runs
-- **THEN** stderr is one line that starts `groot: rename not started, nothing written:`, names the 2 files left out, says a repeat does not get further and names `--dry-run` and `lsp_rename`, the exit code is 1, and no file changed
+- **THEN** stderr is one line that starts `groot: rename not started, nothing written:`, names the 2 files left out (`in projects or files that one groot run did not load`), says a repeat does not get further and names `--dry-run` and `lsp_rename`, the exit code is 1, and no file changed

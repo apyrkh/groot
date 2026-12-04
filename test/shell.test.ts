@@ -218,7 +218,7 @@ describe("groot bin: a rename whose importers are in more packages than one run 
     expect(out.code).toBe(1);
     expect(out.out).toBe("");
     expect(out.err).toBe(
-      'groot: rename not started, nothing written: 2 files use "makeThing" in projects that one groot run cannot load (at most 12 per run): packages/pkg-13/src/index.ts, packages/pkg-14/src/index.ts. A repeat of this command does not get further; use --dry-run for the edits known now and change the rest by hand, or rename through the groot MCP server (lsp_rename loads the rest over repeat calls)\n',
+      'groot: rename not started, nothing written: 2 files use "makeThing" in projects or files that one groot run did not load: packages/pkg-13/src/index.ts, packages/pkg-14/src/index.ts. A repeat of this command does not get further; use --dry-run for the edits known now and change the rest by hand, or rename through the groot MCP server (lsp_rename loads the rest over repeat calls)\n',
     );
     for (const [rel, text] of files) expect(readFileSync(join(base, rel), "utf8")).toBe(text);
   });

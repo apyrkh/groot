@@ -95,7 +95,6 @@ export function renameUnsearched(
   symbol: string,
   files: readonly string[],
   tooMany: boolean,
-  perRun: number,
 ): string {
   const shown = files.slice(0, MAX_UNSEARCHED_LISTED);
   const more = files.length - shown.length;
@@ -103,7 +102,7 @@ export function renameUnsearched(
   const uses = `${n} file${n === 1 ? "" : "s"} use${n === 1 ? "s" : ""} "${symbol}"`;
   const where = tooMany
     ? "in more separate projects than can stay loaded at once"
-    : `in projects that one groot run cannot load (at most ${perRun} per run)`;
+    : "in projects or files that one groot run did not load";
   const ways = tooMany
     ? "use --dry-run for the edits known now and change the rest by hand"
     : "use --dry-run for the edits known now and change the rest by hand, or rename through the groot MCP server (lsp_rename loads the rest over repeat calls)";

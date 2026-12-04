@@ -104,9 +104,10 @@ export async function warmProjects(
   const want = perProject ? Math.min(MAX_WARM_PROJECTS, room) : 0;
   const chosen = todo.slice(0, want);
   const left = perProject ? todo.length - chosen.length : 0;
-  // Any server needs one open file to answer at all.
-  if (chosen.length === 0 && open.length === 0 && unloaded[0] !== undefined)
-    chosen.push(unloaded[0]);
+  // Any server needs one open file to answer at all. A query engine with no project to load
+  // gets it too; it is no project pick, so its failure cuts nothing.
+  const fallback = chosen.length === 0 && open.length === 0 && unloaded[0] !== undefined;
+  if (fallback) chosen.push(unloaded[0] as string);
 
   let opened = 0;
   for (const rel of chosen) {
@@ -118,7 +119,7 @@ export async function warmProjects(
       if (!(e instanceof MissingFileError)) throw e;
     }
   }
-  const failed = chosen.length - opened;
+  const failed = holders !== undefined && fallback ? 0 : chosen.length - opened;
   const matches =
     asked && scope ? await openQueryFiles(handle, scan, asked, scope, signal) : undefined;
   const all = opened + (matches?.opened ?? 0);
@@ -136,11 +137,22 @@ export async function warmProjects(
   };
 }
 
-/** The text of a file that holds the query (any case, as servers match names), else undefined. */
-async function textHolding(query: WarmQuery, abs: string): Promise<string | undefined> {
+/** Stands for the text of a file too large to read: it may hold the query. */
+const TOO_LARGE = "";
+
+/**
+ * The text of a file that holds the query (any case, as servers match names), else undefined.
+ * A file over the size limit is not read: `TOO_LARGE` when `large` is set, else undefined.
+ */
+async function textHolding(
+  query: WarmQuery,
+  abs: string,
+  large = false,
+): Promise<string | undefined> {
   try {
     const st = await query.runtime.stat(abs);
-    if (!st || st.size > MAX_FILE_BYTES) return undefined;
+    if (!st) return undefined;
+    if (st.size > MAX_FILE_BYTES) return large ? TOO_LARGE : undefined;
     const text = await query.runtime.readFile(abs);
     return text.toLowerCase().includes(query.text.trim().toLowerCase()) ? text : undefined;
   } catch {
@@ -179,7 +191,8 @@ async function queryHolders(
     if (signal?.aborted) break;
     // Only groups without a pick can add one, so only their files are read.
     const batch = todo.slice(i, i + BATCH).filter((c) => !picks.has(c.key));
-    const found = await Promise.all(batch.map((c) => textHolding(query, join(root, c.rel))));
+    // A file too large to read may declare the name: it counts as a holder.
+    const found = await Promise.all(batch.map((c) => textHolding(query, join(root, c.rel), true)));
     batch.forEach((c, k) => {
       if (found[k] !== undefined && !picks.has(c.key)) picks.set(c.key, c.rel);
     });
