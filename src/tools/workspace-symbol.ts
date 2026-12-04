@@ -40,6 +40,18 @@ export interface SymbolSearch {
   /** Matches before the cut. */
   total: number;
   notes: string[];
+  /**
+   * Data only, not shown: every considered match whose own name (without the container) is
+   * exactly the query, not cut to the limit. For a front end that needs the full set of one name.
+   */
+  exact: SymbolMatch[];
+  /**
+   * True when `exact` may be incomplete: the server's answer was cut inside the exact matches
+   * (a ranked answer lists them first, so a cut that ends on one may have dropped more), or
+   * more matches came than this tool looks at, or files that hold the query stayed closed in a
+   * root with no project config.
+   */
+  exactCut: boolean;
 }
 
 /** The workspace symbol search without the formatting: matches as data, or an error result. */
@@ -59,6 +71,8 @@ export async function searchWorkspaceSymbols(
     };
 
   const entries: SymbolMatch[] = [];
+  const exact: SymbolMatch[] = [];
+  let exactCut = false;
   let total = 0;
   const notes: string[] = [];
   let warmingMs: number | undefined;
@@ -76,7 +90,23 @@ export async function searchWorkspaceSymbols(
       kinds.set(p, r);
       return r;
     };
-    for (const s of (raw ?? []).slice(0, MAX_CONSIDERED)) {
+    const all = raw ?? [];
+    const lower = query.toLowerCase();
+    const isExactAnyCase = (s: WorkspaceSymbol) => s.name.toLowerCase() === lower;
+    const cap = handle.workspaceSymbolCap;
+    if (cap !== undefined && all.length >= cap) {
+      // A per-project engine joins answers that each project cut at the cap and ranked on its
+      // own: an exact name anywhere may come from a project that dropped more. A single answer
+      // is ranked exact names first, so only a last entry that is an exact name can mean that.
+      const last = all[Math.min(all.length, MAX_CONSIDERED) - 1];
+      if (
+        handle.workspaceSymbolPerProject ? all.some(isExactAnyCase) : last && isExactAnyCase(last)
+      )
+        exactCut = true;
+    }
+    // Exact names past what this tool looks at are dropped.
+    if (all.slice(MAX_CONSIDERED).some(isExactAnyCase)) exactCut = true;
+    for (const s of all.slice(0, MAX_CONSIDERED)) {
       let path: string;
       try {
         path = ctx.fromFileUri(s.location.uri);
@@ -98,7 +128,8 @@ export async function searchWorkspaceSymbols(
       if (seen.has(key)) continue;
       seen.add(key);
       total++;
-      if (entries.length >= limit) continue;
+      const isExact = s.name === query;
+      if (entries.length >= limit && !isExact) continue;
       let label = SYMBOL_KINDS[s.kind] ?? "symbol";
       let lineText = "";
       if (index !== undefined) {
@@ -117,7 +148,7 @@ export async function searchWorkspaceSymbols(
           parent: undefined,
         });
         if (custom === null) {
-          total--; // an import binding, not a declaration
+          if (entries.length < limit) total--; // an import binding, not a declaration
           continue;
         }
         label = custom ?? label;
@@ -128,7 +159,7 @@ export async function searchWorkspaceSymbols(
           inContainer: Boolean(s.containerName),
           lineText,
         }) ?? 2;
-      entries.push({
+      const match: SymbolMatch = {
         name: s.containerName ? `${s.containerName}.${s.name}` : s.name,
         label,
         path: displayPath(handle.root, path),
@@ -136,13 +167,17 @@ export async function searchWorkspaceSymbols(
         file: path,
         lineText,
         tier,
-      });
+      };
+      if (isExact) exact.push(match);
+      if (entries.length < limit) entries.push(match);
     }
+    // Files that hold the query stayed closed, so a server that sees only open files missed them.
+    if (space.warm.filesLeft) exactCut = true;
     const note = warmupNote(space.warm);
     if (note) notes.push(note);
     if (space.warmingMs !== undefined) warmingMs = Math.max(warmingMs ?? 0, space.warmingMs);
   }
-  return { entries, total, notes: trailer(notes, warmingMs) };
+  return { entries, total, notes: trailer(notes, warmingMs), exact, exactCut };
 }
 
 export const workspaceSymbolTool: ToolSpec = {

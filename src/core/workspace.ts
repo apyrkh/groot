@@ -19,6 +19,8 @@ export interface WarmResult {
   opened: number;
   /** True when the cap or the walk limit left projects (or files) unloaded. */
   capped: boolean;
+  /** `capped` without the query files: only projects or the scan limit left something out. */
+  projectsCapped: boolean;
   /** True when the open-file limit left projects unloaded, so a repeat call loads no more. */
   full: boolean;
   /** False when the readiness wait after opening hit its cap. */
@@ -102,11 +104,13 @@ export async function warmProjects(
   const matches = query ? await openQueryFiles(handle, scan, query, signal) : undefined;
   const all = opened + (matches?.opened ?? 0);
   const ready = all > 0 ? await handle.waitReady(signal) : { ready: true, ms: 0 };
+  const projectsCapped = left > 0 || (perProject && (scan.walkCapped || failed > 0));
   return {
     projects: firstOf.size,
     loaded: firstOf.size - left - (perProject ? failed : 0),
     opened: all,
-    capped: left > 0 || (perProject && (scan.walkCapped || failed > 0)) || Boolean(matches?.left),
+    capped: projectsCapped || Boolean(matches?.left),
+    projectsCapped,
     full: left > 0 && chosen.length < MAX_WARM_PROJECTS,
     ...ready,
     ...(matches ? { filesLeft: matches.left } : {}),

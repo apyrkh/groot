@@ -1,6 +1,6 @@
 // Name resolution and the list of the shell command, in process, on a real TypeScript server.
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
@@ -25,7 +25,7 @@ afterAll(async () => {
 });
 
 /** A fixture copy (a `.git` root) and a shell on one core, so the server stays warm. */
-function shellOn(name: "shell" | "plain-js") {
+function shellOn(name: "shell" | "plain-js" | "plain-js-bare", sub = "") {
   const fx = copyFixture(name, { git: true });
   const core = createToolCore({
     runtime,
@@ -39,7 +39,7 @@ function shellOn(name: "shell" | "plain-js") {
     runShell(
       {
         core,
-        cwd: fx.dir,
+        cwd: sub ? join(fx.dir, sub) : fx.dir,
         version: "0.0.0",
         exists: (p) => runtime.exists(p),
         readText: (p) => runtime.readFile(p).catch(() => undefined),
@@ -186,5 +186,122 @@ describe("plain JavaScript with a jsconfig.json", () => {
     expect(out.code).toBe(0);
     expect(out.stdout).toContain("src/app.js");
     expect(out.stdout).toContain("src/other.js");
+  });
+});
+
+describe("shell fixture: a common name keeps every exact match", () => {
+  const { fx, sh } = shellOn("shell");
+  mkdirSync(join(fx.dir, "src/gen"));
+  for (let i = 0; i < 130; i++)
+    writeFileSync(
+      join(fx.dir, `src/gen/g${i}.ts`),
+      `export function fetchOne() { return ${i}; }\n`,
+    );
+
+  test("130 declarations are 130 matches, not the first 100", async () => {
+    const out = await sh("refs", "fetchOne");
+    expect(out.code).toBe(2);
+    expect(out.stdout.split("\n")[0]).toBe('130 matches for "fetchOne"; run one:');
+  });
+
+  test("rename lists them all and writes nothing", async () => {
+    const before = readFileSync(join(fx.dir, "src/gen/g0.ts"), "utf8");
+    const out = await sh("rename", "fetchOne", "fetchTwo");
+    expect(out.code).toBe(2);
+    expect(readFileSync(join(fx.dir, "src/gen/g0.ts"), "utf8")).toBe(before);
+  });
+});
+
+describe("shell fixture: a server answer cut inside one name is listed, never run", () => {
+  const { fx, sh } = shellOn("shell");
+  // 300 merged declarations in one file fill the server's cap and hide the one in other.ts.
+  const merged = Array.from({ length: 300 }, (_, i) => `export interface Cutoff { a${i}: 1 }\n`);
+  writeFileSync(join(fx.dir, "src/merged.ts"), merged.join(""));
+  writeFileSync(join(fx.dir, "src/other.ts"), "export function Cutoff() { return 1; }\n");
+
+  test("rename lists with the cut header and writes nothing", async () => {
+    const before = readFileSync(join(fx.dir, "src/merged.ts"), "utf8");
+    const out = await sh("rename", "Cutoff", "Cut");
+    expect(out.code).toBe(2);
+    expect(out.stdout.split("\n")[0]).toBe(
+      'at least 1 matches for "Cutoff"; the search was cut, so more may exist; run one:',
+    );
+    expect(readFileSync(join(fx.dir, "src/merged.ts"), "utf8")).toBe(before);
+  });
+});
+
+describe("shell fixture: a file without a line checks the whole file or says it did not", () => {
+  const { fx, sh } = shellOn("shell");
+  const mentions = (n: number) => "// greet\n".repeat(n);
+  const use = 'import { greet } from "./lib/greet";\nexport const x = greet;\n';
+  writeFileSync(join(fx.dir, "src/late.ts"), mentions(30) + use);
+  writeFileSync(join(fx.dir, "src/later.ts"), mentions(205) + use);
+
+  test("a use after 30 comment mentions is found", async () => {
+    const out = await sh("refs", "greet", "src/late.ts");
+    expect(out.code).toBe(0);
+    expect(out.stdout).toStartWith("greet: ");
+  });
+
+  test("past the bound: it says how many it checked and asks for file:line", async () => {
+    const out = await sh("refs", "greet", "src/later.ts");
+    expect(out.code).toBe(1);
+    expect(out.stderr).toBe(
+      'checked only the first 200 matches of "greet" in src/later.ts; give src/later.ts:<line>',
+    );
+  });
+});
+
+describe("shell fixture: flags and paths from a subfolder", () => {
+  const { fx, sh } = shellOn("shell", "src/lib");
+  mkdirSync(join(fx.dir, "src/with space"));
+  writeFileSync(join(fx.dir, "src/with space/s.ts"), "export const s = 1;\n");
+
+  test("a path with a space in a tool error stays one path", async () => {
+    const out = await sh("mv", "greet.ts", "../with space/s.ts", "--dry-run");
+    expect(out.stderr).toBe("newPath exists: ../with space/s.ts");
+  });
+
+  test("--offset 0 is the first page", async () => {
+    const plain = await sh("refs", "greet");
+    expect(plain.code).toBe(0);
+    const zero = await sh("refs", "greet", "--offset", "0");
+    expect(zero).toEqual(plain);
+  });
+
+  test("an error of a tool names paths from the working directory", async () => {
+    const exists = await sh("mv", "greet.ts", "../body.ts");
+    expect(exists.stderr).toBe("newPath exists: ../body.ts");
+    const hidden = await sh("mv", "greet.ts", ".git/x.ts");
+    expect(hidden.stderr).toBe("groot does not move files under .git: .git/x.ts");
+  });
+});
+
+describe("plain JavaScript without a config: query files left closed", () => {
+  const { fx, sh } = shellOn("plain-js-bare");
+  mkdirSync(join(fx.dir, "src/many"));
+  for (let i = 10; i < 70; i++)
+    writeFileSync(
+      join(fx.dir, `src/many/a${i}.js`),
+      `// call runIt here\nexport const v${i} = 1;\n`,
+    );
+  mkdirSync(join(fx.dir, "src/zz"));
+  writeFileSync(join(fx.dir, "src/zz/one.js"), "export function runIt() { return 1; }\n");
+  writeFileSync(join(fx.dir, "src/zz/two.js"), "export function runIt() { return 2; }\n");
+
+  test("a name lookup says the search was cut, never one match or no symbol", async () => {
+    const out = await sh("refs", "runIt");
+    expect(out.code).not.toBe(0);
+    expect(out.stdout + out.stderr).toContain("the search was cut");
+  });
+});
+
+describe("plain JavaScript without a config", () => {
+  const { sh } = shellOn("plain-js-bare");
+
+  test("symbols finds a name by a part of it", async () => {
+    const out = await sh("symbols", "joinP");
+    expect(out.code).toBe(0);
+    expect(out.stdout).toContain("joinPath  function  src/path.js:1");
   });
 });

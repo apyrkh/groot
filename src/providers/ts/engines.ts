@@ -5,7 +5,7 @@ import { diskChangeNotifier } from "../disk-changes";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
 import { configGuard } from "./config-guard";
 import { samePathRewrite } from "./move-edits";
-import { tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
+import { NAVTO_MAX_RESULTS, tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
 import {
   majorOf,
   pickTypeScript,
@@ -203,6 +203,7 @@ function tsLs(override: string | undefined): Engine {
         // most recently used file, so groot asks tsserver for all loaded projects instead.
         workspaceSymbolPerProject: true,
         workspaceSymbols: (query, request) => tsserverWorkspaceSymbols(ctx.runtime, query, request),
+        workspaceSymbolCap: NAVTO_MAX_RESULTS,
         onNotification(method, params) {
           if (method !== "$/typescriptVersion") return undefined;
           const p = (params ?? {}) as { version?: string; source?: string };
@@ -245,6 +246,8 @@ function vtsls(override: string | undefined): Engine {
         // with vtsls 0.3.0), so the standard request is enough once they are loaded.
         workspaceSymbolPerProject: true,
         workspaceSymbols: vtslsWorkspaceSymbols,
+        // vtsls asks navto with maxResultCount 256, as VS Code does (checked in vtsls 0.3.0).
+        workspaceSymbolCap: NAVTO_MAX_RESULTS,
       };
     },
   };
@@ -375,10 +378,15 @@ function tsgo(override: string | undefined): Engine {
         // Only for a root over the scan cap: its watcher saw back-to-back edits about 145 ms late.
         diagnosticsSettleMs: TSGO_SETTLE_MS,
         unrelatedMoveEdit: samePathRewrite,
+        // tsgo cuts `workspace/symbol` at 256 matches, as navto does (checked with tsgo 7.0.2).
+        workspaceSymbolCap: TSGO_WORKSPACE_SYMBOL_CAP,
       };
     },
   };
 }
+
+/** Most matches one `workspace/symbol` answer of tsgo holds. */
+const TSGO_WORKSPACE_SYMBOL_CAP = 256;
 
 export function createEngine(id: TsEngineId, serverPath: string | undefined): Engine {
   if (id === "tsgo") return tsgo(serverPath);

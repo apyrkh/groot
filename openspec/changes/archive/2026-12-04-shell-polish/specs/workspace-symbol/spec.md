@@ -1,0 +1,40 @@
+## MODIFIED Requirements
+
+### Requirement: Project warm-up
+Before the search, the tool SHALL make sure the server has loaded what the search needs. For an engine flagged `workspaceSymbolPerProject`, it SHALL open one file in each project that has no open document, found with the provider's `projectMarkers` and `projectKey` (the shallowest file of each project, projects with shallow files first; a file the provider calls auxiliary, such as a tool config, only when its project has no other file), at most 16 files per call and never past the open-file limit, so the warm-up closes no document; the opened files SHALL be tracked by the document store like any other, and the call SHALL wait for readiness after opening. For any other engine it SHALL open one file when none is open, because the server needs one. When projects are left out, the answer SHALL end with `(searched <loaded> of <projects> projects; repeat the call to load more)`, or with `(searched <loaded> of <projects> projects; the open-file limit is reached, use rg for the rest)` when the open-file limit left them out; when the scan limit cut the tree instead, with `(workspace too large to scan fully; some projects may not be searched)`. A repeat call SHALL continue with the projects that are still not open. When the provider marks every source file of the root as isolated (for TS: no project config at all), the warm-up SHALL also open the files whose text holds the query (any case), whole-word matches first, then in warm-up order; open files that hold the query stay open, and new opens MAY close other documents (such as files of an earlier query), so the query files never exceed the open-file limit; when matching files stay closed, the answer SHALL end with `(<N> more files hold the query but stayed closed at the open-file limit; use a longer query or rg)`. When the projects or the scan limit also left something out, the answer SHALL end with both lines, the files line first. In any other root this extra step SHALL NOT run.
+
+#### Scenario: One file per project
+- **WHEN** a flagged engine serves 4 projects with no open document
+- **THEN** one file of each project is open after the call and no note is added
+
+#### Scenario: Cap
+- **WHEN** a flagged engine serves 20 projects
+- **THEN** 16 files are opened and the answer ends with `(searched 16 of 20 projects; repeat the call to load more)`; a second call opens the other 4 and has no note
+
+#### Scenario: Tool config at a package root
+- **WHEN** a package's shallowest file is a tool config outside its tsconfig (`vitest.config.ts`) and the package has a source file
+- **THEN** the source file is opened, and the package's symbols are found on ts-ls and tsgo
+
+#### Scenario: Open-file limit
+- **WHEN** a flagged engine serves more projects than the open-file limit (50) and the call is repeated
+- **THEN** no document is closed by the warm-up, and once 50 documents are open the answer ends with `(searched 50 of <projects> projects; the open-file limit is reached, use rg for the rest)`
+
+#### Scenario: Engine that searches everything
+- **WHEN** the engine is not flagged and 5 projects have no open document
+- **THEN** one file is opened
+
+#### Scenario: Name lookup with no project config
+- **WHEN** a plain JavaScript root has no `tsconfig.json` or `jsconfig.json` and `lonelyName` is declared in a file that nothing imports
+- **THEN** `groot def lonelyName` finds it, on tsgo and on ts-ls
+
+#### Scenario: More matching files than the open-file limit
+- **WHEN** every file is isolated and 60 files hold the query, with none open
+- **THEN** 50 documents are open after the call and the answer ends with `(10 more files hold the query but stayed closed at the open-file limit; use a longer query or rg)`
+
+#### Scenario: A later query after a broad one
+- **WHEN** every file is isolated, a broad query left 50 documents open, and a later query is held only by a file that is not open
+- **THEN** that file is opened, closing a document of the earlier query
+
+#### Scenario: Both limits
+- **WHEN** matching files stayed closed at the open-file limit and the scan limit cut the tree
+- **THEN** the answer ends with the `files hold the query` line and then the `workspace too large to scan fully` line

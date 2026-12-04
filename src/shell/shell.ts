@@ -5,6 +5,8 @@ import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
 import {
+  checkedOnly,
+  cutInFile,
   fileNotFound,
   flagNotTaken,
   formatList,
@@ -12,6 +14,7 @@ import {
   type ListedMatch,
   needsInteger,
   noSymbol,
+  noSymbolCut,
   notResolvedInFile,
   takesNoValue,
   unknownCommand,
@@ -36,6 +39,11 @@ export interface ShellDeps {
   version: string;
   exists(path: string): Promise<boolean>;
   readText(path: string): Promise<string | undefined>;
+  /**
+   * The characters that can be part of a name in `file`, as the body of a regex character
+   * class (`LanguageProvider.identifierChars`); undefined when the language has no rule.
+   */
+  identifierChars?(file: string): string | undefined;
   /** Realpath of a path; the path itself when it cannot be resolved. */
   realpath(path: string): Promise<string>;
 }
@@ -44,9 +52,13 @@ export interface ShellDeps {
 export const AMBIGUOUS_EXIT = 2;
 
 /** Word matches in a file that groot asks the server about, when the file has no declaration. */
-const MAX_WORD_MATCHES = 20;
+export const MAX_WORD_MATCHES = 200;
 
-type FlagKind = "bool" | "int";
+/** Characters of a name when the language says nothing: letters, digits and `_`. */
+const DEFAULT_IDENTIFIER_CHARS = "\\w";
+
+/** `int` is a positive integer, `count` may be 0. */
+type FlagKind = "bool" | "int" | "count";
 const FLAGS: Record<string, FlagKind> = {
   help: "bool",
   version: "bool",
@@ -54,7 +66,7 @@ const FLAGS: Record<string, FlagKind> = {
   "dry-run": "bool",
   depth: "int",
   limit: "int",
-  offset: "int",
+  offset: "count",
 };
 
 interface CommandSpec {
@@ -141,8 +153,13 @@ function parseArgv(argv: readonly string[]): Parsed | string {
     }
     const raw = eq >= 0 ? a.slice(eq + 1) : argv[++i];
     const n = Number(raw);
-    if (raw === undefined || raw.trim() === "" || !Number.isInteger(n) || n <= 0)
-      return needsInteger(key);
+    if (
+      raw === undefined ||
+      raw.trim() === "" ||
+      !Number.isInteger(n) ||
+      n < (kind === "count" ? 0 : 1)
+    )
+      return needsInteger(key, kind === "count");
     flags.set(key, n);
   }
   return { positional, flags };
@@ -210,7 +227,7 @@ function byRank(a: Candidate, b: Candidate): number {
 }
 
 /** Several candidates: the ranked list of ready commands, exit 2. The order is not a choice. */
-function list(r: Resolver, candidates: readonly Candidate[]): ShellOutput {
+function list(r: Resolver, candidates: readonly Candidate[], cut = false): ShellOutput {
   const sorted = [...candidates].sort(byRank);
   const matches: ListedMatch[] = sorted.map((c) => ({
     command: r.command(q(`${fromCwd(r.deps.cwd, c.file)}:${c.line}`)),
@@ -218,7 +235,7 @@ function list(r: Resolver, candidates: readonly Candidate[]): ShellOutput {
     inTest: c.tier === 3,
   }));
   return {
-    stdout: formatList({ name: r.name, matches, narrow: r.command("<file>") }),
+    stdout: formatList({ name: r.name, matches, narrow: r.command("<file>"), cut }),
     stderr: "",
     code: AMBIGUOUS_EXIT,
   };
@@ -235,31 +252,49 @@ function onePerFile(entries: readonly SymbolMatch[]): Candidate[] {
   return [...seen.values()];
 }
 
-async function symbolsNamed(r: Resolver): Promise<SymbolMatch[] | ShellOutput> {
+/** The exact-name matches of the workspace search, and whether the search may have dropped some. */
+interface Named {
+  entries: SymbolMatch[];
+  cut: boolean;
+}
+
+async function symbolsNamed(r: Resolver): Promise<Named | ShellOutput> {
+  // The tool keeps every exact match of the query outside its own limit; the limit is only for the text.
   const res = await r.deps.core.run(
     "lsp_workspace_symbol",
-    { query: lastSegment(r.name), limit: 100 },
+    { query: lastSegment(r.name), limit: 1 },
     { root: r.root },
   );
-  if (res.isError) return print(res);
+  if (res.isError) return print(r.deps, r.root, res);
   const data = res.data as SymbolSearch | undefined;
-  return (data?.entries ?? []).filter((e) => sameName(e.name, r.name));
+  return {
+    entries: (data?.exact ?? []).filter((e) => sameName(e.name, r.name)),
+    cut: data?.exactCut ?? false,
+  };
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** 1-based line and column of each whole-word match of `word`, in order. */
-function wordMatches(text: string, word: string, max: number): { line: number; column: number }[] {
-  const re = new RegExp(`(?<![\\w$])${escapeRe(word)}(?![\\w$])`, "g");
-  const out: { line: number; column: number }[] = [];
+/**
+ * 1-based line and column of each whole-word match of `word`, in order, at most `max`; `more`
+ * says that the file holds further matches.
+ */
+function wordMatches(
+  text: string,
+  word: string,
+  chars: string,
+  max: number,
+): { found: { line: number; column: number }[]; more: boolean } {
+  const re = new RegExp(`(?<![${chars}])${escapeRe(word)}(?![${chars}])`, "g");
+  const found: { line: number; column: number }[] = [];
   const lines = text.split("\n");
-  for (let i = 0; i < lines.length && out.length < max; i++) {
+  for (let i = 0; i < lines.length; i++) {
     for (const m of (lines[i] as string).matchAll(re)) {
-      out.push({ line: i + 1, column: m.index + 1 });
-      if (out.length >= max) break;
+      if (found.length >= max) return { found, more: true };
+      found.push({ line: i + 1, column: m.index + 1 });
     }
   }
-  return out;
+  return { found, more: false };
 }
 
 /**
@@ -268,20 +303,29 @@ function wordMatches(text: string, word: string, max: number): { line: number; c
  */
 async function resolveInFile(r: Resolver, file: string, typed: string): Promise<Resolved> {
   const named = await symbolsNamed(r);
-  if (!Array.isArray(named)) return { out: named };
-  const declared = onePerFile(named.filter((e) => e.file === file));
-  if (declared.length === 1) {
-    const d = declared[0] as Candidate;
-    return { target: { file, line: d.line } };
+  if (!("entries" in named)) return { out: named };
+  // A cut search may have dropped a declaration of this file: then only the file itself is trusted.
+  if (!named.cut) {
+    const declared = onePerFile(named.entries.filter((e) => e.file === file));
+    if (declared.length === 1) {
+      const d = declared[0] as Candidate;
+      return { target: { file, line: d.line } };
+    }
+    if (declared.length > 1) return { out: list(r, declared) };
   }
-  if (declared.length > 1) return { out: list(r, declared) };
   // A word match cannot tell `A.run` from `B.run`: ask for the line instead of choosing.
-  if (r.name.includes(".")) return { out: fail(notResolvedInFile(r.name, typed)) };
+  if (r.name.includes(".")) {
+    if (!named.cut) return { out: fail(notResolvedInFile(r.name, typed)) };
+    const declared = onePerFile(named.entries.filter((e) => e.file === file));
+    return { out: declared.length > 0 ? list(r, declared, true) : fail(cutInFile(r.name, typed)) };
+  }
 
   const symbol = lastSegment(r.name);
   const text = (await r.deps.readText(file)) ?? "";
+  const chars = r.deps.identifierChars?.(file) ?? DEFAULT_IDENTIFIER_CHARS;
+  const { found: places, more } = wordMatches(text, symbol, chars, MAX_WORD_MATCHES);
   const byDefinition = new Map<string, { at: Target; def: Candidate }>();
-  for (const m of wordMatches(text, symbol, MAX_WORD_MATCHES)) {
+  for (const m of places) {
     const res = await r.deps.core.run(
       "lsp_definition",
       { file, line: m.line, column: m.column, body: false },
@@ -297,12 +341,19 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
       });
   }
   const found = [...byDefinition.values()];
-  if (found.length === 0) return { out: fail(notResolvedInFile(symbol, typed)) };
-  if (found.length === 1) return { target: (found[0] as { at: Target }).at };
+  // Matches left unchecked: never "no use", and never a choice from a part of the file.
+  if (found.length === 0)
+    return {
+      out: fail(
+        more ? checkedOnly(symbol, typed, MAX_WORD_MATCHES) : notResolvedInFile(symbol, typed),
+      ),
+    };
+  if (found.length === 1 && !more) return { target: (found[0] as { at: Target }).at };
   return {
     out: list(
       r,
       found.map((f) => f.def),
+      more,
     ),
   };
 }
@@ -322,9 +373,18 @@ async function resolveName(r: Resolver, where: string | undefined): Promise<Reso
     return resolveInFile(r, file, typed);
   }
   const named = await symbolsNamed(r);
-  if (!Array.isArray(named)) return { out: named };
-  const candidates = onePerFile(named);
-  if (candidates.length === 0) return { out: fail(noSymbol(r.name, lastSegment(r.name))) };
+  if (!("entries" in named)) return { out: named };
+  const candidates = onePerFile(named.entries);
+  if (candidates.length === 0)
+    return {
+      out: fail(
+        named.cut
+          ? noSymbolCut(r.name, lastSegment(r.name))
+          : noSymbol(r.name, lastSegment(r.name)),
+      ),
+    };
+  // A cut list is never a complete answer: it is listed, so no command (a rename too) runs from it.
+  if (named.cut) return { out: list(r, candidates, true) };
   if (candidates.length === 1) {
     const c = candidates[0] as Candidate;
     return { target: { file: c.file, line: c.line } };
@@ -332,8 +392,63 @@ async function resolveName(r: Resolver, where: string | undefined): Promise<Reso
   return { out: list(r, candidates) };
 }
 
-function print(res: ToolResult): ShellOutput {
-  if (res.isError) return fail(res.text.split("\n")[0] || "error");
+/**
+ * The tools show paths from the workspace root. An error line shows them from the working
+ * directory, like the shell's own errors: a word that is an absolute path inside the root, a
+ * relative path with a slash whose first part is in the root, or a file name that exists in
+ * the root, is written again from the
+ * working directory.
+ */
+async function pathsFromCwd(deps: ShellDeps, root: string, line: string): Promise<string> {
+  const re = /[^\s"'`()<>,;=]+/g;
+  const next = / [^\s"'`()<>,;=]+/y;
+  const split = (w: string) => /^(.*?)((?::\d+){0,2}[.,:]*)$/.exec(w) as RegExpExecArray;
+  const absOf = (p: string) => (p.startsWith("/") ? p : join(root, p));
+  let out = "";
+  let last = 0;
+  for (let m = re.exec(line); m; m = re.exec(line)) {
+    let word = m[0];
+    // A path with spaces: take the next words too while the longer path is in the root.
+    if (word.includes("/")) {
+      next.lastIndex = m.index + word.length;
+      for (let k = 0; k < 4 && next.exec(line); k++) {
+        const longer = line.slice(m.index, next.lastIndex);
+        const longPath = split(longer)[1] as string;
+        const dir = dirname(longPath);
+        if (
+          !(await deps.exists(absOf(longPath))) &&
+          !(dir.includes(" ") && (await deps.exists(absOf(dir))))
+        )
+          break;
+        word = longer;
+        re.lastIndex = next.lastIndex;
+      }
+    }
+    const parts = split(word);
+    const path = parts[1] as string;
+    const slashed = path.includes("/");
+    // A word with no slash is a path only when a file of that name is in the root.
+    if (!slashed && !/^[\w@+-][\w@.+-]*\.\w+$/.test(path)) continue;
+    const abs = absOf(path);
+    if (!isInside(abs, root) || deps.cwd === root) continue;
+    // A relative word is a path only when its first part is in the root (not a package
+    // name such as `@scope/pkg`, a URL or `and/or`).
+    if (
+      !path.startsWith("/") &&
+      !(await deps.exists(abs)) &&
+      !(slashed && (await deps.exists(join(root, path.split("/")[0] as string))))
+    )
+      continue;
+    const shown = fromCwd(deps.cwd, abs);
+    if (shown === path) continue;
+    out += line.slice(last, m.index) + shown + (parts[2] as string);
+    last = m.index + word.length;
+  }
+  return out + line.slice(last);
+}
+
+async function print(deps: ShellDeps, root: string, res: ToolResult): Promise<ShellOutput> {
+  if (res.isError) return fail(await pathsFromCwd(deps, root, res.text.split("\n")[0] || "error"));
   return answer(res.text);
 }
 
@@ -368,7 +483,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
 
   const root = await findRoot(deps);
   const run = async (tool: string, args: Record<string, unknown>) =>
-    print(await deps.core.run(tool, args, { root }));
+    print(deps, root, await deps.core.run(tool, args, { root }));
   /** A path argument, checked before the call so that the error names it as typed. */
   const file = async (typed: string): Promise<string | ShellOutput> => {
     const abs = resolve(deps.cwd, typed);

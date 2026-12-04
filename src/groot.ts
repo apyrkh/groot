@@ -17,7 +17,7 @@ const logger = level ? createLogger(runtime, parseLogLevel(level)) : silent;
 redirectConsoleToStderr(runtime.createStderrConsole());
 
 async function main(): Promise<number> {
-  const { core } = bootCore(runtime, logger);
+  const { core, providers } = bootCore(runtime, logger);
   try {
     const out = await runShell(
       {
@@ -26,6 +26,7 @@ async function main(): Promise<number> {
         version: pkg.version,
         exists: (p) => runtime.exists(p),
         readText: (p) => runtime.readFile(p).catch(() => undefined),
+        identifierChars: (p) => providers.find((v) => v.languageIdFor(p))?.identifierChars,
         realpath: (p) => runtime.realpath(p).catch(() => p),
       },
       runtime.argv,

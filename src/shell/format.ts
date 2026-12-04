@@ -43,13 +43,19 @@ export interface ListInput {
   matches: readonly ListedMatch[];
   /** The command with `<file>` in place of the place, for the count line. */
   narrow: string;
+  /** True when the search was cut, so the list may be incomplete. */
+  cut?: boolean;
 }
 
 /** Several matches: a header, at most `LIST_SIZE` ready commands, one count line. */
 export function formatList(input: ListInput): string {
   const { matches } = input;
   const shown = matches.slice(0, LIST_SIZE);
-  const out = [`${matches.length} matches for "${input.name}"; run one:`];
+  const out = [
+    input.cut
+      ? `at least ${matches.length} matches for "${input.name}"; the search was cut, so more may exist; run one:`
+      : `${matches.length} matches for "${input.name}"; run one:`,
+  ];
   for (const m of shown) out.push(`${m.command}   # ${m.name}`);
   const rest = matches.slice(LIST_SIZE);
   if (rest.length > 0) {
@@ -62,7 +68,8 @@ export function formatList(input: ListInput): string {
 export const unknownFlag = (flag: string) => `unknown flag "${flag}"; run groot --help`;
 export const flagNotTaken = (cmd: string, flag: string) =>
   `${cmd} does not take --${flag}; run groot --help`;
-export const needsInteger = (flag: string) => `--${flag} needs a positive integer`;
+export const needsInteger = (flag: string, zeroOk = false) =>
+  `--${flag} needs ${zeroOk ? "a non-negative" : "a positive"} integer`;
 export const takesNoValue = (flag: string) => `--${flag} takes no value`;
 export const unknownCommand = (cmd: string) => `unknown command "${cmd}"; run groot --help`;
 export const fileNotFound = (path: string) => `file not found: ${path}`;
@@ -70,3 +77,9 @@ export const noSymbol = (name: string, symbol: string) =>
   `no symbol named "${name}"; try: groot symbols ${symbol}`;
 export const notResolvedInFile = (symbol: string, file: string) =>
   `no declaration or use of "${symbol}" in ${file}; give ${file}:<line>`;
+export const noSymbolCut = (name: string, symbol: string) =>
+  `no symbol named "${name}" in the part of the search that ran (the search was cut); give a file, or try: groot symbols ${symbol}`;
+export const cutInFile = (name: string, file: string) =>
+  `the search for "${name}" was cut, so its declarations in ${file} are not known; give ${file}:<line>`;
+export const checkedOnly = (symbol: string, file: string, n: number) =>
+  `checked only the first ${n} matches of "${symbol}" in ${file}; give ${file}:<line>`;

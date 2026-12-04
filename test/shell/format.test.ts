@@ -65,7 +65,7 @@ describe("flags", () => {
       ["refs", "-n", "mergePath"],
       ["rename", "a", "b", "--dryrun"],
       ["refs", "a", "--offset=x"],
-      ["refs", "a", "--offset", "0"],
+      ["refs", "a", "--offset", "-1"],
       ["refs", "a", "--limit"],
       ["refs", "a", "--offset=1.5"],
       ["rename", "a", "b", "--dry-run=yes"],
@@ -141,6 +141,8 @@ describe("review fixes", () => {
       entries: [entry("/w/b.ts", 2), entry("/w/my lib/a.ts", 3)],
       total: 2,
       notes: [],
+      exact: [entry("/w/b.ts", 2), entry("/w/my lib/a.ts", 3)],
+      exactCut: false,
     };
     const { sh } = fake([], { text: "", data });
     const out = await sh("refs", "$state");
@@ -202,6 +204,18 @@ describe("the list", () => {
     golden(
       "list-many",
       formatList({ name: "Context", matches, narrow: "groot refs Context <file>" }),
+    );
+  });
+
+  test("a cut search is named in the header", () => {
+    golden(
+      "list-cut",
+      formatList({
+        name: "get",
+        matches: [m("src/a.ts:1"), m("src/b.ts:3")],
+        narrow: "groot refs get <file>",
+        cut: true,
+      }),
     );
   });
 

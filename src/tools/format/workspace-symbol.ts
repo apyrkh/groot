@@ -23,17 +23,29 @@ export interface WorkspaceSymbolInput {
   notes?: readonly string[];
 }
 
-/** Says how much of the workspace was searched, when the warm-up could not cover it. */
+/**
+ * Says how much of the workspace was searched, when the warm-up could not cover it: one line for
+ * the query files left closed, one for the projects or the scan limit; both when both apply.
+ */
 export function warmupNote(warm: WarmResult): string | undefined {
-  if (!warm.capped) return undefined;
+  const lines: string[] = [];
   if (warm.filesLeft)
-    return `(${warm.filesLeft} more ${warm.filesLeft === 1 ? "file holds" : "files hold"} the query but stayed closed at the open-file limit; with no project config the server sees only open files, use a longer query or rg)`;
-  if (warm.loaded >= warm.projects)
-    return "(workspace too large to scan fully; some projects may not be searched)";
-  const searched = `searched ${warm.loaded} of ${warm.projects} projects`;
-  return warm.full
-    ? `(${searched}; the open-file limit is reached, use rg for the rest)`
-    : `(${searched}; repeat the call to load more)`;
+    lines.push(
+      `(${warm.filesLeft} more ${warm.filesLeft === 1 ? "file holds" : "files hold"} the query but stayed closed at the open-file limit; use a longer query or rg)`,
+    );
+  if (warm.projectsCapped) {
+    if (warm.loaded >= warm.projects)
+      lines.push("(workspace too large to scan fully; some projects may not be searched)");
+    else {
+      const searched = `searched ${warm.loaded} of ${warm.projects} projects`;
+      lines.push(
+        warm.full
+          ? `(${searched}; the open-file limit is reached, use rg for the rest)`
+          : `(${searched}; repeat the call to load more)`,
+      );
+    }
+  }
+  return lines.length > 0 ? lines.join("\n") : undefined;
 }
 
 export function formatWorkspaceSymbol(input: WorkspaceSymbolInput): string {

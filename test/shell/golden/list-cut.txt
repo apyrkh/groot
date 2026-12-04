@@ -1,0 +1,4 @@
+at least 2 matches for "get"; the search was cut, so more may exist; run one:
+groot refs Context src/a.ts:1   # Context
+groot refs Context src/b.ts:3   # Context
+

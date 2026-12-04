@@ -133,6 +133,12 @@ export interface EngineSetup {
     request: (method: string, params: unknown) => Promise<unknown>,
   ): Promise<unknown[]>;
   /**
+   * The most matches `workspaceSymbols` (or the server's own search) returns, when it cuts its
+   * answer. The answer is ranked, exact names first, so one that ends on an exact name may have
+   * dropped more of them.
+   */
+  workspaceSymbolCap?: number;
+  /**
    * Runs once per tool call before the call opens its file and waits: for example tell a server
    * that has no file watcher of its own about disk changes (`input.notify`). Overlapping calls
    * share one run. A number result is the file cap the step hit (the root has more files than
@@ -303,6 +309,11 @@ export interface LanguageProvider {
    * shows a later use of the file instead of its import.
    */
   importLine?(lines: readonly string[], index: number): boolean;
+  /**
+   * The characters that can be part of a name, as the body of a regex character class (for
+   * example `\w$`). Used to find a name in a file as a whole word. Missing: letters, digits and `_`.
+   */
+  readonly identifierChars?: string;
   /** Rank of a workspace symbol match, used only to order a list of matches. Missing: tier 2. */
   symbolTier?(entry: SymbolTierInput): SymbolTier;
   /**
