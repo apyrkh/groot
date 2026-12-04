@@ -166,6 +166,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
   const byPath = new Map<string, TextEdit[]>();
   for (const from of moveTo.keys()) byPath.set(from, []);
   const droppedIn = new Set<string>();
+  const droppedKeys = new Set<string>();
   let dropped = 0;
   for (const [uri, all] of raw) {
     const move = rules.clientMove;
@@ -177,7 +178,9 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
     const edits: TextEdit[] = [];
     for (const e of all) {
       if (rules.dropEdit && (await rules.dropEdit(path, e))) {
-        dropped++;
+        const k = `${path}\0${key(e)}=${e.newText}`;
+        if (!droppedKeys.has(k)) dropped++;
+        droppedKeys.add(k);
         droppedIn.add(path);
       } else edits.push(e);
     }

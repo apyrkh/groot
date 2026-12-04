@@ -11,6 +11,7 @@ import {
   type FileEdits,
   locateEdits,
   parseWorkspaceEdit,
+  type TextEdit,
 } from "../core/workspace-edit";
 import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
@@ -291,14 +292,22 @@ async function planAndWrite(
     realpath: (p) => ctx.realpath(p),
     pathKind: (p) => ctx.pathKind(p),
     clientMove: { from, to },
-    dropEdit: async (path, e) => {
-      if (path === from) return false;
-      const text = await ctx.readText(path);
-      const at = text === undefined ? undefined : locateEdits(text, [e])?.[0];
-      if (text === undefined || !at) return false;
-      const oldText = text.slice(at.start, at.end);
-      return handle.unrelatedMoveEdit({ path, oldText, newText: e.newText });
-    },
+    ...(handle.hasUnrelatedMoveEdit
+      ? {
+          dropEdit: async (path: string, e: TextEdit) => {
+            if (path === from) return false;
+            // The text the server computed the edit on: its open copy, else the disk without a
+            // BOM (server positions never count it). Not opened here: most such files are
+            // dependency types.
+            const text =
+              handle.snapshot(path)?.text ?? (await ctx.readText(path))?.replace(/^\uFEFF/, "");
+            const at = text === undefined ? undefined : locateEdits(text, [e])?.[0];
+            if (text === undefined || !at) return false;
+            const oldText = text.slice(at.start, at.end);
+            return handle.unrelatedMoveEdit({ path, oldText, newText: e.newText });
+          },
+        }
+      : {}),
   });
   if (!parsed.ok) return err(asMove(parsed.error));
   const { dropped } = parsed;
@@ -394,6 +403,7 @@ async function planAndWrite(
       [
         `move not done, nothing written: the server returned no import edits, but ${plural(elsewhere.length, "line")} in ${plural(files, "file")} still name the old path. The server may not be up to date: retry in a moment, or move by hand and fix these lines`,
         ...lines,
+        ...(dropped ? [droppedNote(dropped.edits, dropped.files)] : []),
       ].join("\n"),
     );
   }

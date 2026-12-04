@@ -326,7 +326,8 @@ describe("lsp_move_file (tsgo)", () => {
   // find optional types) and one in a project file. Both name the same path before and after.
   const depTypes = "node_modules/dep/internal/types.d.mts";
   const depImport = 'import("../../../node_modules/undici-types/index.d.ts.mjs")';
-  const broken = 'import type { X } from "../src/missing.js";\n\nexport type Y = X;\n';
+  // With a BOM: server positions do not count it.
+  const broken = '\uFEFFimport type { X } from "../src/missing.js";\n\nexport type Y = X;\n';
   function addUnrelatedImports(path: (rel: string) => string) {
     const write = (rel: string, text: string) => {
       mkdirSync(dirname(path(rel)), { recursive: true });
