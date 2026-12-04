@@ -68,11 +68,18 @@ interface GitKept {
   opaque: ReadonlySet<string>;
 }
 
+/**
+ * Git lists names in NFC (on macOS, `core.precomposeUnicode`), while a folder listing gives them
+ * as stored, so both sides are compared in NFC.
+ */
+const nfc = (path: string) => path.normalize("NFC");
+
 function gitKept(list: readonly string[]): GitKept {
   const files = new Set<string>();
   const dirs = new Set<string>();
   const opaque = new Set<string>();
-  for (const entry of list) {
+  for (const listed of list) {
+    const entry = nfc(listed);
     if (entry.endsWith("/")) opaque.add(entry.slice(0, -1));
     else files.add(entry);
     // A path listed as a file may be a submodule: the walk tells (a folder with a listed name).
@@ -100,13 +107,15 @@ export async function scanTree(
   const whole = new Set<string>();
   const keepDir = (rel: string, path: string) => {
     if (!kept) return true;
-    if (whole.has(rel) || kept.opaque.has(path) || (kept.files.has(path) && !kept.dirs.has(path))) {
+    const key = nfc(path);
+    if (whole.has(rel) || kept.opaque.has(key) || (kept.files.has(key) && !kept.dirs.has(key))) {
       whole.add(path);
       return true;
     }
-    return kept.dirs.has(path);
+    return kept.dirs.has(key);
   };
-  const keepFile = (rel: string, path: string) => !kept || whole.has(rel) || kept.files.has(path);
+  const keepFile = (rel: string, path: string) =>
+    !kept || whole.has(rel) || kept.files.has(nfc(path));
 
   const projectDirs = new Set<string>();
   const listings = new Map<string, DirListing>();

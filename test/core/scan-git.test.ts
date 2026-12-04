@@ -58,6 +58,17 @@ describe("scanTree and .gitignore", () => {
     expect(scan.candidates).toContain("src/b.local.ts");
   });
 
+  test("an untracked file with a decomposed (NFD) name is kept", async () => {
+    // git prints names precomposed on macOS; the folder listing keeps them as stored.
+    const dir = "café";
+    const scan = await scanTree(
+      runtime,
+      provider,
+      tree({ ...files, [`${dir}/e.ts`]: "export const e = 1;\n" }, true),
+    );
+    expect(scan.candidates.map((p) => p.normalize("NFC"))).toContain("café/e.ts");
+  });
+
   test("outside a git work tree nothing more is skipped", async () => {
     const scan = await scanTree(runtime, provider, tree(files, false));
     expect([...scan.candidates].sort()).toEqual([

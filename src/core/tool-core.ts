@@ -278,6 +278,22 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     const callNotes = new Set<string>();
     /** Servers found importing in this call: one wait per call, not one per file. */
     const importingIn = new Map<ServerHandle, ImportingError>();
+    /**
+     * One git listing per root and call: the scans of one call (each provider, the dependents,
+     * the mentions) all run before any write, so they share it.
+     */
+    const gitLists = new Map<string, Promise<string[] | undefined>>();
+    const scanRuntime: Runtime = {
+      ...deps.runtime,
+      gitFileList: (root) => {
+        let list = gitLists.get(root);
+        if (!list) {
+          list = deps.runtime.gitFileList(root);
+          gitLists.set(root, list);
+        }
+        return list;
+      },
+    };
     /** The engine's step before a call, once per server and call. */
     const before = new Map<ServerHandle, Promise<void>>();
     const beforeCall = (handle: ServerHandle) => {
@@ -330,10 +346,10 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         },
         writeFiles: (files) => writeAll(deps.runtime, files),
         openDependents: (handle, identifier) =>
-          openDependents(deps.runtime, handle, identifier, signal, load.dependentFiles),
+          openDependents(scanRuntime, handle, identifier, signal, load.dependentFiles),
         oneShot: deps.oneShot === true,
         findMentions: (handle, needle, edited) =>
-          findMentions(deps.runtime, handle.provider, handle.root, needle, edited, signal),
+          findMentions(scanRuntime, handle.provider, handle.root, needle, edited, signal),
         makeDirs: (path) => deps.runtime.mkdir(path),
         removeDir: (path) => deps.runtime.rmdir(path),
         async workspaces(query) {
@@ -343,7 +359,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           let importing: ImportingError | undefined;
           const scans = [];
           for (const provider of deps.providers) {
-            const scan = await scanTree(deps.runtime, provider, realRoot);
+            const scan = await scanTree(scanRuntime, provider, realRoot);
             const anchor = anchorFile(provider, scan);
             if (anchor !== undefined) scans.push({ provider, scan, anchor });
           }
