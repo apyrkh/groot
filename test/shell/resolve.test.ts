@@ -224,7 +224,7 @@ describe("shell fixture: a server answer cut inside one name is listed, never ru
     const out = await sh("rename", "Cutoff", "Cut");
     expect(out.code).toBe(2);
     expect(out.stdout.split("\n")[0]).toBe(
-      'at least 1 matches for "Cutoff"; the search was cut, so more may exist; run one:',
+      'at least 1 match for "Cutoff"; the search was cut, so more may exist; run one:',
     );
     expect(readFileSync(join(fx.dir, "src/merged.ts"), "utf8")).toBe(before);
   });

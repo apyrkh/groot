@@ -450,9 +450,12 @@ describe("lsp_workspace_symbol with the fake server", () => {
       `no symbol matches "Thing"\n(searched ${MAX_WARM_PROJECTS} of ${total} projects; repeat the call to load more)`,
     );
     expect(await open()).toHaveLength(MAX_WARM_PROJECTS);
+    // Projects left unsearched: an exact-name list may miss some, so the shell lists, never runs.
+    expect((first.data as SymbolSearch).exactCut).toBe(true);
     const second = await ask();
     expect(second.text).toBe('no symbol matches "Thing"');
     expect(await open()).toHaveLength(total);
+    expect((second.data as SymbolSearch).exactCut).toBe(false);
   });
 
   test("the warm-up stops at the open-file limit and closes nothing", async () => {

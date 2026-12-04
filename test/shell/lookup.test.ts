@@ -68,7 +68,7 @@ describe("exact-name lookup", () => {
     const { deps, calls } = stub([match("src/a.ts", 1)], true);
     const out = await runShell(deps, ["rename", "get", "fetch"]);
     expect(out.code).toBe(2);
-    expect(out.stdout).toContain("at least 1 matches");
+    expect(out.stdout).toContain('at least 1 match for "get"');
     expect(calls.some((c) => c.tool === "lsp_rename")).toBe(false);
   });
 
@@ -135,7 +135,7 @@ describe("a dotted name in a file after a cut search", () => {
     const out = await runShell(deps, ["refs", "Job.get", "src/a.ts"]);
     expect(out.code).toBe(2);
     expect(out.stdout.split("\n")).toEqual([
-      'at least 1 matches for "Job.get"; the search was cut, so more may exist; run one:',
+      'at least 1 match for "Job.get"; the search was cut, so more may exist; run one:',
       "groot refs Job.get src/a.ts:3   # Job.get",
       "",
     ]);

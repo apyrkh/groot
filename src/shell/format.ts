@@ -51,10 +51,11 @@ export interface ListInput {
 export function formatList(input: ListInput): string {
   const { matches } = input;
   const shown = matches.slice(0, LIST_SIZE);
+  const count = `${matches.length} ${matches.length === 1 ? "match" : "matches"}`;
   const out = [
     input.cut
-      ? `at least ${matches.length} matches for "${input.name}"; the search was cut, so more may exist; run one:`
-      : `${matches.length} matches for "${input.name}"; run one:`,
+      ? `at least ${count} for "${input.name}"; the search was cut, so more may exist; run one:`
+      : `${count} for "${input.name}"; run one:`,
   ];
   for (const m of shown) out.push(`${m.command}   # ${m.name}`);
   const rest = matches.slice(LIST_SIZE);
