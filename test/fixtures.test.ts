@@ -1,8 +1,10 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { bundledTsc, copyFixture } from "./fixture-helpers";
+import { bundledTsc, copyFixture, realProcessTimeoutMs } from "./fixture-helpers";
+
+setDefaultTimeout(realProcessTimeoutMs);
 
 const copies: { cleanup(): void }[] = [];
 afterAll(() => {
