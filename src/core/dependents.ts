@@ -69,10 +69,12 @@ interface GitKept {
 }
 
 /**
- * Git lists names in NFC (on macOS, `core.precomposeUnicode`), while a folder listing gives them
- * as stored, so both sides are compared in NFC.
+ * The key both sides are compared by. Git lists names in NFC (on macOS,
+ * `core.precomposeUnicode`) while a folder listing gives them as stored; and on a case-insensitive
+ * disk the index may keep a name whose case was changed on disk only. A case-folded match keeps a
+ * file at worst, as the walk without git did.
  */
-const nfc = (path: string) => path.normalize("NFC");
+const nfc = (path: string) => path.normalize("NFC").toLowerCase();
 
 function gitKept(list: readonly string[]): GitKept {
   const files = new Set<string>();

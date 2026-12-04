@@ -60,13 +60,44 @@ describe("scanTree and .gitignore", () => {
 
   test("an untracked file with a decomposed (NFD) name is kept", async () => {
     // git prints names precomposed on macOS; the folder listing keeps them as stored.
-    const dir = "café";
+    const dir = "cafe\u0301";
     const scan = await scanTree(
       runtime,
       provider,
       tree({ ...files, [`${dir}/e.ts`]: "export const e = 1;\n" }, true),
     );
-    expect(scan.candidates.map((p) => p.normalize("NFC"))).toContain("café/e.ts");
+    expect(scan.candidates.map((p) => p.normalize("NFC"))).toContain("caf\u00e9/e.ts");
+  });
+
+  test("a folder whose case changed on disk only is kept", async () => {
+    const root = tree({ ...files, "Lib/f.ts": "export const f = 1;\n" }, true);
+    spawnSync("git", ["add", "-A"], { cwd: root });
+    // Two steps, so that a case-insensitive disk renames too; git keeps `Lib/` in its index.
+    spawnSync("mv", ["Lib", "tmp-lib"], { cwd: root });
+    spawnSync("mv", ["tmp-lib", "lib"], { cwd: root });
+    const scan = await scanTree(runtime, provider, root);
+    expect(scan.candidates).toContain("lib/f.ts");
+  });
+
+  test("a repository named by GIT_DIR is not the root's own", async () => {
+    const root = tree(files, true);
+    const other = tree({ "x.ts": "export const x = 1;\n" }, true);
+    spawnSync("git", ["add", "-A"], { cwd: other });
+    const saved = { dir: process.env.GIT_DIR, tree: process.env.GIT_WORK_TREE };
+    process.env.GIT_DIR = join(other, ".git");
+    process.env.GIT_WORK_TREE = other;
+    try {
+      const scan = await scanTree(runtime, provider, root);
+      expect([...scan.candidates].sort()).toEqual(["other/d.ts", "src/a.ts"]);
+    } finally {
+      for (const [k, v] of [
+        ["GIT_DIR", saved.dir],
+        ["GIT_WORK_TREE", saved.tree],
+      ] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
   });
 
   test("outside a git work tree nothing more is skipped", async () => {

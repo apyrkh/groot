@@ -512,6 +512,24 @@ describe("lsp_workspace_symbol with the fake server", () => {
     expect((res.data as SymbolSearch).exactCut).toBe(false);
   });
 
+  test("files no config owns: a broad query does not keep a later query's file closed", async () => {
+    const { ask, open, root } = make(
+      { workspaceSymbol: [] },
+      { queryProjects: true, projects: 2, isolate: (rel) => rel.startsWith("pkg01/x") },
+    );
+    for (let k = 0; k < MAX_OPEN_DOCS + 10; k++) env.file(`pkg01/x${k}.fake`, "Thing");
+    env.file("pkg01/xlonely.fake", "Lonely");
+    await ask();
+    expect(await open()).toHaveLength(MAX_OPEN_DOCS);
+    const res = await ask("Lonely");
+    expect(res.text).toBe('no symbol matches "Lonely"');
+    expect((res.data as SymbolSearch).exactCut).toBe(false);
+    const files = await open();
+    expect(files).toContain(`${root}/pkg01/xlonely.fake`);
+    // The project's own file stays open: it keeps the project loaded.
+    expect(files).toContain(`${root}/pkg00/src/f0.fake`);
+  });
+
   test("a query engine counts a file too large to read as a holder", async () => {
     const { ask, open, root } = make({ workspaceSymbol: [] }, { queryProjects: true, projects: 4 });
     env.file("pkg02/src/f0.fake", "x".repeat(MAX_FILE_BYTES + 1));

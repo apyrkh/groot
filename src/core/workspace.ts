@@ -3,7 +3,7 @@ import type { ServerHandle } from "../lsp/server-handle";
 import type { FileScopeTest, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { everyFileIsolated, MAX_FILE_BYTES, type TreeScan, wordRegex } from "./dependents";
-import { join, relative } from "./paths";
+import { isInside, join, relative } from "./paths";
 
 const BATCH = 64;
 
@@ -122,7 +122,7 @@ export async function warmProjects(
   }
   const failed = holders !== undefined && fallback ? 0 : chosen.length - opened;
   const matches =
-    asked && scope ? await openQueryFiles(handle, scan, asked, scope, signal) : undefined;
+    asked && scope ? await openQueryFiles(handle, scan, asked, scope, keyOf, signal) : undefined;
   const all = opened + (matches?.opened ?? 0);
   const ready = all > 0 ? await handle.waitReady(signal) : { ready: true, ms: 0 };
   const projectsCapped = left > 0 || (perProject && (scan.walkCapped || failed > 0));
@@ -216,6 +216,7 @@ async function openQueryFiles(
   scan: TreeScan,
   query: WarmQuery,
   test: FileScopeTest,
+  keyOf: (rel: string) => string,
   signal?: AbortSignal,
 ): Promise<{ opened: number; left: number } | undefined> {
   const { provider, root } = handle;
@@ -249,15 +250,26 @@ async function openQueryFiles(
 
   // Open files that hold the query are touched first, so new opens close only other documents
   // (files of an earlier query, say); without that, one broad query would fill the limit for good.
-  for (const { rel } of keep) {
+  // In a root with projects, one open file per loaded project is touched too: it keeps that
+  // project loaded for this search.
+  const needed = new Set(keep.map((f) => join(root, f.rel)));
+  if (!everyIsolated) {
+    const groups = new Set<string>();
+    for (const path of open) {
+      const rel = relative(root, path);
+      if (!isInside(path, root) || isolated(rel) || groups.has(keyOf(rel))) continue;
+      groups.add(keyOf(rel));
+      needed.add(path);
+    }
+  }
+  for (const path of needed) {
     try {
-      await handle.open(join(root, rel));
+      await handle.open(path);
     } catch (e) {
       if (!(e instanceof MissingFileError)) throw e;
     }
   }
-  // In a root with projects, the files opened before count against the limit too.
-  const room = Math.max(0, handle.maxDocs - (everyIsolated ? keep.length : open.size));
+  const room = Math.max(0, handle.maxDocs - needed.size);
   let opened = 0;
   for (const { rel } of found.slice(0, room)) {
     try {
