@@ -132,3 +132,17 @@ bun spikes/s12-code-actions.ts all       # ts-ls, tsgo, basedpyright, jdtls on t
 git clone https://github.com/vuejs/core <dir> && git -C <dir> checkout ce70d74e973e9a0e48af3d828955d592a0dfb979
 bun spikes/s12-code-actions-vue.ts <dir> all   # ts-ls and tsgo after a code move in vue (no install needed)
 ```
+
+## S13 (code-map-spike): a tree-sitter map of a folder, no language server
+
+Runtime: `web-tree-sitter` (wasm) with the grammar wasm files of `@vscode/tree-sitter-wasm` (TypeScript, TSX, JavaScript, Python, Java). No native build, no install scripts; the same code runs under Bun and Node.
+
+```sh
+bun spikes/s13-code-map.ts <repo root> [folder] [--budget 5000] [--stats]   # the map as plain text; --stats prints times to stderr
+node spikes/s13-code-map.ts <repo root> [folder]                      # the same under Node 24 (type stripping)
+bun spikes/s13/levels.ts <repo root> <folder>...                            # tokens of each degrade level
+```
+
+- Files: `git ls-files -co --exclude-standard` in a git repo, else a walk that skips `node_modules`, `dist` and dot folders. Test and fixture files are one count per folder.
+- Degrade order when the map does not fit the budget: full (signatures, methods with signatures) → method names only → no method lists → names only, one line per file → exported names only → folder counts. The last line says the level and what was left out, with counts.
+- `spikes/s13/server.ts` is a spike-only MCP proxy for the A/B map arm: it runs groot as shipped and adds one tool, `code_map`.

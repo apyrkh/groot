@@ -10,6 +10,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["*.ts", "lib", "s3"],
+  "include": ["*.ts", "lib", "s3", "s13"],
   "exclude": [".cache", "node_modules"]
 }
