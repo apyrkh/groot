@@ -23,4 +23,4 @@
 
 - [x] 4.1 Speed script in `bench/` (repo from an env var, 5 runs per command, new process each, medians only); run it on the user's large private TS repo; verify the output has numbers and a file count and no name or path
 - [x] 4.2 Record in `docs/project-context.md` under D9 item 3: speed numbers, the plain JS result (with and without `jsconfig.json`; the fix is `fix-plain-js-scope`, later), the bin name check; verify no local path or private name in the diff
-- [ ] 4.3 `bun run verify` green; MCP goldens unchanged (`git diff --stat test/tools/golden` empty)
+- [x] 4.3 `bun run verify` green; MCP goldens unchanged (`git diff --stat test/tools/golden` empty)
