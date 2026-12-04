@@ -5,18 +5,18 @@
 
 ## 2. Shell command
 
-- [ ] 2.1 Fixtures `shell` and `plain-js` (with `jsconfig.json`) with the cases from design.md; verify `bun test test/fixtures.test.ts` and that the `monorepo` goldens do not move
-- [ ] 2.2 Flags: every `-x` is a flag, per-command allow list, `--offset`/`--limit` on `refs`, `--version`; verify tests for `-n`, `--dryrun`, `--offset=N` and a non-integer value
-- [ ] 2.3 Name resolution on the structured search: file without line (declarations, else the matches the server resolves; several definitions list, exit 2); verify the comment-before-declaration and used-not-declared tests
-- [ ] 2.4 Ranking, the 5-line list with the count line, no pick for any command (user decision 1); verify list golden tests for one-exported-one-local (`HonoRequest`, exported first), two exported, many matches with the count line, only-tests and rename-with-test-match (nothing written)
-- [ ] 2.5 `groot mv` over `lsp_move_file` with `--dry-run`; verify a move with two importers and one refusal (exit 1, nothing written)
-- [ ] 2.6 One error line: logger off unless `GROOT_LOG`, typed paths in errors, file check before the call; verify `outline nope.ts` prints exactly `groot: file not found: nope.ts`
-- [ ] 2.7 Help text (at most 25 lines, one example per command, the `x=N` → `--x=N` line); verify by golden
+- [x] 2.1 Fixtures `shell` and `plain-js` (with `jsconfig.json`) with the cases from design.md; verify `bun test test/fixtures.test.ts` and that the `monorepo` goldens do not move
+- [x] 2.2 Flags: every `-x` is a flag, per-command allow list, `--offset`/`--limit` on `refs`, `--version`; verify tests for `-n`, `--dryrun`, `--offset=N` and a non-integer value
+- [x] 2.3 Name resolution on the structured search: file without line (declarations, else the matches the server resolves; several definitions list, exit 2); verify the comment-before-declaration and used-not-declared tests
+- [x] 2.4 Ranking, the 5-line list with the count line, no pick for any command (user decision 1); verify list golden tests for one-exported-one-local (`HonoRequest`, exported first), two exported, many matches with the count line, only-tests and rename-with-test-match (nothing written)
+- [x] 2.5 `groot mv` over `lsp_move_file` with `--dry-run`; verify a move with two importers and one refusal (exit 1, nothing written)
+- [x] 2.6 One error line: logger off unless `GROOT_LOG`, typed paths in errors, file check before the call; verify `outline nope.ts` prints exactly `groot: file not found: nope.ts`
+- [x] 2.7 Help text (at most 25 lines, one example per command, the `x=N` → `--x=N` line); verify by golden
 
 ## 3. Instructions block and install
 
-- [ ] 3.1 Block source and `renderShellInstructions()` in `src/guide.ts`, `groot instructions`, generated `skills/groot/shell-instructions.md`, README copy; verify sync test and budget test (at most 150 tokens)
-- [ ] 3.2 README: "Shell command" section after "Quick start" with the global install, the `npx`/`bunx` forms and their cost, and the block; verify README sync test
+- [x] 3.1 Block source and `renderShellInstructions()` in `src/guide.ts`, `groot instructions`, generated `skills/groot/shell-instructions.md`, README copy; verify sync test and budget test (at most 150 tokens)
+- [x] 3.2 README: "Shell command" section after "Quick start" with the global install, the `npx`/`bunx` forms and their cost, and the block; verify README sync test
 - [ ] 3.3 Pack and install globally into an empty prefix; verify `groot --version` and `groot --help` exit 0 and `npm pack --dry-run` lists `skills/groot/shell-instructions.md`
 
 ## 4. Measure and record

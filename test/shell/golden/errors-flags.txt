@@ -1,0 +1,13 @@
+refs -n mergePath  →  unknown flag "-n"; run groot --help
+rename a b --dryrun  →  unknown flag "--dryrun"; run groot --help
+refs a --offset=x  →  --offset needs a positive integer
+refs a --offset 0  →  --offset needs a positive integer
+refs a --limit  →  --limit needs a positive integer
+refs a --offset=1.5  →  --offset needs a positive integer
+rename a b --dry-run=yes  →  --dry-run takes no value
+refs a --dry-run  →  refs does not take --dry-run; run groot --help
+outline a.ts --limit 3  →  outline does not take --limit; run groot --help
+frobnicate  →  unknown command "frobnicate"; run groot --help
+refs  →  usage: groot refs <name> [file[:line]] [--offset N] [--limit N]
+mv a.ts  →  usage: groot mv <from> <to> [--dry-run]
+refs a b.ts c  →  usage: groot refs <name> [file[:line]] [--offset N] [--limit N]

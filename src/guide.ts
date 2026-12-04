@@ -80,3 +80,27 @@ When groot tools are present, use them on code instead of text search:
 ${INSTRUCTION_LINES.map((l) => `- ${l}`).join("\n")}
 `;
 }
+
+export const SHELL_INSTRUCTIONS_BUDGET = 150;
+export const SHELL_INSTRUCTIONS_HEADER = "## Code navigation: `groot` (on PATH)";
+
+/** Rules for the `groot` shell command, for a user's own `CLAUDE.md` or `AGENTS.md`. */
+export const SHELL_INSTRUCTION_LINES: readonly string[] = [
+  "`groot refs <name>`: every use with its enclosing function.",
+  "`groot def <name>`: its source only.",
+  "`groot rename <old> <new>`: renames the symbol in every file.",
+  "`groot mv <from> <to>`: moves a file, updates imports.",
+  "`groot outline <file>`, `groot symbols <query>`: what a file holds, find by name.",
+  "Exit 2: several matches; run one printed command. `groot --help` for more.",
+];
+
+/**
+ * Contents of `skills/groot/shell-instructions.md`, printed by `groot instructions` and pasted
+ * into the README.
+ */
+export function renderShellInstructions(): string {
+  return `${SHELL_INSTRUCTIONS_HEADER}
+When you know a symbol name, use \`groot\` on code instead of text search:
+${SHELL_INSTRUCTION_LINES.map((l) => `- ${l}`).join("\n")}
+`;
+}

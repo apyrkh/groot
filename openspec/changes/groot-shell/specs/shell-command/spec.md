@@ -62,7 +62,7 @@ Every argument that starts with `-` and is longer than one character SHALL be re
 ### Requirement: Name resolution
 A command that takes a `<name>` SHALL find the place as follows:
 - With `file:line`: that place, by the usual line and ±3 lines search.
-- With a file and no line: the declarations of the name in that file (from the workspace symbol search or the file's outline). If the file has none, the matches of the name in the file in order, each resolved by the language server to its definition; a match the server does not resolve (for example in a comment or a string) SHALL be skipped. Matches that resolve to the same definition SHALL count as one match. If none resolves, the error says so and asks for `file:line`.
+- With a file and no line: the declarations of the name in that file (from the workspace symbol search). If the file has none, the matches of the name in the file in order, each resolved by the language server to its definition; a match the server does not resolve (for example in a comment or a string) SHALL be skipped. Matches that resolve to the same definition SHALL count as one match. If none resolves, the error says so and asks for `file:line`.
 - With no file: the workspace symbol search, kept to exact matches of the name. Several entries with the same name in the same file (overloads, merged declarations) SHALL count as one match.
 - One match: run it. No match: an error.
 - Several matches: see "Never guess" and "Ranking and list".
@@ -80,7 +80,7 @@ A command that takes a `<name>` SHALL find the place as follows:
 - **THEN** its references are printed with exit code 0
 
 ### Requirement: Ranking and list
-When a name has several matches, each SHALL get a tier from the language provider: 1 for an exported top-level declaration outside test files, 2 for any other declaration outside test files (members, non-exported names), 3 for a match in a test file. A provider without the hook SHALL give every match tier 2. Matches SHALL be ordered by tier, then by path, then by line. The list SHALL print one ready command per match, with the user's flags kept, followed by `# <name as found>`, at most 5 lines. When more matches exist, one last line SHALL say how many and how many are in tests, and how to narrow: `+<n> more (<t> in tests): add a file, e.g. groot <cmd> <name> <file>`.
+When a name has several matches, each SHALL get a tier from the language provider: 1 for an exported top-level declaration outside test files, 2 for any other declaration outside test files (members, non-exported names), 3 for a match in a test file. A provider without the hook SHALL give every match tier 2. Matches SHALL be ordered by tier, then by path, then by line. The list SHALL start with one line `<n> matches for "<name>"; run one:`, then print one ready command per match, with the user's flags kept, followed by `# <name as found>`, at most 5 lines. When more matches exist, one last line SHALL say how many and how many are in tests, and how to narrow: `+<n> more (<t> in tests): add a file, e.g. groot <cmd> <name> <file>`.
 
 #### Scenario: Many matches
 - **WHEN** a name has 12 matches, 4 outside tests and 8 in test files

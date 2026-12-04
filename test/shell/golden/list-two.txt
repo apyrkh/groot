@@ -1,0 +1,4 @@
+2 matches for "Context"; run one:
+groot refs Context src/a.ts:1   # Context
+groot refs Context test/a.test.ts:2   # Context
+

@@ -22,6 +22,31 @@ Any MCP client:
 
 Built for TypeScript and JavaScript. Python and Java still work, but are frozen at their 0.6 level, with no new features. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses the client's workspace root, or the current directory.
 
+## Shell command
+
+The package also has a `groot` command for agents that work in a shell. It takes a symbol name, with no file and no column, and prints the same short text as the MCP tools. A global install puts `groot-mcp` and `groot` on your PATH:
+
+```sh
+npm i -g groot-mcp   # or: bun add -g groot-mcp
+groot refs mergePath
+groot rename mergePath joinPaths --dry-run
+```
+
+Without an install, use `npx -y -p groot-mcp groot …` (about 0.3 s more per call) or `bunx -p groot-mcp groot …` (about 0.01 s more when cached). Each call starts the language server and stops it. When a name has several matches, `groot` prints one ready command per match and exits with code 2. Run `groot --help` for all commands.
+
+Paste this block into your `CLAUDE.md` or `AGENTS.md`, or append it with `groot instructions >> AGENTS.md`:
+
+````md
+## Code navigation: `groot` (on PATH)
+When you know a symbol name, use `groot` on code instead of text search:
+- `groot refs <name>`: every use with its enclosing function.
+- `groot def <name>`: its source only.
+- `groot rename <old> <new>`: renames the symbol in every file.
+- `groot mv <from> <to>`: moves a file, updates imports.
+- `groot outline <file>`, `groot symbols <query>`: what a file holds, find by name.
+- Exit 2: several matches; run one printed command. `groot --help` for more.
+````
+
 ## Why groot
 
 - **Safe refactors.** `lsp_rename` edits only the real symbol, not other symbols with the same name or strings, and lists the text mentions it left (comments, test titles). References follow barrel re-exports (`export *`) across packages. On renames and multi-site callers, agents with groot used fewer tokens and turns in an A/B test ([details](docs/BENCHMARKS.md#rerun-with-instructions-2026-12-02)):

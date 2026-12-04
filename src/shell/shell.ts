@@ -1,9 +1,29 @@
-import { dirname, join, relative, resolve } from "../core/paths";
+import { dirname, isInside, join, relative, resolve } from "../core/paths";
 import type { ToolCore, ToolResult } from "../core/tool-core";
+import { renderShellInstructions } from "../guide";
+import type { SymbolTier } from "../providers/types";
+import type { DefinitionData } from "../tools/definition";
+import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
+import {
+  fileNotFound,
+  flagNotTaken,
+  formatList,
+  HELP,
+  type ListedMatch,
+  needsInteger,
+  noSymbol,
+  notResolvedInFile,
+  takesNoValue,
+  unknownCommand,
+  unknownFlag,
+} from "./format";
+
+export { HELP } from "./format";
 
 /** What one shell call prints, and its exit code. */
 export interface ShellOutput {
   stdout: string;
+  /** One line without the `groot: ` prefix (the bin adds it), or empty. */
   stderr: string;
   code: number;
 }
@@ -12,54 +32,118 @@ export interface ShellDeps {
   core: Pick<ToolCore, "run">;
   /** The working directory of the call. */
   cwd: string;
+  /** The package version, for `--version`. */
+  version: string;
   exists(path: string): Promise<boolean>;
   readText(path: string): Promise<string | undefined>;
+  /** Realpath of a path; the path itself when it cannot be resolved. */
+  realpath(path: string): Promise<string>;
 }
 
-/** Exit code when a name matches several symbols: the candidates are on stdout. */
+/** Exit code when a name matches several symbols: the ready commands are on stdout. */
 export const AMBIGUOUS_EXIT = 2;
 
-export const HELP = `groot: code navigation for agents, backed by real language servers.
-Give a symbol NAME; add file or file:line only when groot lists several matches.
+/** Word matches in a file that groot asks the server about, when the file has no declaration. */
+const MAX_WORD_MATCHES = 20;
 
-  groot refs <name> [file[:line]]       every use, with its enclosing function
-    groot refs mergePath
-  groot def <name> [file[:line]] [--no-body]   definition with its source
-    groot def Hono src/hono.ts
-  groot outline <file> [--depth N]      what a file holds (depth 1: top level)
-    groot outline src/context.ts --depth 1
-  groot symbols <query> [--limit N]     find symbols by name, no file needed
-    groot symbols Router
-  groot rename <old> <new> [file[:line]] [--dry-run]   rename everywhere, writes files
-    groot rename mergePath joinPaths --dry-run
+type FlagKind = "bool" | "int";
+const FLAGS: Record<string, FlagKind> = {
+  help: "bool",
+  version: "bool",
+  "no-body": "bool",
+  "dry-run": "bool",
+  depth: "int",
+  limit: "int",
+  offset: "int",
+};
 
-Several matches: groot prints one ready command per match and exits 2.
-Use it instead of rg/cat when you know a symbol name: fewer tokens, no false hits.`;
+interface CommandSpec {
+  /** Positional arguments: required, then optional. */
+  required: number;
+  optional: number;
+  usage: string;
+  flags: readonly string[];
+}
+
+const COMMANDS: Record<string, CommandSpec> = {
+  refs: {
+    required: 1,
+    optional: 1,
+    usage: "groot refs <name> [file[:line]] [--offset N] [--limit N]",
+    flags: ["offset", "limit"],
+  },
+  def: {
+    required: 1,
+    optional: 1,
+    usage: "groot def <name> [file[:line]] [--no-body]",
+    flags: ["no-body"],
+  },
+  outline: {
+    required: 1,
+    optional: 0,
+    usage: "groot outline <file> [--depth N]",
+    flags: ["depth"],
+  },
+  symbols: {
+    required: 1,
+    optional: 0,
+    usage: "groot symbols <query> [--limit N]",
+    flags: ["limit"],
+  },
+  rename: {
+    required: 2,
+    optional: 1,
+    usage: "groot rename <old> <new> [file[:line]] [--dry-run]",
+    flags: ["dry-run"],
+  },
+  mv: { required: 2, optional: 0, usage: "groot mv <from> <to> [--dry-run]", flags: ["dry-run"] },
+  instructions: { required: 0, optional: 0, usage: "groot instructions", flags: [] },
+};
 
 interface Parsed {
   positional: string[];
-  flags: Map<string, string | true>;
+  flags: Map<string, number | true>;
 }
 
-const VALUE_FLAGS = new Set(["depth", "limit"]);
-// Unknown flags fail: a typo such as `--dryrun` must not turn a dry run into a write.
-const BOOL_FLAGS = new Set(["help", "no-body", "dry-run"]);
+const fail = (stderr: string): ShellOutput => ({ stdout: "", stderr, code: 1 });
+const answer = (stdout: string): ShellOutput => ({
+  stdout: stdout.endsWith("\n") ? stdout : `${stdout}\n`,
+  stderr: "",
+  code: 0,
+});
 
+/**
+ * Any argument that starts with `-` (longer than `-`) is a flag; unknown flags fail, so a typo
+ * such as `--dryrun` never turns a dry run into a write.
+ */
 function parseArgv(argv: readonly string[]): Parsed | string {
   const positional: string[] = [];
-  const flags = new Map<string, string | true>();
+  const flags = new Map<string, number | true>();
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] as string;
-    if (a.startsWith("--")) {
-      const [k, v] = a.slice(2).split("=", 2) as [string, string | undefined];
-      if (VALUE_FLAGS.has(k)) {
-        const value = v ?? argv[++i];
-        if (value === undefined) return `--${k} needs a value`;
-        flags.set(k, value);
-      } else if (BOOL_FLAGS.has(k) && v === undefined) flags.set(k, true);
-      else return `unknown flag "${a}"; run groot --help`;
-    } else if (a === "-h") flags.set("help", true);
-    else positional.push(a);
+    if (a === "-h") {
+      flags.set("help", true);
+      continue;
+    }
+    if (!a.startsWith("-") || a === "-") {
+      positional.push(a);
+      continue;
+    }
+    if (!a.startsWith("--")) return unknownFlag(a);
+    const eq = a.indexOf("=");
+    const key = eq < 0 ? a.slice(2) : a.slice(2, eq);
+    const kind = FLAGS[key];
+    if (kind === undefined) return unknownFlag(eq < 0 ? a : a.slice(0, eq));
+    if (kind === "bool") {
+      if (eq >= 0) return takesNoValue(key);
+      flags.set(key, true);
+      continue;
+    }
+    const raw = eq >= 0 ? a.slice(eq + 1) : argv[++i];
+    const n = Number(raw);
+    if (raw === undefined || raw.trim() === "" || !Number.isInteger(n) || n <= 0)
+      return needsInteger(key);
+    flags.set(key, n);
   }
   return { positional, flags };
 }
@@ -75,122 +159,190 @@ async function findRoot(deps: ShellDeps): Promise<string> {
   }
 }
 
-interface Target {
-  file: string;
-  line: number;
-}
-
-interface Candidate {
-  name: string;
-  path: string;
-  line: number;
-}
-
-const fail = (stderr: string, code = 1): ShellOutput => ({ stdout: "", stderr, code });
-
-/** Lines of `lsp_workspace_symbol` output: `name  label  path:line`. */
-function parseSymbols(text: string): Candidate[] {
-  const out: Candidate[] = [];
-  for (const line of text.split("\n")) {
-    const m = /^(\S+) {2}.+? {2}(.+):(\d+)$/.exec(line);
-    if (m) out.push({ name: m[1] as string, path: m[2] as string, line: Number(m[3]) });
+/** A path as the agent types it from its working directory. */
+function fromCwd(cwd: string, abs: string): string {
+  if (isInside(abs, cwd)) return relative(cwd, abs) || ".";
+  let up = cwd;
+  let prefix = "";
+  while (!isInside(abs, up) && dirname(up) !== up) {
+    up = dirname(up);
+    prefix += "../";
   }
-  return out;
-}
-
-/** True when a symbol entry is exactly `name` (`Class.method` input matches the full name). */
-function sameName(entry: string, name: string): boolean {
-  return entry === name || entry.endsWith(`.${name}`);
+  return isInside(abs, up) ? `${prefix}${relative(up, abs)}` : abs;
 }
 
 const lastSegment = (name: string) => name.slice(name.lastIndexOf(".") + 1);
 
-function wordLine(text: string, word: string): number | undefined {
-  const re = new RegExp(`(^|[^\\w$])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\w$])`);
-  const lines = text.split("\n");
-  const i = lines.findIndex((l) => re.test(l));
-  return i < 0 ? undefined : i + 1;
+/** True when a symbol entry is exactly `name` (`Class.method` input matches the full name). */
+const sameName = (entry: string, name: string) => entry === name || entry.endsWith(`.${name}`);
+
+/** A place to run the command at: a file and a line, and the column when known. */
+interface Target {
+  file: string;
+  line: number;
+  column?: number;
+}
+
+/** One candidate place of a name, before it is shown as a ready command. */
+interface Candidate {
+  file: string;
+  line: number;
+  name: string;
+  tier: SymbolTier;
 }
 
 type Resolved = { target: Target } | { out: ShellOutput };
 
-/**
- * Finds the place of `name`: the given `file:line`, the symbol's line in the given file, or the
- * one workspace symbol with that exact name. Several matches give ready commands to pick from.
- */
-async function resolveName(
-  deps: ShellDeps,
-  root: string,
-  name: string,
-  where: string | undefined,
-  retry: (place: string) => string,
-): Promise<Resolved> {
-  const symbol = lastSegment(name);
-  if (where !== undefined) {
-    const m = /^(.*?):(\d+)$/.exec(where);
-    const file = resolve(deps.cwd, m ? (m[1] as string) : where);
-    if (m) return { target: { file, line: Number(m[2]) } };
-    const listed = await symbolsNamed(deps, root, name);
-    const inFile = listed.ok ? listed.list.filter((c) => resolve(root, c.path) === file) : [];
-    if (inFile[0]) return { target: { file, line: inFile[0].line } };
-    const text = await deps.readText(file);
-    if (text === undefined) return { out: fail(`no such file: ${where}`) };
-    const line = wordLine(text, symbol);
-    if (line === undefined) return { out: fail(`"${symbol}" is not in ${where}`) };
-    return { target: { file, line } };
-  }
-  const listed = await symbolsNamed(deps, root, name);
-  if (!listed.ok) return { out: fail(listed.error) };
-  const exact = listed.list;
-  if (exact.length === 0)
-    return {
-      out: fail(`no symbol named "${name}"; try: groot symbols ${symbol}, or give file:line`),
-    };
-  // Overloads and merged declarations: one name in one file is one symbol.
-  const groups = new Set(exact.map((c) => `${c.name}\0${c.path}`));
-  const first = exact[0] as Candidate;
-  if (groups.size === 1) return { target: { file: resolve(root, first.path), line: first.line } };
-  const cwdRel = (p: string) => {
-    const abs = resolve(root, p);
-    const rel = relative(deps.cwd, abs);
-    return rel === abs ? abs : rel;
-  };
-  const lines = exact.map((c) => `${retry(`${cwdRel(c.path)}:${c.line}`)}   # ${c.name}`);
+interface Resolver {
+  deps: ShellDeps;
+  root: string;
+  name: string;
+  /** The ready command for one place (`path:line`). */
+  command(place: string): string;
+}
+
+function byRank(a: Candidate, b: Candidate): number {
+  return a.tier - b.tier || (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line);
+}
+
+/** Several candidates: the ranked list of ready commands, exit 2. The order is not a choice. */
+function list(r: Resolver, candidates: readonly Candidate[]): ShellOutput {
+  const sorted = [...candidates].sort(byRank);
+  const matches: ListedMatch[] = sorted.map((c) => ({
+    command: r.command(`${fromCwd(r.deps.cwd, c.file)}:${c.line}`),
+    name: c.name,
+    inTest: c.tier === 3,
+  }));
   return {
-    out: {
-      stdout: `${exact.length} symbols named "${name}"; run one:\n${lines.join("\n")}\n`,
-      stderr: "",
-      code: AMBIGUOUS_EXIT,
-    },
+    stdout: formatList({ name: r.name, matches, narrow: r.command("<file>") }),
+    stderr: "",
+    code: AMBIGUOUS_EXIT,
   };
 }
 
-async function symbolsNamed(
-  deps: ShellDeps,
-  root: string,
-  name: string,
-): Promise<{ ok: true; list: Candidate[] } | { ok: false; error: string }> {
-  const res = await deps.core.run(
+/** One candidate per name and file: overloads and merged declarations are one symbol. */
+function onePerFile(entries: readonly SymbolMatch[]): Candidate[] {
+  const seen = new Map<string, Candidate>();
+  for (const e of entries) {
+    if (e.line === undefined) continue;
+    const key = `${e.name}\0${e.file}`;
+    if (!seen.has(key)) seen.set(key, { file: e.file, line: e.line, name: e.name, tier: e.tier });
+  }
+  return [...seen.values()];
+}
+
+async function symbolsNamed(r: Resolver): Promise<SymbolMatch[] | ShellOutput> {
+  const res = await r.deps.core.run(
     "lsp_workspace_symbol",
-    { query: lastSegment(name), limit: 100 },
-    { root },
+    { query: lastSegment(r.name), limit: 100 },
+    { root: r.root },
   );
-  if (res.isError) return { ok: false, error: res.text };
-  return { ok: true, list: parseSymbols(res.text).filter((c) => sameName(c.name, name)) };
+  if (res.isError) return print(res);
+  const data = res.data as SymbolSearch | undefined;
+  return (data?.entries ?? []).filter((e) => sameName(e.name, r.name));
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** 1-based line and column of each whole-word match of `word`, in order. */
+function wordMatches(text: string, word: string, max: number): { line: number; column: number }[] {
+  const re = new RegExp(`(?<![\\w$])${escapeRe(word)}(?![\\w$])`, "g");
+  const out: { line: number; column: number }[] = [];
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length && out.length < max; i++) {
+    for (const m of (lines[i] as string).matchAll(re)) {
+      out.push({ line: i + 1, column: m.index + 1 });
+      if (out.length >= max) break;
+    }
+  }
+  return out;
+}
+
+/**
+ * A file without a line: the declarations of the name in that file, else its word matches that
+ * the server resolves to a definition (a match in a comment or a string resolves to none).
+ */
+async function resolveInFile(r: Resolver, file: string, typed: string): Promise<Resolved> {
+  const named = await symbolsNamed(r);
+  if (!Array.isArray(named)) return { out: named };
+  const declared = onePerFile(named.filter((e) => e.file === file));
+  if (declared.length === 1) {
+    const d = declared[0] as Candidate;
+    return { target: { file, line: d.line } };
+  }
+  if (declared.length > 1) return { out: list(r, declared) };
+
+  const symbol = lastSegment(r.name);
+  const text = (await r.deps.readText(file)) ?? "";
+  const byDefinition = new Map<string, { at: Target; def: Candidate }>();
+  for (const m of wordMatches(text, symbol, MAX_WORD_MATCHES)) {
+    const res = await r.deps.core.run(
+      "lsp_definition",
+      { file, line: m.line, column: m.column, body: false },
+      { root: r.root },
+    );
+    const first = (res.data as DefinitionData | undefined)?.places[0];
+    if (res.isError || first === undefined) continue;
+    const key = `${first.path}:${first.line}`;
+    if (!byDefinition.has(key))
+      byDefinition.set(key, {
+        at: { file, line: m.line, column: m.column },
+        def: { file: first.path, line: first.line, name: symbol, tier: 2 },
+      });
+  }
+  const found = [...byDefinition.values()];
+  if (found.length === 0) return { out: fail(notResolvedInFile(symbol, typed)) };
+  if (found.length === 1) return { target: (found[0] as { at: Target }).at };
+  return {
+    out: list(
+      r,
+      found.map((f) => f.def),
+    ),
+  };
+}
+
+/**
+ * Finds the place of a name: the given `file:line`, the name in the given file, or the one
+ * workspace symbol with that exact name. Several matches give the ranked list, never a choice.
+ */
+async function resolveName(r: Resolver, where: string | undefined): Promise<Resolved> {
+  if (where !== undefined) {
+    const m = /^(.*?):(\d+)$/.exec(where);
+    const typed = m ? (m[1] as string) : where;
+    const abs = resolve(r.deps.cwd, typed);
+    if (!(await r.deps.exists(abs))) return { out: fail(fileNotFound(typed)) };
+    const file = await r.deps.realpath(abs);
+    if (m) return { target: { file, line: Number(m[2]) } };
+    return resolveInFile(r, file, typed);
+  }
+  const named = await symbolsNamed(r);
+  if (!Array.isArray(named)) return { out: named };
+  const candidates = onePerFile(named);
+  if (candidates.length === 0) return { out: fail(noSymbol(r.name, lastSegment(r.name))) };
+  if (candidates.length === 1) {
+    const c = candidates[0] as Candidate;
+    return { target: { file: c.file, line: c.line } };
+  }
+  return { out: list(r, candidates) };
 }
 
 function print(res: ToolResult): ShellOutput {
-  if (res.isError) return fail(res.text.split("\n")[0] ?? "error");
-  return { stdout: res.text.endsWith("\n") ? res.text : `${res.text}\n`, stderr: "", code: 0 };
+  if (res.isError) return fail(res.text.split("\n")[0] || "error");
+  return answer(res.text);
 }
 
-function intFlag(p: Parsed, name: string): number | undefined | string {
-  const v = p.flags.get(name);
-  if (v === undefined) return undefined;
-  const n = Number(v);
-  return typeof v === "string" && Number.isInteger(n) && n > 0
-    ? n
-    : `--${name} needs a positive integer`;
+/** The command's own flags, as they go into a ready command. */
+function flagText(p: Parsed): string {
+  let out = "";
+  for (const [k, v] of p.flags) out += v === true ? ` --${k}` : ` --${k} ${v}`;
+  return out;
+}
+
+/** Position arguments of a tool for a resolved place. */
+function at(t: Target, symbol: string): Record<string, unknown> {
+  return t.column !== undefined
+    ? { file: t.file, line: t.line, column: t.column }
+    : { file: t.file, line: t.line, symbol };
 }
 
 /** Runs one shell command. Never throws. */
@@ -198,78 +350,74 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   const p = parseArgv(argv);
   if (typeof p === "string") return fail(p);
   const [cmd, ...rest] = p.positional;
-  if (cmd === undefined || cmd === "help" || p.flags.has("help"))
-    return {
-      stdout: `${HELP}\n`,
-      stderr: "",
-      code: cmd === undefined && !p.flags.has("help") ? 1 : 0,
-    };
+  if (p.flags.has("help") || cmd === "help") return answer(HELP);
+  if (p.flags.has("version")) return answer(`groot ${deps.version}`);
+  if (cmd === undefined) return { stdout: `${HELP}\n`, stderr: "", code: 1 };
+  const spec = COMMANDS[cmd];
+  if (!spec) return fail(unknownCommand(cmd));
+  for (const k of p.flags.keys()) if (!spec.flags.includes(k)) return fail(flagNotTaken(cmd, k));
+  if (rest.length < spec.required || rest.length > spec.required + spec.optional)
+    return fail(`usage: ${spec.usage}`);
+  if (cmd === "instructions") return answer(renderShellInstructions());
+
   const root = await findRoot(deps);
-  const opts = { root };
+  const run = async (tool: string, args: Record<string, unknown>) =>
+    print(await deps.core.run(tool, args, { root }));
+  /** A path argument, checked before the call so that the error names it as typed. */
+  const file = async (typed: string): Promise<string | ShellOutput> => {
+    const abs = resolve(deps.cwd, typed);
+    return (await deps.exists(abs)) ? abs : fail(fileNotFound(typed));
+  };
+  const flags = flagText(p);
 
   switch (cmd) {
     case "refs":
     case "def": {
-      const [name, where] = rest;
-      if (!name) return fail(`usage: groot ${cmd} <name> [file[:line]]`);
-      const extra = cmd === "def" && p.flags.has("no-body") ? " --no-body" : "";
-      const r = await resolveName(
-        deps,
-        root,
-        name,
-        where,
-        (at) => `groot ${cmd} ${name} ${at}${extra}`,
-      );
+      const [name, where] = rest as [string, string | undefined];
+      const command = (place: string) => `groot ${cmd} ${name} ${place}${flags}`;
+      const r = await resolveName({ deps, root, name, command }, where);
       if ("out" in r) return r.out;
-      const base = { file: r.target.file, line: r.target.line, symbol: lastSegment(name) };
-      if (cmd === "refs") return print(await deps.core.run("lsp_references", base, opts));
-      return print(
-        await deps.core.run("lsp_definition", { ...base, body: !p.flags.has("no-body") }, opts),
-      );
+      const pos = at(r.target, lastSegment(name));
+      if (cmd === "def") return run("lsp_definition", { ...pos, body: !p.flags.has("no-body") });
+      const offset = p.flags.get("offset");
+      const limit = p.flags.get("limit");
+      return run("lsp_references", {
+        ...pos,
+        ...(offset ? { offset } : {}),
+        ...(limit ? { limit } : {}),
+      });
     }
     case "outline": {
-      const [file] = rest;
-      if (!file) return fail("usage: groot outline <file> [--depth N]");
-      const depth = intFlag(p, "depth");
-      if (typeof depth === "string") return fail(depth);
-      return print(
-        await deps.core.run(
-          "outline",
-          { file: resolve(deps.cwd, file), ...(depth ? { depth } : {}) },
-          opts,
-        ),
-      );
+      const f = await file(rest[0] as string);
+      if (typeof f !== "string") return f;
+      const depth = p.flags.get("depth");
+      return run("outline", { file: f, ...(depth ? { depth } : {}) });
     }
     case "symbols": {
-      const [query] = rest;
-      if (!query) return fail("usage: groot symbols <query> [--limit N]");
-      const limit = intFlag(p, "limit");
-      if (typeof limit === "string") return fail(limit);
-      return print(
-        await deps.core.run("lsp_workspace_symbol", { query, ...(limit ? { limit } : {}) }, opts),
-      );
+      const limit = p.flags.get("limit");
+      return run("lsp_workspace_symbol", { query: rest[0], ...(limit ? { limit } : {}) });
     }
     case "rename": {
-      const [from, to, where] = rest;
-      if (!from || !to) return fail("usage: groot rename <old> <new> [file[:line]] [--dry-run]");
-      const dry = p.flags.has("dry-run");
-      const r = await resolveName(
-        deps,
-        root,
-        from,
-        where,
-        (at) => `groot rename ${from} ${to} ${at}${dry ? " --dry-run" : ""}`,
-      );
+      const [from, to, where] = rest as [string, string, string | undefined];
+      const command = (place: string) => `groot rename ${from} ${to} ${place}${flags}`;
+      const r = await resolveName({ deps, root, name: from, command }, where);
       if ("out" in r) return r.out;
-      return print(
-        await deps.core.run(
-          "lsp_rename",
-          { ...r.target, symbol: lastSegment(from), newName: to, dryRun: dry },
-          opts,
-        ),
-      );
+      return run("lsp_rename", {
+        ...at(r.target, lastSegment(from)),
+        newName: to,
+        dryRun: p.flags.has("dry-run"),
+      });
     }
-    default:
-      return fail(`unknown command "${cmd}"; run groot --help`);
+    case "mv": {
+      const [from, to] = rest as [string, string];
+      const f = await file(from);
+      if (typeof f !== "string") return f;
+      return run("lsp_move_file", {
+        file: f,
+        newPath: resolve(deps.cwd, to),
+        dryRun: p.flags.has("dry-run"),
+      });
+    }
   }
+  return fail(unknownCommand(cmd));
 }
