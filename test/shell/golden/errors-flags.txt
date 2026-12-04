@@ -1,9 +1,9 @@
 refs -n mergePath  →  unknown flag "-n"; run groot --help
 rename a b --dryrun  →  unknown flag "--dryrun"; run groot --help
-refs a --offset=x  →  --offset needs a positive integer
-refs a --offset 0  →  --offset needs a positive integer
+refs a --offset=x  →  --offset needs a non-negative integer
+refs a --offset -1  →  --offset needs a non-negative integer
 refs a --limit  →  --limit needs a positive integer
-refs a --offset=1.5  →  --offset needs a positive integer
+refs a --offset=1.5  →  --offset needs a non-negative integer
 rename a b --dry-run=yes  →  --dry-run takes no value
 refs a --dry-run  →  refs does not take --dry-run; run groot --help
 outline a.ts --limit 3  →  outline does not take --limit; run groot --help

@@ -5,7 +5,7 @@ import { diskChangeNotifier } from "../disk-changes";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
 import { configGuard } from "./config-guard";
 import { samePathRewrite } from "./move-edits";
-import { tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
+import { NAVTO_MAX_RESULTS, tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
 import {
   majorOf,
   pickTypeScript,
@@ -203,6 +203,7 @@ function tsLs(override: string | undefined): Engine {
         // most recently used file, so groot asks tsserver for all loaded projects instead.
         workspaceSymbolPerProject: true,
         workspaceSymbols: (query, request) => tsserverWorkspaceSymbols(ctx.runtime, query, request),
+        workspaceSymbolCap: NAVTO_MAX_RESULTS,
         onNotification(method, params) {
           if (method !== "$/typescriptVersion") return undefined;
           const p = (params ?? {}) as { version?: string; source?: string };

@@ -127,6 +127,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     auxiliaryFile: (relPath) => AUXILIARY_FILE.test(relPath),
     outlineLabel: tsOutlineLabel,
     importLine: tsImportLine,
+    identifierChars: "\\w$",
     // By syntax only: `export { a }` lists and barrels are not followed (tier 2).
     symbolTier({ relPath, inContainer, lineText }) {
       if (SPEC_FILE.test(relPath) || SPEC_DIR.test(relPath)) return 3;

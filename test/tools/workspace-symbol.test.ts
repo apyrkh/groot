@@ -75,13 +75,21 @@ describe("formatWorkspaceSymbol", () => {
       loaded: 16,
       opened: 16,
       capped: true,
+      projectsCapped: true,
       full: false,
       ready: true,
       ms: 0,
     };
     expectGolden("fmt-wsym-capped", warmupNote(warm) as string);
-    expect(warmupNote({ ...warm, capped: false })).toBeUndefined();
+    expect(warmupNote({ ...warm, capped: false, projectsCapped: false })).toBeUndefined();
     expect(warmupNote({ ...warm, loaded: 40 })).toContain("too large");
+    // Both causes: both lines, the shorter wording.
+    expect(warmupNote({ ...warm, loaded: 40, filesLeft: 3 })).toBe(
+      "(3 more files hold the query but stayed closed at the open-file limit; use a longer query or rg)\n(workspace too large to scan fully; some projects may not be searched)",
+    );
+    expect(warmupNote({ ...warm, projectsCapped: false, filesLeft: 1 })).toBe(
+      "(1 more file holds the query but stayed closed at the open-file limit; use a longer query or rg)",
+    );
     expect(warmupNote({ ...warm, projects: 60, loaded: 50, full: true })).toBe(
       "(searched 50 of 60 projects; the open-file limit is reached, use rg for the rest)",
     );
@@ -281,6 +289,28 @@ describe("lsp_workspace_symbol with the fake server", () => {
     ]);
   });
 
+  test("data keeps every exact match past the limit, and says when the answer was cut", async () => {
+    const many = (n: number, last = "Thing") =>
+      Array.from({ length: n }, (_, i) => ({
+        name: i === n - 1 ? last : "Thing",
+        kind: 12,
+        line: i,
+      }));
+    const small = make({ workspaceSymbol: many(130) }, { projects: 1 });
+    const a = (await small.ask("Thing", 5)).data as SymbolSearch;
+    expect(a.entries).toHaveLength(5);
+    expect(a.exact).toHaveLength(130);
+    expect(a.exactCut).toBe(false);
+    // More matches than the tool looks at, ending on an exact name: more may follow.
+    const big = make({ workspaceSymbol: many(520) }, { projects: 1 });
+    const b = (await big.ask("Thing", 5)).data as SymbolSearch;
+    expect(b.exact).toHaveLength(500);
+    expect(b.exactCut).toBe(true);
+    // The same count ending on a longer name: the exact names came first, none was lost.
+    const ranked = make({ workspaceSymbol: many(520, "ThingElse") }, { projects: 1 });
+    expect(((await ranked.ask("Thing", 5)).data as SymbolSearch).exactCut).toBe(false);
+  });
+
   test("a folder named like build output is skipped only beside a build file", async () => {
     const symbols: NonNullable<Scenario["workspaceSymbol"]> = [];
     const { ask, root } = make({ workspaceSymbol: symbols }, { projects: 1, beside: true });
@@ -432,7 +462,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
     );
     for (let k = 0; k < 60; k++) env.file(`pkg00/src/f${k}.fake`, "Thing");
     expect((await ask()).text).toBe(
-      'no symbol matches "Thing"\n(10 more files hold the query but stayed closed at the open-file limit; with no project config the server sees only open files, use a longer query or rg)',
+      'no symbol matches "Thing"\n(10 more files hold the query but stayed closed at the open-file limit; use a longer query or rg)',
     );
     expect(await open()).toHaveLength(MAX_OPEN_DOCS);
   });

@@ -278,6 +278,11 @@ export class ServerHandle {
     return this.request("workspace/symbol", { query }, signal);
   }
 
+  /** See `EngineSetup.workspaceSymbolCap`. */
+  get workspaceSymbolCap(): number | undefined {
+    return this.sup.setup?.workspaceSymbolCap;
+  }
+
   /** See `EngineSetup.workspaceSymbolPerProject`. */
   get workspaceSymbolPerProject(): boolean {
     return this.sup.setup?.workspaceSymbolPerProject === true;

@@ -31,7 +31,8 @@ interface NavtoItem {
   containerName?: string;
 }
 
-const MAX_RESULTS = 256;
+/** Most matches one navto call returns. */
+export const NAVTO_MAX_RESULTS = 256;
 
 /**
  * `navto` of tsserver for all loaded projects, as `SymbolInformation[]`. The standard
@@ -45,7 +46,7 @@ export async function tsserverWorkspaceSymbols(
 ): Promise<unknown[]> {
   const res = (await request("workspace/executeCommand", {
     command: "typescript.tsserverRequest",
-    arguments: ["navto", { searchValue: query, maxResultCount: MAX_RESULTS }],
+    arguments: ["navto", { searchValue: query, maxResultCount: NAVTO_MAX_RESULTS }],
   })) as { body?: NavtoItem[] } | NavtoItem[] | null;
   const items = Array.isArray(res) ? res : res?.body;
   if (!Array.isArray(items)) throw new Error("navto: unexpected answer");
