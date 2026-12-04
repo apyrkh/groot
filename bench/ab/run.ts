@@ -114,6 +114,14 @@ const PRESETS: Record<string, Preset> = {
     perRunCap: 0.35,
     arms: ["plain+groot+instr"],
   },
+  // The same, after the guide and the instructions block said that the edit answers list new errors.
+  "edit-errors-guide": {
+    tasks: ["hono-move-url", "hono-rename"],
+    repeats: 3,
+    cap: 0.7,
+    perRunCap: 0.3,
+    arms: ["plain+groot+instr"],
+  },
   full: {
     tasks: TASKS.filter(
       (t) => !NOISY_TASKS.includes(t.id) && !["hono-move-url", "vue-fix-imports"].includes(t.id),

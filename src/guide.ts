@@ -9,21 +9,21 @@ export const GUIDE_BUDGET = 270;
 
 export const GUIDE_LINES: readonly string[] = [
   // When
-  "Use groot tools instead of grep or Read on medium and large repos: path aliases, barrel re-exports, overloaded names, multi-file renames.",
+  "Use groot tools instead of grep or Read on medium and large repos: path aliases, barrel re-exports, overloaded names, renames.",
   // Addressing
-  "Address a symbol with file + line + symbol; no exact column needed.",
+  "Address a symbol by file + line + symbol (no exact column).",
   // Reading
-  "To see what a large file holds, call outline before Read; depth: 1 gives the top level only.",
+  "For a large file, call outline before Read (depth: 1 for the top level only).",
   "To read a function or class, call lsp_definition with body: true instead of Read (kind: type or implementation).",
   "To learn what a symbol is and who uses it, call symbol_brief instead of definition + hover + references; body: true adds the source.",
-  "To find a symbol by name without a file, call lsp_workspace_symbol.",
+  "No file? Find a symbol by name with lsp_workspace_symbol.",
   // References: the callers trigger
-  "To find who calls X or where X is used, call lsp_references: every use with its enclosing function in one call. grep needs extra reads and can drop lines.",
+  "To find who calls X or where X is used, call lsp_references: every use with its enclosing function in one call (grep drops lines).",
   // Edits
-  "To rename, call lsp_rename (dryRun: true previews) instead of Read + Edit.",
+  "To rename, call lsp_rename (dryRun: true previews), not Read + Edit.",
   "To move or rename a file, call lsp_move_file instead of mv: it updates the imports.",
-  "After moving or deleting code, call lsp_fix_imports with the files.",
-  "After edits, call lsp_diagnostics with the changed files.",
+  "After moving or deleting code, call lsp_fix_imports.",
+  "The answers of these 3 tools list new errors in the changed files: no type check needed. After other edits, call lsp_diagnostics.",
   // Troubleshooting
   "If a call is slow or fails, call groot_status.",
 ];
@@ -65,13 +65,13 @@ export const INSTRUCTIONS_HEADER = "## Code navigation (groot MCP)";
 
 /** Rules for a user's own `CLAUDE.md` or `AGENTS.md`: tool name first, then the case. */
 export const INSTRUCTION_LINES: readonly string[] = [
-  "`lsp_references`: who calls X, where X is used. Every use and its enclosing function in one call.",
-  "`lsp_rename`: rename a symbol. Edits only the real symbol, lists text mentions left.",
-  "`lsp_move_file`: move or rename a file. Updates every import, lists text mentions left.",
+  "`lsp_references`: who calls X, where X is used; every use with its enclosing function.",
+  "`lsp_rename`: rename only the real symbol; lists text mentions left.",
+  "`lsp_move_file`: move or rename a file; updates imports, lists text mentions left.",
   "`lsp_fix_imports`: fix imports after moving code.",
-  "`lsp_definition` with `body: true`: read one function or class.",
+  "`lsp_definition` with `body: true`: read a function or class.",
   "`outline`: what a large file holds.",
-  "`lsp_diagnostics`: after edits, on changed files.",
+  "`lsp_diagnostics`: after other edits (the edit tools above list new errors: no type check).",
 ];
 
 /** Contents of `skills/groot/agent-instructions.md`, also pasted into the README. */
