@@ -211,6 +211,22 @@ export interface OutlineSymbol {
   parent?: string | undefined;
 }
 
+/**
+ * Rank of a workspace symbol match, for ordering a list of matches: 1 an exported top-level
+ * declaration outside tests, 2 any other declaration outside tests, 3 a match in a test file.
+ */
+export type SymbolTier = 1 | 2 | 3;
+
+/** One workspace symbol match, as `LanguageProvider.symbolTier` sees it. */
+export interface SymbolTierInput {
+  /** Path relative to the server root, with `/`. */
+  relPath: string;
+  /** True when the server gave a container (a member, or a name inside a function). */
+  inContainer: boolean;
+  /** Source text of the line of the name; empty when the server gave no line. */
+  lineText: string;
+}
+
 /** Name and official page of a language server, for the server instructions. */
 export interface EngineLink {
   name: string;
@@ -279,6 +295,8 @@ export interface LanguageProvider {
    * shows a later use of the file instead of its import.
    */
   importLine?(lines: readonly string[], index: number): boolean;
+  /** Rank of a workspace symbol match, used only to order a list of matches. Missing: tier 2. */
+  symbolTier?(entry: SymbolTierInput): SymbolTier;
   /**
    * The engines to try for this root, in order: the first that starts serves the root, the
    * rest are fallbacks. Must not be empty.

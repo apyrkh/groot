@@ -104,6 +104,21 @@ describe("TS provider: files", () => {
     expect(key("site/app.js")).toBe("site:build");
   });
 
+  test("symbol tier: tests 3, exported top level 1, the rest 2", () => {
+    const tier = (relPath: string, lineText: string, inContainer = false) =>
+      p.symbolTier?.({ relPath, inContainer, lineText });
+    expect(tier("src/a.ts", "export class A {")).toBe(1);
+    expect(tier("src/a.ts", "export default function a() {")).toBe(1);
+    expect(tier("src/a.ts", "class A {")).toBe(2);
+    expect(tier("src/a.ts", "type A = string;")).toBe(2);
+    // A member line may start with `export` text only by chance; members are tier 2.
+    expect(tier("src/a.ts", "  run() {", true)).toBe(2);
+    expect(tier("src/a.test.ts", "export class A {")).toBe(3);
+    expect(tier("src/a.spec.tsx", "class A {")).toBe(3);
+    expect(tier("packages/x/test/a.ts", "export const a = 1;")).toBe(3);
+    expect(tier("__tests__/a.ts", "export const a = 1;")).toBe(3);
+  });
+
   test("ignored dirs and readiness config", () => {
     expect(p.ignoredDirs).toEqual(["node_modules", ".git", "dist", "build", "coverage"]);
     expect(p.readiness).toEqual({ quietMs: 500, capMs: 15_000 });

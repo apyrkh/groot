@@ -1,7 +1,7 @@
 ## 1. Core and provider
 
-- [ ] 1.1 Split `lsp_workspace_symbol` into a core search that returns entries (with the declaration line text) and the formatter; verify all existing workspace-symbol tests and goldens pass unchanged
-- [ ] 1.2 Add the optional provider hook `symbolTier` and the TS implementation (spec-file rule, `export` at line start, members tier 2); verify with unit tests on entries from both rules and a provider without the hook (all tier 2)
+- [x] 1.1 Split `lsp_workspace_symbol` into a core search that returns entries (with the declaration line text) and the formatter; verify all existing workspace-symbol tests and goldens pass unchanged
+- [x] 1.2 Add the optional provider hook `symbolTier` and the TS implementation (spec-file rule, `export` at line start, members tier 2); verify with unit tests on entries from both rules and a provider without the hook (all tier 2)
 
 ## 2. Shell command
 

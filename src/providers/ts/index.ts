@@ -16,6 +16,8 @@ const RESERVED = new Set(
 
 const SPEC_FILE = /\.(test|spec)\.[^/]+$/;
 const SPEC_DIR = /(^|\/)(test|tests|__tests__)\//;
+/** A declaration that starts with `export` (`export class`, `export default function`, ...). */
+const EXPORTED = /^\s*export\s/;
 /** Tool configs (`vite.config.ts`, `.eslintrc.cjs`) and declaration files. */
 const AUXILIARY_FILE = /(?:^|\/)(?:[^/]*\.config\.[^/.]+|\.[^/]+|[^/]*\.d\.[cm]?ts)$/;
 
@@ -125,6 +127,11 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     auxiliaryFile: (relPath) => AUXILIARY_FILE.test(relPath),
     outlineLabel: tsOutlineLabel,
     importLine: tsImportLine,
+    // By syntax only: `export { a }` lists and barrels are not followed (tier 2).
+    symbolTier({ relPath, inContainer, lineText }) {
+      if (SPEC_FILE.test(relPath) || SPEC_DIR.test(relPath)) return 3;
+      return !inContainer && EXPORTED.test(lineText) ? 1 : 2;
+    },
     validateNewName(name, oldName) {
       // A private name (`#count`) stays private: any identifier name after the `#`.
       if (oldName.startsWith("#")) {
