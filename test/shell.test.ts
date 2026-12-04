@@ -91,5 +91,9 @@ describe("groot shell command", () => {
     expect(missing.out).toBe("");
     expect(missing.err.trim().split("\n")).toHaveLength(1);
     expect(run("frobnicate").code).toBe(1);
+    // A typo in --dry-run must not write.
+    const typo = run("rename", "lookupToken", "findToken", "--dryrun");
+    expect(typo.code).toBe(1);
+    expect(typo.err).toContain('unknown flag "--dryrun"');
   });
 });

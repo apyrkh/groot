@@ -1041,7 +1041,7 @@ Prototype (branch `cli-spike`): a second front end over the unchanged `ToolCore`
 - So groot is 10 to 15 times slower than `rg`, but well under the 2 s bar. No daemon is needed for TypeScript.
 
 **2. Output size against the shell way** (o200k tokens, hono, 5 symbols with their file given):
-- `groot refs X` against `rg -n X`: mergePath 159 / 1,150, compose 207 / 2,831, HonoRequest 299 / 1,621, parseBody 222 / 2,177, getCookie 188 / 1,044. Sum 1,075 / 8,823 (8.2x less). `rg -nw` is about the same as `rg -n`.
+- `groot refs X` against `rg -n X`: mergePath 159 / 1,150, compose 207 / 2,831, HonoRequest 299 / 1,621, parseBody 222 / 2,177, getCookie 188 / 1,044. Sum 1,075 / 8,823 (8.2x less). `rg -nw` is a bit smaller (7,645, so 7.1x less).
 - `groot def X` against `cat` of the defining file: 141 / 2,897, 392 / 522, 471 / 3,890 (a 415-line class: the body is cut after 60 lines with a pointer), 152 / 2,123, 184 / 1,121. Sum 1,340 / 10,553 (7.9x less).
 - By name only, 3 of the 5 names are ambiguous in hono (`mergePath` and `HonoRequest` also exist in `src/client`, `parseBody` is also a method). That costs one more call, about 40 tokens.
 
@@ -1052,10 +1052,10 @@ Prototype (branch `cli-spike`): a second front end over the unchanged `ToolCore`
 - Delegation (1 run, told to delegate to a subagent): the subagent ran `groot refs` twice in the same way. The main agent had also run it twice before delegating. Pass, $0.094.
 - Compare S13 and the dogfood scan: with MCP, the same agents called groot tools 0 times.
 
-**Verdict: the idea passes.** A shell command with a 5-line `CLAUDE.md` block is called by the agent itself, every time, and by subagents too, where MCP tools were never called. Cold calls are 0.1 to 0.8 s on TypeScript, so no daemon is needed. The answers are about 8 times smaller than `rg -n` or `cat` of the file.
+**Verdict: the idea passes, as a first signal.** With a 5-line `CLAUDE.md` block, the agent called the shell command by itself in all 6 runs, and a subagent did too in the one delegation run. MCP tools got 0 calls in S13 and the dogfood scan, but those were other tasks and setups, so this is not a direct A/B. Cold calls are 0.1 to 0.8 s on TypeScript, so no daemon is needed. On 5 hono symbols, the answers are about 8 times smaller than `rg -n` or `cat` of the file.
 
 **Limits.**
-- n = 3 per arm, two tasks, both on `mergePath`. They sit at the turn floor, so turns say nothing; the control misses on `hono-callers` are a correctness signal, not a speed one.
+- n = 3 per arm, two tasks, both on `mergePath` in one repo, one model (sonnet). The 3/3 against 0/3 on `hono-callers` is one missed reference, not a general accuracy rate. They sit at the turn floor, so turns say nothing; the control misses on `hono-callers` are a correctness signal, not a speed one.
 - The ambiguous-name round trip happened in every run (`mergePath` exists twice in hono). It works, but it is one extra call. Methods with the same name (`Parameter.process_value`, `Option.process_value`) and test-file locals (12 matches for `Context` in hono) also make lists. The list is not cut yet.
 - The root rule is "nearest `.git`, else the working directory". A copy without `.git` uses the working directory.
 - Only TypeScript is measured. Python works in a quick try; Java would need a daemon.

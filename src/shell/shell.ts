@@ -42,6 +42,8 @@ interface Parsed {
 }
 
 const VALUE_FLAGS = new Set(["depth", "limit"]);
+// Unknown flags fail: a typo such as `--dryrun` must not turn a dry run into a write.
+const BOOL_FLAGS = new Set(["help", "no-body", "dry-run"]);
 
 function parseArgv(argv: readonly string[]): Parsed | string {
   const positional: string[] = [];
@@ -54,7 +56,8 @@ function parseArgv(argv: readonly string[]): Parsed | string {
         const value = v ?? argv[++i];
         if (value === undefined) return `--${k} needs a value`;
         flags.set(k, value);
-      } else flags.set(k, true);
+      } else if (BOOL_FLAGS.has(k) && v === undefined) flags.set(k, true);
+      else return `unknown flag "${a}"; run groot --help`;
     } else if (a === "-h") flags.set("help", true);
     else positional.push(a);
   }
@@ -103,7 +106,7 @@ function sameName(entry: string, name: string): boolean {
 const lastSegment = (name: string) => name.slice(name.lastIndexOf(".") + 1);
 
 function wordLine(text: string, word: string): number | undefined {
-  const re = new RegExp(`(^|[^\\w$])${word.replace(/[$]/g, "\\$")}($|[^\\w$])`);
+  const re = new RegExp(`(^|[^\\w$])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\w$])`);
   const lines = text.split("\n");
   const i = lines.findIndex((l) => re.test(l));
   return i < 0 ? undefined : i + 1;
