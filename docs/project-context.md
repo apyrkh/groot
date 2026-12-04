@@ -919,23 +919,72 @@ Goal 2: understand the code structure.
    - Gain: one exploration task on a medium repo ("where is X handled", "how does Y work"), with and without the map: turns, tokens, pass rate.
    - Cost: install size and start time of tree-sitter with the TypeScript, Python and Java grammars, through `npx` and `bunx`.
    - Cold starts: how long Python and Java servers take before the first `outline` answer on the bench repos (not measured in D7).
-5. `code-map` (needs: 4) — the tool. Only if the spike shows a gain. Full process.
-6. `module-graph` (needs: 5) — which files and folders import which: "what depends on this module", "what does this folder use". It comes from the same tree-sitter pass as the map. Only if item 5 is built.
-7. `cold-outline` (needs: 4) — `outline` answers from tree-sitter while the Python or Java server is still starting. Only if item 4 shows that those starts cost real time.
+   **Done 2026-12-04 (S13): no gain by the rule; see "Spike S13 result" below.**
+5. `code-map` (needs: 4) — the tool. Only if the spike shows a gain. Full process. **Dropped 2026-12-04: no gain by the rule; agents never called the map in 10 runs.**
+6. `module-graph` (needs: 5) — which files and folders import which: "what depends on this module", "what does this folder use". It comes from the same tree-sitter pass as the map. Only if item 5 is built. **Dropped 2026-12-04: it depends on item 5, which is dropped.**
+7. `cold-outline` (needs: 4) — `outline` answers from tree-sitter while the Python or Java server is still starting. Only if item 4 shows that those starts cost real time. **Dropped 2026-12-04: Python and TypeScript answer cold in about 0.3 s; only Java waits (7 to 17 s).**
 
 Proof and reach.
 
 8. `other-clients` (needs: —) — run groot in Codex CLI and Gemini CLI: it starts, lists the tools, and one refactor task is measured with and without groot. §0 says "works with any MCP client", and this was never tested. These clients have no LSP tool of their own, so the gain may be larger there. Needs the user's accounts for those clients.
 9. `post-release-docs` (needs: —) — the status line says that 0.6.0 is published. **Done with this plan:** the user published 0.6.0 on npm on 2026-12-04; tag `v0.6.0` is pushed.
-10. `release-v0-7` (needs: 1-9) — version 0.7.0. The README says only what was measured.
+10. `release-v0-7` (needs: 1-4, 8, 9; items 5, 6 and 7 are dropped) — version 0.7.0. The README says only what was measured.
 
-If the spike in item 4 shows no gain, items 5, 6 and 7 drop out and v0.7 is smaller.
+The spike in item 4 showed no gain, so items 5, 6 and 7 dropped out on 2026-12-04 and v0.7 is smaller.
 
 Not in this build order: Go and Rust (the user's rule: no new languages yet), `lsp_move_symbol` (S11: the servers cannot do it; run `spikes/s11-move-symbol.ts` again when a server release lists `refactor.move`), the daemon (tsgo cut the memory, the gate is not open), the config file, the plugin API.
 
 Open question for a later build order (the user's decision): tree-sitter could let groot do refactors that the servers cannot (move a symbol, fix Python imports on a move to another folder). Then groot rewrites code by its own rules, and "apply only what the server returns" no longer holds. That changes the product from a bridge to LSP into a refactoring engine. It is not in D8.
 
 Risk: items 4 to 7 are a guess until the spike. So the spike comes first, and the tools come only after it.
+
+### Spike S13 result (2026-12-04): agents did not call the map; drop items 5, 6 and 7
+
+D8 item 4 (`code-map-spike`). Prototype `spikes/s13-code-map.ts` with `spikes/s13/map.ts`; measure scripts `spikes/s13/*`, `spikes/s13-compare.ts`; raw data `spikes/results/s13-*` and `bench/results/ab-codemap.json`. Runtime: `web-tree-sitter` 0.27.2 (wasm) with the grammar wasm files of `@vscode/tree-sitter-wasm` 0.3.1. No native build, no install scripts, the same code runs under Bun and Node 24. Claude Code 2.1.336, sonnet, effort medium. Total spend $1.89.
+
+**The map.** Files by folder, top-level symbols (functions, classes, interfaces, types, enums, consts, namespaces) with one-line signatures and lines, methods one level down. Test and fixture files are one count per folder. When the budget is too small it degrades in this order: full → method names only → no method lists → names only, one line per file → exported names only → folder counts. The last line says the level and what was left out, with counts.
+
+**Rule, fixed before the paid run** (`spikes/results/s13-ab-plan.json`, the D7 item 5 rule): per task, the map arm against groot 0.6 by medians. Gain: equal or better pass count, and 2 fewer turns, or 15% fewer input tokens, or 15% lower cost. The map wins if one task gains and the other does not lose.
+
+**a. Gain: none. The map was never called.** Two exploration tasks, no tool named in the prompt: `hono-request-flow` (how a request gets from `app.fetch` to the handler) and `tse-parser-option` (which files, types and functions to change to add a parser option). 5 runs per arm. The map arm is groot 0.6 behind a spike proxy that adds `code_map`, plus one line in the server hints and one in `CLAUDE.md`.
+- hono: plain 5/5, 3 turns, $0.048, 51k input tokens. groot 5/5, 4 turns, $0.055, 56k. map 5/5, 4 turns, $0.059, 59k.
+- tse: plain 5/5, 4 turns, $0.057, 68k. groot 4/5, 5 turns, $0.072, 96k. map 5/5, 5 turns, $0.071, 96k.
+- `code_map` calls: 0 in 10 runs. 7 of 10 runs loaded tool schemas first (one even loaded `code_map`), then used `grep` on a name from the prompt or an existing option, and read 0 or 1 file. No groot tool was called in any groot or map run either.
+- By the rule: no gain on either task (turns equal; cost +7% and -1%). The one pass difference on tse is a single run in the groot arm.
+
+**b. Content against what exists** (tokens, o200k proxy):
+- hono `src` (190 source files): map 1 call, 4,800 at budget 5,000 (exported names), 29,300 in full. `outline` per file: 190 calls, 24,800 (depth 1: 16,000), 2.4 s.
+- tse `packages/typescript-estree/src` (56 files): map 2,200 (names), 8,700 full. `outline`: 56 calls, 10,700 (depth 1: 4,800).
+- click `src/click` (17 files): map 1,400 (names), 15,100 full. `outline`: 17 calls, 8,700 (depth 1: 3,000).
+- `lsp_workspace_symbol`: 100 to 310 per query, but it needs a name. It gives no folder view.
+- So the map gives the same picture in 1 call instead of 17 to 190. It is a real saving only for an agent that wants the picture, and the agents in (a) did not.
+
+**c. Cost: small.**
+- Install, darwin arm64, from a packed tarball with empty caches: both packages as dependencies add 26.8 MB unpacked (registry tarballs 1.2 + 2.1 MB; 17 grammars ship). Only the 5 grammars inside groot: 8.8 MB unpacked, 0.46 MB packed (of `web-tree-sitter`'s 4.7 MB, about 0.4 MB is needed). groot today installs about 74 MB.
+- First call: runtime init 3 ms, 5 grammars 11 ms, 16 ms in total. Cold `npx` 0.6 to 1.2 s, cold `bunx` 0.44 to 0.47 s.
+- Map of a whole repo, new process each time: hono (462 files) 0.55 s Bun, 0.68 s Node; vue (529) 0.75 to 0.9 s; tse (2,859) 1.2 to 1.4 s; mockito (1,016) 0.5 s; click 0.26 s. One folder takes under 0.1 s. No cache is needed at this size.
+
+**d. Cold starts of the existing servers** (groot start to the first `outline` answer, fresh copy each run):
+- Python (basedpyright, click): 0.34 s, 3 runs.
+- TypeScript (tsgo, hono): 0.29 to 0.35 s.
+- Java (jdtls, JDK 25, mockito): 17.0 s when it also starts the Gradle daemon, 6.6 s with the daemon already up.
+
+**e. Quality limits seen.**
+- Parse errors: 8 of 293 hono source files (the TS grammar 0.23.2 fails on newline-separated call signatures in interfaces), 3 in tse, 2 in vue, 0 in click and mockito. tree-sitter recovers; the symbols are still listed.
+- Signatures cut at 110 characters: 16 to 24% in TS repos (long object types and inline option types), 14% in click, 6% in mockito.
+- Tests and fixtures need path rules: 1,802 of 2,859 tse files are tests or fixtures. Without the rule the repo map is mostly fixture folders.
+- Exported is a syntax guess: `export { a }` lists are read, barrels are only counted (`5 re-exports`), not resolved.
+- One degrade level for the whole map is a cliff: hono `src` goes 29k → 6.6k → 4.8k → 1.6k tokens. A product would need levels per folder.
+- Signatures read well where the code has written types (TS, Java, typed Python). Untyped Python and JS show only parameter names.
+
+**Verdict by the rule: no gain.** The cost is low; the blocker is that agents do not call the tool. On these tasks the first move is a `grep` for a name from the prompt, and 3 to 5 turns finish the task.
+
+**What this result means, and what it does not.** The two tasks finish in 3 to 5 turns with `grep`. They sit at the floor, so no tool could show a gain on them. The result says that agents do not reach for a map, or for any groot read tool, on tasks like these. It does not say that a map has no value on a hard orientation task. The open question about tree-sitter stays with the user (see above). Look at a map again only with evidence from real sessions, where an agent runs chains of `ls`, `find` and reads to learn a folder.
+
+Recommendations:
+- Item 5 `code-map`: **dropped 2026-12-04.** No calls in 10 runs, even with a hint in the server instructions and in `CLAUDE.md`. Look again only with evidence from real sessions of agents running chains of `ls` and `find` to learn a folder.
+- Item 6 `module-graph`: **dropped 2026-12-04.** It needs item 5.
+- Item 7 `cold-outline`: **dropped 2026-12-04.** Python answers `outline` in 0.34 s, the same as TypeScript. Only Java waits (7 to 17 s), and Java is only kept green. Not worth a tree-sitter dependency.
 
 ### Spike S14 result (2026-12-04): an after-edit error hook works only as a client-specific recipe; no product item
 

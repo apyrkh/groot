@@ -214,11 +214,12 @@ async function run(srv: Srv): Promise<Json> {
       const lines = read(rel).split("\n");
       const whole = { start: { line: 0, character: 0 }, end: { line: lines.length - 1, character: 0 } };
       // Push diagnostics, else pull.
-      let ds = diags.get(join(root, rel));
-      if (!ds) {
+      let pushed = diags.get(join(root, rel));
+      if (!pushed) {
         const p = await c.request("textDocument/diagnostic", { textDocument: { uri } });
-        ds = p.result?.items ?? [];
+        pushed = p.result?.items ?? [];
       }
+      const ds: Json[] = pushed ?? [];
       const file: Json = { diagnostics: ds.map((d: Json) => `${d.range.start.line + 1}:${d.range.start.character + 1} ${d.code ?? ""} ${String(d.message).slice(0, 80)}`) };
       const ask = async (only: string[] | undefined, diagnostics: Json[], range = whole) => {
         const t = performance.now();

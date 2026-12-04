@@ -6,6 +6,7 @@ import {
   checkStart,
   hasGroot,
   hasInstr,
+  hasMap,
   parseStream,
   type StartInfo,
 } from "../../bench/ab/stream";
@@ -13,10 +14,20 @@ import {
 describe("arms", () => {
   test("the default set stays the four original arms; the instr arms are extra", () => {
     expect(ARMS).toEqual(["plain", "plain+groot", "rich", "rich+groot"]);
-    expect(ALL_ARMS).toEqual([...ARMS, "plain+groot+instr", "rich+groot+instr"]);
+    expect(ALL_ARMS).toEqual([
+      ...ARMS,
+      "plain+groot+instr",
+      "rich+groot+instr",
+      "plain+groot+instr+map",
+    ]);
   });
   test("instr arms have groot and the block", () => {
-    expect(ALL_ARMS.filter(hasInstr)).toEqual(["plain+groot+instr", "rich+groot+instr"]);
+    expect(ALL_ARMS.filter(hasInstr)).toEqual([
+      "plain+groot+instr",
+      "rich+groot+instr",
+      "plain+groot+instr+map",
+    ]);
+    expect(ALL_ARMS.filter(hasMap)).toEqual(["plain+groot+instr+map"]);
     expect(hasGroot("plain+groot+instr")).toBe(true);
     expect(hasGroot("rich")).toBe(false);
   });

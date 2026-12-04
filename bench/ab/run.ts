@@ -40,13 +40,23 @@ import {
   useRateTable,
 } from "./report";
 import { selfTest } from "./selftest";
-import { ALL_ARMS, ARMS, type Arm, checkStart, hasGroot, hasInstr, parseStream } from "./stream";
+import {
+  ALL_ARMS,
+  ARMS,
+  type Arm,
+  checkStart,
+  hasGroot,
+  hasInstr,
+  hasMap,
+  parseStream,
+} from "./stream";
 import { type Kind, TASKS, type Task, taskById } from "./tasks";
 import {
   addInstructions,
   checkClone,
   cleanup,
   git,
+  MAP_INSTRUCTION,
   makeCopy,
   type Repo,
   SHAS,
@@ -60,6 +70,8 @@ const guidancePath = join(abDir, "rich-guidance.md");
 // groot's own dev dependency, as in bench/tokens.ts.
 const pyServerPath = join(repoRoot, "node_modules/.bin/basedpyright-langserver");
 const javaEnv = javaEnvOf(process.env);
+// S13 (code-map-spike): the spike proxy that adds `code_map` to groot, for the map arm only.
+const mapServerPath = join(repoRoot, "spikes/s13/server.ts");
 const RUN_TIMEOUT_MS = 15 * 60_000;
 
 interface Preset {
@@ -106,9 +118,21 @@ const PRESETS: Record<string, Preset> = {
     perRunCap: 0.5,
     arms: ["plain", "plain+groot+instr"],
   },
+  // S13 code-map-spike (D8 item 4): exploration tasks; groot as shipped vs groot plus the map.
+  codemap: {
+    tasks: ["hono-request-flow", "tse-parser-option"],
+    repeats: 5,
+    cap: 3,
+    perRunCap: 0.4,
+    arms: ["plain", "plain+groot+instr", "plain+groot+instr+map"],
+  },
   full: {
     tasks: TASKS.filter(
-      (t) => !NOISY_TASKS.includes(t.id) && !["hono-move-url", "vue-fix-imports"].includes(t.id),
+      (t) =>
+        !NOISY_TASKS.includes(t.id) &&
+        !["hono-move-url", "vue-fix-imports", "hono-request-flow", "tse-parser-option"].includes(
+          t.id,
+        ),
     ).map((t) => t.id),
     repeats: 5,
     cap: 100,
@@ -244,7 +268,10 @@ function armFiles(dir: string, arm: Arm): { settingsPath: string; mcpPath: strin
   const settingsPath = join(dir, "settings.json");
   const mcpPath = join(dir, "mcp.json");
   writeFileSync(settingsPath, JSON.stringify(SETTINGS));
-  writeFileSync(mcpPath, JSON.stringify(mcpConfig(arm, cliPath, pyServerPath, javaEnv)));
+  writeFileSync(
+    mcpPath,
+    JSON.stringify(mcpConfig(arm, cliPath, pyServerPath, javaEnv, mapServerPath)),
+  );
   return { settingsPath, mcpPath };
 }
 
@@ -308,7 +335,7 @@ async function runOne(
   const ws = makeCopy(it.task.repo);
   try {
     it.task.setup?.(ws.dir);
-    if (hasInstr(it.arm)) addInstructions(ws.dir);
+    if (hasInstr(it.arm)) addInstructions(ws.dir, hasMap(it.arm) ? MAP_INSTRUCTION : "");
     const files = armFiles(runDir, it.arm);
     const cmd = buildArm({
       arm: it.arm,
@@ -572,7 +599,7 @@ async function probe(): Promise<boolean> {
     ];
     for (const c of cases) {
       api.requests.length = 0;
-      if (hasInstr(c.arm)) writeInstructions(ws.dir);
+      if (hasInstr(c.arm)) writeInstructions(ws.dir, hasMap(c.arm) ? MAP_INSTRUCTION : "");
       const files = armFiles(join(cfgDir, c.label.replace(/\W+/g, "-")), c.arm);
       const cmd = buildArm({
         arm: c.arm,
@@ -711,7 +738,7 @@ async function main(): Promise<number> {
       console.log(`    env: ${envText}`);
       if (hasGroot(it.arm)) {
         console.log(
-          `    mcp: ${JSON.stringify(mcpConfig(it.arm, cliPath, pyServerPath, javaEnv))}`,
+          `    mcp: ${JSON.stringify(mcpConfig(it.arm, cliPath, pyServerPath, javaEnv, mapServerPath))}`,
         );
       }
       console.log(`    claude ${cmd.args.map(quote).join(" ")}`);

@@ -4,10 +4,12 @@
   "type": "module",
   "description": "Throwaway spike scripts for engine-spikes. Not shipped.",
   "dependencies": {
+    "@vscode/tree-sitter-wasm": "0.3.1",
     "@vtsls/language-server": "0.3.0",
     "typescript": "6.0.3",
     "typescript-language-server": "6.1.0",
-    "typescript7": "npm:typescript@7.0.2"
+    "typescript7": "npm:typescript@7.0.2",
+    "web-tree-sitter": "0.27.2"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",

@@ -1,0 +1,7 @@
+{
+  "what": "time from groot start (node dist/cli.js, groot 0.6.0) to the first outline answer (depth 1), each run in a fresh APFS copy, so a new server and a new jdtls data folder",
+  "method": "bun spikes/s13-compare.ts cold <repo> <file> <runs>; darwin arm64, on battery",
+  "python": {"repo": "click", "server": "basedpyright", "file": "src/click/core.py", "firstOutlineMs": [342, 341, 344]},
+  "typescript": {"repo": "hono", "server": "tsgo (default)", "file": "src/hono-base.ts", "firstOutlineMs": [328, 351, 289]},
+  "java": {"repo": "mockito", "server": "jdtls, JDK 25", "file": "mockito-core/src/main/java/org/mockito/Mockito.java", "firstOutlineMs": [17039, 6617], "note": "run 1 also started the Gradle daemon; run 2 found it running"}
+}

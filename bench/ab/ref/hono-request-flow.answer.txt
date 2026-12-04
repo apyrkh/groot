@@ -1,0 +1,5 @@
+ANSWER:
+src/hono-base.ts: Hono.fetch calls #dispatch
+src/hono-base.ts: #dispatch calls this.router.match(method, path) (SmartRouter in src/router/smart-router/router.ts)
+src/hono-base.ts: #dispatch creates a Context (src/context.ts)
+src/hono-base.ts: one handler is called directly; more handlers go through compose (src/compose.ts)

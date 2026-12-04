@@ -1,0 +1,110 @@
+[
+ {
+  "task": "hono-request-flow",
+  "arm": "plain+groot+instr+map",
+  "n": 5,
+  "mapFirst": 0,
+  "runsWithMap": 0,
+  "medianReads": 1,
+  "medianBash": 2,
+  "medianOtherGroot": 0,
+  "firstTools": [
+   "ToolSearch",
+   "Bash",
+   "ToolSearch",
+   "ToolSearch",
+   "ToolSearch"
+  ],
+  "mapPaths": []
+ },
+ {
+  "task": "hono-request-flow",
+  "arm": "plain+groot+instr",
+  "n": 5,
+  "mapFirst": 0,
+  "runsWithMap": 0,
+  "medianReads": 1,
+  "medianBash": 2,
+  "medianOtherGroot": 0,
+  "firstTools": [
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "mapPaths": []
+ },
+ {
+  "task": "hono-request-flow",
+  "arm": "plain",
+  "n": 5,
+  "mapFirst": 0,
+  "runsWithMap": 0,
+  "medianReads": 1,
+  "medianBash": 1,
+  "medianOtherGroot": 0,
+  "firstTools": [
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "mapPaths": []
+ },
+ {
+  "task": "tse-parser-option",
+  "arm": "plain+groot+instr+map",
+  "n": 5,
+  "mapFirst": 0,
+  "runsWithMap": 0,
+  "medianReads": 0,
+  "medianBash": 4,
+  "medianOtherGroot": 0,
+  "firstTools": [
+   "ToolSearch",
+   "Bash",
+   "ToolSearch",
+   "ToolSearch",
+   "Bash"
+  ],
+  "mapPaths": []
+ },
+ {
+  "task": "tse-parser-option",
+  "arm": "plain+groot+instr",
+  "n": 5,
+  "mapFirst": 0,
+  "runsWithMap": 0,
+  "medianReads": 0,
+  "medianBash": 4,
+  "medianOtherGroot": 0,
+  "firstTools": [
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "mapPaths": []
+ },
+ {
+  "task": "tse-parser-option",
+  "arm": "plain",
+  "n": 5,
+  "mapFirst": 0,
+  "runsWithMap": 0,
+  "medianReads": 0,
+  "medianBash": 3,
+  "medianOtherGroot": 0,
+  "firstTools": [
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "mapPaths": []
+ }
+]
