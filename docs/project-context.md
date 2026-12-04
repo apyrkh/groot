@@ -1,9 +1,10 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.7.0 built, 2026-12-04 (D9 items 1-5 and the fixes #81, #82, #83, plus the release change `release-v0-7`; the npm publish and the git tag are the user's steps and are not done). D9 item 6 (`dogfood-rescan`) is still open and decides what comes after 0.7. v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.7.0 built, 2026-12-04 (D9 items 1-5 and 8, and the fixes #81, #82, #83, #87, plus the release change `release-v0-7`, PR #86; the npm publish and the git tag are the user's steps and are not done). D9 item 6 (`dogfood-rescan`) is still open. v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
 > **Current build order: D9** (v0.7, planned on 2026-12-04 with the user. D8 is closed; D7 is done, version 0.6.0)
+> **Judgement reset (2026-12-04):** the verdicts on groot's value from spikes S13-S18, from the D7 and D8 A/B tasks and from the session scans are provisional, not decisions. The numbers stay. Read "Judgement reset (2026-12-04)" in D9 before D8 and D9.
 
 ---
 
@@ -850,7 +851,7 @@ Build order. `needs` shows the dependencies. Rules: the same as A8. Items 2, 3, 
    - `GROOT_TS_ENGINE=ts-ls` stays as the way back, and the fallback to ts-ls on a failed start stays.
    - Measure: cold start and RSS on hono and typescript-eslint, and the full test suite on both engines.
    - Found in `code-actions`: on a TS 6 workspace tsgo's import quick fixes are not usable (`.js` subpath candidates such as `@vue/shared/src/index.js`, added semicolons, a 4-space re-indent it cannot be told per file), so under a tsgo default `lsp_fix_imports` must use ts-ls there.
-5. `code-actions` (needs: —) — a new tool, limited to import work: organize imports, add missing imports, remove unused imports, for the files the agent names. Same safety rules as `lsp_rename`: it applies only what the server returns. Use case: after the agent moves or deletes code, the imports are wrong, and the agent fixes them by hand (it searches for the right import path through aliases and barrels, then runs the type check again). Measure: one A/B task with and without groot in a repo with path aliases. The README claims it only if the task shows a gain. Organize (sorting) was dropped on 2026-12-03: spike S12 shows it rewrites import blocks the agent did not touch, in the server's style. **Done 2026-12-03: `lsp_fix_imports` (TS on ts-ls and tsgo; Python adds only; Java not supported). A/B `vue-fix-imports`: groot used 5/5, pass 5/5 both arms, no turn or $ saving (turns 7 to 8); no README claim.** Removed in v0.7 (D8 item 3): no gain, and agents never called it on their own.
+5. `code-actions` (needs: —) — a new tool, limited to import work: organize imports, add missing imports, remove unused imports, for the files the agent names. Same safety rules as `lsp_rename`: it applies only what the server returns. Use case: after the agent moves or deletes code, the imports are wrong, and the agent fixes them by hand (it searches for the right import path through aliases and barrels, then runs the type check again). Measure: one A/B task with and without groot in a repo with path aliases. The README claims it only if the task shows a gain. Organize (sorting) was dropped on 2026-12-03: spike S12 shows it rewrites import blocks the agent did not touch, in the server's style. **Done 2026-12-03: `lsp_fix_imports` (TS on ts-ls and tsgo; Python adds only; Java not supported). A/B `vue-fix-imports`: groot used 5/5, pass 5/5 both arms, no turn or $ saving (turns 7 to 8); no README claim.** **Provisional (see Judgement reset, 2026-12-04):** the reason only; the removal is an event. Removed in v0.7 (D8 item 3): no gain, and agents never called it on their own.
 6. `move-symbol-spike` (needs: —) — a spike: can the TS server move a function or a class to another file and update every import, through LSP, on ts-ls and on tsgo? No tool in this build order. It becomes an item of the next build order only if the spike shows it is reliable. **Done 2026-12-03 (S11, A7): not reliable, so it is dropped. tsgo offers no move refactor (0 of 8). ts-ls passes 5 of 8: it leaves broken imports in a second tsconfig project (hono tests) and can only create a new file. No tool: dropped from the next build order because neither engine moves a symbol reliably; revisit when a server release changes this.**
 7. `release-v0-6` (needs: 1-6) — version 0.6.0. The README says only what was measured. **Done 2026-12-03: version 0.6.0; the README lists `lsp_move_file` and gives one measured line (first call about 0.1 s on hono). The npm publish is the user's step.**
 
@@ -896,7 +897,9 @@ Phase 1 of `tsgo-default` (OpenSpec change `tsgo-default`, design decisions 1-4)
 
 ## D8. v0.7 — ambient help: errors with the edit, and a code map (planned 2026-12-04)
 
-Why: the user's goals for groot (2026-12-04) are that agents finish refactors in fewer turns, and that agents understand the code structure better through symbols. In short: bring to an LLM what LSP brings to people, with tree-sitter where it helps. The lesson from D7: items that came from a measurement gave the wins (1 call per move, first calls about 10x faster), and items that came from an idea did not (`lsp_fix_imports` showed no gain, two spikes ended in "the servers cannot do it"). People do not call LSP: it works around them. An agent must choose to call a tool, and every call is a turn. So this build order puts information into answers the agent already gets, and adds one map for structure. The user agreed to this order on 2026-12-04.
+**Provisional (see Judgement reset, 2026-12-04):** read "Judgement reset (2026-12-04)" in D9 first. The verdicts in D8 and in its spike results are not decisions. The numbers stay.
+
+Why: the user's goals for groot (2026-12-04) are that agents finish refactors in fewer turns, and that agents understand the code structure better through symbols. In short: bring to an LLM what LSP brings to people, with tree-sitter where it helps. **Provisional (see Judgement reset, 2026-12-04):** The lesson from D7: items that came from a measurement gave the wins (1 call per move, first calls about 10x faster), and items that came from an idea did not (`lsp_fix_imports` showed no gain, two spikes ended in "the servers cannot do it"). People do not call LSP: it works around them. An agent must choose to call a tool, and every call is a turn. So this build order puts information into answers the agent already gets, and adds one map for structure. The user agreed to this order on 2026-12-04.
 
 Language rules: the same as D7 (TypeScript first, Python as the second check, Java only kept green in CI, no new languages). **Changed 2026-12-04 (the user): TypeScript and JavaScript are the only focus. Python and Java are frozen at the 0.6 level: code, fixtures and tests stay, no new work. Their real-server tests (`test/tools/python.test.ts`, `test/tools/java.test.ts`) leave `bun run test` and `bun run verify`, which now run in parallel (`bun test --parallel`). Run them with `bun run test:frozen` (Java also needs `GROOT_TEST_JAVA=1`, jdtls and a JDK 25+). In CI they run only by hand (`workflow_dispatch`, job `frozen-languages`).**
 
@@ -911,9 +914,9 @@ Build order. `needs` shows the dependencies. Items 1, 2, 4 and 8 do not depend o
 Goal 1: fewer turns in refactors.
 
 1. `edit-diagnostics` (needs: —) — `lsp_rename` and `lsp_move_file` return the new errors in the files they changed, in the same answer. Today the agent spends one more turn on a type check after a refactor. On a workspace below TypeScript 7 the errors come from the ts-ls server (the D7 rule: no errors that the project's own `tsc` does not report). Measure: turns per refactor task on the existing A/B tasks, with and without it. Full process.
-   **Closed 2026-12-04 without a merge (PR #72 closed): no measured gain, and edits got slower. The branch `edit-diagnostics` stays for its run records.**
-2. `edit-hook-spike` (needs: —) — a spike: in Claude Code, a hook reports new errors after the agent's own `Edit`, with no tool call. It answers: can a hook reach a running groot, what does it cost per edit, and does it save turns on one task. Only for clients with hooks, so no product change in this build order. **Done 2026-12-04 (S14): no product item; see "Spike S14 result" below.**
-3. `fix-imports-verdict` (needs: 1) — keep or remove `lsp_fix_imports`. The data: how often agents call it on their own in the A/B runs of item 1 and in dogfood use, and whether it saves turns there. If it does not, remove the tool and get its 94 schema tokens back. **Done 2026-12-04: removed.** The D7 A/B task `vue-fix-imports` (built for the tool): agents called it 5 of 5 times and it saved nothing (7 to 8 turns, same cost, same pass rate). In the D8 item 1 runs (`hono-rename`, `hono-move-url`, 18 runs) agents called it on their own 0 times (the run records are on the parked `edit-diagnostics` branch, draft PR #72), and there is no dogfood use on record.
+   **Provisional (see Judgement reset, 2026-12-04):** the reason "no measured gain" only; the closing is an event. **Closed 2026-12-04 without a merge (PR #72 closed): no measured gain, and edits got slower. The branch `edit-diagnostics` stays for its run records.**
+2. `edit-hook-spike` (needs: —) — a spike: in Claude Code, a hook reports new errors after the agent's own `Edit`, with no tool call. It answers: can a hook reach a running groot, what does it cost per edit, and does it save turns on one task. Only for clients with hooks, so no product change in this build order. **Provisional (see Judgement reset, 2026-12-04):** **Done 2026-12-04 (S14): no product item; see "Spike S14 result" below.**
+3. `fix-imports-verdict` (needs: 1) — keep or remove `lsp_fix_imports`. The data: how often agents call it on their own in the A/B runs of item 1 and in dogfood use, and whether it saves turns there. If it does not, remove the tool and get its 94 schema tokens back. **Provisional (see Judgement reset, 2026-12-04):** the reason only ("it saved nothing"); the removal is an event and the counts stay. **Done 2026-12-04: removed.** The D7 A/B task `vue-fix-imports` (built for the tool): agents called it 5 of 5 times and it saved nothing (7 to 8 turns, same cost, same pass rate). In the D8 item 1 runs (`hono-rename`, `hono-move-url`, 18 runs) agents called it on their own 0 times (the run records are on the parked `edit-diagnostics` branch, draft PR #72), and there is no dogfood use on record.
 
 Goal 2: understand the code structure.
 
@@ -921,10 +924,10 @@ Goal 2: understand the code structure.
    - Gain: one exploration task on a medium repo ("where is X handled", "how does Y work"), with and without the map: turns, tokens, pass rate.
    - Cost: install size and start time of tree-sitter with the TypeScript, Python and Java grammars, through `npx` and `bunx`.
    - Cold starts: how long Python and Java servers take before the first `outline` answer on the bench repos (not measured in D7).
-   **Done 2026-12-04 (S13): no gain by the rule; see "Spike S13 result" below.**
-5. `code-map` (needs: 4) — the tool. Only if the spike shows a gain. Full process. **Dropped 2026-12-04: no gain by the rule; agents never called the map in 10 runs.**
-6. `module-graph` (needs: 5) — which files and folders import which: "what depends on this module", "what does this folder use". It comes from the same tree-sitter pass as the map. Only if item 5 is built. **Dropped 2026-12-04: it depends on item 5, which is dropped.**
-7. `cold-outline` (needs: 4) — `outline` answers from tree-sitter while the Python or Java server is still starting. Only if item 4 shows that those starts cost real time. **Dropped 2026-12-04: Python and TypeScript answer cold in about 0.3 s; only Java waits (7 to 17 s).**
+   **Provisional (see Judgement reset, 2026-12-04):** **Done 2026-12-04 (S13): no gain by the rule; see "Spike S13 result" below.**
+5. `code-map` (needs: 4) — the tool. Only if the spike shows a gain. Full process. **Provisional (see Judgement reset, 2026-12-04):** **Dropped 2026-12-04: no gain by the rule; agents never called the map in 10 runs.**
+6. `module-graph` (needs: 5) — which files and folders import which: "what depends on this module", "what does this folder use". It comes from the same tree-sitter pass as the map. Only if item 5 is built. **Provisional (see Judgement reset, 2026-12-04):** **Dropped 2026-12-04: it depends on item 5, which is dropped.**
+7. `cold-outline` (needs: 4) — `outline` answers from tree-sitter while the Python or Java server is still starting. Only if item 4 shows that those starts cost real time. **Provisional (see Judgement reset, 2026-12-04):** the drop only; the start times are measurements. **Dropped 2026-12-04: Python and TypeScript answer cold in about 0.3 s; only Java waits (7 to 17 s).**
 
 Proof and reach.
 
@@ -934,7 +937,7 @@ Proof and reach.
 10. `release-v0-7` (needs: 1-4, 8, 9; items 5, 6 and 7 are dropped) — version 0.7.0. The README says only what was measured.
    **Moved 2026-12-04 to D9 item 7 (`release-v0-7`).**
 
-The spike in item 4 showed no gain, so items 5, 6 and 7 dropped out on 2026-12-04 and v0.7 is smaller.
+**Provisional (see Judgement reset, 2026-12-04):** The spike in item 4 showed no gain, so items 5, 6 and 7 dropped out on 2026-12-04 and v0.7 is smaller.
 
 Not in this build order: Go and Rust (the user's rule: no new languages yet), `lsp_move_symbol` (S11: the servers cannot do it; run `spikes/s11-move-symbol.ts` again when a server release lists `refactor.move`), the daemon (tsgo cut the memory, the gate is not open), the config file, the plugin API.
 
@@ -945,6 +948,8 @@ Open question for a later build order (the user's decision): tree-sitter could l
 Risk: items 4 to 7 are a guess until the spike. So the spike comes first, and the tools come only after it.
 
 ### Spike S13 result (2026-12-04): agents did not call the map; drop items 5, 6 and 7
+
+**Provisional (see Judgement reset, 2026-12-04):** the verdict in the heading and in this section. The numbers are measurements and stay.
 
 D8 item 4 (`code-map-spike`). Prototype `spikes/s13-code-map.ts` with `spikes/s13/map.ts`; measure scripts `spikes/s13/*`, `spikes/s13-compare.ts`; raw data `spikes/results/s13-*` and `bench/results/ab-codemap.json`. Runtime: `web-tree-sitter` 0.27.2 (wasm) with the grammar wasm files of `@vscode/tree-sitter-wasm` 0.3.1. No native build, no install scripts, the same code runs under Bun and Node 24. Claude Code 2.1.336, sonnet, effort medium. Total spend $1.89.
 
@@ -983,16 +988,18 @@ D8 item 4 (`code-map-spike`). Prototype `spikes/s13-code-map.ts` with `spikes/s1
 - One degrade level for the whole map is a cliff: hono `src` goes 29k → 6.6k → 4.8k → 1.6k tokens. A product would need levels per folder.
 - Signatures read well where the code has written types (TS, Java, typed Python). Untyped Python and JS show only parameter names.
 
-**Verdict by the rule: no gain.** The cost is low; the blocker is that agents do not call the tool. On these tasks the first move is a `grep` for a name from the prompt, and 3 to 5 turns finish the task.
+**Provisional (see Judgement reset, 2026-12-04):** **Verdict by the rule: no gain.** The cost is low; the blocker is that agents do not call the tool. On these tasks the first move is a `grep` for a name from the prompt, and 3 to 5 turns finish the task.
 
 **What this result means, and what it does not.** The two tasks finish in 3 to 5 turns with `grep`. They sit at the floor, so no tool could show a gain on them. The result says that agents do not reach for a map, or for any groot read tool, on tasks like these. It does not say that a map has no value on a hard orientation task. The open question about tree-sitter stays with the user (see above). Look at a map again only with evidence from real sessions, where an agent runs chains of `ls`, `find` and reads to learn a folder.
 
-Recommendations:
+**Provisional (see Judgement reset, 2026-12-04):** Recommendations:
 - Item 5 `code-map`: **dropped 2026-12-04.** No calls in 10 runs, even with a hint in the server instructions and in `CLAUDE.md`. Look again only with evidence from real sessions of agents running chains of `ls` and `find` to learn a folder.
 - Item 6 `module-graph`: **dropped 2026-12-04.** It needs item 5.
 - Item 7 `cold-outline`: **dropped 2026-12-04.** Python answers `outline` in 0.34 s, the same as TypeScript. Only Java waits (7 to 17 s), and Java is only kept green. Not worth a tree-sitter dependency.
 
 ### Spike S14 result (2026-12-04): an after-edit error hook works only as a client-specific recipe; no product item
+
+**Provisional (see Judgement reset, 2026-12-04):** the verdict "no product item" in the heading and in this section. The numbers and the facts about what a hook can reach stay.
 
 D8 item 2 (`edit-hook-spike`). Scripts `spikes/s14-edit-hook.ts` (latency), `spikes/s14-ab.ts` (A/B), hook `spikes/s14/hook-tsc.mjs`. Raw data `spikes/results/s14-*`. Claude Code 2.1.336, hono (TypeScript 6.0.3), tsgo 7.0.0-dev, sonnet, 3 repeats per arm. Total spend about $1.1.
 
@@ -1023,7 +1030,7 @@ D8 item 2 (`edit-hook-spike`). Scripts `spikes/s14-edit-hook.ts` (latency), `spi
 
 **c. Noise.** On the forced-Edit task, each hook run fired 6 to 7 times and reported errors 5 to 6 times. Error counts after each edit: 24, 22, 21, 20, 19, then 0 (and 24, 24, 5, 3, 2, 1, 0). Almost every report was an error that only existed because the agent was between two edits of one change. The agent did not stop for them (pass 3/3, no extra turns), but it read about 100 error lines per run that it would have found out in one final check. Hook time per edit was 0.9 s when incremental, 3 to 5 s on the first and the last edit.
 
-**Verdict: no product item.** Reasons:
+**Provisional (see Judgement reset, 2026-12-04):** the verdict and the value reasons (the gain, the noise, "not worth"); the facts about hooks are not provisional. **Verdict: no product item.** Reasons:
 - The reach is one client. Hooks exist in Claude Code and a few others; groot's promise is any MCP client.
 - groot cannot ship the hook, and the only route to a running groot (`mcp_tool`) does not feed the model without a JSON-returning tool.
 - The project's own `tsc` as a command hook needs no groot at all, and it is the only checker that meets the trust rule at 0.7 s.
@@ -1032,6 +1039,8 @@ D8 item 2 (`edit-hook-spike`). Scripts `spikes/s14-edit-hook.ts` (latency), `spi
 - Item 1 (`edit-diagnostics`) is the better route: the errors come in the answer of a refactor tool the agent already called, in any client.
 
 ### Spike S15 result (2026-12-04): groot starts in Codex CLI and its tools work; no gain on two refactors
+
+**Provisional (see Judgement reset, 2026-12-04):** "no gain" in the heading and in this section. That groot starts and works in Codex CLI is a fact. The numbers stay.
 
 D8 item 8 (`other-clients`), Codex CLI only. Script `spikes/s15-codex.ts`, raw data `spikes/results/s15-*.json`. Codex CLI 0.172.0, its default model `gpt-6-luna` with the default effort, hono at the pinned commit, tasks `hono-rename` and `hono-move-url` from `bench/ab/tasks.ts` (same prompt, same check), a fresh copy per run, 3 runs per arm, arms interleaved. `codex exec --json --ephemeral --ignore-user-config -s workspace-write`. groot is the local build, added per run with `-c mcp_servers.groot.*`. The groot arm also has groot's shipped instructions as `AGENTS.md`. Gemini CLI is not installed: skipped.
 
@@ -1054,11 +1063,13 @@ D8 item 8 (`other-clients`), Codex CLI only. Script `spikes/s15-codex.ts`, raw d
 - Shell in the plain arm, rename: `rg` 5, `python3` 3, `git` 3, `sed` 1. Move: `rg` 18, `cat` 6, `git` 6, `python3` 5, `sed` 4, `tsc` 3, `head` 2, `find` 2, `ls` 2, `vitest` 1. Edits were `python3` or `sed` scripts, and 2 patch-tool edits in one run.
 - So Codex picks the right groot tool for a rename or a move in every run, with no hint beyond `AGENTS.md`. It still uses `rg` to look first and `rg`, `cat` and `sed` for reads, as Claude Code did in S13. It does not trust the result alone: it ran `tsc` or `lsp_diagnostics` after.
 
-**Verdict.** "Works with any MCP client" holds for Codex CLI: start, tools listed, calls work, and the agent uses the refactor tools by itself. By the rule there is no gain in Codex on these two tasks (and on two tasks, one model and 3 runs per arm, this is a first signal, not a rate): a plain Codex does a rename in about 3 calls with `rg` and a script. Move needs the approval key and still costs more than plain here.
+**Provisional (see Judgement reset, 2026-12-04):** the "no gain" part only. **Verdict.** "Works with any MCP client" holds for Codex CLI: start, tools listed, calls work, and the agent uses the refactor tools by itself. By the rule there is no gain in Codex on these two tasks (and on two tasks, one model and 3 runs per arm, this is a first signal, not a rate): a plain Codex does a rename in about 3 calls with `rg` and a script. Move needs the approval key and still costs more than plain here.
 
 **Limits.** n = 3 per arm and two tasks. One model. Non-interactive mode only (the interactive TUI asks for approval by itself, so the key may not be needed there; not tested). No turn count in Codex, so "calls" and "messages" stand in. Plain arm has `rg` (the Claude Code A/B hides `rg` and `fd` in plain arms; here it was left on, as a Codex user has it). Token numbers are Codex's own usage events, not a price. Wall time includes the groot start in the groot arm. The `hono-move-url` check is strict about the old path (see c). `--ignore-user-config` removed the user's other MCP servers, plugins and instructions; no `AGENTS.md` was found in `~/.codex`. Quota: no rate-limit or quota error in any run.
 
 ### Spike S16 result (2026-12-04): agents call `groot` as a shell command on their own; no daemon needed
+
+**Provisional (see Judgement reset, 2026-12-04):** the adoption verdict ("agents call `groot` on their own") in the heading and in this section: 6 of 6 probe runs are an anecdote, not a rate. The latency and size numbers stay. The shell command as the direction is the owner's decision and is not provisional.
 
 Why: a scan of the user's real Claude Code sessions (about 23,000 tool calls) showed that 82-91% of calls happen in subagents, that agents work almost only through the shell (`cat`, `sed -n`, `rg`), and that groot's MCP tools were called 0 times, even in this repo. Instructions about shell commands ("prefer `rg`") are followed. The user reopened the CLI line for this spike (see the D8 text).
 
@@ -1083,7 +1094,7 @@ Prototype (branch `cli-spike`): a second front end over the unchanged `ToolCore`
 - Delegation (1 run, told to delegate to a subagent): the subagent ran `groot refs` twice in the same way. The main agent had also run it twice before delegating. Pass, $0.094.
 - Compare S13 and the dogfood scan: with MCP, the same agents called groot tools 0 times.
 
-**Verdict: the idea passes, as a first signal.** With a 5-line `CLAUDE.md` block, the agent called the shell command by itself in all 6 runs, and a subagent did too in the one delegation run. MCP tools got 0 calls in S13 and the dogfood scan, but those were other tasks and setups, so this is not a direct A/B. Cold calls are 0.1 to 0.8 s on TypeScript, so no daemon is needed. On 5 hono symbols, the answers are about 8 times smaller than `rg -n` or `cat` of the file.
+**Provisional (see Judgement reset, 2026-12-04):** the adoption part only. **Verdict: the idea passes, as a first signal.** With a 5-line `CLAUDE.md` block, the agent called the shell command by itself in all 6 runs, and a subagent did too in the one delegation run. MCP tools got 0 calls in S13 and the dogfood scan, but those were other tasks and setups, so this is not a direct A/B. Cold calls are 0.1 to 0.8 s on TypeScript, so no daemon is needed. On 5 hono symbols, the answers are about 8 times smaller than `rg -n` or `cat` of the file.
 
 **Limits.**
 - n = 3 per arm, two tasks, both on `mergePath` in one repo, one model (sonnet). The 3/3 against 0/3 on `hono-callers` is one missed reference, not a general accuracy rate. They sit at the turn floor, so turns say nothing; the control misses on `hono-callers` are a correctness signal, not a speed one.
@@ -1098,6 +1109,8 @@ Recommendation: build it as a product item with the full process. Ship the `groo
 ### Usage scan baseline (2026-12-04)
 
 `bun bench/usage-scan.ts --until 2026-12-04T13:00:00Z` over the local Claude Code transcripts (before the `groot` command was in use). Counts only; tokens are chars/4. The script runs on all local data in about 3 s. Reading calls are code files only. Labels are anonymous, ordered by sessions.
+
+**Note (Judgement reset, 2026-12-04):** these sessions hold real work on several private projects, but the `groot` shell command was not in use in any of that work: some sessions were the development of groot itself, some had an MCP-only setup, and the rest had no groot at all. The 2 `groot` shell calls below were a manual try-out of the freshly built command during setup, not agent usage in real work. So this baseline shows how agents work without groot. It is not evidence about groot.
 
 A session is one main transcript file (`<id>.jsonl`) together with the subagent transcripts in its folder; it counts when it has an assistant line in the period. A project with no such session is left out. An earlier count spoke of 444 session files in five projects: that counted transcript files, subagent files included, not sessions, and covered fewer projects. Rules that are heuristics: the shell is split on `&&`, `||`, `;`, `|` and `&` without a full parser; a search is the first word `rg`, `grep` or `git grep` (segments after a pipe are output filters and are skipped); "symbol-name only" means a pattern that is one camelCase, snake_case or Capitalized identifier (or several joined with `|`) of 4+ characters; a code read is `cat`, `nl`, `head` or `sed -n` on a code file; a rename needs `sed -i` or `perl -pi` with a whole-word identifier swap.
 
@@ -1122,6 +1135,8 @@ Per project (sessions / TS-JS sessions / tool calls / shell searches, symbol-onl
 Difference from the first throwaway scan (three largest projects): symbol-name searches are 16-20% of shell searches here, not 12-16%, because this script reads flags with an argument (`-g`, `-t`, `-A`) and `-e` correctly and counts a tool call once. Multi-file identifier renames with `sed` are 1 per project, not 7-23: the throwaway rule matched any `s/x/y/` text, including path edits like `s/project/view/`; this one needs a real identifier swap (`s/old/new/`, whole words) in a `sed -i` or `perl -pi` command, so it may miss swaps written with other regex forms. Code read through `cat`/`sed` is shown in tokens here, not as a share of tool output, so it is not comparable. The Read tool is 1-2% of calls here, not 3-4%: this scan counts code files only.
 
 ### Spike S18 result (2026-12-04): agents call `groot map`, but it does not shrink orientation; do not build
+
+**Provisional (see Judgement reset, 2026-12-04):** the verdict in the heading and in this section. The numbers are measurements and stay.
 
 D9 item 5 (`map-recheck`). Scripts `spikes/s18-orientation.ts` (session scan), `spikes/s18-map.ts` with `spikes/s18/render.ts` and `spikes/s18/map-lsp.ts` (prototype), `spikes/s18/groot` (dispatcher), `spikes/s18-sources.ts` (sources), `spikes/s18-probe.ts` and `spikes/s18-summary.ts` (probe). Raw data `spikes/results/s18-*` (counts only). Claude Code 2.1.336, sonnet, effort medium, tsgo. Probe spend $2.55 (cap $3).
 
@@ -1150,9 +1165,9 @@ D9 item 5 (`map-recheck`). Scripts `spikes/s18-orientation.ts` (session scan), `
 - On task C the subagent called the map in 1 of 3 runs; in the other two it started with `cd` and `grep`. In the groot arm two subagents started with `groot symbols`.
 - Plain `groot` commands (`def`, `refs`, `outline`, `symbols`), from the saved streams: groot arm 23 calls in 3 of 9 runs, all on task C (the subagent); none on tasks A and B. Map arm 16 calls besides `groot map` (`refs` 7, `def` 7, `outline` 2) in 4 of 9 runs (task A 3/3, task C 1/3), mostly after the map. Plain arm 0. So on tasks without a symbol name agents mostly did not reach for `groot`; they did call the map.
 
-**Verdict by the rule** (fixed before the runs): build only if the map arm calls it on its own in at least 6 of 9 runs AND listing/skimming output or total tool output drops by 20% or more against the groot arm with no lower score. First condition: met (7 of 9, always as the first move of the agent). Second condition: not met (orientation output +58%, total tool output +9%, both rise; score 56 against 54). **Do not build `groot map` on this evidence.** This is a result for these tasks, this repo and this model, not a claim that a map has no value elsewhere.
+**Provisional (see Judgement reset, 2026-12-04):** **Verdict by the rule** (fixed before the runs): build only if the map arm calls it on its own in at least 6 of 9 runs AND listing/skimming output or total tool output drops by 20% or more against the groot arm with no lower score. First condition: met (7 of 9, always as the first move of the agent). Second condition: not met (orientation output +58%, total tool output +9%, both rise; score 56 against 54). **Do not build `groot map` on this evidence.** This is a result for these tasks, this repo and this model, not a claim that a map has no value elsewhere.
 
-What this means: the S13 question ("would agents call it?") is answered yes in the shell form. The value question is answered no: on these tasks orientation costs 1-5k tokens per run and agents finish in 4-6 turns, so a 2-4k-token map adds more than it saves. In real sessions listing chains are about 4% of tool output; the bigger cost is whole-file reads in the middle of work, which is the `read-recheck` question (D9 item 4), not a map.
+**Provisional (see Judgement reset, 2026-12-04):** What this means: the S13 question ("would agents call it?") is answered yes in the shell form. The value question is answered no: on these tasks orientation costs 1-5k tokens per run and agents finish in 4-6 turns, so a 2-4k-token map adds more than it saves. In real sessions listing chains are about 4% of tool output; the bigger cost is whole-file reads in the middle of work, which is the `read-recheck` question (D9 item 4), not a map.
 
 **Limits.**
 - n = 3 per arm and task, one repo, one model. Scores (54, 56, 61 of 66) differ by a fact or two per run; the plain arm scoring highest is inside that noise.
@@ -1166,18 +1181,37 @@ What this means: the S13 question ("would agents call it?") is answered yes in t
 
 ## D9. v0.7 — groot in the shell, TypeScript and JavaScript only (planned 2026-12-04)
 
+### Judgement reset (2026-12-04)
+
+The owner decided on 2026-12-04: the verdicts about groot's value in this file rest on the wrong data and are withdrawn. The measured numbers stay.
+
+Reasons:
+
+- There is no real usage data of the `groot` shell command yet. The scanned sessions hold real work on several private projects (the baseline counts 9 projects and 64 sessions), but the command was not in use in any of that work: some sessions were the development of groot itself, some had an MCP-only setup, and the rest had no groot at all. So the "Usage scan baseline" shows how agents work without groot. It is not evidence about groot.
+- The live probes were tiny and artificial: two or three tasks, two or three runs per arm, one model, one or two repos. They are anecdotes, not rates.
+- The owner had already said that the A/B tasks were artificial and that they steered the product (see "Why" below).
+
+Decision: no judgement on groot's value or direction before at least one full day of the owner's real development on a real project (not this repo), with `groot` on PATH and the instructions block loaded. Then the usage scan (`bun bench/usage-scan.ts --since …`) is compared with the baseline. That data is read with fresh eyes: a new session or a fresh agent that gets the raw counts, not the old conclusions.
+
+How to read the rest of this file:
+
+- Numbers in the spike sections are measurements. They stay.
+- Every verdict, recommendation, "do not build", "dropped", "no gain", "dead end" or stop rule that rests on spikes S13-S18, on the A/B tasks of D7 and D8, or on the session scans of 2026-12-04 is provisional. It is not a decision. Such places carry the mark "**Provisional (see Judgement reset, 2026-12-04):**". The rule also holds where a mark is missing.
+- Not provisional: bug fixes and their causes; latency and size measurements; facts about what the language servers and the clients can do (S11, the hook facts in S14); the TypeScript and JavaScript focus with Python and Java frozen; the shell command as the direction; "groot never picks among several matches"; and events (`lsp_fix_imports` was removed, `edit-diagnostics` was closed). The reason "no gain" given for those events is provisional.
+- In the D9 rule "ideas are judged by … small checks on a private repo", the "small checks" half is withdrawn (marked in place): small checks give numbers, not verdicts.
+
 Why: a scan of the user's real Claude Code sessions on 2026-12-04 (about 23,000 tool calls, three private projects, counts only) shows how agents really work. 82-91% of tool calls happen in subagents. Agents read with `cat` and `sed -n` and search with `rg` in the shell. The Read tool is 3-4% of calls and the Grep tool 0. Code shown through `cat` and `sed` is 16-25% of all tool output, and more than half of it is whole files. Searches for one symbol name are 12-16% of searches. Multi-file renames with `sed -i` happen 7-23 times per project. Type errors were rarely the reason a check failed.
 
 - In this repo's own sessions, groot's MCP tools were called 0 times in the 55 sessions where the server was connected. In another project all 33 calls came from two sessions whose prompt named groot. No subagent ever called an MCP tool of groot.
 - Spike S16: as a shell command, agents called `groot` on their own in 6 of 6 probe runs, with a short CLAUDE.md block. Cold calls take 0.2-0.8 s on TypeScript. Outputs are about 7-8 times smaller than `rg -n` and `cat`. Spike S15: Codex also searches and reads in the shell.
-- A trial on a private repo of 45,000 lines (a tree-sitter map placed in context, 3 architecture questions, 4 setups, blind grading) showed no difference in turns, cost or answer quality. Grep on a domain word was enough.
+- A trial on a private repo of 45,000 lines (a tree-sitter map placed in context, 3 architecture questions, 4 setups, blind grading) showed no difference in turns, cost or answer quality. **Provisional (see Judgement reset, 2026-12-04):** Grep on a domain word was enough.
 - The user's point (2026-12-04): the earlier A/B tasks were artificial (famous open-source repos, 3-12 turns, a name in the prompt), and the product was steered by them. Ideas were tested only as MCP tools that the agent must choose.
 
 Rules for this build order:
 
 - TypeScript and JavaScript only. Python and Java are frozen (not deleted): no new work, and their real-server tests run only by hand. This replaces the D7 and D8 language rules.
 - New features go to the `groot` shell command. The MCP server stays as it is; no new MCP tools. This reopens the old line "the CLI is not planned" by the user's decision.
-- Ideas are judged by the user's real sessions (the usage scan) and by small checks on a private repo, not by turns on small public tasks. Benchmarks stay for README claims and regressions.
+- Ideas are judged by the user's real sessions (the usage scan) and by small checks on a private repo, not by turns on small public tasks. Benchmarks stay for README claims and regressions. **Provisional (see Judgement reset, 2026-12-04):** the half "and by small checks on a private repo" is withdrawn: small probes are anecdotes and give numbers, not verdicts.
 - Process as in D8: a small item or a spike is one branch and one pull request. Only item 3 gets the full process (OpenSpec change, build, review by a fresh agent). One short report per item.
 - Dogfood: since 2026-12-04 the user has `groot` on their PATH (a link to the local build) and a short block in their global agent instructions. This is local setup, not in the repo.
 
@@ -1198,13 +1232,14 @@ Build order. `needs` shows the dependencies.
    - Plain JavaScript: with a `jsconfig.json`, name lookup, refs and rename find every file (test fixture `plain-js`). Without any config, `refs` found the uses in 1 of 2 importing files, and `rename --dry-run` edited 2 of 3 files and listed the missed file as text mentions (not silent, but the code would break). The MCP tools have the same gap. The fix is `fix-plain-js-scope`, a separate item.
      **Fixed 2026-12-04 (OpenSpec change `fix-plain-js-scope`).** Cause, on both tsgo and ts-ls: with no config, the engine builds one inferred project from the open files and what they import, and there is no LSP way to add a file without opening it (no external-project API; a generated `jsconfig.json` would write into the user's project). Fix: the TS provider isolates every file when the root has no `tsconfig.json` or `jsconfig.json`; the dependents step then opens every file that uses the name, bounded by the open-file limit (48) instead of the 12-file cap when every file is isolated; the workspace warm-up opens the files that hold the query in that case. Test fixture `plain-js-bare` (ESM `.js`/`.mjs`/`.jsx`, CommonJS `.cjs`): refs, rename, name lookup complete on both engines. Roots with a config: unchanged, no golden moved. Limits: a name used in more than 48 files is not complete in one call (refs name the rest as `not searched`, rename is refused, no text rename); a default import under another local name is not opened for the declared name (rename stays correct). Cost on a generated 5,000-file root with no config: `groot refs` 1.1 s on tsgo and 1.7 s on ts-ls, complete, against 0.6 s and 1.0 s before with "no references found".
    - Bin name: no popular npm binary is called `groot` (the npm packages `groot` and `groot-cli` have no `bin`; there is no Homebrew formula). The name stays.
-4. `read-recheck` (needs: 3) — a spike. Reading code is the largest cost in real sessions. Does `groot def` or `groot outline` replace `cat`, and what is missing? Candidates: several names in one call; "show the function at this line" for search hits and stack traces. **Done 2026-12-04 (S17): no new reading helper. Most code is read as several whole files after `ls` or a domain-word search, with no symbol name known; `def`-shaped candidates replace 1-4% of read tokens; in 8 live runs with `groot` on PATH it was called 0 times. See "Spike S17 result" below.**
+4. `read-recheck` (needs: 3) — a spike. Reading code is the largest cost in real sessions. Does `groot def` or `groot outline` replace `cat`, and what is missing? Candidates: several names in one call; "show the function at this line" for search hits and stack traces. **Provisional (see Judgement reset, 2026-12-04):** the verdict only; the counts stay. **Done 2026-12-04 (S17): no new reading helper. Most code is read as several whole files after `ls` or a domain-word search, with no symbol name known; `def`-shaped candidates replace 1-4% of read tokens; in 8 live runs with `groot` on PATH it was called 0 times. See "Spike S17 result" below.**
 5. `map-recheck` (needs: 3) — a spike: `groot map <folder>`, the code map of S13 as a shell command. Build it only if agents call it.
-   **Done 2026-12-04 (S18): do not build. Agents called `groot map` on their own in 7 of 9 runs, as their first move, but the map's output was larger than the listing it replaced (orientation output +58%, total tool output +9% against the groot arm). Orientation runs are about 6% of tool output in real sessions. See "Spike S18 result" above.**
-6. `dogfood-rescan` (needs: 2, 3, and a few days of the user's normal work) — run the usage scan on the new sessions and decide by the stop rule. If agents call `groot` and read less with `cat`, continue. If they ignore it, stop adding features and keep groot as a small tool for safe rename and move. **Open.** The release (item 7) now comes before it; this item decides what comes after 0.7.
+   **Provisional (see Judgement reset, 2026-12-04):** the verdict only; the counts stay. **Done 2026-12-04 (S18): do not build. Agents called `groot map` on their own in 7 of 9 runs, as their first move, but the map's output was larger than the listing it replaced (orientation output +58%, total tool output +9% against the groot arm). Orientation runs are about 6% of tool output in real sessions. See "Spike S18 result" above.**
+6. `dogfood-rescan` (needs: 2, 3, and at least one full day of the owner's real development on a real project, not this repo, with `groot` on PATH and the instructions block loaded) — run the usage scan on the new sessions (`bun bench/usage-scan.ts --since …`) and compare the counts with the baseline. The data is read with fresh eyes: a new session or a fresh agent that gets the raw counts, not the old conclusions. No verdict on value or direction before that (see "Judgement reset" above). **Open.** The release (item 7) now comes before it; what comes after 0.7 is decided only after this item.
+   Withdrawn 2026-12-04, the text as planned on 2026-12-04: ~~(needs: 2, 3, and a few days of the user's normal work) — run the usage scan on the new sessions and decide by the stop rule. If agents call `groot` and read less with `cat`, continue. If they ignore it, stop adding features and keep groot as a small tool for safe rename and move.~~
 7. `release-v0-7` (needs: 6) — version 0.7.0: the `groot` command, `lsp_fix_imports` removed, Python and Java frozen, and a README note on the Codex approval setting from S15. Publishing on npm is the user's step.
-   **Moved before item 6 by the user on 2026-12-04 ("continue and prepare for the publish"). Built 2026-12-04 (branch `release-v0-7`, no OpenSpec change, as for 0.5.0 and 0.6.0).** Done: version 0.7.0; two fixes from the review of #83 (a cut list with one match says "at least 1 match"; with a per-project engine (ts-ls, vtsls) a name search that did not load every project counts as cut, so the shell lists with the "at least" header and runs nothing, `rename` too; the coverage comes from the warm-up, which knows how many projects it loaded); the README (shell command, the TS/JS focus, 10 tools, the Codex approval key, one S16 size line, the current tool schema of 1280 tokens); the release notes ("Release notes 0.7.0" below); a package check (`npm pack`, a global install into an empty prefix with npm and bun, `npx` and `bunx` of the tarball). Waits for the user: `npm publish` and the tag `v0.7.0`. Before the publish (2026-12-04, OpenSpec change `pre-publish-fixes`): with tsgo, a name search in a monorepo whose root config does not reference the packages saw only one package, so `groot rename <name>` could pick one of two declarations (0.6.0 had the same gap in `lsp_workspace_symbol`); the warm-up now opens, for tsgo, the first file that holds the query in each unloaded project (at most 16 per call, else the search is cut). Bench task 29 (151 → 147 refs) was the engine change of v0.6, not a regression: tsgo's definition names all overload declarations, which references leave out.
-8. `read-helpers` (needs: 3) — two reading helpers in the `groot` command, by the user's go of 2026-12-04 against the S17 verdict ("small gains add up"; block tokens do not matter in sessions of 100-300k tokens): `groot at <file>:<line> […]`, the smallest named symbol around a line (S17 class c, about 4% of read tokens), and several names in one `groot def` (class d, about 0.5%). The rescan (item 6) shows whether agents use them. **Built 2026-12-04 (OpenSpec change `read-helpers`).** Measured (tsgo, a new process per call, 5 runs, medians; hono and typescript-eslint at the S1 SHAs):
+   **Moved before item 6 by the user on 2026-12-04 ("continue and prepare for the publish"). Built 2026-12-04 (branch `release-v0-7`, PR #86, no OpenSpec change, as for 0.5.0 and 0.6.0).** Done: version 0.7.0; two fixes from the review of #83 (a cut list with one match says "at least 1 match"; with a per-project engine (ts-ls, vtsls) a name search that did not load every project counts as cut, so the shell lists with the "at least" header and runs nothing, `rename` too; the coverage comes from the warm-up, which knows how many projects it loaded); the README (shell command, the TS/JS focus, 10 tools, the Codex approval key, one S16 size line, the current tool schema of 1280 tokens); the release notes ("Release notes 0.7.0" below); a package check (`npm pack`, a global install into an empty prefix with npm and bun, `npx` and `bunx` of the tarball). Waits for the user: `npm publish` and the tag `v0.7.0`. Before the publish (2026-12-04, OpenSpec change `pre-publish-fixes`, PR #87, merged): with tsgo, a name search in a monorepo whose root config does not reference the packages saw only one package, so `groot rename <name>` could pick one of two declarations (0.6.0 had the same gap in `lsp_workspace_symbol`); the warm-up now opens, for tsgo, the first file that holds the query in each unloaded project (at most 16 per call, else the search is cut). Bench task 29 (151 → 147 refs) was the engine change of v0.6, not a regression: tsgo's definition names all overload declarations, which references leave out.
+8. `read-helpers` (needs: 3) — two reading helpers in the `groot` command, by the user's go of 2026-12-04 against the S17 verdict ("small gains add up"; block tokens do not matter in sessions of 100-300k tokens): `groot at <file>:<line> […]`, the smallest named symbol around a line (S17 class c, about 4% of read tokens), and several names in one `groot def` (class d, about 0.5%). The rescan (item 6) shows whether agents use them. **Built 2026-12-04 (OpenSpec change `read-helpers`, PR #89, merged).** Measured (tsgo, a new process per call, 5 runs, medians; hono and typescript-eslint at the S1 SHAs):
    - Cold latency: hono `at` with one place 0.24 s, with five 0.30 s, `def` with three names 0.33 s; typescript-eslint 0.13 s, 0.13 s and 1.26 s (one of the three names is listed, exit 2).
    - Output tokens (o200k_base) for 5 real `rg -n` hits in hono, `at` against `sed -n` of a 60-line window around the hit and `cat` of the file: 457/421/4479, 182/399/5843, 97/452/2897, 484/465/1054, 262/239/522; total 1482 against 1976 and 14795. `at` is smaller than the window on 2 of the 5 hits and larger on 3 (by 19-36 tokens): it prints the whole symbol, which the window often cuts, and a big symbol costs more than the window. A review re-run on 5 other hits gave the same shape (1965 against 2265 and 9867; larger on 2 of 5) and cold latencies at or below the ones above.
 9. `groot-grep` (needs: 3) — an experiment by the owner's go of 2026-12-04, before a day of real usage is measured: `groot grep <pattern> [path …]`, a text search inside groot where each hit in a TS/JS file is shown under its enclosing symbol (document symbols, the rule of `groot at`) with `(lines a-b)`; other files as plain lines; tests left out unless `--tests`; 50 hits per page; symbols for at most 100 files per call. **Built 2026-12-04 (OpenSpec change `groot-grep`).** Measured 2026-12-04 (`bench/grep-speed.ts`; tsgo; a new process per call, 5 runs, medians; hono 589 files in git, typescript-eslint 7,482; `groot grep` with its defaults against `rg -n` of the same pattern; tokens o200k_base; "+ reads" is `rg -n` plus `sed -n` of a 60-line window around each of its first 5 hits; peak memory of the groot process tree with its language server):
@@ -1224,7 +1259,7 @@ Decided after the rescan, not planned now:
 - A warm MCP server behind the command: the command talks to the running `groot-mcp` over a local socket (the user's idea). Only if calls on real repos take more than 1-2 s. It is needed for Java cold starts.
 - The future of the 10 MCP tools: keep all, or only rename and move, which Codex picked on its own in S15.
 
-Stays dropped: `lsp_fix_imports`, the after-edit hook (S14), `edit-diagnostics` (PR #72).
+**Provisional (see Judgement reset, 2026-12-04):** "stays dropped" is not a decision. The removal of `lsp_fix_imports` and the closing of PR #72 are events. Stays dropped: `lsp_fix_imports`, the after-edit hook (S14), `edit-diagnostics` (PR #72).
 
 ### Release notes 0.7.0
 
@@ -1247,6 +1282,8 @@ Upgrade notes:
 - The package now has a second bin, `groot`. A global install puts it on PATH next to `groot-mcp`.
 
 ### Spike S17 result (2026-12-04): agents read code to explore, not to look up a name; no reading helper to build
+
+**Provisional (see Judgement reset, 2026-12-04):** the verdict in the heading and in this section. The numbers are measurements and stay.
 
 Question: can `groot def` or `groot outline` replace the code that agents read with `cat`, `sed -n`, `head` and the Read tool, and what is missing? Scripts: `spikes/s17-read-classify.ts` (part 1, builds on `bench/usage-scan.ts`, unit tests in `test/bench/s17-read-classify.test.ts`), `spikes/s17-live.ts` (part 2; the task prompts and checks name files of the private repo, so they stay outside this repo). Raw counts: `spikes/results/s17-read-classify.json`, `spikes/results/s17-live.json`. Counts only; tokens are chars/4.
 
@@ -1276,21 +1313,32 @@ Question: can `groot def` or `groot outline` replace the code that agents read w
 - Totals: plain $1.14, code read 49.6k of 78.3k tool-output tokens; groot $1.04, 44.7k of 71.3k. groot output 0. Since `groot` was never called, the arm difference is noise.
 - The part 1 classifier on these 16 transcripts: 50 read calls, 23 of them several-file commands with 48% of the code tokens. The live runs read the way real sessions do.
 
-**Verdict per candidate.**
+**Provisional (see Judgement reset, 2026-12-04):** **Verdict per candidate.**
 - (a) `groot def` as it is: nothing to build. It fits only reads after a symbol-name search, which are about 1% of read tokens, and it was not called.
 - (b) `outline` and a range: not shown. It is the only large share, but it is an upper bound that needs a behavior change, and `outline` was not called in 8 runs (nor the code map in S13).
 - (c) `groot at <file>:<line>`: do not build now. At most about 4% of read tokens, and agents did not call the existing commands in the same setting.
 - (d) `groot def A B C`: do not build. About 0.5%.
 - (e) nothing: the majority. 61% of read tokens cannot be replaced by a lookup by name. Half of all read tokens are repeat reads in the same session, mostly a subagent reading again what another agent read; that is not a groot problem.
 
-Why: agents read code to explore. A typical step is `ls` or a search on a domain word, then `cat` of two to four whole files. A command that needs a symbol name does not fit that step, and the shipped block says to use `groot` "when you know a symbol name".
+**Provisional (see Judgement reset, 2026-12-04):** Why: agents read code to explore. A typical step is `ls` or a search on a domain word, then `cat` of two to four whole files. A command that needs a symbol name does not fit that step, and the shipped block says to use `groot` "when you know a symbol name".
 
 **Limits.**
 - n = 3, 3 and 2 runs per arm, one model (sonnet), one private repo, three tasks designed after reading its code.
 - Part 1 rules are heuristics: the before and after windows (5 and 3 calls), path matching by suffix, a several-file command's tokens split evenly over its files, file sizes from today's disk when the transcript does not show them, edits by scripts found by keywords.
 - Savings assume the agent uses the helper every time it fits. The live check shows it did not use the existing ones at all.
 
-Recommendation: no reading helper in the build order. Go on with `dogfood-rescan` (item 6): it shows whether agents call `groot` at all in normal work. `map-recheck` (item 5) is the only idea aimed at the main pattern (several whole files after `ls`), but S13 showed agents did not call a map; run it only if the rescan shows `groot` in use.
+**Provisional (see Judgement reset, 2026-12-04):** Recommendation: no reading helper in the build order. Go on with `dogfood-rescan` (item 6): it shows whether agents call `groot` at all in normal work. `map-recheck` (item 5) is the only idea aimed at the main pattern (several whole files after `ls`), but S13 showed agents did not call a map; run it only if the rescan shows `groot` in use.
+
+### Ideas under consideration (not findings, 2026-12-04)
+
+No verdicts here. Nothing in this list is measured.
+
+- `groot grep <pattern>`: text hits shown with their enclosing function. The owner approved it to build as an experiment before the usage day.
+- `groot tests <file or symbol>`: the tests that reach a symbol.
+- Exact pointers (`file:line` ranges) in subagent briefs.
+- `groot diff`: which symbols changed.
+- The owner's guiding idea: "groot is an IDE for agents". An outside research pass found another tool that uses this slogan; this is not verified.
+- Open question (the owner, 2026-12-04): reduce the MCP server's tools to status (and help), or give the MCP side the same API as the shell command.
 
 ---
 
