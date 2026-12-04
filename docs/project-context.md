@@ -919,17 +919,18 @@ Goal 2: understand the code structure.
    - Gain: one exploration task on a medium repo ("where is X handled", "how does Y work"), with and without the map: turns, tokens, pass rate.
    - Cost: install size and start time of tree-sitter with the TypeScript, Python and Java grammars, through `npx` and `bunx`.
    - Cold starts: how long Python and Java servers take before the first `outline` answer on the bench repos (not measured in D7).
-5. `code-map` (needs: 4) — the tool. Only if the spike shows a gain. Full process.
-6. `module-graph` (needs: 5) — which files and folders import which: "what depends on this module", "what does this folder use". It comes from the same tree-sitter pass as the map. Only if item 5 is built.
-7. `cold-outline` (needs: 4) — `outline` answers from tree-sitter while the Python or Java server is still starting. Only if item 4 shows that those starts cost real time.
+   **Done 2026-12-04 (S13): no gain by the rule; see "Spike S13 result" below.**
+5. `code-map` (needs: 4) — the tool. Only if the spike shows a gain. Full process. **Dropped 2026-12-04: no gain by the rule; agents never called the map in 10 runs.**
+6. `module-graph` (needs: 5) — which files and folders import which: "what depends on this module", "what does this folder use". It comes from the same tree-sitter pass as the map. Only if item 5 is built. **Dropped 2026-12-04: it depends on item 5, which is dropped.**
+7. `cold-outline` (needs: 4) — `outline` answers from tree-sitter while the Python or Java server is still starting. Only if item 4 shows that those starts cost real time. **Dropped 2026-12-04: Python and TypeScript answer cold in about 0.3 s; only Java waits (7 to 17 s).**
 
 Proof and reach.
 
 8. `other-clients` (needs: —) — run groot in Codex CLI and Gemini CLI: it starts, lists the tools, and one refactor task is measured with and without groot. §0 says "works with any MCP client", and this was never tested. These clients have no LSP tool of their own, so the gain may be larger there. Needs the user's accounts for those clients.
 9. `post-release-docs` (needs: —) — the status line says that 0.6.0 is published. **Done with this plan:** the user published 0.6.0 on npm on 2026-12-04; tag `v0.6.0` is pushed.
-10. `release-v0-7` (needs: 1-9) — version 0.7.0. The README says only what was measured.
+10. `release-v0-7` (needs: 1-4, 8, 9; items 5, 6 and 7 are dropped) — version 0.7.0. The README says only what was measured.
 
-If the spike in item 4 shows no gain, items 5, 6 and 7 drop out and v0.7 is smaller.
+The spike in item 4 showed no gain, so items 5, 6 and 7 dropped out on 2026-12-04 and v0.7 is smaller.
 
 Not in this build order: Go and Rust (the user's rule: no new languages yet), `lsp_move_symbol` (S11: the servers cannot do it; run `spikes/s11-move-symbol.ts` again when a server release lists `refactor.move`), the daemon (tsgo cut the memory, the gate is not open), the config file, the plugin API.
 
@@ -976,12 +977,14 @@ D8 item 4 (`code-map-spike`). Prototype `spikes/s13-code-map.ts` with `spikes/s1
 - One degrade level for the whole map is a cliff: hono `src` goes 29k → 6.6k → 4.8k → 1.6k tokens. A product would need levels per folder.
 - Signatures read well where the code has written types (TS, Java, typed Python). Untyped Python and JS show only parameter names.
 
-**Verdict by the rule: no gain.** The cost is low; the blocker is that agents do not call the tool. On these tasks the first move is a `grep` for a name from the prompt, and 3 to 5 turns finish the task. A map has nothing to save there.
+**Verdict by the rule: no gain.** The cost is low; the blocker is that agents do not call the tool. On these tasks the first move is a `grep` for a name from the prompt, and 3 to 5 turns finish the task.
+
+**What this result means, and what it does not.** The two tasks finish in 3 to 5 turns with `grep`. They sit at the floor, so no tool could show a gain on them. The result says that agents do not reach for a map, or for any groot read tool, on tasks like these. It does not say that a map has no value on a hard orientation task. The open question about tree-sitter stays with the user (see above). Look at a map again only with evidence from real sessions, where an agent runs chains of `ls`, `find` and reads to learn a folder.
 
 Recommendations:
-- Item 5 `code-map`: **drop.** No calls in 10 runs, even with a hint in the server instructions and in `CLAUDE.md`. Revisit only if dogfood shows agents running chains of `ls` and `find` to learn a folder.
-- Item 6 `module-graph`: **drop.** It needs item 5.
-- Item 7 `cold-outline`: **drop.** Python answers `outline` in 0.34 s, the same as TypeScript. Only Java waits (7 to 17 s), and Java is only kept green. Not worth a tree-sitter dependency.
+- Item 5 `code-map`: **dropped 2026-12-04.** No calls in 10 runs, even with a hint in the server instructions and in `CLAUDE.md`. Look again only with evidence from real sessions of agents running chains of `ls` and `find` to learn a folder.
+- Item 6 `module-graph`: **dropped 2026-12-04.** It needs item 5.
+- Item 7 `cold-outline`: **dropped 2026-12-04.** Python answers `outline` in 0.34 s, the same as TypeScript. Only Java waits (7 to 17 s), and Java is only kept green. Not worth a tree-sitter dependency.
 
 ### Spike S14 result (2026-12-04): an after-edit error hook works only as a client-specific recipe; no product item
 
