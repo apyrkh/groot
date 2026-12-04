@@ -1,0 +1,106 @@
+{
+ "date": "2026-12-03T23:57:57.082Z",
+ "runs": 3,
+ "file": "src/utils/url.ts",
+ "baseline": {
+  "tscErrors": 0,
+  "tsgoErrors": 5,
+  "tsgoOnly": [
+   "src/hono.test.ts: error TS2578: Unused '@ts-expect-error' directive.",
+   "src/hono.test.ts: error TS2769: No overload matches this call.",
+   "src/hono.test.ts: error TS2578: Unused '@ts-expect-error' directive.",
+   "src/hono.test.ts: error TS2769: No overload matches this call.",
+   "src/jsx/index.test.tsx: error TS2322: Type '({ buffer }: HtmlEscapedCallbackOpts) => void' is not assignable to type 'HtmlEscapedCallback'."
+  ]
+ },
+ "edits": {
+  "same-file type error": {
+   "tsc": {
+    "ms": [
+     3990,
+     705,
+     727
+    ],
+    "newErrors": 1,
+    "sample": [
+     "src/utils/url.ts: error TS2322: Type 'string' is not assignable to type 'number'."
+    ]
+   },
+   "tsgo": {
+    "ms": [
+     677,
+     118,
+     128
+    ],
+    "newErrors": 6
+   },
+   "groot_cold": {
+    "ms": [
+     1552,
+     1389,
+     1209
+    ],
+    "text": "src/utils/url.ts — 1 error\nE 364:14  TS2322 Type 'string' is not assignable to type 'number'."
+   },
+   "groot_warm": {
+    "ms": [
+     46,
+     35,
+     30
+    ]
+   }
+  },
+  "mid-rename (export renamed, callers not yet)": {
+   "tsc": {
+    "ms": [
+     4101,
+     767,
+     737
+    ],
+    "newErrors": 3,
+    "sample": [
+     "src/hono-base.ts: error TS2305: Module '\"./utils/url\"' has no exported member 'mergePath'.",
+     "src/utils/url.test.ts: error TS2305: Module '\"./url\"' has no exported member 'mergePath'.",
+     "src/utils/url.ts: error TS2304: Cannot find name 'mergePath'."
+    ]
+   },
+   "tsgo": {
+    "ms": [
+     694,
+     118,
+     129
+    ],
+    "newErrors": 8
+   },
+   "groot_cold": {
+    "ms": [
+     1083,
+     1058,
+     1078
+    ],
+    "text": "src/utils/url.ts — 1 error\nE 193:11  TS2304 Cannot find name 'mergePath'."
+   },
+   "groot_warm": {
+    "ms": [
+     65,
+     53,
+     29
+    ]
+   }
+  }
+ },
+ "medianMs": {
+  "same-file type error": {
+   "tsc": 727,
+   "tsgo": 128,
+   "grootCold": 1389,
+   "grootWarm": 35
+  },
+  "mid-rename (export renamed, callers not yet)": {
+   "tsc": 767,
+   "tsgo": 129,
+   "grootCold": 1078,
+   "grootWarm": 53
+  }
+ }
+}
