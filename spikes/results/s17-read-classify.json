@@ -1,0 +1,381 @@
+{
+ "date": "2026-12-04T16:17:33.083Z",
+ "until": "2026-12-04T13:00:00Z",
+ "sessionsWithReads": 47,
+ "readCalls": 3312,
+ "callShape": {
+  "shell several files": {
+   "n": 1355,
+   "tok": 2999086
+  },
+  "shell range": {
+   "n": 1320,
+   "tok": 1247805
+  },
+  "shell filtered": {
+   "n": 85,
+   "tok": 33284
+  },
+  "shell whole": {
+   "n": 240,
+   "tok": 491887
+  },
+  "Read whole": {
+   "n": 175,
+   "tok": 370948
+  },
+  "Read range": {
+   "n": 137,
+   "tok": 84384
+  }
+ },
+ "reads": 6057,
+ "tokens": 5227394,
+ "shape": {
+  "whole (in a several-file command)": {
+   "n": 1760,
+   "tok": 1658550
+  },
+  "range": {
+   "n": 1600,
+   "tok": 1333550
+  },
+  "filtered": {
+   "n": 85,
+   "tok": 31923
+  },
+  "whole": {
+   "n": 415,
+   "tok": 862835
+  },
+  "range (in a several-file command)": {
+   "n": 2129,
+   "tok": 1306683
+  },
+  "filtered (in a several-file command)": {
+   "n": 68,
+   "tok": 33853
+  }
+ },
+ "fileSize": {
+  "<=100": {
+   "n": 1801,
+   "tok": 1235572
+  },
+  "101-300": {
+   "n": 2104,
+   "tok": 1997533
+  },
+  "unknown": {
+   "n": 697,
+   "tok": 528528
+  },
+  "301-1000": {
+   "n": 1295,
+   "tok": 1336196
+  },
+  ">1000": {
+   "n": 160,
+   "tok": 129565
+  }
+ },
+ "rangeLen": {
+  "n/a": {
+   "n": 2328,
+   "tok": 2587161
+  },
+  "31-80": {
+   "n": 1937,
+   "tok": 1317042
+  },
+  "<=30": {
+   "n": 938,
+   "tok": 345880
+  },
+  "81-200": {
+   "n": 726,
+   "tok": 783656
+  },
+  ">200": {
+   "n": 104,
+   "tok": 172887
+  },
+  "unknown": {
+   "n": 24,
+   "tok": 20768
+  }
+ },
+ "before": {
+  "search-hit": {
+   "n": 252,
+   "tok": 237533
+  },
+  "none": {
+   "n": 3310,
+   "tok": 2731049
+  },
+  "same-file-read": {
+   "n": 463,
+   "tok": 378157
+  },
+  "listing": {
+   "n": 1271,
+   "tok": 1388022
+  },
+  "search-hit (range holds the line) [symbol search]": {
+   "n": 158,
+   "tok": 98126
+  },
+  "search-hit [symbol search]": {
+   "n": 78,
+   "tok": 60849
+  },
+  "search-hit (range holds the line)": {
+   "n": 411,
+   "tok": 282929
+  },
+  "trace (range holds the line)": {
+   "n": 87,
+   "tok": 34779
+  },
+  "trace": {
+   "n": 27,
+   "tok": 15950
+  }
+ },
+ "after": {
+  "read-other": {
+   "n": 3777,
+   "tok": 3714032
+  },
+  "none": {
+   "n": 1163,
+   "tok": 828449
+  },
+  "edit-same": {
+   "n": 887,
+   "tok": 504177
+  },
+  "check": {
+   "n": 230,
+   "tok": 180736
+  }
+ },
+ "editLater": {
+  "not edited later": {
+   "n": 3728,
+   "tok": 3195553
+  },
+  "edited later by the same agent": {
+   "n": 2329,
+   "tok": 2031841
+  }
+ },
+ "repeat": {
+  "first read": {
+   "n": 2846,
+   "tok": 2418374
+  },
+  "repeat in session": {
+   "n": 2950,
+   "tok": 2675535
+  },
+  "re-read after own edit": {
+   "n": 261,
+   "tok": 133485
+  }
+ },
+ "test": {
+  "source file": {
+   "n": 4717,
+   "tok": 4238599
+  },
+  "test file": {
+   "n": 1340,
+   "tok": 988795
+  }
+ },
+ "candidate": {
+  "e-none": {
+   "n": 4484,
+   "tok": 3212184
+  },
+  "b-outline-range": {
+   "n": 1076,
+   "tok": 1596322
+  },
+  "c-at-line": {
+   "n": 358,
+   "tok": 312053
+  },
+  "a-def": {
+   "n": 62,
+   "tok": 59680
+  },
+  "d-multi-def": {
+   "n": 77,
+   "tok": 47155
+  }
+ },
+ "candidateByShape": {
+  "e-none / whole multi": {
+   "n": 890,
+   "tok": 680516
+  },
+  "e-none / range": {
+   "n": 1385,
+   "tok": 1159709
+  },
+  "b-outline-range / whole multi": {
+   "n": 829,
+   "tok": 937395
+  },
+  "e-none / filtered": {
+   "n": 85,
+   "tok": 31923
+  },
+  "b-outline-range / whole": {
+   "n": 247,
+   "tok": 658927
+  },
+  "e-none / range multi": {
+   "n": 1920,
+   "tok": 1182073
+  },
+  "c-at-line / whole": {
+   "n": 25,
+   "tok": 62577
+  },
+  "e-none / whole": {
+   "n": 136,
+   "tok": 124110
+  },
+  "a-def / range": {
+   "n": 55,
+   "tok": 42459
+  },
+  "d-multi-def / range multi": {
+   "n": 68,
+   "tok": 38696
+  },
+  "c-at-line / range": {
+   "n": 160,
+   "tok": 131382
+  },
+  "e-none / filtered multi": {
+   "n": 68,
+   "tok": 33853
+  },
+  "c-at-line / range multi": {
+   "n": 141,
+   "tok": 85914
+  },
+  "a-def / whole": {
+   "n": 7,
+   "tok": 17221
+  },
+  "c-at-line / whole multi": {
+   "n": 32,
+   "tok": 32180
+  },
+  "d-multi-def / whole multi": {
+   "n": 9,
+   "tok": 8459
+  }
+ },
+ "beforeAfter": {
+  "search-hit -> read-other": {
+   "n": 476,
+   "tok": 406626
+  },
+  "search-hit -> none": {
+   "n": 240,
+   "tok": 173131
+  },
+  "search-hit -> edit-same": {
+   "n": 153,
+   "tok": 80118
+  },
+  "none -> edit-same": {
+   "n": 487,
+   "tok": 295490
+  },
+  "none -> read-other": {
+   "n": 2018,
+   "tok": 1880448
+  },
+  "same-file-read -> read-other": {
+   "n": 231,
+   "tok": 243034
+  },
+  "none -> none": {
+   "n": 652,
+   "tok": 442614
+  },
+  "listing -> none": {
+   "n": 184,
+   "tok": 157108
+  },
+  "same-file-read -> none": {
+   "n": 74,
+   "tok": 50084
+  },
+  "trace -> edit-same": {
+   "n": 77,
+   "tok": 33093
+  },
+  "listing -> read-other": {
+   "n": 1030,
+   "tok": 1172670
+  },
+  "none -> check": {
+   "n": 153,
+   "tok": 112497
+  },
+  "search-hit -> check": {
+   "n": 30,
+   "tok": 19562
+  },
+  "same-file-read -> edit-same": {
+   "n": 141,
+   "tok": 77275
+  },
+  "trace -> read-other": {
+   "n": 22,
+   "tok": 11254
+  },
+  "listing -> edit-same": {
+   "n": 29,
+   "tok": 18201
+  },
+  "same-file-read -> check": {
+   "n": 17,
+   "tok": 7764
+  },
+  "trace -> none": {
+   "n": 13,
+   "tok": 5512
+  },
+  "listing -> check": {
+   "n": 28,
+   "tok": 40043
+  },
+  "trace -> check": {
+   "n": 2,
+   "tok": 870
+  }
+ },
+ "savedTokens": {
+  "e-none": 0,
+  "b-outline-range": 1037589,
+  "c-at-line": 219574,
+  "a-def": 43611,
+  "d-multi-def": 27329
+ },
+ "editDefUpperBound": 225276,
+ "assumptions": {
+  "defTokens": 270,
+  "outlineShare": 0.05,
+  "rangeShare": 0.3
+ }
+}
