@@ -35,6 +35,9 @@ const CAPPED_NOTE =
 const SYNC_NOTE =
   "(the server was not told of every change; run lsp_diagnostics on the changed files)";
 
+const droppedNote = (edits: number, files: number) =>
+  `(${plural(edits, "edit")} in ${plural(files, "file")} not applied: the server also rewrote paths that do not name the moved file)`;
+
 /** Directories whose files are never edited, whatever the provider says. */
 const ALWAYS_PROTECTED = [".git"];
 
@@ -288,8 +291,19 @@ async function planAndWrite(
     realpath: (p) => ctx.realpath(p),
     pathKind: (p) => ctx.pathKind(p),
     clientMove: { from, to },
+    dropEdit: async (path, e) => {
+      if (path === from) return false;
+      const text = await ctx.readText(path);
+      const at = text === undefined ? undefined : locateEdits(text, [e])?.[0];
+      if (text === undefined || !at) return false;
+      const oldText = text.slice(at.start, at.end);
+      return handle.unrelatedMoveEdit({ path, oldText, newText: e.newText });
+    },
   });
   if (!parsed.ok) return err(asMove(parsed.error));
+  const { dropped } = parsed;
+  const notes = [...run.notes];
+  if (dropped) notes.push(droppedNote(dropped.edits, dropped.files));
 
   // The moved file is always written (at its new path), with or without edits.
   const files: FileEdits[] = parsed.files.some((f) => f.path === from)
@@ -359,7 +373,6 @@ async function planAndWrite(
   );
   const mentions = near ? { ...found, lines: found.lines.filter(near.keep) } : found;
 
-  const notes = [...run.notes];
   // No edit while other files still name the old path: the server may be behind (jdtls just
   // after a move) or blind to those files. Writing would leave them broken, so stop.
   // The moved file's own lines (its exports, comments) do not count: they move with it.

@@ -150,6 +150,14 @@ export interface EngineSetup {
    */
   checkFileMove?(input: FileMoveInput): Promise<string | undefined>;
   /**
+   * True for a text edit in a file move's answer that has nothing to do with the move, which
+   * the server is known to add (for example a rewrite of a path into another form of the same
+   * path). `lsp_move_file` does not apply it and says how many it left out. It is never asked
+   * about edits of the moved file itself. `path` is the absolute real path of the edited file;
+   * `oldText` is the text the edit replaces.
+   */
+  unrelatedMoveEdit?(edit: { path: string; oldText: string; newText: string }): boolean;
+  /**
    * Short label and text of a definition target that is not a `file:` URI (for example a
    * library class), or undefined when the engine cannot read it. `request` talks to the server.
    */

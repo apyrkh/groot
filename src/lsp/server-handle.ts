@@ -319,6 +319,11 @@ export class ServerHandle {
     return check ? check(input) : Promise.resolve(undefined);
   }
 
+  /** See `EngineSetup.unrelatedMoveEdit`. */
+  unrelatedMoveEdit(edit: { path: string; oldText: string; newText: string }): boolean {
+    return this.sup.setup?.unrelatedMoveEdit?.(edit) === true;
+  }
+
   /** See `EngineSetup.implementationFromUseSites`. */
   get implementationFromUseSites(): boolean {
     return this.sup.setup?.implementationFromUseSites === true;

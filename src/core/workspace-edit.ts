@@ -21,7 +21,14 @@ export interface FileEdits {
   moveTo?: string;
 }
 
-export type Parsed = { ok: true; files: FileEdits[] } | { ok: false; error: string };
+export type Parsed =
+  | {
+      ok: true;
+      files: FileEdits[];
+      /** Edits left out by `EditRules.dropEdit`, when any: how many, in how many files. */
+      dropped?: { edits: number; files: number };
+    }
+  | { ok: false; error: string };
 
 export interface EditRules {
   root: string;
@@ -41,6 +48,11 @@ export interface EditRules {
    * (which does not exist yet) apply to the old one. Absolute paths.
    */
   clientMove?: { from: string; to: string };
+  /**
+   * True for an edit to leave out (absolute real path). Asked before the path checks, so a
+   * file whose edits are all left out is never refused or edited.
+   */
+  dropEdit?(path: string, edit: TextEdit): Promise<boolean>;
 }
 
 const key = (e: TextEdit) =>
@@ -153,13 +165,23 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
 
   const byPath = new Map<string, TextEdit[]>();
   for (const from of moveTo.keys()) byPath.set(from, []);
-  for (const [uri, edits] of raw) {
+  const droppedIn = new Set<string>();
+  let dropped = 0;
+  for (const [uri, all] of raw) {
     const move = rules.clientMove;
     let path = move && rules.fromFileUri(uri) === move.to ? move.from : await toPath(uri);
     if (path === undefined) {
       return { ok: false, error: `rename refused: edit for a non-file target ${uri}` };
     }
     path = movedFrom.get(path) ?? path;
+    const edits: TextEdit[] = [];
+    for (const e of all) {
+      if (rules.dropEdit && (await rules.dropEdit(path, e))) {
+        dropped++;
+        droppedIn.add(path);
+      } else edits.push(e);
+    }
+    if (edits.length === 0 && all.length > 0) continue;
     const refused = await refusedPath(path, rules);
     if (refused) return { ok: false, error: refused };
     const list = byPath.get(path) ?? [];
@@ -194,7 +216,9 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
     const to = moveTo.get(path);
     files.push({ path, edits, ...(to !== undefined ? { moveTo: to } : {}) });
   }
-  return { ok: true, files };
+  return dropped === 0
+    ? { ok: true, files }
+    : { ok: true, files, dropped: { edits: dropped, files: droppedIn.size } };
 }
 
 /** 0-based start offset of every line (LF, CRLF and CR end a line). */

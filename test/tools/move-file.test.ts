@@ -271,6 +271,68 @@ describe("lsp_move_file refusals", () => {
     expect(seen).toBe("dir");
   });
 
+  describe("edits under node_modules", () => {
+    const depEdit = (extra: Record<string, unknown[]> = {}) => ({
+      changes: {
+        ...importEdit.changes,
+        "{root}/src/util/math.fake": [replace(0, 0, 6, "export")],
+        "{root}/node_modules/dep/t.fake": [replace(0, 8, 15, "../x")],
+        ...extra,
+      },
+    });
+    /** The engine marks `../../x` → `../x` edits as unrelated; records what it was asked. */
+    const marking = (asked: string[]) => (s: EngineSetup) => ({
+      ...s,
+      unrelatedMoveEdit: (e: { path: string; oldText: string; newText: string }) => {
+        asked.push(e.path);
+        return e.oldText === "../../x";
+      },
+    });
+
+    test("unrelated edits are not applied, the move goes on, a note says so", async () => {
+      const asked: string[] = [];
+      const { env, run, read } = setup({ willRenameEdit: depEdit() }, marking(asked));
+      env.file("node_modules/dep/t.fake", 'import "../../x";\n');
+      const dry = await run("lsp_move_file", { ...move, dryRun: true });
+      expect(dry.isError).toBeUndefined();
+      expectGolden("move-unrelated-dry", dry.text);
+      const r = await run("lsp_move_file", move);
+      expect(r.isError).toBeUndefined();
+      expectGolden("move-unrelated", r.text);
+      expect(read("node_modules/dep/t.fake")).toBe('import "../../x";\n');
+      expect(read("src/app.fake")).toContain("./lib/sum");
+      // Never asked about the moved file's own edits.
+      expect(asked).not.toContain(`${env.root}/src/util/math.fake`);
+      expect(asked).toContain(`${env.root}/node_modules/dep/t.fake`);
+    });
+
+    test("an edit the engine does not mark still refuses the move", async () => {
+      const { env, run, read } = setup({ willRenameEdit: depEdit() }, marking([]));
+      env.file("node_modules/dep/t.fake", 'import "../../y";\n');
+      const r = await run("lsp_move_file", move);
+      expect(r).toEqual({
+        text: "move refused: the file is used in node_modules/dep/t.fake (under node_modules); groot does not edit that",
+        isError: true,
+      });
+      expect(read("src/util/math.fake")).toBe("export add\n");
+      expect(existsSync(`${env.root}/src/lib`)).toBe(false);
+    });
+
+    test("a workspace package linked into node_modules is edited at its real path", async () => {
+      const linked = {
+        "{root}/node_modules/linked/y.fake": [replace(0, 21, 37, "../src/lib/sum")],
+      };
+      const { env, run, read } = setup({ willRenameEdit: depEdit(linked) }, marking([]));
+      env.file("node_modules/dep/t.fake", 'import "../../x";\n');
+      env.file("packages/linked/y.fake", 'import { add } from "../src/util/math";\n');
+      symlinkSync(`${env.root}/packages/linked`, `${env.root}/node_modules/linked`, "dir");
+      const r = await run("lsp_move_file", move);
+      expect(r.isError).toBeUndefined();
+      expect(r.text).toContain("packages/linked/y.fake: 1:22");
+      expect(read("packages/linked/y.fake")).toBe('import { add } from "../src/lib/sum";\n');
+    });
+  });
+
   test("a file operation in the edit is refused", async () => {
     const { env, run } = setup({
       willRenameEdit: { documentChanges: [{ kind: "create", uri: "{root}/src/new.fake" }] },

@@ -4,6 +4,7 @@ import type { Runtime } from "../../runtime";
 import { diskChangeNotifier } from "../disk-changes";
 import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
 import { configGuard } from "./config-guard";
+import { samePathRewrite } from "./move-edits";
 import { tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
 import {
   majorOf,
@@ -373,6 +374,7 @@ function tsgo(override: string | undefined): Engine {
         diagnosticsMayLag: diskChangeNotifier(ctx, TSGO_SCAN),
         // Only for a root over the scan cap: its watcher saw back-to-back edits about 145 ms late.
         diagnosticsSettleMs: TSGO_SETTLE_MS,
+        unrelatedMoveEdit: samePathRewrite,
       };
     },
   };
