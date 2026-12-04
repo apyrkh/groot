@@ -98,7 +98,8 @@ export function formatDiagnostics(
       clean.push(s.path);
       continue;
     }
-    out.push(`${s.path} — ${counts(items)}`);
+    // No item and a note: the check gave no answer for this file, so it is not called clean.
+    out.push(`${s.path} — ${items.length === 0 ? "not finished" : counts(items)}`);
     const shown = pick(items);
     const shownSet = new Set(shown);
     for (const i of shown) {

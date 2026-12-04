@@ -335,6 +335,6 @@ describe("jdtls file move check", () => {
       to: "/r/app/neu/A.java",
       pathKind: async () => undefined,
     });
-    expect(why).toContain("Run without dryRun");
+    expect(why).toContain("Run without --dry-run");
   });
 });

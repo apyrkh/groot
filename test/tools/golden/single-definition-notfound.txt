@@ -1,1 +1,2 @@
-symbol "nope" not found on line 3 (searched ±3 lines). Line unknown? Find the symbol by name with lsp_workspace_symbol. Line 3: export const total = add(1, 2);
+symbol "nope" not found on line 3 (searched ±3 lines); try: groot symbols nope
+line 3: export const total = add(1, 2);

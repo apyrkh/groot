@@ -60,5 +60,5 @@ parseConfig — function, src/config/parse.ts:42:17 (lines 42-111)
     step56(raw);
     step57(raw);
     step58(raw);
-  +10 more lines → Read lines 102-111
+  +10 more lines → read lines 102-111
 23 refs in 7 files · callers: src/cli.ts:12 main, src/server/boot.ts:31 boot, src/a.ts:1 a, src/b.ts:2 b, src/c.ts:3 c (+3)

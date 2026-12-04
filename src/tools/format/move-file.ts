@@ -1,9 +1,9 @@
 import type { MentionsResult } from "../../core/mentions";
 import { fileLines, mentionLines, plural, type RenameFile } from "./rename";
-import { displayPath, joinLines } from "./shared";
+import { displayPath, joinLines, type PathBase } from "./shared";
 
 export interface MoveInput {
-  root: string;
+  root: PathBase;
   /** Absolute old and new path of the moved file. */
   from: string;
   to: string;

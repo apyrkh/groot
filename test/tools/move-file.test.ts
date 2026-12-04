@@ -36,7 +36,6 @@ const importEdit = {
 /** The notifications the fake server got, and its open documents. */
 const stateTool: ToolSpec = {
   name: "state",
-  description: "",
   args: [],
   async run(ctx) {
     const { handle } = await ctx.server("src/app.fake");
@@ -189,7 +188,7 @@ describe("lsp_move_file refusals", () => {
     [
       "an existing target",
       { file: "src/util/math.fake", newPath: "src/app.fake" },
-      "newPath exists: src/app.fake",
+      "the target exists: src/app.fake",
     ],
     [
       "another language",
@@ -209,7 +208,7 @@ describe("lsp_move_file refusals", () => {
     [
       "a path under a file",
       { file: "src/util/math.fake", newPath: "src/app.fake/math.fake" },
-      "newPath is under a file, not a folder: src/app.fake",
+      "the target is under a file, not a folder: src/app.fake",
     ],
     [
       "outside the root",

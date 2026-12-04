@@ -1,6 +1,6 @@
 # groot-mcp
 
-A low-token LSP-over-MCP server for CLI coding agents. TypeScript strict, Bun-first, runs via `bunx` and `npx`.
+Low-token code navigation for CLI coding agents, by a real language server. One command line is the API: the `groot` shell command, and the same command line through the one `groot` tool of the MCP server. TypeScript strict, Bun-first, runs via `bunx` and `npx`.
 
 ## Where things live
 
@@ -45,18 +45,32 @@ These exist after the `scaffold` item:
 
 ## Dogfood
 
-groot runs on this repo through the project `.mcp.json` (server `groot`, it overrides a user-scope `groot`). It starts `node dist/cli.js`, so build first:
+groot runs on this repo in two ways: the `groot` shell command (`node dist/groot.js …`, or `groot` when it is on PATH) and the project `.mcp.json` (server `groot`, it overrides a user-scope `groot`). The MCP server starts `node dist/cli.js` and has two tools, `groot` (one command line) and `groot_status`. Both ways take the same commands and print the same text. Build first:
 
 - Fresh clone: run `bun install && bun run verify` once, then restart Claude Code or reconnect with `/mcp`. Without `dist/cli.js` the server fails to start.
 - After code changes: run `bun run verify` and reconnect to use the new build.
+- The block below is `skills/groot/mcp-instructions.md`. After a change of `src/guide.ts`, write both files again (`node dist/groot.js instructions > skills/groot/shell-instructions.md`, and `--mcp` for `mcp-instructions.md`) and paste the MCP form here; a test compares them.
 - For Java runs, export `GROOT_JAVA_HOME` in the shell. Do not commit it.
 
-## Code navigation (groot MCP)
-
-When groot tools are present, use them on code instead of text search:
-- `lsp_references`: who calls X, where X is used. Every use and its enclosing function in one call.
-- `lsp_rename`: rename a symbol. Edits only the real symbol, lists text mentions left.
-- `lsp_move_file`: move or rename a file. Updates every import, lists text mentions left.
-- `lsp_definition` with `body: true`: read one function or class.
-- `outline`: what a large file holds.
-- `lsp_diagnostics`: after edits, on changed files.
+## Code navigation: the `groot` MCP tool
+The `groot` tool: TypeScript and JavaScript code navigation by a real language server. Use it when you know a symbol name, in subagents too. Put one of these command lines into `command`. It is not a shell: no pipes. `rename` and `mv` write files unless `--dry-run` is given.
+- `groot def <name>` - the source of a function, class or type, not the whole file (instead of `cat`)
+- `groot def <name> --no-body` - only where it is defined
+- `groot def <name> <name> …` - several definitions in one call
+- `groot def <name> --type` - the definition of the type of a value
+- `groot impl <name>` - the implementations of an interface or a method
+- `groot at <file>:<line>` - the function or class member around a line, after an `rg` hit or a stack trace (instead of `sed -n`)
+- `groot grep <pattern> [path]` - text search; every hit shown under its enclosing function with the line range (instead of `rg -n` + `sed -n`)
+- `groot refs <name>` - every use, with its enclosing function (instead of `rg <name>`)
+- `groot refs <name> <file>` or `<file>:<line>` - the same, when the name exists in several places
+- `groot brief <name>` - signature, doc line, ref count and callers in one call; `--body` adds the source
+- `groot hover <name> <file>:<line>` - the type and the docs of a name, also a local or a parameter
+- `groot outline <file>` - what a file holds, with line numbers; add `--depth 1` for the top level only
+- `groot symbols <query>` - find symbols by a part of the name
+- `groot check <file> …` - the errors and warnings of files, after an edit (instead of `tsc`)
+- `groot rename <old> <new> --dry-run` - preview a rename in every file
+- `groot rename <old> <new>` - rename the real symbol in every file, not text matches (instead of `sed -i`)
+- `groot mv <from> <to> --dry-run` - preview a file move
+- `groot mv <from> <to>` - move a file and update every import (instead of `git mv`)
+- Several matches: groot prints one ready command per match (exit code 2 in a shell); run the right one.
+- `groot --help` - all options

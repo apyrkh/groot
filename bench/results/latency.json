@@ -1,188 +1,259 @@
 {
+  "api": "command API: each row is a command line sent to the MCP tool `groot`",
   "runs": 20,
   "node": "v24.18.1",
   "rows": [
     {
       "repo": "single",
-      "tool": "lsp_definition",
+      "command": "def add src/index.ts:3 --no-body",
+      "p50": 1,
+      "p95": 2,
+      "max": 2
+    },
+    {
+      "repo": "single",
+      "command": "hover add src/index.ts:3",
+      "p50": 1,
+      "p95": 4,
+      "max": 4
+    },
+    {
+      "repo": "single",
+      "command": "refs add",
+      "p50": 16,
+      "p95": 37,
+      "max": 37
+    },
+    {
+      "repo": "single",
+      "command": "refs add src/math.ts:1",
+      "p50": 8,
+      "p95": 12,
+      "max": 12
+    },
+    {
+      "repo": "single",
+      "command": "check src/index.ts src/math.ts",
+      "p50": 2,
+      "p95": 8,
+      "max": 8
+    },
+    {
+      "repo": "single",
+      "command": "rename add plus src/math.ts:1 --dry-run",
+      "p50": 8,
+      "p95": 15,
+      "max": 15
+    },
+    {
+      "repo": "monorepo",
+      "command": "def computeTotal packages/app-a/src/index.ts:3 --no-body",
       "p50": 1,
       "p95": 3,
       "max": 3
     },
     {
-      "repo": "single",
-      "tool": "lsp_hover",
-      "p50": 1,
-      "p95": 5,
-      "max": 5
-    },
-    {
-      "repo": "single",
-      "tool": "lsp_references",
-      "p50": 3,
-      "p95": 5,
-      "max": 5
-    },
-    {
-      "repo": "single",
-      "tool": "lsp_diagnostics",
-      "p50": 2,
-      "p95": 134,
-      "max": 134
-    },
-    {
-      "repo": "single",
-      "tool": "lsp_rename",
-      "p50": 2,
-      "p95": 512,
-      "max": 512
-    },
-    {
       "repo": "monorepo",
-      "tool": "lsp_definition",
-      "p50": 1,
-      "p95": 6,
-      "max": 6
-    },
-    {
-      "repo": "monorepo",
-      "tool": "lsp_hover",
+      "command": "hover computeTotal packages/app-a/src/index.ts:3",
       "p50": 1,
       "p95": 1,
       "max": 1
     },
     {
       "repo": "monorepo",
-      "tool": "lsp_references",
-      "p50": 4,
-      "p95": 501,
-      "max": 501
+      "command": "refs computeTotal",
+      "p50": 17,
+      "p95": 19,
+      "max": 19
     },
     {
       "repo": "monorepo",
-      "tool": "lsp_diagnostics",
-      "p50": 1,
-      "p95": 1,
-      "max": 1
+      "command": "refs computeTotal packages/core/src/index.ts:1",
+      "p50": 9,
+      "p95": 10,
+      "max": 10
     },
     {
       "repo": "monorepo",
-      "tool": "lsp_rename",
+      "command": "check packages/app-a/src/index.ts packages/core/src/index.ts",
       "p50": 2,
-      "p95": 3,
-      "max": 3
+      "p95": 7,
+      "max": 7
+    },
+    {
+      "repo": "monorepo",
+      "command": "rename computeTotal sumItems --dry-run",
+      "p50": 17,
+      "p95": 20,
+      "max": 20
     },
     {
       "repo": "hono",
-      "tool": "lsp_definition",
-      "p50": 1,
-      "p95": 3,
-      "max": 3
-    },
-    {
-      "repo": "hono",
-      "tool": "lsp_hover",
+      "command": "def compose src/hono-base.ts:469 --no-body",
       "p50": 1,
       "p95": 2,
       "max": 2
     },
     {
       "repo": "hono",
-      "tool": "lsp_references",
-      "p50": 163,
-      "p95": 438,
-      "max": 438
+      "command": "def compose src/hono-base.ts:469",
+      "p50": 12,
+      "p95": 20,
+      "max": 20
     },
     {
       "repo": "hono",
-      "tool": "symbol_brief",
-      "p50": 67,
-      "p95": 69,
-      "max": 69
-    },
-    {
-      "repo": "hono",
-      "tool": "lsp_diagnostics",
-      "p50": 3,
-      "p95": 7,
-      "max": 7
-    },
-    {
-      "repo": "hono",
-      "tool": "lsp_rename",
-      "p50": 35,
-      "p95": 569,
-      "max": 569
-    },
-    {
-      "repo": "click",
-      "tool": "lsp_definition",
-      "p50": 2,
-      "p95": 5,
-      "max": 5
-    },
-    {
-      "repo": "click",
-      "tool": "lsp_definition",
-      "p50": 7,
-      "p95": 11,
-      "max": 11
-    },
-    {
-      "repo": "click",
-      "tool": "lsp_hover",
+      "command": "hover compose src/hono-base.ts:469",
       "p50": 1,
       "p95": 1,
       "max": 1
     },
     {
-      "repo": "click",
-      "tool": "lsp_references",
-      "p50": 12,
-      "p95": 15,
-      "max": 15
+      "repo": "hono",
+      "command": "refs HTTPException",
+      "p50": 94,
+      "p95": 135,
+      "max": 135
+    },
+    {
+      "repo": "hono",
+      "command": "refs HTTPException src/http-exception.ts:46",
+      "p50": 61,
+      "p95": 91,
+      "max": 91
+    },
+    {
+      "repo": "hono",
+      "command": "brief HTTPException",
+      "p50": 57,
+      "p95": 77,
+      "max": 77
+    },
+    {
+      "repo": "hono",
+      "command": "brief HTTPException src/http-exception.ts:46",
+      "p50": 30,
+      "p95": 40,
+      "max": 40
+    },
+    {
+      "repo": "hono",
+      "command": "outline src/hono-base.ts",
+      "p50": 1,
+      "p95": 3,
+      "max": 3
+    },
+    {
+      "repo": "hono",
+      "command": "symbols HTTPException",
+      "p50": 29,
+      "p95": 35,
+      "max": 35
+    },
+    {
+      "repo": "hono",
+      "command": "at src/hono-base.ts:469 --no-body",
+      "p50": 1,
+      "p95": 3,
+      "max": 3
+    },
+    {
+      "repo": "hono",
+      "command": "grep -F mergePath src --limit 20",
+      "p50": 43,
+      "p95": 54,
+      "max": 54
+    },
+    {
+      "repo": "hono",
+      "command": "check src/hono-base.ts src/utils/url.ts",
+      "p50": 4,
+      "p95": 11,
+      "max": 11
+    },
+    {
+      "repo": "hono",
+      "command": "rename mergePath joinPath src/utils/url.ts:187 --dry-run",
+      "p50": 44,
+      "p95": 49,
+      "max": 49
     },
     {
       "repo": "click",
-      "tool": "lsp_references (Context)",
-      "p50": 22,
-      "p95": 25,
-      "max": 25
+      "command": "def augment_usage_errors src/click/core.py:933 --no-body",
+      "p50": 2,
+      "p95": 2,
+      "max": 2
     },
     {
       "repo": "click",
-      "tool": "lsp_diagnostics",
-      "p50": 3,
-      "p95": 5,
-      "max": 5
+      "command": "impl ClickException src/click/exceptions.py:35",
+      "p50": 19,
+      "p95": 24,
+      "max": 24
     },
     {
       "repo": "click",
-      "tool": "lsp_rename",
-      "p50": 7,
-      "p95": 525,
-      "max": 525
+      "command": "hover augment_usage_errors src/click/core.py:933",
+      "p50": 1,
+      "p95": 2,
+      "max": 2
     },
     {
       "repo": "click",
-      "tool": "outline",
+      "command": "refs ClickException",
+      "p50": 49,
+      "p95": 55,
+      "max": 55
+    },
+    {
+      "repo": "click",
+      "command": "refs ClickException src/click/exceptions.py:35",
+      "p50": 26,
+      "p95": 29,
+      "max": 29
+    },
+    {
+      "repo": "click",
+      "command": "refs Context src/click/core.py:236",
+      "p50": 37,
+      "p95": 40,
+      "max": 40
+    },
+    {
+      "repo": "click",
+      "command": "check src/click/exceptions.py src/click/parser.py",
       "p50": 2,
       "p95": 3,
       "max": 3
     },
     {
       "repo": "click",
-      "tool": "symbol_brief",
-      "p50": 12,
-      "p95": 16,
-      "max": 16
+      "command": "rename ClickException ClickError src/click/exceptions.py:35 --dry-run",
+      "p50": 24,
+      "p95": 521,
+      "max": 521
     },
     {
       "repo": "click",
-      "tool": "lsp_workspace_symbol",
-      "p50": 6,
-      "p95": 9,
-      "max": 9
+      "command": "outline src/click/core.py",
+      "p50": 3,
+      "p95": 4,
+      "max": 4
+    },
+    {
+      "repo": "click",
+      "command": "brief ClickException src/click/exceptions.py:35",
+      "p50": 23,
+      "p95": 30,
+      "max": 30
+    },
+    {
+      "repo": "click",
+      "command": "symbols BadParameter",
+      "p50": 25,
+      "p95": 32,
+      "max": 32
     }
   ]
 }

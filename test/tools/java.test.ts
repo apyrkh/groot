@@ -215,7 +215,7 @@ describe.skipIf(!enabled)("Java fixture (jdtls)", () => {
       newName: "class",
     });
     expect(res).toEqual({
-      text: 'bad argument "newName": "class" is a reserved word',
+      text: 'bad new name: "class" is a reserved word',
       isError: true,
     });
   }, 60_000);

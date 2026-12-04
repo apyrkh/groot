@@ -1,5 +1,5 @@
 import { type Body, bodyLines, bodySpan, type NoBody, noBodyNote } from "./body";
-import { clip, displayPath, forSymbol, joinLines } from "./shared";
+import { clip, displayPath, forSymbol, joinLines, type PathBase } from "./shared";
 
 export const BRIEF_CALLERS = 5;
 const SIGNATURE_MAX = 200;
@@ -54,7 +54,7 @@ export interface BriefCaller extends BriefPlace {
 }
 
 export interface BriefInput {
-  root: string;
+  root: PathBase;
   symbol: string;
   at: { line: number; column: number };
   /** First definition target; undefined when the server found none. */

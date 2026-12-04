@@ -4,11 +4,21 @@
   ▀▟▙▀   I am Groot.
 ```
 
-A zero-config LSP-over-MCP server that gives coding agents compiler-grade navigation and safe refactors.
+Compiler-grade code navigation and safe refactors for coding agents. One command line, sent in a shell or over MCP.
 
 ## Quick start
 
-Claude Code:
+In a shell, for agents that run commands. A global install puts `groot` and `groot-mcp` on your PATH:
+
+```sh
+npm i -g groot-mcp   # or: bun add -g groot-mcp
+groot refs mergePath
+groot rename mergePath joinPaths --dry-run
+```
+
+Without an install: `npx -y -p groot-mcp groot …` or `bunx -p groot-mcp groot …`.
+
+Over MCP, in Claude Code:
 
 ```sh
 claude mcp add groot -- npx -y groot-mcp
@@ -20,23 +30,61 @@ Any MCP client:
 { "mcpServers": { "groot": { "command": "npx", "args": ["-y", "groot-mcp"] } } }
 ```
 
-Built for TypeScript and JavaScript. Python and Java still work, but are frozen at their 0.6 level, with no new features. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses the client's workspace root, or the current directory.
+Built for TypeScript and JavaScript. Python and Java still work, but are frozen at their 0.6 level, with no new features. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`).
 
-## Shell command
+## One API, two ways to send it
 
-The package also has a `groot` command for agents that work in a shell. It takes a symbol name, with no file and no column, and prints the same short text as the MCP tools. A global install puts `groot-mcp` and `groot` on your PATH:
+groot has one set of commands. The `groot` command runs them in a shell. The MCP server has one tool, `groot`, that takes the same command line in `command` and returns the same text. Its second tool, `groot_status`, shows the running language servers.
 
-```sh
-npm i -g groot-mcp   # or: bun add -g groot-mcp
-groot refs mergePath
-groot rename mergePath joinPaths --dry-run
+```text
+groot def <name> [<place>] [<name> …] [--no-body] [--type]   the source of a function, class or type
+groot impl <name> [<place>]                                  the implementations of an interface or a method
+groot at <file>:<line> [<file>:<line> …] [--no-body]         the function or member around a line
+groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests]     text search, each hit under its function
+groot refs <name> [<place>] [--snippets] [--declaration]     every use, with its enclosing function
+groot hover <name> [<place>]                                 the type and the docs of a name
+groot brief <name> [<place>] [--body]                        signature, doc line, ref count, callers
+groot outline <file> [--depth N]                             the symbols of a file, with line numbers
+groot symbols <query> [--limit N]                            find symbols by a part of the name
+groot check <file> [<file> …] [--severity error|warning|all] errors and warnings of up to 20 files
+groot rename <old> <new> [<place>] [--dry-run]               rename the real symbol in every file
+groot mv <from> <to> [--dry-run]                             move a file and update every import
 ```
 
-Without an install, use `npx -y -p groot-mcp groot …` (about 0.3 s more per call) or `bunx -p groot-mcp groot …` (about 0.01 s more when cached). Each call starts the language server and stops it. When a name has several matches, `groot` prints one ready command per match and exits with code 2; it never picks one. `groot grep <pattern>` is a text search that shows each hit under its enclosing function, with that function's line range. Run `groot --help` for all commands.
+- **By name.** Give a symbol name. Add a place (`<file>`, `<file>:<line>` or `<file>:<line>:<col>`) only when groot lists several matches.
+- **groot never guesses.** For several matches it prints one ready command per match (exit code 2 in a shell) and you run the right one.
+- **Paths** in the arguments and in the answers are relative to the working directory (over MCP: the client's workspace root).
+- **In a shell** each call starts the language server and stops it. **Over MCP** the server stays loaded between calls. The MCP tool is not a shell: no pipes, use `--limit`, `--offset` or `--depth`.
+- `groot --help` lists every command and flag. It works through the MCP tool too.
 
-On 5 hono symbols, `groot refs` and `groot def` printed about 7-8 times fewer tokens than `rg -n` and `cat` of the file ([details](docs/project-context.md#spike-s16-result-2026-12-04-agents-call-groot-as-a-shell-command-on-their-own-no-daemon-needed)).
+Example output:
 
-Paste this block into your `CLAUDE.md` or `AGENTS.md`, or append it with `groot instructions >> AGENTS.md`:
+```text
+$ groot def add
+add → src/math.ts:1:17 (lines 1-3)
+  export function add(a: number, b: number): number {
+    return a + b;
+  }
+```
+
+`groot refs` shows source lines for 10 refs or fewer, and positions only for more (`--snippets` or `--no-snippets` forces one form). Each position names the function or member it is in:
+
+```text
+src/hono-base.ts  31:36 · basePath 271:24 · #addRoute 406:12 409:39
+```
+
+## Numbers
+
+Measured on the command API ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)); token counts use o200k_base as a proxy.
+
+- **Session cost over MCP:** the tool list is 194 tokens and the server instructions 638 tokens on a TypeScript repo ([details](docs/BENCHMARKS.md#session-cost)).
+- **Tool output:** over 26 scripted tasks, groot printed 8807 tokens, the session cost included, against 49435 for `grep + read` (5.6x smaller). This is tool output only, not whole agent tasks ([details](docs/BENCHMARKS.md#tokens)).
+- **Against the shell way:** on 5 hono symbols, `groot refs` printed 8.2x fewer tokens than `rg -n`, and `groot def` 7.9x fewer than `cat` of the file ([details](docs/BENCHMARKS.md#output-size-against-the-shell-way)).
+- **Warm calls over MCP** on hono take 1-94 ms (p50) ([details](docs/BENCHMARKS.md#latency)). `groot check` in a shell is a cold type check: 0.12 s for one file on a TypeScript 7 repo, 1.7-1.9 s on a workspace below TypeScript 7, where a second server starts ([details](docs/BENCHMARKS.md#groot-check-cold)).
+
+## Teach your agent
+
+Over MCP, groot sends its instructions block to every client as the server `instructions`. For a shell, paste this block into your `CLAUDE.md` or `AGENTS.md`, or append it with `groot instructions >> AGENTS.md` (`groot instructions --mcp` prints the form for the MCP tool):
 
 ````md
 ## Code navigation: `groot` (on PATH)
@@ -44,31 +92,32 @@ Paste this block into your `CLAUDE.md` or `AGENTS.md`, or append it with `groot 
 - `groot def <name>` - the source of a function, class or type, not the whole file (instead of `cat`)
 - `groot def <name> --no-body` - only where it is defined
 - `groot def <name> <name> …` - several definitions in one call
+- `groot def <name> --type` - the definition of the type of a value
+- `groot impl <name>` - the implementations of an interface or a method
 - `groot at <file>:<line>` - the function or class member around a line, after an `rg` hit or a stack trace (instead of `sed -n`)
 - `groot grep <pattern> [path]` - text search; every hit shown under its enclosing function with the line range (instead of `rg -n` + `sed -n`)
 - `groot refs <name>` - every use, with its enclosing function (instead of `rg <name>`)
 - `groot refs <name> <file>` or `<file>:<line>` - the same, when the name exists in several places
+- `groot brief <name>` - signature, doc line, ref count and callers in one call; `--body` adds the source
+- `groot hover <name> <file>:<line>` - the type and the docs of a name, also a local or a parameter
 - `groot outline <file>` - what a file holds, with line numbers; add `--depth 1` for the top level only
 - `groot symbols <query>` - find symbols by a part of the name
+- `groot check <file> …` - the errors and warnings of files, after an edit (instead of `tsc`)
 - `groot rename <old> <new> --dry-run` - preview a rename in every file
 - `groot rename <old> <new>` - rename the real symbol in every file, not text matches (instead of `sed -i`)
 - `groot mv <from> <to> --dry-run` - preview a file move
 - `groot mv <from> <to>` - move a file and update every import (instead of `git mv`)
-- Several matches: groot prints one ready command per match and exits with code 2; run the right one.
+- Several matches: groot prints one ready command per match (exit code 2 in a shell); run the right one.
 - `groot --help` - all options
 ````
 
-## Why groot
+## Writes and approval
 
-- **Safe refactors.** `lsp_rename` edits only the real symbol, not other symbols with the same name or strings, and lists the text mentions it left (comments, test titles). References follow barrel re-exports (`export *`) across packages. On renames and multi-site callers, agents with groot used fewer tokens and turns in an A/B test ([details](docs/BENCHMARKS.md#rerun-with-instructions-2026-12-02)):
-  - click rename: $0.14 to $0.09, tokens -36%.
-  - tse rename: 7 to 4 turns.
-  - hono callers: tokens -29%, correct 5/5 against 3/5 without groot.
-- **Smaller tool output.** Tool output is 5.3x smaller than `grep + read` over 26 tasks, tool schemas included. This is tool output only, not whole agent tasks ([details](docs/BENCHMARKS.md#tokens)).
-- **Fast.** Warm calls take under 35 ms (p50). The first TypeScript call takes about 0.1 s on hono (default tsgo engine). Other languages start slower. On a workspace below TypeScript 7, the first `lsp_diagnostics` starts a second server (about 1.2 s) ([details](docs/BENCHMARKS.md#latency)).
-- **Easy to call, any client.** Agents pass `file + line + symbol`, with no exact columns. Works in Claude Code, Codex CLI, Gemini CLI and Cursor.
+`rename` and `mv` write files. `--dry-run` shows the edits and writes nothing. A typo in a flag is an error and never a write, and a rename that would be incomplete refuses and writes nothing.
 
-Codex CLI: `codex exec` runs with the approval policy `never`, so every groot call fails until you approve the server's tools:
+Over MCP there is one tool for every command, so the `groot` tool is not marked read-only: a client that allows the tool also allows renames and moves.
+
+Codex CLI: `codex exec` runs with the approval policy `never`, so every groot call fails until you approve the server's tools (this approves writes too):
 
 ```sh
 codex exec -c 'mcp_servers.groot.default_tools_approval_mode="approve"' "…"
@@ -76,96 +125,17 @@ codex exec -c 'mcp_servers.groot.default_tools_approval_mode="approve"' "…"
 
 Or set `default_tools_approval_mode = "approve"` under `[mcp_servers.groot]` in `~/.codex/config.toml`.
 
-## Teach your agent
-
-Claude Code 2.1.285 or later loads `lsp_rename` and `lsp_references` without `ToolSearch`. From 2.1.287, set `"alwaysLoad": false` in the server config to turn this off.
-
-groot sends a short routing guide (about 290 tokens on a TypeScript repo) to every MCP client as server `instructions`. In Claude Code you can also install it as a skill:
-
-```sh
-mkdir -p .claude/skills/groot
-cp node_modules/groot-mcp/skills/groot/SKILL.md .claude/skills/groot/SKILL.md
-```
-
-Without a local install, copy [skills/groot/SKILL.md](skills/groot/SKILL.md) from this repo. Other clients can read the `groot_guide` prompt or the `groot://guide` resource.
-
-Agents follow their own instruction file most. Paste this block into your `CLAUDE.md` or `AGENTS.md`, or append the shipped file:
-
-```sh
-cat node_modules/groot-mcp/skills/groot/agent-instructions.md >> CLAUDE.md
-```
-
-````md
-## Code navigation (groot MCP)
-
-When groot tools are present, use them on code instead of text search:
-- `lsp_references`: who calls X, where X is used. Every use and its enclosing function in one call.
-- `lsp_rename`: rename a symbol. Edits only the real symbol, lists text mentions left.
-- `lsp_move_file`: move or rename a file. Updates every import, lists text mentions left.
-- `lsp_definition` with `body: true`: read one function or class.
-- `outline`: what a large file holds.
-- `lsp_diagnostics`: after edits, on changed files.
-````
-
-## Tools
-
-10 tools:
-
-| Tool | What it returns |
-|---|---|
-| `lsp_definition` | Where a symbol is declared, plus its signature line, or its source with `body: true` (up to 60 lines, then the lines to Read). `kind`: `definition` (default), `type` or `implementation` |
-| `lsp_references` | All uses, grouped by file and enclosing function, paged (`limit`, default 100; `offset`; `snippets`) |
-| `lsp_hover` | The type and short docs |
-| `lsp_diagnostics` | Errors and warnings for up to 20 files |
-| `outline` | The symbols of one file with line numbers (`depth`), instead of a Read |
-| `lsp_workspace_symbol` | Find symbols by name across the workspace when you have no file yet (`query`, `limit`) |
-| `symbol_brief` | One call for a symbol: signature, first doc line, ref count and top callers, instead of definition + hover + references. `body: true` adds the source |
-| `lsp_rename` | A workspace-wide rename, written to disk (`dryRun: true` to preview) |
-| `lsp_move_file` | Moves or renames a file and updates every import, in one call. Written to disk (`dryRun: true` to preview). TypeScript and Java; on Python only a rename in the same folder (a move to another folder is refused: basedpyright renames only the last module name) |
-| `groot_status` | Running language servers: root, readiness, memory, open files |
-
-Example output:
-
-```text
-add → src/math.ts:1:17
-  export function add(a: number, b: number): number {
-```
-
-`lsp_references` shows source lines for 10 refs or fewer, and positions only for more. `snippets: true` or `false` forces one form. Each position names the function or member it is in:
-
-```text
-src/hono-base.ts  31:36 · basePath 271:24 · #addRoute 406:12 409:39
-```
-
-## Benchmark: tool output
-
-groot output against a scripted `grep + read` baseline, tokens per task (`bun bench/tokens.ts`; gpt-tokenizer o200k_base, a proxy). Ratio = baseline / groot.
-
-| Task | Repo | groot | Baseline | Ratio |
-|---|---|---|---|---|
-| definition from a call site | hono | 43 | 211 | 4.9x |
-| type of an imported function | hono | 43 | 682 | 15.9x |
-| all references of a class (69 refs) | hono | 576 | 2052 | 3.6x |
-| rename across 3 packages | monorepo | 109 | 487 | 4.5x |
-| outline of a 564-line file vs Read | hono | 313 | 6238 | 19.9x |
-| `symbol_brief` vs definition + hover + references | hono | 139 | 435 | 3.1x |
-| rename across 3 files | Python | 83 | 457 | 5.5x |
-| find a class by name vs one `rg` | hono | 87 | 45 | 0.5x |
-| diagnostics after an edit | small project | 61 | 34 | 0.6x |
-
-Total over 26 tasks: 9312 tokens with groot, including the 1280-token schema of the 10 tools, paid once per session, against 49519 (5.3x smaller). Method, whole-task results and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
-
 ## Configuration & limits
 
 - `GROOT_LOG`: `error` | `info` (default) | `debug`. Logs go to stderr only.
-- `GROOT_TS_ENGINE`: `tsgo`, `ts-ls` or `vtsls` (install it yourself). Default: `tsgo` (the native TS 7 server: the workspace's TypeScript 7, else the bundled one), falling back to `ts-ls`. On a workspace below TypeScript 7, `lsp_diagnostics` comes from `ts-ls` with the workspace TypeScript (a second server, started on the first diagnostics call), so it sees only the errors the project's own `tsc` reports; a `tsconfig.json` with an option TypeScript 7 removed (for example `baseUrl`) gets `ts-ls` for everything. `GROOT_TS_ENGINE=ts-ls` is the way back. `GROOT_TS_SERVER_PATH` sets the server binary.
+- `GROOT_TS_ENGINE`: `tsgo`, `ts-ls` or `vtsls` (install it yourself). Default: `tsgo` (the native TS 7 server: the workspace's TypeScript 7, else the bundled one), falling back to `ts-ls`. On a workspace below TypeScript 7, `groot check` comes from `ts-ls` with the workspace TypeScript (a second server, started on the first check), so it sees only the errors the project's own `tsc` reports; a `tsconfig.json` with an option TypeScript 7 removed (for example `baseUrl`) gets `ts-ls` for everything. `GROOT_TS_ENGINE=ts-ls` is the way back. `GROOT_TS_SERVER_PATH` sets the server binary.
 - Python: groot does not bundle a server. Install `basedpyright` (preferred) or `pyright` in the project:
 
   ```sh
   python -m venv .venv && .venv/bin/pip install basedpyright   # or: npm i -D basedpyright
   ```
 
-  groot looks in `.venv/bin`, `venv/bin`, `node_modules/.bin`, then `PATH`. `GROOT_PY_ENGINE` picks the server and `GROOT_PY_SERVER_PATH` sets its binary. `pyright` has no `kind: implementation`.
+  groot looks in `.venv/bin`, `venv/bin`, `node_modules/.bin`, then `PATH`. `GROOT_PY_ENGINE` picks the server and `GROOT_PY_SERVER_PATH` sets its binary. `pyright` has no `groot impl`.
 - Java: groot does not bundle a server. Install jdtls (`brew install jdtls`, or a release from download.eclipse.org/jdtls); it needs a JDK 25+ (older jdtls releases run on 21) and `python3`. groot looks at `GROOT_JDTLS_PATH`, then `PATH`. `GROOT_JAVA_HOME` sets the JDK that runs jdtls (else `JAVA_HOME`). Open the repo at its build root (the folder with the root `pom.xml` or `settings.gradle`), so all modules are imported.
   - The first call starts the Maven or Gradle import, which can take minutes. Until it ends, calls answer "importing … repeat this call in 30 s" and `groot_status` shows `importing`. After 5 minutes calls go on and say the results may be incomplete.
   - jdtls has no file watcher: groot tells it about disk changes before a call (at most once in 2 s). A file written just before a call may show up only in the next call.
@@ -177,6 +147,15 @@ Total over 26 tasks: 9312 tokens with groot, including the 1280-token schema of 
 - groot runs the language server from your project's `node_modules`. That is as trusted as running your project.
 
 The full list of limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+
+## What changed since 0.6.0
+
+- The MCP server has 2 tools: `groot` (one command line in `command`) and `groot_status`. The old tools are gone, with no alias: `lsp_definition`, `lsp_references`, `lsp_hover`, `lsp_diagnostics`, `lsp_rename`, `lsp_move_file`, `lsp_workspace_symbol`, `outline` and `symbol_brief`. Replace allow-lists and instructions that name them.
+- The same calls as commands: `def` (`--type`, and `impl` for implementations), `refs`, `hover`, `check`, `rename`, `mv`, `symbols`, `outline`, `brief`.
+- Symbols are addressed by name. A file and a line are needed only when groot lists several matches. `occurrence` is gone: use `<file>:<line>:<col>`.
+- New commands: `at` and `grep`. The package has a second bin, `groot`.
+- The `groot_guide` prompt, the `groot://guide` resource, `SKILL.md` and `agent-instructions.md` are gone. Use `groot instructions` or `groot instructions --mcp`.
+- Printed paths are relative to the working directory. Hints are flags (`--offset 30`, `--depth 2`).
 
 ## Develop
 

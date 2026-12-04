@@ -140,7 +140,7 @@ docs/d16.md
   2: hit here
 docs/d17.md
   2: hit here
-+10 more hits in 10 files → offset=50, or narrow with a path
++10 more hits in 10 files → --offset 50, or narrow with a path
 (1 binary file with a match, not shown: img.png)
 (1 file over 8 MB not searched: big.json)
 (the file listing stopped at 50000 files, so later files were not searched)

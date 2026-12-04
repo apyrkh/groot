@@ -1,34 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { type ArgSpec, positionArgs, toJsonSchema, validateArgs } from "../../src/core/args";
+import { type ArgSpec, positionArgs, validateArgs } from "../../src/core/args";
 
 const args: ArgSpec[] = [
-  { name: "file", type: "string", required: true, description: "File path" },
-  { name: "limit", type: "number", default: 30, min: 1, max: 100, description: "Max items" },
-  { name: "all", type: "boolean", description: "Everything" },
-  { name: "names", type: "string[]", description: "Names" },
-  { name: "mode", type: "string", enum: ["a", "b"], description: "Mode" },
+  { name: "file", type: "string", required: true },
+  { name: "limit", type: "number", default: 30, min: 1, max: 100 },
+  { name: "all", type: "boolean" },
+  { name: "names", type: "string[]" },
+  { name: "mode", type: "string", enum: ["a", "b"] },
 ];
-
-describe("toJsonSchema", () => {
-  test("types, required, defaults and limits", () => {
-    expect(toJsonSchema(args)).toEqual({
-      type: "object",
-      properties: {
-        file: { type: "string", description: "File path" },
-        limit: { type: "number", description: "Max items", default: 30, minimum: 1, maximum: 100 },
-        all: { type: "boolean", description: "Everything" },
-        names: { type: "array", items: { type: "string" }, description: "Names" },
-        mode: { type: "string", description: "Mode", enum: ["a", "b"] },
-      },
-      required: ["file"],
-      additionalProperties: false,
-    });
-  });
-
-  test("no required key when nothing is required", () => {
-    expect(toJsonSchema([args[1] as ArgSpec])).not.toHaveProperty("required");
-  });
-});
 
 describe("validateArgs", () => {
   test("fills defaults", () => {
@@ -52,13 +31,12 @@ describe("validateArgs", () => {
     expect(e({ all: "yes" })).toBe('bad argument "all": expected boolean');
     expect(e({ names: [1] })).toBe('bad argument "names": expected string[]');
     expect(e({ limit: Number.NaN })).toBe('bad argument "limit": expected number');
-    const ints: ArgSpec[] = [{ name: "offset", type: "integer", description: "o" }];
+    const ints: ArgSpec[] = [{ name: "offset", type: "integer" }];
     expect(validateArgs(ints, { offset: 1.5 })).toEqual({
       ok: false,
       error: 'bad argument "offset": expected integer',
     });
     expect(validateArgs(ints, { offset: 2 })).toEqual({ ok: true, value: { offset: 2 } });
-    expect(toJsonSchema(ints).properties.offset?.type).toBe("integer");
   });
 
   test("range and enum", () => {
@@ -87,16 +65,13 @@ describe("validateArgs", () => {
 });
 
 describe("positionArgs", () => {
-  test("schema requires file and line only", () => {
-    const schema = toJsonSchema(positionArgs);
-    expect(schema.required).toEqual(["file", "line"]);
-    expect(Object.keys(schema.properties)).toEqual([
-      "file",
-      "line",
-      "symbol",
-      "column",
-      "occurrence",
-    ]);
+  test("file and line are required; there is no occurrence", () => {
+    expect(positionArgs.map((a) => a.name)).toEqual(["file", "line", "symbol", "column"]);
+    expect(positionArgs.filter((a) => a.required).map((a) => a.name)).toEqual(["file", "line"]);
+    expect(validateArgs(positionArgs, { file: "a.ts", line: 3, occurrence: 2 })).toEqual({
+      ok: false,
+      error: 'unknown argument "occurrence"',
+    });
   });
 
   test("validation", () => {
@@ -107,12 +82,7 @@ describe("positionArgs", () => {
 });
 
 describe("array length limits", () => {
-  const files: ArgSpec[] = [
-    { name: "files", type: "string[]", required: true, min: 1, max: 2, description: "f" },
-  ];
-  test("schema uses minItems and maxItems", () => {
-    expect(toJsonSchema(files).properties.files).toMatchObject({ minItems: 1, maxItems: 2 });
-  });
+  const files: ArgSpec[] = [{ name: "files", type: "string[]", required: true, min: 1, max: 2 }];
   test("validation counts items", () => {
     expect(validateArgs(files, { files: [] })).toEqual({
       ok: false,

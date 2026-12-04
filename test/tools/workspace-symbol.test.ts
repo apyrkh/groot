@@ -170,7 +170,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
         const { call } = setup("monorepo", ts7);
         const one = await call({ query: "Token", limit: 1 });
         expect(one.text.split("\n")).toHaveLength(2);
-        expect(one.text).toMatch(/\n\+\d+ more → limit=\d+ or a longer query$/);
+        expect(one.text).toMatch(/\n\+\d+ more → --limit \d+ or a longer query$/);
         const none = await call({ query: "qqqNoSuchSymbol" });
         expect(none.text).toBe('no symbol matches "qqqNoSuchSymbol"');
         expect(none.isError).toBeUndefined();
@@ -191,7 +191,6 @@ describe("lsp_workspace_symbol with the fake server", () => {
   /** Lists the documents the fake server has open, to see what the warm-up opened. */
   const stateTool: ToolSpec = {
     name: "state",
-    description: "",
     args: [],
     async run(ctx) {
       // pkg00/src/f0.fake is the anchor, so this opens nothing new.
@@ -399,7 +398,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
     const { ask } = make({ workspaceSymbol: many }, { projects: 1 });
     const res = await ask("T", 2);
     expect(res.text.split("\n")).toHaveLength(3);
-    expect(res.text.split("\n").at(-1)).toBe("+3 more → limit=5 or a longer query");
+    expect(res.text.split("\n").at(-1)).toBe("+3 more → --limit 5 or a longer query");
   });
 
   test("a server that needs no warm-up gets one file", async () => {
@@ -463,7 +462,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
     const { ask, open } = make({ workspaceSymbol: [] }, { perProject: true, projects: total });
     const first = await ask();
     expect(first.text).toBe(
-      `no symbol matches "Thing"\n(searched ${MAX_WARM_PROJECTS} of ${total} projects; repeat the call to load more)`,
+      `no symbol matches "Thing"\n(searched ${MAX_WARM_PROJECTS} of ${total} projects; repeat the command to load more, or use a longer query, or rg for the rest)`,
     );
     expect(await open()).toHaveLength(MAX_WARM_PROJECTS);
     // Projects left unsearched: an exact-name list may miss some, so the shell lists, never runs.
@@ -550,7 +549,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
       env.file(`pkg${String(i).padStart(2, "0")}/src/f0.fake`, "Thing");
     const first = await ask();
     expect(first.text).toBe(
-      `no symbol matches "Thing"\n(searched ${total + 2 - 3} of ${total + 2} projects; repeat the call to load more)`,
+      `no symbol matches "Thing"\n(searched ${total + 2 - 3} of ${total + 2} projects; repeat the command to load more, or use a longer query, or rg for the rest)`,
     );
     expect((first.data as SymbolSearch).exactCut).toBe(true);
     const second = await ask();

@@ -1,0 +1,2 @@
+(alias) add(a: number, b: number): number
+import add

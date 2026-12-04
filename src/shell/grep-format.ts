@@ -162,7 +162,7 @@ export function formatGrep(input: GrepInput): string {
   if (input.total === 0) out.push("no hits");
   else if (shown === 0)
     out.push(
-      `${plural(input.total, "hit")} in ${plural(input.files, "file")}, offset=${input.offset} is past the end (use offset=0)`,
+      `${plural(input.total, "hit")} in ${plural(input.files, "file")}, --offset ${input.offset} is past the end (use --offset 0)`,
     );
   else out.push(summary({ ...input, shown }));
   let other = false;
@@ -181,7 +181,7 @@ export function formatGrep(input: GrepInput): string {
   }
   if (input.more && input.more.hits > 0)
     out.push(
-      `+${input.more.hits} more ${input.more.hits === 1 ? "hit" : "hits"} in ${plural(input.more.files, "file")} → offset=${input.offset + shown}, or narrow with a path`,
+      `+${input.more.hits} more ${input.more.hits === 1 ? "hit" : "hits"} in ${plural(input.more.files, "file")} → --offset ${input.offset + shown}, or narrow with a path`,
     );
   out.push(...noteLines(input.notes));
   return `${out.join("\n")}\n`;
@@ -203,7 +203,7 @@ export function formatGrepFiles(input: GrepFilesInput): string {
   if (input.total === 0) out.push("no hits");
   else if (shown === 0)
     out.push(
-      `${plural(input.total, "hit")} in ${plural(input.files, "file")}, offset=${input.offset} is past the end (use offset=0)`,
+      `${plural(input.total, "hit")} in ${plural(input.files, "file")}, --offset ${input.offset} is past the end (use --offset 0)`,
     );
   else {
     const range =
@@ -221,7 +221,7 @@ export function formatGrepFiles(input: GrepFilesInput): string {
   }
   const left = input.files - input.offset - shown;
   if (shown > 0 && left > 0)
-    out.push(`+${plural(left, "more file")} → offset=${input.offset + shown}`);
+    out.push(`+${plural(left, "more file")} → --offset ${input.offset + shown}`);
   out.push(...noteLines(input.notes));
   return `${out.join("\n")}\n`;
 }

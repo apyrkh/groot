@@ -49,8 +49,8 @@ The repo SHALL have a project `.mcp.json` that starts the built server (`node di
 - **THEN** it holds only relative paths and no user-specific values
 
 ### Requirement: Instructions block in CLAUDE.md
-`CLAUDE.md` SHALL contain the text of `skills/groot/agent-instructions.md`, and a test SHALL fail when the two differ.
+`CLAUDE.md` SHALL contain the text of `skills/groot/mcp-instructions.md` (the repo runs groot on itself through MCP), and a test SHALL fail when the two differ.
 
 #### Scenario: Instructions file changes
-- **WHEN** `skills/groot/agent-instructions.md` changes and `CLAUDE.md` is not updated
+- **WHEN** `skills/groot/mcp-instructions.md` changes and `CLAUDE.md` is not updated
 - **THEN** `bun run verify` fails

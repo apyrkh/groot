@@ -412,7 +412,9 @@ export class ServerSupervisor {
       `[lsp:${id}] ${from} cannot serve this root: ${reason}; using ${engineName(next)}`,
     );
     this._state = "restarting";
-    this._client?.failPending(new Error(`${id} server switched to ${engineName(next)} — retry`));
+    this._client?.failPending(
+      new Error(`${id} server switched to ${engineName(next)}; run the command again`),
+    );
     const { runtime, logger, root, startFile } = this;
     const ctx = { root, runtime, logger, ...(startFile ? { startFile } : {}) };
     // Set before the first await: a caller that reads the engine meanwhile sees the next one.
@@ -576,7 +578,9 @@ export class ServerSupervisor {
     }
     this.restarts++;
     this._state = "restarting";
-    this._client?.failPending(new Error(`${id} server crashed and was restarted — retry`));
+    this._client?.failPending(
+      new Error(`${id} server crashed and was restarted; run the command again`),
+    );
     this._client?.close();
     this.restartPromise = this.restart();
   }

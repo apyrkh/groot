@@ -1,4 +1,4 @@
-move not done, nothing written: the server returned no import edits, but 2 lines in 2 files still name the old path. The server may not be up to date: retry in a moment, or move by hand and fix these lines
+move not done, nothing written: the server returned no import edits, but 2 lines in 2 files still name the old path. The server may not be up to date: run the command again in a moment, or move by hand and fix these lines
 text mentions not updated (2 lines in 2 files):
 src/util/sib.fake:1: import { add } from "./math";
 src/util/sub/n.fake:1: import { add } from "../math";

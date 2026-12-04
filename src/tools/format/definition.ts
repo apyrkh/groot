@@ -1,5 +1,5 @@
 import { type Body, bodyLines, bodySpan, type NoBody, noBodyNote } from "./body";
-import { clip, displayPath, forSymbol, joinLines } from "./shared";
+import { clip, displayPath, forSymbol, joinLines, type PathBase } from "./shared";
 
 /** Targets per page for `definition` and `type`. */
 export const MAX_DEFINITIONS = 5;
@@ -25,7 +25,7 @@ export interface DefinitionTarget {
 }
 
 export interface DefinitionInput {
-  root: string;
+  root: PathBase;
   symbol: string;
   /** 1-based position of the request, for the "not found" line. */
   at: { line: number; column: number };
@@ -57,7 +57,7 @@ export function formatDefinition(input: DefinitionInput): string {
   if (targets.length === 0) {
     out.push(`${NONE[kind]} ${forSymbol(symbol)}at ${input.at.line}:${input.at.column}`);
   } else if (page.length === 0) {
-    out.push(`${targets.length} found, offset=${offset} is past the end (use offset=0)`);
+    out.push(`${targets.length} found, --offset ${offset} is past the end (use --offset 0)`);
   } else if (kind === "implementation") {
     const n = `${targets.length} implementation${targets.length === 1 ? "" : "s"}`;
     const shown =
@@ -76,7 +76,7 @@ export function formatDefinition(input: DefinitionInput): string {
     if (sig !== "") out.push(`  ${sig}`);
   }
   const left = targets.length - offset - page.length;
-  if (left > 0) out.push(`+${left} more → offset=${offset + page.length}`);
+  if (left > 0) out.push(`+${left} more → --offset ${offset + page.length}`);
   if (input.noBody && page.length > 0) out.push(noBodyNote(input.noBody));
   out.push(...(input.notes ?? []));
   return joinLines(out);

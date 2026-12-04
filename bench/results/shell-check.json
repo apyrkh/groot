@@ -1,0 +1,121 @@
+{
+  "tokenizer": "gpt-tokenizer o200k_base (proxy, not Claude's tokenizer)",
+  "node": "v24.18.1",
+  "runs": 5,
+  "sizes": [
+    {
+      "name": "mergePath",
+      "file": "src/utils/url.ts",
+      "grootRefs": 159,
+      "rgN": 1150,
+      "rgNw": 1150,
+      "grootDef": 141,
+      "catFile": 2897
+    },
+    {
+      "name": "compose",
+      "file": "src/compose.ts",
+      "grootRefs": 207,
+      "rgN": 2831,
+      "rgNw": 2011,
+      "grootDef": 392,
+      "catFile": 522
+    },
+    {
+      "name": "HonoRequest",
+      "file": "src/request.ts",
+      "grootRefs": 299,
+      "rgN": 1621,
+      "rgNw": 1621,
+      "grootDef": 472,
+      "catFile": 3890
+    },
+    {
+      "name": "parseBody",
+      "file": "src/utils/body.ts",
+      "grootRefs": 222,
+      "rgN": 2177,
+      "rgNw": 2177,
+      "grootDef": 152,
+      "catFile": 2123
+    },
+    {
+      "name": "getCookie",
+      "file": "src/helper/cookie/index.ts",
+      "grootRefs": 188,
+      "rgN": 1044,
+      "rgNw": 686,
+      "grootDef": 184,
+      "catFile": 1121
+    }
+  ],
+  "sizeTotals": {
+    "grootRefs": 1075,
+    "rgN": 8823,
+    "rgNw": 7645,
+    "grootDef": 1341,
+    "catFile": 10553
+  },
+  "checks": [
+    {
+      "repo": "groot-mcp",
+      "typescript": "7.0.2",
+      "files": 1,
+      "medianS": 0.12,
+      "minS": 0.12,
+      "maxS": 0.2,
+      "exit": "0",
+      "firstLine": "clean: src/shell/shell.ts"
+    },
+    {
+      "repo": "groot-mcp",
+      "typescript": "7.0.2",
+      "files": 5,
+      "medianS": 0.15,
+      "minS": 0.14,
+      "maxS": 0.22,
+      "exit": "0",
+      "firstLine": "clean: src/shell/shell.ts, src/core/tool-core.ts, src/cli.ts, src/groot.ts, src/guide.ts"
+    },
+    {
+      "repo": "hono",
+      "typescript": "6.0.3",
+      "files": 1,
+      "medianS": 1.74,
+      "minS": 1.72,
+      "maxS": 1.86,
+      "exit": "0",
+      "firstLine": "clean: src/hono-base.ts"
+    },
+    {
+      "repo": "hono",
+      "typescript": "6.0.3",
+      "files": 5,
+      "medianS": 3.75,
+      "minS": 3.7,
+      "maxS": 3.88,
+      "exit": "0",
+      "firstLine": "clean: src/hono-base.ts, src/context.ts, src/request.ts, src/compose.ts, src/utils/url.ts"
+    },
+    {
+      "repo": "typescript-eslint",
+      "typescript": "6.0.2",
+      "files": 1,
+      "medianS": 1.87,
+      "minS": 1.73,
+      "maxS": 1.91,
+      "exit": "0",
+      "firstLine": "clean: packages/utils/src/eslint-utils/getParserServices.ts"
+    },
+    {
+      "repo": "typescript-eslint",
+      "typescript": "6.0.2",
+      "files": 5,
+      "medianS": 5.43,
+      "minS": 5.11,
+      "maxS": 8.04,
+      "exit": "0",
+      "firstLine": "clean: packages/utils/src/eslint-utils/getParserServices.ts, packages/type-utils/src/predicates.ts, packages/typescript-estree/src/parser.ts, packages/eslint-plugin/src/rules/no-unsafe-call.ts, packages/scope-manager/src/analyze.ts"
+    }
+  ]
+}

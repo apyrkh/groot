@@ -45,7 +45,7 @@ const patchRef = (id: string) => (dir: string) => {
   return "";
 };
 
-/** From `lsp_references` and a hand review (bench/ab/truth.ts); see ref/ and the design. */
+/** From groot's references (`groot refs`) and a hand review (bench/ab/truth.ts); see ref/ and the design. */
 const MOCKITO_ANSWER_CLASSES = [
   "ReporterTest",
   "DeepStubReturnsEnumJava11Test",

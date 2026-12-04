@@ -1,6 +1,182 @@
 # Benchmarks
 
+Since 2026-12-05 groot has one API: a command line, sent through the `groot` shell command or through the MCP tool `groot` (see `openspec/changes/archive/2026-12-05-mcp-sync`). The first sections below are measured on that API. Every section that was measured on the 10 typed MCP tools of 0.6 says so in its heading. Those numbers are history: they are kept as they were, and no total adds old and new rows.
+
+## Session cost
+
+What an MCP client puts into the model's context once per session (`bun bench/tokens.ts`; gpt-tokenizer o200k_base, a proxy):
+
+| Part | Tokens | Note |
+|---|---|---|
+| `tools/list` (2 tools: `groot`, `groot_status`) | 194 | budget 250; the run fails above it |
+| server `instructions` (the MCP form of the block, plus the language server lines) | 638 | 2251 characters on a TypeScript workspace |
+| Sum | 832 | counted once in every total "with the session cost" below |
+
+The typed tools cost 1280 tokens for `tools/list`, plus a guide of about 290 tokens (history, see below).
+
 ## Tokens
+
+Question: how many tokens does an agent spend on one navigation task with groot, compared with `grep + read`?
+
+Each groot step is one command line sent to the MCP tool `groot`. A flow starts from the symbol name, as the baseline does. It uses a place (`<file>:<line>`) only when the task gives one (a call site), or after groot listed several matches: then the list and the second call are both counted (tasks 7, 9, 21, 29, 34, 37 have more than one request; in tasks 9, 29, 34 and 37 the first one is the list). Counted per step: the call as the client sends it (`groot {"command":"…"}`) and the answer text.
+
+| # | Task | Repo | groot commands | groot | Baseline | Baseline / groot | groot req / turns | Baseline req / turns |
+|---|---|---|---|---|---|---|---|---|
+| 1 | definition of `add` from a call site | single | `def add src/index.ts:3 --no-body` | 40 | 95 | 2.38x | 1 / 1 | 1 / 1 |
+| 2 | type of `add` at a call site | single | `hover add src/index.ts:3` | 26 | 154 | 5.92x | 1 / 1 | 2 / 2 |
+| 3 | all references of `computeTotal` across 3 packages | monorepo | `refs computeTotal` | 165 | 160 | 0.97x | 1 / 1 | 1 / 1 |
+| 4 | diagnostics after changing a return type (2 affected files) | single | `check src/math.ts src/index.ts src/other.ts` | 57 | 34 | 0.60x | 1 / 1 | 1 / 1 |
+| 5 | rename `computeTotal` to `sumItems` across 3 packages | monorepo | `rename computeTotal sumItems` | 92 | 487 | 5.29x | 1 / 1 | 9 / 3 |
+| 6 | definition of `compose` from a call site | hono | `def compose src/hono-base.ts:469 --no-body` | 41 | 211 | 5.15x | 1 / 1 | 1 / 1 |
+| 7 | type of the imported `getPath` function at a use site | hono | `hover getPath src/hono-base.ts:192` → `hover getPath src/hono-base.ts:192:59` | 96 | 682 | 7.10x | 2 / 2 | 3 / 3 |
+| 8 | all references of class `HTTPException` | hono | `refs HTTPException` | 551 | 2052 | 3.72x | 1 / 1 | 1 / 1 |
+| 9 | all references of `mergePath` (two functions share the name) | hono | `refs mergePath` → `refs mergePath src/utils/url.ts:187` | 225 | 1161 | 5.16x | 2 / 2 | 1 / 1 |
+| 10 | diagnostics after changing `getPath` return type (1 changed file, 1 dependent) | hono | `check src/utils/url.ts src/hono-base.ts` | 254 | 273 | 1.07x | 1 / 1 | 1 / 1 |
+| 11 | diagnostics in a noisier small project (21 old errors, 9 clean files) | single+ | `check src/math.ts src/index.ts src/other.ts src/legacy1.ts src/legacy2.ts src/legacy3.ts src/util1.ts src/util2.ts src/util3.ts src/util4.ts src/util5.ts src/util6.ts src/util7.ts` | 599 | 634 | 1.06x | 1 / 1 | 1 / 1 |
+| 12 | outline of a 564-line file (`hono-base.ts`) vs Read of the whole file | hono | `outline src/hono-base.ts` | 324 | 6238 | 19.25x | 1 / 1 | 1 / 1 |
+| 13 | outline of a 798-line file (`context.ts`) vs Read of the whole file | hono | `outline src/context.ts` | 709 | 8412 | 11.86x | 1 / 1 | 1 / 1 |
+| 14 | `brief` of `compose` vs definition + hover + references | hono | `brief compose src/hono-base.ts:469` | 147 | 418 | 2.84x | 1 / 1 | 3 / 1 |
+| 15 | `brief` of class `HTTPException` vs definition + hover + references | hono | `brief HTTPException` | 124 | 776 | 6.26x | 1 / 1 | 3 / 1 |
+| 16 | find class `HTTPException` by name (no file known) | hono | `symbols HTTPException` | 69 | 45 | 0.65x | 1 / 1 | 1 / 1 |
+| 17 | find function `mergePath` by name (no file known) | hono | `symbols mergePath` | 72 | 74 | 1.03x | 1 / 1 | 1 / 1 |
+| 18 | definition of `augment_usage_errors` from a call site | click | `def augment_usage_errors src/click/core.py:933 --no-body` | 40 | 60 | 1.50x | 1 / 1 | 1 / 1 |
+| 19 | type and docs of `augment_usage_errors` at a call site | click | `hover augment_usage_errors src/click/core.py:933` | 61 | 385 | 6.31x | 1 / 1 | 2 / 2 |
+| 20 | all references of class `ClickException` | click | `refs ClickException` | 185 | 158 | 0.85x | 1 / 1 | 1 / 1 |
+| 21 | all references of class `Context` | click | `refs Context` → `refs Context --offset 100` | 1979 | 4164 | 2.10x | 2 / 2 | 1 / 1 |
+| 22 | outline of a 534-line file (`parser.py`) vs Read of the whole file | click | `outline src/click/parser.py` | 414 | 6100 | 14.73x | 1 / 1 | 1 / 1 |
+| 23 | outline of a 1409-line file (`types.py`) vs Read of the whole file | click | `outline src/click/types.py` | 1536 | 15927 | 10.37x | 1 / 1 | 1 / 1 |
+| 24 | `brief` of class `ClickException` vs definition + hover + references | click | `brief ClickException` | 81 | 246 | 3.04x | 1 / 1 | 3 / 1 |
+| 25 | find class `BadParameter` by name (no file known) | click | `symbols BadParameter` | 22 | 32 | 1.45x | 1 / 1 | 1 / 1 |
+| 26 | rename `apply_discount` to `discounted` across 3 files | python | `rename apply_discount discounted` | 66 | 457 | 6.92x | 1 / 1 | 7 / 3 |
+| 27 | all references of `computeTotal`, tests in 4 unknown layouts | layouts | `refs computeTotal` | 169 | 350 | 2.07x | 1 / 1 | 1 / 1 |
+| 28 | rename `computeTotal` dry run, tests in 4 unknown layouts | layouts | `rename computeTotal sumItems --dry-run` | 173 | 350 | 2.02x | 1 / 1 | 1 / 1 |
+| 29 | all references of `getParserServices` (barrel re-export, 3 packages) | tse | `refs getParserServices` → `refs getParserServices packages/utils/src/eslint-utils/getParserServices.ts:60` → `refs getParserServices packages/utils/src/eslint-utils/getParserServices.ts:60 --offset 100` | 2037 | 3888 | 1.91x | 3 / 3 | 1 / 1 |
+| 30 | all references of `isTypeAnyType` (2 packages) | tse | `refs isTypeAnyType` | 561 | 1336 | 2.38x | 1 / 1 | 1 / 1 |
+
+Totals:
+
+- Tasks 1-26: groot 7975 tokens, baseline 49435. With the session cost once: 8807 against 49435 (5.61x smaller). Tasks 1-11 with the session cost: 2978 against 5943 (2x).
+- Like for like on references (source lines forced with `--snippets`, as `rg` prints them), tasks 1-26 with the session cost: 13634 against 49435 (3.63x).
+- All 30 tasks of the table, with the session cost: 11747 against 55359 (4.71x).
+- Requests and turns over tasks 1-26: groot 29 requests in 29 turns, baseline 50 in 34. Over all 30 tasks: groot 35 in 35, baseline 54 in 38.
+
+Notes:
+
+- This is tool output of scripted flows, not whole agent tasks. It says nothing about what a real agent does.
+- A name with several matches costs one more request and turn (the list, about 45 to 90 tokens). The typed tools did not pay it, because the scripted flow gave them a file and a line that an agent does not have at the start.
+- Task 7 (the type of the third `getPath` on a line) needs two calls: the first answer is for the first match and names the columns of the others; the second call adds the column.
+- In tasks 14, 15 and 24 the "baseline" is groot itself: `def --no-body`, `hover` and `refs` against one `brief`.
+- Tasks 16, 17 and 20 stay near or below 1.0x, and task 4 below it, as before: `rg` or `tsc` already gives a short answer there.
+- Tasks 31-32 (Java, mockito) were not rerun: Java is frozen and its import takes minutes. `bun bench/tokens.ts` runs them only with `BENCH_JAVA=1`. Their numbers on the typed tools are in the history section.
+- Method (baseline flows, `Read` windows, the tokenizer) is unchanged; see the history section.
+
+### One-call tasks (33-38)
+
+`groot` is one command (`def` prints the body; `brief --body`). `before` is the same command without the body, then a Read of exactly the body's lines. Tasks 34 and 37 start with the list of two `mergePath` matches.
+
+| # | Task | Repo | groot | before | Baseline | groot req / turns | before req / turns | Baseline req / turns |
+|---|---|---|---|---|---|---|---|---|
+| 33 | body of `compose` from its call site | hono | 407 | 610 | 987 | 1 / 1 | 2 / 2 | 2 / 2 |
+| 34 | body and users of `mergePath` | hono | 284 | 330 | 1542 | 2 / 2 | 3 / 3 | 2 / 2 |
+| 35 | body of `augment_usage_errors` from its call site | click | 151 | 217 | 385 | 1 / 1 | 2 / 2 | 2 / 2 |
+| 37 | which functions use `mergePath` | hono | 225 |  | 1300 | 2 / 2 |  | 1 / 1 |
+| 38 | which functions use `augment_usage_errors` | click | 67 |  | 118 | 1 / 1 |  | 1 / 1 |
+
+Over the five tasks: groot 1134 tokens, 7 requests, 7 turns; baseline 4332 tokens, 8 requests, 8 turns. Over tasks 33-35 the `before` flow costs 1157 tokens in 7 requests.
+
+### Completeness
+
+The same check as before (see "Completeness" in the history section for the method), on the 11 tasks whose answer is a set of places (3, 5, 8, 9, 20, 21, 26, 27, 28, 29, 30): 184 oracle files; 170 found, 0 named, 14 explained, 0 known misses, 0 unexplained, 0 groot-only, 0 stale notes. The baselines miss 18 files and list 14 that are not references. The answers by name list the same files as the typed tools did.
+
+## Latency
+
+Warm time of a command through the MCP tool `groot` (`bun bench/latency.ts`, 20 runs after one warm-up call, Node 24.18.1, Apple M3 Pro). A name alone is resolved first (a symbol search), then answered; both are in the time. A place after the name skips the search.
+
+| Repo | Command | p50 ms | p95 ms | max ms |
+|---|---|---|---|---|
+| single | `def add src/index.ts:3 --no-body` | 1 | 2 | 2 |
+| single | `hover add src/index.ts:3` | 1 | 4 | 4 |
+| single | `refs add` | 16 | 37 | 37 |
+| single | `refs add src/math.ts:1` | 8 | 12 | 12 |
+| single | `check src/index.ts src/math.ts` | 2 | 8 | 8 |
+| single | `rename add plus src/math.ts:1 --dry-run` | 8 | 15 | 15 |
+| monorepo | `def computeTotal packages/app-a/src/index.ts:3 --no-body` | 1 | 3 | 3 |
+| monorepo | `hover computeTotal packages/app-a/src/index.ts:3` | 1 | 1 | 1 |
+| monorepo | `refs computeTotal` | 17 | 19 | 19 |
+| monorepo | `refs computeTotal packages/core/src/index.ts:1` | 9 | 10 | 10 |
+| monorepo | `check packages/app-a/src/index.ts packages/core/src/index.ts` | 2 | 7 | 7 |
+| monorepo | `rename computeTotal sumItems --dry-run` | 17 | 20 | 20 |
+| hono | `def compose src/hono-base.ts:469 --no-body` | 1 | 2 | 2 |
+| hono | `def compose src/hono-base.ts:469` | 12 | 20 | 20 |
+| hono | `hover compose src/hono-base.ts:469` | 1 | 1 | 1 |
+| hono | `refs HTTPException` | 94 | 135 | 135 |
+| hono | `refs HTTPException src/http-exception.ts:46` | 61 | 91 | 91 |
+| hono | `brief HTTPException` | 57 | 77 | 77 |
+| hono | `brief HTTPException src/http-exception.ts:46` | 30 | 40 | 40 |
+| hono | `outline src/hono-base.ts` | 1 | 3 | 3 |
+| hono | `symbols HTTPException` | 29 | 35 | 35 |
+| hono | `at src/hono-base.ts:469 --no-body` | 1 | 3 | 3 |
+| hono | `grep -F mergePath src --limit 20` | 43 | 54 | 54 |
+| hono | `check src/hono-base.ts src/utils/url.ts` | 4 | 11 | 11 |
+| hono | `rename mergePath joinPath src/utils/url.ts:187 --dry-run` | 44 | 49 | 49 |
+| click | `def augment_usage_errors src/click/core.py:933 --no-body` | 2 | 2 | 2 |
+| click | `impl ClickException src/click/exceptions.py:35` | 19 | 24 | 24 |
+| click | `hover augment_usage_errors src/click/core.py:933` | 1 | 2 | 2 |
+| click | `refs ClickException` | 49 | 55 | 55 |
+| click | `refs ClickException src/click/exceptions.py:35` | 26 | 29 | 29 |
+| click | `refs Context src/click/core.py:236` | 37 | 40 | 40 |
+| click | `check src/click/exceptions.py src/click/parser.py` | 2 | 3 | 3 |
+| click | `rename ClickException ClickError src/click/exceptions.py:35 --dry-run` | 24 | 521 | 521 |
+| click | `outline src/click/core.py` | 3 | 4 | 4 |
+| click | `brief ClickException src/click/exceptions.py:35` | 23 | 30 | 30 |
+| click | `symbols BadParameter` | 25 | 32 | 32 |
+
+A command by name costs about one symbol search more than the same command with a place (hono: `refs HTTPException` 94 ms against 61 ms; `symbols HTTPException` alone 29 ms). The click rows run on basedpyright (Python, frozen).
+
+## Output size against the shell way
+
+The S16 comparison again, on the built `groot` command (`bun bench/shell-check.ts`): hono at the pinned commit, 5 symbols with their file given, o200k_base tokens.
+
+| Symbol | `groot refs` | `rg -n` | `rg -nw` | `groot def` | `cat` of the file |
+|---|---|---|---|---|---|
+| `mergePath` | 159 | 1150 | 1150 | 141 | 2897 |
+| `compose` | 207 | 2831 | 2011 | 392 | 522 |
+| `HonoRequest` | 299 | 1621 | 1621 | 472 | 3890 |
+| `parseBody` | 222 | 2177 | 2177 | 152 | 2123 |
+| `getCookie` | 188 | 1044 | 686 | 184 | 1121 |
+| Sum | 1075 | 8823 | 7645 | 1341 | 10553 |
+
+`groot refs` prints 8.2x fewer tokens than `rg -n` (7.1x fewer than `rg -nw`), and `groot def` 7.9x fewer than `cat` of the defining file. This is output size only. `rg -n` also prints the source lines, and `cat` the whole file; an agent that reads a window with `sed -n` pays less than `cat`.
+
+## `groot check`, cold
+
+A new `groot` process per call (5 runs each, `bun bench/shell-check.ts`): the time holds the start of the language server, the load of what the files import, and the type check. All runs ended with exit 0 and a `clean:` answer.
+
+| Repo | TypeScript of the workspace | Files | Median s | Min s | Max s |
+|---|---|---|---|---|---|
+| groot-mcp | 7.0.2 | 1 | 0.12 | 0.12 | 0.20 |
+| groot-mcp | 7.0.2 | 5 | 0.15 | 0.14 | 0.22 |
+| hono | 6.0.3 | 1 | 1.74 | 1.72 | 1.86 |
+| hono | 6.0.3 | 5 | 3.75 | 3.70 | 3.88 |
+| typescript-eslint | 6.0.2 | 1 | 1.87 | 1.73 | 1.91 |
+| typescript-eslint | 6.0.2 | 5 | 5.43 | 5.11 | 8.04 |
+
+- On a TypeScript 7 workspace (this repo) the check comes from the one tsgo server.
+- hono and typescript-eslint are below TypeScript 7 (their own 6.0.x), so diagnostics come from a second server (`typescript-language-server` with the workspace TypeScript), which starts slower. Both rows are that case; no other workspace below TypeScript 7 was measured.
+- The longest run was 8.0 s, so the 30 s wait of a one-shot check is kept: it leaves room for a larger project, and a check that does not finish says so and never prints `clean`.
+- Over MCP the server stays loaded: `check` of 2 files takes 2-4 ms warm (the latency table).
+
+## Not measured again
+
+- The agent A/B campaigns. The harness (`bench/ab/`) names the new tool and the new instructions block so that it runs; no campaign was run on the command API.
+- The Java tasks 31-32 and every other Java number.
+- The `outline` first-call numbers and the Python and Java notes of the old latency section.
+
+# History: measured on the 10 typed tools
+
+Everything from here to "Duplicate servers" was measured with the typed MCP tools of 0.6 (`lsp_references`, `lsp_definition`, `symbol_brief` and the others), addressed by `file + line + symbol`. Those tools are gone. The raw results are `bench/results/tokens-typed-tools.json` and `bench/results/latency-typed-tools.json`.
+
+## Tokens of the typed tools (measured on the 10 typed tools)
 
 Question: how many tokens does an agent spend on one navigation task with groot, compared with `grep + read`?
 
@@ -110,7 +286,7 @@ Caveats:
 - Small fixtures understate the gain. The baseline cost grows with file size; groot's output does not.
 - The baseline is optimistic for grep. A real agent often reads whole files and more files than the script does.
 
-## One-call tasks (33-38)
+## One-call tasks (33-38) of the typed tools (measured on the 10 typed tools)
 
 Question: do `body` and the enclosing names save requests and turns? Tasks 33-35 compare three flows: `groot` (one call with `body: true`), `before` (the same groot call without `body`, then a Read of exactly the body's lines: optimistic for it, because an agent does not know the lines before the first answer) and `baseline` (`rg -n -w`, then a Read by the bench's read rule). Tasks 37-38 ask which functions use a name; the baseline is `git grep -n -p -w`, which prints the enclosing function line above each hit (a fair "rich" baseline). These tasks are summed only in `summary.oneCall`, so the other totals stay comparable.
 
@@ -124,7 +300,7 @@ Question: do `body` and the enclosing names save requests and turns? Tasks 33-35
 
 Over the five tasks: groot 1041 tokens, 5 requests, 5 turns; baseline 4332 tokens, 8 requests, 8 turns. Over tasks 33-35, the `before` flow costs 1087 tokens in 6 requests and 6 turns, against 782 tokens in 3 and 3 with `body`. The body is plain lines (no line numbers), so the same lines cost less than through Read, and the answer needs no second turn. Task name addressing (a body by name with no `line`, planned as task 36) is split out to the change `name-addressing`.
 
-## Completeness
+## Completeness of the typed tools (measured on the 10 typed tools)
 
 Question: does a references or rename answer list every file that uses the symbol? The benchmark checks this on every task whose answer is a set of places: 3, 5, 8, 9, 20, 21, 26, 27, 28, 29 and 30.
 
@@ -161,13 +337,13 @@ Limits:
 - A plain JS repo with no `tsconfig.json` or `jsconfig.json` anywhere: fixed later (`fix-plain-js-scope`): every file there is opened on its own when it uses the name, up to the open-file limit; past it the rest is named as not searched.
 - Committed vendored code that uses the same name is not detected: when the server finds a use there, a rename edits it. The rename answer lists every changed file, so the edit is visible.
 
-## Latency
+## Latency of the typed tools (measured on the 10 typed tools)
 
 Warm p50 per tool is 1-4 ms on the fixtures, and at most 163 ms on hono (references of `HTTPException`: 69 refs in 21 files), on Node 24. Before `one-call-answers` it was at most 33 ms on hono. The names cost the rest: for each file of the page with a reference off an import line, groot opens the file, asks `documentSymbol`, and closes the file again (one file at a time, about 9 ms per file on hono). `symbol_brief` on hono (`HTTPException`, `uses:` with names) is 67 ms. On click, references of `ClickException` take 12 ms (3 before), references of `Context` (a first page of 100 refs, new row) 22 ms, and `symbol_brief` 12 ms (5 before). Some p95 values are now about 500 ms (references and rename dry runs on the fixtures and hono): the calls run back to back, and opening and closing files can make the server report work, so the next call waits the 500 ms quiet time; an agent's calls are seconds apart. On Python (`pallets/click`, basedpyright 1.40.2) it was 1-5 ms for every tool before `one-call-answers`, with `outline`, `symbol_brief`, `lsp_workspace_symbol` and `lsp_definition` with `kind: implementation` (the second `lsp_definition` row) included. These were 515 ms at first: basedpyright reports each references or implementation request as a progress, which made the next call wait a quiet period. The Python engine now tells readiness to ignore that progress (`ignoreProgress`). Raw numbers: `bench/results/latency.json` (`bun bench/latency.ts`). The first call in a project is cold: expect about 1.5 s on hono and up to 8 s on a large monorepo with ts-ls. With the default tsgo engine (from v0.6, medians of 3, macOS) the first call takes 124 ms on hono and 98 ms on typescript-eslint. On a workspace below TypeScript 7 the first `lsp_diagnostics` call starts a second server (ts-ls) and takes about 1.2 s on hono. Numbers: S9 in `docs/project-context.md`. The tool says "server warming up" and asks you to retry when it takes longer than 15 s.
 
 `outline` does not wait for project loading (it waits only on a server that is importing). First `outline` of 6 new files on a warm server, through the built CLI on Node 24: ts-ls on hono 508-527 ms before, 6-36 ms after; basedpyright on click 507-523 ms before, 2-25 ms after. The outlines were identical before and after. Before, each newly opened file waited the 500 ms open grace of readiness.
 
-## Java
+## Java (measured on the 10 typed tools; Java is frozen)
 
 ### Disk scan per call
 
@@ -182,9 +358,9 @@ jdtls has no file watcher of its own, so before each call groot scans the root f
 
 A scan of a large tree costs about 100 ms, so a call that comes less than 2 s after the last scan of the same root reuses it (the change reaches jdtls with the next call). The scan stops at 50 000 files; past that, jdtls gets no file events.
 
-### Benchmark tasks (31-32)
+### Benchmark tasks (31-32) (measured on the 10 typed tools)
 
-`bun bench/tokens.ts` runs them when `spikes/.cache/mockito` is cloned (see `spikes/README.md`) and jdtls is found (`GROOT_JDTLS_PATH` or PATH); else it skips them and keeps their rows from the last `bench/results/tokens.json`, marked with `earlierRun` (which run, and what changed since). Rows with `earlierRun` count only in `summary.java`, which carries the same field; every other sum and the completeness check use the rows of the current run. `GROOT_JAVA_HOME` is passed on (measured with JDK 25, jdtls 1.63.0). Before the tasks, a warm-up repeats a call until the answer is not "importing"; it is not counted. The first import of mockito took about 30 s here with a warm `~/.gradle`; a first run with an empty `~/.gradle` took 130 s in S7b. For Gradle builds jdtls starts a Gradle daemon; groot passes `-Dorg.gradle.daemon.idletimeout=60000`, so the daemon exits 1 minute after jdtls stops (Gradle's default is 3 h).
+`bun bench/tokens.ts` runs them only with `BENCH_JAVA=1`, when `spikes/.cache/mockito` is cloned (see `spikes/README.md`) and jdtls is found (`GROOT_JDTLS_PATH` or PATH). Without it the results hold no Java rows: rows of the typed tools are not carried into the results of the command API. The last Java rows are in `bench/results/tokens-typed-tools.json`. `GROOT_JAVA_HOME` is passed on (measured with JDK 25, jdtls 1.63.0). Before the tasks, a warm-up repeats a call until the answer is not "importing"; it is not counted. The first import of mockito took about 30 s here with a warm `~/.gradle`; a first run with an empty `~/.gradle` took 130 s in S7b. For Gradle builds jdtls starts a Gradle daemon; groot passes `-Dorg.gradle.daemon.idletimeout=60000`, so the daemon exits 1 minute after jdtls stops (Gradle's default is 3 h).
 
 ### Ready signal
 
@@ -194,7 +370,7 @@ jdtls is ready exactly at its `ServiceReady` message, with no quiet period after
 
 jdtls `textDocument/references` misses references inside lambdas whose target type is AssertJ's `ThrowingCallable` (`assertThatThrownBy`, `catchThrowableOfType`; e.g. mockito `ThreadLocalTest`). Lambdas in JUnit `assertThrows` are found. groot cannot fix this; `bench/ab/truth.ts` also prints the text mentions that are not refs, for a by-hand check.
 
-## Agent A/B test
+## Agent A/B test (measured on the 10 typed tools)
 
 Question: does a real agent with groot finish real tasks more often, or in fewer requests, tool calls, tokens and $, than the same agent without it? The token benchmark above scripts both flows; this test runs a model. Harness: `bench/ab/` (usage in the header of `bench/ab/run.ts`). Raw transcripts stay in `bench/ab/runs/` (git-ignored); the aggregate is `bench/results/ab-<campaign>.json`.
 
@@ -215,7 +391,7 @@ Metrics per task and arm: pass k/n, then the median (min-max) of $, turns (model
 
 Budget: a campaign cap with a ledger that survives restarts; each run gets `--max-budget-usd min(per-run cap, cap - spent - $0.30)`. The full campaign also needs `--confirm-spend`.
 
-### Pilot (2026-12-02)
+### Pilot (2026-12-02) (measured on the 10 typed tools)
 
 `hono-callers` and `hono-rename`, 4 arms, 1 repeat, Claude Code 2.1.334, `sonnet`, effort `medium`, groot 0.2.1. 8 runs, all valid, all pass, $0.49 of the $5 cap, no permission denials. Raw numbers: `bench/results/ab-pilot.json`.
 
@@ -251,7 +427,7 @@ Caveats:
 - The machine ran on battery, not on power: wall times may be noisier.
 - Runs share the API prompt cache. The first run with a new prompt prefix (here the first two runs, `hono-rename` in `plain+groot` and `rich`) wrote about 16k cache tokens and read none; later runs read about 10k from the cache. This adds about $0.03-0.04 to such a run; the token totals do not change. In the full run, the shuffled order and the median over 5 repeats limit the effect.
 
-### Noisy tasks pilot (2026-12-02)
+### Noisy tasks pilot (2026-12-02) (measured on the 10 typed tools)
 
 Five noisy tasks (text search gives many false hits), `plain` arm only, 5 repeats, Claude Code 2.1.334, `sonnet`, effort `medium`. 25 runs, all valid, $1.62. Raw numbers: `bench/results/ab-noisy-pilot.json`.
 
@@ -263,7 +439,7 @@ Five noisy tasks (text search gives many false hits), `plain` arm only, 5 repeat
 
 Medians per task. Decision (the user, 2026-12-02): no difficulty filter. Correctness is at the ceiling (plain 25/25 here, 37/40 in the full run), and groot's value is efficiency and edit safety. All five tasks are kept (preset `noisy`), and `ab-rerun` measures them with groot. The planned groot sanity runs and a second pilot round were dropped.
 
-### Full run (2026-12-02)
+### Full run (2026-12-02) (measured on the 10 typed tools)
 
 All 8 tasks, 4 arms, 5 repeats: 160 runs, all valid. Claude Code 2.1.334, `sonnet`, effort `medium`, subscription login. 153 pass, 7 fail. The 160 runs in the results cost $8.28; the campaign spent $10.31, because the ledger also keeps the $ of the 30 superseded runs (see the re-run below). $ is the API-equivalent cost: it counts against plan limits, it is not a bill. Raw numbers and caveats: `bench/results/ab-full.json`.
 
@@ -363,7 +539,7 @@ Caveats:
 - The tasks are small for groot's target: one `grep` finds all uses of each name. groot targets medium and large repos with many same-name hits (§1 "Target"). Tasks where text search returns many false hits would test that better.
 - One model (`sonnet`, effort `medium`), one agent (Claude Code 2.1.334), one machine.
 
-### Rerun with instructions (2026-12-02)
+### Rerun with instructions (2026-12-02) (measured on the 10 typed tools)
 
 8 tasks, 5 runs each, arm `plain+groot+instr` (groot plus the CLAUDE.md block), `sonnet`, Claude Code 2.1.334. 40 runs, all valid; $2.94 of $3.30 with the `hono-get-callers` re-run (see notes; the cap was raised for it). Plain baselines are the stored pilot and full runs. Raw data: `bench/results/ab-rerun.json`; report: `bun bench/ab/run.ts --report --campaign rerun`.
 
@@ -398,7 +574,7 @@ Notes:
 
 Reading, with the rule fixed in advance (D5 item 6): use rate is above 50%, so adoption is no longer the main problem. Savings of 2 turns or 15% are seen on the refactor tasks (`click-rename`, `tse-typename-rename`) and on `hono-callers` tokens, not on the small find tasks. So groot saved on two of the three renames (`hono-rename` was neutral) and on `hono-callers` tokens (not $), and is neutral or slightly worse on the small find tasks. Correctness is better where plain sometimes failed (`hono-callers`, `hono-rename`), and `hono-get-callers` was 0/5 only because of the naming bug (5/5 after the fix, same cost and turns as plain). 5 runs per cell: one sample, one model, one client.
 
-### File move (2026-12-03)
+### File move (2026-12-03) (measured on the 10 typed tools)
 
 Task `hono-move-url`: move `src/utils/url.ts` to `src/http/url.ts` in hono and keep it building (16 importing source files in `src/` and `benchmarks/`, plus the `jsr.json` export map). Arms `plain` and `plain+groot+instr`, `sonnet`, Claude Code 2.1.335, campaign `move` (cap $1.50). 8 of 10 planned runs: one plain run hit the 15-minute timeout (the agent waited on its own test command in a `sleep` loop), the harness booked its full $0.50 cap, and the campaign stopped at $1.20 booked ($0.70 really spent). Raw data: `bench/results/ab-move.json`; report: `bun bench/ab/run.ts --report --campaign move`.
 
@@ -410,7 +586,7 @@ After `move-polish` (script on a copy of the pinned hono clone, not an A/B run):
 
 Reading: on this task a plain agent with `grep` and `sed` is as fast and cheap as groot, and groot adds no turn saving (the refused first call costs one turn). The value is safety: groot's edits come from the language server, and the move is all-or-nothing. No efficiency claim for file moves. 4 runs per arm: one sample, one model, one client.
 
-### Import fixes (2026-12-03)
+### Import fixes (2026-12-03) (measured on the 10 typed tools)
 
 Task `vue-fix-imports`: in `vuejs/core` (pinned `ce70d74`; path aliases `@vue/*`, a barrel per package, `noUnusedLocals`), the setup moves the prop validation code of `componentProps.ts` to a new `componentPropsValidation.ts` with no import changes; the agent fixes the imports in both files (15 names missing in the new file, 1 in the old one, 5 unused imports). The check needs a clean `tsc`, only import lines changed, imports of the new file only from `@vue/shared`, `@vue/reactivity` or runtime-core itself, and the prop tests. Arms `plain` and `plain+groot+instr`, `sonnet`, Claude Code 2.1.336, campaign `imports` (cap $1.50). 10 runs, $0.85. Raw data: `bench/results/ab-imports.json`; report: `bun bench/ab/run.ts --report --campaign imports`.
 

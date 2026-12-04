@@ -1,93 +1,99 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import {
-  CallToolRequestSchema,
-  ErrorCode,
-  GetPromptRequestSchema,
-  ListPromptsRequestSchema,
-  ListResourcesRequestSchema,
-  ListToolsRequestSchema,
-  McpError,
-  ReadResourceRequestSchema,
-} from "@modelcontextprotocol/sdk/types.js";
+import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import pkg from "../../package.json" with { type: "json" };
-import { toJsonSchema } from "../core/args";
 import type { ToolCore } from "../core/tool-core";
-import { PROMPT_NAME, RESOURCE_URI, renderServerInstructions } from "../guide";
+import { renderServerInstructions } from "../guide";
 import type { LanguageProvider } from "../providers/types";
+import { runShell, type ShellDeps, stderrText } from "../shell/shell";
+import { splitCommand } from "../shell/split";
 import type { RootResolver } from "./roots";
 
-/** MCP "resource not found" error code (not in the SDK enum). */
-const RESOURCE_NOT_FOUND = -32002;
-
-/** The `tools/list` payload. Exported so the schema budget test counts exactly what clients get. */
-export function toolList(tools: McpCore["tools"]) {
-  return tools.map((t) => ({
-    name: t.name,
-    description: t.description,
-    inputSchema: toJsonSchema(t.args),
-    // Claude Code loads these upfront; other clients ignore the key.
-    ...(t.alwaysLoad ? { _meta: { "anthropic/alwaysLoad": true } } : {}),
-  }));
-}
-
-export type McpCore = Pick<ToolCore, "tools" | "run">;
+export const COMMAND_TOOL = "groot";
+export const STATUS_TOOL = "groot_status";
 
 /**
- * Builds the MCP server. `makeRoots` gets the server so it can ask the client for roots.
- * `tools/list` comes from the core's tool table; `tools/call` goes through `core.run`.
+ * The `tools/list` payload: two fixed tools. Every command of the shell command runs through
+ * `groot`, the ones that write files included, so the tool is not marked read-only.
+ * Exported so the schema budget test counts exactly what clients get.
  */
-export function createServer(
-  core: McpCore,
-  makeRoots: (server: Server) => RootResolver,
-  active: readonly Pick<LanguageProvider, "label" | "engineLinks">[] = [],
-): Server {
-  const guide = renderServerInstructions(active);
+export const TOOL_LIST = [
+  {
+    name: COMMAND_TOOL,
+    description:
+      "TypeScript and JavaScript code navigation by a real language server. One groot command per call, for example `def <name>`, `refs <name>`, `grep <pattern> src`; `--help` lists every command. Not a shell: no pipes. `rename` and `mv` write files unless `--dry-run` is given.",
+    inputSchema: {
+      type: "object" as const,
+      properties: { command: { type: "string", description: "A groot command line" } },
+      required: ["command"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true },
+    // Claude Code loads this tool upfront; other clients ignore the key.
+    _meta: { "anthropic/alwaysLoad": true },
+  },
+  {
+    name: STATUS_TOOL,
+    description:
+      "State of this groot server and its language servers, when a call is slow or fails.",
+    inputSchema: { type: "object" as const, properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+  },
+];
+
+export const unknownTool = (name: string) =>
+  `unknown tool "${name}"; send a groot command line to the ${COMMAND_TOOL} tool (--help lists the commands)`;
+export const extraArgument = (key: string) =>
+  `unknown argument "${key}"; nothing ran. The tool takes only command: put flags such as --dry-run into the command line`;
+export const NO_COMMAND = `give one argument, command: a groot command line (--help lists the commands)`;
+
+export interface McpDeps {
+  core: Pick<ToolCore, "run">;
+  /** Gets the server so it can ask the client for roots. */
+  makeRoots: (server: Server) => RootResolver;
+  /** What `runShell` needs for a working directory (a real path). */
+  shell: (cwd: string) => ShellDeps;
+  /** Realpath of the working directory; the path itself when it cannot be resolved. */
+  realpath: (path: string) => Promise<string>;
+  /** The languages present in the workspace, for the `instructions`. */
+  active?: readonly Pick<LanguageProvider, "label" | "engineLinks">[];
+}
+
+/**
+ * Builds the MCP server: a second way to send a groot command line. `tools/call` splits the
+ * line and runs the shell front end; the answer is what the `groot` bin writes for it.
+ */
+export function createServer(deps: McpDeps): Server {
   const server = new Server(
     { name: "groot-mcp", version: pkg.version },
-    { capabilities: { tools: {}, prompts: {}, resources: {} }, instructions: guide },
+    { capabilities: { tools: {} }, instructions: renderServerInstructions(deps.active ?? []) },
   );
-  const roots = makeRoots(server);
-
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolList(core.tools) }));
-
-  server.setRequestHandler(ListPromptsRequestSchema, async () => ({
-    prompts: [{ name: PROMPT_NAME, description: "When and how to use groot tools" }],
-  }));
-  server.setRequestHandler(GetPromptRequestSchema, async (request) => {
-    if (request.params.name !== PROMPT_NAME) {
-      throw new McpError(ErrorCode.InvalidParams, `unknown prompt "${request.params.name}"`);
-    }
-    return {
-      messages: [{ role: "user" as const, content: { type: "text" as const, text: guide } }],
-    };
+  const roots = deps.makeRoots(server);
+  const reply = (text: string, isError: boolean) => ({
+    content: [{ type: "text" as const, text }],
+    ...(isError ? { isError: true } : {}),
   });
-  server.setRequestHandler(ListResourcesRequestSchema, async () => ({
-    resources: [
-      {
-        uri: RESOURCE_URI,
-        name: "groot guide",
-        description: "When and how to use groot tools",
-        mimeType: "text/markdown",
-      },
-    ],
-  }));
-  server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
-    if (request.params.uri !== RESOURCE_URI) {
-      throw new McpError(RESOURCE_NOT_FOUND, `unknown resource "${request.params.uri}"`);
-    }
-    return { contents: [{ uri: RESOURCE_URI, mimeType: "text/markdown", text: guide }] };
-  });
+  const fail = (line: string) => reply(`groot: ${line}\n`, true);
+
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOL_LIST }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
-    const root = await roots.resolve();
-    const result = await core.run(request.params.name, request.params.arguments, {
-      root,
-      signal: extra.signal,
-    });
-    return {
-      content: [{ type: "text" as const, text: result.text }],
-      ...(result.isError ? { isError: true } : {}),
-    };
+    const { name, arguments: args } = request.params;
+    // The working directory of the call: the client's root, as a shell has its own.
+    const cwd = await deps.realpath(await roots.resolve());
+    if (name === STATUS_TOOL) {
+      const res = await deps.core.run(STATUS_TOOL, {}, { root: cwd, signal: extra.signal });
+      return reply(res.text, res.isError === true);
+    }
+    if (name !== COMMAND_TOOL) return fail(unknownTool(name));
+    const command = args?.command;
+    if (typeof command !== "string") return fail(NO_COMMAND);
+    // Never drop an argument silently: an old `dryRun: true` must not turn into a real write.
+    const extraKey = Object.keys(args ?? {}).find((k) => k !== "command");
+    if (extraKey !== undefined) return fail(extraArgument(extraKey));
+    const split = splitCommand(command);
+    if ("error" in split) return fail(split.error);
+    const out = await runShell({ ...deps.shell(cwd), signal: extra.signal }, split.words);
+    return reply(out.stdout + stderrText(out), out.code === 1);
   });
 
   return server;

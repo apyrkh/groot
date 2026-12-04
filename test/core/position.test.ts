@@ -53,8 +53,8 @@ describe("drifted lines", () => {
   test("4 lines away is an error with the given line's text", () => {
     const msg = err(text, { line: 9, symbol: "target" });
     expect(msg).toContain('symbol "target" not found on line 9');
-    expect(msg).toContain("Line 9: x");
-    expect(msg).toContain("lsp_workspace_symbol");
+    expect(msg).toContain("\nline 9: x");
+    expect(msg).toContain("; try: groot symbols target\n");
   });
 
   test("nearest line wins, later line wins a tie", () => {
@@ -81,16 +81,10 @@ describe("several matches on a line", () => {
     expect(r.notes).toEqual(["(3 more on line: cols 5, 10, 14)"]);
   });
 
-  test("occurrence picks one and adds no note", () => {
-    const r = ok(line, { line: 1, symbol: "foo", occurrence: 3 });
+  test("a column picks one and adds no note", () => {
+    const r = ok(line, { line: 1, symbol: "foo", column: 10 });
     expect(r.column).toBe(10);
     expect(r.notes).toEqual([]);
-  });
-
-  test("occurrence too large", () => {
-    const msg = err(line, { line: 1, symbol: "foo", occurrence: 5 });
-    expect(msg).toContain("occurrence 5 requested");
-    expect(msg).toContain("4 matches");
   });
 
   test("notes combine with a drifted line", () => {
@@ -137,10 +131,6 @@ describe("errors", () => {
       ok: false,
       error: "line must be a whole number, got 1.5",
     });
-  });
-
-  test("bad occurrence", () => {
-    expect(err("a", { line: 1, symbol: "a", occurrence: 0 })).toContain("occurrence");
   });
 });
 

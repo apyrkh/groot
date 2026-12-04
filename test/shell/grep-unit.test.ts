@@ -160,7 +160,9 @@ describe("size control and notes", () => {
     const out = await runShell(deps, ["grep", "hit"]);
     golden("grep-notes", out.stdout);
     expect(out.stdout).toStartWith("60 hits in 60 files (showing 1-50)\n");
-    expect(out.stdout).toContain("+10 more hits in 10 files → offset=50, or narrow with a path\n");
+    expect(out.stdout).toContain(
+      "+10 more hits in 10 files → --offset 50, or narrow with a path\n",
+    );
     expect(out.stdout).toContain("(1 binary file with a match, not shown: img.png)");
     expect(out.stdout).toContain("(1 file over 8 MB not searched: big.json)");
     expect(out.stdout).toContain("(the file listing stopped at 50000 files");
@@ -200,12 +202,12 @@ describe("size control and notes", () => {
     const { deps, outlines } = stub({ code: 5 });
     const out = await runShell(deps, ["grep", "hit", "--files", "--limit", "2", "--offset", "2"]);
     expect(out.stdout).toBe(
-      "5 hits in 5 files (showing files 3-4)\nsrc/f002.ts (1)\nsrc/f003.ts (1)\n+1 more file → offset=4\n",
+      "5 hits in 5 files (showing files 3-4)\nsrc/f002.ts (1)\nsrc/f003.ts (1)\n+1 more file → --offset 4\n",
     );
     expect(outlines).toEqual([]);
     const past = await runShell(deps, ["grep", "hit", "--offset", "9"]);
     expect(past).toEqual({
-      stdout: "5 hits in 5 files, offset=9 is past the end (use offset=0)\n",
+      stdout: "5 hits in 5 files, --offset 9 is past the end (use --offset 0)\n",
       stderr: "",
       code: 0,
     });

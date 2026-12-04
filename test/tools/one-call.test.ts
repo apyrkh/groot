@@ -15,7 +15,6 @@ afterEach(async () => {
 /** Test-only tool: the fake server's state. */
 const stateTool: ToolSpec = {
   name: "fake_state",
-  description: "",
   args: [fileArg],
   async run(ctx, args) {
     const s = await ctx.server(args.file as string);
@@ -162,7 +161,7 @@ describe("enclosing names with the fake server", () => {
     );
     const res = await call("lsp_references", args);
     expect(res.text).toBe(
-      "one: 3 refs in 3 files (showing 1-2)\nb.fake  1:8\nc.fake  fn 3:3\n+1 more → offset=2",
+      "one: 3 refs in 3 files (showing 1-2)\nb.fake  1:8\nc.fake  fn 3:3\n+1 more → --offset 2",
     );
     expect(await symbolFiles()).toEqual(["c.fake"]);
     // The file was opened for its symbols only, and closed again.
@@ -212,5 +211,5 @@ test("default page: 69 refs fit on one page", async () => {
   const lines = res.text.split("\n");
   expect(lines[0]).toBe("one: 69 refs in 1 file");
   expect(lines).toHaveLength(3);
-  expect(lines[2]).toBe("snippets=true for source lines");
+  expect(lines[2]).toBe("--snippets for source lines");
 }, 20_000);

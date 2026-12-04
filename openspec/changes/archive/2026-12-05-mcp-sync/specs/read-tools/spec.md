@@ -1,0 +1,184 @@
+## MODIFIED Requirements
+
+### Requirement: Common input and notes
+`lsp_definition`, `lsp_hover` and `lsp_references` SHALL take `file`, `line`, `symbol` and `column` as in the position-resolution spec. Resolution notes (`(resolved at line N)`, `(N more on line: cols ...)`) SHALL be printed on their own line after the answer. A resolution error SHALL be returned as `isError: true`. When the server was not ready at its cap, the answer SHALL end with the warming note and SHALL NOT be a silent empty answer.
+
+#### Scenario: Drifted line
+- **WHEN** the symbol is two lines away from the given line
+- **THEN** the answer is correct and ends with `(resolved at line N)`
+
+#### Scenario: Symbol not found
+- **WHEN** the symbol is not within 3 lines
+- **THEN** the result is an error that suggests `groot symbols <symbol>` and ends with the line text, and the tool does not query the server
+
+#### Scenario: Warming
+- **WHEN** readiness hits its cap
+- **THEN** the answer ends with the warming note of tool-core
+
+### Requirement: lsp_definition output
+`lsp_definition` SHALL print `<symbol> → <path>:<line>:<col>` and, on the next line, the trimmed source line of the definition (at most 120 characters). Paths are relative to the workspace root; a path outside the root is printed absolute. Several definitions SHALL be listed, at most 5 per page, followed by `+N more → --offset <next>`. No result SHALL print `no definition found for <symbol> at <line>:<col>`.
+
+`lsp_definition` SHALL take an optional boolean `body` (default false). With `body: true`:
+
+- The body target is the shown target whose symbol has the most lines; ties go to the first. A target's symbol is the deepest `textDocument/documentSymbol` entry of the target file (any depth) whose `selectionRange` holds the target position. The target file SHALL be synced without a second readiness wait.
+- When the symbol at a one-line target has same-name, same-kind siblings (an overload signature that the server lists beside the implementation), the largest of them (the implementation) is the target's symbol.
+- The body target's arrow line SHALL end with ` (lines <a>-<b>)`, the symbol's `range`, and its position SHALL be that of the symbol whose lines are shown (the implementation's name for an overload signature). Its source line SHALL be replaced by the lines of that range, each indented two spaces, with no line numbers, each cut at 200 characters with `…`.
+- At most 60 body lines SHALL be printed. When the range is longer, the next line SHALL be `  +<K> more lines → read lines <a>-<b>` for the lines not shown, with ` or groot outline` added when the symbol has members.
+- The other targets SHALL keep the two-line form.
+- When no shown target has a symbol, the answer SHALL be the one without `body`, followed by `(no body: the server has no symbol at the definition)`. A target outside the workspace files (a non-file URI) SHALL get `(no body: library source)` instead.
+
+`body` SHALL apply to every `kind`.
+
+#### Scenario: Single definition
+- **WHEN** the symbol is imported from another file
+- **THEN** the output is the arrow line and the signature line of the declaration
+
+#### Scenario: Cross-package definition
+- **WHEN** the symbol comes from another package of the monorepo
+- **THEN** the path is relative to the monorepo root
+
+#### Scenario: No definition
+- **WHEN** the server returns no location
+- **THEN** the output is the `no definition found` line
+
+#### Scenario: Body of a function
+- **WHEN** `body` is true and the definition is a 12-line function declared as an arrow function in a const
+- **THEN** the arrow line ends with `(lines a-b)` for the whole declaration, and the 12 lines follow, indented two spaces
+
+#### Scenario: Body over the cap
+- **WHEN** `body` is true and the definition is a class of 500 lines
+- **THEN** 60 lines are printed, then `+440 more lines → read lines <a>-<b> or groot outline`
+
+#### Scenario: Overloads
+- **WHEN** `body` is true and the server returns an overload signature and the implementation as targets
+- **THEN** the body is that of the implementation, and the signature target keeps its one-line form
+
+#### Scenario: Overload signature only
+- **WHEN** `body` is true and the server returns only the matching overload signature, and the implementation follows it in the file
+- **THEN** the arrow line gives the implementation's position and `(lines a-b)` of the implementation, and its lines follow
+
+#### Scenario: No symbol at the target
+- **WHEN** `body` is true and the target file has no document symbol at the target
+- **THEN** the answer is the plain one, followed by `(no body: the server has no symbol at the definition)`
+
+#### Scenario: Body off by default
+- **WHEN** `body` is not given
+- **THEN** the output is the same as before this change
+
+### Requirement: lsp_definition kind
+`lsp_definition` SHALL take an optional `kind`: `definition` (default), `type` or `implementation`. `definition` SHALL ask `textDocument/definition` and keep the output of the earlier requirement. `type` SHALL ask `textDocument/typeDefinition` and print the targets in the same form. `implementation` SHALL open the dependent projects of the symbol first (as `lsp_references` does), ask `textDocument/implementation` (again, up to 3 times, while the count changes; when the engine says it finds other projects' implementations only from a use site, also from the first use in up to 8 other files, picked in path order), merge the answers, remove duplicates, sort by path and position, and print the header `<symbol>: N implementations` (`1 implementation`, plus ` (showing a-b)` when the page is not the whole list) followed by the same two-line targets. An optional integer `offset` (default 0) SHALL skip targets; a page is 5 targets for `definition` and `type` and 20 for `implementation`. When targets remain, the last line SHALL be `+K more → --offset <next>`. No result SHALL print `no type definition found for <symbol> at <line>:<col>` or `no implementations found for <symbol> at <line>:<col>`. When the server has no capability for the kind, the call SHALL fail with a one-line error: `this language server has no type definition support; use groot hover` or `this language server has no implementation support; use groot refs`.
+
+#### Scenario: Type of a value
+- **WHEN** `kind` is `type` on a variable declared with an interface type
+- **THEN** the output points at the interface declaration
+
+#### Scenario: Implementations in two packages
+- **WHEN** `kind` is `implementation` on an interface in one package that classes in two other packages implement, and those packages have no open file
+- **THEN** the output lists the classes of both packages
+
+#### Scenario: Default kind unchanged
+- **WHEN** `kind` is not given
+- **THEN** the output is that of `definition`
+
+#### Scenario: Paging
+- **WHEN** there are more targets than a page
+- **THEN** the last line is `+K more → --offset <next>` and a call with that `offset` lists the next targets
+
+#### Scenario: No capability
+- **WHEN** the server does not announce `typeDefinitionProvider` and `kind` is `type`
+- **THEN** the result is the one-line error and the server is not asked
+
+### Requirement: lsp_references output
+`lsp_references` SHALL print `<symbol>: <N> refs in <M> files`, plus ` (showing a-b)` when the page is not the whole list, then the references of the page grouped by file (sorted by path, then position). `limit` (integer, default 100, at most 200) and `offset` (integer, default 0) page the list. `includeDeclaration` defaults to false. groot SHALL ask the server with the declaration included and, when `includeDeclaration` is false, drop the locations that `textDocument/definition` returns for the same position, so the list is the same whether it is asked from the declaration, a use site or an import line. No result SHALL print `no references found for <symbol> at <line>:<col>`. An `offset` past the end SHALL say how many refs exist.
+
+Each reference on the page SHALL carry its enclosing name: the deepest node of the file's `outline` tree (the same nodes `outline` builds, with the provider's labels and no locals of functions) whose range holds the reference, skipping nodes whose name is not a plain identifier (letters, digits, `_`, `$`, `#`). A reference on an import line (when the provider can tell import lines) SHALL have no name, and a file whose references on the page are all on import lines SHALL NOT be asked for symbols. When the name is declared more than once in that file's outline, it SHALL be qualified by its containers, joined with `.` (`Context.invoke`). A failed or slow symbols request SHALL leave the names of that file out and SHALL NOT fail the call.
+
+`snippets` is a boolean with no default value. When it is not given, it is auto: snippets are on when the total reference count is 10 or fewer, and off when it is more. The total is used, not the page size, so every page of a long result has the same form. The JSON schema SHALL show no `default` for `snippets`, and its description SHALL say that it is auto.
+
+- **Snippets on:** each file path is on its own line, followed by one line per reference: `<line>:<col>`, then `in <name>: ` when the reference has an enclosing name, then the trimmed source line, at most 100 characters.
+- **Snippets off** (auto or `false`): one line per file: the path, two spaces, then runs. A run is a maximal sequence of the file's references (in position order) with the same enclosing name; it prints the name and a space when there is one, then its positions separated by one space. Runs are joined with ` · `. For example `src/hono-base.ts  31:36 · basePath 271:24 · #addRoute 406:12 409:39`.
+
+When refs remain, a line SHALL say `+K more → --offset <next>`. When auto turned snippets off, the hint `--snippets for source lines` SHALL be printed: joined to the paging line as `+K more → --offset <next> · --snippets for source lines`, or on its own line when no refs remain. An explicit `snippets: false` SHALL NOT print this hint.
+
+#### Scenario: Cross-package references
+- **WHEN** the symbol is used in two other packages, including a spec project
+- **THEN** all uses are listed and none is missing
+
+#### Scenario: Same list from any position
+- **WHEN** `lsp_references` is called with default options from the declaration, from a use site, and from an import line of the same symbol
+- **THEN** all three answers are equal, and none lists the declaration
+
+#### Scenario: Truncation
+- **WHEN** there are more refs than `limit`
+- **THEN** the header shows the range, and the paging line gives the count left and the next offset
+
+#### Scenario: Paging
+- **WHEN** the call repeats with the printed `offset`
+- **THEN** the next refs are listed, with no overlap
+
+#### Scenario: Whole list on one page
+- **WHEN** all refs fit in `limit`
+- **THEN** the header has no `(showing a-b)` part
+
+#### Scenario: Default page
+- **WHEN** a symbol has 69 refs and `limit` is not given
+- **THEN** all 69 are on one page
+
+#### Scenario: Auto snippets on a short page
+- **WHEN** `snippets` is not given and the total is 10 refs or fewer
+- **THEN** every reference has its source line, and there is no snippets hint
+
+#### Scenario: Auto snippets off on a long page
+- **WHEN** `snippets` is not given, the list has 23 refs and `limit` is 20
+- **THEN** each file is one line with its runs, and the last line is `+3 more → --offset 20 · --snippets for source lines`
+
+#### Scenario: Auto off on a short last page
+- **WHEN** `snippets` is not given, the total is 23 and the page is the last one (3 refs, `offset=20`)
+- **THEN** the output uses the compact form and its last line is `--snippets for source lines`
+
+#### Scenario: Auto off with the whole list on one page
+- **WHEN** `snippets` is not given and the whole list has 15 refs on one page
+- **THEN** the output uses the compact form and its last line is `--snippets for source lines`
+
+#### Scenario: Snippets false
+- **WHEN** `snippets` is `false` on a page of any size
+- **THEN** the output uses the compact form with no snippets hint
+
+#### Scenario: Snippets true
+- **WHEN** `snippets` is `true` on a page of 30 refs
+- **THEN** every reference has its source line
+
+#### Scenario: Schema shows auto
+- **WHEN** `groot --help` is read (no tool schema shows `snippets` any more)
+- **THEN** the `refs` line shows `--snippets` and `--no-snippets`, and neither is the default
+
+#### Scenario: Enclosing names in the compact form
+- **WHEN** a file imports the symbol on line 3 and uses it twice in function `run` and once in method `start` of class `App`
+- **THEN** the file's line is `<path>  3:10 · run <pos> <pos> · start <pos>`
+
+#### Scenario: Repeated name is qualified
+- **WHEN** a reference is in method `invoke` of class `Context`, and the same file also declares `Command.invoke`
+- **THEN** its run is named `Context.invoke`
+
+#### Scenario: Anonymous callback
+- **WHEN** a reference is inside a test callback that the server names `describe('x') callback`, at module level
+- **THEN** the reference has no name
+
+#### Scenario: Import-only file
+- **WHEN** every reference of a file on the page is on an import line
+- **THEN** the file gets no `documentSymbol` request and its positions have no name
+
+### Requirement: Dependents before references
+`lsp_references` SHALL open one file per dependent project (see lifecycle) and wait for readiness before it queries. It SHALL repeat the query until two answers have the same count (at most 3 extra tries) when files were opened or the first answer was empty. When the first readiness wait hit its cap, or there is no identifier at the position, it SHALL skip this step and not wait again. Groups with a project config SHALL be picked before isolated files (see ts-provider and py-provider). Open isolated files that use the name SHALL be touched before new files open, and new files SHALL open only while they and those files fit the open-file limit minus 2 (room for the call's own files), so no needed document is closed. When files that use the name lie in projects that are not loaded after the step (cut by the dependents cap of the process or the open-file limit), the answer SHALL end with `not searched: <file> — N mentions` lines (at most 5, one per unloaded project; comments and strings count, so the word is "mentions") and one line with the rest count and the way on: `search these files as text`. In a process that stays alive (the MCP server), where a repeat loads more, that line SHALL start with the clause `repeat the command to load them, <N> more calls; or ` (the dependents cap per call decides N); the clause SHALL be left out when the files that must stay open cannot all fit at once (the open isolated files that use the name plus one per unloaded group, more than the open-file limit minus 2), and in a one-shot process. Files that mention the name and have no result in loaded projects are not listed: on medium repos they are mostly comments or other symbols with the same name (measured on hono: 2 to 41 such files per query, all false alarms).
+
+#### Scenario: Monorepo
+- **WHEN** references are asked for a symbol of `core` on a cold server
+- **THEN** the uses in `app-a`, `app-b` and the `app-b` test file are all returned
+
+#### Scenario: Python tests outside the config include
+- **WHEN** references are asked for a class of `src/pkg` on a Python root whose config `include` leaves `tests/` out, and 2 test files use the class
+- **THEN** the uses in both test files are returned, with no `not searched` line
+
+#### Scenario: Python file matched by exclude
+- **WHEN** a Python config excludes `legacy/` and `legacy/old.py` uses the name
+- **THEN** `legacy/old.py` is opened and its uses are returned

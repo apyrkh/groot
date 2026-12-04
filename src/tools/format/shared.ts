@@ -1,10 +1,12 @@
 import { moreOnLineNote, resolvedAtNote, warmingNote } from "../../core/notes";
-import { isInside, relative } from "../../core/paths";
+import { type PathBase, shownPath } from "../../core/paths";
 import { isIdent, splitLines } from "../../core/position";
 
-/** Path as shown to the agent: relative to the root, absolute when outside it. */
-export function displayPath(root: string, path: string): string {
-  return isInside(path, root) ? relative(root, path) : path;
+export type { PathBase };
+
+/** Path as shown to the agent: from the working directory, absolute when outside the root. */
+export function displayPath(base: PathBase, path: string): string {
+  return shownPath(base, path);
 }
 
 /** First `max` UTF-16 units, one less when the cut would split a surrogate pair. */
@@ -47,8 +49,8 @@ export function identifierAt(line: string, character: number, fallback: string):
 }
 
 /** Notes block that follows an answer: resolution notes, then the warming note. */
-export function trailer(notes: readonly string[], warmingMs?: number): string[] {
-  return warmingMs === undefined ? [...notes] : [...notes, warmingNote(warmingMs)];
+export function trailer(notes: readonly string[], warmingMs?: number, oneShot = false): string[] {
+  return warmingMs === undefined ? [...notes] : [...notes, warmingNote(warmingMs, oneShot)];
 }
 
 export { moreOnLineNote, resolvedAtNote };
@@ -60,4 +62,13 @@ export function joinLines(lines: readonly string[]): string {
 /** "for name " when the symbol is known (empty when only a column was given). */
 export function forSymbol(symbol: string): string {
   return symbol === "" ? "" : `for ${symbol} `;
+}
+
+/** `text` with each of the absolute `paths` written as it is shown. */
+export function showPaths(text: string, base: PathBase, paths: readonly string[]): string {
+  let out = text;
+  // Longest first, so a path that starts another one is not cut.
+  for (const p of [...paths].sort((a, b) => b.length - a.length))
+    out = out.replaceAll(p, displayPath(base, p));
+  return out;
 }

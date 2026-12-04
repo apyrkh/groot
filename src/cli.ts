@@ -6,6 +6,7 @@ import { createLogger, parseLogLevel } from "./logger";
 import { createRootResolver } from "./mcp/roots";
 import { createServer } from "./mcp/server";
 import { detectRuntime } from "./runtime";
+import { shellDeps } from "./shell/deps";
 import { redirectConsoleToStderr } from "./stdio-guard";
 
 const SHUTDOWN_CAP_MS = 5000;
@@ -17,11 +18,13 @@ redirectConsoleToStderr(runtime.createStderrConsole());
 
 async function main(): Promise<void> {
   const { core, providers } = bootCore(runtime, logger);
-  const server = createServer(
+  const server = createServer({
     core,
-    (s) => createRootResolver(s, runtime, logger),
-    await presentProviders(runtime, runtime.cwd(), providers),
-  );
+    makeRoots: (s) => createRootResolver(s, runtime, logger),
+    shell: (cwd) => shellDeps(runtime, core, providers, cwd),
+    realpath: (p) => runtime.realpath(p).catch(() => p),
+    active: await presentProviders(runtime, runtime.cwd(), providers),
+  });
 
   let closing = false;
   const shutdown = (reason: string) => {

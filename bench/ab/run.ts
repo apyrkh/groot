@@ -734,7 +734,7 @@ async function main(): Promise<number> {
         `[${++n}] ${it.id}  (task ${it.task.id}, arm ${it.arm}, repeat ${it.repeat}, ${model}, ${effort})`,
       );
       console.log(
-        `    cwd: fresh copy of ${it.task.repo} @ ${SHAS[it.task.repo].slice(0, 7)}${it.task.setup ? " + setup commit" : ""}${hasInstr(it.arm) ? " + CLAUDE.md (agent-instructions.md, committed)" : ""}`,
+        `    cwd: fresh copy of ${it.task.repo} @ ${SHAS[it.task.repo].slice(0, 7)}${it.task.setup ? " + setup commit" : ""}${hasInstr(it.arm) ? " + CLAUDE.md (mcp-instructions.md, committed)" : ""}`,
       );
       console.log(`    env: ${envText}`);
       if (hasGroot(it.arm)) {

@@ -55,13 +55,13 @@ export function formatOutline(input: OutlineInput): string {
     out.push(...lines.slice(0, OUTLINE_MAX_LINES));
     if (shown > OUTLINE_MAX_LINES)
       out.push(
-        `+${shown - OUTLINE_MAX_LINES} more symbols from line ${at[OUTLINE_MAX_LINES]} → Read from there${depth > 1 ? `, or depth=${depth - 1} for fewer` : ""}`,
+        `+${shown - OUTLINE_MAX_LINES} more symbols from line ${at[OUTLINE_MAX_LINES]} → read from there${depth > 1 ? `, or --depth ${depth - 1} for fewer` : ""}`,
       );
     if (hidden > 0)
       out.push(
         depth < OUTLINE_MAX_DEPTH
-          ? `+${hidden} nested → depth=${depth + 1}`
-          : `+${hidden} nested below depth=${depth} → Read for them`,
+          ? `+${hidden} nested → --depth ${depth + 1}`
+          : `+${hidden} nested below --depth ${depth} → read the file for them`,
       );
   }
   out.push(...(input.notes ?? []));

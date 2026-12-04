@@ -3,7 +3,7 @@
 
 import { SHELL_LOAD } from "../core/budget";
 import { escapeRegExp, MAX_WALKED_FILES } from "../core/dependents";
-import { isInside, relative, resolve } from "../core/paths";
+import { fromCwd, isInside, relative, resolve } from "../core/paths";
 import { listTextFiles, MAX_TEXT_FILE_BYTES, readTextFile } from "../core/text-files";
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
@@ -22,7 +22,6 @@ import {
   outsideWorkspace,
   searchStopped,
 } from "./grep-format";
-import { fromCwd } from "./paths";
 import type { ShellDeps, ShellOutput } from "./shell";
 
 /** Hits (or files with `--files`) shown when `--limit` is not given. */
@@ -430,7 +429,13 @@ export async function grepCommand(
   const outlines = new Map<string, OutlineData | undefined>();
   const outline = async (abs: string) => {
     // A call that throws (a server crash) is a file without symbols, as one that fails.
-    const res = await deps.core.run("outline", { file: abs }, { root }).catch(() => undefined);
+    const res = await deps.core
+      .run(
+        "outline",
+        { file: abs },
+        { root, cwd: deps.cwd, ...(deps.signal ? { signal: deps.signal } : {}) },
+      )
+      .catch(() => undefined);
     outlines.set(abs, !res || res.isError ? undefined : (res.data as OutlineData | undefined));
   };
   // The first call starts the server alone; the rest share it.

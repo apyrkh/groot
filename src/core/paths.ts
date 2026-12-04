@@ -49,3 +49,33 @@ export function extname(path: string): string {
   const dot = base.lastIndexOf(".");
   return dot <= 0 ? "" : base.slice(dot).toLowerCase();
 }
+
+/** A path as typed from the folder `cwd`: `../` steps up to the first common folder. */
+export function fromCwd(cwd: string, abs: string): string {
+  if (isInside(abs, cwd)) return relative(cwd, abs) || ".";
+  let up = cwd;
+  let prefix = "";
+  while (!isInside(abs, up) && dirname(up) !== up) {
+    up = dirname(up);
+    prefix += "../";
+  }
+  return isInside(abs, up) ? `${prefix}${relative(up, abs)}` : abs;
+}
+
+/**
+ * Where printed paths start. A path inside `root` is shown from `cwd` (the working directory
+ * of the call, inside `root`); any other path stays absolute. A plain string is a root that is
+ * also the working directory.
+ */
+export type PathBase = string | { cwd: string; root: string };
+
+/** A path as the agent can type it back; `path` is absolute or relative to the base's root. */
+export function shownPath(base: PathBase, path: string): string {
+  const root = typeof base === "string" ? base : base.root;
+  const cwd = typeof base === "string" ? base : base.cwd;
+  // A URI that is not a file (a library class) is shown as it is.
+  if (/^[A-Za-z][\w+.-]*:/.test(path)) return path;
+  const abs = resolve(root, path);
+  if (!isInside(abs, root)) return path.startsWith("/") ? abs : path;
+  return isInside(cwd, root) ? fromCwd(cwd, abs) : abs;
+}

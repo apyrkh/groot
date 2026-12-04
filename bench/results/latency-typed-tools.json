@@ -1,0 +1,189 @@
+{
+  "note": "measured on the 10 typed tools (0.6 API, last run before the command API of 2026-12-05); history",
+  "runs": 20,
+  "node": "v24.18.1",
+  "rows": [
+    {
+      "repo": "single",
+      "tool": "lsp_definition",
+      "p50": 1,
+      "p95": 3,
+      "max": 3
+    },
+    {
+      "repo": "single",
+      "tool": "lsp_hover",
+      "p50": 1,
+      "p95": 5,
+      "max": 5
+    },
+    {
+      "repo": "single",
+      "tool": "lsp_references",
+      "p50": 3,
+      "p95": 5,
+      "max": 5
+    },
+    {
+      "repo": "single",
+      "tool": "lsp_diagnostics",
+      "p50": 2,
+      "p95": 134,
+      "max": 134
+    },
+    {
+      "repo": "single",
+      "tool": "lsp_rename",
+      "p50": 2,
+      "p95": 512,
+      "max": 512
+    },
+    {
+      "repo": "monorepo",
+      "tool": "lsp_definition",
+      "p50": 1,
+      "p95": 6,
+      "max": 6
+    },
+    {
+      "repo": "monorepo",
+      "tool": "lsp_hover",
+      "p50": 1,
+      "p95": 1,
+      "max": 1
+    },
+    {
+      "repo": "monorepo",
+      "tool": "lsp_references",
+      "p50": 4,
+      "p95": 501,
+      "max": 501
+    },
+    {
+      "repo": "monorepo",
+      "tool": "lsp_diagnostics",
+      "p50": 1,
+      "p95": 1,
+      "max": 1
+    },
+    {
+      "repo": "monorepo",
+      "tool": "lsp_rename",
+      "p50": 2,
+      "p95": 3,
+      "max": 3
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_definition",
+      "p50": 1,
+      "p95": 3,
+      "max": 3
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_hover",
+      "p50": 1,
+      "p95": 2,
+      "max": 2
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_references",
+      "p50": 163,
+      "p95": 438,
+      "max": 438
+    },
+    {
+      "repo": "hono",
+      "tool": "symbol_brief",
+      "p50": 67,
+      "p95": 69,
+      "max": 69
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_diagnostics",
+      "p50": 3,
+      "p95": 7,
+      "max": 7
+    },
+    {
+      "repo": "hono",
+      "tool": "lsp_rename",
+      "p50": 35,
+      "p95": 569,
+      "max": 569
+    },
+    {
+      "repo": "click",
+      "tool": "lsp_definition",
+      "p50": 2,
+      "p95": 5,
+      "max": 5
+    },
+    {
+      "repo": "click",
+      "tool": "lsp_definition",
+      "p50": 7,
+      "p95": 11,
+      "max": 11
+    },
+    {
+      "repo": "click",
+      "tool": "lsp_hover",
+      "p50": 1,
+      "p95": 1,
+      "max": 1
+    },
+    {
+      "repo": "click",
+      "tool": "lsp_references",
+      "p50": 12,
+      "p95": 15,
+      "max": 15
+    },
+    {
+      "repo": "click",
+      "tool": "lsp_references (Context)",
+      "p50": 22,
+      "p95": 25,
+      "max": 25
+    },
+    {
+      "repo": "click",
+      "tool": "lsp_diagnostics",
+      "p50": 3,
+      "p95": 5,
+      "max": 5
+    },
+    {
+      "repo": "click",
+      "tool": "lsp_rename",
+      "p50": 7,
+      "p95": 525,
+      "max": 525
+    },
+    {
+      "repo": "click",
+      "tool": "outline",
+      "p50": 2,
+      "p95": 3,
+      "max": 3
+    },
+    {
+      "repo": "click",
+      "tool": "symbol_brief",
+      "p50": 12,
+      "p95": 16,
+      "max": 16
+    },
+    {
+      "repo": "click",
+      "tool": "lsp_workspace_symbol",
+      "p50": 6,
+      "p95": 9,
+      "max": 9
+    }
+  ]
+}

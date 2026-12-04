@@ -281,9 +281,13 @@ describe("groot bin: more importing packages than one run may load", () => {
     expect(out.code).toBe(1);
     expect(out.out).toBe("");
     expect(out.err).toStartWith(
-      `groot: rename not started, nothing written: 6 files use "makeThing" in projects or files that one groot run did not load: `,
+      `groot: rename not started, nothing written: 6 files use "makeThing" in projects that are not loaded: `,
     );
-    expect(out.err).toContain("A repeat of this command does not get further; use --dry-run");
+    expect(out.err).toEndWith(
+      ". Use --dry-run for the edits known now and change the rest by hand\n",
+    );
+    expect(out.err.trimEnd().split("\n")).toHaveLength(1);
+    expect(out.err).not.toMatch(/repeat|lsp_|MCP/i);
     ws.unchanged();
   });
 
@@ -298,17 +302,15 @@ describe("groot bin: more importing packages than one run may load", () => {
     );
     expect(out.code).toBe(0);
     expect(out.out).toContain("not searched: packages/");
-    expect(out.out).toContain(
-      "(+1 more not searched; one groot run did not load these projects, and a repeat does not get further; search these files as text)",
-    );
-    expect(out.out).not.toContain("repeat the call");
+    expect(out.out).toContain("(+1 more not searched; search these files as text)");
+    expect(out.out).not.toMatch(/repeat/i);
   });
 
   test("refs from a place says the same", () => {
     const out = runIn(ws.base, "refs", "makeThing", "packages/pkg-000/src/index.ts:1");
     expect(out.code).toBe(0);
-    expect(out.out).toContain("a repeat does not get further; search these files as text");
-    expect(out.out).not.toContain("repeat the call");
+    expect(out.out).toContain("not searched; search these files as text)");
+    expect(out.out).not.toMatch(/repeat/i);
   });
 
   test("a name search past the budget is a cut list, and the rename writes nothing", () => {
@@ -318,13 +320,13 @@ describe("groot bin: more importing packages than one run may load", () => {
     ws.unchanged();
   });
 
-  test("symbols says one run loads no more, not to repeat", () => {
+  test("symbols says what was searched, not to repeat", () => {
     const out = runIn(ws.base, "symbols", "makeThing");
     expect(out.code).toBe(0);
-    expect(out.out).toContain(
-      "one groot run loads no more: use a longer query, or rg for the rest",
+    expect(out.out).toMatch(
+      /\(searched \d+ of \d+ projects; use a longer query, or rg for the rest\)/,
     );
-    expect(out.out).not.toContain("repeat the call");
+    expect(out.out).not.toMatch(/repeat/i);
   });
 });
 

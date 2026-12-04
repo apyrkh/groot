@@ -131,7 +131,6 @@ export function toNodes(
 
 export const outlineTool: ToolSpec = {
   name: "outline",
-  description: "Symbols of a file with line numbers: a cheap map before Read.",
   // documentSymbol needs only the file: measured equal without the readiness wait.
   readiness: "file",
   args: [
@@ -142,13 +141,12 @@ export const outlineTool: ToolSpec = {
       default: 2,
       min: 1,
       max: OUTLINE_MAX_DEPTH,
-      description: "Nesting levels",
     },
   ],
   async run(ctx, args) {
     const server = await ctx.server(args.file as string);
     if (!server.handle.caps.documentSymbol)
-      return { text: "this language server has no outline support; use Read", isError: true };
+      return { text: "this language server has no outline support; read the file", isError: true };
     const raw = await server.handle.request<(DocumentSymbol | SymbolInformation)[] | null>(
       "textDocument/documentSymbol",
       { textDocument: { uri: ctx.toFileUri(server.path) } },
@@ -159,10 +157,10 @@ export const outlineTool: ToolSpec = {
     let all: OutlineNode[] | undefined;
     return {
       text: formatOutline({
-        file: displayPath(server.handle.root, server.path),
+        file: displayPath(ctx.base(server.handle.root), server.path),
         nodes,
         depth: args.depth as number,
-        notes: trailer([], server.warmingMs),
+        notes: trailer([], server.warmingMs, ctx.oneShot),
       }),
       data: {
         path: server.path,

@@ -9,4 +9,4 @@ src/names.ts
   4:10  in sum3: return add(add(a, 1), 2);
   4:14  in sum3: return add(add(a, 1), 2);
   9:12  in A.run: return add(1, 2);
-+3 more → offset=6
++3 more → --offset 6

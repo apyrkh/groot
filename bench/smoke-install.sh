@@ -9,7 +9,10 @@ trap 'rm -rf "$TMP"' EXIT
 (cd "$ROOT" && npm pack --ignore-scripts --pack-destination "$TMP" >/dev/null)
 TGZ="$(ls "$TMP"/groot-mcp-*.tgz)"
 LIST="$(tar -tzf "$TGZ")"
-grep -qx "package/skills/groot/SKILL.md" <<<"$LIST" || { echo "SKILL.md missing from the package"; exit 1; }
+for f in shell-instructions.md mcp-instructions.md; do
+  grep -qx "package/skills/groot/$f" <<<"$LIST" || { echo "$f missing from the package"; exit 1; }
+done
+if grep -q "SKILL.md" <<<"$LIST"; then echo "SKILL.md is in the package"; exit 1; fi
 cp -R "$ROOT/test/fixtures/single" "$TMP/ws"
 for runner in ${RUNNERS:-npx bunx}; do
   H="$TMP/home-$runner"; mkdir -p "$H"

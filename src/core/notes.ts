@@ -1,8 +1,11 @@
 import { MAX_DEPENDENT_FILES } from "./dependents";
 
-/** Appended to a tool answer when the server was not ready at the cap. */
-export function warmingNote(elapsedMs: number): string {
-  return `(server warming up, ${(elapsedMs / 1000).toFixed(1)}s — retry)`;
+/**
+ * Appended to an answer when the server was not ready at the cap. A process that stays alive
+ * goes on loading, so there a repeat helps; a one-shot process starts again from nothing.
+ */
+export function warmingNote(elapsedMs: number, oneShot = false): string {
+  return `(the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s; the answer may be incomplete${oneShot ? "" : "; repeat the command"})`;
 }
 
 /**
@@ -30,8 +33,8 @@ export function untrackedNote(maxFiles: number): string {
 
 export function unknownToolText(name: string, known: readonly string[]): string {
   return known.length > 0
-    ? `unknown tool "${name}" (known: ${known.join(", ")})`
-    : `unknown tool "${name}" (no tools are available yet)`;
+    ? `unknown operation "${name}" (known: ${known.join(", ")})`
+    : `unknown operation "${name}" (none is available yet)`;
 }
 
 export const CANCELLED_TEXT = "cancelled";
@@ -44,8 +47,9 @@ export function moreOnLineNote(cols: readonly number[]): string {
   return `(${cols.length} more on line: cols ${cols.join(", ")})`;
 }
 
-export function staleDiagnosticsNote(elapsedMs: number): string {
-  return `(no fresh diagnostics in ${(elapsedMs / 1000).toFixed(1)}s — may be stale, retry)`;
+/** The type check of a file gave no answer for its content within the wait. Never `clean`. */
+export function checkNotFinishedNote(elapsedMs: number): string {
+  return `(the type check did not finish in ${Math.round(elapsedMs / 1000)} s; errors may be missing)`;
 }
 
 export const MAX_UNSEARCHED_LISTED = 5;
@@ -57,22 +61,17 @@ interface Unsearched {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** How many more calls load the rest, at 12 files per call. */
+/** How many more calls load the rest, at 12 files per call (the budget of a process that stays alive). */
 const callsLeft = (n: number) => plural(Math.ceil(n / MAX_DEPENDENT_FILES), "more call");
-
-/** How a tool names a dry run in its text: the shell flag in a one-shot process, else the argument. */
-export const dryRunWord = (oneShot: boolean) => (oneShot ? "--dry-run" : "dryRun=true");
 
 /**
  * Files that use the name in projects that were not loaded. They are "mentions", not
- * references: a comment or a string counts too. The list is cut, with a count and the way to
- * get the rest: repeat the call, or, when they cannot all be loaded at once, a text search. A
- * one-shot process cannot continue by a repeat (each run loads the same projects): it says
- * what was not covered and to search these files as text.
+ * references: a comment or a string counts too. The list is cut, with a count and the way on:
+ * a text search. A process that stays alive adds that a repeat loads more, when it does (not
+ * when the projects cannot all stay loaded at once).
  */
 export function unsearchedNotes(
   files: readonly Unsearched[],
-  symbol: string,
   tooMany: boolean,
   oneShot = false,
 ): string[] {
@@ -80,18 +79,16 @@ export function unsearchedNotes(
   const shown = files.slice(0, MAX_UNSEARCHED_LISTED);
   const out = shown.map((f) => `not searched: ${f.path} — ${plural(f.mentions, "mention")}`);
   const more = files.length - shown.length;
-  const hint = oneShot
-    ? `one groot run did not load these projects, and a repeat does not get further; search these files as text`
-    : tooMany
-      ? `too many separate projects use "${symbol}" to keep loaded at once; search these files as text`
-      : `repeat the call to load them, ${callsLeft(files.length)}`;
+  const repeat =
+    oneShot || tooMany ? "" : `repeat the command to load them, ${callsLeft(files.length)}; or `;
+  const hint = `${repeat}search these files as text`;
   out.push(more > 0 ? `(+${more} more not searched; ${hint})` : `(${hint})`);
   return out;
 }
 
 /**
- * The one-line reason of a refused rename (or move): files named, a count, and the way on. In a
- * one-shot process a repeat loads the same projects again, so it names other ways on.
+ * The one-line reason of a refused rename or move: files named, a count, and the way on. A
+ * process that stays alive adds that a repeat loads more, when it does.
  */
 export function unsearchedRefusal(
   files: readonly Unsearched[],
@@ -105,18 +102,23 @@ export function unsearchedRefusal(
   const list = `${names.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
   const n = files.length;
   const uses = `${plural(n, "file")} use${n === 1 ? "s" : ""} "${symbol}"`;
-  if (oneShot) {
-    const where = tooMany
-      ? "in more separate projects than can stay loaded at once"
-      : "in projects or files that one groot run did not load";
-    const byHand = "use --dry-run for the edits known now and change the rest by hand";
-    const ways =
-      tooMany || op === "move"
-        ? byHand
-        : `${byHand}, or rename through the groot MCP server (lsp_rename loads the rest over repeat calls)`;
-    return `${op} not started, nothing written: ${uses} ${where}: ${list}. A repeat of this command does not get further; ${ways}`;
-  }
-  return tooMany
-    ? `rename not started: ${uses} in separate projects, more than can stay loaded at once, so the edit would be incomplete: ${list}. Repeat calls do not help: use dryRun=true for the known edits and change the rest by hand`
-    : `rename not started: ${uses} in projects that are not loaded yet, so the edit would be incomplete: ${list}. Repeat the call to load them (${callsLeft(n)}), or use dryRun=true`;
+  const where = tooMany
+    ? "in more separate projects than can stay loaded at once"
+    : "in projects that are not loaded";
+  const byHand = "--dry-run for the edits known now and change the rest by hand";
+  const way =
+    oneShot || tooMany
+      ? `Use ${byHand}`
+      : `Repeat the command to load them (${callsLeft(n)}), or use ${byHand}`;
+  return `${op} not started, nothing written: ${uses} ${where}: ${list}. ${way}`;
+}
+
+/** A rename or move refused because the server was not ready at the cap: nothing is written. */
+export function loadingRefusal(op: "rename" | "move", elapsedMs: number, oneShot = false): string {
+  return `${op} not started, nothing written: the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s, so the edit could be incomplete. Use --dry-run for the edits known now${oneShot ? "" : ", or repeat the command"}`;
+}
+
+/** A rename or move refused because the server's import passed its ceiling: nothing is written. */
+export function importingRefusal(op: "rename" | "move"): string {
+  return `${op} not started, nothing written: the server has not finished importing the project, so the edit could be incomplete. Use --dry-run for the edits known now, or run the command again after the import finishes`;
 }

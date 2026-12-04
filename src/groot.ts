@@ -1,14 +1,10 @@
 #!/usr/bin/env node
-import pkg from "../package.json" with { type: "json" };
 import { bootCore } from "./boot";
 import { createLogger, type Logger, parseLogLevel } from "./logger";
 import { detectRuntime } from "./runtime";
-import { grepFiles } from "./shell/grep";
-import { runShell } from "./shell/shell";
+import { shellDeps } from "./shell/deps";
+import { runShell, stderrText } from "./shell/shell";
 import { redirectConsoleToStderr } from "./stdio-guard";
-
-/** The provider whose files get symbols in `groot grep`. */
-const STRUCTURE_PROVIDER = "ts";
 
 /** Most time spent stopping the language servers before the process exits anyway. */
 const SHUTDOWN_CAP_MS = 3000;
@@ -22,36 +18,12 @@ redirectConsoleToStderr(runtime.createStderrConsole());
 
 async function main(): Promise<number> {
   const { core, providers } = bootCore(runtime, logger, true);
-  // Symbols for search hits come from TypeScript and JavaScript only (D9).
-  const structure = providers.find((p) => p.id === STRUCTURE_PROVIDER);
   try {
-    const out = await runShell(
-      {
-        core,
-        cwd: runtime.cwd(),
-        version: pkg.version,
-        exists: (p) => runtime.exists(p),
-        readText: (p) => runtime.readFile(p).catch(() => undefined),
-        identifierChars: (p) => providers.find((v) => v.languageIdFor(p))?.identifierChars,
-        isFile: async (p) => (await runtime.stat(p))?.isFile === true,
-        realpath: (p) => runtime.realpath(p).catch(() => p),
-        ...(structure
-          ? {
-              grep: grepFiles(runtime, structure),
-            }
-          : {}),
-      },
-      runtime.argv,
-    );
+    const cwd = await runtime.realpath(runtime.cwd()).catch(() => runtime.cwd());
+    const out = await runShell(shellDeps(runtime, core, providers, cwd), runtime.argv);
     if (out.stdout) await runtime.writeStdout(out.stdout);
-    // One prefixed line per error: a call with several targets may have several.
-    if (out.stderr)
-      runtime.writeStderr(
-        out.stderr
-          .split("\n")
-          .map((l) => `groot: ${l}\n`)
-          .join(""),
-      );
+    // One prefixed line per error line: a call with several targets may have several.
+    if (out.stderr) runtime.writeStderr(stderrText(out));
     return out.code;
   } finally {
     const cap = new Promise<void>((r) => setTimeout(r, SHUTDOWN_CAP_MS));

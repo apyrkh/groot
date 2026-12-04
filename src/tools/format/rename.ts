@@ -1,5 +1,5 @@
 import type { MentionsResult } from "../../core/mentions";
-import { displayPath, joinLines } from "./shared";
+import { displayPath, joinLines, type PathBase } from "./shared";
 
 export const MAX_FILES = 30;
 export const MAX_POSITIONS = 8;
@@ -21,7 +21,7 @@ export interface RenameFile {
 }
 
 export interface RenameInput {
-  root: string;
+  root: PathBase;
   oldName: string;
   newName: string;
   /** Sorted by path. */
@@ -35,7 +35,7 @@ export interface RenameInput {
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** One line per file with its edit positions, in the given order, with the caps. */
-export function fileLines(root: string, files: readonly RenameFile[]): string[] {
+export function fileLines(root: PathBase, files: readonly RenameFile[]): string[] {
   const out: string[] = [];
   for (const f of files.slice(0, MAX_FILES)) {
     const shown = f.positions.slice(0, MAX_POSITIONS).map((p) => `${p.line}:${p.column}`);
@@ -99,7 +99,7 @@ function cutLine(text: string, name: string): string {
 
 /** The mentions block: `header (N lines in M files):`, the lines, and the cut. */
 export function mentionLines(
-  root: string,
+  root: PathBase,
   name: string,
   { lines, walkCapped }: MentionsResult,
   header: string,

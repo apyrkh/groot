@@ -1,3 +1,3 @@
 parseConfig: 5 refs in 3 files (showing 1-2)
 src/cli.ts  12:9 48:3
-+3 more → offset=2 · snippets=true for source lines
++3 more → --offset 2 · --snippets for source lines

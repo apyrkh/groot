@@ -137,7 +137,7 @@ describe("shell fixture: several matches list, never a choice", () => {
 
   test("the paging hint works as a flag", async () => {
     const first = await sh("refs", "greet", "--limit", "1");
-    const hint = /offset=(\d+)/.exec(first.stdout);
+    const hint = /--offset (\d+)/.exec(first.stdout);
     expect(hint).not.toBeNull();
     const next = await sh("refs", "greet", "--limit=1", `--offset=${hint?.[1]}`);
     expect(next.code).toBe(0);
@@ -259,7 +259,7 @@ describe("shell fixture: flags and paths from a subfolder", () => {
 
   test("a path with a space in a tool error stays one path", async () => {
     const out = await sh("mv", "greet.ts", "../with space/s.ts", "--dry-run");
-    expect(out.stderr).toBe("newPath exists: ../with space/s.ts");
+    expect(out.stderr).toBe("the target exists: ../with space/s.ts");
   });
 
   test("--offset 0 is the first page", async () => {
@@ -269,9 +269,31 @@ describe("shell fixture: flags and paths from a subfolder", () => {
     expect(zero).toEqual(plain);
   });
 
+  test("answers name paths from the working directory, like the arguments", async () => {
+    const refs = await sh("refs", "greet");
+    expect(refs.code).toBe(0);
+    expect(refs.stdout).toContain("\n../app.ts\n");
+    expect(refs.stdout).not.toMatch(/^src\//m);
+    const outline = await sh("outline", "greet.ts");
+    expect(outline.stdout).toStartWith("greet.ts — 1 symbol\n");
+    const dry = await sh("rename", "greet", "hello", "--dry-run");
+    expect(dry.code).toBe(0);
+    expect(dry.stdout).toContain("\ngreet.ts: 1:17");
+    expect(dry.stdout).toMatch(/^\.\.\/app\.ts: /m);
+    expect(dry.stdout).not.toMatch(/^src\//m);
+    const def = await sh("def", "start", "--no-body");
+    expect(def.stdout).toStartWith("start → ../app.ts:");
+    // A ready command of a list carries a path that runs from this folder.
+    const list = await sh("refs", "Context");
+    expect(list.code).toBe(2);
+    const ready = argvOf(list.stdout.split("\n")[1] as string);
+    expect(ready[2]).toStartWith("../");
+    expect((await sh(...ready)).code).toBe(0);
+  });
+
   test("an error of a tool names paths from the working directory", async () => {
     const exists = await sh("mv", "greet.ts", "../body.ts");
-    expect(exists.stderr).toBe("newPath exists: ../body.ts");
+    expect(exists.stderr).toBe("the target exists: ../body.ts");
     const hidden = await sh("mv", "greet.ts", ".git/x.ts");
     expect(hidden.stderr).toBe("groot does not move files under .git: .git/x.ts");
   });
@@ -303,5 +325,130 @@ describe("plain JavaScript without a config", () => {
     const out = await sh("symbols", "joinP");
     expect(out.code).toBe(0);
     expect(out.stdout).toContain("joinPath  function  src/path.js:1");
+  });
+});
+
+describe("shell fixture: the commands that came from the MCP-only tools", () => {
+  const { fx, sh } = shellOn("shell");
+  writeFileSync(
+    join(fx.dir, "src/shape.ts"),
+    [
+      "export interface Shape {",
+      "  area(): number;",
+      "}",
+      "export class Square implements Shape {",
+      "  area(): number {",
+      "    const side = 2;",
+      "    return side * side;",
+      "  }",
+      "}",
+      "export class Circle implements Shape {",
+      "  area(): number {",
+      "    return 3;",
+      "  }",
+      "}",
+      "export const unit: Shape = new Square();",
+      "export const twice = (n: number) => n + n + unit.area();",
+      "",
+    ].join("\n"),
+  );
+  writeFileSync(join(fx.dir, "src/broken.ts"), 'export const wrong: number = "text";\n');
+  writeFileSync(
+    join(fx.dir, "src/many.ts"),
+    `import { greet } from "./lib/greet";\n${Array.from({ length: 30 }, (_, i) => `export const g${i} = greet("${i}");`).join("\n")}\n`,
+  );
+
+  test("hover: one match by name, and a local at file:line", async () => {
+    const byName = await sh("hover", "collect");
+    expect(byName.code).toBe(0);
+    expect(byName.stdout).toContain("function collect(paths: string[]): string[]");
+    const local = await sh("hover", "side", "src/shape.ts:7");
+    expect(local.code).toBe(0);
+    expect(local.stdout).toContain("const side: 2");
+  });
+
+  test("hover and brief of a name with several matches: the list, exit 2", async () => {
+    for (const cmd of ["hover", "brief"]) {
+      const out = await sh(cmd, "Context");
+      expect(out.code).toBe(2);
+      expect(out.stdout.split("\n")[1]).toStartWith(`groot ${cmd} Context `);
+    }
+  });
+
+  test("brief: header, signature and the refs line; --body adds the source", async () => {
+    const out = await sh("brief", "collect");
+    expect(out.code).toBe(0);
+    expect(out.stdout).toBe(
+      "collect — function, src/store.ts:16:17\n  function collect(paths: string[]): string[]\n1 ref in 1 file · callers: src/store.ts:24 (top level)\n",
+    );
+    const body = await sh("brief", "collect", "--body");
+    expect(body.stdout).toContain("  const out: string[] = [];");
+    expect(out.stdout).not.toContain("  const out: string[] = [];");
+  });
+
+  test("def --type: the declaration of the type of a value", async () => {
+    const out = await sh("def", "unit", "src/shape.ts:15", "--type", "--no-body");
+    expect(out.code).toBe(0);
+    expect(out.stdout).toStartWith("unit → src/shape.ts:1:18\n");
+    const plain = await sh("def", "unit", "src/shape.ts:15", "--no-body");
+    expect(plain.stdout).toStartWith("unit → src/shape.ts:15:14\n");
+  });
+
+  test("impl: two implementations of an interface", async () => {
+    const out = await sh("impl", "Shape");
+    expect(out.code).toBe(0);
+    expect(out.stdout).toStartWith("Shape: 2 implementations\n");
+    expect(out.stdout).toContain("src/shape.ts:4:14");
+    expect(out.stdout).toContain("src/shape.ts:10:14");
+  });
+
+  test("a column from the more-on-line note picks that match, with no note", async () => {
+    const first = await sh("refs", "n", "src/shape.ts:16");
+    expect(first.code).toBe(0);
+    const note = /\((\d+) more on line: cols ([\d, ]+)\)/.exec(first.stdout);
+    expect(note?.[1]).toBe("2");
+    const col = (note?.[2] ?? "").split(", ")[0] as string;
+    const second = await sh("refs", "n", `src/shape.ts:16:${col}`);
+    expect(second.code).toBe(0);
+    expect(second.stdout).not.toContain("more on line");
+    expect(second.stdout).toStartWith("n: ");
+  });
+
+  test("refs with 30 uses: compact by default, source lines with --snippets, the declaration with --declaration", async () => {
+    const auto = await sh("refs", "greet");
+    expect(auto.code).toBe(0);
+    expect(auto.stdout.trimEnd().split("\n").at(-1)).toBe("--snippets for source lines");
+    const lines = await sh("refs", "greet", "--snippets", "--declaration");
+    expect(lines.stdout).toContain('in g29: export const g29 = greet("29");');
+    expect(lines.stdout).toContain("export function greet(name: string): string {");
+    expect(lines.stdout).not.toContain("--snippets for source lines");
+    const compact = await sh("refs", "greet", "--no-snippets");
+    expect(compact.stdout).not.toContain("--snippets");
+    expect(auto.stdout).not.toContain("export function greet(");
+  });
+
+  test("the paging hint of impl and def works as the flag it prints", async () => {
+    const page = await sh("refs", "greet", "--limit", "5");
+    const hint = /→ (--offset \d+)/.exec(page.stdout)?.[1] as string;
+    expect(hint).toBe("--offset 5");
+    const next = await sh("refs", "greet", "--limit", "5", ...hint.split(" "));
+    expect(next.code).toBe(0);
+    expect(next.stdout).toContain("(showing 6-10)");
+  });
+
+  test("check: clean files in one line; errors are listed and the exit code is 0", async () => {
+    expect(await sh("check", "src/store.ts", "src/run.ts")).toEqual({
+      stdout: "clean: src/store.ts, src/run.ts\n",
+      stderr: "",
+      code: 0,
+    });
+    const broken = await sh("check", "src/broken.ts", "src/store.ts");
+    expect(broken.code).toBe(0);
+    expect(broken.stdout).toStartWith("src/broken.ts — 1 error\nE 1:14  TS2322 ");
+    expect(broken.stdout).toEndWith("clean: src/store.ts\n");
+    const errorsOnly = await sh("check", "src/broken.ts", "--severity", "error");
+    expect(errorsOnly.stdout).toStartWith("src/broken.ts — 1 error\n");
+    const missing = await sh("check", "src/nope.ts");
+    expect(missing).toEqual({ stdout: "", stderr: "src/nope.ts — file not found", code: 1 });
   });
 });

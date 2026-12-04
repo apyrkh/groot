@@ -1,7 +1,7 @@
 # position-resolution Specification
 
 ## Purpose
-Turn the loose tool input `file + line + symbol [+ column] [+ occurrence]` into one exact LSP position, using the synced document text. This is the A2 resolution rules.
+Turn the loose input `file + line + symbol [+ column]` into one exact LSP position, using the synced document text. This is the A2 resolution rules.
 
 ## Requirements
 
@@ -31,14 +31,14 @@ If the symbol is not on the given line, the search SHALL continue on lines at di
 - **THEN** the result is an error
 
 ### Requirement: Several matches
-If the line has several matches and no `occurrence` is given, the first SHALL be used and the note `(N more on line: cols A, B)` SHALL list the other columns. `occurrence` (1-based) SHALL pick that match and add no note. An `occurrence` larger than the match count SHALL be an error that gives the count.
+If the line has several matches and no `column` is given, the first SHALL be used and the note `(N more on line: cols A, B)` SHALL list the other columns, so the agent can ask again with `<file>:<line>:<col>`. There SHALL be no `occurrence` input: the column says the same with what the note prints.
 
 #### Scenario: Two more matches
-- **WHEN** the line holds the symbol three times and no occurrence is given
+- **WHEN** the line holds the symbol three times and no column is given
 - **THEN** the first is used and the note names the columns of the other two
 
 #### Scenario: Occurrence picks one
-- **WHEN** `occurrence` is 2
+- **WHEN** the column of the second match is given in place of the old `occurrence`
 - **THEN** the second match is used and there is no "more on line" note
 
 ### Requirement: Column wins

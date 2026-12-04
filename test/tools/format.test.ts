@@ -47,7 +47,10 @@ describe("formatDefinition", () => {
         symbol: "x",
         at: { line: 1, column: 1 },
         targets,
-        notes: ["(resolved at line 2)", "(server warming up, 15.0s — retry)"],
+        notes: [
+          "(resolved at line 2)",
+          "(the language server was still loading after 15.0 s; the answer may be incomplete; repeat the command)",
+        ],
       }),
     );
   });
@@ -275,7 +278,7 @@ describe("formatReferences", () => {
   });
   test("explicit false has no hint", () => {
     expect(formatReferences({ ...base, snippets: false, limit: 30, offset: 0 })).not.toContain(
-      "snippets=true",
+      "--snippets",
     );
   });
   test("none and past the end", () => {
@@ -286,7 +289,9 @@ describe("formatReferences", () => {
         ...base,
         limit: 30,
         offset: 9,
-        notes: ["(server warming up, 2.0s — retry)"],
+        notes: [
+          "(the language server was still loading after 2.0 s; the answer may be incomplete; repeat the command)",
+        ],
       }),
     );
   });
@@ -311,7 +316,7 @@ describe("edge cases", () => {
     const refs = [{ path: "/w/a.ts", line: 1, column: 1 }];
     const r = { root, symbol: "", at, refs, limit: 30, snippets: false };
     expect(formatReferences({ ...r, offset: 0 })).toBe("1 ref in 1 file\na.ts  1:1");
-    expect(formatReferences({ ...r, offset: 3 })).toStartWith("1 ref, offset=3");
+    expect(formatReferences({ ...r, offset: 3 })).toStartWith("1 ref, --offset 3");
   });
   test("cuts never split a surrogate pair", () => {
     expect(clip(`${"a".repeat(99)}😀b`, 100)).toBe(`${"a".repeat(99)}…`);
@@ -399,16 +404,22 @@ describe("formatDiagnostics", () => {
     expect(formatDiagnostics(clean.slice(0, 1), "warning")).toBe("clean: c0.ts");
   });
 
-  test("a stale clean file keeps its own section", () => {
+  test("a file whose check did not finish keeps its own section and is never called clean", () => {
     expect(
       formatDiagnostics(
         [
-          { path: "a.ts", items: [], notes: ["(stale)"] },
+          {
+            path: "a.ts",
+            items: [],
+            notes: ["(the type check did not finish in 30 s; errors may be missing)"],
+          },
           { path: "b.ts", items: [] },
         ],
         "warning",
       ),
-    ).toBe("a.ts — clean\n(stale)\nclean: b.ts");
+    ).toBe(
+      "a.ts — not finished\n(the type check did not finish in 30 s; errors may be missing)\nclean: b.ts",
+    );
   });
 
   test("at most 10 warnings per file, errors first", () => {
@@ -448,11 +459,13 @@ describe("formatDiagnostics", () => {
           {
             path: "a.ts",
             items: many,
-            notes: ["(no fresh diagnostics in 5.0s — may be stale, retry)"],
+            notes: ["(the type check did not finish in 5 s; errors may be missing)"],
           },
         ],
         "warning",
-        ["(server warming up, 8.2s — retry)"],
+        [
+          "(the language server was still loading after 8.2 s; the answer may be incomplete; repeat the command)",
+        ],
       ),
     );
   });

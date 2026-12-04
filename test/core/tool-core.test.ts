@@ -20,14 +20,12 @@ afterEach(async () => {
 
 const echo: ToolSpec = {
   name: "echo",
-  description: "Echo",
-  args: [{ name: "text", type: "string", required: true, description: "Text" }],
+  args: [{ name: "text", type: "string", required: true }],
   run: async (_ctx, a) => ({ text: String(a.text) }),
 };
 
 const boom: ToolSpec = {
   name: "boom",
-  description: "Throws",
   args: [],
   run: async () => {
     throw new Error("kaput");
@@ -36,8 +34,7 @@ const boom: ToolSpec = {
 
 const probe: ToolSpec = {
   name: "probe",
-  description: "Uses a server",
-  args: [{ name: "file", type: "string", required: true, description: "File" }],
+  args: [{ name: "file", type: "string", required: true }],
   run: async (ctx, a) => {
     const s = await ctx.server(String(a.file));
     const state = await s.handle.request<{ openDocs: string[] }>("fake/state");
@@ -48,8 +45,7 @@ const probe: ToolSpec = {
 
 const slow: ToolSpec = {
   name: "slow",
-  description: "Slow request",
-  args: [{ name: "file", type: "string", required: true, description: "File" }],
+  args: [{ name: "file", type: "string", required: true }],
   run: async (ctx, a) => {
     const s = await ctx.server(String(a.file));
     await s.handle.request("fake/slow", { ms: 10_000 }, ctx.signal);
@@ -59,8 +55,7 @@ const slow: ToolSpec = {
 
 const sawCancel: ToolSpec = {
   name: "sawCancel",
-  description: "Did the server get $/cancelRequest",
-  args: [{ name: "file", type: "string", required: true, description: "File" }],
+  args: [{ name: "file", type: "string", required: true }],
   run: async (ctx, a) => {
     const s = await ctx.server(String(a.file));
     const st = await s.handle.request<{ received: string[] }>("fake/state");
@@ -70,7 +65,6 @@ const sawCancel: ToolSpec = {
 
 const locate: ToolSpec = {
   name: "locate",
-  description: "Resolve a position on the synced text",
   args: positionArgs,
   run: async (ctx, a) => {
     const s = await ctx.server(String(a.file));
@@ -107,11 +101,11 @@ describe("ToolCore.run", () => {
     const core = make([echo, boom]);
     const r = await core.run("nope", {}, { root: env.root });
     expect(r.isError).toBe(true);
-    expect(r.text).toBe('unknown tool "nope" (known: echo, boom)');
+    expect(r.text).toBe('unknown operation "nope" (known: echo, boom)');
     const empty = make([]);
     const r2 = await empty.run("nope", {}, { root: env.root });
     expect(r2.isError).toBe(true);
-    expect(r2.text).toContain("no tools are available");
+    expect(r2.text).toBe('unknown operation "nope" (none is available yet)');
   });
 
   test("invalid arguments: the tool does not run", async () => {
@@ -153,8 +147,7 @@ describe("ToolCore.run", () => {
   test("a symlinked root: the real path is opened once, whichever root is used", async () => {
     const where: ToolSpec = {
       name: "where",
-      description: "Path and open docs",
-      args: [{ name: "file", type: "string", required: true, description: "File" }],
+      args: [{ name: "file", type: "string", required: true }],
       run: async (ctx, a) => {
         const s = await ctx.server(String(a.file));
         const st = await s.handle.request<{ openDocs: string[] }>("fake/state");
@@ -188,7 +181,9 @@ describe("ToolCore.run", () => {
     const core = make([probe], { progress: [{ beginMs: 10, endMs: null }] }, { capMs: 300 });
     const r = await core.run("probe", { file: env.file("a.fake") }, { root: env.root });
     expect(r.isError).toBeUndefined();
-    expect(r.text).toBe("docs=1 (server warming up, 0.3s — retry)");
+    expect(r.text).toBe(
+      "docs=1 (the language server was still loading after 0.3 s; the answer may be incomplete; repeat the command)",
+    );
   });
 
   test("cancel: $/cancelRequest is sent and run resolves cancelled", async () => {
@@ -232,7 +227,6 @@ describe("ToolCore.run", () => {
       const log: string[] = [];
       return {
         name: "shielded",
-        description: "Uncancellable phase",
         args: [],
         log,
         run: async (ctx) => {
@@ -432,7 +426,6 @@ describe("tool context helpers", () => {
     const file = env.file("a.fake", "one\ntwo\n");
     const helper: ToolSpec = {
       name: "helper",
-      description: "Uses the helpers",
       args: [],
       run: async (ctx) => {
         const text = await ctx.readText(file);
@@ -455,7 +448,6 @@ describe("tool context helpers", () => {
 describe("ToolCore status", () => {
   const stat: ToolSpec = {
     name: "stat",
-    description: "Status as JSON",
     args: [],
     run: async (ctx) => ({ text: JSON.stringify(await ctx.status()) }),
   };
@@ -529,8 +521,7 @@ describe("importing answer", () => {
   /** Asks a request of the server and says whether the server saw it. */
   const refs: ToolSpec = {
     name: "refs",
-    description: "References",
-    args: [{ name: "file", type: "string", required: true, description: "File" }],
+    args: [{ name: "file", type: "string", required: true }],
     run: async (ctx, a) => {
       const s = await ctx.server(String(a.file));
       const st = await s.handle.request<{ received: string[] }>("fake/state");
@@ -541,7 +532,6 @@ describe("importing answer", () => {
   };
   const seen: ToolSpec = {
     name: "seen",
-    description: "Requests the server got",
     args: [],
     run: async (ctx) => {
       const s = await ctx.status();
@@ -674,9 +664,8 @@ describe("readiness level", () => {
   /** Says how long after the open the server got the request, and the warming note. */
   const timed = (name: string, readiness: "file" | "project"): ToolSpec => ({
     name,
-    description: name,
     readiness,
-    args: [{ name: "file", type: "string", required: true, description: "File" }],
+    args: [{ name: "file", type: "string", required: true }],
     run: async (ctx, a) => {
       const s = await ctx.server(String(a.file));
       const st = await s.handle.request<{ received: string[] }>("fake/state");
@@ -711,7 +700,7 @@ describe("readiness level", () => {
     const t0 = Date.now();
     const r = await core.run("defLike", { file: f }, { root: env.root });
     expect(Date.now() - t0).toBeGreaterThanOrEqual(400);
-    expect(r.text).toMatch(/^2 \(server warming up, /);
+    expect(r.text).toMatch(/^2 \(the language server was still loading after /);
   });
 
   test("a file tool on an importing server: the importing answer, no request sent", async () => {
@@ -730,8 +719,7 @@ describe("engine step before a call", () => {
     let runs = 0;
     const listed: ToolSpec = {
       name: "listed",
-      description: "Methods the server got",
-      args: [{ name: "file", type: "string", required: true, description: "File" }],
+      args: [{ name: "file", type: "string", required: true }],
       run: async (ctx, a) => {
         await ctx.server(String(a.file));
         const s = await ctx.server(String(a.file));
@@ -761,8 +749,7 @@ describe("engine step before a call", () => {
   test("a step that returns its file cap adds one untracked-files note, once per call", async () => {
     const listed: ToolSpec = {
       name: "listed",
-      description: "Opens a file twice",
-      args: [{ name: "file", type: "string", required: true, description: "File" }],
+      args: [{ name: "file", type: "string", required: true }],
       run: async (ctx, a) => {
         await ctx.server(String(a.file));
         await ctx.server(String(a.file));

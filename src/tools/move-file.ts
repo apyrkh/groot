@@ -3,8 +3,13 @@ import { fileArg } from "../core/args";
 import { escapeRegExp, type UnsearchedFile, wordRegex } from "../core/dependents";
 import { ignoredSegment } from "../core/ignored";
 import type { EditRange, Mention, MentionPattern } from "../core/mentions";
-import { dryRunWord, unsearchedNotes, unsearchedRefusal, warmingNote } from "../core/notes";
-import { basename, dirname, extname, isInside, relative, resolve } from "../core/paths";
+import {
+  importingRefusal,
+  loadingRefusal,
+  unsearchedNotes,
+  unsearchedRefusal,
+} from "../core/notes";
+import { basename, dirname, extname, isInside, resolve } from "../core/paths";
 import type { ServerAccess, ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
   applyEdits,
@@ -18,7 +23,7 @@ import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import { formatMove } from "./format/move-file";
 import { plural, type RenameFile } from "./format/rename";
-import { displayPath, trailer } from "./format/shared";
+import { displayPath, showPaths, trailer } from "./format/shared";
 
 const moveArgs: readonly ArgSpec[] = [
   fileArg,
@@ -26,15 +31,13 @@ const moveArgs: readonly ArgSpec[] = [
     name: "newPath",
     type: "string",
     required: true,
-    description: "New path, absolute or workspace-relative",
   },
-  { name: "dryRun", type: "boolean", default: false, description: "Preview, write nothing" },
+  { name: "dryRun", type: "boolean", default: false },
 ];
 
 const CAPPED_NOTE =
-  "(not every dependent project was loaded, imports there may be missed — check with lsp_diagnostics)";
-const SYNC_NOTE =
-  "(the server was not told of every change; run lsp_diagnostics on the changed files)";
+  "(not every dependent project was loaded, imports there may be missed — check with groot check)";
+const SYNC_NOTE = "(the server was not told of every change; run groot check on the changed files)";
 
 const droppedNote = (edits: number, files: number) =>
   `(${plural(edits, "edit")} in ${plural(files, "file")} not applied: the server also rewrote paths that do not name the moved file)`;
@@ -107,20 +110,19 @@ async function realTarget(ctx: ToolContext, path: string): Promise<string> {
 
 export const moveFileTool: ToolSpec = {
   name: "lsp_move_file",
-  description: "Move or rename a file, update its imports, write to disk.",
   args: moveArgs,
   async run(ctx, args) {
     const dryRun = args.dryRun === true;
     const newPath = args.newPath as string;
-    if (newPath.trim() === "") return err(`bad argument "newPath": must not be empty`);
+    if (newPath.trim() === "") return err("bad target: must not be empty");
     const fileAbs = resolve(ctx.root, args.file as string);
     const kind = await ctx.pathKind(fileAbs);
     if (kind === "dir") {
       return err(
-        `lsp_move_file moves one file; ${args.file} is a folder (folder moves are not supported)`,
+        `mv moves one file; ${ctx.shown(args.file as string)} is a folder (folder moves are not supported)`,
       );
     }
-    if (kind === undefined) return err(`file not found: ${args.file}`);
+    if (kind === undefined) return err(`file not found: ${ctx.shown(args.file as string)}`);
 
     const server = await ctx.server(args.file as string);
     const { handle } = server;
@@ -132,15 +134,15 @@ export const moveFileTool: ToolSpec = {
     }
     // A symlink: the write would move its target and leave the link broken.
     if (`${await ctx.realpath(dirname(fileAbs))}/${basename(fileAbs)}` !== from) {
-      return err(`lsp_move_file does not move a symbolic link: ${args.file}`);
+      return err(`mv does not move a symbolic link: ${ctx.shown(args.file as string)}`);
     }
     const to = await realTarget(ctx, asked);
 
-    const input = await checkInput(ctx, server, from, to, newPath);
+    const input = await checkInput(ctx, server, from, to, ctx.shown(newPath));
     if (input) return err(input);
     if (!handle.caps.willRenameFiles) {
       return err(
-        `lsp_move_file: ${handle.engineName} cannot update imports for a file move (no workspace/willRenameFiles). Move the file by hand, then run lsp_diagnostics on the importers`,
+        `${handle.engineName} cannot update imports for a file move (no workspace/willRenameFiles). Move the file by hand, then run groot check on the importers`,
       );
     }
 
@@ -161,26 +163,16 @@ export const moveFileTool: ToolSpec = {
       }
       if (!deps.ready) warmingMs = waited;
       if (deps.walkCapped || (deps.capped && deps.unsearched.length === 0)) notes.push(CAPPED_NOTE);
-      unsearched = deps.unsearched;
-      if (unsearched.length > 0 && !dryRun) {
-        return err(
-          oneShot
-            ? unsearchedRefusal(unsearched, name, deps.tooMany, true, "move")
-            : asMove(unsearchedRefusal(unsearched, name, deps.tooMany)),
-        );
-      }
-      notes.push(...unsearchedNotes(unsearched, name, deps.tooMany, oneShot));
+      unsearched = deps.unsearched.map((f) => ({
+        ...f,
+        path: displayPath(ctx.base(handle.root), f.path),
+      }));
+      if (unsearched.length > 0 && !dryRun)
+        return err(unsearchedRefusal(unsearched, name, deps.tooMany, oneShot, "move"));
+      notes.push(...unsearchedNotes(unsearched, deps.tooMany, oneShot));
     }
-    if (server.importStuck && !dryRun) {
-      return err(
-        `move not started: the server has not finished importing the project, so the edit could be incomplete. Use ${dryRunWord(oneShot)} to see the edits known now, or retry after the import finishes (groot_status)`,
-      );
-    }
-    if (warmingMs !== undefined && !dryRun) {
-      return err(
-        `move not started: the server is still warming up, the edit could be incomplete. ${warmingNote(warmingMs)} (${dryRunWord(oneShot)} shows what is known now)`,
-      );
-    }
+    if (server.importStuck && !dryRun) return err(importingRefusal("move"));
+    if (warmingMs !== undefined && !dryRun) return err(loadingRefusal("move", warmingMs, oneShot));
 
     // A real move makes the target folder first and announces it: some servers compute the
     // edit only for a folder they know (jdtls). A failure later removes it again.
@@ -224,8 +216,10 @@ async function checkInput(
 ): Promise<string | undefined> {
   const { handle } = server;
   const root = handle.root;
-  if (to === from) return `newPath is the file itself (${displayPath(root, from)}); nothing to do`;
-  if (!isInside(to, root)) return `newPath is outside the workspace root: ${given}`;
+  const base = ctx.base(root);
+  if (to === from)
+    return `the target is the file itself (${displayPath(base, from)}); nothing to do`;
+  if (!isInside(to, root)) return `the target is outside the workspace root: ${given}`;
   const protectedDirs = [...ALWAYS_PROTECTED, ...handle.provider.ignoredDirs];
   for (const p of [from, to]) {
     const bad = await ignoredSegment(
@@ -235,20 +229,20 @@ async function checkInput(
       handle.provider.ignoredBesideBuildFile,
       (q) => ctx.pathKind(q),
     );
-    if (bad !== undefined) return `groot does not move files under ${bad}: ${relative(root, p)}`;
+    if (bad !== undefined) return `groot does not move files under ${bad}: ${displayPath(base, p)}`;
   }
   if (handle.provider.languageIdFor(to) === undefined) {
-    return `bad argument "newPath": ${basename(to)} is not a ${handle.provider.label} source file name (the file must stay in the same language)`;
+    return `bad target: ${basename(to)} is not a ${handle.provider.label} source file name (the file must stay in the same language)`;
   }
   const toKind = await ctx.pathKind(to);
   if (toKind !== undefined) {
     if (toKind === "file" && from.toLowerCase() === to.toLowerCase()) return caseOnly(to);
-    return `newPath exists: ${relative(root, to)}`;
+    return `the target exists: ${displayPath(base, to)}`;
   }
   // A file where a folder of newPath should be.
   for (let dir = dirname(to); dir !== root && isInside(dir, root); dir = dirname(dir)) {
     const k = await ctx.pathKind(dir);
-    if (k === "file") return `newPath is under a file, not a folder: ${relative(root, dir)}`;
+    if (k === "file") return `the target is under a file, not a folder: ${displayPath(base, dir)}`;
     if (k === "dir") break;
   }
   return undefined;
@@ -272,6 +266,7 @@ async function planAndWrite(
 ): Promise<ToolResult> {
   const { from, to, dryRun } = run;
   const root = handle.root;
+  const base = ctx.base(root);
   const protectedDirs = [...ALWAYS_PROTECTED, ...handle.provider.ignoredDirs];
   const versions = handle.openVersions();
 
@@ -289,6 +284,7 @@ async function planAndWrite(
 
   const parsed = await parseWorkspaceEdit(edit ?? {}, {
     root,
+    shown: (p) => displayPath(base, p),
     protectedDirs,
     ...(handle.provider.ignoredBesideBuildFile
       ? { protectedBeside: handle.provider.ignoredBesideBuildFile }
@@ -328,7 +324,7 @@ async function planAndWrite(
   const listed: RenameFile[] = [];
   const ranges = new Map<string, EditRange[]>();
   for (const f of files) {
-    const rel = displayPath(root, f.path);
+    const rel = displayPath(base, f.path);
     let snap = handle.snapshot(f.path);
     if (!snap) {
       try {
@@ -342,13 +338,13 @@ async function planAndWrite(
     const before = versions.get(f.path);
     if (before !== undefined && snap.version !== before) {
       return err(
-        `move aborted, nothing written: ${rel} changed while the edit was computed (retry)`,
+        `move aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
       );
     }
     const located = locateEdits(snap.text, f.edits);
     if (!located) {
       return err(
-        `move aborted, nothing written: the edit does not fit ${rel} (changed on disk? retry)`,
+        `move aborted, nothing written: the edit does not fit ${rel} (changed on disk? run the command again)`,
       );
     }
     writes.push({
@@ -394,7 +390,7 @@ async function planAndWrite(
   if (!dryRun && noEdits && elsewhere.length > 0) {
     const files = new Set(elsewhere.map((m) => m.path)).size;
     const lines = formatMove({
-      root,
+      root: base,
       from,
       to,
       files: listed,
@@ -406,7 +402,7 @@ async function planAndWrite(
       .slice(1);
     return err(
       [
-        `move not done, nothing written: the server returned no import edits, but ${plural(elsewhere.length, "line")} in ${plural(files, "file")} still name the old path. The server may not be up to date: retry in a moment, or move by hand and fix these lines`,
+        `move not done, nothing written: the server returned no import edits, but ${plural(elsewhere.length, "line")} in ${plural(files, "file")} still name the old path. The server may not be up to date: run the command again in a moment, or move by hand and fix these lines`,
         ...lines,
         ...(dropped ? [droppedNote(dropped.edits, dropped.files)] : []),
       ].join("\n"),
@@ -440,31 +436,38 @@ async function planAndWrite(
         await handle.sync(path).catch((e: unknown) => {
           synced = false;
           ctx.logger.warn(
-            `lsp_move_file: sync after the write failed for ${displayPath(root, path)}: ${message(e)}`,
+            `mv: sync after the write failed for ${displayPath(base, path)}: ${message(e)}`,
           );
         });
       }
       return r;
     });
-    if (!res.ok) return err(asMove(res.error).replaceAll(`${root}/`, ""));
+    if (!res.ok)
+      return err(
+        showPaths(
+          asMove(res.error),
+          base,
+          writes.flatMap((w) => (w.moveTo ? [w.path, w.moveTo] : [w.path])),
+        ),
+      );
     if (!synced) notes.unshift(SYNC_NOTE);
     if (ctx.signal.aborted) {
       ctx.logger.warn(
-        `lsp_move_file ${displayPath(root, from)} -> ${displayPath(root, to)} was cancelled during the write and applied`,
+        `mv ${displayPath(base, from)} -> ${displayPath(base, to)} was cancelled during the write and applied`,
       );
       notes.unshift("(cancel arrived during the write; the move was applied)");
     }
   }
   return {
     text: formatMove({
-      root,
+      root: base,
       from,
       to,
       files: listed,
       applied: !dryRun,
       mentions,
       mentionText: pattern.contains,
-      notes: trailer(notes, run.warmingMs),
+      notes: trailer(notes, run.warmingMs, ctx.oneShot),
     }),
   };
 }
