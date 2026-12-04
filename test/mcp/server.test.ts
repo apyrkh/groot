@@ -238,6 +238,19 @@ describe("tools/call", () => {
     expect(calls).toEqual([]);
   });
 
+  test("an argument beside command: one error line, nothing runs (no silent real write)", async () => {
+    const { client, calls } = await connect();
+    const res = await client.callTool({
+      name: "groot",
+      arguments: { command: "rename computeTotal sumItems", dryRun: true },
+    });
+    expect(text(res)).toBe(
+      'groot: unknown argument "dryRun"; nothing ran. The tool takes only command: put flags such as --dry-run into the command line\n',
+    );
+    expect(res.isError).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
   test("groot_status goes to the core", async () => {
     const { client, calls } = await connect();
     const res = await client.callTool({ name: "groot_status", arguments: {} });

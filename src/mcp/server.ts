@@ -42,6 +42,8 @@ export const TOOL_LIST = [
 
 export const unknownTool = (name: string) =>
   `unknown tool "${name}"; send a groot command line to the ${COMMAND_TOOL} tool (--help lists the commands)`;
+export const extraArgument = (key: string) =>
+  `unknown argument "${key}"; nothing ran. The tool takes only command: put flags such as --dry-run into the command line`;
 export const NO_COMMAND = `give one argument, command: a groot command line (--help lists the commands)`;
 
 export interface McpDeps {
@@ -85,6 +87,9 @@ export function createServer(deps: McpDeps): Server {
     if (name !== COMMAND_TOOL) return fail(unknownTool(name));
     const command = args?.command;
     if (typeof command !== "string") return fail(NO_COMMAND);
+    // Never drop an argument silently: an old `dryRun: true` must not turn into a real write.
+    const extraKey = Object.keys(args ?? {}).find((k) => k !== "command");
+    if (extraKey !== undefined) return fail(extraArgument(extraKey));
     const split = splitCommand(command);
     if ("error" in split) return fail(split.error);
     const out = await runShell({ ...deps.shell(cwd), signal: extra.signal }, split.words);

@@ -221,7 +221,7 @@ Made during the build:
 - The "for the file, write `./<name>`" hint is added only in `def`, the one command where an argument can be a name or a place.
 - An error of an operation is printed with every line it has (one or two), each with `groot: `. The position error is now two lines: the error with `try: groot symbols <name>`, then `line N: <text>`.
 - Texts that named a JSON argument are reworded: `newPath exists` is `the target exists`, `bad argument "newName"` is `bad new name`. The core's own `unknown tool` line says `unknown operation`, because the names are internal now.
-- A tool name that is not `groot` or `groot_status` gets one line, `groot: unknown tool "<name>"; send a groot command line to the groot tool (--help lists the commands)`, with `isError`. A call without `command` gets a one-line error too.
+- A tool name that is not `groot` or `groot_status` gets one line, `groot: unknown tool "<name>"; send a groot command line to the groot tool (--help lists the commands)`, with `isError`. A call without `command` gets a one-line error too, and so does a call with any argument beside `command` (found in review: an old `dryRun: true` was dropped and the rename wrote).
 - The splitter also refuses a redirect with a file descriptor (`2>&1`), and says for `$(…)` and a backquote that the value must be written itself.
 - `groot check`: a file whose check gave no answer within the wait has the header `<file> — not finished` and the note; before, the header said `clean` above the note.
 - Refusals of a rename or a move while the server loads or imports use one text for both (`<op> not started, nothing written: …`), from `src/core/notes.ts`.

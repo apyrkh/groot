@@ -23,6 +23,10 @@ There SHALL be no other tool: no tool only for writes, and no alias for a tool o
 - **WHEN** a client calls `lsp_references`
 - **THEN** the result is `isError: true` with the one line `groot: unknown tool "lsp_references"; send a groot command line to the groot tool (--help lists the commands)`, and nothing runs
 
+#### Scenario: An argument beside command
+- **WHEN** a client calls `groot` with `{ "command": "rename computeTotal sumItems", "dryRun": true }`
+- **THEN** the result is `isError: true` with one line that names `dryRun` and says to put flags such as `--dry-run` into the command line, and nothing runs (an argument is never dropped silently)
+
 ### Requirement: Command line splitting
 The server SHALL split `command` into words itself and SHALL NOT start a shell. Words are split at white space (a line break counts as white space). Inside single quotes every character is literal. Inside double quotes every character is literal, except that `\"` is a quote and `\\` a backslash. Outside quotes a backslash makes the next character literal. Nothing SHALL be expanded: `$`, `~`, `*` and `?` are plain characters. A first word `groot` SHALL be dropped, so a ready command that groot printed runs as it is. An unquoted word that starts with `|`, `&`, `;`, `<` or `>`, or that holds `$(` or a backquote, SHALL be an error that says the tool is not a shell and names the word; an unclosed quote SHALL be an error. In both cases nothing runs.
 

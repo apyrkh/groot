@@ -73,8 +73,12 @@ describe("splitCommand", () => {
       "refs a < in.txt",
       "refs a &",
       "|refs a",
+      "refs a >'out.txt'",
+      'refs a |"head"',
     ])
       expect(error(line)).toStartWith("this tool runs one groot command, not a shell: remove ");
+    // A quoted or escaped first character is a plain word.
+    expect(words("def '>'x \\|y")).toEqual(["def", ">x", "|y"]);
   });
 
   test("a command substitution is an error", () => {

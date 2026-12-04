@@ -19,7 +19,7 @@ export function splitCommand(line: string): SplitResult {
   let word = "";
   /** True once the word has any part, also an empty quoted one (`''`). */
   let open = false;
-  /** True while every character of the word so far was outside quotes. */
+  /** True when the word starts outside quotes and without a backslash. */
   let bare = true;
   let start = 0;
   let quote: "'" | '"' | undefined;
@@ -32,7 +32,6 @@ export function splitCommand(line: string): SplitResult {
     words.push(word);
     word = "";
     open = false;
-    bare = true;
     return undefined;
   };
   for (let i = 0; i < line.length; i++) {
@@ -56,14 +55,15 @@ export function splitCommand(line: string): SplitResult {
       if (error) return { error };
       continue;
     }
-    if (!open) start = i;
+    if (!open) {
+      start = i;
+      bare = c !== "'" && c !== '"' && c !== "\\";
+    }
     open = true;
     if (c === "'" || c === '"') {
       quote = c;
-      bare = false;
     } else if (c === "\\" && i + 1 < line.length) {
       word += line[++i];
-      bare = false;
     } else if (c === "`" || (c === "$" && line[i + 1] === "(")) {
       const rest = line.slice(i).trim();
       return { error: `${NOT_A_SHELL}: "${rest}" is not run; write the value itself` };
