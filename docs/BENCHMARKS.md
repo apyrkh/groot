@@ -421,6 +421,19 @@ Task `vue-fix-imports`: in `vuejs/core` (pinned `ce70d74`; path aliases `@vue/*`
 
 Reading: the gain rule (2 turns or 15% fewer tokens or $, at an equal pass rate) is not met. On this task a plain agent copies the imports of the old file, which already holds the right modules, so groot has little to add; the value is that groot never writes a guessed module (the servers' own "add all" picks were wrong here, spike S12). No README claim for `lsp_fix_imports`. 5 runs per arm: one sample, one model, one client.
 
+### Errors with the edit (2026-12-04)
+
+Change `edit-diagnostics` (D8 item 1): `lsp_rename` and `lsp_move_file` end with the new errors in the files they changed, and `lsp_fix_imports` lists the errors left. Tasks `hono-move-url` and `hono-rename`, arm `plain+groot+instr` only, 3 repeats each, `sonnet`, effort `medium`, Claude Code 2.1.336, run first on the 0.6.0 code (campaign `edit-errors-before`) and then on this change (campaign `edit-errors`). 12 runs, $0.87. Raw data: `bench/results/ab-edit-errors-before.json` and `bench/results/ab-edit-errors.json`; report: `bun bench/ab/run.ts --report --campaign edit-errors`.
+
+- The block was in every answer after the change: `no new errors in 17 changed files` (move) and `no new errors in 3 changed files` (rename). The check finished inside its 4 s cap in all 7 edit calls, also on the first call of a session (ts-ls cold).
+- Pass: move 2/3 before (one agent left a re-export file at the old path, which the check does not accept), 3/3 after; rename 3/3 both.
+- Median per run, before then after. Rename: $0.05 to 0.05, turns 5 to 5, tool calls 4 to 4, input+cache tokens 91.7k to 91.7k, output tokens 801 to 775, wall time 15 s to 17 s. Move: $0.09 to 0.10, turns 10 to 12, tool calls 9 to 11, input+cache tokens 163k to 208k, output tokens 2.5k to 2.4k, wall time 48 s to 47 s.
+- Separate type checks (a Bash call that runs `tsc`): before, 8 calls in 5 of 6 runs (move 3/3, rename 2/3); after, 5 calls in 4 of 6 runs (move 3/3, rename 1/3). On the move the agents still run `tsc` together with the tests and the build, because they also edit `package.json` and `jsr.json` by hand, which groot does not check.
+
+Added time per call, measured with a script on a copy of the pinned hono clone (TS 6: tsgo edits, ts-ls checks), 0.6.0 then this change: a warm rename 0.1-0.15 s to 0.55 s, a warm move of 15-17 files 0.2-0.37 s to 1.1-2.0 s, the first rename of a session (ts-ls cold) 0.6 s to 2.8 s.
+
+Reading: the gain rule (2 turns or 15% fewer tokens or $, at an equal pass rate) is not met. The rename runs were already at 5 turns, and the `tsc` call there usually shares a turn with the text-mention `sed`, so dropping it saves no turn. The move turns went up by 2 at the median, inside the spread of 3 runs (9-14 before, 9-13 after). Fewer `tsc` calls (8 to 5) is a small hint, not a gain. No README claim. 3 runs per cell: one sample, one model, one client.
+
 ## Duplicate servers (S5)
 
 Run `bun bench/procs.ts` while several sessions or subagents are busy. It lists each groot process with its client, its working directory and its language servers, with process-tree RSS, and marks a root that has 2 or more servers as `DUPLICATE`. To keep samples for a week, run `bun bench/procs.ts --json >> ~/groot-procs.jsonl` (one line per run). It needs `ps`, and `lsof` on macOS.

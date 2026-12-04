@@ -7,7 +7,7 @@
 ## 2. Tools
 
 - [x] 2.1 `lsp_rename`: before read after the plan, after read after the write, block in the answer; verify with real ts-ls tests (no new errors, a new error, dry run unchanged) and updated goldens.
-- [x] 2.2 `lsp_move_file`: same, moved file under its new path; verify with a real ts-ls test where the move breaks an import, and updated goldens.
+- [x] 2.2 `lsp_move_file`: same, moved file under its new path; verify with a real ts-ls test where the moved file has an old error (not repeated), and updated goldens. A new error is tested through the rename (a server move that breaks an import is hard to make on purpose).
 - [x] 2.3 `lsp_fix_imports`: the block with errors left replaces `errors left: N`; verify with updated goldens and the spec scenario.
 
 ## 3. Languages
@@ -19,5 +19,5 @@
 ## 4. Measure and docs
 
 - [x] 4.1 Added time per call on the pinned hono clone, warm and cold; set `CHECK_CAP_MS` from it and write the numbers in design.md.
-- [ ] 4.2 A/B: `hono-move-url` and `hono-rename` with groot, before and after, a few repeats, sonnet, at most about $2; result in `docs/BENCHMARKS.md`; the README claims a gain only if the numbers show one.
-- [ ] 4.3 Agent guidance and tool docs mention the block where they describe the edit tools; `bun run verify` green.
+- [x] 4.2 A/B: `hono-move-url` and `hono-rename` with groot, before and after, a few repeats, sonnet, at most about $2; result in `docs/BENCHMARKS.md`; the README claims a gain only if the numbers show one.
+- [x] 4.3 The README tool table mentions the block; the agent guidance is unchanged (a longer line went over its token budgets, see design.md); `bun run verify` green.

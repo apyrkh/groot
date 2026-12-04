@@ -1,0 +1,350 @@
+{
+  "campaign": "edit-errors",
+  "date": "2026-12-04",
+  "agent": "Claude Code",
+  "versions": [
+    "2.1.336"
+  ],
+  "models": [
+    "sonnet"
+  ],
+  "efforts": [
+    "medium"
+  ],
+  "groot": {
+    "version": "0.6.0",
+    "commit": "5cc6eda"
+  },
+  "repos": {
+    "hono": "717dc17cb80bff270ddc557614fe3c3e1b916a1f"
+  },
+  "note": "Report by baseline: compare plain+groot only with plain, rich+groot only with rich.",
+  "caveats": [],
+  "stats": [
+    {
+      "task": "hono-rename",
+      "arm": "plain+groot+instr",
+      "n": 3,
+      "pass": 3,
+      "costUsd": {
+        "median": 0.0505051,
+        "min": 0.049305,
+        "max": 0.051356
+      },
+      "turns": {
+        "median": 5,
+        "min": 5,
+        "max": 5
+      },
+      "toolCalls": {
+        "median": 4,
+        "min": 4,
+        "max": 4
+      },
+      "inputTokens": {
+        "median": 91742,
+        "min": 91444,
+        "max": 92124
+      },
+      "outputTokens": {
+        "median": 775,
+        "min": 760,
+        "max": 808
+      },
+      "wallSec": {
+        "median": 16.671,
+        "min": 15.895,
+        "max": 17.275
+      },
+      "toolMix": {
+        "Bash:grep": 6,
+        "groot:lsp_rename": 3,
+        "Bash:sed": 3
+      },
+      "stops": {
+        "done": 3
+      }
+    },
+    {
+      "task": "hono-move-url",
+      "arm": "plain+groot+instr",
+      "n": 3,
+      "pass": 3,
+      "costUsd": {
+        "median": 0.09522320000000001,
+        "min": 0.083427,
+        "max": 0.10634120000000001
+      },
+      "turns": {
+        "median": 12,
+        "min": 9,
+        "max": 13
+      },
+      "toolCalls": {
+        "median": 11,
+        "min": 8,
+        "max": 12
+      },
+      "inputTokens": {
+        "median": 207575,
+        "min": 159968,
+        "max": 249793
+      },
+      "outputTokens": {
+        "median": 2395,
+        "min": 2145,
+        "max": 2899
+      },
+      "wallSec": {
+        "median": 47.365,
+        "min": 37.277,
+        "max": 51.876
+      },
+      "toolMix": {
+        "ToolSearch": 3,
+        "Bash:grep": 13,
+        "groot:lsp_move_file": 4,
+        "Bash:sed": 5,
+        "Bash:other": 3,
+        "Bash:git": 1,
+        "Bash:npx": 2
+      },
+      "stops": {
+        "done": 3
+      }
+    }
+  ],
+  "runs": [
+    {
+      "id": "hono-rename.plain+groot+instr.r1",
+      "task": "hono-rename",
+      "arm": "plain+groot+instr",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.0505051,
+      "usage": {
+        "input": 10,
+        "output": 808,
+        "cacheWrite": 8521,
+        "cacheRead": 83211
+      },
+      "wallMs": 16671,
+      "calls": {
+        "Bash:grep": 2,
+        "groot:lsp_rename": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-move-url.plain+groot+instr.r1",
+      "task": "hono-move-url",
+      "arm": "plain+groot+instr",
+      "repeat": 1,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 9,
+      "toolCalls": 8,
+      "costUsd": 0.083427,
+      "usage": {
+        "input": 16,
+        "output": 2145,
+        "cacheWrite": 11782,
+        "cacheRead": 148170
+      },
+      "wallMs": 47365,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 2,
+        "groot:lsp_move_file": 1,
+        "Bash:sed": 2,
+        "Bash:other": 1,
+        "Bash:git": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-rename.plain+groot+instr.r2",
+      "task": "hono-rename",
+      "arm": "plain+groot+instr",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.049305,
+      "usage": {
+        "input": 10,
+        "output": 760,
+        "cacheWrite": 8344,
+        "cacheRead": 83090
+      },
+      "wallMs": 15895,
+      "calls": {
+        "Bash:grep": 2,
+        "groot:lsp_rename": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-move-url.plain+groot+instr.r2",
+      "task": "hono-move-url",
+      "arm": "plain+groot+instr",
+      "repeat": 2,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 13,
+      "toolCalls": 12,
+      "costUsd": 0.10634120000000001,
+      "usage": {
+        "input": 24,
+        "output": 2899,
+        "cacheWrite": 13417,
+        "cacheRead": 236352
+      },
+      "wallMs": 51876,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 6,
+        "groot:lsp_move_file": 1,
+        "Bash:sed": 2,
+        "Bash:npx": 1,
+        "Bash:other": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-move-url.plain+groot+instr.r3",
+      "task": "hono-move-url",
+      "arm": "plain+groot+instr",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 12,
+      "toolCalls": 11,
+      "costUsd": 0.09522320000000001,
+      "usage": {
+        "input": 20,
+        "output": 2395,
+        "cacheWrite": 12943,
+        "cacheRead": 194612
+      },
+      "wallMs": 37277,
+      "calls": {
+        "ToolSearch": 1,
+        "Bash:grep": 5,
+        "groot:lsp_move_file": 2,
+        "Bash:sed": 1,
+        "Bash:other": 1,
+        "Bash:npx": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    },
+    {
+      "id": "hono-rename.plain+groot+instr.r3",
+      "task": "hono-rename",
+      "arm": "plain+groot+instr",
+      "repeat": 3,
+      "model": "sonnet",
+      "effort": "medium",
+      "version": "2.1.336",
+      "valid": true,
+      "invalidReasons": [],
+      "pass": true,
+      "checkReason": "ok",
+      "stop": "done",
+      "stopDetail": "success/completed",
+      "turns": 5,
+      "toolCalls": 4,
+      "costUsd": 0.051356,
+      "usage": {
+        "input": 10,
+        "output": 775,
+        "cacheWrite": 8814,
+        "cacheRead": 83300
+      },
+      "wallMs": 17275,
+      "calls": {
+        "Bash:grep": 2,
+        "groot:lsp_rename": 1,
+        "Bash:sed": 1
+      },
+      "subCalls": {},
+      "permissionDenials": 0,
+      "traces": {
+        "bodyTrue": 0,
+        "readAfterNav": 0,
+        "referencePages": 0
+      }
+    }
+  ]
+}
