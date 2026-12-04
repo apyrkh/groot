@@ -3,17 +3,25 @@ import type { ToolCore, ToolResult } from "../core/tool-core";
 import { renderShellInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
+import type { Body } from "../tools/format/body";
+import { HAS_LOCALS, type OutlineData } from "../tools/outline";
 import type { RenameUnsearched } from "../tools/rename";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
+import { enclosingSymbol } from "./at";
 import {
+  atNeedsLine,
+  atTopLevel,
   checkedOnly,
   cutInFile,
   fileNotFound,
+  fileWithoutName,
   flagNotTaken,
+  formatAt,
   formatList,
   HELP,
   type ListedMatch,
   needsInteger,
+  noSuchLine,
   noSymbol,
   noSymbolCut,
   notResolvedInFile,
@@ -28,7 +36,10 @@ export { HELP } from "./format";
 /** What one shell call prints, and its exit code. */
 export interface ShellOutput {
   stdout: string;
-  /** One line without the `groot: ` prefix (the bin adds it), or empty. */
+  /**
+   * Error lines without the `groot: ` prefix (the bin adds it to each), or empty: one line, or
+   * one per failed argument of a call with several.
+   */
   stderr: string;
   code: number;
 }
@@ -46,6 +57,8 @@ export interface ShellDeps {
    * class (`LanguageProvider.identifierChars`); undefined when the language has no rule.
    */
   identifierChars?(file: string): string | undefined;
+  /** True when a language provider takes files with this path's extension. */
+  isSourceFile?(path: string): boolean;
   /** Realpath of a path; the path itself when it cannot be resolved. */
   realpath(path: string): Promise<string>;
 }
@@ -72,7 +85,7 @@ const FLAGS: Record<string, FlagKind> = {
 };
 
 interface CommandSpec {
-  /** Positional arguments: required, then optional. */
+  /** Positional arguments: required, then optional (`Infinity`: any number). */
   required: number;
   optional: number;
   usage: string;
@@ -88,8 +101,14 @@ const COMMANDS: Record<string, CommandSpec> = {
   },
   def: {
     required: 1,
-    optional: 1,
-    usage: "groot def <name> [file[:line]] [--no-body]",
+    optional: Number.POSITIVE_INFINITY,
+    usage: "groot def <name> [file[:line]] [<name> [file[:line]] …] [--no-body]",
+    flags: ["no-body"],
+  },
+  at: {
+    required: 1,
+    optional: Number.POSITIVE_INFINITY,
+    usage: "groot at <file>:<line> [<file>:<line> …] [--no-body]",
     flags: ["no-body"],
   },
   outline: {
@@ -468,6 +487,160 @@ function at(t: Target, symbol: string): Record<string, unknown> {
     : { file: t.file, line: t.line, symbol };
 }
 
+/**
+ * The answers of a call with several targets, in order: stdout blocks with an empty line
+ * between them, one error line per failed target. Exit 1 when one failed, else 2 when one
+ * printed a list, else 0.
+ */
+function combine(outs: readonly ShellOutput[]): ShellOutput {
+  const [only] = outs;
+  if (outs.length === 1 && only) return only;
+  const code = outs.some((o) => o.code === 1)
+    ? 1
+    : outs.some((o) => o.code === AMBIGUOUS_EXIT)
+      ? AMBIGUOUS_EXIT
+      : 0;
+  return {
+    stdout: outs.flatMap((o) => (o.stdout ? [o.stdout] : [])).join("\n"),
+    stderr: outs.flatMap((o) => (o.stderr ? [o.stderr] : [])).join("\n"),
+    code,
+  };
+}
+
+/** A `file:line` argument; an optional `:column` (a stack-trace place) is dropped. */
+const FILE_LINE = /^(.*?):(\d+)(?::\d+)?$/;
+
+/**
+ * An argument after a name is that name's file when it has a path separator, ends in an
+ * extension a language provider takes, or names an existing file (each with an optional
+ * `:line`). Otherwise it is a name.
+ */
+async function isFileRef(deps: ShellDeps, arg: string): Promise<boolean> {
+  if (arg.includes("/") || arg.includes("\\")) return true;
+  const path = /^(.*?):\d+$/.exec(arg)?.[1] ?? arg;
+  if (deps.isSourceFile?.(path)) return true;
+  return path !== "" && deps.exists(resolve(deps.cwd, path));
+}
+
+/** The names of `groot def` with their files, or the argument that is a file without a name. */
+async function nameGroups(
+  deps: ShellDeps,
+  args: readonly string[],
+): Promise<{ name: string; where?: string }[] | { stray: string }> {
+  const groups: { name: string; where?: string }[] = [];
+  for (const [i, a] of args.entries()) {
+    const last = groups.at(-1);
+    if (i === 0 || !(await isFileRef(deps, a))) groups.push({ name: a });
+    else if (last && last.where === undefined) last.where = a;
+    else return { stray: a };
+  }
+  return groups;
+}
+
+/** A symbol of the answer, and the key that tells it from others. */
+interface AtFound {
+  key: string;
+  file: string;
+  lines: number[];
+  data: OutlineData;
+  symbol: OutlineData["nodes"][number];
+  parent?: OutlineData["nodes"][number] | undefined;
+}
+
+/**
+ * `groot at`: for each `file:line`, the smallest symbol that holds the line, from the
+ * server's document symbols. Lines inside the same symbol give one answer. A failed argument
+ * is an error line; the others are still answered.
+ */
+async function atCommand(
+  deps: ShellDeps,
+  root: string,
+  args: readonly string[],
+  noBody: boolean,
+): Promise<ShellOutput> {
+  const outlines = new Map<string, Promise<OutlineData | ShellOutput>>();
+  const outlineOf = (abs: string) => {
+    let p = outlines.get(abs);
+    if (!p) {
+      p = deps.core
+        .run("outline", { file: abs }, { root })
+        .then((res): Promise<OutlineData | ShellOutput> | OutlineData => {
+          const data = res.data as OutlineData | undefined;
+          return res.isError || !data ? print(deps, root, res) : data;
+        });
+      outlines.set(abs, p);
+    }
+    return p;
+  };
+  const items: (ShellOutput | AtFound)[] = [];
+  const byKey = new Map<string, AtFound>();
+  for (const arg of args) {
+    const m = FILE_LINE.exec(arg);
+    if (!m) {
+      items.push(fail(atNeedsLine(q(arg))));
+      continue;
+    }
+    const typed = m[1] as string;
+    const line = Number(m[2]);
+    const abs = resolve(deps.cwd, typed);
+    if (!(await deps.exists(abs))) {
+      items.push(fail(fileNotFound(typed)));
+      continue;
+    }
+    const data = await outlineOf(abs);
+    if (!("nodes" in data)) {
+      items.push(data);
+      continue;
+    }
+    // A file that ends with a line break has no line after it.
+    const count = data.lines.length - (data.lines.at(-1) === "" ? 1 : 0);
+    if (line < 1 || line > count) {
+      items.push(fail(noSuchLine(q(typed), line, count)));
+      continue;
+    }
+    const found = enclosingSymbol(data.nodes, line);
+    if (!found) {
+      items.push(fail(atTopLevel(q(typed), line)));
+      continue;
+    }
+    const { symbol, parent } = found;
+    const key = `${data.path}\0${symbol.startLine}\0${symbol.line}\0${symbol.name}`;
+    const seen = byKey.get(key);
+    if (seen) {
+      if (!seen.lines.includes(line)) seen.lines.push(line);
+      continue;
+    }
+    const item: AtFound = { key, file: q(typed), lines: [line], data, symbol, parent };
+    byKey.set(key, item);
+    items.push(item);
+  }
+  return combine(
+    items.map((it) => {
+      if (!("key" in it)) return it;
+      const { symbol, data } = it;
+      const endLine = Math.max(symbol.startLine, symbol.endLine);
+      const body: Body | undefined = noBody
+        ? undefined
+        : {
+            startLine: symbol.startLine,
+            endLine,
+            lines: data.lines.slice(symbol.startLine - 1, endLine),
+            members: symbol.children.length > 0 && !HAS_LOCALS.has(symbol.label),
+          };
+      return answer(
+        formatAt({
+          file: it.file,
+          lines: it.lines,
+          symbol,
+          parent: it.parent,
+          body,
+          nameLine: data.lines[symbol.line - 1] ?? "",
+        }),
+      );
+    }),
+  );
+}
+
 /** Runs one shell command. Never throws. */
 export async function runShell(deps: ShellDeps, argv: readonly string[]): Promise<ShellOutput> {
   const p = parseArgv(argv);
@@ -493,23 +666,45 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   };
   const flags = flagText(p);
 
+  const named = async (
+    name: string,
+    where: string | undefined,
+    answerAt: (t: Target) => Promise<ShellOutput>,
+  ) => {
+    const command = (place: string) => `groot ${cmd} ${q(name)} ${place}${flags}`;
+    const r = await resolveName({ deps, root, name, command }, where);
+    return "out" in r ? r.out : answerAt(r.target);
+  };
+
   switch (cmd) {
-    case "refs":
-    case "def": {
+    case "refs": {
       const [name, where] = rest as [string, string | undefined];
-      const command = (place: string) => `groot ${cmd} ${q(name)} ${place}${flags}`;
-      const r = await resolveName({ deps, root, name, command }, where);
-      if ("out" in r) return r.out;
-      const pos = at(r.target, lastSegment(name));
-      if (cmd === "def") return run("lsp_definition", { ...pos, body: !p.flags.has("no-body") });
       const offset = p.flags.get("offset");
       const limit = p.flags.get("limit");
-      return run("lsp_references", {
-        ...pos,
-        ...(offset ? { offset } : {}),
-        ...(limit ? { limit } : {}),
-      });
+      return named(name, where, (t) =>
+        run("lsp_references", {
+          ...at(t, lastSegment(name)),
+          ...(offset ? { offset } : {}),
+          ...(limit ? { limit } : {}),
+        }),
+      );
     }
+    case "def": {
+      const groups = await nameGroups(deps, rest);
+      if ("stray" in groups) return fail(fileWithoutName(q(groups.stray), spec.usage));
+      const body = !p.flags.has("no-body");
+      const outs: ShellOutput[] = [];
+      // One after another: one core, so one language server start for every name.
+      for (const g of groups)
+        outs.push(
+          await named(g.name, g.where, (t) =>
+            run("lsp_definition", { ...at(t, lastSegment(g.name)), body }),
+          ),
+        );
+      return combine(outs);
+    }
+    case "at":
+      return atCommand(deps, root, rest, p.flags.has("no-body"));
     case "outline": {
       const f = await file(rest[0] as string);
       if (typeof f !== "string") return f;

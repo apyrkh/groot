@@ -27,12 +27,20 @@ async function main(): Promise<number> {
         exists: (p) => runtime.exists(p),
         readText: (p) => runtime.readFile(p).catch(() => undefined),
         identifierChars: (p) => providers.find((v) => v.languageIdFor(p))?.identifierChars,
+        isSourceFile: (p) => providers.some((v) => v.languageIdFor(p) !== undefined),
         realpath: (p) => runtime.realpath(p).catch(() => p),
       },
       runtime.argv,
     );
     if (out.stdout) await runtime.writeStdout(out.stdout);
-    if (out.stderr) runtime.writeStderr(`groot: ${out.stderr}\n`);
+    // One prefixed line per error: a call with several targets may have several.
+    if (out.stderr)
+      runtime.writeStderr(
+        out.stderr
+          .split("\n")
+          .map((l) => `groot: ${l}\n`)
+          .join(""),
+      );
     return out.code;
   } finally {
     const cap = new Promise<void>((r) => setTimeout(r, SHUTDOWN_CAP_MS));

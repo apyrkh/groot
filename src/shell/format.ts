@@ -2,15 +2,20 @@
 // Locked by golden tests, like the tool output.
 
 import { MAX_UNSEARCHED_LISTED } from "../core/notes";
+import { type Body, bodyLines } from "../tools/format/body";
+import { clip } from "../tools/format/shared";
 
 /** At most this many ready commands in a list; one count line says the rest. */
 export const LIST_SIZE = 5;
 
 export const HELP = `groot: TypeScript and JavaScript code navigation by a real language server.
 Give a symbol NAME; add <file> or <file>:<line> only when groot lists several matches.
+After a name, an argument is its file when it has a /, a source file extension, or names a file.
 
-  groot def <name> [<file>[:<line>]] [--no-body] - the source of a function, class or type
-    groot def HonoRequest src/request.ts
+  groot def <name> [<file>[:<line>]] [<name> …] [--no-body] - the source of a function, class or type
+    groot def compose HonoRequest src/request.ts
+  groot at <file>:<line> [<file>:<line> …] [--no-body] - the function or member around a line
+    groot at src/hono-base.ts:120
   groot refs <name> [<file>[:<line>]] [--offset N] [--limit N] - every use, with its function
     groot refs mergePath
   groot outline <file> [--depth N] - what a file holds, with line numbers (depth 1: top level)
@@ -24,7 +29,7 @@ Give a symbol NAME; add <file> or <file>:<line> only when groot lists several ma
   groot instructions - print the block for AGENTS.md or CLAUDE.md
     groot instructions >> AGENTS.md
 
-Exit 0: answer. Exit 1: error, one line on stderr.
+Exit 0: answer. Exit 1: error, one line on stderr per failed target; the others are answered.
 Exit 2: several matches; groot prints one ready command per match, run the right one.
 A hint x=N in an answer is the flag --x=N. groot --version prints the version.`;
 
@@ -68,6 +73,49 @@ export function formatList(input: ListInput): string {
   return `${out.join("\n")}\n`;
 }
 
+/** A symbol as `groot at` names it. */
+export interface AtSymbol {
+  label: string;
+  name: string;
+  startLine: number;
+  endLine: number;
+}
+
+export interface AtInput {
+  /** The file as the agent typed it. */
+  file: string;
+  /** The asked lines inside the symbol, in order. */
+  lines: readonly number[];
+  symbol: AtSymbol;
+  /** The next symbol around it; undefined at the top level. */
+  parent?: AtSymbol | undefined;
+  /** The symbol's source; undefined with `--no-body`. */
+  body?: Body | undefined;
+  /** With `--no-body`: the source line of the name. */
+  nameLine?: string;
+}
+
+const NAME_LINE_MAX = 120;
+
+const atSymbol = (s: AtSymbol) =>
+  `${s.label}${s.name === s.label ? "" : ` ${s.name}`} (lines ${s.startLine}-${s.endLine})`;
+
+/**
+ * The symbol around one or more lines of a file: one header line (the asked place, the
+ * symbol, the symbol around it), then the source in the form of `def`.
+ */
+export function formatAt(input: AtInput): string {
+  const out = [
+    `${input.file}:${input.lines.join(",")} → ${atSymbol(input.symbol)}${input.parent ? ` in ${atSymbol(input.parent)}` : ""}`,
+  ];
+  if (input.body) out.push(...bodyLines(input.body));
+  else {
+    const sig = clip(input.nameLine ?? "", NAME_LINE_MAX);
+    if (sig !== "") out.push(`  ${sig}`);
+  }
+  return `${out.join("\n")}\n`;
+}
+
 export const unknownFlag = (flag: string) => `unknown flag "${flag}"; run groot --help`;
 export const flagNotTaken = (cmd: string, flag: string) =>
   `${cmd} does not take --${flag}; run groot --help`;
@@ -84,6 +132,13 @@ export const noSymbolCut = (name: string, symbol: string) =>
   `no symbol named "${name}" in the part of the search that ran (the search was cut); give a file, or try: groot symbols ${symbol}`;
 export const cutInFile = (name: string, file: string) =>
   `the search for "${name}" was cut, so its declarations in ${file} are not known; give ${file}:<line>`;
+export const atNeedsLine = (arg: string) => `give a line: groot at ${arg}:<line>`;
+export const noSuchLine = (file: string, line: number, count: number) =>
+  `no line ${line} in ${file}: it has ${count} line${count === 1 ? "" : "s"}`;
+export const atTopLevel = (file: string, line: number) =>
+  `line ${line} of ${file} is at the top level of the file, outside every symbol; see groot outline ${file}`;
+export const fileWithoutName = (file: string, usage: string) =>
+  `${file} is a file with no name before it; usage: ${usage}`;
 export const checkedOnly = (symbol: string, file: string, n: number) =>
   `checked only the first ${n} matches of "${symbol}" in ${file}; give ${file}:<line>`;
 

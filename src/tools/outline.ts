@@ -50,6 +50,16 @@ export const SYMBOL_KINDS: Record<number, string> = {
   26: "type-param",
 };
 
+/** The outline as data (`ToolResult.data` of `outline`), for the shell's `groot at`. */
+export interface OutlineData {
+  /** Real absolute path of the file. */
+  path: string;
+  /** The file's lines as the server has them. */
+  lines: readonly string[];
+  /** Every symbol, the locals of functions kept. */
+  nodes: readonly OutlineNode[];
+}
+
 /** Bodies of these hold locals, which are not part of a file's shape. */
 export const HAS_LOCALS = new Set(["function", "method", "constructor"]);
 
@@ -59,6 +69,7 @@ export function toNodes(
   raw: readonly (DocumentSymbol | SymbolInformation)[],
   lines: readonly string[],
   label: Labeler | undefined,
+  keepLocals = false,
 ): OutlineNode[] {
   const make = (
     name: string,
@@ -80,7 +91,8 @@ export function toNodes(
       endLine: Math.max(range.end.line, index) + 1,
       label: kindLabel,
       name: shown,
-      children: HAS_LOCALS.has(kindLabel) ? [] : children.flatMap((c) => one(c, kindLabel)),
+      children:
+        HAS_LOCALS.has(kindLabel) && !keepLocals ? [] : children.flatMap((c) => one(c, kindLabel)),
     };
   };
   const one = (s: DocumentSymbol, parent?: string): OutlineNode[] => {
@@ -142,7 +154,8 @@ export const outlineTool: ToolSpec = {
       { textDocument: { uri: ctx.toFileUri(server.path) } },
       ctx.signal,
     );
-    const nodes = toNodes(raw ?? [], splitLines(server.text), server.provider.outlineLabel);
+    const lines = splitLines(server.text);
+    const nodes = toNodes(raw ?? [], lines, server.provider.outlineLabel);
     return {
       text: formatOutline({
         file: displayPath(server.handle.root, server.path),
@@ -150,6 +163,11 @@ export const outlineTool: ToolSpec = {
         depth: args.depth as number,
         notes: trailer([], server.warmingMs),
       }),
+      data: {
+        path: server.path,
+        lines,
+        nodes: toNodes(raw ?? [], lines, server.provider.outlineLabel, true),
+      } satisfies OutlineData,
     };
   },
 };

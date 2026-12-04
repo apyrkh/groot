@@ -182,3 +182,95 @@ describe("paths in a tool error, from a subfolder", () => {
     expect(await errorOf(text)).toBe(text);
   });
 });
+
+describe("groot def with several names: which argument is a file", () => {
+  /**
+   * A core that finds one declaration per name, in a file named after it: none for a name
+   * that starts with `no`, two for `twice`, and `add` as `Store.add`.
+   */
+  function grammar(onDisk: readonly string[]) {
+    const asked: string[] = [];
+    const deps: ShellDeps = {
+      core: {
+        async run(tool, args): Promise<ToolResult> {
+          const a = args as Record<string, unknown>;
+          if (tool === "lsp_workspace_symbol") {
+            const name = a.query as string;
+            const exact = name.startsWith("no")
+              ? []
+              : name === "twice"
+                ? [match("src/a.ts", 1, name), match("src/b.ts", 1, name)]
+                : [match(`src/${name}.ts`, 1, name === "add" ? "Store.add" : name)];
+            return { text: "", data: { entries: [], total: 0, notes: [], exact, exactCut: false } };
+          }
+          asked.push(`${String(a.file).replace("/w/", "")}:${a.line}`);
+          return { text: `def ${String(a.file).replace("/w/", "")}:${a.line}` };
+        },
+      },
+      cwd: "/w",
+      version: "0.0.0",
+      exists: async (p) => p === "/w/.git" || onDisk.includes(p),
+      readText: async () => "",
+      isSourceFile: (p) => /\.(ts|js)$/.test(p),
+      realpath: async (p) => p,
+    };
+    return { asked, sh: (...argv: string[]) => runShell(deps, argv) };
+  }
+
+  test("a dotted name and a `$` name are names; a path with a line is a file", async () => {
+    const { asked, sh } = grammar(["/w/src/x.ts"]);
+    const out = await sh("def", "Store.add", "$state", "run", "src/x.ts:7");
+    expect(out.code).toBe(0);
+    expect(asked).toEqual(["src/add.ts:1", "src/$state.ts:1", "src/x.ts:7"]);
+    expect(out.stdout).toBe("def src/add.ts:1\n\ndef src/$state.ts:1\n\ndef src/x.ts:7\n");
+  });
+
+  test("a name equal to an existing file name is that file", async () => {
+    const { asked, sh } = grammar(["/w/build"]);
+    const out = await sh("def", "run", "build", "--no-body");
+    // `build` names a file: it is the file of `run`, which declares no `run`.
+    expect(out.code).toBe(1);
+    expect(asked).toEqual([]);
+  });
+
+  test("a missing file with a slash or a source extension is a file, with its error", async () => {
+    const { sh } = grammar([]);
+    expect(await sh("def", "run", "nope.ts")).toEqual({
+      stdout: "",
+      stderr: "file not found: nope.ts",
+      code: 1,
+    });
+    const out = await sh("def", "run", "src/nope", "go");
+    expect(out.stderr).toBe("file not found: src/nope");
+    expect(out.stdout).toBe("def src/go.ts:1\n");
+    expect(out.code).toBe(1);
+  });
+
+  test("the first argument is a name; a file after a file is an error before any call", async () => {
+    const { asked, sh } = grammar(["/w/src/a.ts", "/w/src/b.ts"]);
+    expect((await sh("def", "src/a.ts")).stderr).toBe(
+      'no symbol named "src/a.ts"; try: groot symbols ts',
+    );
+    const out = await sh("def", "run", "src/a.ts", "src/b.ts");
+    expect(out).toEqual({
+      stdout: "",
+      stderr:
+        "src/b.ts is a file with no name before it; usage: groot def <name> [file[:line]] [<name> [file[:line]] …] [--no-body]",
+      code: 1,
+    });
+    expect(asked).toEqual([]);
+  });
+
+  test("exit codes: 2 when a name gave a list and none failed, 1 when one failed", async () => {
+    const { sh } = grammar([]);
+    expect((await sh("def", "run", "go")).code).toBe(0);
+    const listed = await sh("def", "run", "twice");
+    expect(listed.code).toBe(2);
+    expect(listed.stdout).toBe(
+      'def src/run.ts:1\n\n2 matches for "twice"; run one:\ngroot def twice src/a.ts:1   # twice\ngroot def twice src/b.ts:1   # twice\n',
+    );
+    const failed = await sh("def", "twice", "noName", "run");
+    expect(failed.code).toBe(1);
+    expect(failed.stderr).toBe('no symbol named "noName"; try: groot symbols noName');
+  });
+});

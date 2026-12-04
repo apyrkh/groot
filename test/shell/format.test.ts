@@ -39,10 +39,10 @@ function fake(files: readonly string[] = [], answer: ToolResult = { text: "answe
 }
 
 describe("help and version", () => {
-  test("help: golden, at most 25 lines, one example per command", async () => {
+  test("help: golden, at most 28 lines, one example per command", async () => {
     golden("help", HELP);
-    expect(HELP.split("\n").length).toBeLessThanOrEqual(25);
-    for (const c of ["refs", "def", "outline", "symbols", "rename", "mv", "instructions"])
+    expect(HELP.split("\n").length).toBeLessThanOrEqual(28);
+    for (const c of ["refs", "def", "at", "outline", "symbols", "rename", "mv", "instructions"])
       expect(HELP.split("\n").filter((l) => l.startsWith(`    groot ${c} `))).toHaveLength(1);
     expect(HELP).toContain("A hint x=N in an answer is the flag --x=N.");
     const { sh } = fake();

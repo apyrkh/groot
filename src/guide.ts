@@ -81,7 +81,7 @@ ${INSTRUCTION_LINES.map((l) => `- ${l}`).join("\n")}
 `;
 }
 
-export const SHELL_INSTRUCTIONS_BUDGET = 350;
+export const SHELL_INSTRUCTIONS_BUDGET = 410;
 export const SHELL_INSTRUCTIONS_HEADER = "## Code navigation: `groot` (on PATH)";
 
 /** What `groot` is and when to use it: the line under the header. */
@@ -95,6 +95,8 @@ export const SHELL_INSTRUCTIONS_INTRO =
 export const SHELL_INSTRUCTION_LINES: readonly string[] = [
   "`groot def <name>` - the source of a function, class or type, not the whole file (instead of `cat`)",
   "`groot def <name> --no-body` - only where it is defined",
+  "`groot def <name> <name> …` - several definitions in one call",
+  "`groot at <file>:<line>` - the function or class member around a line, after an `rg` hit or a stack trace (instead of `sed -n`)",
   "`groot refs <name>` - every use, with its enclosing function (instead of `rg <name>`)",
   "`groot refs <name> <file>` or `<file>:<line>` - the same, when the name exists in several places",
   "`groot outline <file>` - what a file holds, with line numbers; add `--depth 1` for the top level only",
