@@ -1,0 +1,383 @@
+{
+ "date": "2026-12-04T12:29:40.976Z",
+ "runs": 5,
+ "tokenizer": "o200k_base (gpt-tokenizer), a proxy",
+ "latency": [
+  {
+   "repo": "hono",
+   "cmd": "groot refs mergePath",
+   "firstMs": 147,
+   "medianMs": 146,
+   "ms": [
+    140,
+    140,
+    151,
+    153,
+    146
+   ],
+   "exit": 2,
+   "outLines": 3,
+   "firstLine": "2 symbols named \"mergePath\"; run one:"
+  },
+  {
+   "repo": "hono",
+   "cmd": "groot refs mergePath src/utils/url.ts",
+   "firstMs": 210,
+   "medianMs": 202,
+   "ms": [
+    198,
+    204,
+    213,
+    202,
+    201
+   ],
+   "exit": 0,
+   "outLines": 5,
+   "firstLine": "mergePath: 27 refs in 3 files"
+  },
+  {
+   "repo": "hono",
+   "cmd": "groot refs compose",
+   "firstMs": 204,
+   "medianMs": 198,
+   "ms": [
+    198,
+    194,
+    182,
+    218,
+    214
+   ],
+   "exit": 0,
+   "outLines": 5,
+   "firstLine": "compose: 40 refs in 3 files"
+  },
+  {
+   "repo": "hono",
+   "cmd": "groot def compose",
+   "firstMs": 180,
+   "medianMs": 199,
+   "ms": [
+    199,
+    193,
+    195,
+    2695,
+    219
+   ],
+   "exit": 0,
+   "outLines": 60,
+   "firstLine": "compose → src/compose.ts:15:14 (lines 15-73)"
+  },
+  {
+   "repo": "hono",
+   "cmd": "groot outline src/hono-base.ts",
+   "firstMs": 270,
+   "medianMs": 268,
+   "ms": [
+    280,
+    268,
+    240,
+    294,
+    267
+   ],
+   "exit": 0,
+   "outLines": 40,
+   "firstLine": "src/hono-base.ts — 39 symbols"
+  },
+  {
+   "repo": "hono",
+   "cmd": "groot symbols Router",
+   "firstMs": 193,
+   "medianMs": 178,
+   "ms": [
+    178,
+    168,
+    187,
+    207,
+    156
+   ],
+   "exit": 0,
+   "outLines": 14,
+   "firstLine": "Router  interface  src/router.ts:29"
+  },
+  {
+   "repo": "hono",
+   "cmd": "groot rename compose composeAll --dry-run",
+   "firstMs": 204,
+   "medianMs": 212,
+   "ms": [
+    228,
+    213,
+    207,
+    212,
+    199
+   ],
+   "exit": 0,
+   "outLines": 17,
+   "firstLine": "Would rename compose → composeAll: 41 edits in 4 files (dry run, nothing written)"
+  },
+  {
+   "repo": "hono",
+   "cmd": "rg -n mergePath",
+   "firstMs": 14,
+   "medianMs": 14,
+   "ms": [
+    13,
+    13,
+    14,
+    14,
+    14
+   ],
+   "exit": 0,
+   "outLines": 48,
+   "firstLine": "src/hono-base.ts:31:import { getPath, getPathNoStrict, mergePath } from './utils/url'"
+  },
+  {
+   "repo": "hono",
+   "cmd": "rg -n compose",
+   "firstMs": 13,
+   "medianMs": 13,
+   "ms": [
+    13,
+    13,
+    14,
+    13,
+    12
+   ],
+   "exit": 0,
+   "outLines": 109,
+   "firstLine": "src/hono.test.ts:51:    // In other words, this is a test for cases that do not use `compose()`"
+  },
+  {
+   "repo": "tse",
+   "cmd": "groot refs getParserServices",
+   "firstMs": 339,
+   "medianMs": 328,
+   "ms": [
+    325,
+    335,
+    324,
+    328,
+    331
+   ],
+   "exit": 2,
+   "outLines": 3,
+   "firstLine": "2 symbols named \"getParserServices\"; run one:"
+  },
+  {
+   "repo": "tse",
+   "cmd": "groot refs getParserServices packages/utils/src/eslint-utils/getParserServices.ts",
+   "firstMs": 749,
+   "medianMs": 757,
+   "ms": [
+    1786,
+    786,
+    755,
+    757,
+    751
+   ],
+   "exit": 0,
+   "outLines": 54,
+   "firstLine": "getParserServices: 147 refs in 72 files (showing 1-100)"
+  },
+  {
+   "repo": "tse",
+   "cmd": "groot def getParserServices packages/utils/src/eslint-utils/getParserServices.ts",
+   "firstMs": 333,
+   "medianMs": 330,
+   "ms": [
+    326,
+    330,
+    332,
+    326,
+    337
+   ],
+   "exit": 0,
+   "outLines": 45,
+   "firstLine": "getParserServices → packages/utils/src/eslint-utils/getParserServices.ts:20:17"
+  },
+  {
+   "repo": "tse",
+   "cmd": "groot refs isTypeAnyType",
+   "firstMs": 634,
+   "medianMs": 631,
+   "ms": [
+    631,
+    645,
+    630,
+    630,
+    634
+   ],
+   "exit": 0,
+   "outLines": 21,
+   "firstLine": "isTypeAnyType: 48 refs in 19 files"
+  },
+  {
+   "repo": "tse",
+   "cmd": "groot def isTypeAnyType",
+   "firstMs": 334,
+   "medianMs": 334,
+   "ms": [
+    334,
+    331,
+    338,
+    329,
+    350
+   ],
+   "exit": 0,
+   "outLines": 10,
+   "firstLine": "isTypeAnyType → packages/type-utils/src/predicates.ts:75:17 (lines 75-83)"
+  },
+  {
+   "repo": "tse",
+   "cmd": "groot outline packages/utils/src/eslint-utils/getParserServices.ts",
+   "firstMs": 90,
+   "medianMs": 93,
+   "ms": [
+    93,
+    94,
+    94,
+    92,
+    92
+   ],
+   "exit": 0,
+   "outLines": 9,
+   "firstLine": "packages/utils/src/eslint-utils/getParserServices.ts — 8 symbols"
+  },
+  {
+   "repo": "tse",
+   "cmd": "groot symbols getParserServices",
+   "firstMs": 331,
+   "medianMs": 324,
+   "ms": [
+    324,
+    326,
+    323,
+    321,
+    329
+   ],
+   "exit": 0,
+   "outLines": 2,
+   "firstLine": "getParserServices  var  packages/eslint-plugin/src/util/index.ts:47"
+  },
+  {
+   "repo": "tse",
+   "cmd": "groot rename isTypeAnyType isAnyType --dry-run",
+   "firstMs": 676,
+   "medianMs": 677,
+   "ms": [
+    674,
+    677,
+    681,
+    683,
+    676
+   ],
+   "exit": 0,
+   "outLines": 20,
+   "firstLine": "Would rename isTypeAnyType → isAnyType: 49 edits in 19 files (dry run, nothing written)"
+  },
+  {
+   "repo": "tse",
+   "cmd": "rg -n getParserServices",
+   "firstMs": 150,
+   "medianMs": 133,
+   "ms": [
+    136,
+    123,
+    129,
+    133,
+    137
+   ],
+   "exit": 0,
+   "outLines": 163,
+   "firstLine": "packages/eslint-plugin/src/rules/no-for-in-array.ts:7:  getParserServices,"
+  },
+  {
+   "repo": "tse",
+   "cmd": "rg -n isTypeAnyType",
+   "firstMs": 134,
+   "medianMs": 135,
+   "ms": [
+    137,
+    120,
+    131,
+    135,
+    135
+   ],
+   "exit": 0,
+   "outLines": 49,
+   "firstLine": "packages/eslint-plugin/src/rules/only-throw-error.ts:15:  isTypeAnyType,"
+  }
+ ],
+ "sizes": [
+  {
+   "symbol": "mergePath",
+   "file": "src/utils/url.ts",
+   "grootRefs": 159,
+   "grootRefsHead": "mergePath: 27 refs in 3 files",
+   "grootRefsByNameExit": 2,
+   "rgN": 1150,
+   "rgNLines": 48,
+   "rgNw": 1150,
+   "grootDef": 141,
+   "grootDefHead": "mergePath → src/utils/url.ts:187:14 (lines 187-198)",
+   "catFile": 2897,
+   "catLines": 363
+  },
+  {
+   "symbol": "compose",
+   "file": "src/compose.ts",
+   "grootRefs": 207,
+   "grootRefsHead": "compose: 40 refs in 3 files",
+   "grootRefsByNameExit": 0,
+   "rgN": 2831,
+   "rgNLines": 109,
+   "rgNw": 2011,
+   "grootDef": 392,
+   "grootDefHead": "compose → src/compose.ts:15:14 (lines 15-73)",
+   "catFile": 522,
+   "catLines": 74
+  },
+  {
+   "symbol": "HonoRequest",
+   "file": "src/request.ts",
+   "grootRefs": 299,
+   "grootRefsHead": "HonoRequest: 56 refs in 5 files",
+   "grootRefsByNameExit": 2,
+   "rgN": 1621,
+   "rgNLines": 73,
+   "rgNw": 1621,
+   "grootDef": 471,
+   "grootDefHead": "HonoRequest → src/request.ts:34:14 (lines 34-448)",
+   "catFile": 3890,
+   "catLines": 521
+  },
+  {
+   "symbol": "parseBody",
+   "file": "src/utils/body.ts",
+   "grootRefs": 222,
+   "grootRefsHead": "parseBody: 43 refs in 3 files",
+   "grootRefsByNameExit": 2,
+   "rgN": 2177,
+   "rgNLines": 88,
+   "rgNw": 2177,
+   "grootDef": 152,
+   "grootDefHead": "parseBody → src/utils/body.ts:100:14 (lines 100-116)",
+   "catFile": 2123,
+   "catLines": 265
+  },
+  {
+   "symbol": "getCookie",
+   "file": "src/helper/cookie/index.ts",
+   "grootRefs": 188,
+   "grootRefsHead": "getCookie: 22 refs in 7 files",
+   "grootRefsByNameExit": 0,
+   "rgN": 1044,
+   "rgNLines": 42,
+   "rgNw": 686,
+   "grootDef": 184,
+   "grootDefHead": "getCookie → src/helper/cookie/index.ts:27:14 (lines 27-48)",
+   "catFile": 1121,
+   "catLines": 146
+  }
+ ]
+}
