@@ -10,7 +10,7 @@ import type { Runtime } from "../runtime";
 import type { ServerCaps } from "./caps";
 import { CancelledError, RequestTimeoutError } from "./client";
 import { DIAGNOSTICS_CAP_MS, DIAGNOSTICS_QUIET_MS, type DiagnosticsResult } from "./diagnostics";
-import { DocumentStore, type SyncedDoc } from "./document-store";
+import { DocumentStore, MAX_OPEN_DOCS, type SyncedDoc } from "./document-store";
 import { type Clock, type ReadinessResult, type ReadinessTracker, systemClock } from "./readiness";
 import { type DiagnosticsTimeouts, ServerDiagnostics } from "./server-diagnostics";
 import { ServerReadiness } from "./server-readiness";
@@ -54,6 +54,8 @@ export interface ServerHandleDeps {
   timeouts?: Partial<HandleTimeouts>;
   /** Aborting it during start kills the process at once (used by dispose). */
   signal?: AbortSignal;
+  /** Open-document limit of this server; default `MAX_OPEN_DOCS`. */
+  maxDocs?: number;
   /** Called with the display name of each engine the start tries, in order. */
   onEngine?: (name: string) => void;
   /** The engines to try instead of `provider.engines` (a server with a purpose). */
@@ -79,6 +81,8 @@ export interface ServerStatusInfo {
 export class ServerHandle {
   readonly root: string;
   readonly provider: LanguageProvider;
+  /** Open documents this server keeps; an open past it closes the oldest. */
+  readonly maxDocs: number;
 
   private readonly runtime: Runtime;
   private readonly logger: Logger;
@@ -93,6 +97,7 @@ export class ServerHandle {
   private constructor(deps: ServerHandleDeps) {
     this.root = deps.root;
     this.provider = deps.provider;
+    this.maxDocs = deps.maxDocs ?? MAX_OPEN_DOCS;
     this.runtime = deps.runtime;
     this.logger = deps.logger;
     this.clock = deps.clock ?? systemClock;
@@ -146,7 +151,7 @@ export class ServerHandle {
         change: (path, doc) => this.sendDidChange(path, doc),
         close: (path) => this.sendDidClose(path),
       },
-      { gate: () => this.sup.usable() },
+      { gate: () => this.sup.usable(), max: this.maxDocs },
     );
     this.diags = new ServerDiagnostics({
       clock: this.clock,

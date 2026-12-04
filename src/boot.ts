@@ -13,6 +13,7 @@ import { allTools } from "./tools";
 export function bootCore(
   runtime: Runtime,
   logger: Logger,
+  oneShot = false,
 ): { core: ToolCore; providers: LanguageProvider[] } {
   const providers = [
     createTsProvider({
@@ -45,6 +46,7 @@ export function bootCore(
     providers,
     tools: allTools,
     version: pkg.version,
+    ...(oneShot ? { oneShot } : {}),
     ...limits,
   });
   return { core, providers };

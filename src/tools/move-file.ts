@@ -3,7 +3,7 @@ import { fileArg } from "../core/args";
 import { escapeRegExp, type UnsearchedFile, wordRegex } from "../core/dependents";
 import { ignoredSegment } from "../core/ignored";
 import type { EditRange, Mention, MentionPattern } from "../core/mentions";
-import { unsearchedNotes, unsearchedRefusal, warmingNote } from "../core/notes";
+import { dryRunWord, unsearchedNotes, unsearchedRefusal, warmingNote } from "../core/notes";
 import { basename, dirname, extname, isInside, relative, resolve } from "../core/paths";
 import type { ServerAccess, ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
@@ -144,6 +144,7 @@ export const moveFileTool: ToolSpec = {
       );
     }
 
+    const oneShot = ctx.oneShot;
     let warmingMs = server.warmingMs;
     let unsearched: readonly UnsearchedFile[] = [];
     const notes: string[] = [];
@@ -162,18 +163,22 @@ export const moveFileTool: ToolSpec = {
       if (deps.walkCapped || (deps.capped && deps.unsearched.length === 0)) notes.push(CAPPED_NOTE);
       unsearched = deps.unsearched;
       if (unsearched.length > 0 && !dryRun) {
-        return err(asMove(unsearchedRefusal(unsearched, name, deps.tooMany)));
+        return err(
+          oneShot
+            ? unsearchedRefusal(unsearched, name, deps.tooMany, true, "move")
+            : asMove(unsearchedRefusal(unsearched, name, deps.tooMany)),
+        );
       }
-      notes.push(...unsearchedNotes(unsearched, name, deps.tooMany));
+      notes.push(...unsearchedNotes(unsearched, name, deps.tooMany, oneShot));
     }
     if (server.importStuck && !dryRun) {
       return err(
-        "move not started: the server has not finished importing the project, so the edit could be incomplete. Use dryRun=true to see the edits known now, or retry after the import finishes (groot_status)",
+        `move not started: the server has not finished importing the project, so the edit could be incomplete. Use ${dryRunWord(oneShot)} to see the edits known now, or retry after the import finishes (groot_status)`,
       );
     }
     if (warmingMs !== undefined && !dryRun) {
       return err(
-        `move not started: the server is still warming up, the edit could be incomplete. ${warmingNote(warmingMs)} (dryRun=true shows what is known now)`,
+        `move not started: the server is still warming up, the edit could be incomplete. ${warmingNote(warmingMs)} (${dryRunWord(oneShot)} shows what is known now)`,
       );
     }
 
