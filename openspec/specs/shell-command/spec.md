@@ -6,38 +6,66 @@ The `groot` command line is the one API of groot: find uses, read a definition, 
 ## Requirements
 
 ### Requirement: Commands
-The package SHALL ship a bin `groot` next to `groot-mcp`. It SHALL offer these commands, each a front end over the MCP tool named here, with the same core and the same output text unless this spec says otherwise:
-- `groot refs <name> [file[:line]] [--offset N] [--limit N]`: `lsp_references`.
-- `groot def <name> [file[:line]] [<name> [file[:line]] …] [--no-body]`: `lsp_definition` with the body unless `--no-body`, for each name (see "Several names in def").
-- `groot at <file>:<line> [<file>:<line> …] [--no-body]`: the symbol around each line, from `outline` (see "Symbol around a line").
-- `groot outline <file> [--depth N]`: `outline`.
-- `groot symbols <query> [--limit N]`: `lsp_workspace_symbol`.
-- `groot rename <old> <new> [file[:line]] [--dry-run]`: `lsp_rename`.
-- `groot mv <from> <to> [--dry-run]`: `lsp_move_file`, with the same checks and refusals.
-- `groot grep <pattern> [path …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N]`: a text search; hits in TS/JS files are shown under their enclosing symbol from `outline` (see "Text search").
-- `groot instructions`: prints the shell instructions block.
-- `groot --help` or `-h`: the help text, at most 28 lines, one example per command, the file rule of `def`, and the pattern flavor of `grep`. `groot --version`: the package version.
+The package SHALL ship a bin `groot` next to `groot-mcp`. Its commands are the one API of groot: the MCP server takes the same command lines and returns the same text (see mcp-server). `<place>` is `<file>`, `<file>:<line>` or `<file>:<line>:<col>` (see "Place of a name"). The commands SHALL be:
+- `groot def <name> [<place>] [<name> [<place>] …] [--no-body] [--type] [--offset N]`: the definition of each name, with its source unless `--no-body` (see "Several names in def"). `--type` gives the definition of the type of the value. `--offset` pages the targets of one name and SHALL be a usage error with several names.
+- `groot impl <name> [<place>] [--offset N]`: the implementations of an interface or a method.
+- `groot at <file>:<line> [<file>:<line> …] [--no-body]`: the symbol around each line (see "Symbol around a line").
+- `groot refs <name> [<place>] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]`: every use.
+- `groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N]`: a text search; hits in TS/JS files are shown under their enclosing symbol (see "Text search").
+- `groot hover <name> [<place>]`: the type and the docs of a name.
+- `groot brief <name> [<place>] [--body]`: what a symbol is and who uses it (see symbol-brief).
+- `groot outline <file> [--depth N]`: the symbols of a file.
+- `groot symbols <query> [--limit N]`: symbols by a part of the name.
+- `groot check <file> [<file> …] [--severity error|warning|all]`: the errors and warnings of 1 to 20 files (see "Check files").
+- `groot rename <old> <new> [<place>] [--dry-run]`: rename a symbol in every file.
+- `groot mv <from> <to> [--dry-run]`: move a file and update every import, with the checks and refusals of file-move.
+- `groot instructions [--mcp]`: prints the instructions block (see "Shell instructions block").
+- `groot --help` or `-h`: the help text, at most 45 lines, one example per command, the argument rule of `def`, and the pattern flavor of `grep`. `groot --version`: the package version.
 
-`refs`, `rename` and `mv` SHALL take one target. A `<name>` MAY be `Container.member` to match a member of one container. Files and paths in arguments SHALL be read relative to the working directory. The workspace root SHALL be the nearest folder with `.git` from the working directory, else the working directory. The MCP tools, their schemas and their output SHALL NOT change; `outline` MAY return data for the shell (the file's lines and every symbol, the locals of functions kept), which the MCP server does not send.
+Each command SHALL print the text of the core operation it runs (read-tools, symbol-brief, outline, workspace-symbol, diagnostics, rename, file-move), unless this spec says otherwise. `refs`, `impl`, `hover`, `brief`, `rename` and `mv` SHALL take one target. A `<name>` MAY be `Container.member` to match a member of one container. The workspace root SHALL be the nearest folder with `.git` from the working directory, else the working directory. `outline` MAY return data for the front-end (the file's lines and every symbol, the locals of functions kept) that it does not print.
 
 #### Scenario: Help
 - **WHEN** `groot --help` runs
-- **THEN** it prints at most 28 lines with one example line for each of `refs`, `def`, `at`, `outline`, `symbols`, `rename`, `mv`, `grep`, `instructions`, and exits 0
+- **THEN** it prints at most 45 lines with one example line for each of `def`, `impl`, `at`, `grep`, `refs`, `hover`, `brief`, `outline`, `symbols`, `check`, `rename`, `mv`, `instructions`, and exits 0
+
+#### Scenario: Help names every command
+- **WHEN** the tests run
+- **THEN** a test fails when a command of the command table has no line in the help text, or the help text names a command or a flag that the table has not
 
 #### Scenario: Move a file
 - **WHEN** `groot mv src/a.ts src/b.ts` runs in a fixture where two files import `./a`
-- **THEN** the file is moved, both imports are updated, the output is the `lsp_move_file` text, and the exit code is 0
+- **THEN** the file is moved, both imports are updated, the output is the move text of file-move, and the exit code is 0
 
 #### Scenario: Move refused
-- **WHEN** `groot mv` targets a path that `lsp_move_file` refuses (for example an existing file)
-- **THEN** nothing is written, the reason is one line on stderr, and the exit code is 1
+- **WHEN** `groot mv` targets a path that file-move refuses (for example an existing file)
+- **THEN** nothing is written, the reason is on stderr, and the exit code is 1
 
 #### Scenario: Same output as the tool
 - **WHEN** `groot refs <name> <file>:<line>` runs
-- **THEN** stdout is the `lsp_references` text for that place, followed by a newline
+- **THEN** stdout is the references text of read-tools for that place, followed by a newline; the MCP `groot` tool returns the same text
+
+#### Scenario: Type of a value
+- **WHEN** `groot def cfg src/cli.ts:12 --type` runs and `cfg` is declared with an interface type
+- **THEN** the answer points at the interface declaration, with its source
+
+#### Scenario: Implementations
+- **WHEN** `groot impl Shape` runs and two classes implement the interface
+- **THEN** the answer starts with `Shape: 2 implementations` and the exit code is 0
+
+#### Scenario: Hover of a local
+- **WHEN** `groot hover count src/a.ts:12` runs and `count` is a local variable on line 12
+- **THEN** the answer is the hover text of read-tools for that position
+
+#### Scenario: Brief
+- **WHEN** `groot brief mergePath` runs and one symbol has that name
+- **THEN** the answer is the header, the signature, the doc line and the refs and callers line of symbol-brief
+
+#### Scenario: References with the declaration and source lines
+- **WHEN** `groot refs greet --declaration --snippets` runs on a name with 30 uses
+- **THEN** the declaration is in the list and every reference has its source line
 
 ### Requirement: Output and exit codes
-stdout SHALL carry the answer only. An error SHALL be exactly one line on stderr, starting with `groot: `, with paths relative to the working directory (also the paths in the error text of a tool, which names them from the workspace root), and stdout empty. A call with several targets (`def` with several names, `at` with several places) SHALL answer each target in order, with one empty line between the answers on stdout, and one stderr line starting with `groot: ` for each target that failed; the other targets SHALL still be answered. Logs SHALL be off unless `GROOT_LOG` is set. Exit codes SHALL be: 0 for an answer, 1 for an error, 2 when a name has several matches and groot printed the list instead of an answer. For `groot grep`, no hit is an answer: stdout `no hits`, exit 0 (an agent's shell tool reports a non-zero exit as a failure). With several targets: 1 when at least one failed, else 2 when at least one printed a list, else 0. When `lsp_rename` refuses because files that use the name are in projects it left unloaded, the error SHALL say that nothing was written and that a repeat of the command does not get further (each run loads the same projects), and SHALL name the ways on: `--dry-run` for the known edits and a change by hand, or, when repeat calls can load the rest, a rename through the MCP server's `lsp_rename`.
+stdout SHALL carry the answer only. An error SHALL go to stderr, as every line of the error text (one line; two when the error ends with the text of a source line; a refused move also lists the lines that still name the old path), each starting with `groot: `, with nothing for it on stdout. Every path that groot prints (in an answer, a list, a note or an error) SHALL be relative to the working directory, as the paths in the arguments are; a path outside the workspace root SHALL be absolute. The core SHALL print paths this way itself: no pass over finished text SHALL rewrite them. A call with several targets (`def` with several names, `at` with several places) SHALL answer each target in order, with one empty line between the answers on stdout, and the error lines of each failed target on stderr; the other targets SHALL still be answered. Logs SHALL be off unless `GROOT_LOG` is set. Exit codes SHALL be: 0 for an answer, 1 for an error, 2 when a name has several matches and groot printed the list instead of an answer. For `groot grep`, no hit is an answer: stdout `no hits`, exit 0 (an agent's shell tool reports a non-zero exit as a failure). With several targets: 1 when at least one failed, else 2 when at least one printed a list, else 0. The exit code speaks of groot's call, not of the code: `groot check` on a file with type errors exits 0.
 
 #### Scenario: Missing file
 - **WHEN** `groot outline nope.ts` runs and the file does not exist
@@ -47,20 +75,32 @@ stdout SHALL carry the answer only. An error SHALL be exactly one line on stderr
 - **WHEN** `groot refs noSuchName` runs
 - **THEN** stderr is one line that names `groot symbols` as the next step, and the exit code is 1
 
+#### Scenario: Error with the line text
+- **WHEN** `groot refs greet src/a.ts:40` runs and no `greet` is within 3 lines of line 40
+- **THEN** stderr is two lines, each starting `groot: `: the error with `groot symbols greet` as the next step, and the text of line 40
+
 #### Scenario: Tool error from a subfolder
 - **WHEN** `groot mv greet.ts ../body.ts` runs in `src/lib` and `src/body.ts` exists
-- **THEN** stderr is `groot: newPath exists: ../body.ts`, not `src/body.ts`
+- **THEN** stderr names the path as `../body.ts`, not `src/body.ts`
+
+#### Scenario: Answer from a subfolder
+- **WHEN** `groot refs greet` runs in `src/lib`, and `greet` is used in `src/lib/greet.ts` and `src/app.ts`
+- **THEN** the answer names the files as `greet.ts` and `../app.ts`
 
 #### Scenario: Rename with more importing packages than one run loads
 - **WHEN** 14 packages import a function of `pkg-00`, the root has no tsconfig, and `groot rename makeThing makeStuff packages/pkg-00/src/index.ts:1` runs
-- **THEN** stderr is one line that starts `groot: rename not started, nothing written:`, names the 2 files left out (`in projects or files that one groot run did not load`), says a repeat does not get further and names `--dry-run` and `lsp_rename`, the exit code is 1, and no file changed
+- **THEN** stderr is one line that starts `groot: rename not started, nothing written:`, names the 2 files left out and `--dry-run`, and names neither a repeat nor an MCP tool; the exit code is 1, and no file changed
 
 #### Scenario: Several targets, one failed
 - **WHEN** `groot at src/store.ts:19 nope.ts:1 src/store.ts:1 --no-body` runs and line 1 is an import
 - **THEN** stdout holds the answer for line 19, stderr is two lines, each starting `groot: ` (the missing file, then the top-level line), and the exit code is 1
 
+#### Scenario: Check with errors
+- **WHEN** `groot check src/cli.ts` runs and the file has one type error
+- **THEN** stdout lists the error and the exit code is 0
+
 ### Requirement: Flags
-Every argument that starts with `-` and is longer than one character SHALL be read as a flag, except after `--`: every later argument SHALL be positional (a `grep` pattern may start with `-`). Known flags: `-h`, `--help`, `--version`, `--no-body`, `--dry-run`, `--depth N`, `--limit N`, `--offset N`, and for `grep` only `-F`/`--fixed`, `-i`/`--ignore-case`, `-w`/`--word`, `-n`/`--line-number` (accepted, no effect: lines are always numbered), `--tests`, `--files` (also `--flag=value`). A short flag of `grep` given to another command SHALL be `unknown flag "<flag>"`, as typed. `--offset` takes an integer of 0 or more (0 is the first page, as no offset); the other integer flags take a positive one. A flag that the command does not take, an unknown flag, or a missing or invalid integer value SHALL be an error (exit 1), so a typo never turns a dry run into a write.
+Every argument that starts with `-` and is longer than one character SHALL be read as a flag, except after `--`: every later argument SHALL be positional (a `grep` pattern may start with `-`). Known flags: `-h`, `--help`, `--version`, `--no-body`, `--body`, `--type`, `--dry-run`, `--snippets`, `--no-snippets`, `--declaration`, `--mcp`, `--depth N`, `--limit N`, `--offset N`, `--severity <error|warning|all>`, and for `grep` only `-F`/`--fixed`, `-i`/`--ignore-case`, `-w`/`--word`, `-n`/`--line-number` (accepted, no effect: lines are always numbered), `--tests`, `--files` (a value also as `--flag=value`). A short flag of `grep` given to another command SHALL be `unknown flag "<flag>"`, as typed. `--offset` takes an integer of 0 or more (0 is the first page, as no offset); the other integer flags take a positive one. A flag that the command does not take, an unknown flag, a missing or invalid value, or `--snippets` together with `--no-snippets` SHALL be an error (exit 1), so a typo never turns a dry run into a write.
 
 #### Scenario: Short flag is not a name
 - **WHEN** `groot refs -n mergePath` runs
@@ -71,7 +111,7 @@ Every argument that starts with `-` and is longer than one character SHALL be re
 - **THEN** nothing is written and the exit code is 1
 
 #### Scenario: Paging hint works as a flag
-- **WHEN** a `groot refs` answer ends with `offset=30` in its "more" line and the agent runs the same command with `--offset=30`
+- **WHEN** a `groot refs` answer ends with `+39 more → --offset 30` and the agent runs the same command with `--offset 30` added
 - **THEN** the next page is printed
 
 #### Scenario: Offset zero
@@ -81,6 +121,10 @@ Every argument that starts with `-` and is longer than one character SHALL be re
 #### Scenario: Pattern after --
 - **WHEN** `groot grep --files -- -> src` runs
 - **THEN** `->` is the pattern and `src` the path
+
+#### Scenario: Unknown severity
+- **WHEN** `groot check src/a.ts --severity fatal` runs
+- **THEN** the error names the three allowed words and the exit code is 1
 
 ### Requirement: Name resolution
 A command that takes a `<name>` SHALL find the place as follows:
@@ -150,25 +194,23 @@ groot SHALL never choose among several matches, for any command (`refs`, `def`, 
 - **THEN** nothing is written, both ready commands are listed, the source match first, and the exit code is 2
 
 ### Requirement: Shell instructions block
-groot SHALL ship an instructions block for a user's agent instruction file. It SHALL have one source in the code. `groot instructions` SHALL print it, the package SHALL ship it as `skills/groot/shell-instructions.md`, and the README SHALL hold it verbatim; a test SHALL fail when a copy differs from the source. Its shape (user decision, 2026-12-04), after a header line:
-1. One line that says what `groot` is and when to use it: TypeScript and JavaScript code, when the agent knows a symbol name, subagents too, smaller and more exact than `rg` or `cat`.
-2. A list with one line per usage form, `` `example` - one-line description ``. A command MAY have several lines when its forms differ in a useful way (`refs` with and without a file, `def` with `--no-body` and with several names, `rename` and `mv` with and without `--dry-run`, `outline` with `--depth 1`). Every one of `def`, `at`, `grep`, `refs`, `outline`, `symbols`, `rename`, `mv` SHALL be shown; where it helps, a line says what it replaces (`cat`, `sed -n`, `rg -n`, `rg <name>`, `sed -i`, `git mv`). `instructions` SHALL NOT be in the block.
-3. One line on several matches: groot prints one ready command per match and exits with code 2; run the right one.
-4. `groot --help` as the last line.
-
-It SHALL hold no paths, user names or repo facts, and SHALL be at most 450 tokens (o200k_base as a proxy). It SHALL NOT change the MCP instructions block or the server guide. `groot --help` SHALL use the same line shape (form, ` - `, description) where it fits its 28 lines.
+`groot instructions` SHALL print the shell form of the instructions block and `groot instructions --mcp` its MCP form, both from the one source that agent-guide defines. The output SHALL NOT depend on the transport: `instructions` sent through the MCP tool prints the shell form, and `instructions --mcp` the MCP form. `groot --help` SHALL use the same line shape (form, ` - `, description) where it fits its 45 lines.
 
 #### Scenario: Printed block
 - **WHEN** `groot instructions` runs
-- **THEN** stdout equals the shipped file and the exit code is 0
+- **THEN** stdout equals `skills/groot/shell-instructions.md` and the exit code is 0
+
+#### Scenario: MCP form
+- **WHEN** `groot instructions --mcp` runs
+- **THEN** stdout equals `skills/groot/mcp-instructions.md` and the exit code is 0
 
 #### Scenario: Shape
 - **WHEN** the tests run
-- **THEN** a test checks the header, the intro line, one `` `groot …` - … `` line per form for every command, the exit code 2 line, and `groot --help` as the last line
+- **THEN** both printed forms pass the shape test of agent-guide ("Block shape")
 
 #### Scenario: Budget
 - **WHEN** the tests run
-- **THEN** a test counts the block tokens and fails above 450
+- **THEN** both printed forms are within the token budget of agent-guide ("Block budget")
 
 ### Requirement: Installation
 A global install (`npm i -g groot-mcp` or `bun add -g groot-mcp`) SHALL put both `groot-mcp` and `groot` on PATH. The README SHALL show the global install for the shell command, the `npx` and `bunx` forms that need no install with their measured cost per call, and the instructions block.
@@ -178,7 +220,7 @@ A global install (`npm i -g groot-mcp` or `bun add -g groot-mcp`) SHALL put both
 - **THEN** `groot --version` and `groot --help` run and exit 0
 
 ### Requirement: Output locked
-The help text, the list, the errors and the `instructions` output SHALL be locked by golden tests, like the MCP tool output.
+The help text, the list, the errors, the `instructions` output and the text of every command SHALL be locked by golden tests. The goldens of the shell front-end and of the core operations are the goldens of both transports: the MCP server has no output goldens of its own, only the parity test of mcp-server.
 
 #### Scenario: Golden change
 - **WHEN** a change alters one of these outputs and the golden file is not updated
@@ -212,9 +254,9 @@ Several places SHALL be answered in order; places inside the same symbol SHALL p
 - **THEN** stdout holds the answer for line 10, stderr holds `groot: file not found: src/nope.ts` and `groot: no line 99 in src/store.ts: it has 24 lines`, and the exit code is 1
 
 ### Requirement: Several names in def
-`groot def` SHALL take several names: `groot def <name> [<file>[:<line>]] [<name> [<file>[:<line>]] …]`. The first argument SHALL be a name. Each later argument SHALL be the file of the name before it when it contains a path separator, ends in `:<line>`, or names an existing file (not a folder); otherwise it SHALL be a name. A name never holds a `/` or a `:`, so the rule never reads a name with a place as a file; a dotted name that ends like a file name (`event.ts`) is a name unless that file exists. A file that does not follow a name (a file after a file) SHALL be a usage error before any call. The help SHALL state this rule.
+`groot def` SHALL take several names: `groot def <name> [<place>] [<name> [<place>] …]`. The first argument SHALL be a name. Each later argument SHALL be the place of the name before it when its text has a path separator or ends in `:<line>` or `:<line>:<col>`; otherwise it SHALL be a name. The rule SHALL look only at the text of the argument, never at the disk, so the same command means the same thing in every folder. A file in the working directory is written with `./` (`./build.ts`) or with a line. A name never holds a `/` or a `:`, so the rule never reads a name as a place. A place that does not follow a name (a place after a place) SHALL be a usage error before any call. When a name has no symbol and a file of that name exists in the working directory, the error SHALL add how to write the file (`; for the file, write ./<name>`). The help SHALL state this rule.
 
-Each name SHALL be resolved and answered in order, exactly as a single `groot def` of it would answer (same text, same list with ready commands, same error line), all in one process with one language server start. `--no-body` SHALL apply to every name. A call with one name SHALL behave exactly as before.
+Each name SHALL be resolved and answered in order, exactly as a single `groot def` of it would answer (same text, same list with ready commands, same error lines), all in one call with one language server start. `--no-body` and `--type` SHALL apply to every name.
 
 #### Scenario: Names, a file and a list
 - **WHEN** `groot def greet urlOf src/client/types.ts mergePath --no-body` runs and `mergePath` has two matches
@@ -226,28 +268,34 @@ Each name SHALL be resolved and answered in order, exactly as a single `groot de
 
 #### Scenario: A name equal to a file name
 - **WHEN** `groot def run build` runs and a file `build` exists in the working directory
-- **THEN** `build` is the file of `run`
+- **THEN** `build` is a second name; `groot def run ./build` makes it the file of `run`
+
+#### Scenario: A file name without a slash
+- **WHEN** `groot def run index.ts` runs, `index.ts` exists and no symbol is named `index.ts`
+- **THEN** stdout is the answer for `run`, stderr is `groot: no symbol named "index.ts"; try: groot symbols ts; for the file, write ./index.ts`, and the exit code is 1
 
 #### Scenario: A folder is not a file
 - **WHEN** `groot def compile build` runs and `build` is a folder
 - **THEN** `build` is a second name
 
-#### Scenario: A missing file
-- **WHEN** `groot def run nope.ts:3` runs and `nope.ts` does not exist
-- **THEN** stderr is `groot: file not found: nope.ts` and the exit code is 1
-- **WHEN** `groot def run nope.ts` runs and `nope.ts` does not exist
-- **THEN** `nope.ts` is a second name: stdout is the answer for `run`, stderr is the `no symbol named "nope.ts"` line, and the exit code is 1
-
 #### Scenario: A dotted name that ends like a file name
-- **WHEN** `groot def event.ts` or `groot def run event.ts` runs and no file `event.ts` exists
-- **THEN** `event.ts` is a name (member `ts` of `event`)
+- **WHEN** `groot def event.ts` or `groot def run event.ts` runs
+- **THEN** `event.ts` is a name (member `ts` of `event`), whether or not a file `event.ts` exists
+
+#### Scenario: A missing file
+- **WHEN** `groot def run src/nope.ts:3` runs and `src/nope.ts` does not exist
+- **THEN** stderr is `groot: file not found: src/nope.ts` and the exit code is 1
 
 #### Scenario: An unknown name among others
 - **WHEN** `groot def noSuchName greet` runs
 - **THEN** stdout is the answer for `greet`, stderr is the `no symbol named "noSuchName"` line, and the exit code is 1
 
+#### Scenario: Offset with several names
+- **WHEN** `groot def greet urlOf --offset 5` runs
+- **THEN** the result is a usage error and no name is looked up
+
 ### Requirement: One-shot load budget and notes
-The shell command serves one call and exits, so it SHALL load more per call than the MCP server: up to 100 projects per workspace-wide search, 100 files in the dependents step and 200 open documents per server (the MCP server keeps 16, 12 and 50). Anything beyond SHALL stay marked: a name search that left holders unloaded SHALL be cut (the list, never a write), and a rename or move that left users of the name unsearched SHALL refuse and write nothing. A note or an error of the shell SHALL NOT tell the agent to repeat the call or to retry; it SHALL say what was not covered and what the agent can do: search the named files as text, a longer query, `--dry-run` for the known edits, a change by hand, or a file or `file:line`. It SHALL name the shell flag `--dry-run`, not `dryRun=true`. MCP text SHALL keep its wording where a repeat call really loads more.
+The shell command serves one call and exits, so it SHALL load more per call than the MCP server: up to 100 projects per workspace-wide search, 100 files in the dependents step and 200 open documents per server (the MCP server keeps 16, 12 and 50, because what it loads stays in memory for the session). Anything beyond SHALL stay marked: a name search that left holders unloaded SHALL be cut (the list, never a write), and a rename or move that left users of the name unsearched SHALL refuse and write nothing. A note or an error of a one-shot process SHALL NOT tell the agent to repeat the command; it SHALL say what was not covered and what the agent can do: search the named files as text, a longer query, `--dry-run` for the known edits, a change by hand, or a place. It SHALL NOT point to the other transport. A wait that a one-shot process cannot make up for later SHALL be longer than in the MCP server: `groot check` SHALL wait up to 30 s for the type check of a file (the MCP server: 5 s).
 
 #### Scenario: A name used in 30 packages
 - **WHEN** 30 packages import a function declared in one package, none has a root config, and `groot refs <name>` runs
@@ -255,15 +303,19 @@ The shell command serves one call and exits, so it SHALL load more per call than
 
 #### Scenario: More importing packages than the budget
 - **WHEN** 106 packages import the function, and `groot rename <name> <new> <file>:<line>` runs
-- **THEN** stderr is one line that starts `groot: rename not started, nothing written:` and says that a repeat does not get further, the exit code is 1, and no file changed; `groot rename <name> <new>` prints the cut list with exit code 2
+- **THEN** stderr is one line, `groot: rename not started, nothing written: <N> files use "<name>" in projects that are not loaded: <files>. Use --dry-run for the edits known now and change the rest by hand`, the exit code is 1, and no file changed; `groot rename <name> <new>` prints the cut list with exit code 2
 
 #### Scenario: Dry run notes
 - **WHEN** `groot rename <name> <new> <file>:<line> --dry-run` leaves files unsearched
-- **THEN** the last note says that one groot run did not load these projects, that a repeat does not get further, and to search these files as text; it does not say `repeat the call`
+- **THEN** the last note is `(search these files as text)`, with the count of files not shown when there are more than 5
 
 #### Scenario: Symbols past the budget
 - **WHEN** `groot symbols <name>` leaves projects unloaded
-- **THEN** the note is `(searched <n> of <m> projects; one groot run loads no more: use a longer query, or rg for the rest)`
+- **THEN** the note is `(searched <n> of <m> projects; use a longer query, or rg for the rest)`
+
+#### Scenario: No repeat advice in a one-shot process
+- **WHEN** the tests run
+- **THEN** a test renders every note and refusal in the one-shot form and fails when one holds `repeat` or `retry`; the importing answer of a frozen language (lsp-lifecycle "Importing answer") is the one listed exception
 
 ### Requirement: Text search
 `groot grep <pattern> [path …]` SHALL search the text of files inside groot, with no external search tool.
@@ -273,7 +325,7 @@ The shell command serves one call and exits, so it SHALL load more per call than
 - **Hits:** a hit is a line with a match. The answer SHALL start with `<n> hits in <m> files`, with ` (showing a-b)` when the page is not all of them, or be `no hits`. Files SHALL be in this order: TS/JS files, then the others after one line `-- not TS/JS: text only --`; inside each part, files outside tests first, then by path. Paths SHALL be relative to the working directory.
 - **Structure:** in a TS/JS file, hits SHALL be grouped under the smallest symbol that holds the line, by the rule of "Symbol around a line" on the server's document symbols, with a header `  <kind> <name> (lines <a>-<b>)` and ` in <kind> <name>` for the next symbol around it; hits outside every symbol SHALL be under `  top level`. Groups SHALL be in the order of their first hit. A hit line SHALL be `    <line>: <text>`. Hits of other files, and of TS/JS files without symbols, SHALL be `  <line>: <text>`. A hit SHALL never be shown under a symbol that the server did not give.
 - **Text:** the source line, trimmed, cut at 100 characters with `…`; when the first match ends past that, the cut SHALL start up to 30 characters before the match, with a leading `…`.
-- **Size:** at most `--limit` hits (default 50) from `--offset` (default 0), in display order. When hits are left, the line `+<n> more hits in <m> files → offset=<k>, or narrow with a path` SHALL follow. An offset past the end SHALL say so (exit 0).
+- **Size:** at most `--limit` hits (default 50) from `--offset` (default 0), in display order. When hits are left, the line `+<n> more hits in <m> files → --offset <k>, or narrow with a path` SHALL follow. An offset past the end SHALL say so (exit 0).
 - **Bound:** symbols SHALL be asked for at most 100 TS/JS files per call (the one-shot budget of files one step opens), in display order; hits in further files SHALL be shown without symbols, with the note `(symbols for the first 100 TS/JS files only: hits in <n> more files are shown without them)`. A file whose symbols the server could not give SHALL be shown without them, with a note.
 - **`--files`:** one line per file, `<path> (<hits>)`, paged by file with `--limit` and `--offset`, with the same header, separator and notes; it SHALL start no language server.
 - **Exit:** 0 with an answer, hits or `no hits`; 1 on an error (stdout empty, one stderr line).
@@ -296,7 +348,7 @@ The shell command serves one call and exits, so it SHALL load more per call than
 
 #### Scenario: Limit
 - **WHEN** `groot grep mergePath --limit 2` runs and there are 10 hits
-- **THEN** the header says `(showing 1-2)`, the last hit line is followed by `+8 more hits in 5 files → offset=2, or narrow with a path`, and `--offset=2` shows hits 3-4
+- **THEN** the header says `(showing 1-2)`, the last hit line is followed by `+8 more hits in 5 files → --offset 2, or narrow with a path`, and `--offset 2` shows hits 3-4
 
 #### Scenario: Tests left out
 - **WHEN** a test file holds 2 hits and `--tests` is not given
@@ -333,3 +385,65 @@ The shell command serves one call and exits, so it SHALL load more per call than
 #### Scenario: Structure bound
 - **WHEN** a page holds hits in 103 TS files
 - **THEN** 100 files are outlined, the other 3 are shown without symbols, and the note says so
+
+### Requirement: Place of a name
+A command that takes a `<name>` SHALL take an optional `<place>` after it: `<file>`, `<file>:<line>` or `<file>:<line>:<col>`. With a column, the position SHALL be that column of that line and no search of the line SHALL happen (position-resolution "Column wins"); the name SHALL still be given, and an error SHALL say so when the column is not inside that name. For `refs`, `impl`, `hover`, `brief` and `rename` the argument after the name (after the new name for `rename`) SHALL always be the place, whatever its text. A ready command in a list SHALL carry `<file>:<line>`.
+
+#### Scenario: Column from a note
+- **WHEN** an answer ends with `(2 more on line: cols 30, 51)` and the agent runs the same command with `:30` added to the place
+- **THEN** the answer is for the match at column 30, with no "more on line" note
+
+#### Scenario: A plain file name after a single name
+- **WHEN** `groot refs greet index.ts` runs
+- **THEN** `index.ts` is the file of `greet`
+
+### Requirement: Check files
+`groot check <file> [<file> …]` SHALL print the diagnostics text of the diagnostics spec for 1 to 20 files, for the content on disk at the time of the call. The text and its meaning SHALL be the same in the shell and over MCP; only the time differs (a one-shot call starts the language server and loads what the files import; the MCP server has it loaded). No text of groot SHALL promise a speed. When the type check of a file did not finish within the wait, the file's section SHALL say so (the header `<file> — not finished`, then `(the type check did not finish in <N> s; errors may be missing)`), never `clean`.
+
+#### Scenario: Clean files
+- **WHEN** `groot check src/a.ts src/b.ts` runs and both files have no error or warning
+- **THEN** stdout is `clean: src/a.ts, src/b.ts` and the exit code is 0
+
+#### Scenario: Errors only
+- **WHEN** `groot check src/a.ts --severity error` runs on a file with one error and two warnings
+- **THEN** only the error is listed
+
+#### Scenario: Too many files
+- **WHEN** `groot check` gets 21 files
+- **THEN** the result is a usage error
+
+#### Scenario: Check not finished
+- **WHEN** no diagnostics for the file's content arrive within the wait
+- **THEN** the file's section holds the "did not finish" note and the file is not in the `clean:` line
+
+### Requirement: One wording
+Every hint, note and error that groot prints SHALL use the words of the command line, and SHALL be the same text in the shell and over MCP:
+- A hint to get more SHALL be the flag as the agent types it: `--offset 30`, `--limit 50`, `--depth 2`, `--snippets`, `--dry-run`. This holds for every command, `grep` included (`+<n> more hits in <m> files → --offset <k>, or narrow with a path`).
+- A pointer to another capability SHALL be a command: `groot symbols <name>`, `groot hover`, `groot refs`, `groot check`.
+- No text SHALL name an MCP tool of the old API (`lsp_…`, `symbol_brief`), a JSON argument (`dryRun`, `offset=`, `limit=`, `depth=`, `snippets=`), or a tool of one client (such as `Read`).
+- No text SHALL say `retry`. Where running the same command again helps in both transports (a file changed during a rename), the text SHALL say `run the command again`.
+
+A process that stays alive (the MCP server) keeps what it loaded. Where a repeat of the same command really continues the work there, its text MAY add one clause that starts with `repeat the command` (to load more projects or files, or after a server that was still loading). This clause, and `groot_status` as the place to look while a server imports a project, SHALL be the only words that a one-shot process does not print.
+
+#### Scenario: Paging hint
+- **WHEN** a references answer is cut
+- **THEN** its last line is `+K more → --offset <next>`
+
+#### Scenario: Word scan
+- **WHEN** the tests run
+- **THEN** a test scans every golden file and every formatter and note source and fails on `lsp_`, `symbol_brief`, `dryRun`, `offset=`, `limit=`, `depth=`, `snippets=` or `retry` in printed text
+
+#### Scenario: The same note in both transports
+- **WHEN** a symbol search leaves projects unloaded in the shell and in the MCP server
+- **THEN** the shell note is `(searched <n> of <m> projects; use a longer query, or rg for the rest)` and the MCP note differs from it only by the clause `repeat the command to load more, or ` after the semicolon
+
+### Requirement: Every command over both transports
+Every command of this spec, the ones added before this change included (`at`, `grep`, several names in `def`), SHALL run through the MCP `groot` tool with the same words and the same text as in a shell (see mcp-server "Same answer as the shell command"). No command SHALL exist in one transport only, except that `groot_status` is an MCP tool and not a command (a one-shot process has no state to show).
+
+#### Scenario: Text search over MCP
+- **WHEN** the `groot` tool gets `grep -F 'p.replace(/' src`
+- **THEN** the text is the stdout of `groot grep -F 'p.replace(/' src`
+
+#### Scenario: Symbol around a line over MCP
+- **WHEN** the `groot` tool gets `at src/store.ts:19 --no-body`
+- **THEN** the text is the stdout of `groot at src/store.ts:19 --no-body`

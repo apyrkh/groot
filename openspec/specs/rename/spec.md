@@ -6,18 +6,18 @@
 ## Requirements
 
 ### Requirement: Input
-`lsp_rename` SHALL take the common position input (`file`, `line`, `symbol`, `column`, `occurrence`), `newName` (required, not empty, no whitespace) and `dryRun` (default false). The symbol SHALL be resolved by the A2 rules.
+`lsp_rename` SHALL take the common position input (`file`, `line`, `symbol`, `column`), `newName` (required, not empty, no whitespace) and `dryRun` (default false). The symbol SHALL be resolved by the A2 rules.
 
 #### Scenario: Bad new name
 - **WHEN** `newName` is empty or has whitespace
-- **THEN** the result is an input error and nothing is sent to the server
+- **THEN** the result is the input error `bad new name: must not be empty or contain whitespace` and nothing is sent to the server
 
 #### Scenario: Same name
 - **WHEN** `newName` equals the current name
 - **THEN** the result is an error saying the name is unchanged, and nothing is written
 
 ### Requirement: Rename check and edit request
-The tool SHALL open the dependent projects of the symbol and wait for readiness before it asks for the edit, so cross-package uses are included. When the server supports `prepareRename`, the tool SHALL call it first, and a refusal SHALL give a clear "cannot rename here" error. When the server rejects `newName` or the rename, its message SHALL be returned as an error and nothing written. When files that use the name lie in projects that are not loaded (see read-tools "Dependents before references"), a real rename SHALL refuse with a one-line reason that names the files (at most 5, with a count) and writes nothing; `dryRun` SHALL go on and show the same `not searched:` lines. The reason SHALL say how many repeat calls load the rest; when the files cannot all stay open at once, it SHALL say that repeat calls do not help and point to `dryRun` and a manual edit. When the walk limit was hit, the capped note SHALL be shown too. The schema is unchanged.
+The tool SHALL open the dependent projects of the symbol and wait for readiness before it asks for the edit, so cross-package uses are included. When the server supports `prepareRename`, the tool SHALL call it first, and a refusal SHALL give a clear "cannot rename here" error. When the server rejects `newName` or the rename, its message SHALL be returned as an error and nothing written. When files that use the name lie in projects that are not loaded (see read-tools "Dependents before references"), a real rename SHALL refuse with a one-line reason that names the files (at most 5, with a count) and writes nothing; a dry run SHALL go on and show the same `not searched:` lines. The reason SHALL start `rename not started, nothing written:` and SHALL name the way on with the flag: `use --dry-run for the edits known now and change the rest by hand`. In a process that stays alive (the MCP server), where a repeat loads more, it SHALL add the clause `repeat the command to load them (<N> more calls), or ` before that way; the clause SHALL be left out when the files cannot all stay open at once, and in a one-shot process. When the walk limit was hit, the capped note SHALL be shown too.
 
 #### Scenario: Not renameable position
 - **WHEN** the position is not a renameable symbol (a keyword, a string, whitespace)
@@ -28,8 +28,8 @@ The tool SHALL open the dependent projects of the symbol and wait for readiness 
 - **THEN** the result is an error with the reason and no file changes
 
 #### Scenario: Server still warming up
-- **WHEN** readiness hit its cap and `dryRun` is false
-- **THEN** nothing is written and the result says to retry
+- **WHEN** readiness hit its cap and the call is not a dry run
+- **THEN** nothing is written, and the result says that the server was still loading and names `--dry-run`
 
 ### Requirement: Edit validation
 The tool SHALL accept `changes` and `documentChanges` with text edits. When an edit has a non-empty `documentChanges`, the tool SHALL use only them and ignore `changes` (the LSP rule; jdtls sends both). It SHALL also accept a file rename operation when the engine asked for file renames (groot then declares `documentChanges` and the resource operations `create`, `rename` and `delete`, because jdtls sends a file rename only when all three are declared). A file rename SHALL be accepted only when its source is an existing file, both paths are inside the root and not in an ignored directory, and the target does not exist. Text edits of a renamed file MAY name its old or its new path; both SHALL apply to its content. An edit that covers several uses at once (jdtls merges the edits of a file into one wide edit) SHALL be split into one edit per use when its only change is the old name to the new name at whole-identifier places; any other edit SHALL still have to replace exactly the old name. The tool SHALL refuse the whole rename, with a clear message and no write, when the edit holds a create or delete operation, a file rename that breaks a rule above or comes from an engine that did not ask for it, a file outside the workspace root, or a file under `node_modules`, `.git` or another ignored directory, or when edits of one file overlap.

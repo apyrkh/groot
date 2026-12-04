@@ -1,6 +1,6 @@
 # Benchmarks
 
-Since 2026-12-05 groot has one API: a command line, sent through the `groot` shell command or through the MCP tool `groot` (see `openspec/changes/mcp-sync`). The first sections below are measured on that API. Every section that was measured on the 10 typed MCP tools of 0.6 says so in its heading. Those numbers are history: they are kept as they were, and no total adds old and new rows.
+Since 2026-12-05 groot has one API: a command line, sent through the `groot` shell command or through the MCP tool `groot` (see `openspec/changes/archive/2026-12-05-mcp-sync`). The first sections below are measured on that API. Every section that was measured on the 10 typed MCP tools of 0.6 says so in its heading. Those numbers are history: they are kept as they were, and no total adds old and new rows.
 
 ## Session cost
 

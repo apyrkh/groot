@@ -17,7 +17,7 @@
 - **THEN** the result is an input error
 
 ### Requirement: Output format
-The output SHALL list first, in the given order, every file that has something to report: a file with diagnostics of the chosen severity, a file that failed (see "Errors per file"), and a clean file whose result may be stale (it keeps its note). Each such file section SHALL start with `<path> — <counts>` where counts is `N error(s)` and/or `N warning(s)` (and `N info`, `N hint` for `all`), or `clean` for a stale clean file, and be followed by one line per listed diagnostic: `<S> <line>:<col>  <code> <message>`. `S` is `E`, `W`, `I` or `H`. Positions are 1-based. Diagnostics are ordered by severity, then position. Messages are one line. Paths are relative to the root. `severity` keeps its meaning: `error` lists errors, `warning` (default) errors and warnings, `all` also info and hints. A file with no diagnostics of the chosen severity is clean.
+The output SHALL list first, in the given order, every file that has something to report: a file with diagnostics of the chosen severity, a file that failed (see "Errors per file"), and a file whose type check did not finish within the wait (it keeps its note). Each such file section SHALL start with `<path> — <counts>` where counts is `N error(s)` and/or `N warning(s)` (and `N info`, `N hint` for `all`), or `not finished` for a file with no diagnostics whose type check did not finish, and be followed by one line per listed diagnostic: `<S> <line>:<col>  <code> <message>`. `S` is `E`, `W`, `I` or `H`. Positions are 1-based. Diagnostics are ordered by severity, then position. Messages are one line. Paths are relative to the working directory (see shell-command "Output and exit codes"). `severity` keeps its meaning: `error` lists errors, `warning` (default) errors and warnings, `all` also info and hints. A file with no diagnostics of the chosen severity is clean.
 
 All other clean files SHALL be in one line after the file sections, before any trailing notes. With 1 to 5 clean files, the line names them in the given order: `clean: <path>, <path>`. With more than 5, it is only a count: `clean: <N> files`. When no file is clean, there is no clean line.
 
@@ -42,8 +42,8 @@ All other clean files SHALL be in one line after the file sections, before any t
 - **THEN** the file with the error is listed, and the last line is `clean: 7 files`
 
 #### Scenario: Stale clean file
-- **WHEN** a clean file's diagnostics may be stale
-- **THEN** it keeps its own `<path> — clean` section with the stale note, and it is not in the clean line
+- **WHEN** no diagnostics of a file arrived for its content within the wait
+- **THEN** it keeps its own `<path> — not finished` section with the note `(the type check did not finish in <N> s; errors may be missing)`, and it is not in the clean line
 
 ### Requirement: Fresh in the same call
 `lsp_diagnostics` SHALL sync every requested file with the disk first and SHALL return only diagnostics the server computed for the synced document version or a newer one. A cached result for an older version SHALL never be returned as current. The tool SHALL ask the server directly when it can (standard pull diagnostics, or the engine's own query); otherwise it SHALL wait for the push for that version, then for a quiet period, with a cap of 5 seconds. A change to a file that was not requested but that a requested file depends on SHALL show in the result of the same call.
@@ -66,7 +66,7 @@ All other clean files SHALL be in one line after the file sections, before any t
 
 #### Scenario: Timeout
 - **WHEN** no diagnostics for the synced version arrive within the cap
-- **THEN** the file's section ends with a note that the result may be stale, and the tool does not hang
+- **THEN** the file's section ends with the note `(the type check did not finish in <N> s; errors may be missing)`, and the tool does not hang
 
 ### Requirement: Truncation
 In each file section, errors SHALL be listed first and in full, up to 50. At most 10 warnings SHALL be listed per file. Info and hints (only with `all`) follow. At most 50 diagnostics SHALL be listed per file in total. The header counts SHALL cover all diagnostics.

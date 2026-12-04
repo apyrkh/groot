@@ -6,11 +6,11 @@ The `symbol_brief` operation, reached as `groot brief`, answers "what is this sy
 ## Requirements
 
 ### Requirement: Tool and input
-groot SHALL offer a tool named `symbol_brief` with the common position input of the read tools (`file`, `line` required; `symbol`, `column`, `occurrence` optional) and an optional boolean `body` (default false), the same argument as on `lsp_definition`.
+The core SHALL offer the operation `symbol_brief` with the common position input of the read operations (`file`, `line` required; `symbol`, `column` optional) and an optional boolean `body` (default false), the same argument as on `lsp_definition`. An agent reaches it as `groot brief` (see shell-command).
 
 #### Scenario: Schema
 - **WHEN** a client lists tools
-- **THEN** `symbol_brief` has required properties `file` and `line`, no other required property, and a boolean `body`
+- **THEN** `symbol_brief` is not listed, and `groot brief <name> --body` for a name with one match gives the `symbol_brief` text with the body
 
 ### Requirement: Output shape
 The first line SHALL be `<symbol> — <kind>, <path>:<line>:<col>` for the declaration (the first definition target; paths relative to the workspace root, absolute when outside it); `<kind>, ` is left out when the kind is unknown, and ` (+N more definitions)` is added when the server returns more than one target. Then, each on its own line indented two spaces, the signature (the hover's first block on one line, at most 200 characters) and the first documentation line (at most 120 characters, no `@tag` lines, no markdown rule lines such as `---`); either is left out when there is none. The last line SHALL be `N refs in M files · callers: <path>:<line> <name>, … (+K)`: at most 5 callers sorted by path and position, `<line>` the first call site in that caller, `(+K)` the callers not shown. With no references it SHALL be `0 refs`. No definition SHALL print `no definition found for <symbol> at <line>:<col>`.

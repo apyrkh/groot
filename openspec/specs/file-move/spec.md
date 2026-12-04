@@ -28,7 +28,7 @@
 - **THEN** the result is an input error, and nothing is sent to the server
 
 ### Requirement: Support check
-The tool SHALL use the server only when it declared `workspace/willRenameFiles` support in its capabilities. Otherwise it SHALL return a one-line error that names the engine, says that it cannot update imports for a file move, and advises to move the file by hand and run `lsp_diagnostics`; nothing SHALL be written. An engine MAY refuse a kind of move it is known to get wrong, with a one-line reason; the tool SHALL return that reason as the error and write nothing. The tool itself SHALL hold no language rules for this.
+The tool SHALL use the server only when it declared `workspace/willRenameFiles` support in its capabilities. Otherwise it SHALL return a one-line error that names the engine, says that it cannot update imports for a file move, and advises to move the file by hand and run `groot check` on the importers; nothing SHALL be written. An engine MAY refuse a kind of move it is known to get wrong, with a one-line reason; the tool SHALL return that reason as the error and write nothing. The tool itself SHALL hold no language rules for this.
 
 #### Scenario: Server without support
 - **WHEN** the Python root is served by `pyright`, which has no `willRenameFiles`
@@ -40,7 +40,7 @@ The tool SHALL use the server only when it declared `workspace/willRenameFiles` 
 
 #### Scenario: New package on jdtls
 - **WHEN** a dry run moves a Java file into a folder that does not exist
-- **THEN** the result is the engine's error (run without dryRun: the tool creates the folder first), and no file changes
+- **THEN** the result is the engine's error (run without `--dry-run`: `groot mv` creates the folder first), and no file changes
 
 #### Scenario: New package on jdtls, real move
 - **WHEN** a real move puts a Java file into a folder that does not exist
@@ -85,10 +85,10 @@ A real move SHALL create the missing folders of `newPath` and announce them to t
 - **THEN** the first importer has its old content, `newPath` and any new folder do not exist, the old file is unchanged, and the result is an error
 
 ### Requirement: Sync after the move
-After a real move, the server SHALL hear of it: the old path closed, a `workspace/didChangeWatchedFiles` with the old path deleted, the new path created and every edited file changed (as a client file watcher would send), a `workspace/didRenameFiles` when the server declared it, the new path opened, and every edited file synced (`didChange`). A failure in this step SHALL NOT undo the write: the answer SHALL say the move was applied and add one note to run `lsp_diagnostics`, and one warning line SHALL be logged to stderr.
+After a real move, the server SHALL hear of it: the old path closed, a `workspace/didChangeWatchedFiles` with the old path deleted, the new path created and every edited file changed (as a client file watcher would send), a `workspace/didRenameFiles` when the server declared it, the new path opened, and every edited file synced (`didChange`). A failure in this step SHALL NOT undo the write: the answer SHALL say the move was applied and add one note to run `groot check`, and one warning line SHALL be logged to stderr.
 
 #### Scenario: Follow-up call
-- **WHEN** `lsp_diagnostics` is called on an importer after a move
+- **WHEN** `groot check` runs on an importer after a move
 - **THEN** it reports no "cannot find module" error for the moved file
 
 #### Scenario: Move back on jdtls

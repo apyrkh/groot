@@ -21,11 +21,11 @@ The core SHALL expose `run(name, args, { root, signal })` that resolves to `{ te
 - **THEN** it fails if any file outside the MCP front-end imports `@modelcontextprotocol/*`
 
 ### Requirement: Neutral argument spec
-Each tool SHALL declare its arguments once, in one table: name, type (`string`, `number`, `boolean`, `string[]`), required flag, default, limits and a short description. A JSON schema for each tool SHALL be derived from that table, and arguments SHALL be validated against it before the tool runs.
+Each tool SHALL declare its arguments once, in one table: name, type (`string`, `number`, `boolean`, `string[]`), required flag, default, and limits. Arguments SHALL be validated against the table before the tool runs. The table SHALL hold no description text and no JSON schema SHALL be derived from it: an agent never sees these arguments, only the command line (see shell-command and mcp-server).
 
 #### Scenario: Schema derived from the table
 - **WHEN** a tool declares a required `file: string` and an optional `limit: number` with default 30
-- **THEN** the derived JSON schema has both properties with their types, `required: ["file"]`, and the default
+- **THEN** validation requires `file`, fills `limit` with 30 when it is not given, and no JSON schema of the tool is built or sent to a client
 
 #### Scenario: Invalid arguments
 - **WHEN** `run` gets a missing required argument or a value of the wrong type
@@ -61,11 +61,11 @@ The core SHALL get its logger, runtime adapter, providers and timing settings as
 - **THEN** each one starts its own servers and logs only to its own logger
 
 ### Requirement: Warming-up note
-When a tool's request runs before the server is ready (the readiness cap was hit), the core SHALL give the tool a note in the form `(server warming up, 8.2s — retry)` with the real elapsed seconds, so no answer is silently empty.
+When a tool's request runs before the server is ready (the readiness cap was hit), the core SHALL give the tool a note in the form `(the language server was still loading after 8.2 s; the answer may be incomplete)` with the real elapsed seconds, so no answer is silently empty. In a process that stays alive (the MCP server), where the server goes on loading, the note SHALL be `(the language server was still loading after 8.2 s; the answer may be incomplete; repeat the command)`.
 
 #### Scenario: Cap hit
 - **WHEN** readiness hits its cap after 15.0 s and the tool still answers
-- **THEN** the tool can append `(server warming up, 15.0s — retry)` to its text
+- **THEN** the tool can append `(the language server was still loading after 15.0 s; the answer may be incomplete)` to its text, with `; repeat the command` before the bracket closes in the MCP server
 
 ### Requirement: Workspace servers without a file
 The tool context SHALL offer `workspaces()` for tools that have no file. For each provider that has source files under the root (one walk of the root, bounded like the dependents scan) it SHALL start or reuse the server of the root, open the files the warm-up needs (see `workspace-symbol`), wait for readiness and return the handle, the provider, the warm-up result and a warming time when readiness hit its cap. A provider that fails to start SHALL be skipped with a log line while another succeeded; if none succeeded, the error SHALL be thrown. The servers SHALL be released at the end of the call like those of `server(file)`.
