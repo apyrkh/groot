@@ -37,6 +37,15 @@ describe("groot bin", () => {
     expect(run("--version")).toEqual({ out: `groot ${pkg.version}\n`, err: "", code: 0 });
   });
 
+  test("a reader that stops early is not a crash", () => {
+    // `true` exits before groot writes, so the write hits a closed pipe.
+    const res = spawnSync("sh", ["-c", `node "${groot}" --help | true`], {
+      cwd: fx.dir,
+      encoding: "utf8",
+    });
+    expect(res.stderr).toBe("");
+  });
+
   test("instructions prints the shipped file", () => {
     const out = run("instructions");
     expect(out.code).toBe(0);

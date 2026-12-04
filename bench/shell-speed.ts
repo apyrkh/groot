@@ -46,7 +46,7 @@ let name: string | undefined;
 for (const f of sources.slice(0, 40)) {
   const outline = call(["outline", f, "--depth", "1"]);
   if (outline.code !== 0) continue;
-  for (const m of outline.out.matchAll(/^\d+\s+(?:export\s+)?(?:function|class)\s+([\w$]+)/gm)) {
+  for (const m of outline.out.matchAll(/^\s*\d+\s+(?:export\s+)?(?:function|class)\s+([\w$]+)/gm)) {
     const n = m[1] as string;
     if (call(["refs", n]).code === 0) {
       file = f;
@@ -61,6 +61,12 @@ if (!file || !name) {
   process.exit(1);
 }
 
+// A file that `mv` does not refuse (for example one used under node_modules through a link);
+// else the first one, and the row shows exit 1 (a refusal after the same server work).
+const movedPath = (f: string) => f.replace(/(\.[^./]+)$/, ".moved$1");
+const movable =
+  sources.slice(0, 10).find((f) => call(["mv", f, movedPath(f), "--dry-run"]).code === 0) ?? file;
+
 const cases: [string, string[]][] = [
   ["--help (no server)", ["--help"]],
   ["outline", ["outline", file]],
@@ -68,7 +74,7 @@ const cases: [string, string[]][] = [
   ["refs", ["refs", name]],
   ["def", ["def", name]],
   ["rename --dry-run", ["rename", name, `${name}Renamed`, "--dry-run"]],
-  ["mv --dry-run", ["mv", file, file.replace(/(\.[^./]+)$/, ".moved$1"), "--dry-run"]],
+  ["mv --dry-run", ["mv", movable, movedPath(movable), "--dry-run"]],
 ];
 
 console.log(`files: ${files.length} TS/JS files in git, ${sources.length} outside tests`);

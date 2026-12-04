@@ -140,6 +140,11 @@ export function createNodeRuntime(): Runtime {
     },
     writeStdout: (text) =>
       new Promise<void>((resolve) => {
+        // A reader that stops early (`groot refs x | head`) closes the pipe: not a crash.
+        if (process.stdout.listenerCount("error") === 0)
+          process.stdout.on("error", (e: NodeJS.ErrnoException) => {
+            if (e.code !== "EPIPE") throw e;
+          });
         process.stdout.write(text, () => resolve());
       }),
     argv: process.argv.slice(2),
