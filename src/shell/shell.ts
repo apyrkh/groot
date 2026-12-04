@@ -607,6 +607,7 @@ async function atCommand(
     const seen = byKey.get(key);
     if (seen) {
       if (!seen.lines.includes(line)) seen.lines.push(line);
+      seen.lines.sort((a, b) => a - b);
       continue;
     }
     const item: AtFound = { key, file: q(typed), lines: [line], data, symbol, parent };

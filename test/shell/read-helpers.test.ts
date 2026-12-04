@@ -62,6 +62,13 @@ describe("groot at", () => {
     );
   });
 
+  test("lines in one symbol are listed in ascending order, whatever the order asked", async () => {
+    const out = await sh("at", "src/store.ts:12", "src/store.ts:10", "--no-body");
+    expect(out.stdout.split("\n")[0]).toBe(
+      "src/store.ts:10,12 → method add (lines 9-13) in class Store (lines 6-14)",
+    );
+  });
+
   test("--no-body: the header and the line of the name", async () => {
     const out = await sh("at", "src/store.ts:19", "--no-body");
     expect(out).toEqual({

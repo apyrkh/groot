@@ -156,6 +156,7 @@ export const outlineTool: ToolSpec = {
     );
     const lines = splitLines(server.text);
     const nodes = toNodes(raw ?? [], lines, server.provider.outlineLabel);
+    let all: OutlineNode[] | undefined;
     return {
       text: formatOutline({
         file: displayPath(server.handle.root, server.path),
@@ -166,7 +167,11 @@ export const outlineTool: ToolSpec = {
       data: {
         path: server.path,
         lines,
-        nodes: toNodes(raw ?? [], lines, server.provider.outlineLabel, true),
+        // Built on first read: the MCP server never reads data, so it pays nothing for locals.
+        get nodes() {
+          all ??= toNodes(raw ?? [], lines, server.provider.outlineLabel, true);
+          return all;
+        },
       } satisfies OutlineData,
     };
   },
