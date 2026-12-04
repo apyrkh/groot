@@ -1,0 +1,214 @@
+{
+ "date": "2026-12-04T16:05:19.280Z",
+ "runs": 3,
+ "rows": [
+  {
+   "repo": "hono",
+   "source": "tree-sitter",
+   "budget": 4000,
+   "wallMs": [
+    446,
+    446,
+    436
+   ],
+   "files": 315,
+   "mapMs": 327,
+   "tokens": 3963,
+   "fullTokens": 29286,
+   "levels": [
+    17,
+    2,
+    0,
+    36,
+    3,
+    11
+   ],
+   "symbols": 1212,
+   "exported": 680,
+   "methods": 158,
+   "cutSignatures": 28,
+   "lastLine": "map: 17 of 69 folders full, 2 at method names, 36 at names, 3 at exported names, 11 at counts (full map N tokens, budget 4000); left out: 154 method signatures, 1166 symbol signatures. Map a subfolder or raise --budget for more."
+  },
+  {
+   "repo": "hono",
+   "source": "tree-sitter",
+   "budget": 100000,
+   "wallMs": [
+    428
+   ],
+   "files": 315,
+   "mapMs": 326,
+   "tokens": 29253,
+   "fullTokens": 29286,
+   "levels": [
+    69,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "symbols": 1212,
+   "exported": 680,
+   "methods": 158,
+   "cutSignatures": 18,
+   "lastLine": "map: full (budget 100000)"
+  },
+  {
+   "repo": "hono",
+   "source": "lsp",
+   "budget": 4000,
+   "wallMs": [
+    833,
+    882,
+    892
+   ],
+   "files": 315,
+   "mapMs": 749,
+   "tokens": 3989,
+   "fullTokens": 30982,
+   "levels": [
+    21,
+    1,
+    1,
+    31,
+    3,
+    12
+   ],
+   "symbols": 1365,
+   "exported": 778,
+   "methods": 183,
+   "cutSignatures": 8,
+   "lastLine": "map: 21 of 69 folders full, 1 at method names, 1 at no methods, 31 at names, 3 at exported names, 12 at counts (full map N tokens, budget 4000); left out: 177 method signatures, 1297 symbol signatures. Map a subfolder or raise --budget for more."
+  },
+  {
+   "repo": "hono",
+   "source": "lsp",
+   "budget": 100000,
+   "wallMs": [
+    833
+   ],
+   "files": 315,
+   "mapMs": 719,
+   "tokens": 30934,
+   "fullTokens": 30982,
+   "levels": [
+    69,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "symbols": 1365,
+   "exported": 778,
+   "methods": 183,
+   "cutSignatures": 8,
+   "lastLine": "map: full (budget 100000)"
+  },
+  {
+   "repo": "tse",
+   "source": "tree-sitter",
+   "budget": 4000,
+   "wallMs": [
+    171,
+    157,
+    158
+   ],
+   "files": 56,
+   "mapMs": 59,
+   "tokens": 3948,
+   "fullTokens": 8660,
+   "levels": [
+    4,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   "symbols": 355,
+   "exported": 156,
+   "methods": 40,
+   "cutSignatures": 33,
+   "lastLine": "map: 4 of 6 folders full, 2 at names (full map N tokens, budget 4000); left out: 36 method signatures, 242 symbol signatures. Map a subfolder or raise --budget for more."
+  },
+  {
+   "repo": "tse",
+   "source": "tree-sitter",
+   "budget": 100000,
+   "wallMs": [
+    158
+   ],
+   "files": 56,
+   "mapMs": 60,
+   "tokens": 8666,
+   "fullTokens": 8660,
+   "levels": [
+    6,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "symbols": 355,
+   "exported": 156,
+   "methods": 40,
+   "cutSignatures": 28,
+   "lastLine": "map: full (budget 100000)"
+  },
+  {
+   "repo": "tse",
+   "source": "lsp",
+   "budget": 4000,
+   "wallMs": [
+    244,
+    236,
+    237
+   ],
+   "files": 56,
+   "mapMs": 133,
+   "tokens": 3699,
+   "fullTokens": 8012,
+   "levels": [
+    4,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   "symbols": 371,
+   "exported": 165,
+   "methods": 40,
+   "cutSignatures": 12,
+   "lastLine": "map: 4 of 6 folders full, 2 at names (full map N tokens, budget 4000); left out: 36 method signatures, 255 symbol signatures. Map a subfolder or raise --budget for more."
+  },
+  {
+   "repo": "tse",
+   "source": "lsp",
+   "budget": 100000,
+   "wallMs": [
+    237
+   ],
+   "files": 56,
+   "mapMs": 135,
+   "tokens": 8019,
+   "fullTokens": 8012,
+   "levels": [
+    6,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "symbols": 371,
+   "exported": 165,
+   "methods": 40,
+   "cutSignatures": 13,
+   "lastLine": "map: full (budget 100000)"
+  }
+ ]
+}

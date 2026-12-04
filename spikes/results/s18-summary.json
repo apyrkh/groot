@@ -1,0 +1,345 @@
+{
+ "arms": {
+  "plain": {
+   "runs": 9,
+   "mapCalledRuns": 0,
+   "mapFirstMoveRuns": 0,
+   "listCalls": 5,
+   "orientCalls": 32,
+   "orientTokens": 31226,
+   "toolOutputTokens": 44750,
+   "turnsMedian": 5,
+   "toolCalls": 52,
+   "costUsd": 0.876,
+   "score": 61,
+   "perTask": {
+    "A": {
+     "orientTokens": [
+      4532,
+      2623,
+      1902
+     ],
+     "toolOutputTokens": [
+      4532,
+      3186,
+      2354
+     ],
+     "turns": [
+      5,
+      6,
+      5
+     ],
+     "toolCalls": [
+      4,
+      5,
+      4
+     ],
+     "costUsd": [
+      0.086,
+      0.075,
+      0.065
+     ],
+     "scores": [
+      8,
+      8,
+      8
+     ]
+    },
+    "B": {
+     "orientTokens": [
+      3163,
+      3099,
+      4392
+     ],
+     "toolOutputTokens": [
+      3412,
+      3689,
+      4392
+     ],
+     "turns": [
+      5,
+      5,
+      4
+     ],
+     "toolCalls": [
+      4,
+      4,
+      3
+     ],
+     "costUsd": [
+      0.084,
+      0.083,
+      0.078
+     ],
+     "scores": [
+      6,
+      6,
+      5
+     ]
+    },
+    "C": {
+     "orientTokens": [
+      2235,
+      5411,
+      3869
+     ],
+     "toolOutputTokens": [
+      6884,
+      8520,
+      7781
+     ],
+     "turns": [
+      1,
+      1,
+      1
+     ],
+     "toolCalls": [
+      11,
+      7,
+      10
+     ],
+     "costUsd": [
+      0.142,
+      0.124,
+      0.139
+     ],
+     "scores": [
+      7,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  "groot": {
+   "runs": 9,
+   "mapCalledRuns": 0,
+   "mapFirstMoveRuns": 0,
+   "listCalls": 4,
+   "orientCalls": 32,
+   "orientTokens": 21970,
+   "toolOutputTokens": 37811,
+   "turnsMedian": 5,
+   "toolCalls": 56,
+   "costUsd": 0.841,
+   "score": 54,
+   "perTask": {
+    "A": {
+     "orientTokens": [
+      1101,
+      1420,
+      1109
+     ],
+     "toolOutputTokens": [
+      1431,
+      1846,
+      2589
+     ],
+     "turns": [
+      5,
+      7,
+      6
+     ],
+     "toolCalls": [
+      4,
+      6,
+      5
+     ],
+     "costUsd": [
+      0.063,
+      0.071,
+      0.07
+     ],
+     "scores": [
+      7,
+      8,
+      8
+     ]
+    },
+    "B": {
+     "orientTokens": [
+      3053,
+      3647,
+      3504
+     ],
+     "toolOutputTokens": [
+      4660,
+      3647,
+      3504
+     ],
+     "turns": [
+      5,
+      5,
+      5
+     ],
+     "toolCalls": [
+      4,
+      4,
+      4
+     ],
+     "costUsd": [
+      0.09,
+      0.081,
+      0.082
+     ],
+     "scores": [
+      5,
+      5,
+      4
+     ]
+    },
+    "C": {
+     "orientTokens": [
+      5390,
+      207,
+      2539
+     ],
+     "toolOutputTokens": [
+      7309,
+      5365,
+      7460
+     ],
+     "turns": [
+      2,
+      1,
+      1
+     ],
+     "toolCalls": [
+      8,
+      11,
+      10
+     ],
+     "costUsd": [
+      0.134,
+      0.12,
+      0.13
+     ],
+     "scores": [
+      5,
+      6,
+      6
+     ]
+    }
+   }
+  },
+  "map": {
+   "runs": 9,
+   "mapCalledRuns": 7,
+   "mapFirstMoveRuns": 7,
+   "listCalls": 5,
+   "orientCalls": 32,
+   "orientTokens": 34795,
+   "toolOutputTokens": 41388,
+   "turnsMedian": 4,
+   "toolCalls": 45,
+   "costUsd": 0.832,
+   "score": 56,
+   "perTask": {
+    "A": {
+     "orientTokens": [
+      3601,
+      3802,
+      2944
+     ],
+     "toolOutputTokens": [
+      4680,
+      4226,
+      3512
+     ],
+     "turns": [
+      6,
+      5,
+      4
+     ],
+     "toolCalls": [
+      5,
+      4,
+      3
+     ],
+     "costUsd": [
+      0.087,
+      0.079,
+      0.068
+     ],
+     "scores": [
+      8,
+      8,
+      6
+     ]
+    },
+    "B": {
+     "orientTokens": [
+      4348,
+      2548,
+      3772
+     ],
+     "toolOutputTokens": [
+      4348,
+      2548,
+      3772
+     ],
+     "turns": [
+      2,
+      4,
+      5
+     ],
+     "toolCalls": [
+      1,
+      3,
+      4
+     ],
+     "costUsd": [
+      0.072,
+      0.068,
+      0.087
+     ],
+     "scores": [
+      5,
+      6,
+      5
+     ]
+    },
+    "C": {
+     "orientTokens": [
+      5470,
+      5777,
+      2533
+     ],
+     "toolOutputTokens": [
+      6337,
+      6907,
+      5058
+     ],
+     "turns": [
+      1,
+      1,
+      1
+     ],
+     "toolCalls": [
+      8,
+      8,
+      9
+     ],
+     "costUsd": [
+      0.131,
+      0.127,
+      0.113
+     ],
+     "scores": [
+      5,
+      7,
+      6
+     ]
+    }
+   }
+  }
+ },
+ "verdict": {
+  "calledRuns": "7 of 9",
+  "orientDropPct": -58,
+  "totalDropPct": -9,
+  "scoreMap": 56,
+  "scoreGroot": 54,
+  "build": false
+ }
+}

@@ -1,0 +1,17 @@
+#!/bin/sh
+# S18 spike dispatcher: `groot map …` goes to the prototype, every other command to the built groot.
+# The probe copies this file next to a logging wrapper; GROOT_JS and S18_DIR may be set by the caller.
+here=$(cd "$(dirname "$0")" && pwd)
+S18_DIR=${S18_DIR:-$here/..}
+GROOT_JS=${GROOT_JS:-$S18_DIR/../dist/groot.js}
+if [ "$1" = "map" ]; then
+  shift
+  exec bun "$S18_DIR/s18-map.ts" "$@"
+fi
+if [ "$1" = "--help" ] || [ "$1" = "help" ]; then
+  node "$GROOT_JS" "$@"
+  code=$?
+  echo "  groot map [<folder>] [--budget N] - files of a folder with their top-level symbols, one call"
+  exit $code
+fi
+exec node "$GROOT_JS" "$@"

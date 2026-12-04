@@ -1121,6 +1121,46 @@ Per project (sessions / TS-JS sessions / tool calls / shell searches, symbol-onl
 
 Difference from the first throwaway scan (three largest projects): symbol-name searches are 16-20% of shell searches here, not 12-16%, because this script reads flags with an argument (`-g`, `-t`, `-A`) and `-e` correctly and counts a tool call once. Multi-file identifier renames with `sed` are 1 per project, not 7-23: the throwaway rule matched any `s/x/y/` text, including path edits like `s/project/view/`; this one needs a real identifier swap (`s/old/new/`, whole words) in a `sed -i` or `perl -pi` command, so it may miss swaps written with other regex forms. Code read through `cat`/`sed` is shown in tokens here, not as a share of tool output, so it is not comparable. The Read tool is 1-2% of calls here, not 3-4%: this scan counts code files only.
 
+### Spike S18 result (2026-12-04): agents call `groot map`, but it does not shrink orientation; do not build
+
+D9 item 5 (`map-recheck`). Scripts `spikes/s18-orientation.ts` (session scan), `spikes/s18-map.ts` with `spikes/s18/render.ts` and `spikes/s18/map-lsp.ts` (prototype), `spikes/s18/groot` (dispatcher), `spikes/s18-sources.ts` (sources), `spikes/s18-probe.ts` and `spikes/s18-summary.ts` (probe). Raw data `spikes/results/s18-*` (counts only). Claude Code 2.1.336, sonnet, effort medium, tsgo. Probe spend $2.55 (cap $3).
+
+**1. Orientation work in real sessions** (`--until 2026-12-04T13:00:00Z`, 49 sessions that touched TS/JS code, 459 agents of which 410 subagents, 23,030 tool calls, about 14.2M tokens of tool output; tokens are chars/4). An orientation run is 3 or more calls in a row by one agent that only list or skim: `ls`, `find`, `fd`, `tree`, `eza`, Glob, `wc -l`, `rg --files`, `git ls-files`, `head` of several files, whole-file reads (Read with no range, `cat`, `nl`) of files the session does not edit later. A command that mixes a listing with a search or a `sed -n` is not orientation (a name is in mind).
+- Runs: 95 runs, 356 calls (1.5% of all calls), about 845k tokens (6.0% of all tool output). 47 runs hold a listing; only 9 are listings alone; the rest are whole-file reads.
+- Where: start of a main session 3 runs (10k tokens), start of a subagent 12 runs (132k), after a failed search 0 (43 of 1,267 pure searches came back empty), in the middle of work 80 runs (704k).
+- Repeated listings: of the 12 subagent-start runs, 2 list a folder the main agent had listed before, 5 a folder any earlier agent of the session had listed.
+- First move of a fresh subagent: a listing in 18 of 410 (4%), any orientation call in 69 (17%).
+- Without the 3-in-a-row rule: 1,195 orientation calls, about 2.6M tokens (18.4% of tool output). Listings alone are 306 calls, about 575k tokens (4.1%); the rest are 886 whole-file reads of files not edited later.
+- Per project, run share of tool output: 9.3%, 2.8%, 5.5%, 0%, 0.1%, 20.5%, 32.1% (project-1 to project-7; the last two have 2 and 1 sessions).
+- So most orientation is reading whole files in the middle of work, not chains of `ls` and `find`. Listing chains at the start of a subagent are rare (12 in 410 subagents).
+
+**2. The prototype and the two sources.** `groot map [folder] [--budget N]` (default 4,000 tokens): source files grouped by folder, top-level symbols with one-line signatures and lines, methods one level down, tests and fixtures one count per folder. Degrade per folder (the S13 lesson): every folder starts full, and the folder that costs the most drops one level (full → method names → no methods → names → exported names → counts) until the map fits. The last line names how many folders sit at each level and what was left out, with counts. Cold, new process per call, median of 3 (one folder, full map tokens in o200k):
+- hono `src` (190 source files, 125 tests): tree-sitter 0.44 s wall (0.33 s to map), 1,212 symbols, full 29.3k tokens, 18% of signatures cut at 110 characters. Language server (tsgo, one `documentSymbol` per file through groot's own core, in one process): 0.88 s wall (0.75 s to map), 1,365 symbols, full 31.0k, 8% cut. ts-ls instead of tsgo: 2.5 s to map.
+- typescript-eslint `packages/typescript-estree/src` (56 files): tree-sitter 0.16 s, 355 symbols, full 8.7k, 28% cut. Language server 0.24 s, 371 symbols, full 8.0k, 13% cut.
+- At budget 4,000 on hono: 17 (tree-sitter) and 21 (language server) of 69 folders stay full; the rest drop to names, exported names or counts. No single cliff.
+- The private repo's `src` (333 files): language server 0.57 s to map, 0.71 s wall; full map 19.4k tokens; at 4,000 tokens 9 of 33 folders stay full.
+- Content is close. The server lists a few more names (destructured consts, `declare` lines; re-export lists and overloads are folded the same way as tree-sitter). The server's signatures are read from the source text of the declaration line (no parse), so they are cut less, but a multi-line value shows only its first line.
+- Chosen for the probe: the language server. No new dependency (tree-sitter adds about 9 MB unpacked), the same engine as every other `groot` command, under 1 s on 190 files. Tree-sitter is 2 times faster, which does not matter at this size.
+
+**3. Live probe.** A private TS repo of about 45,000 lines, a fresh bare copy per run (`git archive`, no Markdown except one file the code imports, no doc folders, no agent config, `git init`), outside every repo. Three tasks with no domain word for a direct grep: task A, the folders and where a new output format would go; task B, which parts depend on the terminal and which are pure; task C, how a question travels through the code until the answer is printed, given by the main agent to a subagent (Agent tool allowed only in C). Arms, 3 runs each: plain (no groot), groot (`dist/groot.js` on PATH, the `groot instructions` block as `CLAUDE.md`), map (the same, plus `groot map` and one line in the block: `` `groot map <folder>` - the files of a folder with their top-level symbols and one-line signatures, in one call (instead of `ls`, `find` and `cat` to learn a folder) ``). Runner as in S16 (clean env, `--setting-sources project,local`, empty `--strict-mcp-config`, `--no-session-persistence`); the user's own `groot` was taken off PATH. Checklists: 8, 7 and 7 facts (66 points per arm); a fresh agent graded the 27 answers blind to the arm. "Orientation" below = commands with any listing or whole-file segment, plus `groot map`. Sums over 9 runs:
+- plain: orientation 32 calls, 31.2k tokens; tool output 44.8k; turns median 5; 52 tool calls; $0.88; score 61.
+- groot: orientation 32 calls, 22.0k tokens; tool output 37.8k; turns median 5; 56 tool calls; $0.84; score 54.
+- map: `groot map` called in 7 of 9 runs (task A 3/3, B 3/3, C 1/3, in the subagent), always as the first move of that agent; orientation 32 calls, 34.8k tokens (of which `groot map` 19.1k); tool output 41.4k; turns median 4; 45 tool calls; $0.83; score 56.
+- Per run on task A, orientation tokens: groot 1.1k, 1.4k, 1.1k; map 3.6k, 3.8k, 2.9k. On task B: groot 3.1k, 3.6k, 3.5k; map 4.3k, 2.5k, 3.8k. The map replaced most `ls`/`find` (on task A, listing or whole-file commands per run fell from 3-5 to 0-1), but its own answer (2.2k to 4.3k tokens) was bigger than what it replaced.
+- On task C the subagent called the map in 1 of 3 runs; in the other two it started with `cd` and `grep`. In the groot arm two subagents started with `groot symbols`.
+
+**Verdict by the rule** (fixed before the runs): build only if the map arm calls it on its own in at least 6 of 9 runs AND listing/skimming output or total tool output drops by 20% or more against the groot arm with no lower score. Calls: 7 of 9, passes. Output: orientation +58%, total +9% (both rise). Score 56 against 54. **Do not build `groot map`.**
+
+What this means: the S13 question ("would agents call it?") is answered yes in the shell form. The value question is answered no: on these tasks orientation costs 1-5k tokens per run and agents finish in 4-6 turns, so a 2-4k-token map adds more than it saves. In real sessions listing chains are about 4% of tool output; the bigger cost is whole-file reads in the middle of work, which is the `read-recheck` question (D9 item 4), not a map.
+
+**Limits.**
+- n = 3 per arm and task, one repo, one model. Scores (54, 56, 61 of 66) differ by a fact or two per run; the plain arm scoring highest is inside that noise.
+- The bare copy has no `node_modules`; agents read code only, so it did not matter here.
+- The tasks are short orientation questions; a long session that keeps coming back to many folders could use a map more than once. That is not measured.
+- Part 1 is a heuristic: it splits shell commands without a full parser, matches edits to reads by the last two path segments, and counts a command mixed with a search as not orientation. It may undercount orientation that is mixed into other commands.
+- The map's signatures come from source lines, not a parse: a multi-line type shows its first line only.
+- The default budget (4,000) was not tuned; a smaller map (names only) would cost less but carry less.
+
 ---
 
 ## D9. v0.7 — groot in the shell, TypeScript and JavaScript only (planned 2026-12-04)
@@ -1159,6 +1199,7 @@ Build order. `needs` shows the dependencies.
    - Bin name: no popular npm binary is called `groot` (the npm packages `groot` and `groot-cli` have no `bin`; there is no Homebrew formula). The name stays.
 4. `read-recheck` (needs: 3) — a spike. Reading code is the largest cost in real sessions. Does `groot def` or `groot outline` replace `cat`, and what is missing? Candidates: several names in one call; "show the function at this line" for search hits and stack traces.
 5. `map-recheck` (needs: 3) — a spike: `groot map <folder>`, the code map of S13 as a shell command. Build it only if agents call it.
+   **Done 2026-12-04 (S18): do not build. Agents called `groot map` on their own in 7 of 9 runs, as their first move, but the map's output was larger than the listing it replaced (orientation output +58%, total tool output +9% against the groot arm). Orientation runs are about 6% of tool output in real sessions. See "Spike S18 result" above.**
 6. `dogfood-rescan` (needs: 2, 3, and a few days of the user's normal work) — run the usage scan on the new sessions and decide by the stop rule. If agents call `groot` and read less with `cat`, continue. If they ignore it, stop adding features and keep groot as a small tool for safe rename and move.
 7. `release-v0-7` (needs: 6) — version 0.7.0: the `groot` command, `lsp_fix_imports` removed, Python and Java frozen, and a README note on the Codex approval setting from S15. Publishing on npm is the user's step.
 
