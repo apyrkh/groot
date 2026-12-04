@@ -319,6 +319,16 @@ export class ServerHandle {
     return check ? check(input) : Promise.resolve(undefined);
   }
 
+  /** True when the engine names edits unrelated to a file move (`unrelatedMoveEdit`). */
+  get hasUnrelatedMoveEdit(): boolean {
+    return this.sup.setup?.unrelatedMoveEdit !== undefined;
+  }
+
+  /** See `EngineSetup.unrelatedMoveEdit`. */
+  unrelatedMoveEdit(edit: { path: string; oldText: string; newText: string }): boolean {
+    return this.sup.setup?.unrelatedMoveEdit?.(edit) === true;
+  }
+
   /** See `EngineSetup.implementationFromUseSites`. */
   get implementationFromUseSites(): boolean {
     return this.sup.setup?.implementationFromUseSites === true;

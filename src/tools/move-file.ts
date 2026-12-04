@@ -11,6 +11,7 @@ import {
   type FileEdits,
   locateEdits,
   parseWorkspaceEdit,
+  type TextEdit,
 } from "../core/workspace-edit";
 import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
@@ -34,6 +35,9 @@ const CAPPED_NOTE =
   "(not every dependent project was loaded, imports there may be missed — check with lsp_diagnostics)";
 const SYNC_NOTE =
   "(the server was not told of every change; run lsp_diagnostics on the changed files)";
+
+const droppedNote = (edits: number, files: number) =>
+  `(${plural(edits, "edit")} in ${plural(files, "file")} not applied: the server also rewrote paths that do not name the moved file)`;
 
 /** Directories whose files are never edited, whatever the provider says. */
 const ALWAYS_PROTECTED = [".git"];
@@ -288,8 +292,27 @@ async function planAndWrite(
     realpath: (p) => ctx.realpath(p),
     pathKind: (p) => ctx.pathKind(p),
     clientMove: { from, to },
+    ...(handle.hasUnrelatedMoveEdit
+      ? {
+          dropEdit: async (path: string, e: TextEdit) => {
+            if (path === from) return false;
+            // The text the server computed the edit on: its open copy, else the disk without a
+            // BOM (server positions never count it). Not opened here: most such files are
+            // dependency types.
+            const text =
+              handle.snapshot(path)?.text ?? (await ctx.readText(path))?.replace(/^\uFEFF/, "");
+            const at = text === undefined ? undefined : locateEdits(text, [e])?.[0];
+            if (text === undefined || !at) return false;
+            const oldText = text.slice(at.start, at.end);
+            return handle.unrelatedMoveEdit({ path, oldText, newText: e.newText });
+          },
+        }
+      : {}),
   });
   if (!parsed.ok) return err(asMove(parsed.error));
+  const { dropped } = parsed;
+  const notes = [...run.notes];
+  if (dropped) notes.push(droppedNote(dropped.edits, dropped.files));
 
   // The moved file is always written (at its new path), with or without edits.
   const files: FileEdits[] = parsed.files.some((f) => f.path === from)
@@ -359,7 +382,6 @@ async function planAndWrite(
   );
   const mentions = near ? { ...found, lines: found.lines.filter(near.keep) } : found;
 
-  const notes = [...run.notes];
   // No edit while other files still name the old path: the server may be behind (jdtls just
   // after a move) or blind to those files. Writing would leave them broken, so stop.
   // The moved file's own lines (its exports, comments) do not count: they move with it.
@@ -381,6 +403,7 @@ async function planAndWrite(
       [
         `move not done, nothing written: the server returned no import edits, but ${plural(elsewhere.length, "line")} in ${plural(files, "file")} still name the old path. The server may not be up to date: retry in a moment, or move by hand and fix these lines`,
         ...lines,
+        ...(dropped ? [droppedNote(dropped.edits, dropped.files)] : []),
       ].join("\n"),
     );
   }

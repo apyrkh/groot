@@ -1,0 +1,4 @@
+Moved src/math.ts → src/lib/math.ts: 2 edits in 2 files (applied)
+src/index.ts: 1:22
+src/other.ts: 1:28
+(2 edits in 2 files not applied: the server also rewrote paths that do not name the moved file)

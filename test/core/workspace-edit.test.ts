@@ -37,6 +37,29 @@ describe("parseWorkspaceEdit", () => {
     expect(r.ok && r.files[0]?.edits[0]?.range.start.line).toBe(0);
   });
 
+  test("dropEdit: left-out edits are counted and never refused; kept ones are", async () => {
+    const dropEdit = async (_p: string, e: TextEdit) => e.newText === "drop";
+    const r = await parseWorkspaceEdit(
+      {
+        changes: {
+          "file:///w/node_modules/d/a.ts": [edit(0, 0, 1, "drop")],
+          "file:///w/b.ts": [edit(0, 0, 1, "drop"), edit(1, 0, 1)],
+        },
+      },
+      { ...rules, dropEdit },
+    );
+    expect(r).toEqual({
+      ok: true,
+      files: [{ path: "/w/b.ts", edits: [edit(1, 0, 1)] }],
+      dropped: { edits: 2, files: 2 },
+    });
+    const kept = await parseWorkspaceEdit(
+      { changes: { "file:///w/node_modules/d/a.ts": [edit(0, 0, 1, "drop"), edit(1, 0, 1)] } },
+      { ...rules, dropEdit },
+    );
+    expect(kept.ok).toBe(false);
+  });
+
   test("documentChanges win over changes", async () => {
     const r = await parseWorkspaceEdit(
       {

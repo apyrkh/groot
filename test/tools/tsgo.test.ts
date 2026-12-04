@@ -1,8 +1,8 @@
 // All TS tools on the TS 7 copies of the fixtures, served by tsgo (the default there).
 // Output text may differ from ts-ls, so the goldens are `tsgo-*`.
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider, type TsProviderOptions } from "../../src/providers/ts";
@@ -319,5 +319,82 @@ describe("lsp_move_file (tsgo)", () => {
     expect(read("src/other.ts")).toContain('from "./lib/math"');
     const d = await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] });
     expect(d.text).toBe("clean: src/index.ts, src/other.ts");
+  }, 60_000);
+
+  // tsgo answers a move with path rewrites of unresolved relative imports in any file, the
+  // move's own edits aside. Here: one in a dependency's types (a real package does this to
+  // find optional types) and one in a project file. Both name the same path before and after.
+  const depTypes = "node_modules/dep/internal/types.d.mts";
+  const depImport = 'import("../../../node_modules/undici-types/index.d.ts.mjs")';
+  // With a BOM: server positions do not count it.
+  const broken = '\uFEFFimport type { X } from "../src/missing.js";\n\nexport type Y = X;\n';
+  function addUnrelatedImports(path: (rel: string) => string) {
+    const write = (rel: string, text: string) => {
+      mkdirSync(dirname(path(rel)), { recursive: true });
+      writeFileSync(path(rel), text);
+    };
+    write("node_modules/dep/package.json", '{ "name": "dep", "types": "./index.d.mts" }\n');
+    write("node_modules/dep/index.d.mts", 'export type { Init } from "./internal/types.mjs";\n');
+    write(depTypes, `export type Init = ${depImport}.RequestInit;\n`);
+    write("node_modules/undici-types/package.json", '{ "name": "undici-types" }\n');
+    write("node_modules/undici-types/index.d.ts", "export interface RequestInit {}\n");
+    write("src/client.ts", 'import type { Init } from "dep";\n\nexport const init: Init = {};\n');
+    write("src/broken.ts", broken);
+  }
+
+  test("path rewrites that do not name the moved file are not applied; a note says so", async () => {
+    const { call, path, read } = setup("single");
+    addUnrelatedImports(path);
+    const move = { file: "src/math.ts", newPath: "src/lib/math.ts" };
+    const dry = await call("lsp_move_file", { ...move, dryRun: true });
+    expect(dry.isError).toBeUndefined();
+    expectGolden("tsgo-move-unrelated-dry", dry.text);
+    expect(existsSync(path("src/lib"))).toBe(false);
+
+    const r = await call("lsp_move_file", move);
+    expect(r.isError).toBeUndefined();
+    expectGolden("tsgo-move-unrelated", r.text);
+    expect(read("src/index.ts")).toContain('from "./lib/math"');
+    expect(read(depTypes)).toContain(depImport);
+    expect(read("src/broken.ts")).toBe(broken);
+  }, 60_000);
+
+  test("ts-ls on the same files: no such edits, no note (as before)", async () => {
+    const { call, path, read } = setup("single", { engine: "ts-ls" });
+    addUnrelatedImports(path);
+    const r = await call("lsp_move_file", { file: "src/math.ts", newPath: "src/lib/math.ts" });
+    expect(r.isError).toBeUndefined();
+    expect(r.text).toBe(
+      "Moved src/math.ts → src/lib/math.ts: 2 edits in 2 files (applied)\nsrc/index.ts: 1:22\nsrc/other.ts: 1:28",
+    );
+    expect(read(depTypes)).toContain(depImport);
+    expect(read("src/broken.ts")).toBe(broken);
+  }, 60_000);
+
+  test("a folder-only import of the moved index file is updated, not dropped", async () => {
+    const { call, path, read } = setup("single");
+    mkdirSync(path("src/x"));
+    writeFileSync(path("src/x/index.ts"), "export const x = 1;\n");
+    writeFileSync(path("src/slash.ts"), 'import { x } from "./x/";\n\nexport const s = x;\n');
+    const r = await call("lsp_move_file", { file: "src/x/index.ts", newPath: "src/x.ts" });
+    expect(r.isError).toBeUndefined();
+    expect(r.text).not.toContain("not applied");
+    expect(read("src/slash.ts")).not.toContain('"./x/"');
+    const d = await call("lsp_diagnostics", { files: ["src/slash.ts"] });
+    expect(d.text).toBe("clean: src/slash.ts");
+  }, 60_000);
+
+  test("a dependency that imports the moved file still refuses the move", async () => {
+    const { call, path, read } = setup("single");
+    addUnrelatedImports(path);
+    const uses = 'export type Add = typeof import("../../../src/math").add;\n';
+    writeFileSync(path(depTypes), uses);
+    const r = await call("lsp_move_file", { file: "src/math.ts", newPath: "src/lib/math.ts" });
+    expect(r.isError).toBe(true);
+    expect(r.text).toBe(
+      `move refused: the file is used in ${depTypes} (under node_modules); groot does not edit that`,
+    );
+    expect(read(depTypes)).toBe(uses);
+    expect(existsSync(path("src/math.ts"))).toBe(true);
   }, 60_000);
 });
