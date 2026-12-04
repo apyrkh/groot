@@ -33,7 +33,7 @@ describe("groot bin", () => {
   test("--help and --version exit 0", () => {
     const help = run("--help");
     expect(help.code).toBe(0);
-    expect(help.out).toStartWith("groot: code navigation");
+    expect(help.out).toStartWith("groot: TypeScript and JavaScript code navigation");
     expect(run("--version")).toEqual({ out: `groot ${pkg.version}\n`, err: "", code: 0 });
   });
 

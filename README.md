@@ -38,13 +38,19 @@ Paste this block into your `CLAUDE.md` or `AGENTS.md`, or append it with `groot 
 
 ````md
 ## Code navigation: `groot` (on PATH)
-When you know a symbol name, use `groot` on code instead of text search:
-- `groot refs <name>`: every use with its enclosing function.
-- `groot def <name>`: its source only.
-- `groot rename <old> <new>`: renames the symbol in every file.
-- `groot mv <from> <to>`: moves a file, updates imports.
-- `groot outline <file>`, `groot symbols <query>`: what a file holds, find by name.
-- Exit 2: several matches; run one printed command. `groot --help` for more.
+`groot`: TypeScript and JavaScript code navigation by a real language server. Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.
+- `groot def <name>` - the source of a function, class or type, not the whole file (instead of `cat`)
+- `groot def <name> --no-body` - only where it is defined
+- `groot refs <name>` - every use, with its enclosing function (instead of `rg <name>`)
+- `groot refs <name> <file>` or `<file>:<line>` - the same, when the name exists in several places
+- `groot outline <file>` - what a file holds, with line numbers; add `--depth 1` for the top level only
+- `groot symbols <query>` - find symbols by a part of the name
+- `groot rename <old> <new> --dry-run` - preview a rename in every file
+- `groot rename <old> <new>` - rename the real symbol in every file, not text matches (instead of `sed -i`)
+- `groot mv <from> <to> --dry-run` - preview a file move
+- `groot mv <from> <to>` - move a file and update every import (instead of `git mv`)
+- Several matches: groot prints one ready command per match and exits with code 2; run the right one.
+- `groot --help` - all options
 ````
 
 ## Why groot

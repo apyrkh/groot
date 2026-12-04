@@ -81,17 +81,30 @@ ${INSTRUCTION_LINES.map((l) => `- ${l}`).join("\n")}
 `;
 }
 
-export const SHELL_INSTRUCTIONS_BUDGET = 150;
+export const SHELL_INSTRUCTIONS_BUDGET = 350;
 export const SHELL_INSTRUCTIONS_HEADER = "## Code navigation: `groot` (on PATH)";
 
-/** Rules for the `groot` shell command, for a user's own `CLAUDE.md` or `AGENTS.md`. */
+/** What `groot` is and when to use it: the line under the header. */
+export const SHELL_INSTRUCTIONS_INTRO =
+  "`groot`: TypeScript and JavaScript code navigation by a real language server. Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.";
+
+/**
+ * One line per usage form, `` `example` - what it does ``; then several matches; `--help` last.
+ * Rules for the `groot` shell command, for a user's own `CLAUDE.md` or `AGENTS.md`.
+ */
 export const SHELL_INSTRUCTION_LINES: readonly string[] = [
-  "`groot refs <name>`: every use with its enclosing function.",
-  "`groot def <name>`: its source only.",
-  "`groot rename <old> <new>`: renames the symbol in every file.",
-  "`groot mv <from> <to>`: moves a file, updates imports.",
-  "`groot outline <file>`, `groot symbols <query>`: what a file holds, find by name.",
-  "Exit 2: several matches; run one printed command. `groot --help` for more.",
+  "`groot def <name>` - the source of a function, class or type, not the whole file (instead of `cat`)",
+  "`groot def <name> --no-body` - only where it is defined",
+  "`groot refs <name>` - every use, with its enclosing function (instead of `rg <name>`)",
+  "`groot refs <name> <file>` or `<file>:<line>` - the same, when the name exists in several places",
+  "`groot outline <file>` - what a file holds, with line numbers; add `--depth 1` for the top level only",
+  "`groot symbols <query>` - find symbols by a part of the name",
+  "`groot rename <old> <new> --dry-run` - preview a rename in every file",
+  "`groot rename <old> <new>` - rename the real symbol in every file, not text matches (instead of `sed -i`)",
+  "`groot mv <from> <to> --dry-run` - preview a file move",
+  "`groot mv <from> <to>` - move a file and update every import (instead of `git mv`)",
+  "Several matches: groot prints one ready command per match and exits with code 2; run the right one.",
+  "`groot --help` - all options",
 ];
 
 /**
@@ -100,7 +113,7 @@ export const SHELL_INSTRUCTION_LINES: readonly string[] = [
  */
 export function renderShellInstructions(): string {
   return `${SHELL_INSTRUCTIONS_HEADER}
-When you know a symbol name, use \`groot\` on code instead of text search:
+${SHELL_INSTRUCTIONS_INTRO}
 ${SHELL_INSTRUCTION_LINES.map((l) => `- ${l}`).join("\n")}
 `;
 }

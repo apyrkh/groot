@@ -15,9 +15,9 @@
 
 ## 3. Instructions block and install
 
-- [x] 3.1 Block source and `renderShellInstructions()` in `src/guide.ts`, `groot instructions`, generated `skills/groot/shell-instructions.md`, README copy; verify sync test and budget test (at most 150 tokens)
+- [x] 3.1 Block source and `renderShellInstructions()` in `src/guide.ts`, `groot instructions`, generated `skills/groot/shell-instructions.md`, README copy; the block shape of the user decision of 2026-12-04 (intro line, one `` `example` - description `` line per form, exit 2 line, `groot --help` last); verify sync test, shape test and budget test (at most 350 tokens; the block is 342)
 - [x] 3.2 README: "Shell command" section after "Quick start" with the global install, the `npx`/`bunx` forms and their cost, and the block; verify README sync test
-- [ ] 3.3 Pack and install globally into an empty prefix; verify `groot --version` and `groot --help` exit 0 and `npm pack --dry-run` lists `skills/groot/shell-instructions.md`
+- [x] 3.3 Pack and install globally into an empty prefix; verify `groot --version` and `groot --help` exit 0 and `npm pack --dry-run` lists `skills/groot/shell-instructions.md`
 
 ## 4. Measure and record
 

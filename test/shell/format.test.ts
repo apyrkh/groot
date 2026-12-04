@@ -9,6 +9,7 @@ import {
   SHELL_INSTRUCTION_LINES,
   SHELL_INSTRUCTIONS_BUDGET,
   SHELL_INSTRUCTIONS_HEADER,
+  SHELL_INSTRUCTIONS_INTRO,
 } from "../../src/guide";
 import { formatList, HELP, type ListedMatch } from "../../src/shell/format";
 import { runShell, type ShellDeps } from "../../src/shell/shell";
@@ -176,13 +177,17 @@ describe("the shell instructions block", () => {
     expect(read("README.md")).toContain(renderShellInstructions());
   });
 
-  test("the block names every command, exit 2 and --help, and stays within 150 tokens", () => {
+  test("the block: header, one intro line, one line per form, exit 2, then --help last", () => {
     const block = renderShellInstructions();
-    expect(block.split("\n")[0]).toBe(SHELL_INSTRUCTIONS_HEADER);
+    const lines = block.trimEnd().split("\n");
+    expect(lines[0]).toBe(SHELL_INSTRUCTIONS_HEADER);
+    expect(lines[1]).toBe(SHELL_INSTRUCTIONS_INTRO);
     for (const c of ["refs", "def", "rename", "mv", "outline", "symbols"])
-      expect(block).toContain(`\`groot ${c} `);
-    expect(block).toContain("Exit 2");
-    expect(block).toContain("groot --help");
+      expect(block).toContain(`- \`groot ${c} `);
+    for (const l of lines.slice(2, -2)) expect(l).toMatch(/^- `groot [^`]+`.* - \S/);
+    expect(lines.at(-2)).toContain("exits with code 2");
+    expect(lines.at(-1)).toBe("- `groot --help` - all options");
+    expect(block).not.toContain("groot instructions");
     expect(block.split("\n").filter((l) => l.startsWith("- "))).toHaveLength(
       SHELL_INSTRUCTION_LINES.length,
     );

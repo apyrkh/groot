@@ -20,18 +20,24 @@ The spike (S16, PR #74) is on `main`: `src/groot.ts` (bin entry), `src/shell/she
 - **One error line.** The shell sets the logger to `off` unless `GROOT_LOG` is set (the spike used `error`, which printed the core's "tool outline failed" line too). The shell checks that a given file exists before the call and reports the path as typed, so errors carry no absolute paths.
 - **`mv`.** Calls `lsp_move_file` with `file`, `newPath` and `dryRun`; paths relative to the working directory. Its refusals are tool errors: first line on stderr, exit 1. No extra rules on top of the tool.
 - **`--version`** prints `groot <version>`: a one-line install check for a user or an agent.
-- **Instructions block wording.** The starting text below was 153 tokens; three lines are shorter in the build (`its source only.`, `renames the symbol in every file.`, `moves a file, updates imports.`), 147 tokens.
-- **Instructions block.** Source next to the MCP block in `src/guide.ts` (`SHELL_INSTRUCTION_LINES`), rendered by `renderShellInstructions()`. `scripts/gen-skill.ts` writes `skills/groot/shell-instructions.md`; the package already ships `skills/`. `groot instructions` prints the rendered string from the bundle (no file read). Why both a file and a command: after a global install the file sits deep in the npm prefix and a user does not know the path; `groot instructions >> AGENTS.md` is one line and always matches the installed version. The file is there for people who read the package or the repo. Starting text (from S16, plus `mv`):
+- **Instructions block shape (user decision 4, 2026-12-04).** The block follows the user's own text for the shell command: an intro line, one `` `example` - description `` line per usage form (with `mv` added, `instructions` left out), the exit code 2 line, `groot --help` last. Two lines are shorter than the user's text to stay under 350 tokens: `` `groot refs <name> <file>` or `<file>:<line>` `` and `` `groot mv <from> <to> --dry-run` - preview a file move ``. Built: 342 tokens; the budget test allows 350. The help uses the same `form - description` shape, 21 lines. The block as built:
+- **Instructions block.** Source next to the MCP block in `src/guide.ts` (`SHELL_INSTRUCTION_LINES`), rendered by `renderShellInstructions()`. `scripts/gen-skill.ts` writes `skills/groot/shell-instructions.md`; the package already ships `skills/`. `groot instructions` prints the rendered string from the bundle (no file read). Why both a file and a command: after a global install the file sits deep in the npm prefix and a user does not know the path; `groot instructions >> AGENTS.md` is one line and always matches the installed version. The file is there for people who read the package or the repo.:
 
   ````md
   ## Code navigation: `groot` (on PATH)
-  When you know a symbol name, use `groot` on code instead of text search:
-  - `groot refs <name>`: every use with its enclosing function.
-  - `groot def <name>`: its source, not the whole file.
-  - `groot rename <old> <new>`: renames the real symbol in every file.
-  - `groot mv <from> <to>`: moves a file and updates its imports.
-  - `groot outline <file>`, `groot symbols <query>`: what a file holds, find by name.
-  - Exit 2: several matches; run one printed command. `groot --help` for more.
+  `groot`: TypeScript and JavaScript code navigation by a real language server. Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.
+  - `groot def <name>` - the source of a function, class or type, not the whole file (instead of `cat`)
+  - `groot def <name> --no-body` - only where it is defined
+  - `groot refs <name>` - every use, with its enclosing function (instead of `rg <name>`)
+  - `groot refs <name> <file>` or `<file>:<line>` - the same, when the name exists in several places
+  - `groot outline <file>` - what a file holds, with line numbers; add `--depth 1` for the top level only
+  - `groot symbols <query>` - find symbols by a part of the name
+  - `groot rename <old> <new> --dry-run` - preview a rename in every file
+  - `groot rename <old> <new>` - rename the real symbol in every file, not text matches (instead of `sed -i`)
+  - `groot mv <from> <to> --dry-run` - preview a file move
+  - `groot mv <from> <to>` - move a file and update every import (instead of `git mv`)
+  - Several matches: groot prints one ready command per match and exits with code 2; run the right one.
+  - `groot --help` - all options
   ````
 
 - **Installation.** README: `npm i -g groot-mcp` (or `bun add -g groot-mcp`) gives `groot-mcp` and `groot`; no install: `npx -y -p groot-mcp groot …` (about 0.3 s more per warm call) or `bunx -p groot-mcp groot …` (about 0.01 s more when warm). The block assumes `groot` on PATH. Bin name `groot` kept: no popular npm binary of that name (proposal, "Findings").

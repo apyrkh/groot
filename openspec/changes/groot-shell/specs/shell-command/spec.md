@@ -110,15 +110,25 @@ groot SHALL never choose among several matches, for any command (`refs`, `def`, 
 - **THEN** nothing is written, both ready commands are listed, the source match first, and the exit code is 2
 
 ### Requirement: Shell instructions block
-groot SHALL ship a short instructions block for a user's agent instruction file. It SHALL have one source in the code. `groot instructions` SHALL print it, the package SHALL ship it as `skills/groot/shell-instructions.md`, and the README SHALL hold it verbatim; a test SHALL fail when a copy differs from the source. The block SHALL tell the agent to use `groot` when it knows a symbol name, and name `refs`, `def`, `rename`, `mv`, `outline`, `symbols`, the meaning of exit code 2 (run one printed command), and `groot --help`. It SHALL hold no paths, user names or repo facts, and SHALL be at most 150 tokens (o200k_base as a proxy). It SHALL NOT change the MCP instructions block or the server guide.
+groot SHALL ship an instructions block for a user's agent instruction file. It SHALL have one source in the code. `groot instructions` SHALL print it, the package SHALL ship it as `skills/groot/shell-instructions.md`, and the README SHALL hold it verbatim; a test SHALL fail when a copy differs from the source. Its shape (user decision, 2026-12-04), after a header line:
+1. One line that says what `groot` is and when to use it: TypeScript and JavaScript code, when the agent knows a symbol name, subagents too, smaller and more exact than `rg` or `cat`.
+2. A list with one line per usage form, `` `example` - one-line description ``. A command MAY have several lines when its forms differ in a useful way (`refs` with and without a file, `def` with `--no-body`, `rename` and `mv` with and without `--dry-run`, `outline` with `--depth 1`). Every one of `def`, `refs`, `outline`, `symbols`, `rename`, `mv` SHALL be shown; where it helps, a line says what it replaces (`cat`, `rg <name>`, `sed -i`, `git mv`). `instructions` SHALL NOT be in the block.
+3. One line on several matches: groot prints one ready command per match and exits with code 2; run the right one.
+4. `groot --help` as the last line.
+
+It SHALL hold no paths, user names or repo facts, and SHALL be at most 350 tokens (o200k_base as a proxy). It SHALL NOT change the MCP instructions block or the server guide. `groot --help` SHALL use the same line shape (form, ` - `, description) where it fits its 25 lines.
 
 #### Scenario: Printed block
 - **WHEN** `groot instructions` runs
 - **THEN** stdout equals the shipped file and the exit code is 0
 
+#### Scenario: Shape
+- **WHEN** the tests run
+- **THEN** a test checks the header, the intro line, one `` `groot …` - … `` line per form for every command, the exit code 2 line, and `groot --help` as the last line
+
 #### Scenario: Budget
 - **WHEN** the tests run
-- **THEN** a test counts the block tokens and fails above 150
+- **THEN** a test counts the block tokens and fails above 350
 
 ### Requirement: Installation
 A global install (`npm i -g groot-mcp` or `bun add -g groot-mcp`) SHALL put both `groot-mcp` and `groot` on PATH. The README SHALL show the global install for the shell command, the `npx` and `bunx` forms that need no install with their measured cost per call, and the instructions block.

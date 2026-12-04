@@ -15,7 +15,7 @@ The user of the command is a coding agent in a shell, often a subagent. It knows
 - `refs` takes `--offset` and `--limit`, so the paging hint in the answer (`offset=20`) works as a flag.
 - Exit codes: 0 answer, 1 error, 2 several matches.
 - Installation: `npm i -g groot-mcp` (or `bun add -g groot-mcp`) puts `groot-mcp` and `groot` on PATH. The README says so, and says what `npx` and `bunx` cost per call.
-- The shell instructions block has one source in the code, ships as `skills/groot/shell-instructions.md`, is printed by `groot instructions`, and is copied in the README. A test keeps the copies in sync; a budget test keeps it at or under 150 tokens.
+- The shell instructions block has one source in the code, ships as `skills/groot/shell-instructions.md`, is printed by `groot instructions`, and is copied in the README. A test keeps the copies in sync; a budget test keeps it at or under 350 tokens. It shows every command, one line per usage form (user decision 4).
 - A speed check: cold latency of every command on a large private TS repo, numbers only.
 
 Not in this item: `groot map`, `groot check`, reading helpers (several names in one call, "function at this line"), a daemon or a socket to the MCP server, any change to the MCP tools or their output, Python and Java work (the command may work for them through the shared core; no tests or promises).
@@ -48,3 +48,4 @@ None. The MCP tools, their schemas and their output do not change. Shared code m
 1. **No pick.** groot never chooses among several matches, for any command (`refs`, `def`, `rename`). One match: the answer. Several matches: the ranked list of ready commands, exit 2. The agent knows the task and decides; groot does not guess, the same principle as "apply only what the server returns". The ranked order of the list stays: it is presentation, not a choice.
 2. **Plain JS with no config.** A separate fix (`fix-plain-js-scope`) on its own branch later. Not in this change; here only the finding is recorded.
 3. **README order.** A "Shell command" section right after "Quick start"; MCP stays first.
+4. **Block shape** (later the same day). The short block was too primitive: agents should use every command, so the block shows every command. One intro line (what groot is, when to use it), one `` `example` - description `` line per usage form, saying what it replaces where it helps, one line on exit code 2, `groot --help` last. Budget 350 tokens instead of 150.

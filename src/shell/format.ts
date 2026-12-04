@@ -4,26 +4,26 @@
 /** At most this many ready commands in a list; one count line says the rest. */
 export const LIST_SIZE = 5;
 
-export const HELP = `groot: code navigation for agents, backed by real language servers.
-Give a symbol NAME; add file or file:line only when groot lists several matches.
+export const HELP = `groot: TypeScript and JavaScript code navigation by a real language server.
+Give a symbol NAME; add <file> or <file>:<line> only when groot lists several matches.
 
-  groot refs <name> [file[:line]] [--offset N] [--limit N]   every use, with its function
-    groot refs mergePath
-  groot def <name> [file[:line]] [--no-body]   definition with its source
+  groot def <name> [<file>[:<line>]] [--no-body] - the source of a function, class or type
     groot def HonoRequest src/request.ts
-  groot outline <file> [--depth N]   what a file holds (depth 1: top level)
+  groot refs <name> [<file>[:<line>]] [--offset N] [--limit N] - every use, with its function
+    groot refs mergePath
+  groot outline <file> [--depth N] - what a file holds, with line numbers (depth 1: top level)
     groot outline src/context.ts --depth 1
-  groot symbols <query> [--limit N]   find symbols by name, no file needed
+  groot symbols <query> [--limit N] - find symbols by a part of the name
     groot symbols Router
-  groot rename <old> <new> [file[:line]] [--dry-run]   rename everywhere, writes files
+  groot rename <old> <new> [<file>[:<line>]] [--dry-run] - rename the real symbol in every file
     groot rename mergePath joinPaths --dry-run
-  groot mv <from> <to> [--dry-run]   move a file and update its imports
+  groot mv <from> <to> [--dry-run] - move a file and update every import
     groot mv src/utils/url.ts src/utils/path.ts
-  groot instructions   print the block for AGENTS.md or CLAUDE.md
+  groot instructions - print the block for AGENTS.md or CLAUDE.md
     groot instructions >> AGENTS.md
 
 Exit 0: answer. Exit 1: error, one line on stderr.
-Exit 2: several matches; groot prints one ready command per match, run one.
+Exit 2: several matches; groot prints one ready command per match, run the right one.
 A hint x=N in an answer is the flag --x=N. groot --version prints the version.`;
 
 /** One match of a name, ready to print as a command. */
