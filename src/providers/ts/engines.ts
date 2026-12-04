@@ -246,6 +246,8 @@ function vtsls(override: string | undefined): Engine {
         // with vtsls 0.3.0), so the standard request is enough once they are loaded.
         workspaceSymbolPerProject: true,
         workspaceSymbols: vtslsWorkspaceSymbols,
+        // vtsls asks navto with maxResultCount 256, as VS Code does (checked in vtsls 0.3.0).
+        workspaceSymbolCap: NAVTO_MAX_RESULTS,
       };
     },
   };

@@ -6,6 +6,7 @@ import type { DefinitionData } from "../tools/definition";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
 import {
   checkedOnly,
+  cutInFile,
   fileNotFound,
   flagNotTaken,
   formatList,
@@ -313,7 +314,11 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
     if (declared.length > 1) return { out: list(r, declared) };
   }
   // A word match cannot tell `A.run` from `B.run`: ask for the line instead of choosing.
-  if (r.name.includes(".")) return { out: fail(notResolvedInFile(r.name, typed)) };
+  if (r.name.includes(".")) {
+    if (!named.cut) return { out: fail(notResolvedInFile(r.name, typed)) };
+    const declared = onePerFile(named.entries.filter((e) => e.file === file));
+    return { out: declared.length > 0 ? list(r, declared, true) : fail(cutInFile(r.name, typed)) };
+  }
 
   const symbol = lastSegment(r.name);
   const text = (await r.deps.readText(file)) ?? "";
@@ -390,7 +395,8 @@ async function resolveName(r: Resolver, where: string | undefined): Promise<Reso
 /**
  * The tools show paths from the workspace root. An error line shows them from the working
  * directory, like the shell's own errors: a word that is an absolute path inside the root, a
- * relative path with a slash, or a file name that exists in the root, is written again from the
+ * relative path with a slash whose first part is in the root, or a file name that exists in
+ * the root, is written again from the
  * working directory.
  */
 async function pathsFromCwd(deps: ShellDeps, root: string, line: string): Promise<string> {
@@ -410,12 +416,12 @@ async function pathsFromCwd(deps: ShellDeps, root: string, line: string): Promis
         const longPath = split(longer)[1] as string;
         const dir = dirname(longPath);
         if (
-          (await deps.exists(absOf(longPath))) ||
-          (dir.includes(" ") && (await deps.exists(absOf(dir))))
-        ) {
-          word = longer;
-          re.lastIndex = next.lastIndex;
-        }
+          !(await deps.exists(absOf(longPath))) &&
+          !(dir.includes(" ") && (await deps.exists(absOf(dir))))
+        )
+          break;
+        word = longer;
+        re.lastIndex = next.lastIndex;
       }
     }
     const parts = split(word);
@@ -424,8 +430,15 @@ async function pathsFromCwd(deps: ShellDeps, root: string, line: string): Promis
     // A word with no slash is a path only when a file of that name is in the root.
     if (!slashed && !/^[\w@+-][\w@.+-]*\.\w+$/.test(path)) continue;
     const abs = absOf(path);
-    if (!isInside(abs, root)) continue;
-    if (!slashed && (deps.cwd === root || !(await deps.exists(abs)))) continue;
+    if (!isInside(abs, root) || deps.cwd === root) continue;
+    // A relative word is a path only when its first part is in the root (not a package
+    // name such as `@scope/pkg`, a URL or `and/or`).
+    if (
+      !path.startsWith("/") &&
+      !(await deps.exists(abs)) &&
+      !(slashed && (await deps.exists(join(root, path.split("/")[0] as string))))
+    )
+      continue;
     const shown = fromCwd(deps.cwd, abs);
     if (shown === path) continue;
     out += line.slice(last, m.index) + shown + (parts[2] as string);

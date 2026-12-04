@@ -128,3 +128,57 @@ describe("the identifier characters come from the language", () => {
     expect(runs).toHaveLength(2); // default: `$get` also matches
   });
 });
+
+describe("a dotted name in a file after a cut search", () => {
+  test("the declarations found in the file are listed with the cut header", async () => {
+    const { deps } = stub([match("src/a.ts", 3, "Job.get"), match("src/b.ts", 1, "Job.get")], true);
+    const out = await runShell(deps, ["refs", "Job.get", "src/a.ts"]);
+    expect(out.code).toBe(2);
+    expect(out.stdout.split("\n")).toEqual([
+      'at least 1 matches for "Job.get"; the search was cut, so more may exist; run one:',
+      "groot refs Job.get src/a.ts:3   # Job.get",
+      "",
+    ]);
+  });
+
+  test("none found: the error says the search was cut, not that there is no declaration", async () => {
+    const { deps } = stub([match("src/b.ts", 1, "Job.get")], true);
+    const out = await runShell(deps, ["refs", "Job.get", "src/a.ts"]);
+    expect(out.code).toBe(1);
+    expect(out.stderr).toBe(
+      'the search for "Job.get" was cut, so its declarations in src/a.ts are not known; give src/a.ts:<line>',
+    );
+  });
+});
+
+describe("paths in a tool error, from a subfolder", () => {
+  const onDisk = new Set(["/w/.git", "/w/src", "/w/src/a.ts", "/w/lib"]);
+  const deps: ShellDeps = {
+    core: { run: async (): Promise<ToolResult> => ({ text: "", isError: true }) },
+    cwd: "/w/src",
+    version: "0.0.0",
+    exists: async (p) => onDisk.has(p),
+    readText: async () => "",
+    realpath: async (p) => p,
+  };
+  const errorOf = async (text: string) =>
+    (
+      await runShell(
+        { ...deps, core: { run: async (): Promise<ToolResult> => ({ text, isError: true }) } },
+        ["outline", "a.ts"],
+      )
+    ).stderr;
+
+  test("a path, or a new path in a folder of the root, is shown from the working directory", async () => {
+    expect(await errorOf("rename refused: src/a.ts changed on disk")).toBe(
+      "rename refused: a.ts changed on disk",
+    );
+    expect(await errorOf("newPath exists: lib/new.ts")).toBe("newPath exists: ../lib/new.ts");
+  });
+
+  test("a package name, a URL or a word with a slash stays as it is", async () => {
+    const text =
+      "not found. Install it: npm i -D @vtsls/language-server (see https://x.dev/a and/or b)";
+    expect(await errorOf(text)).toBe(text);
+  });
+});

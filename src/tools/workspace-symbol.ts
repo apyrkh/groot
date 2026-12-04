@@ -91,12 +91,21 @@ export async function searchWorkspaceSymbols(
       return r;
     };
     const all = raw ?? [];
-    // A ranked answer lists exact names first: one cut at the engine's cap, or at what this tool
-    // looks at, whose last kept entry is an exact name may have dropped more.
+    const lower = query.toLowerCase();
+    const isExactAnyCase = (s: WorkspaceSymbol) => s.name.toLowerCase() === lower;
     const cap = handle.workspaceSymbolCap;
-    const cutHere = all.length > MAX_CONSIDERED || (cap !== undefined && all.length >= cap);
-    const last = all[Math.min(all.length, MAX_CONSIDERED) - 1];
-    if (cutHere && last && last.name.toLowerCase() === query.toLowerCase()) exactCut = true;
+    if (cap !== undefined && all.length >= cap) {
+      // A per-project engine joins answers that each project cut at the cap and ranked on its
+      // own: an exact name anywhere may come from a project that dropped more. A single answer
+      // is ranked exact names first, so only a last entry that is an exact name can mean that.
+      const last = all[Math.min(all.length, MAX_CONSIDERED) - 1];
+      if (
+        handle.workspaceSymbolPerProject ? all.some(isExactAnyCase) : last && isExactAnyCase(last)
+      )
+        exactCut = true;
+    }
+    // Exact names past what this tool looks at are dropped.
+    if (all.slice(MAX_CONSIDERED).some(isExactAnyCase)) exactCut = true;
     for (const s of all.slice(0, MAX_CONSIDERED)) {
       let path: string;
       try {

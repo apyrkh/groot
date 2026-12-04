@@ -8,7 +8,7 @@ import { createLogger } from "../../src/logger";
 import { MAX_OPEN_DOCS } from "../../src/lsp/document-store";
 import { createTsProvider } from "../../src/providers/ts";
 import { vtslsWorkspaceSymbols } from "../../src/providers/ts/navto";
-import type { LanguageProvider } from "../../src/providers/types";
+import type { EngineSetup, LanguageProvider } from "../../src/providers/types";
 import { detectRuntime } from "../../src/runtime";
 import {
   formatWorkspaceSymbol,
@@ -208,13 +208,16 @@ describe("lsp_workspace_symbol with the fake server", () => {
       files?: number;
       beside?: boolean;
       isolateAll?: boolean;
+      cap?: number;
     } = {},
   ) {
+    const cap = opts.cap;
     env = makeEnv(
       { diagnosticsMs: 0, ...scenario },
       {
         quietMs: 50,
         workspaceSymbolPerProject: opts.perProject === true,
+        ...(cap ? { wrapSetup: (s: EngineSetup) => ({ ...s, workspaceSymbolCap: cap }) } : {}),
         ...(opts.beside
           ? { ignoredBeside: { dirs: ["out"], files: ["make.file"], besideDirs: ["src"] } }
           : {}),
@@ -322,6 +325,21 @@ describe("lsp_workspace_symbol with the fake server", () => {
     const d = (await ranked.ask("Thing", 5)).data as SymbolSearch;
     expect(d.exact).toHaveLength(300);
     expect(d.exactCut).toBe(false);
+  });
+
+  test("an answer at the engine's cap is cut when exact names may be lost", async () => {
+    const names = (...n: string[]) => n.map((name, line) => ({ name, kind: 12, line }));
+    const cutOf = async (list: string[], perProject: boolean) => {
+      const m = make({ workspaceSymbol: names(...list) }, { projects: 1, perProject, cap: 4 });
+      return ((await m.ask("Thing", 5)).data as SymbolSearch).exactCut;
+    };
+    // One ranked answer: only a last entry with the exact name can hide more.
+    expect(await cutOf(["Thing", "Thing", "Thing", "Thing"], false)).toBe(true);
+    expect(await cutOf(["Thing", "Thing", "ThingA", "ThingB"], false)).toBe(false);
+    expect(await cutOf(["Thing", "Thing", "Thing"], false)).toBe(false);
+    // Answers of several projects, each cut and ranked on its own, then joined.
+    expect(await cutOf(["Thing", "Thing", "ThingA", "ThingB", "ThingC"], true)).toBe(true);
+    expect(await cutOf(["ThingA", "ThingB", "ThingC", "ThingD"], true)).toBe(false);
   });
 
   test("a folder named like build output is skipped only beside a build file", async () => {
