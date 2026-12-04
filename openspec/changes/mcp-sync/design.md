@@ -15,7 +15,7 @@ See proposal.md for the why. The facts that shape the design:
 - One grammar, one output text, one instructions source, for the shell and for MCP.
 - A new command works over MCP on the day it is built, with no MCP code.
 - No capability is lost, except `occurrence`.
-- Writes stay separable from reads for a client's permission system.
+- One MCP tool for every command, writes included (owner decision); `--dry-run` is the preview.
 
 **Non-Goals:**
 
@@ -29,7 +29,7 @@ See proposal.md for the why. The facts that shape the design:
 
 ### 1. Tool shape: one string, `command`
 
-`groot` and `groot_write` take one required string, `command`: a groot command line, with or without the first word `groot`.
+The `groot` tool takes one required string, `command`: a groot command line, with or without the first word `groot`.
 
 Why a string and not an array of words:
 - An agent already writes command lines. The instructions block, the help text and every ready command that groot prints (`groot refs HonoRequest src/request.ts:12`) are command lines. With a string they are copied as they are. With an array the agent must split them itself, and the block must explain how.
@@ -66,9 +66,9 @@ Compared one by one (input schemas against shell flags, and the goldens):
 | `occurrence` | none | Dropped. The column says the same, and the note prints columns. |
 | `groot_status` | none | Stays an MCP tool. It describes the process that stays alive; a one-shot process has nothing to show. |
 
-Cost of each port: one row in the command table (the core operation exists), two help lines, and for `hover`, `brief`, `impl`, `def --type` and `check` one block line of about 25 tokens. The help grows from 28 to at most 40 lines; the block from 401 to about 524 tokens (a draft, counted with o200k_base).
+Cost of each port: one row in the command table (the core operation exists), two help lines, and for `hover`, `brief`, `impl`, `def --type` and `check` one block line of about 25 tokens. The help grows from 28 to at most 45 lines (with `grep` and its notes); the block stays within 600 tokens (o200k_base).
 
-Shell-only capabilities (`at`, several names in `def`, name lookup with the never-guess list, `instructions`, `--version`) work over MCP with no work.
+Shell-only capabilities (`at`, `grep`, several names in `def`, name lookup with the never-guess list, `instructions`, `--version`) work over MCP with no work. `grep` and `at` came from `main` after the first draft of this proposal; they are rows of the same command table, so they are in the one API with the same text. Their hints move to the one wording too (`grep`: `→ --offset <k>`).
 
 `groot check`, warm and cold. Over MCP the language server stays loaded, so a check is a fresh type check of the files on a loaded project. In a shell each call starts the server and loads what the files import. Measured on this repo (about 130 source files, tsgo, a new process per call): 0.07 to 0.14 s for 1 to 5 files. Not measured: a large repo, and a workspace below TypeScript 7, where diagnostics come from a second server (about 1.2 s to start, from the README). One command serves both honestly because its text makes the same promise in both: the errors of these files as saved on disk now. It never promises a speed. The one-shot process waits longer for a check (30 s against 5 s), because it cannot answer later; when the wait ends first, the file says "did not finish", never `clean`. Task 6.3 measures the cold cost on a large repo before the help text is final.
 
@@ -92,10 +92,12 @@ One wording replaces the two vocabularies of today:
 | `+2 nested → depth=2`, `+3 more → limit=5 or a longer query` | `+2 nested → --depth 2`, `+3 more → --limit 5 or a longer query` |
 | `dryRun=true` or `--dry-run`, by mode | `--dry-run` |
 | `(server warming up, 8.2s — retry)` | `(the language server was still loading after 8.2 s; the answer may be incomplete)`; the server adds `; repeat the command` |
+| `+8 more hits in 5 files → offset=2, or narrow with a path` (`grep`) | `+8 more hits in 5 files → --offset 2, or narrow with a path` |
 | `(searched 16 of 20 projects; repeat the call to load more)` and the one-shot variant | `(searched 16 of 20 projects; use a longer query, or rg for the rest)`; the server adds `repeat the command to load more, or ` |
 | `use lsp_hover`, `suggests lsp_workspace_symbol`, `run lsp_diagnostics` | `use groot hover`, `try: groot symbols <name>`, `run groot check` |
 | `or rename through the groot MCP server (lsp_rename …)` | removed: no text points to the other transport |
 | `… (retry)` after a file changed during a write | `… (run the command again)` |
+| `+440 more lines → Read lines 61-500 or outline` | `+440 more lines → read lines 61-500 or groot outline` (no tool of one client is named) |
 
 A test scans the goldens and the note sources for the old words. Another renders every note in the one-shot form and fails on `repeat`.
 
@@ -110,33 +112,29 @@ One source: the list of block lines. Two forms differ only in the header and the
 
 A draft of the MCP form is 563 tokens and 1,944 characters. The spec caps the server's `instructions` at 3,500 characters, under the 4,096 at which Claude Code is reported to cut them, with room for the language server lines.
 
+The MCP form says in its intro that `rename` and `mv` write files and that `--dry-run` previews.
+
 Removed: the guide (`GUIDE_LINES`), the `groot_guide` prompt, the `groot://guide` resource, `skills/groot/SKILL.md` with `scripts/gen-skill.ts`, and `skills/groot/agent-instructions.md`. They are four more copies of text that named the typed tools. A client that ignores `instructions` still has the tool description (it names `--help`) and `groot --help` through the tool.
 
 The intro of the MCP form does not say "smaller than `rg` or `cat`" as a measured claim about agents; it says when to use the tool, as the shell form does today.
 
-### 6. Safety of writes over MCP
+### 6. Writes over MCP: one tool
 
-This is a real cost of the design. A client's permission system sees a tool name, not the command inside. Annotations (`readOnlyHint`, `destructiveHint`) are also per tool.
+Owner decision (2026-12-04): one tool. `groot` runs every command, `rename` and `mv` included, exactly as the shell command does. There is no `groot_write` tool, no redirect line, and no difference in meaning between the transports for any command line.
 
-Recommended: two tools.
-- `groot` never writes. It takes `rename` and `mv` only with `--dry-run`. `readOnlyHint: true`.
-- `groot_write` takes only `rename` and `mv`. `readOnlyHint: false`, `destructiveHint: true`.
+What follows from it:
+- The tool is honest about writes: `readOnlyHint: false`, `destructiveHint: true` (a rename or a move changes files), `idempotentHint: false`. Its description says that `rename` and `mv` write files and that `--dry-run` previews. `groot_status` keeps `readOnlyHint: true`.
+- A client's permission system sees one tool name. "Allow groot" means "allow every rename and move". A client that auto-approves only read-only tools asks for every call. This cost is known and accepted: it is the same trust a user gives the `groot` shell command when they allow it in a shell.
+- The safety that stays is in groot itself, the same in both transports: a typo in a flag is an error and never a write, several matches give a list and never a write, a rename that would be incomplete refuses and writes nothing, and `--dry-run` shows the edits.
 
-A user can then allow `groot` and be asked for `groot_write`, as they can allow reads and be asked for `lsp_rename` today. The grammar is still one: the same command line, sent to one of two tools. The front-end learns which commands write from the command table (a `writes` mark), so a new write command needs no MCP code.
+Alternatives that were on the table and are not taken: a second tool `groot_write` for `rename` and `mv` (one more tool, a redirect error, and one place where the transports differ); a `write: true` argument (permission systems do not look at arguments); dry run by default over MCP (the same line would mean two things).
 
-What it costs: about 40 schema tokens; one sentence in the MCP form of the block; a one-line redirect error when an agent sends a write to `groot` (or a read to `groot_write`); and one place where the transports differ, which the parity test lists by name. A ready command for a rename (`groot rename a b src/x.ts:3`) must be sent to `groot_write`; the redirect line says so.
-
-Alternatives:
-- One tool that also writes. Simplest, and truly one tool. But "allow groot" then means "allow every rename and move", and the tool must be marked destructive, so a client that auto-approves read-only tools asks for every read.
-- A `write: true` argument. Permission systems do not look at arguments.
-- Dry run by default over MCP, `--apply` to write. The two transports would then differ in meaning for the same line, and it does not help a permission system. As a rule for both transports it would cost one more call per rename.
-
-Codex CLI (S15, a fact about the client, not a verdict): `codex exec` needs `mcp_servers.groot.default_tools_approval_mode="approve"`, or every call fails. That key is per server, so it also approves `groot_write`. The README says so.
+Codex CLI (S15, a fact about the client, not a verdict): `codex exec` needs `mcp_servers.groot.default_tools_approval_mode="approve"`, or every call fails. The README says so, and that this approves writes too.
 
 ### 7. Tests and goldens
 
 - Go: `test/mcp/guide.test.ts`, `test/mcp/always-load.test.ts`, `test/mcp/schema-budget.test.ts` (their checks move into the new server test and the block test), and the JSON schema part of `test/core/args.test.ts`.
-- Rewritten: `test/mcp/server.test.ts` (three tools, annotations, splitting, mapping, the write redirect, instructions), `test/e2e.test.ts` (real bins, command lines).
+- Rewritten: `test/mcp/server.test.ts` (two tools, annotations, splitting, mapping, a real rename through the tool, instructions), `test/e2e.test.ts` (real bins, command lines).
 - Stay: the goldens of the core operations (`test/tools/golden`, 249 files) and of the shell (`test/shell/golden`). They now cover both transports. The ones that hold a hint, a note or a tool name move once.
 - New:
   - The parity test. One table of command lines (every command; exit codes 0, 1 and 2; several targets) runs through `runShell` and through `tools/call` with an in-memory MCP client, on one fixture with one budget. Each pair must be equal.
@@ -151,41 +149,41 @@ Codex CLI (S15, a fact about the client, not a verdict): `codex exec` needs `mcp
 - Measured again: the size of `tools/list` and of `instructions`, the per-task tokens with the totals, warm latency through the tool, the cold cost of `groot check`.
 - Kept as history: the last results of the typed tools (renamed, marked "measured on the 10 typed tools") and every A/B section of `docs/BENCHMARKS.md`, with the same mark.
 - Not rerun: the A/B campaigns. The harness is updated to name the new tools and block so it runs.
-- The README on the day this ships: the commands once, with the two ways to send them; install lines; the shell form of the block; the write and Codex note; configuration and limits. Numbers only from the new measurements: the schema and instructions size, the output benchmark total if the rerun gives one, warm latency. It drops the "5.3x", the "1280-token schema of the 10 tools", the 9-row task table and the three A/B results in "Why groot", because all were measured on the typed tools. The S16 size line (`groot refs` and `groot def` against `rg -n` and `cat`) is tool output of commands whose text does not change for those answers; task 7.3 measures it again before it stays.
+- The README on the day this ships: the commands once, with the two ways to send them; install lines; the shell form of the block; the note on writes and Codex; configuration and limits. Numbers only from the new measurements: the schema and instructions size, the output benchmark total if the rerun gives one, warm latency. It drops the "5.3x", the "1280-token schema of the 10 tools", the 9-row task table and the three A/B results in "Why groot", because all were measured on the typed tools. The S16 size line (`groot refs` and `groot def` against `rg -n` and `cat`) is tool output of commands whose text does not change for those answers; task 7.3 measures it again before it stays.
 
 ### 9. Versioning and names
 
-Recommended: this change ships as 0.7.0. The 0.7.0 on `main` is not published and has no tag, and npm has 0.6.0. If the two-API build is never published, no user ever gets the shell grammar that this change breaks, and there is one upgrade step. The "Release notes 0.7.0" in `docs/project-context.md` are rewritten.
+Decided: this change ships as 0.7.0, with no version bump. The 0.7.0 on `main` is not published and has no tag, and npm has 0.6.0. If the two-API build is never published, no user ever gets the shell grammar that this change breaks, and there is one upgrade step. The "Release notes 0.7.0" in `docs/project-context.md` are rewritten.
 
 Upgrade notes from 0.6.0, in full:
-- The MCP tools are now `groot`, `groot_write` and `groot_status`. The 9 `lsp_*`, `outline` and `symbol_brief` tools are gone, with no alias. Allow-lists and instructions that name them must be replaced.
+- The MCP tools are now `groot` and `groot_status`. `groot` takes one command line and runs every command, `rename` and `mv` included. The 9 `lsp_*`, `outline` and `symbol_brief` tools are gone, with no alias. Allow-lists and instructions that name them must be replaced.
 - Symbols are addressed by name; a file and a line are needed only when groot lists several matches.
 - The `groot_guide` prompt, the `groot://guide` resource, `SKILL.md` and `agent-instructions.md` are gone. Use `groot instructions` or `groot instructions --mcp`.
 - The package has a second bin, `groot`.
 
 The package keeps the name `groot-mcp` and both bins. `npx -y groot-mcp` must start the server, and `npx` runs the bin with the package's name. The npm name `groot` is taken.
 
-Alternative: publish 0.7.0 as it is and ship this as 0.8.0. It would publish an API for one version only.
+Not taken: publish 0.7.0 as it is and ship this as 0.8.0. It would publish an API for one version only.
 
 ### 10. Locked decisions that change
 
 The owner's go on this proposal is the go for each of these. Text in `docs/project-context.md`:
 
 - **§0 "Agent-friendly addressing"** and **§1 "Symbol addressing"**: from `file + line + symbol`, optional `column` / `occurrence`, to: by name; a place (`<file>[:<line>[:<col>]]`) when groot lists several matches; `at <file>:<line>` for a line.
-- **§1 "`lsp_rename`"**: becomes "`rename` applies edits to disk and returns a compact summary; `--dry-run` previews. Over MCP a write goes to the `groot_write` tool".
+- **§1 "`lsp_rename`"**: becomes "`rename` applies edits to disk and returns a compact summary; `--dry-run` previews. The same over MCP, through the one `groot` tool".
 - **§1 "Scope from D9"**: "New features go to the `groot` shell command; the MCP server stays as it is" becomes "the command line is the one API; the MCP server takes the same command lines".
 - **§1 "Output"**: "Paths relative to the workspace root" becomes "paths relative to the working directory (over MCP: the client's root)".
 - **§1 "Positioning"**: "All tools stay" becomes "all capabilities stay, as commands". The claim rule stays and gets one more line: a number measured on the typed tools is history, not a claim.
-- **§0 "Small, stable tool surface"**: three tools; the surface that grows is the command list.
+- **§0 "Small, stable tool surface"**: two tools; the surface that grows is the command list.
 - **A2 "Tool contract"** (common input, extra inputs, output formats) and **C4, C5**: marked as replaced by the `shell-command` spec; the output shapes stay, the hints change (decision 4).
 - **A3**: "Tool names: `lsp_*` …" becomes a note that these are internal operation names. "Neutral argument spec: the MCP JSON schema is derived from it" is removed.
-- **C4 "All tool schemas together stay at or under 1,800 tokens"**: becomes 320 tokens for `tools/list`.
+- **C4 "All tool schemas together stay at or under 1,800 tokens"**: becomes 250 tokens for `tools/list`.
 - **D9 rules**: "The MCP server stays as it is; no new MCP tools" is replaced. Two points under "Decided after the rescan, not planned now" are decided now, before the rescan: `groot check` is built, and "the future of the 10 MCP tools" is answered. The third (a warm server behind the command) stays open.
 - **`CLAUDE.md`**: the "Code navigation (groot MCP)" block is replaced by the MCP form of the block. The rule "Tool output: plain text from pure formatters, locked by golden tests" stays as it is.
 
 ### 11. Size of the work
 
-44 tasks in 9 groups (tasks.md). The order: the shell grammar and wording first (it moves the goldens once), then the MCP front-end (small), then instructions, tests, bench, docs.
+43 tasks in 9 groups (tasks.md). The order: the shell grammar and wording first (it moves the goldens once), then the MCP front-end (small), then instructions, tests, bench, docs.
 
 What goes:
 - Files deleted (6, 166 lines): `skills/groot/SKILL.md` (16), `skills/groot/agent-instructions.md` (9), `scripts/gen-skill.ts` (12), `test/mcp/guide.test.ts` (103), `test/mcp/always-load.test.ts` (14), `test/mcp/schema-budget.test.ts` (12).
@@ -206,9 +204,11 @@ Choices made inside the direction the owner gave. None changes a locked decision
 - The argument is called `command`.
 - Flag and command names: `--type`, `impl`, `hover`, `brief`, `check`, `--declaration`, `--snippets` / `--no-snippets`, `--severity`, `--mcp`.
 - `groot check` exits 0 when the files have errors.
-- `groot_write` takes only `rename` and `mv` (not every command).
-- `groot` and `groot_write` are marked always-load; `groot_status` is not.
-- Budgets: `tools/list` 320 tokens, a block form 600 tokens, server `instructions` 3,500 characters, help 40 lines.
+- The `groot` tool carries `readOnlyHint: false` and `destructiveHint: true`, because it can rename and move; `groot_status` is read-only.
+- `groot` is marked always-load; `groot_status` is not.
+- Budgets: `tools/list` 250 tokens, a block form 600 tokens, server `instructions` 3,500 characters, help 45 lines.
+- `grep` and `at` (from `main`) keep their behaviour; only their hints and paths move to the one wording. `grep` gets a block line and help lines like every command.
+- `groot_status` stays an MCP tool only; there is no `groot status` command, because a one-shot process has nothing to show.
 - The one-shot check wait is 30 s.
 - The server keeps its load budget (16 / 12 / 50).
 - The A/B campaigns are not rerun in this change.
@@ -218,8 +218,8 @@ Choices made inside the direction the owner gave. None changes a locked decision
 
 - [A client checks no arguments] → groot answers a bad command with a one-line error that names the fix, as the shell does. Cost: one turn.
 - [An agent sends a pipe or two commands] → the splitter error names the word and the flag to use. Tested.
-- [Permissions are coarser than 10 tools] → two tools keep the read/write line. Finer lines (allow `refs`, ask for `check`) are gone; no read command writes, so this costs nothing in safety.
-- [A client hides tools behind a search] → two tools are marked always-load, and the server `instructions` name them.
+- [Permissions are coarser than 10 tools] → accepted by the owner. One tool reads and writes; the description and the annotations say so, and `--dry-run` previews. groot's own refusals (typo in a flag, several matches, an incomplete rename) are the same in both transports.
+- [A client hides tools behind a search] → the `groot` tool is marked always-load, and the server `instructions` name them.
 - [A client cuts long instructions] → the 3,500-character cap, tested with every provider present.
 - [The parity test passes while the bins differ] → the e2e bin parity test runs the real `dist` files.
 - [Benchmark flows by name cost more requests than flows by position] → that is the real cost of the API and must be in the numbers. The README gets only what the rerun shows.
@@ -232,4 +232,4 @@ One pull request, no flags and no steps. Before the merge: `bun run verify`, the
 
 ## Open Questions
 
-None that can wait. The five questions that need the owner are at the end of proposal.md, each with a recommendation; tasks.md is written for the recommended answers.
+None. The owner answered the five questions of the first draft on 2026-12-04 (proposal.md, "Owner decisions"); this design and tasks.md are written for those answers.

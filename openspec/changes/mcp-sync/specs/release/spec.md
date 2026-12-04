@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Release evidence
-The repo SHALL hold repeatable scripts for warm latency and for the token benchmark, outside the published package, and SHALL commit the raw benchmark results as JSON. The token benchmark SHALL also report the size of the tool schema (`tools/list`) with its 320-token budget and the size of the server `instructions`, and SHALL exit with an error when the schema is over the budget.
+The repo SHALL hold repeatable scripts for warm latency and for the token benchmark, outside the published package, and SHALL commit the raw benchmark results as JSON. The token benchmark SHALL also report the size of the tool schema (`tools/list`) with its 250-token budget and the size of the server `instructions`, and SHALL exit with an error when the schema is over the budget.
 
 #### Scenario: Benchmark rerun
 - **WHEN** `bun bench/tokens.ts` runs on a checkout with the fixtures
@@ -9,7 +9,7 @@ The repo SHALL hold repeatable scripts for warm latency and for the token benchm
 
 #### Scenario: Schema size reported
 - **WHEN** `bun bench/tokens.ts` runs
-- **THEN** it prints the schema tokens next to the 320 budget and the instructions tokens, writes them to the results JSON, and exits with an error when the schema is over the budget
+- **THEN** it prints the schema tokens next to the 250 budget and the instructions tokens, writes them to the results JSON, and exits with an error when the schema is over the budget
 
 ### Requirement: Clean package
 `npm pack` SHALL contain only `dist`, `package.json`, the README, the license file, `skills/groot/shell-instructions.md` and `skills/groot/mcp-instructions.md`. `package.json` SHALL have complete metadata and the version of the current release.
@@ -21,7 +21,7 @@ The repo SHALL hold repeatable scripts for warm latency and for the token benchm
 ## ADDED Requirements
 
 ### Requirement: README for the command API
-The README SHALL describe one API: the commands, once, with the two ways to send them (the `groot` command in a shell, the `groot` and `groot_write` tools over MCP). It SHALL show the install lines for both ways, the shell form of the instructions block, the note on write approval (the `groot_write` tool, and the Codex CLI approval setting), the env vars and the main limits. Every number in it SHALL have been measured on the command API and SHALL appear in `docs/BENCHMARKS.md`; a number measured on the typed tools SHALL NOT be in the README. It SHALL hold a short list of what changed for a user of 0.6.0.
+The README SHALL describe one API: the commands, once, with the two ways to send them (the `groot` command in a shell, the `groot` tool over MCP). It SHALL show the install lines for both ways, the shell form of the instructions block, the note on writes (the one `groot` tool also renames and moves, `--dry-run` previews, and the Codex CLI approval setting), the env vars and the main limits. Every number in it SHALL have been measured on the command API and SHALL appear in `docs/BENCHMARKS.md`; a number measured on the typed tools SHALL NOT be in the README. It SHALL hold a short list of what changed for a user of 0.6.0.
 
 #### Scenario: No old tool names
 - **WHEN** the tests run
