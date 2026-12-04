@@ -106,6 +106,14 @@ const PRESETS: Record<string, Preset> = {
     perRunCap: 0.5,
     arms: ["plain", "plain+groot+instr"],
   },
+  // edit-diagnostics (D8 item 1): the refactor tasks with groot, before and after the error block.
+  "edit-errors": {
+    tasks: ["hono-move-url", "hono-rename"],
+    repeats: 3,
+    cap: 1.2,
+    perRunCap: 0.35,
+    arms: ["plain+groot+instr"],
+  },
   full: {
     tasks: TASKS.filter(
       (t) => !NOISY_TASKS.includes(t.id) && !["hono-move-url", "vue-fix-imports"].includes(t.id),

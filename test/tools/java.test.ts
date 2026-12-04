@@ -35,7 +35,12 @@ async function golden(name: string, tool: string, args: Record<string, unknown>,
   expect(Boolean(res.isError)).toBe(isError);
   // No absolute path in any answer (jdtls hovers link the source with one; the engine cleans it).
   expect(res.text).not.toContain(fx.dir);
-  expectGolden(`java-${name}`, res.text);
+  // The errors line of an edit depends on how fast jdtls publishes (the check has a time cap),
+  // so it is checked apart from the golden.
+  const lines = res.text.split("\n");
+  const last = lines.at(-1) ?? "";
+  if (/^(no new errors in|new errors not checked: )/.test(last)) lines.pop();
+  expectGolden(`java-${name}`, lines.join("\n"));
   return res.text;
 }
 
