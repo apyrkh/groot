@@ -250,6 +250,35 @@ describe("openDependents: isolated files and the open-file limit", () => {
     // No kept file was closed.
     expect((await openDocs(h)).filter((p) => p.startsWith("t/"))).toHaveLength(48);
   });
+
+  test("every file isolated (no project config): the open-file limit bounds the step, not 12", async () => {
+    await start();
+    many(30);
+    env.file("t/other.fake", "nothing");
+    const h = await bootIsolated();
+    const r = await openDependents(env.runtime, h, "Widget");
+    expect(r.opened).toBe(30);
+    expect(r.unsearched).toEqual([]);
+    expect(r.capped).toBe(false);
+  });
+
+  test("every file isolated, more users than can stay open: the rest is named, and tooMany", async () => {
+    await start();
+    many(55);
+    const h = await bootIsolated();
+    const r = await openDependents(env.runtime, h, "Widget");
+    expect(r.opened).toBe(48);
+    expect(r.tooMany).toBe(true);
+    expect(r.unsearched.map((f) => f.path)).toEqual([
+      "t/f48.fake",
+      "t/f49.fake",
+      "t/f50.fake",
+      "t/f51.fake",
+      "t/f52.fake",
+      "t/f53.fake",
+      "t/f54.fake",
+    ]);
+  });
 });
 
 describe("openDependents: a one-group provider with isolated files", () => {

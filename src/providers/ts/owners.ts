@@ -96,21 +96,22 @@ function compile(path: string, data: unknown, ignoreCase: boolean): Config {
  * whose folder holds the file, owns it. Any other file is isolated: tsserver puts it in an
  * inferred project, or (TypeScript 5.6 and later) in the project of an ancestor config. Either
  * way, opening another file of its group does not load that project, so the file must be opened
- * itself. Undefined when the scan found no tsconfig.json or jsconfig.json at all: in a plain JS
- * repo every file would be isolated.
+ * itself. When the scan found no tsconfig.json or jsconfig.json at all (a plain JS repo), every
+ * file is isolated: both engines then build one inferred project from the open files and what
+ * they import, so a file that imports the name is seen only once it is open.
  */
 export async function unownedTsFiles(
   runtime: Runtime,
   root: string,
   scan: ScanView,
-): Promise<((relPath: string) => boolean) | undefined> {
+): Promise<(relPath: string) => boolean> {
   // The config tsserver picks in each folder: tsconfig.json, else jsconfig.json.
   const primary = new Map<string, string>();
   for (const [dir, l] of scan.listings) {
     const name = CONFIG_NAMES.find((n) => l.files.includes(n));
     if (name) primary.set(dir, dir === "" ? name : `${dir}/${name}`);
   }
-  if (primary.size === 0) return undefined;
+  if (primary.size === 0) return () => true;
   const ignoreCase = caseInsensitivePlatform(runtime.platform);
 
   // Read the folder configs, then the configs they link, level by level.
