@@ -35,7 +35,7 @@
   - a move as the very first call of a process: 0.95 s / 4.1 s; the check still finished.
   So a warm check adds about 0.5-1 s, and a cold first check 2-3 s on hono. 4 s keeps the cold case on a medium repo inside the cap, and stays below the cost of a `tsc` turn. Before this change, `lsp_diagnostics` on the same 17 files took 11 s on a cold ts-ls (one readiness wait per file); the check opens all files first and reads them at once.
 - Only files whose text changes (and the moved file) are checked: a server edit can list a file with no real change (basedpyright on a move), and that file is not "changed".
-- The agent guidance (`src/guide.ts`, the instructions block) is not changed: a longer line went over the token budgets (270 and 150), and the block in the answer explains itself. The README tool table says it.
+- The agent guidance (`src/guide.ts`) and the instructions block say that the answers of `lsp_rename`, `lsp_move_file` and `lsp_fix_imports` list new errors, so no type check is needed after them. Other lines were made shorter to stay inside the token budgets (270 and 150). Added after the first A/B run, where agents were not told and kept running `tsc`.
 - An old error whose message names the renamed symbol shows as new after a rename (its message changed). Rare; accepted for a simple rule.
 - Java: the helper is language-neutral. If the Java tests need no Java-specific code, Java gets the block too; otherwise it would be left out with a reason.
 

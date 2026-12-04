@@ -20,4 +20,4 @@
 
 - [x] 4.1 Added time per call on the pinned hono clone, warm and cold; set `CHECK_CAP_MS` from it and write the numbers in design.md.
 - [x] 4.2 A/B: `hono-move-url` and `hono-rename` with groot, before and after, a few repeats, sonnet, at most about $2; result in `docs/BENCHMARKS.md`; the README claims a gain only if the numbers show one.
-- [x] 4.3 The README tool table mentions the block; the agent guidance is unchanged (a longer line went over its token budgets, see design.md); `bun run verify` green.
+- [x] 4.3 The README tool table mentions the block; the guide and the instructions block say the edit answers list new errors (other lines tightened to keep the token budgets); `bun run verify` green.
