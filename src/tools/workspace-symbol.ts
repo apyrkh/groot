@@ -175,7 +175,7 @@ export async function searchWorkspaceSymbols(
     if (space.warm.filesLeft) exactCut = true;
     // A per-project engine searched only the projects the warm-up loaded (or the scan stopped early).
     if (space.warm.projectsCapped) exactCut = true;
-    const note = warmupNote(space.warm);
+    const note = warmupNote(space.warm, ctx.oneShot);
     if (note) notes.push(note);
     if (space.warmingMs !== undefined) warmingMs = Math.max(warmingMs ?? 0, space.warmingMs);
   }

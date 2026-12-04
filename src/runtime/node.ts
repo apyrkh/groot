@@ -101,6 +101,36 @@ async function isExecutable(path: string): Promise<boolean> {
   }
 }
 
+const GIT_TIMEOUT_MS = 20_000;
+
+function withoutGitRepoEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const out = { ...env };
+  for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"]) delete out[k];
+  return out;
+}
+
+function gitFileList(root: string): Promise<string[] | undefined> {
+  return new Promise((resolve) => {
+    execFile(
+      "git",
+      ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+      {
+        cwd: root,
+        // A repository named by the environment (a hook, a dotfiles setup) is not the root's own.
+        env: withoutGitRepoEnv(process.env),
+        timeout: GIT_TIMEOUT_MS,
+        maxBuffer: 512 * 1024 * 1024,
+        encoding: "utf8",
+      },
+      (err, stdout) => {
+        if (err) return resolve(undefined);
+        const files = stdout.split("\0").filter((p) => p !== "");
+        resolve(files.length > 0 ? files : undefined);
+      },
+    );
+  });
+}
+
 const PS_TIMEOUT_MS = 2000;
 
 function processTreeRss(pids: readonly number[]): Promise<Map<number, number>> {
@@ -215,6 +245,7 @@ export function createNodeRuntime(): Runtime {
       }));
     },
     realpath: (path) => realpath(path),
+    gitFileList,
     exists: async (path) => {
       try {
         await access(path);
