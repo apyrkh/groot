@@ -1,0 +1,47 @@
+name: Frozen languages
+
+on:
+  workflow_dispatch:
+
+jobs:
+  # Frozen languages (manual only): real basedpyright and real jdtls on the fixtures.
+  frozen-languages:
+    runs-on: ubuntu-latest
+    env:
+      JDTLS_VERSION: "1.63.0"
+      JDTLS_FILE: jdt-language-server-1.63.0-202610191322.tar.gz
+      JDTLS_SHA256: b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      # basedpyright (a dev dependency, installed by bun) serves the Python fixture tests.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # jdtls 1.63 needs JDK 25 (its jdt.core bundle requires JavaSE-25; the launcher checks only 21).
+          java-version: "25"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: m2-${{ hashFiles('test/fixtures/java/**/pom.xml') }}
+      - uses: actions/cache@v4
+        id: jdtls
+        with:
+          path: ~/jdtls
+          key: ${{ env.JDTLS_FILE }}
+      # Pinned build and checksum: no `latest.txt` lookup.
+      - name: Download jdtls
+        if: steps.jdtls.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/jdtls.tar.gz" "https://download.eclipse.org/jdtls/milestones/${JDTLS_VERSION}/${JDTLS_FILE}"
+          echo "${JDTLS_SHA256}  $RUNNER_TEMP/jdtls.tar.gz" | sha256sum -c -
+          mkdir -p ~/jdtls
+          tar -xzf "$RUNNER_TEMP/jdtls.tar.gz" -C ~/jdtls
+      - run: bun install --frozen-lockfile
+      - name: Python and Java goldens (real servers)
+        run: GROOT_JDTLS_PATH="$HOME/jdtls/bin/jdtls" bun run test:frozen
+        env:
+          GROOT_TEST_JAVA: "1"
