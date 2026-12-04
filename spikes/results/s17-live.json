@@ -10,10 +10,10 @@
    "arm": "plain",
    "pass": true,
    "items": {
-    "exit0": true,
-    "changePlace": true,
-    "delegationFailure": true,
-    "streakLimit": true
+    "check1": true,
+    "check2": true,
+    "check3": true,
+    "check4": true
    },
    "turns": 8,
    "toolCalls": 7,
@@ -32,10 +32,10 @@
    "arm": "groot",
    "pass": true,
    "items": {
-    "exit0": true,
-    "changePlace": true,
-    "delegationFailure": true,
-    "streakLimit": true
+    "check1": true,
+    "check2": true,
+    "check3": true,
+    "check4": true
    },
    "turns": 6,
    "toolCalls": 5,
@@ -54,9 +54,9 @@
    "arm": "plain",
    "pass": true,
    "items": {
-    "spec": true,
-    "permissions": true,
-    "types": true
+    "check1": true,
+    "check2": true,
+    "check3": true
    },
    "turns": 9,
    "toolCalls": 8,
@@ -75,9 +75,9 @@
    "arm": "groot",
    "pass": true,
    "items": {
-    "spec": true,
-    "permissions": true,
-    "types": true
+    "check1": true,
+    "check2": true,
+    "check3": true
    },
    "turns": 6,
    "toolCalls": 5,
@@ -96,11 +96,11 @@
    "arm": "plain",
    "pass": true,
    "items": {
-    "schema": true,
-    "runtime": true,
-    "docs": true,
-    "types": true,
-    "tests": true
+    "check1": true,
+    "check2": true,
+    "check3": true,
+    "check4": true,
+    "check5": true
    },
    "turns": 15,
    "toolCalls": 14,
@@ -119,11 +119,11 @@
    "arm": "groot",
    "pass": true,
    "items": {
-    "schema": true,
-    "runtime": true,
-    "docs": true,
-    "types": true,
-    "tests": true
+    "check1": true,
+    "check2": true,
+    "check3": true,
+    "check4": true,
+    "check5": true
    },
    "turns": 20,
    "toolCalls": 19,
@@ -142,10 +142,10 @@
    "arm": "plain",
    "pass": true,
    "items": {
-    "exit0": true,
-    "changePlace": true,
-    "delegationFailure": true,
-    "streakLimit": true
+    "check1": true,
+    "check2": true,
+    "check3": true,
+    "check4": true
    },
    "turns": 10,
    "toolCalls": 9,
@@ -164,10 +164,10 @@
    "arm": "groot",
    "pass": true,
    "items": {
-    "exit0": true,
-    "changePlace": true,
-    "delegationFailure": true,
-    "streakLimit": true
+    "check1": true,
+    "check2": true,
+    "check3": true,
+    "check4": true
    },
    "turns": 10,
    "toolCalls": 9,
@@ -186,9 +186,9 @@
    "arm": "plain",
    "pass": true,
    "items": {
-    "spec": true,
-    "permissions": true,
-    "types": true
+    "check1": true,
+    "check2": true,
+    "check3": true
    },
    "turns": 5,
    "toolCalls": 4,
@@ -207,9 +207,9 @@
    "arm": "groot",
    "pass": true,
    "items": {
-    "spec": true,
-    "permissions": true,
-    "types": true
+    "check1": true,
+    "check2": true,
+    "check3": true
    },
    "turns": 6,
    "toolCalls": 5,
@@ -228,10 +228,10 @@
    "arm": "groot",
    "pass": true,
    "items": {
-    "exit0": true,
-    "changePlace": true,
-    "delegationFailure": true,
-    "streakLimit": true
+    "check1": true,
+    "check2": true,
+    "check3": true,
+    "check4": true
    },
    "turns": 13,
    "toolCalls": 12,
@@ -250,10 +250,10 @@
    "arm": "plain",
    "pass": true,
    "items": {
-    "exit0": true,
-    "changePlace": true,
-    "delegationFailure": true,
-    "streakLimit": true
+    "check1": true,
+    "check2": true,
+    "check3": true,
+    "check4": true
    },
    "turns": 10,
    "toolCalls": 9,
@@ -272,9 +272,9 @@
    "arm": "groot",
    "pass": true,
    "items": {
-    "spec": true,
-    "permissions": true,
-    "types": true
+    "check1": true,
+    "check2": true,
+    "check3": true
    },
    "turns": 5,
    "toolCalls": 4,
@@ -293,9 +293,9 @@
    "arm": "plain",
    "pass": true,
    "items": {
-    "spec": true,
-    "permissions": true,
-    "types": true
+    "check1": true,
+    "check2": true,
+    "check3": true
    },
    "turns": 6,
    "toolCalls": 5,
@@ -314,11 +314,11 @@
    "arm": "plain",
    "pass": true,
    "items": {
-    "schema": true,
-    "runtime": true,
-    "docs": true,
-    "types": true,
-    "tests": true
+    "check1": true,
+    "check2": true,
+    "check3": true,
+    "check4": true,
+    "check5": true
    },
    "turns": 19,
    "toolCalls": 18,
@@ -337,11 +337,11 @@
    "arm": "groot",
    "pass": true,
    "items": {
-    "schema": true,
-    "runtime": true,
-    "docs": true,
-    "types": true,
-    "tests": true
+    "check1": true,
+    "check2": true,
+    "check3": true,
+    "check4": true,
+    "check5": true
    },
    "turns": 15,
    "toolCalls": 14,
