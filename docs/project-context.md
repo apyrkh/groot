@@ -1110,7 +1110,7 @@ Recommendation: build it as a product item with the full process. Ship the `groo
 
 `bun bench/usage-scan.ts --until 2026-12-04T13:00:00Z` over the local Claude Code transcripts (before the `groot` command was in use). Counts only; tokens are chars/4. The script runs on all local data in about 3 s. Reading calls are code files only. Labels are anonymous, ordered by sessions.
 
-**Note (Judgement reset, 2026-12-04):** the owner's reading is that these sessions are the development of groot itself and work with an older MCP-only setup. The `groot` command was not used in real work in them. So this baseline shows how agents work without groot. It is not evidence about groot.
+**Note (Judgement reset, 2026-12-04):** these sessions hold real work on several private projects, but the `groot` shell command was not in use in any of that work: some sessions were the development of groot itself, some had an MCP-only setup, and the rest had no groot at all. The 2 `groot` shell calls below were a manual try-out of the freshly built command during setup, not agent usage in real work. So this baseline shows how agents work without groot. It is not evidence about groot.
 
 A session is one main transcript file (`<id>.jsonl`) together with the subagent transcripts in its folder; it counts when it has an assistant line in the period. A project with no such session is left out. An earlier count spoke of 444 session files in five projects: that counted transcript files, subagent files included, not sessions, and covered fewer projects. Rules that are heuristics: the shell is split on `&&`, `||`, `;`, `|` and `&` without a full parser; a search is the first word `rg`, `grep` or `git grep` (segments after a pipe are output filters and are skipped); "symbol-name only" means a pattern that is one camelCase, snake_case or Capitalized identifier (or several joined with `|`) of 4+ characters; a code read is `cat`, `nl`, `head` or `sed -n` on a code file; a rename needs `sed -i` or `perl -pi` with a whole-word identifier swap.
 
@@ -1187,7 +1187,7 @@ The owner decided on 2026-12-04: the verdicts about groot's value in this file r
 
 Reasons:
 
-- There is no real usage data of the `groot` shell command yet. The scanned sessions were the development of groot itself and an older MCP-only setup. The command was never used in real work. So the "Usage scan baseline" shows how agents work without groot. It is not evidence about groot.
+- There is no real usage data of the `groot` shell command yet. The scanned sessions hold real work on several private projects (the baseline counts 9 projects and 64 sessions), but the command was not in use in any of that work: some sessions were the development of groot itself, some had an MCP-only setup, and the rest had no groot at all. So the "Usage scan baseline" shows how agents work without groot. It is not evidence about groot.
 - The live probes were tiny and artificial: two or three tasks, two or three runs per arm, one model, one or two repos. They are anecdotes, not rates.
 - The owner had already said that the A/B tasks were artificial and that they steered the product (see "Why" below).
 
@@ -1198,20 +1198,20 @@ How to read the rest of this file:
 - Numbers in the spike sections are measurements. They stay.
 - Every verdict, recommendation, "do not build", "dropped", "no gain", "dead end" or stop rule that rests on spikes S13-S18, on the A/B tasks of D7 and D8, or on the session scans of 2026-12-04 is provisional. It is not a decision. Such places carry the mark "**Provisional (see Judgement reset, 2026-12-04):**". The rule also holds where a mark is missing.
 - Not provisional: bug fixes and their causes; latency and size measurements; facts about what the language servers and the clients can do (S11, the hook facts in S14); the TypeScript and JavaScript focus with Python and Java frozen; the shell command as the direction; "groot never picks among several matches"; and events (`lsp_fix_imports` was removed, `edit-diagnostics` was closed). The reason "no gain" given for those events is provisional.
-- The D9 rule "ideas are judged by … small checks on a private repo" is narrower now: small checks give numbers, not verdicts.
+- In the D9 rule "ideas are judged by … small checks on a private repo", the "small checks" half is withdrawn (marked in place): small checks give numbers, not verdicts.
 
 Why: a scan of the user's real Claude Code sessions on 2026-12-04 (about 23,000 tool calls, three private projects, counts only) shows how agents really work. 82-91% of tool calls happen in subagents. Agents read with `cat` and `sed -n` and search with `rg` in the shell. The Read tool is 3-4% of calls and the Grep tool 0. Code shown through `cat` and `sed` is 16-25% of all tool output, and more than half of it is whole files. Searches for one symbol name are 12-16% of searches. Multi-file renames with `sed -i` happen 7-23 times per project. Type errors were rarely the reason a check failed.
 
 - In this repo's own sessions, groot's MCP tools were called 0 times in the 55 sessions where the server was connected. In another project all 33 calls came from two sessions whose prompt named groot. No subagent ever called an MCP tool of groot.
 - Spike S16: as a shell command, agents called `groot` on their own in 6 of 6 probe runs, with a short CLAUDE.md block. Cold calls take 0.2-0.8 s on TypeScript. Outputs are about 7-8 times smaller than `rg -n` and `cat`. Spike S15: Codex also searches and reads in the shell.
-- A trial on a private repo of 45,000 lines (a tree-sitter map placed in context, 3 architecture questions, 4 setups, blind grading) showed no difference in turns, cost or answer quality. Grep on a domain word was enough.
+- A trial on a private repo of 45,000 lines (a tree-sitter map placed in context, 3 architecture questions, 4 setups, blind grading) showed no difference in turns, cost or answer quality. **Provisional (see Judgement reset, 2026-12-04):** Grep on a domain word was enough.
 - The user's point (2026-12-04): the earlier A/B tasks were artificial (famous open-source repos, 3-12 turns, a name in the prompt), and the product was steered by them. Ideas were tested only as MCP tools that the agent must choose.
 
 Rules for this build order:
 
 - TypeScript and JavaScript only. Python and Java are frozen (not deleted): no new work, and their real-server tests run only by hand. This replaces the D7 and D8 language rules.
 - New features go to the `groot` shell command. The MCP server stays as it is; no new MCP tools. This reopens the old line "the CLI is not planned" by the user's decision.
-- Ideas are judged by the user's real sessions (the usage scan) and by small checks on a private repo, not by turns on small public tasks. Benchmarks stay for README claims and regressions.
+- Ideas are judged by the user's real sessions (the usage scan) and by small checks on a private repo, not by turns on small public tasks. Benchmarks stay for README claims and regressions. **Provisional (see Judgement reset, 2026-12-04):** the half "and by small checks on a private repo" is withdrawn: small probes are anecdotes and give numbers, not verdicts.
 - Process as in D8: a small item or a spike is one branch and one pull request. Only item 3 gets the full process (OpenSpec change, build, review by a fresh agent). One short report per item.
 - Dogfood: since 2026-12-04 the user has `groot` on their PATH (a link to the local build) and a short block in their global agent instructions. This is local setup, not in the repo.
 
