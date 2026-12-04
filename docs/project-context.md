@@ -957,7 +957,7 @@ D8 item 2 (`edit-hook-spike`). Scripts `spikes/s14-edit-hook.ts` (latency), `spi
 - A single file check misses cross-file breaks: renaming the export in `url.ts` gave 1 error in that file from groot, and 3 errors in 3 files from `tsc`.
 
 **b. Does it save turns?** Task: change `mergePath` to take one array argument, and update all callers (the plain `mergePath` rename did not work as a test: the agent used `sed` and the hook never fired; raw in `s14-ab-rename-sed.json`). Agent has no groot tools. Hook = the `tsc` command hook above, with `additionalContext`.
-- Free run (3 + 3): agents used `sed` or `Bash` in 5 of 6 runs and never `Edit`, so the hook fired in 1 of 3 hook runs. Pass 6/6. Turns 6, 7, 6 (control) against 6, 6, 8 (hook). Cost $0.06 to $0.08. No effect.
+- Free run (3 + 3): agents edited with `sed` or `Bash` in 5 of 6 runs and used `Edit` in only 1, so the hook fired in 1 of 3 hook runs. Pass 6/6. Turns 6, 7, 6 (control) against 6, 6, 8 (hook). Cost $0.06 to $0.08. No effect.
 - Edits forced through `Edit` (`sed`, `perl`, `awk`, `python3` and `node` shell calls denied), 3 + 3:
   - Pass: 3/3 both arms.
   - Turns: 16, 17, 15 (control, mean 16.0) against 14, 14, 14 (hook, 14.0).

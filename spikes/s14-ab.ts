@@ -5,7 +5,6 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { spawnSync as sp } from "node:child_process";
 import { parseStream } from "../bench/ab/stream.ts";
 
 const [SRC = "", WORK = "", REPEATS = "3", CAP = "0.45"] = process.argv.slice(2);
@@ -14,9 +13,9 @@ const HOOK = join(import.meta.dirname, "s14", "hook-tsc.mjs");
 const PROMPT = "Change `mergePath` in `src/utils/url.ts` so that it takes its paths as one array argument, `mergePath(paths: string[])`, instead of separate arguments. Update every caller, including tests. Keep behavior.";
 /** Pass: the project type-checks (spec config, includes tests) and the three related test files pass. */
 function checkTask(dir: string): { pass: boolean; reason: string } {
-  const tsc = sp("node_modules/.bin/tsc", ["--noEmit", "-p", "tsconfig.spec.json"], { cwd: dir, encoding: "utf8" });
+  const tsc = spawnSync("node_modules/.bin/tsc", ["--noEmit", "-p", "tsconfig.spec.json"], { cwd: dir, encoding: "utf8" });
   if (tsc.status !== 0) return { pass: false, reason: `tsc: ${tsc.stdout.split("\n").filter((l) => /error TS/.test(l)).length} errors` };
-  const vt = sp("node_modules/.bin/vitest", ["run", "src/utils/url.test.ts", "src/hono.test.ts", "src/client/utils.test.ts"], { cwd: dir, encoding: "utf8" });
+  const vt = spawnSync("node_modules/.bin/vitest", ["run", "src/utils/url.test.ts", "src/hono.test.ts", "src/client/utils.test.ts"], { cwd: dir, encoding: "utf8" });
   return vt.status === 0 ? { pass: true, reason: "ok" } : { pass: false, reason: "vitest failed" };
 }
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC)/.test(k)));

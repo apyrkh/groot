@@ -2,7 +2,7 @@
 // Usage: bun spikes/s14-edit-hook.ts <hono-copy-dir> [runs=3]
 // The dir is a throw-away copy of the hono bench clone (the script edits and resets it).
 // Options timed: project tsc, tsgo CLI, cold groot (new core per edit), warm groot (one core).
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createToolCore } from "../src/core/tool-core.ts";
@@ -79,7 +79,6 @@ for (const [name, text] of Object.entries(EDITS)) {
   console.error(name, JSON.stringify(r).slice(0, 400));
 }
 out.edits = res;
-void execFileSync;
 const medians = (o: any) => (o?.ms ? median(o.ms) : undefined);
 out.medianMs = Object.fromEntries(Object.entries(res).map(([k, v]: [string, any]) => [k, { tsc: medians(v.tsc), tsgo: medians(v.tsgo), grootCold: medians(v.groot_cold), grootWarm: medians(v.groot_warm) }]));
 writeFileSync(join(import.meta.dirname, "results", "s14-latency.json"), `${JSON.stringify(out, null, 1)}\n`);
