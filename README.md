@@ -32,7 +32,7 @@ groot refs mergePath
 groot rename mergePath joinPaths --dry-run
 ```
 
-Without an install, use `npx -y -p groot-mcp groot …` (about 0.3 s more per call) or `bunx -p groot-mcp groot …` (about 0.01 s more when cached). Each call starts the language server and stops it. When a name has several matches, `groot` prints one ready command per match and exits with code 2; it never picks one. Run `groot --help` for all commands.
+Without an install, use `npx -y -p groot-mcp groot …` (about 0.3 s more per call) or `bunx -p groot-mcp groot …` (about 0.01 s more when cached). Each call starts the language server and stops it. When a name has several matches, `groot` prints one ready command per match and exits with code 2; it never picks one. `groot grep <pattern>` is a text search that shows each hit under its enclosing function, with that function's line range. Run `groot --help` for all commands.
 
 On 5 hono symbols, `groot refs` and `groot def` printed about 7-8 times fewer tokens than `rg -n` and `cat` of the file ([details](docs/project-context.md#spike-s16-result-2026-12-04-agents-call-groot-as-a-shell-command-on-their-own-no-daemon-needed)).
 
@@ -45,6 +45,7 @@ Paste this block into your `CLAUDE.md` or `AGENTS.md`, or append it with `groot 
 - `groot def <name> --no-body` - only where it is defined
 - `groot def <name> <name> …` - several definitions in one call
 - `groot at <file>:<line>` - the function or class member around a line, after an `rg` hit or a stack trace (instead of `sed -n`)
+- `groot grep <pattern> [path]` - text search; every hit shown under its enclosing function with the line range (instead of `rg -n` + `sed -n`)
 - `groot refs <name>` - every use, with its enclosing function (instead of `rg <name>`)
 - `groot refs <name> <file>` or `<file>:<line>` - the same, when the name exists in several places
 - `groot outline <file>` - what a file holds, with line numbers; add `--depth 1` for the top level only

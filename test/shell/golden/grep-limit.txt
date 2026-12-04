@@ -1,0 +1,9 @@
+10 hits in 6 files (showing 1-2)
+src/app.ts
+  top level
+    1: import { mergePath } from "./utils/url";
+  function start (lines 6-9)
+    8: return [greet("app"), mergePath("/a", "b"), run(), c.req.body().a].join(" ");
++8 more hits in 5 files → offset=2, or narrow with a path
++2 hits in 1 test file left out: add --tests
+

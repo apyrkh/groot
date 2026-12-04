@@ -1,0 +1,1 @@
+invalid pattern "p.replace(/": missing ); groot grep takes a JavaScript regex (no (?i): use -i; no \A or \z: use ^ and $; -F for a literal)

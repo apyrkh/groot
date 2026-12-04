@@ -1,0 +1,28 @@
+10 hits in 6 files
+src/app.ts
+  top level
+    1: import { mergePath } from "./utils/url";
+  function start (lines 6-9)
+    8: return [greet("app"), mergePath("/a", "b"), run(), c.req.body().a].join(" ");
+src/page.ts
+  top level
+    1: // mergePath here is the one from utils.
+    2: import { mergePath } from "./utils/url";
+  const page (lines 4-4)
+    4: export const page = mergePath("/", "page");
+src/router/path.ts
+  function mergePath (lines 1-3)
+    1: export function mergePath(...parts: string[]): string {
+src/store.ts
+  top level
+    1: import { mergePath } from "./router/path";
+  method add (lines 9-13) in class Store
+    10: const full = mergePath(this.base, path);
+src/utils/url.ts
+  function mergePath (lines 1-3)
+    1: export function mergePath(a: string, b: string): string {
+-- not TS/JS: text only --
+docs/notes.md
+  3: Call mergePath(a, b) to join two parts.
++2 hits in 1 test file left out: add --tests
+

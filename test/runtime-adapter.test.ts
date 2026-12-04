@@ -101,6 +101,39 @@ describe("runtime adapter: packages", () => {
   });
 });
 
+describe("runtime adapter: worker", () => {
+  test("runs a pure function from its source; a run past its bound is stopped", async () => {
+    const w = rt.startWorker(
+      ((n: number) => {
+        if (n < 0) for (;;);
+        if (n === 0) throw new Error("zero");
+        return n * 2;
+      }).toString(),
+    );
+    try {
+      const failed = (e: unknown) => `rejected: ${e instanceof Error ? e.message : e}`;
+      expect(await w.run(21, 2000)).toEqual({ value: 42 });
+      expect(await w.run(0, 2000).catch(failed)).toBe("rejected: zero");
+      expect(await w.run(-1, 100)).toBe("timeout");
+      // A stopped worker answers no more: later runs fail at once, they do not wait.
+      expect(await w.run(1, 2000).catch(failed)).toStartWith("rejected: ");
+    } finally {
+      w.close();
+    }
+  });
+
+  test("a source that fails to load fails the run at once, not at its bound", async () => {
+    const w = rt.startWorker("noSuchOuterName");
+    const start = Date.now();
+    try {
+      expect(await w.run(1, 4000).catch(() => "rejected")).toBe("rejected");
+      expect(Date.now() - start).toBeLessThan(3000);
+    } finally {
+      w.close();
+    }
+  });
+});
+
 describe("runtime adapter: spawn", () => {
   test("echoes stdin, reports exit, reads stderr", async () => {
     const p = rt.spawn("sh", ["-c", "cat; echo err >&2"], { cwd: base });
