@@ -1,6 +1,6 @@
 // Pure: the `claude -p` command, settings, MCP config and environment of one run in one arm
 // (design Decision 3). No I/O: the caller writes the JSON files and the shim folder.
-import { type Arm, hasGroot, isRich } from "./stream";
+import { type Arm, hasGroot, hasMap, isRich } from "./stream";
 
 /** Harness settings: sandboxed shell, no auto memory. */
 export const SETTINGS = { sandbox: { enabled: true }, autoMemoryEnabled: false };
@@ -15,9 +15,15 @@ export function mcpConfig(
   cliPath: string,
   pyServer: string,
   javaEnv: Record<string, string> = {},
+  mapServer = "",
 ): object {
   if (!hasGroot(arm)) return { mcpServers: {} };
   const env = { GROOT_LOG: "error", GROOT_PY_SERVER_PATH: pyServer, ...javaEnv };
+  // S13 map arm: the same groot, behind the spike proxy that adds one tool.
+  if (hasMap(arm)) {
+    if (!mapServer) throw new Error("map arm needs the S13 proxy path");
+    return { mcpServers: { groot: { command: "bun", args: [mapServer, cliPath], env } } };
+  }
   return { mcpServers: { groot: { command: "node", args: [cliPath], env } } };
 }
 

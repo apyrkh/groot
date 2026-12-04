@@ -1,0 +1,16 @@
+{
+  "campaign": "codemap (bench/ab/run.ts --campaign codemap)",
+  "fixedBefore": "the paid run; committed before it",
+  "tasks": {
+    "hono-request-flow": "how does a request get from app.fetch to the route handler (files and functions in order)",
+    "tse-parser-option": "which files, types and functions to change to add a new typescript-estree parser option"
+  },
+  "arms": {
+    "plain": "Claude Code, no MCP server",
+    "plain+groot+instr": "groot 0.6 as shipped, with its CLAUDE.md block",
+    "plain+groot+instr+map": "the same groot behind the spike proxy that adds code_map (spikes/s13/server.ts), plus one CLAUDE.md line for it"
+  },
+  "model": "sonnet, effort medium",
+  "repeats": "up to 5 per cell, in repeat order, until the $3 cap",
+  "rule": "Per task, compare the map arm with the groot arm by medians. Gain: pass count equal or better, and (turns at least 2 fewer, or input tokens at least 15% fewer, or cost at least 15% lower). The map has a gain when at least one task shows a gain and the other shows no loss (no lower pass count, cost not more than 15% higher). Otherwise: no gain. The rule of D7 item 5. The plain arm is reported for context only."
+}

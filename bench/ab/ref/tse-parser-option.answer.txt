@@ -1,0 +1,5 @@
+ANSWER:
+packages/types/src/parser-options.ts: ParserOptions
+packages/typescript-estree/src/parser-options.ts: ParseOptions (TSESTreeOptions)
+packages/typescript-estree/src/parseSettings/index.ts: MutableParseSettings
+packages/typescript-estree/src/parseSettings/createParseSettings.ts: createParseSettings

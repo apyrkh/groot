@@ -7,14 +7,23 @@ export type Arm =
   | "rich"
   | "rich+groot"
   | "plain+groot+instr"
-  | "rich+groot+instr";
+  | "rich+groot+instr"
+  /** S13 spike only: groot through the spike proxy that adds `code_map` (spikes/s13/server.ts). */
+  | "plain+groot+instr+map";
 /** The default arms of a campaign. */
 export const ARMS: readonly Arm[] = ["plain", "plain+groot", "rich", "rich+groot"];
 /** Every arm: for validation, the probe and the report. */
-export const ALL_ARMS: readonly Arm[] = [...ARMS, "plain+groot+instr", "rich+groot+instr"];
+export const ALL_ARMS: readonly Arm[] = [
+  ...ARMS,
+  "plain+groot+instr",
+  "rich+groot+instr",
+  "plain+groot+instr+map",
+];
 export const hasGroot = (arm: Arm): boolean => arm.includes("+groot");
 /** The arm adds groot's instructions block as the project `CLAUDE.md`. */
-export const hasInstr = (arm: Arm): boolean => arm.endsWith("+instr");
+export const hasInstr = (arm: Arm): boolean => arm.includes("+instr");
+/** The arm runs groot through the S13 map proxy. */
+export const hasMap = (arm: Arm): boolean => arm.endsWith("+map");
 export const isRich = (arm: Arm): boolean => arm.startsWith("rich");
 
 export interface StartInfo {

@@ -230,6 +230,39 @@ export const TASKS: Task[] = [
     check: (dir) => checkVueFixImports(dir),
     reference: patchRef("vue-fix-imports"),
   },
+  {
+    // S13 code-map-spike (D8 item 4): exploration, "how does Y work" on a medium repo.
+    id: "hono-request-flow",
+    repo: "hono",
+    kind: "explain",
+    prompt: `In this repo, how does a request get from \`app.fetch\` to the route handler? Name the files and the functions or methods on the way, in order. Do not change any code. ${ANSWER_LINE}`,
+    check: (_dir, text) =>
+      checkMentions(text, [
+        /hono-base\.ts/,
+        /\bdispatch\b/,
+        /\bmatch\b/,
+        /\bcompose\b/,
+        /\bcontext\b/,
+      ]),
+    reference: answerRef("hono-request-flow"),
+  },
+  {
+    // S13 code-map-spike (D8 item 4): exploration, "which files would I change to add Y" in a monorepo.
+    id: "tse-parser-option",
+    repo: "tse",
+    kind: "explain",
+    prompt: `I want to add a new boolean option to the parser options of typescript-eslint, read by typescript-estree when it parses a file. Which files would I change, and which types or functions in them? Do not change any code. ${ANSWER_LINE}`,
+    check: (_dir, text) =>
+      checkMentions(text, [
+        /packages\/types\/src\/parser-options\.ts/,
+        /packages\/typescript-estree\/src\/parser-options\.ts/,
+        /parsesettings\/index\.ts/,
+        /parsesettings\/createparsesettings\.ts/,
+        /\bparseroptions\b/,
+        /\b(?:parseoptions|parseandgenerateservicesoptions|tsestreeoptions)\b/,
+      ]),
+    reference: answerRef("tse-parser-option"),
+  },
 ];
 
 export const taskById = (id: string): Task => {
