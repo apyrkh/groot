@@ -1,0 +1,422 @@
+{
+ "date": "2026-12-04T16:02:12.288Z",
+ "until": "2026-12-04T13:00:00Z",
+ "rule": "runs of 3+ consecutive orientation calls by one agent; tokens = chars/4",
+ "total": {
+  "sessions": 49,
+  "agents": 459,
+  "subAgents": 410,
+  "toolCalls": 23030,
+  "outputTokens": 14156290,
+  "runs": 95,
+  "runCalls": 356,
+  "runTokens": 845498,
+  "runCallShare": 1.5,
+  "runOutputShare": 6,
+  "runsWithList": 47,
+  "runsAllList": 9,
+  "where": {
+   "mainStart": {
+    "runs": 3,
+    "calls": 10,
+    "tokens": 10195
+   },
+   "subStart": {
+    "runs": 12,
+    "calls": 44,
+    "tokens": 131600
+   },
+   "afterFailedSearch": {
+    "runs": 0,
+    "calls": 0,
+    "tokens": 0
+   },
+   "other": {
+    "runs": 80,
+    "calls": 302,
+    "tokens": 703703
+   }
+  },
+  "subStartRuns": 12,
+  "subStartRepeatParent": 2,
+  "subStartRepeatAnyEarlier": 5,
+  "orientCallsAll": 1195,
+  "orientTokensAll": 2601090,
+  "orientOutputShareAll": 18.4,
+  "listCalls": 306,
+  "listTokens": 575161,
+  "listOutputShare": 4.1,
+  "skimCalls": 3,
+  "unEditedWholeReads": 886,
+  "searches": 1267,
+  "failedSearches": 43,
+  "subFirstList": 18,
+  "subFirstOrient": 69
+ },
+ "projects": [
+  {
+   "project": "project-1",
+   "sessions": 17,
+   "agents": 150,
+   "subAgents": 133,
+   "toolCalls": 10102,
+   "outputTokens": 6070022,
+   "runs": 56,
+   "runCalls": 223,
+   "runTokens": 561796,
+   "runCallShare": 2.2,
+   "runOutputShare": 9.3,
+   "runsWithList": 27,
+   "runsAllList": 4,
+   "where": {
+    "mainStart": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "subStart": {
+     "runs": 7,
+     "calls": 26,
+     "tokens": 80659
+    },
+    "afterFailedSearch": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "other": {
+     "runs": 49,
+     "calls": 197,
+     "tokens": 481137
+    }
+   },
+   "subStartRuns": 7,
+   "subStartRepeatParent": 1,
+   "subStartRepeatAnyEarlier": 4,
+   "orientCallsAll": 586,
+   "orientTokensAll": 1481179,
+   "orientOutputShareAll": 24.4,
+   "listCalls": 132,
+   "listTokens": 314083,
+   "listOutputShare": 5.2,
+   "skimCalls": 0,
+   "unEditedWholeReads": 454,
+   "searches": 499,
+   "failedSearches": 18,
+   "subFirstList": 7,
+   "subFirstOrient": 56
+  },
+  {
+   "project": "project-2",
+   "sessions": 13,
+   "agents": 241,
+   "subAgents": 228,
+   "toolCalls": 9754,
+   "outputTokens": 5872880,
+   "runs": 14,
+   "runCalls": 50,
+   "runTokens": 167083,
+   "runCallShare": 0.5,
+   "runOutputShare": 2.8,
+   "runsWithList": 9,
+   "runsAllList": 2,
+   "where": {
+    "mainStart": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "subStart": {
+     "runs": 3,
+     "calls": 12,
+     "tokens": 40959
+    },
+    "afterFailedSearch": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "other": {
+     "runs": 11,
+     "calls": 38,
+     "tokens": 126124
+    }
+   },
+   "subStartRuns": 3,
+   "subStartRepeatParent": 0,
+   "subStartRepeatAnyEarlier": 0,
+   "orientCallsAll": 361,
+   "orientTokensAll": 727437,
+   "orientOutputShareAll": 12.4,
+   "listCalls": 105,
+   "listTokens": 158322,
+   "listOutputShare": 2.7,
+   "skimCalls": 2,
+   "unEditedWholeReads": 254,
+   "searches": 581,
+   "failedSearches": 21,
+   "subFirstList": 3,
+   "subFirstOrient": 5
+  },
+  {
+   "project": "project-3",
+   "sessions": 10,
+   "agents": 52,
+   "subAgents": 42,
+   "toolCalls": 2294,
+   "outputTokens": 1715449,
+   "runs": 13,
+   "runCalls": 42,
+   "runTokens": 93907,
+   "runCallShare": 1.8,
+   "runOutputShare": 5.5,
+   "runsWithList": 9,
+   "runsAllList": 1,
+   "where": {
+    "mainStart": {
+     "runs": 1,
+     "calls": 3,
+     "tokens": 2232
+    },
+    "subStart": {
+     "runs": 2,
+     "calls": 6,
+     "tokens": 9982
+    },
+    "afterFailedSearch": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "other": {
+     "runs": 10,
+     "calls": 33,
+     "tokens": 81693
+    }
+   },
+   "subStartRuns": 2,
+   "subStartRepeatParent": 1,
+   "subStartRepeatAnyEarlier": 1,
+   "orientCallsAll": 139,
+   "orientTokensAll": 294146,
+   "orientOutputShareAll": 17.1,
+   "listCalls": 50,
+   "listTokens": 73361,
+   "listOutputShare": 4.3,
+   "skimCalls": 1,
+   "unEditedWholeReads": 88,
+   "searches": 168,
+   "failedSearches": 4,
+   "subFirstList": 8,
+   "subFirstOrient": 8
+  },
+  {
+   "project": "project-4",
+   "sessions": 4,
+   "agents": 9,
+   "subAgents": 5,
+   "toolCalls": 434,
+   "outputTokens": 277737,
+   "runs": 2,
+   "runCalls": 8,
+   "runTokens": 0,
+   "runCallShare": 1.8,
+   "runOutputShare": 0,
+   "runsWithList": 0,
+   "runsAllList": 0,
+   "where": {
+    "mainStart": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "subStart": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "afterFailedSearch": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "other": {
+     "runs": 2,
+     "calls": 8,
+     "tokens": 0
+    }
+   },
+   "subStartRuns": 0,
+   "subStartRepeatParent": 0,
+   "subStartRepeatAnyEarlier": 0,
+   "orientCallsAll": 37,
+   "orientTokensAll": 59183,
+   "orientOutputShareAll": 21.3,
+   "listCalls": 7,
+   "listTokens": 17361,
+   "listOutputShare": 6.3,
+   "skimCalls": 0,
+   "unEditedWholeReads": 30,
+   "searches": 9,
+   "failedSearches": 0,
+   "subFirstList": 0,
+   "subFirstOrient": 0
+  },
+  {
+   "project": "project-5",
+   "sessions": 2,
+   "agents": 2,
+   "subAgents": 0,
+   "toolCalls": 227,
+   "outputTokens": 115336,
+   "runs": 6,
+   "runCalls": 20,
+   "runTokens": 107,
+   "runCallShare": 8.8,
+   "runOutputShare": 0.1,
+   "runsWithList": 0,
+   "runsAllList": 0,
+   "where": {
+    "mainStart": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "subStart": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "afterFailedSearch": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "other": {
+     "runs": 6,
+     "calls": 20,
+     "tokens": 107
+    }
+   },
+   "subStartRuns": 0,
+   "subStartRepeatParent": 0,
+   "subStartRepeatAnyEarlier": 0,
+   "orientCallsAll": 50,
+   "orientTokensAll": 14578,
+   "orientOutputShareAll": 12.6,
+   "listCalls": 2,
+   "listTokens": 3585,
+   "listOutputShare": 3.1,
+   "skimCalls": 0,
+   "unEditedWholeReads": 48,
+   "searches": 8,
+   "failedSearches": 0,
+   "subFirstList": 0,
+   "subFirstOrient": 0
+  },
+  {
+   "project": "project-6",
+   "sessions": 2,
+   "agents": 4,
+   "subAgents": 2,
+   "toolCalls": 196,
+   "outputTokens": 95438,
+   "runs": 3,
+   "runCalls": 9,
+   "runTokens": 19579,
+   "runCallShare": 4.6,
+   "runOutputShare": 20.5,
+   "runsWithList": 2,
+   "runsAllList": 2,
+   "where": {
+    "mainStart": {
+     "runs": 1,
+     "calls": 3,
+     "tokens": 4937
+    },
+    "subStart": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "afterFailedSearch": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "other": {
+     "runs": 2,
+     "calls": 6,
+     "tokens": 14643
+    }
+   },
+   "subStartRuns": 0,
+   "subStartRepeatParent": 0,
+   "subStartRepeatAnyEarlier": 0,
+   "orientCallsAll": 14,
+   "orientTokensAll": 21541,
+   "orientOutputShareAll": 22.6,
+   "listCalls": 10,
+   "listTokens": 8449,
+   "listOutputShare": 8.9,
+   "skimCalls": 0,
+   "unEditedWholeReads": 4,
+   "searches": 1,
+   "failedSearches": 0,
+   "subFirstList": 0,
+   "subFirstOrient": 0
+  },
+  {
+   "project": "project-7",
+   "sessions": 1,
+   "agents": 1,
+   "subAgents": 0,
+   "toolCalls": 23,
+   "outputTokens": 9429,
+   "runs": 1,
+   "runCalls": 4,
+   "runTokens": 3026,
+   "runCallShare": 17.4,
+   "runOutputShare": 32.1,
+   "runsWithList": 0,
+   "runsAllList": 0,
+   "where": {
+    "mainStart": {
+     "runs": 1,
+     "calls": 4,
+     "tokens": 3026
+    },
+    "subStart": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "afterFailedSearch": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    },
+    "other": {
+     "runs": 0,
+     "calls": 0,
+     "tokens": 0
+    }
+   },
+   "subStartRuns": 0,
+   "subStartRepeatParent": 0,
+   "subStartRepeatAnyEarlier": 0,
+   "orientCallsAll": 8,
+   "orientTokensAll": 3026,
+   "orientOutputShareAll": 32.1,
+   "listCalls": 0,
+   "listTokens": 0,
+   "listOutputShare": 0,
+   "skimCalls": 0,
+   "unEditedWholeReads": 8,
+   "searches": 1,
+   "failedSearches": 0,
+   "subFirstList": 0,
+   "subFirstOrient": 0
+  }
+ ]
+}

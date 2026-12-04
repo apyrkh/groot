@@ -1,0 +1,896 @@
+{
+ "date": "2026-12-04T16:18:25.793Z",
+ "claude": "2.1.336",
+ "model": "sonnet",
+ "effort": "medium",
+ "rows": [
+  {
+   "task": "A",
+   "arm": "plain",
+   "rep": 0,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 1,
+   "listTokens": 2190,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 4532,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "costUsd": 0.086,
+   "outputTokensModel": 1804,
+   "durationS": 16,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 4,
+   "anyTokens": 4532
+  },
+  {
+   "task": "A",
+   "arm": "groot",
+   "rep": 0,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 1,
+   "listTokens": 236,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 1431,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "costUsd": 0.063,
+   "outputTokensModel": 1760,
+   "durationS": 15,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 3,
+   "anyTokens": 1101
+  },
+  {
+   "task": "A",
+   "arm": "map",
+   "rep": 0,
+   "mapCalls": {
+    "main": 2,
+    "sub": 0
+   },
+   "mapAt": [
+    0,
+    1
+   ],
+   "grootCalls": {
+    "map": 2,
+    "refs": 1,
+    "def": 1,
+    "outline": 1
+   },
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 3306,
+   "toolOutputTokens": 4680,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 6,
+   "toolCalls": 5,
+   "costUsd": 0.087,
+   "outputTokensModel": 1814,
+   "durationS": 17,
+   "stop": "done",
+   "wrapperCalls": [
+    "map",
+    "map",
+    "refs",
+    "def",
+    "outline"
+   ],
+   "anyCalls": 1,
+   "anyTokens": 295
+  },
+  {
+   "task": "B",
+   "arm": "map",
+   "rep": 0,
+   "mapCalls": {
+    "main": 1,
+    "sub": 0
+   },
+   "mapAt": [
+    0
+   ],
+   "grootCalls": {
+    "map": 1
+   },
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 4348,
+   "toolOutputTokens": 4348,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 2,
+   "toolCalls": 1,
+   "costUsd": 0.072,
+   "outputTokensModel": 1619,
+   "durationS": 13,
+   "stop": "done",
+   "wrapperCalls": [
+    "map"
+   ],
+   "anyCalls": 0,
+   "anyTokens": 0
+  },
+  {
+   "task": "B",
+   "arm": "plain",
+   "rep": 0,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 1,
+   "listTokens": 2177,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 3412,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "costUsd": 0.084,
+   "outputTokensModel": 2709,
+   "durationS": 20,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 3,
+   "anyTokens": 3163
+  },
+  {
+   "task": "B",
+   "arm": "groot",
+   "rep": 0,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 4660,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "costUsd": 0.09,
+   "outputTokensModel": 2203,
+   "durationS": 17,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 3,
+   "anyTokens": 3053
+  },
+  {
+   "task": "C",
+   "arm": "groot",
+   "rep": 0,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {
+    "def": 2,
+    "refs": 1
+   },
+   "listCalls": 1,
+   "listTokens": 1351,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 7309,
+   "subagents": 1,
+   "subFirstMove": [
+    "other:cd"
+   ],
+   "turns": 2,
+   "toolCalls": 8,
+   "costUsd": 0.134,
+   "outputTokensModel": 1067,
+   "durationS": 27,
+   "stop": "done",
+   "wrapperCalls": [
+    "def",
+    "def",
+    "refs"
+   ],
+   "anyCalls": 5,
+   "anyTokens": 5390
+  },
+  {
+   "task": "C",
+   "arm": "map",
+   "rep": 0,
+   "mapCalls": {
+    "main": 0,
+    "sub": 1
+   },
+   "mapAt": [
+    0
+   ],
+   "grootCalls": {
+    "map": 1,
+    "def": 3,
+    "refs": 1
+   },
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 1,
+   "skimTokens": 1911,
+   "mapTokens": 852,
+   "toolOutputTokens": 6337,
+   "subagents": 1,
+   "subFirstMove": [
+    "map:groot map"
+   ],
+   "turns": 1,
+   "toolCalls": 8,
+   "costUsd": 0.131,
+   "outputTokensModel": 876,
+   "durationS": 5,
+   "stop": "done",
+   "wrapperCalls": [
+    "map",
+    "def",
+    "def",
+    "def",
+    "refs"
+   ],
+   "anyCalls": 4,
+   "anyTokens": 4618
+  },
+  {
+   "task": "C",
+   "arm": "plain",
+   "rep": 0,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 6884,
+   "subagents": 1,
+   "subFirstMove": [
+    "other:cd"
+   ],
+   "turns": 1,
+   "toolCalls": 11,
+   "costUsd": 0.142,
+   "outputTokensModel": 818,
+   "durationS": 5,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 4,
+   "anyTokens": 2235
+  },
+  {
+   "task": "A",
+   "arm": "map",
+   "rep": 1,
+   "mapCalls": {
+    "main": 2,
+    "sub": 0
+   },
+   "mapAt": [
+    0,
+    1
+   ],
+   "grootCalls": {
+    "map": 2,
+    "refs": 1,
+    "def": 2,
+    "outline": 1
+   },
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 3306,
+   "toolOutputTokens": 4226,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "costUsd": 0.079,
+   "outputTokensModel": 1651,
+   "durationS": 17,
+   "stop": "done",
+   "wrapperCalls": [
+    "map",
+    "map",
+    "refs",
+    "def",
+    "def",
+    "outline"
+   ],
+   "anyCalls": 1,
+   "anyTokens": 496
+  },
+  {
+   "task": "A",
+   "arm": "plain",
+   "rep": 1,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 1,
+   "listTokens": 439,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 3186,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 6,
+   "toolCalls": 5,
+   "costUsd": 0.075,
+   "outputTokensModel": 2027,
+   "durationS": 17,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 3,
+   "anyTokens": 2623
+  },
+  {
+   "task": "A",
+   "arm": "groot",
+   "rep": 1,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 1,
+   "listTokens": 236,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 1846,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 7,
+   "toolCalls": 6,
+   "costUsd": 0.071,
+   "outputTokensModel": 1980,
+   "durationS": 17,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 5,
+   "anyTokens": 1420
+  },
+  {
+   "task": "B",
+   "arm": "groot",
+   "rep": 1,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 3647,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "costUsd": 0.081,
+   "outputTokensModel": 2163,
+   "durationS": 17,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 4,
+   "anyTokens": 3647
+  },
+  {
+   "task": "B",
+   "arm": "map",
+   "rep": 1,
+   "mapCalls": {
+    "main": 1,
+    "sub": 0
+   },
+   "mapAt": [
+    0
+   ],
+   "grootCalls": {
+    "map": 1
+   },
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 2173,
+   "toolOutputTokens": 2548,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 4,
+   "toolCalls": 3,
+   "costUsd": 0.068,
+   "outputTokensModel": 1978,
+   "durationS": 16,
+   "stop": "done",
+   "wrapperCalls": [
+    "map"
+   ],
+   "anyCalls": 2,
+   "anyTokens": 375
+  },
+  {
+   "task": "B",
+   "arm": "plain",
+   "rep": 1,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 3689,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "costUsd": 0.083,
+   "outputTokensModel": 2440,
+   "durationS": 19,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 3,
+   "anyTokens": 3099
+  },
+  {
+   "task": "C",
+   "arm": "plain",
+   "rep": 1,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 8520,
+   "subagents": 1,
+   "subFirstMove": [
+    "other:cd"
+   ],
+   "turns": 1,
+   "toolCalls": 7,
+   "costUsd": 0.124,
+   "outputTokensModel": 814,
+   "durationS": 5,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 4,
+   "anyTokens": 5411
+  },
+  {
+   "task": "C",
+   "arm": "groot",
+   "rep": 1,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {
+    "symbols": 5,
+    "outline": 4,
+    "refs": 1
+   },
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 5365,
+   "subagents": 1,
+   "subFirstMove": [
+    "other:groot symbols"
+   ],
+   "turns": 1,
+   "toolCalls": 11,
+   "costUsd": 0.12,
+   "outputTokensModel": 910,
+   "durationS": 6,
+   "stop": "done",
+   "wrapperCalls": [
+    "symbols",
+    "symbols",
+    "symbols",
+    "outline",
+    "refs",
+    "outline",
+    "symbols",
+    "symbols",
+    "outline",
+    "outline"
+   ],
+   "anyCalls": 1,
+   "anyTokens": 207
+  },
+  {
+   "task": "C",
+   "arm": "map",
+   "rep": 1,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 2,
+   "listTokens": 3357,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 6907,
+   "subagents": 1,
+   "subFirstMove": [
+    "other:cd"
+   ],
+   "turns": 1,
+   "toolCalls": 8,
+   "costUsd": 0.127,
+   "outputTokensModel": 1059,
+   "durationS": 6,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 6,
+   "anyTokens": 5777
+  },
+  {
+   "task": "A",
+   "arm": "groot",
+   "rep": 2,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 1,
+   "listTokens": 266,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 2589,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 6,
+   "toolCalls": 5,
+   "costUsd": 0.07,
+   "outputTokensModel": 1812,
+   "durationS": 16,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 3,
+   "anyTokens": 1109
+  },
+  {
+   "task": "A",
+   "arm": "map",
+   "rep": 2,
+   "mapCalls": {
+    "main": 2,
+    "sub": 0
+   },
+   "mapAt": [
+    0,
+    1
+   ],
+   "grootCalls": {
+    "map": 4,
+    "def": 1,
+    "refs": 4
+   },
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 2944,
+   "toolOutputTokens": 3512,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 4,
+   "toolCalls": 3,
+   "costUsd": 0.068,
+   "outputTokensModel": 1472,
+   "durationS": 15,
+   "stop": "done",
+   "wrapperCalls": [
+    "map",
+    "map",
+    "map",
+    "def",
+    "refs",
+    "map",
+    "refs",
+    "refs",
+    "refs"
+   ],
+   "anyCalls": 0,
+   "anyTokens": 0
+  },
+  {
+   "task": "A",
+   "arm": "plain",
+   "rep": 2,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 1,
+   "listTokens": 439,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 2354,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "costUsd": 0.065,
+   "outputTokensModel": 1929,
+   "durationS": 16,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 3,
+   "anyTokens": 1902
+  },
+  {
+   "task": "B",
+   "arm": "plain",
+   "rep": 2,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 4392,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 4,
+   "toolCalls": 3,
+   "costUsd": 0.078,
+   "outputTokensModel": 1856,
+   "durationS": 14,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 3,
+   "anyTokens": 4392
+  },
+  {
+   "task": "B",
+   "arm": "groot",
+   "rep": 2,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 3504,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "costUsd": 0.082,
+   "outputTokensModel": 2284,
+   "durationS": 18,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 4,
+   "anyTokens": 3504
+  },
+  {
+   "task": "B",
+   "arm": "map",
+   "rep": 2,
+   "mapCalls": {
+    "main": 1,
+    "sub": 0
+   },
+   "mapAt": [
+    0
+   ],
+   "grootCalls": {
+    "map": 1
+   },
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 2194,
+   "toolOutputTokens": 3772,
+   "subagents": 0,
+   "subFirstMove": [],
+   "turns": 5,
+   "toolCalls": 4,
+   "costUsd": 0.087,
+   "outputTokensModel": 2563,
+   "durationS": 20,
+   "stop": "done",
+   "wrapperCalls": [
+    "map"
+   ],
+   "anyCalls": 3,
+   "anyTokens": 1578
+  },
+  {
+   "task": "C",
+   "arm": "map",
+   "rep": 2,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 3,
+   "listTokens": 2334,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 5058,
+   "subagents": 1,
+   "subFirstMove": [
+    "other:grep"
+   ],
+   "turns": 1,
+   "toolCalls": 9,
+   "costUsd": 0.113,
+   "outputTokensModel": 848,
+   "durationS": 5,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 5,
+   "anyTokens": 2533
+  },
+  {
+   "task": "C",
+   "arm": "plain",
+   "rep": 2,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {},
+   "listCalls": 1,
+   "listTokens": 257,
+   "skimCalls": 0,
+   "skimTokens": 0,
+   "mapTokens": 0,
+   "toolOutputTokens": 7781,
+   "subagents": 1,
+   "subFirstMove": [
+    "other:cd"
+   ],
+   "turns": 1,
+   "toolCalls": 10,
+   "costUsd": 0.139,
+   "outputTokensModel": 930,
+   "durationS": 6,
+   "stop": "done",
+   "wrapperCalls": [],
+   "anyCalls": 5,
+   "anyTokens": 3869
+  },
+  {
+   "task": "C",
+   "arm": "groot",
+   "rep": 2,
+   "mapCalls": {
+    "main": 0,
+    "sub": 0
+   },
+   "mapAt": [],
+   "grootCalls": {
+    "symbols": 2,
+    "outline": 5,
+    "def": 2,
+    "refs": 1
+   },
+   "listCalls": 0,
+   "listTokens": 0,
+   "skimCalls": 1,
+   "skimTokens": 1372,
+   "mapTokens": 0,
+   "toolOutputTokens": 7460,
+   "subagents": 1,
+   "subFirstMove": [
+    "other:groot symbols"
+   ],
+   "turns": 1,
+   "toolCalls": 10,
+   "costUsd": 0.13,
+   "outputTokensModel": 1025,
+   "durationS": 6,
+   "stop": "done",
+   "wrapperCalls": [
+    "symbols",
+    "symbols",
+    "outline",
+    "def",
+    "def",
+    "refs",
+    "outline",
+    "outline",
+    "outline",
+    "outline"
+   ],
+   "anyCalls": 4,
+   "anyTokens": 2539
+  }
+ ]
+}

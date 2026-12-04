@@ -159,3 +159,18 @@ bun bench/ab/run.ts --campaign codemap                                          
 ```
 
 The worktree needs `spikes/.cache` (a link to the main checkout's clones is fine).
+
+## S18 (map-recheck): the code map as a shell command
+
+```sh
+bun spikes/s18-orientation.ts --until 2026-12-04T13:00:00Z --out spikes/results/s18-orientation.json   # local transcripts, counts only
+bun spikes/s18-map.ts [folder] [--budget 4000] [--source lsp|tree-sitter] [--stats]   # `groot map` prototype; root = nearest .git
+bun spikes/s18-sources.ts 3                                                          # both sources on hono src and tse estree, cold
+bun run build && bun spikes/s18-probe.ts <private repo> <work dir> 3 3               # live probe, 3 arms x 3 tasks x 3 (spends money)
+bun spikes/s18-probe.ts <private repo> <work dir> --recount                          # counts again from the saved streams
+bun spikes/s18-summary.ts spikes/results/s18-grades.json                             # per-arm sums and the verdict by the rule
+```
+
+- `spikes/s18/groot` is the dispatcher the probe puts on PATH: `map` goes to the prototype, every other command to `dist/groot.js`.
+- `spikes/s18/render.ts` degrades per folder (the biggest folder drops one level at a time); `spikes/s18/map-lsp.ts` gets the symbols from the language server through groot's own core, one `documentSymbol` per file.
+- Answers, streams and the grading key stay in the work dir (private); only counts are committed.
