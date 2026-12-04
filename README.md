@@ -150,7 +150,7 @@ groot output against a scripted `grep + read` baseline, tokens per task (`bun be
 | find a class by name vs one `rg` | hono | 87 | 45 | 0.5x |
 | diagnostics after an edit | small project | 61 | 34 | 0.6x |
 
-Total over 26 tasks: 9326 tokens with groot, including the 1280-token schema of the 10 tools, paid once per session, against 49525 (5.3x smaller). Method, whole-task results and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Total over 26 tasks: 9312 tokens with groot, including the 1280-token schema of the 10 tools, paid once per session, against 49519 (5.3x smaller). Method, whole-task results and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Configuration & limits
 

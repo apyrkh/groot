@@ -1,6 +1,6 @@
 import { MAX_OPEN_DOCS, MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
-import type { LanguageProvider } from "../providers/types";
+import type { FileScopeTest, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { everyFileIsolated, MAX_FILE_BYTES, type TreeScan, wordRegex } from "./dependents";
 import { join, relative } from "./paths";
@@ -62,8 +62,10 @@ export function anchorFile(provider: LanguageProvider, scan: TreeScan): string |
  * Makes a workspace-wide query find symbols of every package. A server that searches only
  * loaded projects (`workspaceSymbolPerProject`) gets one file per project that has no open
  * document yet, up to the cap and never past the open-file limit (so the warm-up closes no
- * document); any other server gets one file, as it needs at least one. Picks follow the
- * warm-up order, so a repeat call is deterministic.
+ * document). A server that loads projects groot cannot see (`workspaceSymbolQueryProjects`)
+ * gets, the same way, one file of each such project whose files hold the query. Any other server
+ * gets one file, as it needs at least one. Picks follow the warm-up order, so a repeat call is
+ * deterministic.
  */
 export async function warmProjects(
   handle: ServerHandle,
@@ -75,20 +77,37 @@ export async function warmProjects(
   const isProjectDir = (dir: string) => scan.projectDirs.has(dir);
   const keyOf = (rel: string) => provider.projectKey(rel, isProjectDir);
 
+  const order = ranked(provider, scan);
   const firstOf = new Map<string, string>();
-  for (const rel of ranked(provider, scan)) {
+  for (const rel of order) {
     const key = keyOf(rel);
     if (!firstOf.has(key)) firstOf.set(key, rel);
   }
   const open = handle.openPaths();
   const openGroups = new Set(open.map((p) => keyOf(relative(root, p))));
-  const todo = [...firstOf].filter(([key]) => !openGroups.has(key)).map(([, rel]) => rel);
+  const unloaded = [...firstOf].filter(([key]) => !openGroups.has(key)).map(([, rel]) => rel);
 
-  const perProject = handle.workspaceSymbolPerProject;
+  const asked = query && query.text.trim() !== "" ? query : undefined;
+  const scope =
+    asked && provider.fileScope
+      ? await provider.fileScope(asked.runtime, root, scan, handle.engineId)
+      : undefined;
+  const byQuery = !handle.workspaceSymbolPerProject && handle.workspaceSymbolQueryProjects;
+  const holders =
+    byQuery && asked
+      ? await queryHolders(asked, root, order, keyOf, open, scope, signal)
+      : undefined;
+  const perProject = handle.workspaceSymbolPerProject || holders !== undefined;
+  // A query engine needs only the projects that hold the query (opened at the file that holds it).
+  const todo = holders ?? unloaded;
   const room = Math.max(0, MAX_OPEN_DOCS - open.length);
-  const want = perProject ? Math.min(MAX_WARM_PROJECTS, room) : open.length === 0 ? 1 : 0;
+  const want = perProject ? Math.min(MAX_WARM_PROJECTS, room) : 0;
   const chosen = todo.slice(0, want);
   const left = perProject ? todo.length - chosen.length : 0;
+  // Any server needs one open file to answer at all. A query engine with no project to load
+  // gets it too; it is no project pick, so its failure cuts nothing.
+  const fallback = chosen.length === 0 && open.length === 0 && unloaded[0] !== undefined;
+  if (fallback) chosen.push(unloaded[0] as string);
 
   let opened = 0;
   for (const rel of chosen) {
@@ -100,8 +119,9 @@ export async function warmProjects(
       if (!(e instanceof MissingFileError)) throw e;
     }
   }
-  const failed = chosen.length - opened;
-  const matches = query ? await openQueryFiles(handle, scan, query, signal) : undefined;
+  const failed = holders !== undefined && fallback ? 0 : chosen.length - opened;
+  const matches =
+    asked && scope ? await openQueryFiles(handle, scan, asked, scope, signal) : undefined;
   const all = opened + (matches?.opened ?? 0);
   const ready = all > 0 ? await handle.waitReady(signal) : { ready: true, ms: 0 };
   const projectsCapped = left > 0 || (perProject && (scan.walkCapped || failed > 0));
@@ -117,6 +137,70 @@ export async function warmProjects(
   };
 }
 
+/** Stands for the text of a file too large to read: it may hold the query. */
+const TOO_LARGE = "";
+
+/**
+ * The text of a file that holds the query (any case, as servers match names), else undefined.
+ * A file over the size limit is not read: `TOO_LARGE` when `large` is set, else undefined.
+ */
+async function textHolding(
+  query: WarmQuery,
+  abs: string,
+  large = false,
+): Promise<string | undefined> {
+  try {
+    const st = await query.runtime.stat(abs);
+    if (!st) return undefined;
+    if (st.size > MAX_FILE_BYTES) return large ? TOO_LARGE : undefined;
+    const text = await query.runtime.readFile(abs);
+    return text.toLowerCase().includes(query.text.trim().toLowerCase()) ? text : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * For `workspaceSymbolQueryProjects`: the first file (in warm-up order) that holds the query of
+ * each project with no open document. A project without one cannot declare the query's name.
+ * An isolated file (no config owns it) neither loads its project when opened nor shows that the
+ * project is loaded when open, so it is never the pick and never counts as the project's open file.
+ */
+async function queryHolders(
+  query: WarmQuery,
+  root: string,
+  order: readonly string[],
+  keyOf: (rel: string) => string,
+  open: readonly string[],
+  scope: FileScopeTest | undefined,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const owned = (rel: string) => scope?.(rel) !== "isolated";
+  const openGroups = new Set(
+    open
+      .map((p) => relative(root, p))
+      .filter(owned)
+      .map(keyOf),
+  );
+  const todo = order
+    .filter(owned)
+    .map((rel) => ({ rel, key: keyOf(rel) }))
+    .filter((c) => !openGroups.has(c.key));
+  const picks = new Map<string, string>();
+  for (let i = 0; i < todo.length; i += BATCH) {
+    if (signal?.aborted) break;
+    // Only groups without a pick can add one, so only their files are read.
+    const batch = todo.slice(i, i + BATCH).filter((c) => !picks.has(c.key));
+    // A file too large to read may declare the name: it counts as a holder.
+    const found = await Promise.all(batch.map((c) => textHolding(query, join(root, c.rel), true)));
+    batch.forEach((c, k) => {
+      if (found[k] !== undefined && !picks.has(c.key)) picks.set(c.key, c.rel);
+    });
+  }
+  // Found in warm-up order, so a repeat call is deterministic.
+  return [...picks.values()];
+}
+
 /**
  * In a root where the provider isolates every file (TS: no tsconfig.json or jsconfig.json), the
  * server sees only open files and what they import, so one file per project finds few symbols.
@@ -127,28 +211,19 @@ async function openQueryFiles(
   handle: ServerHandle,
   scan: TreeScan,
   query: WarmQuery,
+  test: FileScopeTest,
   signal?: AbortSignal,
 ): Promise<{ opened: number; left: number } | undefined> {
   const { provider, root } = handle;
   const needle = query.text.trim();
-  if (needle === "" || !provider.fileScope) return undefined;
-  const test = await provider.fileScope(query.runtime, root, scan, handle.engineId);
   if (!everyFileIsolated(scan.candidates, (rel) => test(rel) === "isolated")) return undefined;
 
-  const lower = needle.toLowerCase();
   const word = wordRegex(needle);
   const rank = async (rel: string): Promise<number> => {
-    const abs = join(root, rel);
-    try {
-      const st = await query.runtime.stat(abs);
-      if (!st || st.size > MAX_FILE_BYTES) return 0;
-      const text = await query.runtime.readFile(abs);
-      if (!text.toLowerCase().includes(lower)) return 0;
-      word.lastIndex = 0;
-      return word.test(text) ? 2 : 1;
-    } catch {
-      return 0;
-    }
+    const text = await textHolding(query, join(root, rel));
+    if (text === undefined) return 0;
+    word.lastIndex = 0;
+    return word.test(text) ? 2 : 1;
   };
   const order = ranked(provider, scan);
   const ranks: number[] = [];

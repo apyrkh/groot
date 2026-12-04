@@ -7,21 +7,21 @@ Question: how many tokens does an agent spend on one navigation task with groot,
 | #   | Task | Repo | groot | Baseline | Baseline / groot | groot req | groot turns | Baseline req | Baseline turns |
 | --- | ---- | ---- | ----- | -------- | ---------------- | --------- | ----------- | ------------ | -------------- |
 | 1 | definition (call site) | single | 42 | 95 | 2.26x | 1 | 1 | 1 | 1 |
-| 2 | type / hover | single | 33 | 154 | 4.67x | 1 | 1 | 2 | 2 |
+| 2 | type / hover | single | 31 | 154 | 4.97x | 1 | 1 | 2 | 2 |
 | 3 | references, cross-package | monorepo | 178 | 160 | 0.90x | 1 | 1 | 1 | 1 |
 | 4 | diagnostics after an edit | single | 61 | 34 | 0.56x | 1 | 1 | 1 | 1 |
 | 5 | rename across 3 packages | monorepo | 109 | 487 | 4.47x | 1 | 1 | 9 | 3 |
 | 6 | definition (call site) | hono | 43 | 211 | 4.91x | 1 | 1 | 1 | 1 |
-| 7 | type / hover of an imported function | hono | 43 | 682 | 15.86x | 1 | 1 | 3 | 3 |
-| 8 | references, class (69 refs, 1 page) | hono | 576 | 2052 | 3.56x | 1 | 1 | 1 | 1 |
+| 7 | type / hover of an imported function | hono | 39 | 682 | 17.49x | 1 | 1 | 3 | 3 |
+| 8 | references, class (69 refs, 1 page) | hono | 564 | 2052 | 3.64x | 1 | 1 | 1 | 1 |
 | 9 | references, name shared by 2 functions | hono | 179 | 1161 | 6.49x | 1 | 1 | 1 | 1 |
 | 10 | diagnostics after an edit | hono | 257 | 273 | 1.06x | 1 | 1 | 1 | 1 |
 | 11 | diagnostics, noisier small project (21 old errors, 9 clean files) | single+ | 613 | 634 | 1.03x | 1 | 1 | 1 | 1 |
-| 12 | outline of a 564-line file vs Read of the whole file | hono | 313 | 6238 | 19.93x | 1 | 1 | 1 | 1 |
-| 13 | outline of a 798-line file vs Read of the whole file | hono | 715 | 8412 | 11.77x | 1 | 1 | 1 | 1 |
-| 14 | symbol_brief of `compose` vs definition + hover + references | hono | 139 | 435 | 3.13x | 1 | 1 | 3 | 1 |
-| 15 | symbol_brief of class `HTTPException` vs definition + hover + references | hono | 129 | 812 | 6.29x | 1 | 1 | 3 | 1 |
-| 16 | find class `HTTPException` by name, no file known (`lsp_workspace_symbol` vs one declaration `rg`) | hono | 87 | 45 | 0.52x | 1 | 1 | 1 | 1 |
+| 12 | outline of a 564-line file vs Read of the whole file | hono | 322 | 6238 | 19.37x | 1 | 1 | 1 | 1 |
+| 13 | outline of a 798-line file vs Read of the whole file | hono | 707 | 8412 | 11.90x | 1 | 1 | 1 | 1 |
+| 14 | symbol_brief of `compose` vs definition + hover + references | hono | 152 | 431 | 2.84x | 1 | 1 | 3 | 1 |
+| 15 | symbol_brief of class `HTTPException` vs definition + hover + references | hono | 136 | 810 | 5.96x | 1 | 1 | 3 | 1 |
+| 16 | find class `HTTPException` by name, no file known (`lsp_workspace_symbol` vs one declaration `rg`) | hono | 70 | 45 | 0.64x | 1 | 1 | 1 | 1 |
 | 17 | find function `mergePath` by name, no file known (same) | hono | 73 | 74 | 1.01x | 1 | 1 | 1 | 1 |
 | 18 | definition of `augment_usage_errors` from a call site | click | 42 | 60 | 1.43x | 1 | 1 | 1 | 1 |
 | 19 | type and docs of `augment_usage_errors` at a call site | click | 66 | 385 | 5.83x | 1 | 1 | 2 | 2 |
@@ -34,14 +34,14 @@ Question: how many tokens does an agent spend on one navigation task with groot,
 | 26 | rename across 3 files (Python fixture) | python | 83 | 457 | 5.51x | 1 | 1 | 7 | 3 |
 | 27 | references, tests in 4 unknown layouts (generated) | layouts | 182 | 350 | 1.92x | 1 | 1 | 1 | 1 |
 | 28 | rename dry run, tests in 4 unknown layouts (generated) | layouts | 192 | 350 | 1.82x | 1 | 1 | 1 | 1 |
-| 29 | references of `getParserServices` (barrel re-export, 75 files, 2 pages) | tse | 2008 | 3888 | 1.94x | 2 | 2 | 1 | 1 |
+| 29 | references of `getParserServices` (barrel re-export, 75 files, 2 pages) | tse | 1977 | 3888 | 1.97x | 2 | 2 | 1 | 1 |
 | 30 | references of `isTypeAnyType` (2 packages, 1 page) | tse | 577 | 1336 | 2.32x | 1 | 1 | 1 | 1 |
-| 31 | references of interface `MockMaker` (Gradle, 24 subprojects, 115 refs, 4 pages) | mockito | 1411 | 6031 | 4.27x | 4 | 2 | 1 | 1 |
-| 32 | references of class `Mockito` (1275 refs in 366 files, 43 pages) | mockito | 16706 | 107151 | 6.41x | 43 | 2 | 1 | 1 |
+| 31 | references of interface `MockMaker` (Gradle, 24 subprojects, 115 refs, 2 pages) | mockito | 1574 | 6031 | 3.83x | 2 | 2 | 1 | 1 |
+| 32 | references of class `Mockito` (1275 refs in 366 files, 13 pages) | mockito | 16927 | 107151 | 6.33x | 13 | 2 | 1 | 1 |
 
-Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3198, baseline 20593 (6.4x fewer). With the two `symbol_brief` tasks (14-15), which compare with three groot calls: groot 3457, baseline 21488 (6.2x fewer). With the two `lsp_workspace_symbol` tasks (16-17), which are about a tie: groot 3617, baseline 21607 (6.0x fewer). groot also costs a one-time tool schema of 1161 tokens (nine tools; budget 1800, checked by a test and by the benchmark) per session; it was 1116 before `one-call-answers` (`body` on two tools, a longer `lsp_references` description). With it, tasks 1-11 cost 3295 tokens against 5943 (1.80x fewer), and all 26 tasks cost 9207 against 49525 (5.38x fewer; 5.7x before `one-call-answers` and 6.0x before `fix-missed-refs`, see below). The token numbers of tasks 1-17 in the sentences above are from before `one-call-answers`; the table has the current ones. The `release-v0-2` change trimmed the schema from 1236 tokens by shortening argument and tool descriptions only (no task or baseline changed; `file` still says workspace-relative, `symbol` still says ±3 lines), which moved the tasks 1-11 ratio from 1.74x to 1.81x. The schema pays off after a few tasks, not on one. In v0.7 (10 tools: `lsp_move_file` added in v0.5, `lsp_fix_imports` removed) the schema is 1280 tokens (same count as the benchmark, 2026-12-04); with it, all 26 tasks cost 9326 against 49525 (5.31x fewer). The task outputs are those of the last full run.
+Total over tasks 1-11: groot 2170 tokens, baseline 5943 tokens (2.7x fewer). With the two `outline` tasks (12-13), which compare with a whole-file Read and so weigh a lot: groot 3198, baseline 20593 (6.4x fewer). With the two `symbol_brief` tasks (14-15), which compare with three groot calls: groot 3457, baseline 21488 (6.2x fewer). With the two `lsp_workspace_symbol` tasks (16-17), which are about a tie: groot 3617, baseline 21607 (6.0x fewer). groot also costs a one-time tool schema of 1161 tokens (nine tools; budget 1800, checked by a test and by the benchmark) per session; it was 1116 before `one-call-answers` (`body` on two tools, a longer `lsp_references` description). With it, tasks 1-11 cost 3295 tokens against 5943 (1.80x fewer), and all 26 tasks cost 9207 against 49525 (5.38x fewer; 5.7x before `one-call-answers` and 6.0x before `fix-missed-refs`, see below). The token numbers of tasks 1-17 in the sentences above are from before `one-call-answers`; the table has the current ones. The `release-v0-2` change trimmed the schema from 1236 tokens by shortening argument and tool descriptions only (no task or baseline changed; `file` still says workspace-relative, `symbol` still says ±3 lines), which moved the tasks 1-11 ratio from 1.74x to 1.81x. The schema pays off after a few tasks, not on one. In v0.7 (10 tools: `lsp_move_file` added in v0.5, `lsp_fix_imports` removed) the schema is 1280 tokens (same count as the benchmark, 2026-12-04); with it, all 26 tasks cost 9312 against 49519 (5.32x fewer). The task outputs are those of the last full run (2026-12-04, on the default engine tsgo; the runs before used ts-ls, so tasks 2, 7, 8, 12-16 and 29 moved by a few tokens, and the baseline of tasks 14-15 by 2-4; the Java tasks 31-32 ran too, so their rows are current, with the page of 100).
 
-Like for like (the reference tasks 3, 8, 9, 20 and 21 counted with snippets on, as in v0.1, so that positions instead of lines do not inflate the ratio): all 26 tasks cost 14037 tokens with the schema (3.53x fewer; 13054 and 3.8x before `one-call-answers`, whose names add to every snippet line). The narrow tasks 1-11 slice costs 4789 with the schema (1.24x) and 3628 without it (1.64x; v0.1 did not count the schema). Only outputs are counted extra, because v0.1 calls had no `snippets` argument; tasks 8 and 9 then match their v0.1 sizes (1547 and 665), and tasks 3 and 20 (10 refs or fewer) add nothing. `bun bench/tokens.ts` prints these numbers (`summary` in `bench/results/tokens.json`).
+Like for like (the reference tasks 3, 8, 9, 20 and 21 counted with snippets on, as in v0.1, so that positions instead of lines do not inflate the ratio): all 26 tasks cost 14140 tokens with the schema (3.50x fewer; 13054 and 3.8x before `one-call-answers`, whose names add to every snippet line). The narrow tasks 1-11 slice costs 4888 with the schema (1.22x) and 3608 without it (1.65x; v0.1 did not count the schema). Only outputs are counted extra, because v0.1 calls had no `snippets` argument; tasks 8 and 9 then match their v0.1 sizes (1547 and 665), and tasks 3 and 20 (10 refs or fewer) add nothing. `bun bench/tokens.ts` prints these numbers (`summary` in `bench/results/tokens.json`).
 
 Python tasks (18-26, `python-provider`; basedpyright 1.40.2, `pallets/click` at a pinned commit, and the Python fixture for the rename): groot 3849 tokens, baseline 27530 (7.2x fewer, no schema; the schema is the same 1116 tokens, because a provider adds no tool). Without the two `outline` tasks and the rename task (22, 23, 26), the six lookups cost 1820 against 5046 (2.8x). The tasks 1-17 numbers did not change (3617 against 21607), so the tasks 1-11 ratio is the 1.81x above. Task 20 loses to `rg` for the same reason as task 3: the name is unique and short.
 
@@ -117,7 +117,7 @@ Question: do `body` and the enclosing names save requests and turns? Tasks 33-35
 | #   | Task | Repo | groot | before | Baseline | groot req / turns | before req / turns | Baseline req / turns |
 | --- | ---- | ---- | ----- | ------ | -------- | ----------------- | ------------------ | -------------------- |
 | 33 | body of `compose` from its call site (59 lines) | hono | 416 | 612 | 987 | 1 / 1 | 2 / 2 | 2 / 2 |
-| 34 | body and users of `mergePath` (`symbol_brief`) | hono | 206 | 256 | 1542 | 1 / 1 | 2 / 2 | 2 / 2 |
+| 34 | body and users of `mergePath` (`symbol_brief`) | hono | 233 | 256 | 1542 | 1 / 1 | 2 / 2 | 2 / 2 |
 | 35 | body of `augment_usage_errors` from its call site | click | 160 | 219 | 385 | 1 / 1 | 2 / 2 | 2 / 2 |
 | 37 | which functions use `mergePath` | hono | 179 | | 1300 | 1 / 1 | | 1 / 1 |
 | 38 | which functions use `augment_usage_errors` | click | 80 | | 118 | 1 / 1 | | 1 / 1 |
@@ -448,6 +448,7 @@ Rename checks every file again right before writing. If a file changed meanwhile
 - The text scan that opens dependent projects (before references and rename) stops at 50 000 files and skips files over 1 MB.
 - References and rename in a plain JS repo with no `tsconfig.json` or `jsconfig.json` open each file that uses the name, up to 48 per call; when more files use it, references name the rest as not searched and rename is refused. Committed vendored code that uses the same name is not detected; a rename edits it when the server finds it there, and lists the file.
 - `vtsls` is not bundled. Install it yourself to use `GROOT_TS_ENGINE=vtsls`.
-- A workspace TypeScript 6 without `tsserver.js` makes the server fall back to the bundled TypeScript 6. From v0.6 `tsgo` is the default engine on every workspace (S9 in `docs/project-context.md` has its numbers); these benchmarks were measured with `ts-ls`.
+- A workspace TypeScript 6 without `tsserver.js` makes the server fall back to the bundled TypeScript 6. From v0.6 `tsgo` is the default engine on every workspace (S9 in `docs/project-context.md` has its numbers); the token benchmark (last run 2026-12-04) runs on tsgo, the other benchmarks were measured with `ts-ls`.
 - `ts-ls` with an overloaded function: references without the declaration still list the overload signatures that the server's definition answer does not name (one of three is left out). tsgo leaves out all of them.
+- `tsgo` searches symbols by name only in the projects it has loaded. Before a name search, groot opens the first file that holds the name in each project with no open file (at most 16 per call; more make the answer cut). On typescript-eslint this took `groot symbols getParserServices` from 0.8 s to 2.7 s.
 - `tsgo`: tsgo sees disk edits through its own file watcher, about 150 ms late. Before each `lsp_diagnostics` pull groot scans the root (up to 5000 source and `.json` files, no `node_modules` or dot dirs) and sends the edits to tsgo. Over 5000 files it pulls again after 250 ms instead, and a later watcher can still give the old answer.

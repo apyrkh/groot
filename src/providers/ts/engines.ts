@@ -378,6 +378,9 @@ function tsgo(override: string | undefined): Engine {
         // Only for a root over the scan cap: its watcher saw back-to-back edits about 145 ms late.
         diagnosticsSettleMs: TSGO_SETTLE_MS,
         unrelatedMoveEdit: samePathRewrite,
+        // tsgo searches the projects it has loaded: those of open files and, from a root
+        // tsconfig, the ones it references (checked with tsgo 7.0.2). Which ones is not told.
+        workspaceSymbolQueryProjects: true,
         // tsgo cuts `workspace/symbol` at 256 matches, as navto does (checked with tsgo 7.0.2).
         workspaceSymbolCap: TSGO_WORKSPACE_SYMBOL_CAP,
       };

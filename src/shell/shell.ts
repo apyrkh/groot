@@ -3,6 +3,7 @@ import type { ToolCore, ToolResult } from "../core/tool-core";
 import { renderShellInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
+import type { RenameUnsearched } from "../tools/rename";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
 import {
   checkedOnly,
@@ -16,6 +17,7 @@ import {
   noSymbol,
   noSymbolCut,
   notResolvedInFile,
+  renameUnsearched,
   takesNoValue,
   unknownCommand,
   unknownFlag,
@@ -523,11 +525,17 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       const command = (place: string) => `groot rename ${q(from)} ${q(to)} ${place}${flags}`;
       const r = await resolveName({ deps, root, name: from, command }, where);
       if ("out" in r) return r.out;
-      return run("lsp_rename", {
-        ...at(r.target, lastSegment(from)),
-        newName: to,
-        dryRun: p.flags.has("dry-run"),
-      });
+      const res = await deps.core.run(
+        "lsp_rename",
+        { ...at(r.target, lastSegment(from)), newName: to, dryRun: p.flags.has("dry-run") },
+        { root },
+      );
+      const refused = res.isError ? (res.data as RenameUnsearched | undefined) : undefined;
+      if (refused) {
+        const text = renameUnsearched(refused.symbol, refused.files, refused.tooMany);
+        return print(deps, root, { text, isError: true });
+      }
+      return print(deps, root, res);
     }
     case "mv": {
       const [from, to] = rest as [string, string];

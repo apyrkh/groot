@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { MAX_FILE_BYTES } from "../../src/core/dependents";
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { MAX_WARM_PROJECTS } from "../../src/core/workspace";
 import { createLogger } from "../../src/logger";
@@ -208,16 +209,25 @@ describe("lsp_workspace_symbol with the fake server", () => {
       files?: number;
       beside?: boolean;
       isolateAll?: boolean;
+      /** Files no project config owns (the rest are owned). */
+      isolate?: (rel: string) => boolean;
       cap?: number;
+      /** Like tsgo: per-project search, but projects it loads on its own are not told. */
+      queryProjects?: boolean;
     } = {},
   ) {
     const cap = opts.cap;
+    const wrap = (s: EngineSetup): EngineSetup => ({
+      ...s,
+      ...(cap ? { workspaceSymbolCap: cap } : {}),
+      ...(opts.queryProjects ? { workspaceSymbolQueryProjects: true } : {}),
+    });
     env = makeEnv(
       { diagnosticsMs: 0, ...scenario },
       {
         quietMs: 50,
         workspaceSymbolPerProject: opts.perProject === true,
-        ...(cap ? { wrapSetup: (s: EngineSetup) => ({ ...s, workspaceSymbolCap: cap }) } : {}),
+        wrapSetup: wrap,
         ...(opts.beside
           ? { ignoredBeside: { dirs: ["out"], files: ["make.file"], besideDirs: ["src"] } }
           : {}),
@@ -235,7 +245,13 @@ describe("lsp_workspace_symbol with the fake server", () => {
       providers: [
         opts.isolateAll
           ? { ...env.provider, fileScope: async () => () => "isolated" as const }
-          : env.provider,
+          : opts.isolate
+            ? {
+                ...env.provider,
+                fileScope: async () => (rel: string) =>
+                  opts.isolate?.(rel) ? ("isolated" as const) : undefined,
+              }
+            : env.provider,
       ],
       tools: [workspaceSymbolTool, stateTool],
     });
@@ -456,6 +472,70 @@ describe("lsp_workspace_symbol with the fake server", () => {
     expect(second.text).toBe('no symbol matches "Thing"');
     expect(await open()).toHaveLength(total);
     expect((second.data as SymbolSearch).exactCut).toBe(false);
+  });
+
+  test("a query engine opens one file of each project that holds the query", async () => {
+    const { ask, open, root } = make(
+      { workspaceSymbol: [] },
+      { queryProjects: true, projects: 6, files: 3 },
+    );
+    env.file("pkg02/src/f2.fake", "Thing");
+    env.file("pkg04/src/f1.fake", "someTHING");
+    env.file("pkg05/src/f0.fake", "Other");
+    const res = await ask();
+    expect(res.text).toBe('no symbol matches "Thing"');
+    expect((res.data as SymbolSearch).exactCut).toBe(false);
+    // The anchor, then the file that holds the query in each project; pkg01, pkg03, pkg05 stay closed.
+    expect((await open()).sort()).toEqual([
+      `${root}/pkg00/src/f0.fake`,
+      `${root}/pkg02/src/f2.fake`,
+      `${root}/pkg04/src/f1.fake`,
+    ]);
+  });
+
+  test("a query engine skips a file no config owns: opening it would not load the project", async () => {
+    const { ask, open, root } = make(
+      { workspaceSymbol: [] },
+      { queryProjects: true, projects: 4, files: 2, isolate: (rel) => rel === "pkg02/a.fake" },
+    );
+    // First in warm-up order (shallower), but outside the package's config.
+    env.file("pkg02/a.fake", "Thing");
+    env.file("pkg02/src/f1.fake", "Thing");
+    await ask();
+    expect((await open()).sort()).toEqual([
+      `${root}/pkg00/src/f0.fake`,
+      `${root}/pkg02/src/f1.fake`,
+    ]);
+  });
+
+  test("a query engine counts a file too large to read as a holder", async () => {
+    const { ask, open, root } = make({ workspaceSymbol: [] }, { queryProjects: true, projects: 4 });
+    env.file("pkg02/src/f0.fake", "x".repeat(MAX_FILE_BYTES + 1));
+    await ask();
+    expect((await open()).sort()).toEqual([
+      `${root}/pkg00/src/f0.fake`,
+      `${root}/pkg02/src/f0.fake`,
+    ]);
+  });
+
+  test("a query engine: more projects hold the query than the cap, so the search is cut", async () => {
+    const total = MAX_WARM_PROJECTS + 3;
+    const { ask, open } = make(
+      { workspaceSymbol: [] },
+      { queryProjects: true, projects: total + 2 },
+    );
+    for (let i = 1; i <= total; i++)
+      env.file(`pkg${String(i).padStart(2, "0")}/src/f0.fake`, "Thing");
+    const first = await ask();
+    expect(first.text).toBe(
+      `no symbol matches "Thing"\n(searched ${total + 2 - 3} of ${total + 2} projects; repeat the call to load more)`,
+    );
+    expect((first.data as SymbolSearch).exactCut).toBe(true);
+    const second = await ask();
+    expect(second.text).toBe('no symbol matches "Thing"');
+    expect((second.data as SymbolSearch).exactCut).toBe(false);
+    // The anchor and every project that holds the query; the other project stays closed.
+    expect(await open()).toHaveLength(total + 1);
   });
 
   test("the warm-up stops at the open-file limit and closes nothing", async () => {

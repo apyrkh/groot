@@ -124,6 +124,14 @@ export interface EngineSetup {
    */
   workspaceSymbolPerProject?: boolean;
   /**
+   * True when `workspace/symbol` searches only the projects the server has loaded, and the
+   * server also loads projects on its own (those a root config references), so groot cannot
+   * tell which ones are loaded. `lsp_workspace_symbol` then opens one file of each project whose
+   * files hold the query (any case) first, the only projects that can hold its exact name
+   * (bounded, as `workspaceSymbolPerProject`); such a project left unloaded cuts the search.
+   */
+  workspaceSymbolQueryProjects?: boolean;
+  /**
    * Answers a workspace-wide symbol search itself, as `SymbolInformation[]`, for a server whose
    * own `workspace/symbol` covers fewer projects than it has loaded. `request` talks to the
    * server. When it throws, the standard `workspace/symbol` is used.

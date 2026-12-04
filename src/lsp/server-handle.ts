@@ -288,6 +288,11 @@ export class ServerHandle {
     return this.sup.setup?.workspaceSymbolPerProject === true;
   }
 
+  /** See `EngineSetup.workspaceSymbolQueryProjects`. */
+  get workspaceSymbolQueryProjects(): boolean {
+    return this.sup.setup?.workspaceSymbolQueryProjects === true;
+  }
+
   /**
    * Label and text of a non-file URI through the engine (see `EngineSetup.externalSource`);
    * undefined when the engine cannot read it or the read fails.
