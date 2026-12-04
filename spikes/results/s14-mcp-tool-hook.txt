@@ -1,0 +1,5 @@
+S14 mcp_tool hook check (Claude Code 2.1.336, haiku, PostToolUse on Edit -> groot lsp_diagnostics)
+debug log lines:
+[DEBUG] Hooks: mcp_tool calling groot/lsp_diagnostics with 2 arg(s)
+[DEBUG] "Hook PostToolUse:Edit (PostToolUse) success:\nsrc/utils/url.ts — 1 error\nE 363:14  TS2322 Type 'string' is not assignable to type 'number'."
+agent final answer: told about type errors: NONE (the hook output was shown as a hook success line, not given to the model)

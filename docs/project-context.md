@@ -910,7 +910,7 @@ Build order. `needs` shows the dependencies. Items 1, 2, 4 and 8 do not depend o
 Goal 1: fewer turns in refactors.
 
 1. `edit-diagnostics` (needs: —) — `lsp_rename`, `lsp_move_file` and `lsp_fix_imports` return the new errors in the files they changed, in the same answer. Today the agent spends one more turn on a type check after a refactor. On a workspace below TypeScript 7 the errors come from the ts-ls server (the D7 rule: no errors that the project's own `tsc` does not report). Measure: turns per refactor task on the existing A/B tasks, with and without it. Full process.
-2. `edit-hook-spike` (needs: —) — a spike: in Claude Code, a hook reports new errors after the agent's own `Edit`, with no tool call. It answers: can a hook reach a running groot, what does it cost per edit, and does it save turns on one task. Only for clients with hooks, so no product change in this build order.
+2. `edit-hook-spike` (needs: —) — a spike: in Claude Code, a hook reports new errors after the agent's own `Edit`, with no tool call. It answers: can a hook reach a running groot, what does it cost per edit, and does it save turns on one task. Only for clients with hooks, so no product change in this build order. **Done 2026-12-04 (S14): no product item; see "Spike S14 result" below.**
 3. `fix-imports-verdict` (needs: 1) — keep or remove `lsp_fix_imports`. The data: how often agents call it on their own in the A/B runs of item 1 and in dogfood use, and whether it saves turns there. If it does not, remove the tool and get its 94 schema tokens back.
 
 Goal 2: understand the code structure.
@@ -936,6 +936,45 @@ Not in this build order: Go and Rust (the user's rule: no new languages yet), `l
 Open question for a later build order (the user's decision): tree-sitter could let groot do refactors that the servers cannot (move a symbol, fix Python imports on a move to another folder). Then groot rewrites code by its own rules, and "apply only what the server returns" no longer holds. That changes the product from a bridge to LSP into a refactoring engine. It is not in D8.
 
 Risk: items 4 to 7 are a guess until the spike. So the spike comes first, and the tools come only after it.
+
+### Spike S14 result (2026-12-04): an after-edit error hook works only as a client-specific recipe; no product item
+
+D8 item 2 (`edit-hook-spike`). Scripts `spikes/s14-edit-hook.ts` (latency), `spikes/s14-ab.ts` (A/B), hook `spikes/s14/hook-tsc.mjs`. Raw data `spikes/results/s14-*`. Claude Code 2.1.336, hono (TypeScript 6.0.3), tsgo 7.0.0-dev, sonnet, 3 repeats per arm. Total spend about $1.1.
+
+**What the docs say.**
+- Event: `PostToolUse`, matcher `Edit|Write|MultiEdit`. stdin is JSON with `tool_name`, `tool_input.file_path`, `cwd`, `session_id`.
+- Output reaches the model only as JSON `hookSpecificOutput.additionalContext` (wrapped in a system reminder next to the tool result, cut at 10,000 characters), or as exit code 2 with stderr. Plain stdout does not reach the model on `PostToolUse`. Default timeout 600 s, set per hook.
+- Hooks come from settings (user, project, local), plugins and skills. An MCP server cannot ship a hook. So groot cannot install one itself.
+
+**a. Can a hook reach a running groot?** Yes, but the answer does not reach the model.
+- Claude Code has a hook type `mcp_tool`: it calls a tool on a configured MCP server, with `${tool_input.file_path}` in the arguments. I tested it with `lsp_diagnostics` on the running groot. It fired and got the right error (`TS2322`). But the text is treated like plain stdout: it showed as a "hook success" line and the agent answered "NONE" when asked what errors it was told about. To reach the model, a tool would have to return the JSON `additionalContext` form. That is a product change, and it would break the rule "tool output is plain text".
+- Options and cost per edit on hono (medians of 3, one edited file, milliseconds):
+  - Project `tsc -p tsconfig.spec.json`, incremental: 730 to 770 (first run 4,000). Same errors as the project's own check, by definition. This works with a command hook and no groot.
+  - `tsgo` CLI on the same project: 130. It reports 5 errors on the clean repo that `tsc` does not (a JSX test), so it breaks the trust rule. Not usable as the checker.
+  - Cold groot (new server per edit, `lsp_diagnostics` on the one file): 1,080 to 1,390. It sees only the edited file.
+  - Warm groot (the same process, through `mcp_tool`): 30 to 55. First call 1,300.
+  - A socket from the hook to the running groot: not tested. It needs a daemon-like listener in groot, and a client side command (for example `groot-mcp check <file>`). Out of scope.
+- A single file check misses cross-file breaks: renaming the export in `url.ts` gave 1 error in that file from groot, and 3 errors in 3 files from `tsc`.
+
+**b. Does it save turns?** Task: change `mergePath` to take one array argument, and update all callers (the plain `mergePath` rename did not work as a test: the agent used `sed` and the hook never fired; raw in `s14-ab-rename-sed.json`). Agent has no groot tools. Hook = the `tsc` command hook above, with `additionalContext`.
+- Free run (3 + 3): agents edited with `sed` or `Bash` in 5 of 6 runs and used `Edit` in only 1, so the hook fired in 1 of 3 hook runs. Pass 6/6. Turns 6, 7, 6 (control) against 6, 6, 8 (hook). Cost $0.06 to $0.08. No effect.
+- Edits forced through `Edit` (`sed`, `perl`, `awk`, `python3` and `node` shell calls denied), 3 + 3:
+  - Pass: 3/3 both arms.
+  - Turns: 16, 17, 15 (control, mean 16.0) against 14, 14, 14 (hook, 14.0).
+  - Tool calls: 15.0 against 13.0.
+  - Cost: $0.097, $0.131, $0.101 (mean $0.110) against $0.111, $0.102, $0.110 (mean $0.108). Output tokens 4.5k to 5.2k against 4.5k to 4.8k. No saving in dollars: the hook text adds input tokens (cache read 163k to 182k against 146k to 196k).
+  - Separate type check: the control ran `tsc` in 2 of 3 runs. The hook arm ran it in 2 of 3 runs too. The agent does not trust the hook as a final check.
+- Result: 2 fewer turns on a forced-Edit task, no saving in cost, n = 3, and no effect when the agent edits with `sed`. The forced condition is artificial.
+
+**c. Noise.** On the forced-Edit task, each hook run fired 6 to 7 times and reported errors 5 to 6 times. Error counts after each edit: 24, 22, 21, 20, 19, then 0 (and 24, 24, 5, 3, 2, 1, 0). Almost every report was an error that only existed because the agent was between two edits of one change. The agent did not stop for them (pass 3/3, no extra turns), but it read about 100 error lines per run that it would have found out in one final check. Hook time per edit was 0.9 s when incremental, 3 to 5 s on the first and the last edit.
+
+**Verdict: no product item.** Reasons:
+- The reach is one client. Hooks exist in Claude Code and a few others; groot's promise is any MCP client.
+- groot cannot ship the hook, and the only route to a running groot (`mcp_tool`) does not feed the model without a JSON-returning tool.
+- The project's own `tsc` as a command hook needs no groot at all, and it is the only checker that meets the trust rule at 0.7 s.
+- The gain is 2 turns in 16 on a task shaped to fit it, with no saving in cost. Most of the reports are mid-change noise.
+- Not worth a `groot-mcp check <file>` command or a socket. If the user wants it, a short recipe in the README (a 20-line command hook that runs the project's `tsc`) is enough, and it needs no code in `src/`.
+- Item 1 (`edit-diagnostics`) is the better route: the errors come in the answer of a refactor tool the agent already called, in any client.
 
 ---
 
