@@ -15,6 +15,8 @@ import {
 import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
+import { type EditCheck, startEditCheck } from "./edit-check";
+import type { EditErrors } from "./format/edit-errors";
 import { formatMove } from "./format/move-file";
 import { plural, type RenameFile } from "./format/rename";
 import { displayPath, trailer } from "./format/shared";
@@ -140,6 +142,9 @@ export const moveFileTool: ToolSpec = {
       );
     }
 
+    // Warms the diagnostics server while the move is computed.
+    const check = dryRun ? undefined : startEditCheck(ctx, from);
+
     let warmingMs = server.warmingMs;
     let unsearched: readonly UnsearchedFile[] = [];
     const notes: string[] = [];
@@ -195,7 +200,14 @@ export const moveFileTool: ToolSpec = {
         await undoDirs();
         return err(refused);
       }
-      const result = await planAndWrite(ctx, handle, { from, to, dryRun, notes, warmingMs });
+      const result = await planAndWrite(ctx, handle, {
+        from,
+        to,
+        dryRun,
+        notes,
+        warmingMs,
+        check,
+      });
       if (result.isError) await undoDirs();
       return result;
     } catch (e) {
@@ -254,6 +266,7 @@ interface MoveRun {
   dryRun: boolean;
   notes: string[];
   warmingMs: number | undefined;
+  check: EditCheck | undefined;
 }
 
 async function planAndWrite(
@@ -343,6 +356,7 @@ async function planAndWrite(
     );
   }
 
+  const checked = run.check?.before(writes);
   const noEdits = listed.every((f) => f.positions.length === 0);
   const pattern = mentionPattern(root, from, to);
   const near = noEdits ? noEditSearch(root, from, to) : undefined;
@@ -384,6 +398,8 @@ async function planAndWrite(
       ].join("\n"),
     );
   }
+  await checked;
+  let errors: EditErrors | undefined;
   if (!dryRun) {
     let synced = true;
     const res = await ctx.uncancellable(async () => {
@@ -425,6 +441,9 @@ async function planAndWrite(
         `lsp_move_file ${displayPath(root, from)} -> ${displayPath(root, to)} was cancelled during the write and applied`,
       );
       notes.unshift("(cancel arrived during the write; the move was applied)");
+    } else if (run.check) {
+      const check = run.check;
+      errors = await ctx.uncancellable(() => check.after(root, new Map([[from, to]])));
     }
   }
   return {
@@ -436,6 +455,7 @@ async function planAndWrite(
       applied: !dryRun,
       mentions,
       mentionText: pattern.contains,
+      ...(errors ? { errors } : {}),
       notes: trailer(notes, run.warmingMs),
     }),
   };

@@ -5,3 +5,4 @@ src/other.ts: 1:10, 3:21
 text mentions not renamed (2 lines in 2 files):
 src/math.ts:1: // add sums two numbers
 src/math.test.ts:1: export const cases = [["add returns the sum", 3]];
+no new errors in 3 changed files

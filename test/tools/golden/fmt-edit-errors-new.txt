@@ -1,0 +1,7 @@
+new errors in the changed files: 6 errors, 1 warning
+E src/a.ts:2:3  TS2307 Cannot find module './math' or its corresponding type declarations.
+E src/a.ts:4:3  TS2305 Module '"./lib/sum"' has no exported member 'add'.
+E src/b.ts:9:3  TS2304 Cannot find name 'add'.
+E src/c.ts:7:3  TS2304 Cannot find name 'add'.
+E src/c.ts:8:3  TS2304 Cannot find name 'add'.
++2 more (lsp_diagnostics lists them)

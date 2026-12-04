@@ -1,0 +1,2 @@
+new errors not checked: the checker took longer than 4 s (lsp_diagnostics checks the changed files)
+errors left not checked: the checker was still updating (lsp_diagnostics checks the changed files)

@@ -4,6 +4,7 @@ src/app.ts
   removed unused: zeta
   several candidates, not added (write the import you want):
     format (line 3): ./lib, ./lib/date, ./lib/money
-  errors left: 1 (lsp_diagnostics lists them)
 src/features/deep/page.ts
   added: slugify (@/util/slug)
+errors left: 1 error
+E src/app.ts:4:64  TS2552 Cannot find name 'format'. Did you mean 'FormData'?

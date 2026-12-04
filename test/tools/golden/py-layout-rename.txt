@@ -5,3 +5,4 @@ src/pkg/__init__.py: 1:22, 3:13
 src/pkg/core.py: 1:7, 8:15, 9:12
 tests/test_use.py: 1:22, 5:12
 tests/typing/t_typing.py: 4:20, 5:16
+no new errors in 6 changed files

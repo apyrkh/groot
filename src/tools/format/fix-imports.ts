@@ -1,3 +1,4 @@
+import { type EditErrors, editErrorLines } from "./edit-errors";
 import { plural } from "./rename";
 import { joinLines } from "./shared";
 
@@ -13,8 +14,6 @@ export interface FixImportsFile {
   removed: readonly string[];
   /** Names with several candidate modules (in the server's order); line is 1-based. */
   ambiguous: readonly { name: string; line: number; modules: readonly string[] }[];
-  /** Error diagnostics after the call; undefined when not read (dry run). */
-  errorsLeft?: number;
   /** One-line notes for this file (not supported, no edit). */
   notes: readonly string[];
 }
@@ -22,6 +21,8 @@ export interface FixImportsFile {
 export interface FixImportsInput {
   files: readonly FixImportsFile[];
   applied: boolean;
+  /** Errors and warnings left in the checked files (applied only). */
+  errors?: EditErrors;
   notes?: readonly string[];
 }
 
@@ -53,12 +54,10 @@ export function formatFixImports(input: FixImportsInput): string {
       const rest = f.ambiguous.length - MAX_AMBIGUOUS;
       if (rest > 0) out.push(`    +${rest} more ${rest === 1 ? "name" : "names"}`);
     }
-    if (f.errorsLeft !== undefined && f.errorsLeft > 0) {
-      out.push(`  errors left: ${f.errorsLeft} (lsp_diagnostics lists them)`);
-    }
     for (const n of f.notes) out.push(`  ${n}`);
     if (out.length === before) out.push("  no import changes");
   }
+  if (input.errors) out.push(...editErrorLines(input.errors, "left"));
   out.push(...(input.notes ?? []));
   return joinLines(out);
 }

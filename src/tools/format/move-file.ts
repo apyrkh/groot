@@ -1,4 +1,5 @@
 import type { MentionsResult } from "../../core/mentions";
+import { type EditErrors, editErrorLines } from "./edit-errors";
 import { fileLines, mentionLines, plural, type RenameFile } from "./rename";
 import { displayPath, joinLines } from "./shared";
 
@@ -14,6 +15,8 @@ export interface MoveInput {
   mentions?: MentionsResult;
   /** Text every mention holds: the cut of a long line keeps it in view. */
   mentionText: string;
+  /** New errors in the written files (applied only). */
+  errors?: EditErrors;
   notes?: readonly string[];
 }
 
@@ -31,6 +34,7 @@ export function formatMove(input: MoveInput): string {
   if (input.mentions) {
     out.push(...mentionLines(root, input.mentionText, input.mentions, "text mentions not updated"));
   }
+  if (input.errors) out.push(...editErrorLines(input.errors, "new"));
   out.push(...(input.notes ?? []));
   return joinLines(out);
 }

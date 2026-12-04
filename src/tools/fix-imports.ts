@@ -7,6 +7,8 @@ import { applyEdits, locateEdits, parseWorkspaceEdit, type TextEdit } from "../c
 import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { LspDiagnostic } from "../lsp/diagnostics";
+import { toDiagItem } from "./format/diagnostics";
+import type { EditErrors, FileDiag } from "./format/edit-errors";
 import { type FixImportsFile, formatFixImports } from "./format/fix-imports";
 import { displayPath, trailer } from "./format/shared";
 
@@ -70,7 +72,6 @@ interface Slot {
     added: { name: string; module: string; at: number }[];
     removed: string[];
     ambiguous: { name: string; line: number; modules: string[] }[];
-    errorsLeft?: number;
     notes: string[];
   };
   /** Names never to add again (several candidates, or no edit). */
@@ -190,14 +191,24 @@ export const fixImportsTool: ToolSpec = {
       throw e;
     }
 
-    if (!dryRun) {
-      for (const s of live) {
-        try {
+    // Errors and warnings left in the files, in the block the edit tools use.
+    let errors: EditErrors | undefined;
+    if (!dryRun && live.length > 0) {
+      const items: FileDiag[] = [];
+      try {
+        for (const s of live) {
           const r = await s.access.handle.diagnostics(s.access.path, ctx.signal);
-          s.out.errorsLeft = r.items.filter(isError).length;
-        } catch (e) {
-          if (e instanceof CancelledError) throw e;
+          if (!r.fresh) throw new Error("the checker was still updating");
+          for (const d of r.items) {
+            const item = toDiagItem(d);
+            if (item.level <= 2) items.push({ path: s.rel, item });
+          }
         }
+        errors = { state: "checked", files: live.length, items };
+      } catch (e) {
+        if (e instanceof CancelledError) throw e;
+        const why = (e instanceof Error ? e.message : String(e)).split("\n")[0] as string;
+        errors = { state: "skipped", reason: why };
       }
     }
     if (!synced) notes.push(SYNC_NOTE);
@@ -208,11 +219,15 @@ export const fixImportsTool: ToolSpec = {
       added: [...s.out.added].sort((a, b) => a.at - b.at),
       removed: s.out.removed,
       ambiguous: [...s.out.ambiguous].sort((a, b) => a.line - b.line),
-      ...(s.out.errorsLeft !== undefined ? { errorsLeft: s.out.errorsLeft } : {}),
       notes: s.out.notes,
     }));
     return {
-      text: formatFixImports({ files, applied: !dryRun, notes: trailer(notes, warmingMs) }),
+      text: formatFixImports({
+        files,
+        applied: !dryRun,
+        ...(errors ? { errors } : {}),
+        notes: trailer(notes, warmingMs),
+      }),
     };
   },
 };

@@ -48,7 +48,7 @@ const stateTool: ToolSpec = {
 
 function setup(scenario: Scenario, wrap?: (s: EngineSetup) => EngineSetup) {
   const env = makeEnv(
-    { diagnosticsMs: 0, ...scenario },
+    { diagnosticsMs: 0, diag: { mode: "pull" }, ...scenario },
     { quietMs: 50, ...(wrap ? { wrapSetup: wrap } : {}) },
   );
   cleanups.push(() => env.cleanup());
@@ -106,7 +106,9 @@ describe("lsp_move_file", () => {
   test("a null answer moves the file with 0 edits", async () => {
     const { env, run } = setup({ willRenameEdit: null });
     const r = await run("lsp_move_file", { file: "src/deep/x.fake", newPath: "src/deep/y.fake" });
-    expect(r.text).toBe("Moved src/deep/x.fake → src/deep/y.fake: 0 edits (applied)");
+    expect(r.text).toBe(
+      "Moved src/deep/x.fake → src/deep/y.fake: 0 edits (applied)\nno new errors in 1 changed file",
+    );
     expect(existsSync(`${env.root}/src/deep/y.fake`)).toBe(true);
   });
 

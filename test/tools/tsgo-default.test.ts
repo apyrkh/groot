@@ -2,7 +2,7 @@
 // runs from the bundled TypeScript 7): navigation through tsgo, diagnostics through a second
 // ts-ls server, the config guard, and `GROOT_TS_ENGINE=ts-ls` as the way back.
 import { afterEach, describe, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
@@ -72,6 +72,26 @@ describe("tsgo by default on a TS 6 workspace", () => {
       expect.stringMatching(/^tsgo · TS 7\.\d+\.\d+ \(bundled\) · ready/),
       expect.stringMatching(
         /^typescript-language-server · diagnostics · TS 6\.\d+\.\d+ \(bundled\) · ready · 1 open$/,
+      ),
+    ]);
+    expect(warnings()).toEqual([]);
+  }, 60_000);
+
+  test("the new errors of a rename come from the ts-ls server, as with GROOT_TS_ENGINE=ts-ls", async () => {
+    const { call, servers, warnings } = setup();
+    const r = await call("lsp_rename", {
+      file: "src/math.ts",
+      line: 1,
+      symbol: "add",
+      newName: "ZERO",
+    });
+    const block = (t: string) => t.slice(t.indexOf("new errors in the changed files"));
+    const tsLs = readFileSync(join(import.meta.dir, "golden/rename-new-errors.txt"), "utf8");
+    expect(`${block(r.text)}\n`).toBe(block(tsLs));
+    expect(await servers()).toEqual([
+      expect.stringMatching(/^tsgo · TS 7\.\d+\.\d+ \(bundled\) · ready/),
+      expect.stringMatching(
+        /^typescript-language-server · diagnostics · TS 6\.\d+\.\d+ \(bundled\) · \w+/,
       ),
     ]);
     expect(warnings()).toEqual([]);

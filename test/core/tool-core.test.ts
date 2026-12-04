@@ -781,3 +781,46 @@ describe("engine step before a call", () => {
     ).toHaveLength(1);
   });
 });
+
+describe("ctx.server for a capped step", () => {
+  test("its own signal ends the readiness wait; a lease taken after the answer is let go", async () => {
+    let late: Promise<string> | undefined;
+    const capped: ToolSpec = {
+      name: "capped",
+      description: "Starts a server it does not wait for",
+      args: [{ name: "file", type: "string", required: true, description: "File" }],
+      run: async (ctx, a) => {
+        const stop = new AbortController();
+        setTimeout(() => stop.abort(), 100);
+        const waited = await ctx.server(String(a.file), { signal: stop.signal }).then(
+          () => "ready",
+          (e: unknown) => (e as Error).constructor.name,
+        );
+        late = ctx.server(String(a.file)).then(
+          () => "ready",
+          (e: unknown) => (e as Error).constructor.name,
+        );
+        return { text: waited };
+      },
+    };
+    const stat: ToolSpec = {
+      name: "stat",
+      description: "Status",
+      args: [],
+      run: async (ctx) => ({ text: JSON.stringify(await ctx.status()) }),
+    };
+    const core = make(
+      [capped, stat],
+      { progress: [{ beginMs: 10, endMs: null }] },
+      { capMs: 5000 },
+    );
+    const r = await core.run("capped", { file: env.file("a.fake") }, { root: env.root });
+    expect(r.text).toBe("CancelledError");
+    expect(await late).toBe("CancelledError");
+    const s = JSON.parse((await core.run("stat", {}, { root: env.root })).text) as {
+      servers: { idleMs?: number }[];
+    };
+    // No call holds the server: it has an idle time.
+    expect(s.servers[0]?.idleMs).toBeNumber();
+  });
+});

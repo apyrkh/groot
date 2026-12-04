@@ -7,3 +7,4 @@ src/other.ts: 1:10, 3:21
 text mentions not renamed (2 lines in 1 file):
 src/user.ts:1: import { add } from "./barrel";
 src/user.ts:2: export const u = add(1, 2);
+no new errors in 4 changed files

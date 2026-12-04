@@ -5,7 +5,7 @@ The edit tools (`lsp_rename`, `lsp_move_file`) tell the agent in the same answer
 ## ADDED Requirements
 
 ### Requirement: Which files are checked
-After a real (not `dryRun`) `lsp_rename` or `lsp_move_file` that wrote files, the tool SHALL check the files it wrote, under their path after the edit (a moved file under its new path). It SHALL NOT check other files. When more files were written than the check limit (40), the block SHALL say that the errors were not checked and why. A `dryRun` answer SHALL NOT have the block.
+After a real (not `dryRun`) `lsp_rename` or `lsp_move_file` that wrote files, the tool SHALL check the files whose text it changed and the moved file, under their path after the edit (a moved file under its new path). It SHALL NOT check other files. When more files were written than the check limit (40), the block SHALL say that the errors were not checked and why. A `dryRun` answer SHALL NOT have the block.
 
 #### Scenario: Move checks the moved file and its importers
 - **WHEN** `lsp_move_file` moves `src/util/math.ts` to `src/lib/math.ts` and edits the imports in `src/app.ts` and `src/index.ts`
@@ -46,7 +46,7 @@ The check SHALL add at most a fixed time to the call (the cap, shared by the rea
 
 ### Requirement: Block format
 The block SHALL come after the file and mention lines and before the notes. It SHALL be plain text from a pure formatter, locked by golden tests:
-- no new errors: `no new errors in the N changed file(s)`;
+- no new errors: `no new errors in N changed file(s)`;
 - new errors: `new errors in the changed files: <counts>` (counts like `2 errors, 1 warning`), then at most 5 lines `<E|W> <path>:<line>:<column>  <code> <message>`, errors first, then by path and line, then `+K more (lsp_diagnostics lists them)` when more;
 - not checked: `new errors not checked: <reason> (lsp_diagnostics checks the changed files)`.
 

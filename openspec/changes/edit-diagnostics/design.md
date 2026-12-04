@@ -27,7 +27,15 @@
 ## Decisions without the user
 
 - Decisions 1-8. No locked decision changes; the output of three tools gets one block at the end, as the item asks.
-- The cap value is set from the measurement in the build (see tasks 4.x), and written here.
+- The cap is 4 s (`CHECK_CAP_MS`). Measured on a copy of the pinned hono clone (TS 6: tsgo edits, ts-ls checks), macOS, Node, through the MCP client, one call after another in a fresh process; time of the call, 0.6.0 build then this change:
+  - first `lsp_rename` of `mergePath` (28 edits, 3 files; ts-ls cold): 0.6 s / 2.8 s (+2.2 s, the cold ts-ls start and its first project load);
+  - second rename (warm): 0.1-0.15 s / 0.55-0.58 s (+0.45 s);
+  - next `lsp_move_file` of `src/utils/url.ts` (17 edits, 16 files, ts-ls loads the test and benchmark projects): 0.35-0.37 s / 1.9-2.0 s (+1.6 s);
+  - the move back (15 files, warm): 0.19-0.21 s / 1.1 s (+0.9 s);
+  - a move as the very first call of a process: 0.95 s / 4.1 s; the check still finished.
+  So a warm check adds about 0.5-1 s, and a cold first check 2-3 s on hono. 4 s keeps the cold case on a medium repo inside the cap, and stays below the cost of a `tsc` turn. Before this change, `lsp_diagnostics` on the same 17 files took 11 s on a cold ts-ls (one readiness wait per file); the check opens all files first and reads them at once.
+- Only files whose text changes (and the moved file) are checked: a server edit can list a file with no real change (basedpyright on a move), and that file is not "changed".
+- The agent guidance (`src/guide.ts`, the instructions block) is not changed: a longer line went over the token budgets (270 and 150), and the block in the answer explains itself. The README tool table says it.
 - An old error whose message names the renamed symbol shows as new after a rename (its message changed). Rare; accepted for a simple rule.
 - Java: the helper is language-neutral. If the Java tests need no Java-specific code, Java gets the block too; otherwise it would be left out with a reason.
 

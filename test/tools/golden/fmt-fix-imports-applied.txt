@@ -7,4 +7,6 @@ src/propsValidation.ts
   several candidates, not added (write the import you want):
     toRaw (line 32): @vue/reactivity, @vue/runtime-dom
     warn (line 86): ./warning, ./m1, ./m2, ./m3, +6 more
-  errors left: 3 (lsp_diagnostics lists them)
+errors left: 2 errors
+E src/propsValidation.ts:32:10  TS2304 Cannot find name 'toRaw'.
+E src/propsValidation.ts:86:5  TS2304 Cannot find name 'warn'.

@@ -51,7 +51,7 @@ const receivedTool: ToolSpec = {
 
 function setup(fileRenames: boolean, renameEdit: unknown = edit) {
   const env = makeEnv(
-    { renameEdit, diagnosticsMs: 0 },
+    { renameEdit, diagnosticsMs: 0, diag: { mode: "pull" } },
     { quietMs: 50, wrapSetup: (s) => ({ ...s, fileRenames }) },
   );
   cleanups.push(() => env.cleanup());
@@ -81,7 +81,7 @@ test("a file rename from the server moves the file with the text edits", async (
 
   const r = await run("lsp_rename", args);
   expect(r.text).toBe(
-    "Renamed Base → Root: 2 edits in 2 files (applied)\nBase.fake: 1:7\nUse.fake: 1:1\nfile Base.fake → Root.fake",
+    "Renamed Base → Root: 2 edits in 2 files (applied)\nBase.fake: 1:7\nUse.fake: 1:1\nfile Base.fake → Root.fake\nno new errors in 2 changed files",
   );
   expect(existsSync(`${env.root}/Base.fake`)).toBe(false);
   expect(readFileSync(`${env.root}/Root.fake`, "utf8")).toBe("class Root {}\n");

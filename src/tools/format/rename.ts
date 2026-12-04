@@ -1,4 +1,5 @@
 import type { MentionsResult } from "../../core/mentions";
+import { type EditErrors, editErrorLines } from "./edit-errors";
 import { displayPath, joinLines } from "./shared";
 
 export const MAX_FILES = 30;
@@ -29,6 +30,8 @@ export interface RenameInput {
   applied: boolean;
   /** Lines that still use the old name, outside the edits, in the order to show. */
   mentions?: MentionsResult;
+  /** New errors in the written files (applied only). */
+  errors?: EditErrors;
   notes?: readonly string[];
 }
 
@@ -79,6 +82,7 @@ export function formatRename(input: RenameInput): string {
   if (input.mentions) {
     out.push(...mentionLines(root, input.oldName, input.mentions, "text mentions not renamed"));
   }
+  if (input.errors) out.push(...editErrorLines(input.errors, "new"));
   out.push(...(input.notes ?? []));
   return joinLines(out);
 }

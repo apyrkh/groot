@@ -1,3 +1,4 @@
 Moved src/math.ts → src/lib/math.ts: 2 edits in 2 files (applied)
 src/index.ts: 1:22
 src/other.ts: 1:28
+no new errors in 3 changed files

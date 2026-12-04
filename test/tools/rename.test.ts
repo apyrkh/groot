@@ -286,7 +286,11 @@ describe("lsp_rename across packages", () => {
 });
 
 describe("lsp_rename safety", () => {
-  /** A runtime that runs `hook` once, on the first stat after the edit URIs were parsed. */
+  /**
+   * A runtime that runs `hook` once, on the first stat after the edit URIs were parsed. The
+   * rename edit is the first to name `src/index.ts`; earlier URIs (the definition, server
+   * notices) come before the edit is computed, and the edit check reads the file then.
+   */
   function racing(hook: () => void) {
     return (rt: Runtime): Runtime => {
       let armed = false;
@@ -294,7 +298,7 @@ describe("lsp_rename safety", () => {
       return {
         ...rt,
         fromFileUri: (u) => {
-          armed = true;
+          if (u.endsWith("/src/index.ts")) armed = true;
           return rt.fromFileUri(u);
         },
         stat: async (p) => {
@@ -454,5 +458,41 @@ describe("lsp_move_file on the single-package fixture (ts-ls)", () => {
     expect(leftovers(fx.dir)).toEqual([]);
     const d = await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] });
     expect(d.text).toBe("clean: src/index.ts, src/other.ts");
+  }, 60_000);
+});
+
+describe("new errors after an edit (ts-ls)", () => {
+  test("a rename lists only new errors; an old error is not repeated", async () => {
+    const { fx, call } = setup("single");
+    writeFileSync(
+      join(fx.dir, "src/index.ts"),
+      'import { add } from "./math";\n\nexport const total = add(1, 2);\nexport const bad: number = "x";\n',
+    );
+    const clean = await call("lsp_rename", {
+      file: "src/math.ts",
+      line: 1,
+      symbol: "add",
+      newName: "plus",
+    });
+    expect(clean.text).toEndWith("\nno new errors in 3 changed files");
+
+    const clash = await call("lsp_rename", {
+      file: "src/math.ts",
+      line: 1,
+      symbol: "plus",
+      newName: "ZERO",
+    });
+    expectGolden("rename-new-errors", clash.text);
+  }, 60_000);
+
+  test("a move compares the moved file with its old path", async () => {
+    const { fx, call } = setup("single");
+    writeFileSync(
+      join(fx.dir, "src/math.ts"),
+      'export function add(a: number, b: number): number {\n  return a + b;\n}\n\nexport const ZERO = 0;\nexport const bad: number = "x";\n',
+    );
+    const r = await call("lsp_move_file", { file: "src/math.ts", newPath: "src/lib/math.ts" });
+    expect(r.isError).toBeUndefined();
+    expect(r.text).toEndWith("\nno new errors in 3 changed files");
   }, 60_000);
 });

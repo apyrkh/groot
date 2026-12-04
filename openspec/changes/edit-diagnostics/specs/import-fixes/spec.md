@@ -7,7 +7,7 @@ The first line SHALL be `Fixed imports in N file(s) (applied)`, or `Would fix im
 - `several candidates, not added (write the import you want):` then one line per name: `<name> (line L): <module>, <module>, ...`, at most 4 modules and `+K more`, at most 20 names and `+K more names`;
 - a not-supported line from the support check or the remove step;
 - `no import changes` when nothing else applies.
-After the sections, an applied call SHALL add the errors block of the edit tools (see `edit-diagnostics`), with all errors and warnings left in the checked files, not only new ones: `no errors left in the N checked file(s)`, or `errors left: <counts>` and at most 5 lines `<E|W> <path>:<line>:<column>  <code> <message>`, errors first, then `+K more (lsp_diagnostics lists them)`. A dry run SHALL have no errors block.
+After the sections, an applied call SHALL add the errors block of the edit tools (see `edit-diagnostics`), with all errors and warnings left in the checked files, not only new ones: `no errors left in N checked file(s)`, or `errors left: <counts>` and at most 5 lines `<E|W> <path>:<line>:<column>  <code> <message>`, errors first, then `+K more (lsp_diagnostics lists them)`. A dry run SHALL have no errors block.
 Names SHALL be in source order. Notes SHALL come last. Golden tests SHALL lock the format.
 
 #### Scenario: Applied

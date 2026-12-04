@@ -3,6 +3,13 @@ import { type FixImportsFile, formatFixImports } from "../../src/tools/format/fi
 import { expectGolden } from "./golden";
 
 const empty: FixImportsFile = { path: "", added: [], removed: [], ambiguous: [], notes: [] };
+const diag = (level: 1 | 2, line: number, column: number, code: string, message: string) => ({
+  level,
+  line,
+  column,
+  code,
+  message,
+});
 const mods = (n: number) => Array.from({ length: n }, (_, i) => `./m${i + 1}`);
 
 describe("fix imports formatter", () => {
@@ -17,7 +24,6 @@ describe("fix imports formatter", () => {
             path: "src/props.ts",
             added: [{ name: "validateProps", module: "./propsValidation" }],
             removed: ["capitalize", "makeMap"],
-            errorsLeft: 0,
           },
           {
             ...empty,
@@ -30,9 +36,22 @@ describe("fix imports formatter", () => {
               { name: "toRaw", line: 32, modules: ["@vue/reactivity", "@vue/runtime-dom"] },
               { name: "warn", line: 86, modules: ["./warning", ...mods(9)] },
             ],
-            errorsLeft: 3,
           },
         ],
+        errors: {
+          state: "checked",
+          files: 2,
+          items: [
+            {
+              path: "src/propsValidation.ts",
+              item: diag(1, 86, 5, "TS2304", "Cannot find name 'warn'."),
+            },
+            {
+              path: "src/propsValidation.ts",
+              item: diag(1, 32, 10, "TS2304", "Cannot find name 'toRaw'."),
+            },
+          ],
+        },
       }),
     );
   });

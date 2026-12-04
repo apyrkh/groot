@@ -3,5 +3,6 @@ pkg/app.py
   added: slugify (pkg.util)
   several candidates, not added (write the import you want):
     fmt (line 3): pkg.date, pkg.money
-  errors left: 1 (lsp_diagnostics lists them)
   basedpyright does not remove unused imports
+errors left: 1 error
+E pkg/app.py:5:20  reportUndefinedVariable "fmt" is not defined

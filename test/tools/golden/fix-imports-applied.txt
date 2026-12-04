@@ -4,4 +4,5 @@ src/app.fake
   removed unused: zeta
   several candidates, not added (write the import you want):
     format (line 4): ./lib, ./money
-  errors left: 1 (lsp_diagnostics lists them)
+errors left: 1 error
+E src/app.fake:5:24  fake cannot find format

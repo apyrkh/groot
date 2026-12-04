@@ -1,3 +1,4 @@
 Moved shop/pricing.py → shop/prices.py: 2 edits in 2 files (applied)
 shop/broken.py: 1:11
 shop/cart.py: 1:11
+no new errors in 3 changed files

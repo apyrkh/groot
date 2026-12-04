@@ -17,6 +17,8 @@ import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import { isResult, type Located, locate, positionArgs, toLocations } from "./common";
+import { startEditCheck } from "./edit-check";
+import type { EditErrors } from "./format/edit-errors";
 import { formatRename, type RenameFile } from "./format/rename";
 import { displayPath, trailer } from "./format/shared";
 
@@ -78,6 +80,8 @@ export const renameTool: ToolSpec = {
     const found = await locate(ctx, args);
     if (isResult(found)) return found;
     const { handle } = found.server;
+    // Warms the diagnostics server while the rename is computed.
+    const check = dryRun ? undefined : startEditCheck(ctx, found.server.path);
 
     let warmingMs = found.server.warmingMs;
     let unsearched: readonly UnsearchedFile[] = [];
@@ -170,6 +174,7 @@ export const renameTool: ToolSpec = {
     if ("error" in planned) return err(planned.error);
 
     // On the text before the write, so the edit positions match.
+    const checked = check?.before(planned.writes);
     const mentions = await ctx.findMentions(
       handle,
       oldName,
@@ -181,7 +186,10 @@ export const renameTool: ToolSpec = {
       })),
     );
 
+    await checked;
+
     let cancelNote: string | undefined;
+    let errors: EditErrors | undefined;
     if (!dryRun) {
       // The write phase is never cut: a cancel waits for it, and the answer says what was written.
       const res = await ctx.uncancellable(async () => {
@@ -223,6 +231,11 @@ export const renameTool: ToolSpec = {
           `lsp_rename ${oldName} -> ${newName} was cancelled during the write and applied: ${names.join(", ")}`,
         );
         cancelNote = "(cancel arrived during the write; the rename was applied)";
+      } else if (check) {
+        const moves = new Map(
+          planned.writes.flatMap((w) => (w.moveTo ? [[w.path, w.moveTo]] : [])),
+        );
+        errors = await ctx.uncancellable(() => check.after(handle.root, moves));
       }
     }
     return {
@@ -233,6 +246,7 @@ export const renameTool: ToolSpec = {
         files: planned.files,
         applied: !dryRun,
         mentions,
+        ...(errors ? { errors } : {}),
         notes: [...(cancelNote ? [cancelNote] : []), ...trailer(notes, warmingMs)],
       }),
     };

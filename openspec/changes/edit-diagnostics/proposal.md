@@ -17,7 +17,7 @@ Rename with no new errors:
 Renamed mergePath → joinPaths: 28 edits in 3 files (applied)
 src/hono-base.ts: 31:10, 210:21
 ...
-no new errors in the 3 changed files
+no new errors in 3 changed files
 ```
 Move that broke something:
 ```

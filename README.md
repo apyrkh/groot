@@ -75,9 +75,9 @@ When groot tools are present, use them on code instead of text search:
 | `outline` | The symbols of one file with line numbers (`depth`), instead of a Read |
 | `lsp_workspace_symbol` | Find symbols by name across the workspace when you have no file yet (`query`, `limit`) |
 | `symbol_brief` | One call for a symbol: signature, first doc line, ref count and top callers, instead of definition + hover + references. `body: true` adds the source |
-| `lsp_rename` | A workspace-wide rename, written to disk (`dryRun: true` to preview) |
-| `lsp_move_file` | Moves or renames a file and updates every import, in one call. Written to disk (`dryRun: true` to preview). TypeScript and Java; on Python only a rename in the same folder (a move to another folder is refused: basedpyright renames only the last module name) |
-| `lsp_fix_imports` | For up to 20 files: adds the missing imports the server is sure of, removes unused ones (TypeScript; Python adds only), and lists the names with several candidate modules. Written to disk (`dryRun: true` to preview) |
+| `lsp_rename` | A workspace-wide rename, written to disk (`dryRun: true` to preview). Ends with the new errors in the changed files |
+| `lsp_move_file` | Moves or renames a file and updates every import, in one call. Written to disk (`dryRun: true` to preview). TypeScript and Java; on Python only a rename in the same folder (a move to another folder is refused: basedpyright renames only the last module name). Ends with the new errors in the changed files |
+| `lsp_fix_imports` | For up to 20 files: adds the missing imports the server is sure of, removes unused ones (TypeScript; Python adds only), and lists the names with several candidate modules and the errors left. Written to disk (`dryRun: true` to preview) |
 | `groot_status` | Running language servers: root, readiness, memory, open files |
 
 Example output:

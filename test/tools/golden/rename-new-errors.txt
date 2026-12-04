@@ -1,0 +1,10 @@
+Renamed plus → ZERO: 5 edits in 3 files (applied)
+src/index.ts: 1:10, 3:22
+src/math.ts: 1:17
+src/other.ts: 1:10, 3:21
+new errors in the changed files: 5 errors
+E src/math.ts:1:17  TS2300 Duplicate identifier 'ZERO'.
+E src/math.ts:5:14  TS2300 Duplicate identifier 'ZERO'.
+E src/other.ts:1:10  TS2300 Duplicate identifier 'ZERO'.
+E src/other.ts:1:16  TS2300 Duplicate identifier 'ZERO'.
+E src/other.ts:3:26  TS2345 Argument of type '(a: number, b: number) => number' is not assignable to parameter of type 'number'.

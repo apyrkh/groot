@@ -71,8 +71,12 @@ export interface ToolContext {
   /**
    * The server for a file, open and ready. With `purpose: "diagnostics"`, a tool whose answer
    * holds diagnostics gets the server the provider names for them (it may be a second server).
+   * `signal` replaces the call's signal for the readiness wait (a tool's own time cap).
    */
-  server(file: string, opts?: { purpose?: ServerPurpose }): Promise<ServerAccess>;
+  server(
+    file: string,
+    opts?: { purpose?: ServerPurpose; signal?: AbortSignal },
+  ): Promise<ServerAccess>;
   /** Reads a UTF-8 file from disk without opening it in a server. Undefined if unreadable. */
   readText(path: string): Promise<string | undefined>;
   /** Decoded absolute path of a `file://` URI (compare paths, never URI strings). */
@@ -256,6 +260,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
   async function run(name: string, rawArgs: unknown, opts: RunOptions): Promise<ToolResult> {
     const signal = opts.signal ?? never;
     const leases: Lease[] = [];
+    /** Set when the call has answered: a lease taken later (a capped background step) is let go. */
+    let finished = false;
     let onAbort: (() => void) | undefined;
     let shielded = 0;
     /** Lines the core adds to the tool's answer (stuck imports, importing servers left out). */
@@ -360,6 +366,10 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         },
         async server(file, how) {
           const lease = await registry.acquire(opts.root, file, how?.purpose);
+          if (finished) {
+            lease.release();
+            throw new CancelledError();
+          }
           leases.push(lease);
           await beforeCall(lease.handle);
           // The server is rooted at a realpath, so documents are keyed by realpath too.
@@ -380,7 +390,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           };
           // A file-level tool needs no project loading, but an importing server may not answer.
           if (tool.readiness === "file" && lease.handle.importingMs() === undefined) return access;
-          return { ...access, ...settle(lease.handle, await lease.handle.waitReady(signal)) };
+          const ready = await lease.handle.waitReady(how?.signal ?? signal);
+          return { ...access, ...settle(lease.handle, ready) };
         },
       };
 
@@ -405,6 +416,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       logger.error(`tool ${name} failed: ${message}`);
       return { text: message, isError: true };
     } finally {
+      finished = true;
       if (onAbort) signal.removeEventListener("abort", onAbort);
       for (const l of leases) l.release();
     }
