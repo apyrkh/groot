@@ -32,7 +32,9 @@ groot refs mergePath
 groot rename mergePath joinPaths --dry-run
 ```
 
-Without an install, use `npx -y -p groot-mcp groot …` (about 0.3 s more per call) or `bunx -p groot-mcp groot …` (about 0.01 s more when cached). Each call starts the language server and stops it. When a name has several matches, `groot` prints one ready command per match and exits with code 2. Run `groot --help` for all commands.
+Without an install, use `npx -y -p groot-mcp groot …` (about 0.3 s more per call) or `bunx -p groot-mcp groot …` (about 0.01 s more when cached). Each call starts the language server and stops it. When a name has several matches, `groot` prints one ready command per match and exits with code 2; it never picks one. Run `groot --help` for all commands.
+
+On 5 hono symbols, `groot refs` and `groot def` printed about 7-8 times fewer tokens than `rg -n` and `cat` of the file ([details](docs/project-context.md#spike-s16-result-2026-12-04-agents-call-groot-as-a-shell-command-on-their-own-no-daemon-needed)).
 
 Paste this block into your `CLAUDE.md` or `AGENTS.md`, or append it with `groot instructions >> AGENTS.md`:
 
@@ -59,15 +61,23 @@ Paste this block into your `CLAUDE.md` or `AGENTS.md`, or append it with `groot 
   - click rename: $0.14 to $0.09, tokens -36%.
   - tse rename: 7 to 4 turns.
   - hono callers: tokens -29%, correct 5/5 against 3/5 without groot.
-- **Smaller tool output.** Tool output is 5.4x smaller than `grep + read` over 26 tasks, tool schemas included. This is tool output only, not whole agent tasks ([details](docs/BENCHMARKS.md#tokens)).
+- **Smaller tool output.** Tool output is 5.3x smaller than `grep + read` over 26 tasks, tool schemas included. This is tool output only, not whole agent tasks ([details](docs/BENCHMARKS.md#tokens)).
 - **Fast.** Warm calls take under 35 ms (p50). The first TypeScript call takes about 0.1 s on hono (default tsgo engine). Other languages start slower. On a workspace below TypeScript 7, the first `lsp_diagnostics` starts a second server (about 1.2 s) ([details](docs/BENCHMARKS.md#latency)).
 - **Easy to call, any client.** Agents pass `file + line + symbol`, with no exact columns. Works in Claude Code, Codex CLI, Gemini CLI and Cursor.
+
+Codex CLI: `codex exec` runs with the approval policy `never`, so every groot call fails until you approve the server's tools:
+
+```sh
+codex exec -c 'mcp_servers.groot.default_tools_approval_mode="approve"' "…"
+```
+
+Or set `default_tools_approval_mode = "approve"` under `[mcp_servers.groot]` in `~/.codex/config.toml`.
 
 ## Teach your agent
 
 Claude Code 2.1.285 or later loads `lsp_rename` and `lsp_references` without `ToolSearch`. From 2.1.287, set `"alwaysLoad": false` in the server config to turn this off.
 
-groot sends a short routing guide (about 235 tokens) to every MCP client as server `instructions`. In Claude Code you can also install it as a skill:
+groot sends a short routing guide (about 290 tokens on a TypeScript repo) to every MCP client as server `instructions`. In Claude Code you can also install it as a skill:
 
 ```sh
 mkdir -p .claude/skills/groot
@@ -95,6 +105,8 @@ When groot tools are present, use them on code instead of text search:
 ````
 
 ## Tools
+
+10 tools:
 
 | Tool | What it returns |
 |---|---|
@@ -138,7 +150,7 @@ groot output against a scripted `grep + read` baseline, tokens per task (`bun be
 | find a class by name vs one `rg` | hono | 87 | 45 | 0.5x |
 | diagnostics after an edit | small project | 61 | 34 | 0.6x |
 
-Total over 26 tasks: 9207 tokens with groot, including the 1161-token tool schema paid once per session, against 49525 (5.4x smaller). Method, whole-task results and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Total over 26 tasks: 9326 tokens with groot, including the 1280-token schema of the 10 tools, paid once per session, against 49525 (5.3x smaller). Method, whole-task results and limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Configuration & limits
 

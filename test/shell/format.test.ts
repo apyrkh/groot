@@ -219,6 +219,18 @@ describe("the list", () => {
     );
   });
 
+  test("one match of a cut search is singular", () => {
+    const out = formatList({
+      name: "get",
+      matches: [m("src/a.ts:1")],
+      narrow: "groot refs get <file>",
+      cut: true,
+    });
+    expect(out.split("\n")[0]).toBe(
+      'at least 1 match for "get"; the search was cut, so more may exist; run one:',
+    );
+  });
+
   test("no count line when all fit", () => {
     golden(
       "list-two",

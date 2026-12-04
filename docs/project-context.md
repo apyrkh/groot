@@ -1,6 +1,6 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.7.0 built, 2026-12-04 (D9 items 1-5 and the fixes #81, #82, #83, plus the release change `release-v0-7`; the npm publish and the git tag are the user's steps and are not done). D9 item 6 (`dogfood-rescan`) is still open and decides what comes after 0.7. v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
 > **Current build order: D9** (v0.7, planned on 2026-12-04 with the user. D8 is closed; D7 is done, version 0.6.0)
@@ -1183,7 +1183,7 @@ Rules for this build order:
 
 Build order. `needs` shows the dependencies.
 
-1. `ts-focus` (needs: —) — parallel tests. The Python and Java real-server tests leave the default `verify` and the normal CI, and run in a manual workflow. A README line on the TS/JS focus. **In review, PR #76.**
+1. `ts-focus` (needs: —) — parallel tests. The Python and Java real-server tests leave the default `verify` and the normal CI, and run in a manual workflow. A README line on the TS/JS focus. **Done 2026-12-04, PR #76.**
 2. `usage-scan` (needs: —) — the session scan as a script in the repo. It prints only counts: `groot` calls (shell and MCP), symbol-name searches with `rg` or `grep`, whole-file `cat` of code, renames with `sed`, per project and per period. The numbers of 2026-12-04 are the baseline. No project names or content go into the repo. **Done 2026-12-04: `bench/usage-scan.ts` (not shipped) with unit tests; the baseline is in "Usage scan baseline (2026-12-04)" above.**
 3. `groot-shell` (needs: —; full process) — the product version of the command:
    - the five spike commands (`refs`, `def`, `outline`, `symbols`, `rename`) plus `groot mv` (move a file, imports updated);
@@ -1201,8 +1201,9 @@ Build order. `needs` shows the dependencies.
 4. `read-recheck` (needs: 3) — a spike. Reading code is the largest cost in real sessions. Does `groot def` or `groot outline` replace `cat`, and what is missing? Candidates: several names in one call; "show the function at this line" for search hits and stack traces. **Done 2026-12-04 (S17): no new reading helper. Most code is read as several whole files after `ls` or a domain-word search, with no symbol name known; `def`-shaped candidates replace 1-4% of read tokens; in 8 live runs with `groot` on PATH it was called 0 times. See "Spike S17 result" below.**
 5. `map-recheck` (needs: 3) — a spike: `groot map <folder>`, the code map of S13 as a shell command. Build it only if agents call it.
    **Done 2026-12-04 (S18): do not build. Agents called `groot map` on their own in 7 of 9 runs, as their first move, but the map's output was larger than the listing it replaced (orientation output +58%, total tool output +9% against the groot arm). Orientation runs are about 6% of tool output in real sessions. See "Spike S18 result" above.**
-6. `dogfood-rescan` (needs: 2, 3, and a few days of the user's normal work) — run the usage scan on the new sessions and decide by the stop rule. If agents call `groot` and read less with `cat`, continue. If they ignore it, stop adding features and keep groot as a small tool for safe rename and move.
+6. `dogfood-rescan` (needs: 2, 3, and a few days of the user's normal work) — run the usage scan on the new sessions and decide by the stop rule. If agents call `groot` and read less with `cat`, continue. If they ignore it, stop adding features and keep groot as a small tool for safe rename and move. **Open.** The release (item 7) now comes before it; this item decides what comes after 0.7.
 7. `release-v0-7` (needs: 6) — version 0.7.0: the `groot` command, `lsp_fix_imports` removed, Python and Java frozen, and a README note on the Codex approval setting from S15. Publishing on npm is the user's step.
+   **Moved before item 6 by the user on 2026-12-04 ("continue and prepare for the publish"). Built 2026-12-04 (branch `release-v0-7`, no OpenSpec change, as for 0.5.0 and 0.6.0).** Done: version 0.7.0; two fixes from the review of #83 (a cut list with one match says "at least 1 match"; with a per-project engine (ts-ls, vtsls) a name search that did not load every project counts as cut, so the shell lists with the "at least" header and runs nothing, `rename` too; the coverage comes from the warm-up, which knows how many projects it loaded); the README (shell command, the TS/JS focus, 10 tools, the Codex approval key, one S16 size line, the current tool schema of 1280 tokens); the release notes ("Release notes 0.7.0" below); a package check (`npm pack`, a global install into an empty prefix with npm and bun, `npx` and `bunx` of the tarball). Waits for the user: `npm publish` and the tag `v0.7.0`.
 
 Decided after the rescan, not planned now:
 
@@ -1211,6 +1212,26 @@ Decided after the rescan, not planned now:
 - The future of the 10 MCP tools: keep all, or only rename and move, which Codex picked on its own in S15.
 
 Stays dropped: `lsp_fix_imports`, the after-edit hook (S14), `edit-diagnostics` (PR #72).
+
+### Release notes 0.7.0
+
+New:
+- The `groot` shell command, installed next to `groot-mcp` by `npm i -g groot-mcp` (or `bun add -g groot-mcp`): `refs`, `def`, `outline`, `symbols`, `rename`, `mv`, `instructions`. It takes a symbol name, with no file or column. When a name has several matches, it prints one ready command per match and exits with code 2; it never picks one. When the name search was cut, it says "at least N" and runs nothing, so `rename` never works from an incomplete list. `groot instructions` prints a short block for `AGENTS.md` or `CLAUDE.md`.
+- Codex CLI works; `codex exec` needs `mcp_servers.groot.default_tools_approval_mode="approve"` (README).
+
+Fixed:
+- `lsp_move_file` (and `groot mv`) no longer fails with tsgo when the server also returns unrelated edits under `node_modules` (#82). The bug is in 0.6.0.
+- References, rename and name lookup in JavaScript projects without a `tsconfig.json` or `jsconfig.json` find every file (#81).
+
+Removed:
+- The MCP tool `lsp_fix_imports` (#73). The server now has 10 tools.
+
+Frozen:
+- Python and Java stay at their 0.6 level: they still work, with no new features (#76).
+
+Upgrade notes:
+- A client config or instruction that names `lsp_fix_imports` must drop it.
+- The package now has a second bin, `groot`. A global install puts it on PATH next to `groot-mcp`.
 
 ### Spike S17 result (2026-12-04): agents read code to explore, not to look up a name; no reading helper to build
 

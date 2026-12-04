@@ -48,8 +48,8 @@ export interface SymbolSearch {
   /**
    * True when `exact` may be incomplete: the server's answer was cut inside the exact matches
    * (a ranked answer lists them first, so a cut that ends on one may have dropped more), or
-   * more matches came than this tool looks at, or files that hold the query stayed closed in a
-   * root with no project config.
+   * more matches came than this tool looks at, files that hold the query stayed closed in a
+   * root with no project config, or a per-project engine had projects the warm-up left unloaded.
    */
   exactCut: boolean;
 }
@@ -173,6 +173,8 @@ export async function searchWorkspaceSymbols(
     }
     // Files that hold the query stayed closed, so a server that sees only open files missed them.
     if (space.warm.filesLeft) exactCut = true;
+    // A per-project engine searched only the projects the warm-up loaded (or the scan stopped early).
+    if (space.warm.projectsCapped) exactCut = true;
     const note = warmupNote(space.warm);
     if (note) notes.push(note);
     if (space.warmingMs !== undefined) warmingMs = Math.max(warmingMs ?? 0, space.warmingMs);
