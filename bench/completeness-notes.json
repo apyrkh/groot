@@ -58,6 +58,10 @@
       "kind": "not-a-ref",
       "why": "regex literal `/getParserServices(\\(...)/` (line 582) that checks rule docs as text; no code use"
     },
+    "packages/utils/src/eslint-utils/getParserServices.ts": {
+      "kind": "not-a-ref",
+      "why": "the declarations: four overload signatures (lines 20, 30, 41, 52) and the implementation (60); references leave declarations out, and tsgo's definition answer names all five (ts-ls named only the implementation, so it listed the other four)"
+    },
     "packages/utils/src/eslint-utils/index.ts": {
       "kind": "not-a-ref",
       "why": "module path string in `export * from './getParserServices'` (line 3); the barrel names no symbol"

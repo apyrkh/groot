@@ -209,15 +209,22 @@ describe("lsp_workspace_symbol with the fake server", () => {
       beside?: boolean;
       isolateAll?: boolean;
       cap?: number;
+      /** Like tsgo: per-project search, but projects it loads on its own are not told. */
+      queryProjects?: boolean;
     } = {},
   ) {
     const cap = opts.cap;
+    const wrap = (s: EngineSetup): EngineSetup => ({
+      ...s,
+      ...(cap ? { workspaceSymbolCap: cap } : {}),
+      ...(opts.queryProjects ? { workspaceSymbolQueryProjects: true } : {}),
+    });
     env = makeEnv(
       { diagnosticsMs: 0, ...scenario },
       {
         quietMs: 50,
         workspaceSymbolPerProject: opts.perProject === true,
-        ...(cap ? { wrapSetup: (s: EngineSetup) => ({ ...s, workspaceSymbolCap: cap }) } : {}),
+        wrapSetup: wrap,
         ...(opts.beside
           ? { ignoredBeside: { dirs: ["out"], files: ["make.file"], besideDirs: ["src"] } }
           : {}),
@@ -456,6 +463,45 @@ describe("lsp_workspace_symbol with the fake server", () => {
     expect(second.text).toBe('no symbol matches "Thing"');
     expect(await open()).toHaveLength(total);
     expect((second.data as SymbolSearch).exactCut).toBe(false);
+  });
+
+  test("a query engine opens one file of each project that holds the query", async () => {
+    const { ask, open, root } = make(
+      { workspaceSymbol: [] },
+      { queryProjects: true, projects: 6, files: 3 },
+    );
+    env.file("pkg02/src/f2.fake", "Thing");
+    env.file("pkg04/src/f1.fake", "someTHING");
+    env.file("pkg05/src/f0.fake", "Other");
+    const res = await ask();
+    expect(res.text).toBe('no symbol matches "Thing"');
+    expect((res.data as SymbolSearch).exactCut).toBe(false);
+    // The anchor, then the file that holds the query in each project; pkg01, pkg03, pkg05 stay closed.
+    expect((await open()).sort()).toEqual([
+      `${root}/pkg00/src/f0.fake`,
+      `${root}/pkg02/src/f2.fake`,
+      `${root}/pkg04/src/f1.fake`,
+    ]);
+  });
+
+  test("a query engine: more projects hold the query than the cap, so the search is cut", async () => {
+    const total = MAX_WARM_PROJECTS + 3;
+    const { ask, open } = make(
+      { workspaceSymbol: [] },
+      { queryProjects: true, projects: total + 2 },
+    );
+    for (let i = 1; i <= total; i++)
+      env.file(`pkg${String(i).padStart(2, "0")}/src/f0.fake`, "Thing");
+    const first = await ask();
+    expect(first.text).toBe(
+      `no symbol matches "Thing"\n(searched ${total + 2 - 3} of ${total + 2} projects; repeat the call to load more)`,
+    );
+    expect((first.data as SymbolSearch).exactCut).toBe(true);
+    const second = await ask();
+    expect(second.text).toBe('no symbol matches "Thing"');
+    expect((second.data as SymbolSearch).exactCut).toBe(false);
+    // The anchor and every project that holds the query; the other project stays closed.
+    expect(await open()).toHaveLength(total + 1);
   });
 
   test("the warm-up stops at the open-file limit and closes nothing", async () => {

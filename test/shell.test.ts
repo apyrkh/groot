@@ -1,8 +1,17 @@
 // The `groot` bin as a process: exit codes, stdout and stderr, writes.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import pkg from "../package.json" with { type: "json" };
 import { copyFixture, realProcessTimeoutMs } from "./fixture-helpers";
 import { buildCli, root } from "./helpers";
@@ -16,10 +25,15 @@ beforeAll(buildCli);
 afterAll(() => fx.cleanup());
 
 function run(...args: string[]) {
+  return runIn(fx.dir, ...args);
+}
+
+function runIn(cwd: string, ...args: string[]) {
   const env = { ...process.env };
   delete env.GROOT_LOG;
+  delete env.GROOT_TS_ENGINE;
   const res = spawnSync("node", [groot, ...args], {
-    cwd: fx.dir,
+    cwd,
     encoding: "utf8",
     timeout: realProcessTimeoutMs,
     env,
@@ -104,5 +118,63 @@ describe("groot bin", () => {
     const out = run("rename", "urlOf", "urlFor");
     expect(out.code).toBe(0);
     expect(read("src/client/types.ts")).toContain("function urlFor");
+  });
+});
+
+describe("groot bin in a monorepo with no root tsconfig (default engine)", () => {
+  // Three packages, each with its own tsconfig: the server loads only the project of an open file.
+  const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-shell-mono-")));
+  afterAll(() => rmSync(base, { recursive: true, force: true }));
+  const write = (rel: string, text: string) => {
+    mkdirSync(dirname(join(base, rel)), { recursive: true });
+    writeFileSync(join(base, rel), text);
+  };
+  mkdirSync(join(base, ".git"));
+  write("package.json", '{"name":"mono","private":true}\n');
+  for (const p of ["pkg-00", "pkg-01", "pkg-02"]) {
+    write(`packages/${p}/package.json`, `{"name":"${p}"}\n`);
+    write(
+      `packages/${p}/tsconfig.json`,
+      '{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler"},"include":["src"]}\n',
+    );
+    write(`packages/${p}/src/index.ts`, `export const name = "${p}";\n`);
+  }
+  write(
+    "packages/pkg-00/src/widget.ts",
+    'export function makeWidget(): string {\n  return "a";\n}\n',
+  );
+  write(
+    "packages/pkg-02/src/widget.ts",
+    "export function makeWidget(): number {\n  return 1;\n}\n",
+  );
+  write(
+    "packages/pkg-01/src/use.ts",
+    'import { makeWidget } from "../../pkg-00/src/widget";\nexport const w = makeWidget();\n',
+  );
+
+  test("two packages declare the name: both are listed, exit 2", () => {
+    const out = runIn(base, "rename", "makeWidget", "makeGadget");
+    expect(out.code).toBe(2);
+    expect(out.out).toBe(
+      [
+        '2 matches for "makeWidget"; run one:',
+        "groot rename makeWidget makeGadget packages/pkg-00/src/widget.ts:1   # makeWidget",
+        "groot rename makeWidget makeGadget packages/pkg-02/src/widget.ts:1   # makeWidget",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("a rename of one declaration edits its importer in another package", () => {
+    const out = runIn(
+      base,
+      "rename",
+      "makeWidget",
+      "makeGadget",
+      "packages/pkg-00/src/widget.ts:1",
+      "--dry-run",
+    );
+    expect(out.code).toBe(0);
+    expect(out.out).toContain("packages/pkg-01/src/use.ts: 1:10, 2:18");
   });
 });
