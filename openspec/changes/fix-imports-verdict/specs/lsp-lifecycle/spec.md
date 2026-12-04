@@ -1,6 +1,12 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Initialize handshake
+**Reason**: Replaced by the same requirement without code action capabilities (`lsp_fix_imports` is removed). A scenario cannot be dropped from a MODIFIED block, so it is removed and added again under a new name.
+**Migration**: See "Initialize handshake and capabilities".
+
+## ADDED Requirements
+
+### Requirement: Initialize handshake and capabilities
 Start SHALL send `initialize` with the root as `rootUri` and the only workspace folder, the provider's `initializationOptions`, and client capabilities that include `window.workDoneProgress`, UTF-16 positions, `workspace.fileOperations` with `willRename` and `didRename` (no dynamic registration). Then it SHALL send `initialized`. Server capabilities SHALL be parsed into plain values, accepting both number and object forms where LSP allows both; this includes whether the server declared `workspace.fileOperations.willRename` and `didRename`. Server-to-client requests (`window/workDoneProgress/create`, `workspace/configuration`, `client/registerCapability`, `workspace/workspaceFolders`) SHALL get valid answers; unknown ones SHALL get a "method not found" error.
 
 #### Scenario: Object-form sync capability

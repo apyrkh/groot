@@ -11,3 +11,4 @@
 - Spikes stay as they are and must still type-check.
 - The freed guide and instructions tokens stay free.
 - `workspace/configuration` stays as `(section, scopeUri)` returning a value or promise if restoring the old shape is not a small clean change (decided in the apply step, see tasks).
+- A MODIFIED block cannot drop a scenario, so `lsp-lifecycle` removes "Initialize handshake" and adds "Initialize handshake and capabilities" without the code action parts.
