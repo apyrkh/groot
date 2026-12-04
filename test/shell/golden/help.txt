@@ -1,8 +1,11 @@
 groot: TypeScript and JavaScript code navigation by a real language server.
 Give a symbol NAME; add <file> or <file>:<line> only when groot lists several matches.
+After a name, an argument is its file when it has a / or a :<line>, or names a file.
 
-  groot def <name> [<file>[:<line>]] [--no-body] - the source of a function, class or type
-    groot def HonoRequest src/request.ts
+  groot def <name> [<file>[:<line>]] [<name> …] [--no-body] - the source of a function, class or type
+    groot def compose HonoRequest src/request.ts
+  groot at <file>:<line> [<file>:<line> …] [--no-body] - the function or member around a line
+    groot at src/hono-base.ts:120
   groot refs <name> [<file>[:<line>]] [--offset N] [--limit N] - every use, with its function
     groot refs mergePath
   groot outline <file> [--depth N] - what a file holds, with line numbers (depth 1: top level)
@@ -16,6 +19,6 @@ Give a symbol NAME; add <file> or <file>:<line> only when groot lists several ma
   groot instructions - print the block for AGENTS.md or CLAUDE.md
     groot instructions >> AGENTS.md
 
-Exit 0: answer. Exit 1: error, one line on stderr.
+Exit 0: answer. Exit 1: error, one line on stderr per failed target; the others are answered.
 Exit 2: several matches; groot prints one ready command per match, run the right one.
 A hint x=N in an answer is the flag --x=N. groot --version prints the version.
