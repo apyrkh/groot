@@ -1157,7 +1157,7 @@ Build order. `needs` shows the dependencies.
    - Plain JavaScript: with a `jsconfig.json`, name lookup, refs and rename find every file (test fixture `plain-js`). Without any config, `refs` found the uses in 1 of 2 importing files, and `rename --dry-run` edited 2 of 3 files and listed the missed file as text mentions (not silent, but the code would break). The MCP tools have the same gap. The fix is `fix-plain-js-scope`, a separate item.
      **Fixed 2026-12-04 (OpenSpec change `fix-plain-js-scope`).** Cause, on both tsgo and ts-ls: with no config, the engine builds one inferred project from the open files and what they import, and there is no LSP way to add a file without opening it (no external-project API; a generated `jsconfig.json` would write into the user's project). Fix: the TS provider isolates every file when the root has no `tsconfig.json` or `jsconfig.json`; the dependents step then opens every file that uses the name, bounded by the open-file limit (48) instead of the 12-file cap when every file is isolated; the workspace warm-up opens the files that hold the query in that case. Test fixture `plain-js-bare` (ESM `.js`/`.mjs`/`.jsx`, CommonJS `.cjs`): refs, rename, name lookup complete on both engines. Roots with a config: unchanged, no golden moved. Limits: a name used in more than 48 files is not complete in one call (refs name the rest as `not searched`, rename is refused, no text rename); a default import under another local name is not opened for the declared name (rename stays correct). Cost on a generated 5,000-file root with no config: `groot refs` 1.1 s on tsgo and 1.7 s on ts-ls, complete, against 0.6 s and 1.0 s before with "no references found".
    - Bin name: no popular npm binary is called `groot` (the npm packages `groot` and `groot-cli` have no `bin`; there is no Homebrew formula). The name stays.
-4. `read-recheck` (needs: 3) — a spike. Reading code is the largest cost in real sessions. Does `groot def` or `groot outline` replace `cat`, and what is missing? Candidates: several names in one call; "show the function at this line" for search hits and stack traces.
+4. `read-recheck` (needs: 3) — a spike. Reading code is the largest cost in real sessions. Does `groot def` or `groot outline` replace `cat`, and what is missing? Candidates: several names in one call; "show the function at this line" for search hits and stack traces. **Done 2026-12-04 (S17): no new reading helper. Most code is read as several whole files after `ls` or a domain-word search, with no symbol name known; `def`-shaped candidates replace 1-4% of read tokens; in 8 live runs with `groot` on PATH it was called 0 times. See "Spike S17 result" below.**
 5. `map-recheck` (needs: 3) — a spike: `groot map <folder>`, the code map of S13 as a shell command. Build it only if agents call it.
 6. `dogfood-rescan` (needs: 2, 3, and a few days of the user's normal work) — run the usage scan on the new sessions and decide by the stop rule. If agents call `groot` and read less with `cat`, continue. If they ignore it, stop adding features and keep groot as a small tool for safe rename and move.
 7. `release-v0-7` (needs: 6) — version 0.7.0: the `groot` command, `lsp_fix_imports` removed, Python and Java frozen, and a README note on the Codex approval setting from S15. Publishing on npm is the user's step.
@@ -1169,6 +1169,52 @@ Decided after the rescan, not planned now:
 - The future of the 10 MCP tools: keep all, or only rename and move, which Codex picked on its own in S15.
 
 Stays dropped: `lsp_fix_imports`, the after-edit hook (S14), `edit-diagnostics` (PR #72).
+
+### Spike S17 result (2026-12-04): agents read code to explore, not to look up a name; no reading helper to build
+
+Question: can `groot def` or `groot outline` replace the code that agents read with `cat`, `sed -n`, `head` and the Read tool, and what is missing? Scripts: `spikes/s17-read-classify.ts` (part 1, builds on `bench/usage-scan.ts`, unit tests in `test/bench/s17-read-classify.test.ts`), `spikes/s17-live.ts` (part 2; the task prompts and checks name files of the private repo, so they stay outside this repo). Raw counts: `spikes/results/s17-read-classify.json`, `spikes/results/s17-live.json`. Counts only; tokens are chars/4.
+
+**Part 1: what agents read code for** (local transcripts before 2026-12-04T13:00:00Z, TS/JS files only, 47 sessions with reads). 3,312 read calls (3,000 shell, 312 Read tool) read 6,057 files, about 5.23M tokens.
+- Shape, by call: several files in one command 1,355 calls, 3.00M (57%); one line range 1,457 calls, 1.33M (26%); one whole file 415 calls, 0.86M (17%); read piped into a filter 85 calls, 0.03M (1%). By file: whole files 48% of tokens, ranges 51%.
+- File size (lines): up to 100: 24% of tokens; 101-300: 38%; 301-1,000: 26%; over 1,000: 2%; unknown (file gone) 10%.
+- Range length, 3,729 range reads: up to 30 lines 938, 31-80 1,937, 81-200 726, over 200 104.
+- Before the read (same agent, last 5 calls): nothing related 52% of tokens; `ls`/`find` 27%; a read of the same file 7%; a search hit in that file 13% (the range holds the hit line in 7%; the search was for a symbol name in 3%); an error or stack trace naming the file and line 1%.
+- After the read (next 3 calls): a read of another file 71%; nothing 16%; an edit of the same file 10%; a test or type check 3%. The same agent edits the file later at all in 39%.
+- Repeats: 51% of tokens are files already read earlier in the same session (main agent and subagents together); 3% are re-reads after the agent's own edit.
+- Test files: 19% of tokens, source files 81%.
+
+**Replaceable tokens, per candidate.** Each read gets one class, in this order: (e) if it is followed by an edit of the same file, is a filtered read, or the file has at most 100 lines; (d) a read in a several-file command after a symbol-name search; (a) a read after a symbol-name search hit in that file; (c) a read after a search hit or a trace line, when the range holds the line or the read is the whole file; (b) any other whole-file read; (e) a range read with no lead (already narrow). Assumptions: a `def` or "function at this line" answer is 270 tokens (S16 mean); an outline is 5% of the file (measured: 4.6% at full depth and 3.3% at depth 1, on 40 files over 100 lines of the private repo); after the outline the agent reads 30% of the file.
+- (a) `groot def <name>` as it is: 62 reads, 0.06M tokens, saves about 0.04M (0.8%).
+- (b) `groot outline` and then a range: 1,076 whole-file reads, 1.60M tokens, saves at most 1.04M (20%). This is an upper bound: it needs the agent to choose `outline` over `cat` when it explores, and to need only a third of the file.
+- (c) a new `groot at <file>:<line>`: 358 reads, 0.31M tokens, saves about 0.22M (4.2%).
+- (d) a new `groot def A B C`: 77 reads, 0.05M tokens, saves about 0.03M (0.5%).
+- (e) nothing: 4,484 reads, 3.21M tokens (61%): read to edit, small files, ranges that are already narrow, filtered reads.
+- Read to edit: if `def` replaced every read before an edit of a file over 100 lines, at most 0.23M more (4.3%). Is that safe? `groot def` prints the body lines as they are in the file, each with a 2-space prefix, and the header gives the exact span `(lines a-b)`. It is not exact text in three cases: trailing whitespace is trimmed, a line over 200 characters is cut with `…`, and a body over 60 lines is cut with a pointer. So an agent can build an exact `sed -n a,bp` from the header, and an exact Edit from the body of a short function after it drops the 2-space prefix.
+
+**Part 2: live check** (a private TS repo of about 45,000 lines, a fresh copy per run; Claude Code 2.1.336, sonnet, effort medium, no MCP, Agent tool off). Arms: plain (no `groot` on PATH) and groot (a wrapper on PATH and the `groot instructions` block added to the copy's `CLAUDE.md`). Tasks: A, explain an error path through four layers and name the place to change (no symbol name in the prompt); B, fix a described security behavior (a planted one-line bug, its spec file taken out of the copy and put back for the check; no symbol name); C, add a small config option across schema, runtimes and docs (names only the new config key). Spend $2.18; task C got 2 runs per arm, not 3, to stay under the $2.50 cap.
+- All 16 runs pass.
+- `groot` was called 0 times in the 8 groot runs (wrapper log). In one run the agent printed the `CLAUDE.md` with the block, then still searched with Grep or `rg` on domain words and read with `cat` of several files.
+- A: plain 8/10/10 turns, $0.121/$0.158/$0.183, code read 5.5k/7.3k/12.6k tokens; groot 6/10/13 turns, $0.131/$0.165/$0.167, 11.8k/11.7k/7.0k.
+- B: plain 9/5/6 turns, $0.085/$0.047/$0.054, 4.2k/1.4k/1.4k; groot 6/6/5 turns, $0.049/$0.049/$0.047, 0.6k/1.4k/1.4k.
+- C: plain 15/19 turns, $0.237/$0.250, 9.0k/8.3k; groot 20/15 turns, $0.254/$0.182, 6.3k/4.5k.
+- Totals: plain $1.14, code read 49.6k of 78.3k tool-output tokens; groot $1.04, 44.7k of 71.3k. groot output 0. Since `groot` was never called, the arm difference is noise.
+- The part 1 classifier on these 16 transcripts: 50 read calls, 23 of them several-file commands with 48% of the code tokens. The live runs read the way real sessions do.
+
+**Verdict per candidate.**
+- (a) `groot def` as it is: nothing to build. It fits only reads after a symbol-name search, which are about 1% of read tokens, and it was not called.
+- (b) `outline` and a range: not shown. It is the only large share, but it is an upper bound that needs a behavior change, and `outline` was not called in 8 runs (nor the code map in S13).
+- (c) `groot at <file>:<line>`: do not build now. At most about 4% of read tokens, and agents did not call the existing commands in the same setting.
+- (d) `groot def A B C`: do not build. About 0.5%.
+- (e) nothing: the majority. 61% of read tokens cannot be replaced by a lookup by name. Half of all read tokens are repeat reads in the same session, mostly a subagent reading again what another agent read; that is not a groot problem.
+
+Why: agents read code to explore. A typical step is `ls` or a search on a domain word, then `cat` of two to four whole files. A command that needs a symbol name does not fit that step, and the shipped block says to use `groot` "when you know a symbol name".
+
+**Limits.**
+- n = 3, 3 and 2 runs per arm, one model (sonnet), one private repo, three tasks designed after reading its code.
+- Part 1 rules are heuristics: the before and after windows (5 and 3 calls), path matching by suffix, a several-file command's tokens split evenly over its files, file sizes from today's disk when the transcript does not show them, edits by scripts found by keywords.
+- Savings assume the agent uses the helper every time it fits. The live check shows it did not use the existing ones at all.
+
+Recommendation: no reading helper in the build order. Go on with `dogfood-rescan` (item 6): it shows whether agents call `groot` at all in normal work. `map-recheck` (item 5) is the only idea aimed at the main pattern (several whole files after `ls`), but S13 showed agents did not call a map; run it only if the rescan shows `groot` in use.
 
 ---
 
