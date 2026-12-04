@@ -35,18 +35,29 @@ parentPort.on("message", (input) => {
   // The worker never keeps the process alive; a pending `run` does, through its timer.
   worker.unref();
   let settle: ((out: { value: unknown } | { error: string }) => void) | undefined;
+  /** Why the worker is gone (a load error, an exit); every later run fails with it. */
+  let dead: string | undefined;
   const done = (out: { value: unknown } | { error: string }) => {
     const s = settle;
     settle = undefined;
     s?.(out);
   };
   worker.on("message", done);
-  worker.on("error", (e) => done({ error: e.message }));
+  worker.on("error", (e) => {
+    dead ??= e.message;
+    done({ error: e.message });
+  });
+  worker.on("exit", (code) => {
+    dead ??= `the worker exited (code ${code})`;
+    done({ error: dead });
+  });
   return {
     run: (input, timeoutMs) =>
       new Promise((resolve, reject) => {
+        if (dead !== undefined) return reject(new Error(dead));
         const timer = setTimeout(() => {
           settle = undefined;
+          dead = "stopped after a timeout";
           void worker.terminate();
           resolve("timeout");
         }, timeoutMs);

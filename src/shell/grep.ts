@@ -41,6 +41,11 @@ const OUTLINE_BATCH = 8;
  * (`(a+)+$` on a long line of `a`); the search runs in a worker, stopped at this bound.
  */
 export const SEARCH_TIMEOUT_MS = 10_000;
+/**
+ * Files under folders groot skips that are read only to count their hits for a note. Past it
+ * (a committed `dist`, a vendored `node_modules`), they are not read and the note counts files.
+ */
+export const SKIPPED_READ_MAX = 1000;
 
 /** Searches texts, see `searchTexts`; `timeout` when it ran past `timeoutMs` and was stopped. */
 export interface Searcher {
@@ -282,6 +287,7 @@ export async function grepCommand(
     else folders.push({ abs, typed });
   }
   const listing = await g.list(root);
+  const unnamed: { rel: string; dir: string }[] = [];
   const chosen = new Map<string, Searched>();
   const add = (rel: string, code: boolean, test: boolean, skippedDir?: string) => {
     if (!chosen.has(rel))
@@ -303,8 +309,8 @@ export async function grepCommand(
     // argument is that folder or inside it; else counted in a note.
     for (const { path: rel, dir } of listing.skipped ?? []) {
       if (!isInside(resolve(root, rel), folder.abs)) continue;
-      const named = isInside(folder.abs, resolve(root, dir));
-      add(rel, g.isCode(rel), g.isTest(rel), named ? undefined : dir);
+      if (isInside(folder.abs, resolve(root, dir))) add(rel, g.isCode(rel), g.isTest(rel));
+      else unnamed.push({ rel, dir });
     }
     // A folder argument with nothing kept under it is a mistake, not "no hits".
     if (paths.length > 0 && chosen.size === before && !listedUnder(chosen, root, folder.abs))
@@ -314,12 +320,22 @@ export async function grepCommand(
   }
 
   const notes: GrepNotes = {};
+  const shownDirs = (xs: readonly { dir: string }[]) => [
+    ...new Set(xs.map((x) => fromCwd(deps.cwd, resolve(root, x.dir)))),
+  ];
+  const fresh = [...new Map(unnamed.map((u) => [u.rel, u])).values()].filter(
+    (u) => !chosen.has(u.rel),
+  );
+  if (fresh.length > SKIPPED_READ_MAX)
+    notes.skippedUnread = { files: fresh.length, dirs: shownDirs(fresh) };
+  else for (const u of fresh) add(u.rel, g.isCode(u.rel), g.isTest(u.rel), u.dir);
   const large: string[] = [];
   const binary: string[] = [];
   const shown = (abs: string) => fromCwd(deps.cwd, abs);
   const all = [...chosen.values()].sort(order);
   const searcher = (g.searcher ?? (() => inProcessSearcher))();
-  const deadline = Date.now() + SEARCH_TIMEOUT_MS;
+  // Only the time in the worker counts toward the bound, not the reads.
+  let spent = 0;
   try {
     for (let i = 0; i < all.length; i += READ_BATCH) {
       const batch: Searched[] = [];
@@ -335,7 +351,12 @@ export async function grepCommand(
         }
       }
       if (texts.length === 0) continue;
-      const res = await searcher.run({ matcher, texts }, Math.max(1, deadline - Date.now()));
+      const started = Date.now();
+      const res = await searcher
+        .run({ matcher, texts }, Math.max(1, SEARCH_TIMEOUT_MS - spent))
+        .catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }));
+      if (res !== "timeout" && !Array.isArray(res)) return fail(`the search failed: ${res.error}`);
+      spent += Date.now() - started;
       if (res === "timeout") return fail(searchStopped(pattern, SEARCH_TIMEOUT_MS / 1000));
       for (const [k, r] of res.entries()) {
         const f = batch[k] as Searched;
@@ -358,7 +379,7 @@ export async function grepCommand(
     notes.skipped = {
       hits: count(inSkipped),
       files: inSkipped.length,
-      dirs: [...new Set(inSkipped.map((f) => shown(resolve(root, f.skippedDir as string))))],
+      dirs: shownDirs(inSkipped.map((f) => ({ dir: f.skippedDir as string }))),
     };
   const rest = withHits.filter((f) => f.skippedDir === undefined);
   const kept = flags.tests ? rest : rest.filter((f) => !f.test);
@@ -408,8 +429,9 @@ export async function grepCommand(
   const withSymbols = codeFiles.slice(0, STRUCTURE_FILES);
   const outlines = new Map<string, OutlineData | undefined>();
   const outline = async (abs: string) => {
-    const res = await deps.core.run("outline", { file: abs }, { root });
-    outlines.set(abs, res.isError ? undefined : (res.data as OutlineData | undefined));
+    // A call that throws (a server crash) is a file without symbols, as one that fails.
+    const res = await deps.core.run("outline", { file: abs }, { root }).catch(() => undefined);
+    outlines.set(abs, !res || res.isError ? undefined : (res.data as OutlineData | undefined));
   };
   // The first call starts the server alone; the rest share it.
   if (withSymbols.length > 0) await outline(withSymbols[0] as string);

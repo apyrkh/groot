@@ -7,6 +7,7 @@ import {
   compilePattern,
   type GrepFiles,
   SEARCH_TIMEOUT_MS,
+  SKIPPED_READ_MAX,
   STRUCTURE_FILES,
   searchText,
 } from "../../src/shell/grep";
@@ -86,6 +87,7 @@ function stub(opts: {
   large?: boolean;
   walkCapped?: boolean;
   timeout?: boolean;
+  skipped?: number;
 }) {
   const code = Array.from({ length: opts.code }, (_, i) => `src/f${String(i).padStart(3, "0")}.ts`);
   const other = Array.from({ length: opts.other ?? 0 }, (_, i) => `docs/d${i}.md`);
@@ -93,7 +95,15 @@ function stub(opts: {
   if (opts.large) other.push("big.json");
   const outlines: string[] = [];
   const files: GrepFiles = {
-    list: async () => ({ code, other, walkCapped: opts.walkCapped ?? false }),
+    list: async () => ({
+      code,
+      other,
+      skipped: Array.from({ length: opts.skipped ?? 0 }, (_, i) => ({
+        path: `dist/s${i}.js`,
+        dir: "dist",
+      })),
+      walkCapped: opts.walkCapped ?? false,
+    }),
     isCode: (p) => p.endsWith(".ts"),
     isTest: () => false,
     read: async (p) =>
@@ -165,6 +175,17 @@ describe("size control and notes", () => {
       code: 1,
     });
     expect(outlines).toEqual([]);
+  });
+
+  test("files under a skipped folder: hits counted; past the read bound, files counted unread", async () => {
+    const few = stub({ code: 1, skipped: 2 });
+    expect((await runShell(few.deps, ["grep", "hit"])).stdout).toEndWith(
+      "+2 hits in 2 files under dist left out (a folder groot skips): add it as a path\n",
+    );
+    const many = stub({ code: 1, skipped: SKIPPED_READ_MAX + 1 });
+    expect((await runShell(many.deps, ["grep", "hit"])).stdout).toEndWith(
+      `(${SKIPPED_READ_MAX + 1} files under dist not searched (a folder groot skips): add it as a path)\n`,
+    );
   });
 
   test("a server that gives no symbols: hits shown without them, with a note", async () => {

@@ -47,6 +47,8 @@ export interface GrepNotes {
   failed?: number | undefined;
   /** Hits and files left out because they are under a folder the provider skips (`build`). */
   skipped?: { hits: number; files: number; dirs: readonly string[] } | undefined;
+  /** Files under folders the provider skips, too many to read for the note above. */
+  skippedUnread?: { files: number; dirs: readonly string[] } | undefined;
   /** Binary files with a match, as shown: not shown. */
   binary?: readonly string[] | undefined;
   /** Files over the size bound, as shown: not searched. */
@@ -119,6 +121,10 @@ function noteLines(notes: GrepNotes): string[] {
     out.push(
       `+${plural(notes.skipped.hits, "hit")} in ${plural(notes.skipped.files, "file")} under ${pathList(notes.skipped.dirs)} left out (a folder groot skips): add it as a path`,
     );
+  if (notes.skippedUnread)
+    out.push(
+      `(${plural(notes.skippedUnread.files, "file")} under ${pathList(notes.skippedUnread.dirs)} not searched (a folder groot skips): add it as a path)`,
+    );
   if (notes.tests && notes.tests.hits > 0)
     out.push(
       `+${plural(notes.tests.hits, "hit")} in ${plural(notes.tests.files, "test file")} left out: add --tests`,
@@ -141,7 +147,7 @@ function noteLines(notes: GrepNotes): string[] {
     );
   if (notes.walkCapped)
     out.push(
-      `(the file listing stopped at ${notes.walkCapped} files, so later files were not searched; narrow with a path)`,
+      `(the file listing stopped at ${notes.walkCapped} files, so later files were not searched)`,
     );
   return out;
 }

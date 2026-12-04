@@ -114,6 +114,19 @@ describe("runtime adapter: worker", () => {
       expect(await w.run(21, 5000)).toEqual({ value: 42 });
       await expect(w.run(0, 5000)).rejects.toThrow("zero");
       expect(await w.run(-1, 100)).toBe("timeout");
+      // A stopped worker answers no more: later runs fail at once, they do not wait.
+      await expect(w.run(1, 5000)).rejects.toThrow();
+    } finally {
+      w.close();
+    }
+  });
+
+  test("a source that fails to load fails the run at once, not at its bound", async () => {
+    const w = rt.startWorker("noSuchOuterName");
+    const start = Date.now();
+    try {
+      await expect(w.run(1, 10_000)).rejects.toThrow();
+      expect(Date.now() - start).toBeLessThan(5000);
     } finally {
       w.close();
     }

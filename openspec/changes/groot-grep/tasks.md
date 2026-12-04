@@ -33,3 +33,4 @@
 - [x] 5.3 Files git keeps under skipped folders: counted in a note, searched when named
 - [x] 5.4 No hits: exit 0; help and spec say so
 - [x] 5.5 Notes name the large and binary files (up to 3); a folder outside the workspace is its own error
+- [x] 5.6 Code review: the bound counts worker time only; a dead worker fails at once; an outline that throws is a file without symbols; skipped files read up to 1,000; the walk-cap note no longer says a path helps
