@@ -77,7 +77,7 @@ Or set `default_tools_approval_mode = "approve"` under `[mcp_servers.groot]` in 
 
 Claude Code 2.1.285 or later loads `lsp_rename` and `lsp_references` without `ToolSearch`. From 2.1.287, set `"alwaysLoad": false` in the server config to turn this off.
 
-groot sends a short routing guide (about 250 tokens) to every MCP client as server `instructions`. In Claude Code you can also install it as a skill:
+groot sends a short routing guide (about 290 tokens on a TypeScript repo) to every MCP client as server `instructions`. In Claude Code you can also install it as a skill:
 
 ```sh
 mkdir -p .claude/skills/groot
