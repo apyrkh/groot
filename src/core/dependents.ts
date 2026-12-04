@@ -123,6 +123,19 @@ export async function scanTree(
 }
 
 /**
+ * True when the provider isolates every source file of the root (for TS: no tsconfig.json or
+ * jsconfig.json anywhere). There is no project to load then: an open adds one file to what the
+ * server sees, so only the open-file limit bounds the opens of one call, not the 12-file cap
+ * (that cap bounds project loads). A one-shot shell call could not "repeat the call" either.
+ */
+export function everyFileIsolated(
+  candidates: readonly string[],
+  isolated: (relPath: string) => boolean,
+): boolean {
+  return candidates.length > 0 && candidates.every(isolated);
+}
+
+/**
  * Cross-project queries need every project that uses a symbol to be loaded. This scans the
  * server root for the identifier, opens one file per project that has no open document yet,
  * then waits for readiness again.
@@ -208,7 +221,8 @@ export async function openDependents(
   // Kept files, new picks and the call's own files must fit the open-file limit together:
   // a new open past it would close the oldest documents, the call's target among them.
   const room = Math.max(0, MAX_OPEN_DOCS - OPEN_MARGIN - keep.length);
-  const chosen = ordered.slice(0, Math.min(MAX_DEPENDENT_FILES, room));
+  const cap = test && everyFileIsolated(candidates, solo) ? room : MAX_DEPENDENT_FILES;
+  const chosen = ordered.slice(0, Math.min(cap, room));
   const tooMany = keep.length + all.length + OPEN_MARGIN > MAX_OPEN_DOCS;
 
   const gone = new Set<string>();

@@ -194,7 +194,13 @@ describe("lsp_workspace_symbol with the fake server", () => {
 
   function make(
     scenario: Scenario,
-    opts: { perProject?: boolean; projects?: number; files?: number; beside?: boolean } = {},
+    opts: {
+      perProject?: boolean;
+      projects?: number;
+      files?: number;
+      beside?: boolean;
+      isolateAll?: boolean;
+    } = {},
   ) {
     env = makeEnv(
       { diagnosticsMs: 0, ...scenario },
@@ -215,7 +221,11 @@ describe("lsp_workspace_symbol with the fake server", () => {
     const core = createToolCore({
       runtime: env.runtime,
       logger: env.logger,
-      providers: [env.provider],
+      providers: [
+        opts.isolateAll
+          ? { ...env.provider, fileScope: async () => () => "isolated" as const }
+          : env.provider,
+      ],
       tools: [workspaceSymbolTool, stateTool],
     });
     cleanups.push(() => core.dispose());
@@ -395,6 +405,56 @@ describe("lsp_workspace_symbol with the fake server", () => {
     const files = await open();
     expect(files).toHaveLength(MAX_OPEN_DOCS);
     expect(files.some((f) => f.includes("/pkg00/"))).toBe(true);
+  });
+
+  test("every file isolated: the files that hold the query open too, whole words first", async () => {
+    const { ask, open, root } = make(
+      { workspaceSymbol: [] },
+      { projects: 1, files: 8, isolateAll: true },
+    );
+    env.file("pkg00/src/f3.fake", "Thing");
+    env.file("pkg00/src/f5.fake", "SomeThingElse");
+    env.file("pkg00/src/f6.fake", "thing");
+    expect((await ask()).text).toBe('no symbol matches "Thing"');
+    const src = `${root}/pkg00/src`;
+    expect((await open()).sort()).toEqual([
+      `${src}/f0.fake`,
+      `${src}/f3.fake`,
+      `${src}/f5.fake`,
+      `${src}/f6.fake`,
+    ]);
+  });
+
+  test("every file isolated, more matches than can stay open: the count of the rest", async () => {
+    const { ask, open } = make(
+      { workspaceSymbol: [] },
+      { projects: 1, files: 60, isolateAll: true },
+    );
+    for (let k = 0; k < 60; k++) env.file(`pkg00/src/f${k}.fake`, "Thing");
+    expect((await ask()).text).toBe(
+      'no symbol matches "Thing"\n(10 more files hold the query but stayed closed at the open-file limit; with no project config the server sees only open files, use a longer query or rg)',
+    );
+    expect(await open()).toHaveLength(MAX_OPEN_DOCS);
+  });
+
+  test("every file isolated: a broad query does not keep a later query's file closed", async () => {
+    const { ask, open, root } = make(
+      { workspaceSymbol: [] },
+      { projects: 1, files: 61, isolateAll: true },
+    );
+    for (let k = 0; k < 60; k++) env.file(`pkg00/src/f${k}.fake`, "Thing");
+    env.file("pkg00/src/f60.fake", "Lonely");
+    await ask();
+    expect(await open()).toHaveLength(MAX_OPEN_DOCS);
+    expect((await ask("Lonely")).text).toBe('no symbol matches "Lonely"');
+    expect(await open()).toContain(`${root}/pkg00/src/f60.fake`);
+  });
+
+  test("a project group in the root: only the warm-up file opens, as before", async () => {
+    const { ask, open, root } = make({ workspaceSymbol: [] }, { projects: 1, files: 4 });
+    env.file("pkg00/src/f2.fake", "Thing");
+    await ask();
+    expect(await open()).toEqual([`${root}/pkg00/src/f0.fake`]);
   });
 });
 

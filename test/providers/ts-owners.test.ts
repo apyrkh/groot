@@ -153,7 +153,7 @@ describe("TS rule 2: files that no config owns are isolated", () => {
     ).toEqual({ "packages/a/x.ts": "-", "scripts/x.js": "isolated" });
   });
 
-  test("a root with no tsconfig.json or jsconfig.json isolates nothing", async () => {
+  test("a root with no tsconfig.json or jsconfig.json isolates every file", async () => {
     expect(
       await scopes({
         "package.json": "{}",
@@ -161,7 +161,7 @@ describe("TS rule 2: files that no config owns are isolated", () => {
         "packages/b/package.json": "{}",
         "packages/b/b.ts": "",
       }),
-    ).toEqual({ "packages/b/b.ts": "-", "src/a.js": "-" });
+    ).toEqual({ "packages/b/b.ts": "isolated", "src/a.js": "isolated" });
   });
 
   test("an unreadable include entry (above the root) counts as owning", async () => {

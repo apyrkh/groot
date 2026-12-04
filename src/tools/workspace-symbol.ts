@@ -48,7 +48,7 @@ export async function searchWorkspaceSymbols(
   query: string,
   limit: number,
 ): Promise<SymbolSearch | ToolResult> {
-  const spaces = await ctx.workspaces();
+  const spaces = await ctx.workspaces(query);
   if (spaces.length === 0)
     return { text: "no source files of a supported language in the workspace", isError: true };
   const usable = spaces.filter((s) => s.handle.caps.workspaceSymbol);

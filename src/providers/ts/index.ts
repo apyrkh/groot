@@ -120,7 +120,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
         const dir = projectDirOf(relPath, isProjectDir);
         if (testDirs.has(dir) && isSpec(relPath, dir)) return "isolated";
         // Rule 2: no config owns the file.
-        if (unowned?.(relPath)) return "isolated";
+        if (unowned(relPath)) return "isolated";
         return undefined;
       };
     },
