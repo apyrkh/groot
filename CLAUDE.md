@@ -30,7 +30,8 @@ These exist after the `scaffold` item:
 - `bun install`
 - `bun run verify`: build, typecheck (`bun check`), lint and tests. Run it before every commit.
 - `bun check`: typecheck only (Bun's built-in checker). Do not name a script `check`: it would shadow this.
-- `bun test`
+- `bun run test`: tests in parallel, without the frozen ones. Plain `bun test` runs everything, one file at a time.
+- `bun run test:frozen`: the frozen Python and Java real-server tests. They are not in `test` or `verify`; CI runs them only by hand.
 
 ## Rules
 

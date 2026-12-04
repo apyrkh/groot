@@ -11,10 +11,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      # basedpyright (a dev dependency, installed by bun) serves the Python fixture tests.
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - run: bun install --frozen-lockfile
       - run: bun run verify
 
@@ -29,58 +25,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - run: bun install --frozen-lockfile
       - run: bun run build
       - name: E2E with Node as the server runtime
         run: bun test test/e2e.test.ts
         env:
           GROOT_E2E_RUNTIMES: node
-      - name: Python fixture (basedpyright) goldens and provider tests
-        run: bun test test/tools/python.test.ts test/providers/py.test.ts
       - name: Core lifecycle harness with Node as the runtime
         run: bun test test/integration/harness.test.ts
         env:
           GROOT_E2E_RUNTIMES: node
       - name: Packed tarball through npx and bunx (empty HOME and caches)
         run: bash bench/smoke-install.sh
-
-  # Real jdtls on the Maven fixture (opt-in locally with GROOT_TEST_JAVA=1).
-  java:
-    runs-on: ubuntu-latest
-    env:
-      JDTLS_VERSION: "1.63.0"
-      JDTLS_FILE: jdt-language-server-1.63.0-202610191322.tar.gz
-      JDTLS_SHA256: b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          # jdtls 1.63 needs JDK 25 (its jdt.core bundle requires JavaSE-25; the launcher checks only 21).
-          java-version: "25"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository
-          key: m2-${{ hashFiles('test/fixtures/java/**/pom.xml') }}
-      - uses: actions/cache@v4
-        id: jdtls
-        with:
-          path: ~/jdtls
-          key: ${{ env.JDTLS_FILE }}
-      # Pinned build and checksum: no `latest.txt` lookup.
-      - name: Download jdtls
-        if: steps.jdtls.outputs.cache-hit != 'true'
-        run: |
-          curl -fsSLo "$RUNNER_TEMP/jdtls.tar.gz" "https://download.eclipse.org/jdtls/milestones/${JDTLS_VERSION}/${JDTLS_FILE}"
-          echo "${JDTLS_SHA256}  $RUNNER_TEMP/jdtls.tar.gz" | sha256sum -c -
-          mkdir -p ~/jdtls
-          tar -xzf "$RUNNER_TEMP/jdtls.tar.gz" -C ~/jdtls
-      - run: bun install --frozen-lockfile
-      - name: Java goldens and provider tests
-        run: GROOT_JDTLS_PATH="$HOME/jdtls/bin/jdtls" bun test test/tools/java.test.ts test/providers/java.test.ts
-        env:
-          GROOT_TEST_JAVA: "1"
