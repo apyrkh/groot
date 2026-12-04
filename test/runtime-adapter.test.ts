@@ -111,11 +111,12 @@ describe("runtime adapter: worker", () => {
       }).toString(),
     );
     try {
-      expect(await w.run(21, 5000)).toEqual({ value: 42 });
-      await expect(w.run(0, 5000)).rejects.toThrow("zero");
+      const failed = (e: unknown) => `rejected: ${e instanceof Error ? e.message : e}`;
+      expect(await w.run(21, 2000)).toEqual({ value: 42 });
+      expect(await w.run(0, 2000).catch(failed)).toBe("rejected: zero");
       expect(await w.run(-1, 100)).toBe("timeout");
       // A stopped worker answers no more: later runs fail at once, they do not wait.
-      await expect(w.run(1, 5000)).rejects.toThrow();
+      expect(await w.run(1, 2000).catch(failed)).toStartWith("rejected: ");
     } finally {
       w.close();
     }
@@ -125,8 +126,8 @@ describe("runtime adapter: worker", () => {
     const w = rt.startWorker("noSuchOuterName");
     const start = Date.now();
     try {
-      await expect(w.run(1, 10_000)).rejects.toThrow();
-      expect(Date.now() - start).toBeLessThan(5000);
+      expect(await w.run(1, 4000).catch(() => "rejected")).toBe("rejected");
+      expect(Date.now() - start).toBeLessThan(3000);
     } finally {
       w.close();
     }
