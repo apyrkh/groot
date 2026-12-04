@@ -1,0 +1,29 @@
+## Context
+
+Reproduced on 0.7.0 with generated monorepos (`packages/pkg-NN`, each with its own `tsconfig.json`, `pkg-00` declares `makeWidget`, the others import it) and on typescript-eslint (tsgo):
+
+- 20, 40 and 160 packages: `groot refs makeWidget` exit 2, `at least 1 match ... the search was cut`.
+- `scripts/tool.ts` outside `include`, a tsconfig with `include: ["index.ts"]`: `groot refs buildAll` exit 1, `no symbol named "buildAll"`; with `index.ts` declaring it too, the rename wrote into `index.ts` only.
+
+## Decisions without the user
+
+- **Budget numbers (item 2).** Measured on the built shell bin (tsgo, macOS arm64), a name held by every package, `refs <name>`; peak is the summed RSS of node and tsgo, sampled every 20 ms:
+
+  | packages | budget 16 | budget 50 | budget 100 | budget 200 |
+  | --- | --- | --- | --- | --- |
+  | 20 | cut | 0.12 s, 119 MB | 0.13 s, 122 MB | |
+  | 40 | cut | 0.18 s, 162 MB | 0.18 s, 157 MB | |
+  | 80 | cut | cut | 0.38 s, 211 MB | |
+  | 160 | cut | | cut | 1.62 s, 357 MB |
+
+  The cost grows about 1.3 MB and 5 ms per extra project on tiny packages. On typescript-eslint (about 30 projects) `refs AST_NODE_TYPES` went from cut to an answer at budget 50: 1.04 s and 1086 MB against 1.34 s and 1032 MB (the 1 GB is the repo itself, not the extra projects). The shell bound is 100 projects, 100 dependent files and 200 open files per server: 100 projects cost about 0.4 s and 210 MB on the generated repo on the generated repo, about 1 s on typescript-eslint, and the process exits afterwards. A name in more projects than that is still marked cut, so the shell lists and `rename` refuses. The MCP server's numbers stay: nothing in the data says they are too small for a server that repeats calls, and its memory is held for hours.
+- **Isolated files are opened after the project picks, in a root with configs.** The earlier decision (an isolated file is never the project's pick, and does not count as its open file) stays; the files are opened as extra, whole-word first, within `maxDocs - open`. A root where every file is isolated keeps its rule.
+- **`dryRun=true` becomes `--dry-run` in one-shot text** for the warming and import-stuck refusals of rename and move. The warming note `(server warming up ... retry)` is unchanged: a new process may be warm sooner (the disk cache is warm), and it makes no claim about what was searched.
+- **Git listing instead of a walk with ignore rules.** One `git ls-files -z --cached --others --exclude-standard` per scan; the walk keeps a folder only when a listed file is below it, a listed nested repository (`name/`) or submodule (a listed name that is a folder on disk) is walked whole. Tracked files stay even when a rule would ignore them (git's own meaning). An empty list falls back to the old walk (a root inside a parent repo whose rules hide everything is not a sign that the project is empty). Not locked: D2 chose "no git listing" for `fix-missed-refs` as a minimal version; §1 locks nothing about the walk; the user asked for this change.
+- **Not changed:** the result filter of `lsp_workspace_symbol` (provider ignored folders only: a gitignored generated file that a project includes is still shown when the server reports it), the pre-call disk scan for tsgo (it tells the server about changes; it is not a search), and the write refusals.
+
+## Risks / Trade-offs
+
+- A gitignored file that a tsconfig includes is no longer a candidate for the dependents step and the mentions list. The project it belongs to is still loaded by any other file, and the server still reports its symbols.
+- One `git ls-files` per scan (a few tens of ms on a large repo) also in the MCP server; it spawns `git`, so a missing `git` only means the old walk.
+- The wording "search these files as text" is for a one-shot process; the MCP text keeps "repeat the call".

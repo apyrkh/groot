@@ -1,4 +1,4 @@
-import { MAX_OPEN_DOCS, MissingFileError } from "../lsp/document-store";
+import { MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
 import type { FileScopeTest, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
@@ -72,6 +72,7 @@ export async function warmProjects(
   scan: TreeScan,
   signal?: AbortSignal,
   query?: WarmQuery,
+  maxProjects = MAX_WARM_PROJECTS,
 ): Promise<WarmResult> {
   const { provider, root } = handle;
   const isProjectDir = (dir: string) => scan.projectDirs.has(dir);
@@ -100,8 +101,8 @@ export async function warmProjects(
   const perProject = handle.workspaceSymbolPerProject || holders !== undefined;
   // A query engine needs only the projects that hold the query (opened at the file that holds it).
   const todo = holders ?? unloaded;
-  const room = Math.max(0, MAX_OPEN_DOCS - open.length);
-  const want = perProject ? Math.min(MAX_WARM_PROJECTS, room) : 0;
+  const room = Math.max(0, handle.maxDocs - open.length);
+  const want = perProject ? Math.min(maxProjects, room) : 0;
   const chosen = todo.slice(0, want);
   const left = perProject ? todo.length - chosen.length : 0;
   // Any server needs one open file to answer at all. A query engine with no project to load
@@ -131,7 +132,7 @@ export async function warmProjects(
     opened: all,
     capped: projectsCapped || Boolean(matches?.left),
     projectsCapped,
-    full: left > 0 && chosen.length < MAX_WARM_PROJECTS,
+    full: left > 0 && chosen.length < maxProjects,
     ...ready,
     ...(matches ? { filesLeft: matches.left } : {}),
   };
@@ -202,10 +203,13 @@ async function queryHolders(
 }
 
 /**
- * In a root where the provider isolates every file (TS: no tsconfig.json or jsconfig.json), the
- * server sees only open files and what they import, so one file per project finds few symbols.
- * This opens the files whose text holds the query (any case, as servers match names), whole-word
- * matches first, up to the open-file limit. Undefined in any other root: nothing changes there.
+ * An isolated file (no project config owns it) is seen by the server only while it is open, so a
+ * name search finds its declarations only when it is open. This opens the files whose text holds
+ * the query (any case, as servers match names), whole-word matches first, up to the open-file
+ * limit. In a root where the provider isolates every file (TS: no tsconfig.json or jsconfig.json),
+ * that is every file that holds the query. In any other root, the isolated ones: the files of a
+ * project are loaded by the project opens above, and a file that no config owns (`scripts/`) would
+ * stay unseen. Undefined when no file is isolated: nothing changes there.
  */
 async function openQueryFiles(
   handle: ServerHandle,
@@ -216,10 +220,13 @@ async function openQueryFiles(
 ): Promise<{ opened: number; left: number } | undefined> {
   const { provider, root } = handle;
   const needle = query.text.trim();
-  if (!everyFileIsolated(scan.candidates, (rel) => test(rel) === "isolated")) return undefined;
+  const isolated = (rel: string) => test(rel) === "isolated";
+  const everyIsolated = everyFileIsolated(scan.candidates, isolated);
+  if (!everyIsolated && !scan.candidates.some(isolated)) return undefined;
 
   const word = wordRegex(needle);
   const rank = async (rel: string): Promise<number> => {
+    if (!everyIsolated && !isolated(rel)) return 0;
     const text = await textHolding(query, join(root, rel));
     if (text === undefined) return 0;
     word.lastIndex = 0;
@@ -249,7 +256,8 @@ async function openQueryFiles(
       if (!(e instanceof MissingFileError)) throw e;
     }
   }
-  const room = Math.max(0, MAX_OPEN_DOCS - keep.length);
+  // In a root with projects, the files opened before count against the limit too.
+  const room = Math.max(0, handle.maxDocs - (everyIsolated ? keep.length : open.size));
   let opened = 0;
   for (const { rel } of found.slice(0, room)) {
     try {

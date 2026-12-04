@@ -60,38 +60,62 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** How many more calls load the rest, at 12 files per call. */
 const callsLeft = (n: number) => plural(Math.ceil(n / MAX_DEPENDENT_FILES), "more call");
 
+/** How a tool names a dry run in its text: the shell flag in a one-shot process, else the argument. */
+export const dryRunWord = (oneShot: boolean) => (oneShot ? "--dry-run" : "dryRun=true");
+
 /**
  * Files that use the name in projects that were not loaded. They are "mentions", not
  * references: a comment or a string counts too. The list is cut, with a count and the way to
- * get the rest: repeat the call, or, when they cannot all be loaded at once, a text search.
+ * get the rest: repeat the call, or, when they cannot all be loaded at once, a text search. A
+ * one-shot process cannot continue by a repeat (each run loads the same projects): it says
+ * what was not covered and to search these files as text.
  */
 export function unsearchedNotes(
   files: readonly Unsearched[],
   symbol: string,
   tooMany: boolean,
+  oneShot = false,
 ): string[] {
   if (files.length === 0) return [];
   const shown = files.slice(0, MAX_UNSEARCHED_LISTED);
   const out = shown.map((f) => `not searched: ${f.path} — ${plural(f.mentions, "mention")}`);
   const more = files.length - shown.length;
-  const hint = tooMany
-    ? `too many separate projects use "${symbol}" to keep loaded at once; search these files as text`
-    : `repeat the call to load them, ${callsLeft(files.length)}`;
+  const hint = oneShot
+    ? `one groot run did not load these projects, and a repeat does not get further; search these files as text`
+    : tooMany
+      ? `too many separate projects use "${symbol}" to keep loaded at once; search these files as text`
+      : `repeat the call to load them, ${callsLeft(files.length)}`;
   out.push(more > 0 ? `(+${more} more not searched; ${hint})` : `(${hint})`);
   return out;
 }
 
-/** The one-line reason of a refused rename: files named, a count, and the way on. */
+/**
+ * The one-line reason of a refused rename (or move): files named, a count, and the way on. In a
+ * one-shot process a repeat loads the same projects again, so it names other ways on.
+ */
 export function unsearchedRefusal(
   files: readonly Unsearched[],
   symbol: string,
   tooMany: boolean,
+  oneShot = false,
+  op: "rename" | "move" = "rename",
 ): string {
   const names = files.slice(0, MAX_UNSEARCHED_LISTED).map((f) => f.path);
   const more = files.length - names.length;
   const list = `${names.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
   const n = files.length;
   const uses = `${plural(n, "file")} use${n === 1 ? "s" : ""} "${symbol}"`;
+  if (oneShot) {
+    const where = tooMany
+      ? "in more separate projects than can stay loaded at once"
+      : "in projects or files that one groot run did not load";
+    const byHand = "use --dry-run for the edits known now and change the rest by hand";
+    const ways =
+      tooMany || op === "move"
+        ? byHand
+        : `${byHand}, or rename through the groot MCP server (lsp_rename loads the rest over repeat calls)`;
+    return `${op} not started, nothing written: ${uses} ${where}: ${list}. A repeat of this command does not get further; ${ways}`;
+  }
   return tooMany
     ? `rename not started: ${uses} in separate projects, more than can stay loaded at once, so the edit would be incomplete: ${list}. Repeat calls do not help: use dryRun=true for the known edits and change the rest by hand`
     : `rename not started: ${uses} in projects that are not loaded yet, so the edit would be incomplete: ${list}. Repeat the call to load them (${callsLeft(n)}), or use dryRun=true`;

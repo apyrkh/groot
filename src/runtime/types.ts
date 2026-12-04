@@ -90,6 +90,14 @@ export interface Runtime {
   rmdir(path: string): Promise<void>;
   readdir(path: string): Promise<DirEntry[]>;
   realpath(path: string): Promise<string>;
+  /**
+   * The files git does not ignore under `root`, as paths relative to it: tracked files and
+   * untracked files that no ignore rule hides (`git ls-files --cached --others
+   * --exclude-standard`). A folder that is a nested repository or a submodule is one entry,
+   * `name` or `name/`. Undefined when `root` is not in a git work tree, git is missing or fails,
+   * or the answer is empty.
+   */
+  gitFileList(root: string): Promise<string[] | undefined>;
   exists(path: string): Promise<boolean>;
   /** Finds an executable on PATH (or on the given PATH string). */
   which(bin: string, pathEnv?: string): Promise<string | undefined>;

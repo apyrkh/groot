@@ -93,7 +93,10 @@ export const referencesTool: ToolSpec = {
         snippets,
         snippetsHint: auto && !snippets,
         notes: trailer(
-          [...found.notes, ...unsearchedNotes(search.unsearched, found.symbol, search.tooMany)],
+          [
+            ...found.notes,
+            ...unsearchedNotes(search.unsearched, found.symbol, search.tooMany, ctx.oneShot),
+          ],
           warmingMs,
         ),
       }),

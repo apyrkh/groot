@@ -6,6 +6,7 @@ import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
+import { type LoadBudget, SERVER_LOAD, SHELL_LOAD } from "./budget";
 import { type DependentsResult, openDependents, scanTree } from "./dependents";
 import {
   type EditedText,
@@ -111,6 +112,8 @@ export interface ToolContext {
   workspaces(query?: string): Promise<WorkspaceAccess[]>;
   /** Opens one file per dependent project of `identifier`, then waits for readiness (A5). */
   openDependents(handle: ServerHandle, identifier: string): Promise<DependentsResult>;
+  /** True in a one-shot process (see `ToolCoreDeps.oneShot`). */
+  readonly oneShot: boolean;
   /** Lines in the server's root that still use `needle`, outside the edited places. */
   findMentions(
     handle: ServerHandle,
@@ -153,6 +156,11 @@ export interface ToolCoreDeps {
   maxServers?: number;
   memoryBudgetBytes?: number;
   minEvictIdleMs?: number;
+  /**
+   * True in a process that serves one call and exits (the shell command): it loads more per
+   * call (`SHELL_LOAD`), and its notes name no repeat call, as a repeat starts a new process.
+   */
+  oneShot?: boolean;
   /** The groot version shown by `groot_status`. Default `?`. */
   version?: string;
 }
@@ -183,6 +191,7 @@ function notReady(
 
 export function createToolCore(deps: ToolCoreDeps): ToolCore {
   const { logger, tools } = deps;
+  const load: LoadBudget = deps.oneShot ? SHELL_LOAD : SERVER_LOAD;
   const registry = new ProviderRegistry({
     runtime: deps.runtime,
     logger,
@@ -194,6 +203,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     ...(deps.maxServers !== undefined ? { maxServers: deps.maxServers } : {}),
     ...(deps.memoryBudgetBytes !== undefined ? { memoryBudgetBytes: deps.memoryBudgetBytes } : {}),
     ...(deps.minEvictIdleMs !== undefined ? { minEvictIdleMs: deps.minEvictIdleMs } : {}),
+    maxDocs: load.maxDocs,
   });
   const table = new Map(tools.map((t) => [t.name, t]));
 
@@ -320,7 +330,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         },
         writeFiles: (files) => writeAll(deps.runtime, files),
         openDependents: (handle, identifier) =>
-          openDependents(deps.runtime, handle, identifier, signal),
+          openDependents(deps.runtime, handle, identifier, signal, load.dependentFiles),
+        oneShot: deps.oneShot === true,
         findMentions: (handle, needle, edited) =>
           findMentions(deps.runtime, handle.provider, handle.root, needle, edited, signal),
         makeDirs: (path) => deps.runtime.mkdir(path),
@@ -349,6 +360,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
                 scan,
                 signal,
                 query === undefined ? undefined : { runtime: deps.runtime, text: query },
+                load.warmProjects,
               );
               // The warm-up waited already when it opened files; one wait per call is enough.
               const ready = warm.opened > 0 ? warm : await lease.handle.waitReady(signal);

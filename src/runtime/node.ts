@@ -101,6 +101,23 @@ async function isExecutable(path: string): Promise<boolean> {
   }
 }
 
+const GIT_TIMEOUT_MS = 20_000;
+
+function gitFileList(root: string): Promise<string[] | undefined> {
+  return new Promise((resolve) => {
+    execFile(
+      "git",
+      ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+      { cwd: root, timeout: GIT_TIMEOUT_MS, maxBuffer: 512 * 1024 * 1024, encoding: "utf8" },
+      (err, stdout) => {
+        if (err) return resolve(undefined);
+        const files = stdout.split("\0").filter((p) => p !== "");
+        resolve(files.length > 0 ? files : undefined);
+      },
+    );
+  });
+}
+
 const PS_TIMEOUT_MS = 2000;
 
 function processTreeRss(pids: readonly number[]): Promise<Map<number, number>> {
@@ -215,6 +232,7 @@ export function createNodeRuntime(): Runtime {
       }));
     },
     realpath: (path) => realpath(path),
+    gitFileList,
     exists: async (path) => {
       try {
         await access(path);

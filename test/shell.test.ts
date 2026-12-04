@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import pkg from "../package.json" with { type: "json" };
+import { SHELL_LOAD } from "../src/core/budget";
 import { copyFixture, realProcessTimeoutMs } from "./fixture-helpers";
 import { buildCli, root } from "./helpers";
 
@@ -186,9 +187,9 @@ describe("groot bin in a monorepo with no root tsconfig (default engine)", () =>
   });
 });
 
-describe("groot bin: a rename whose importers are in more packages than one run loads", () => {
-  // pkg-00 declares makeThing; 14 packages import it, 2 more than the dependents step loads.
-  const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-shell-many-")));
+/** A temp workspace root with a `.git` marker; `write` adds files and remembers them. */
+function workspace(prefix: string, opts: { git?: "marker" | "repo" } = {}) {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
   afterAll(() => rmSync(base, { recursive: true, force: true }));
   const files = new Map<string, string>();
   const write = (rel: string, text: string) => {
@@ -196,30 +197,184 @@ describe("groot bin: a rename whose importers are in more packages than one run 
     writeFileSync(join(base, rel), text);
     files.set(rel, text);
   };
-  mkdirSync(join(base, ".git"));
-  write("package.json", '{"name":"mono","private":true}\n');
-  for (let i = 0; i <= 14; i++) {
-    const p = `pkg-${String(i).padStart(2, "0")}`;
-    write(`packages/${p}/package.json`, `{"name":"${p}"}\n`);
-    write(
-      `packages/${p}/tsconfig.json`,
-      '{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler"},"include":["src"]}\n',
-    );
-    write(
+  if (opts.git === "repo") spawnSync("git", ["init", "-q"], { cwd: base });
+  else mkdirSync(join(base, ".git"));
+  const unchanged = () => {
+    for (const [rel, text] of files) expect(readFileSync(join(base, rel), "utf8")).toBe(text);
+  };
+  return { base, write, unchanged };
+}
+
+const TSCONFIG =
+  '{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler"},"include":["src"]}\n';
+
+/** `pkg-00` declares `makeThing`; packages 1..importers import it. */
+function importers(prefix: string, count: number) {
+  const ws = workspace(prefix);
+  ws.write("package.json", '{"name":"mono","private":true}\n');
+  for (let i = 0; i <= count; i++) {
+    const p = `pkg-${String(i).padStart(3, "0")}`;
+    ws.write(`packages/${p}/package.json`, `{"name":"${p}"}\n`);
+    ws.write(`packages/${p}/tsconfig.json`, TSCONFIG);
+    ws.write(
       `packages/${p}/src/index.ts`,
       i === 0
         ? "export function makeThing(): number {\n  return 1;\n}\n"
-        : `import { makeThing } from "../../pkg-00/src/index";\nexport const t${i} = makeThing();\n`,
+        : `import { makeThing } from "../../pkg-000/src/index";\nexport const t${i} = makeThing();\n`,
     );
   }
+  return ws;
+}
 
-  test("refused with honest ways on, nothing written", () => {
-    const out = runIn(base, "rename", "makeThing", "makeStuff", "packages/pkg-00/src/index.ts:1");
+describe("groot bin: a name used in more packages than the MCP server loads at once", () => {
+  // 30 importing packages: over the MCP budget (16 projects, 12 dependents), far under the shell's.
+  const ws = importers("groot-shell-30-", 30);
+
+  test("refs by name answers instead of listing a cut search", () => {
+    const out = runIn(ws.base, "refs", "makeThing");
+    expect(out.code).toBe(0);
+    expect(out.out).toStartWith("makeThing: 60 refs in 30 files");
+  });
+
+  test("rename by name renames every importer", () => {
+    const out = runIn(ws.base, "rename", "makeThing", "makeStuff");
+    expect(out.code).toBe(0);
+    const last = readFileSync(join(ws.base, "packages/pkg-030/src/index.ts"), "utf8");
+    expect(last).toContain("makeStuff");
+    expect(last).not.toContain("makeThing");
+  });
+});
+
+describe("groot bin: more importing packages than one run may load", () => {
+  const over = SHELL_LOAD.dependentFiles + 6;
+  const ws = importers("groot-shell-over-", over);
+
+  test("a rename from a place is refused, nothing written, honest ways on", () => {
+    const out = runIn(
+      ws.base,
+      "rename",
+      "makeThing",
+      "makeStuff",
+      "packages/pkg-000/src/index.ts:1",
+    );
     expect(out.code).toBe(1);
     expect(out.out).toBe("");
-    expect(out.err).toBe(
-      'groot: rename not started, nothing written: 2 files use "makeThing" in projects or files that one groot run did not load: packages/pkg-13/src/index.ts, packages/pkg-14/src/index.ts. A repeat of this command does not get further; use --dry-run for the edits known now and change the rest by hand, or rename through the groot MCP server (lsp_rename loads the rest over repeat calls)\n',
+    expect(out.err).toStartWith(
+      `groot: rename not started, nothing written: 6 files use "makeThing" in projects or files that one groot run did not load: `,
     );
-    for (const [rel, text] of files) expect(readFileSync(join(base, rel), "utf8")).toBe(text);
+    expect(out.err).toContain("A repeat of this command does not get further; use --dry-run");
+    ws.unchanged();
+  });
+
+  test("a dry run notes the files left out without telling to repeat the call", () => {
+    const out = runIn(
+      ws.base,
+      "rename",
+      "makeThing",
+      "makeStuff",
+      "packages/pkg-000/src/index.ts:1",
+      "--dry-run",
+    );
+    expect(out.code).toBe(0);
+    expect(out.out).toContain("not searched: packages/");
+    expect(out.out).toContain(
+      "(+1 more not searched; one groot run did not load these projects, and a repeat does not get further; search these files as text)",
+    );
+    expect(out.out).not.toContain("repeat the call");
+  });
+
+  test("refs from a place says the same", () => {
+    const out = runIn(ws.base, "refs", "makeThing", "packages/pkg-000/src/index.ts:1");
+    expect(out.code).toBe(0);
+    expect(out.out).toContain("a repeat does not get further; search these files as text");
+    expect(out.out).not.toContain("repeat the call");
+  });
+
+  test("a name search past the budget is a cut list, and the rename writes nothing", () => {
+    const out = runIn(ws.base, "rename", "makeThing", "makeStuff");
+    expect(out.code).toBe(2);
+    expect(out.out).toStartWith('at least 1 match for "makeThing"; the search was cut');
+    ws.unchanged();
+  });
+
+  test("symbols says one run loads no more, not to repeat", () => {
+    const out = runIn(ws.base, "symbols", "makeThing");
+    expect(out.code).toBe(0);
+    expect(out.out).toContain(
+      "one groot run loads no more: use a longer query, or rg for the rest",
+    );
+    expect(out.out).not.toContain("repeat the call");
+  });
+});
+
+describe("groot bin: a file that no config owns", () => {
+  // The tsconfig includes only index.ts; scripts/ is outside it.
+  const setup = (second: boolean) => {
+    const ws = workspace("groot-shell-unowned-");
+    ws.write(
+      "tsconfig.json",
+      '{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler"},"include":["index.ts"]}\n',
+    );
+    ws.write(
+      "index.ts",
+      second ? "export function buildAll(): string {\n  return '';\n}\n" : "export const a = 1;\n",
+    );
+    ws.write(
+      "scripts/tool.ts",
+      "export function buildAll(): number {\n  return 1;\n}\nbuildAll();\n",
+    );
+    return ws;
+  };
+
+  test("its declaration is found by name", () => {
+    const ws = setup(false);
+    const out = runIn(ws.base, "refs", "buildAll");
+    expect(out.code).toBe(0);
+    expect(out.out).toContain("scripts/tool.ts");
+  });
+
+  test("a second declaration in a config project makes a list, and a rename writes nothing", () => {
+    const ws = setup(true);
+    const out = runIn(ws.base, "rename", "buildAll", "buildEverything");
+    expect(out.code).toBe(2);
+    expect(out.out).toStartWith('2 matches for "buildAll"; run one:\n');
+    expect(out.out).toContain("scripts/tool.ts:1");
+    ws.unchanged();
+  });
+});
+
+describe("groot bin: .gitignore", () => {
+  const setup = (git: "marker" | "repo", ignoredText: string) => {
+    const ws = workspace("groot-shell-gitignore-", { git });
+    ws.write(".gitignore", "generated/\n");
+    ws.write("tsconfig.json", TSCONFIG);
+    ws.write("src/a.ts", "export function makeWidget(): number {\n  return 1;\n}\nmakeWidget();\n");
+    ws.write("scripts/note.ts", "// makeWidget is made in src\nexport const n = 1;\n");
+    ws.write("generated/x.ts", ignoredText);
+    return ws;
+  };
+
+  test("a declaration in an ignored folder is not a second match", () => {
+    const ws = setup("repo", "export function makeWidget(): string {\n  return '';\n}\n");
+    const out = runIn(ws.base, "rename", "makeWidget", "makeGadget");
+    expect(out.code).toBe(0);
+    expect(readFileSync(join(ws.base, "src/a.ts"), "utf8")).toContain("makeGadget");
+    expect(readFileSync(join(ws.base, "generated/x.ts"), "utf8")).toContain("makeWidget");
+  });
+
+  test("text mentions after a rename skip ignored files and list the others", () => {
+    const ws = setup("repo", "// makeWidget, generated\nexport const g = 1;\n");
+    const out = runIn(ws.base, "rename", "makeWidget", "makeGadget");
+    expect(out.code).toBe(0);
+    expect(out.out).toContain("scripts/note.ts:1");
+    expect(out.out).not.toContain("generated/");
+  });
+
+  test("without a git work tree nothing is skipped", () => {
+    const ws = setup("marker", "export function makeWidget(): string {\n  return '';\n}\n");
+    const out = runIn(ws.base, "rename", "makeWidget", "makeGadget");
+    expect(out.code).toBe(2);
+    expect(out.out).toContain("generated/x.ts:1");
+    ws.unchanged();
   });
 });

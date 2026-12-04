@@ -1,7 +1,7 @@
 import type { ArgSpec } from "../core/args";
 import type { UnsearchedFile } from "../core/dependents";
 import { ignoredSegment } from "../core/ignored";
-import { unsearchedNotes, unsearchedRefusal, warmingNote } from "../core/notes";
+import { dryRunWord, unsearchedNotes, unsearchedRefusal, warmingNote } from "../core/notes";
 import { isInside } from "../core/paths";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
@@ -105,19 +105,22 @@ export const renameTool: ToolSpec = {
           files: unsearched.map((f) => f.path),
           tooMany: deps.tooMany,
         };
-        return { ...err(unsearchedRefusal(unsearched, found.symbol, deps.tooMany)), data };
+        return {
+          ...err(unsearchedRefusal(unsearched, found.symbol, deps.tooMany, ctx.oneShot)),
+          data,
+        };
       }
-      notes.push(...unsearchedNotes(unsearched, found.symbol, deps.tooMany));
+      notes.push(...unsearchedNotes(unsearched, found.symbol, deps.tooMany, ctx.oneShot));
     }
     if (found.server.importStuck && !dryRun) {
       // The core adds the stuck-import note to this answer.
       return err(
-        "rename not started: the server has not finished importing the project, so the edit could be incomplete. Use dryRun=true to see the edits known now, or retry after the import finishes (groot_status)",
+        `rename not started: the server has not finished importing the project, so the edit could be incomplete. Use ${dryRunWord(ctx.oneShot)} to see the edits known now, or retry after the import finishes (groot_status)`,
       );
     }
     if (warmingMs !== undefined && !dryRun) {
       return err(
-        `rename not started: the server is still warming up, the edit could be incomplete. ${warmingNote(warmingMs)} (dryRun=true shows what is known now)`,
+        `rename not started: the server is still warming up, the edit could be incomplete. ${warmingNote(warmingMs)} (${dryRunWord(ctx.oneShot)} shows what is known now)`,
       );
     }
 

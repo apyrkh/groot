@@ -1,7 +1,7 @@
 // Pure formatters of the shell command's own text: help, the list of matches, errors.
 // Locked by golden tests, like the tool output.
 
-import { MAX_UNSEARCHED_LISTED } from "../core/notes";
+import { unsearchedRefusal } from "../core/notes";
 
 /** At most this many ready commands in a list; one count line says the rest. */
 export const LIST_SIZE = 5;
@@ -87,24 +87,16 @@ export const cutInFile = (name: string, file: string) =>
 export const checkedOnly = (symbol: string, file: string, n: number) =>
   `checked only the first ${n} matches of "${symbol}" in ${file}; give ${file}:<line>`;
 
-/**
- * A rename refused because files that use the name are in projects one run could not load.
- * A repeat of this one-shot command loads the same projects again, so it names other ways on.
- */
+/** A rename refused because files that use the name are in projects one run could not load. */
 export function renameUnsearched(
   symbol: string,
   files: readonly string[],
   tooMany: boolean,
 ): string {
-  const shown = files.slice(0, MAX_UNSEARCHED_LISTED);
-  const more = files.length - shown.length;
-  const n = files.length;
-  const uses = `${n} file${n === 1 ? "" : "s"} use${n === 1 ? "s" : ""} "${symbol}"`;
-  const where = tooMany
-    ? "in more separate projects than can stay loaded at once"
-    : "in projects or files that one groot run did not load";
-  const ways = tooMany
-    ? "use --dry-run for the edits known now and change the rest by hand"
-    : "use --dry-run for the edits known now and change the rest by hand, or rename through the groot MCP server (lsp_rename loads the rest over repeat calls)";
-  return `rename not started, nothing written: ${uses} ${where}: ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}. A repeat of this command does not get further; ${ways}`;
+  return unsearchedRefusal(
+    files.map((path) => ({ path, mentions: 0 })),
+    symbol,
+    tooMany,
+    true,
+  );
 }

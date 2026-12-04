@@ -33,6 +33,8 @@ export interface RegistryDeps {
   memoryBudgetBytes?: number;
   /** See `DEFAULT_MIN_EVICT_IDLE_MS`. */
   minEvictIdleMs?: number;
+  /** Open-document limit of each server; default `MAX_OPEN_DOCS`. */
+  maxDocs?: number;
 }
 
 /**

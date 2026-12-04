@@ -493,7 +493,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
     ]);
   });
 
-  test("a query engine skips a file no config owns: opening it would not load the project", async () => {
+  test("a query engine does not pick a file no config owns for its project, and opens it as an extra", async () => {
     const { ask, open, root } = make(
       { workspaceSymbol: [] },
       { queryProjects: true, projects: 4, files: 2, isolate: (rel) => rel === "pkg02/a.fake" },
@@ -501,11 +501,15 @@ describe("lsp_workspace_symbol with the fake server", () => {
     // First in warm-up order (shallower), but outside the package's config.
     env.file("pkg02/a.fake", "Thing");
     env.file("pkg02/src/f1.fake", "Thing");
-    await ask();
+    const res = await ask();
+    // The package is loaded by its own file; the isolated file is opened after it, so its
+    // declarations are searched too (it is no project's pick).
     expect((await open()).sort()).toEqual([
       `${root}/pkg00/src/f0.fake`,
+      `${root}/pkg02/a.fake`,
       `${root}/pkg02/src/f1.fake`,
     ]);
+    expect((res.data as SymbolSearch).exactCut).toBe(false);
   });
 
   test("a query engine counts a file too large to read as a holder", async () => {

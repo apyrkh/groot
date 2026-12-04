@@ -1,4 +1,4 @@
-import { MAX_OPEN_DOCS, MissingFileError } from "../lsp/document-store";
+import { MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
 import type { DirListing, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
@@ -59,7 +59,34 @@ export interface TreeScan {
   walkCapped: boolean;
 }
 
-/** Walks `root` once for the provider's source files and project markers. */
+/** What git keeps (see `Runtime.gitFileList`), ready for the walk. */
+interface GitKept {
+  files: ReadonlySet<string>;
+  /** Folders with a kept file below them. */
+  dirs: ReadonlySet<string>;
+  /** Nested repositories and submodules: their files are not listed, so the walk keeps them all. */
+  opaque: ReadonlySet<string>;
+}
+
+function gitKept(list: readonly string[]): GitKept {
+  const files = new Set<string>();
+  const dirs = new Set<string>();
+  const opaque = new Set<string>();
+  for (const entry of list) {
+    if (entry.endsWith("/")) opaque.add(entry.slice(0, -1));
+    else files.add(entry);
+    // A path listed as a file may be a submodule: the walk tells (a folder with a listed name).
+    for (let i = entry.indexOf("/"); i >= 0; i = entry.indexOf("/", i + 1))
+      dirs.add(entry.slice(0, i));
+  }
+  return { files, dirs, opaque };
+}
+
+/**
+ * Walks `root` once for the provider's source files and project markers. In a git work tree it
+ * skips what git ignores (`.gitignore` and the other standard rules), on top of the provider's
+ * ignored folders; without git it walks as before.
+ */
 export async function scanTree(
   runtime: Runtime,
   provider: LanguageProvider,
@@ -67,6 +94,19 @@ export async function scanTree(
 ): Promise<TreeScan> {
   const ignored = new Set(provider.ignoredDirs);
   const markers = new Set(provider.projectMarkers);
+  const list = await runtime.gitFileList(root);
+  const kept = list && gitKept(list);
+  /** Folders whose whole subtree is kept (nested repositories, submodules). */
+  const whole = new Set<string>();
+  const keepDir = (rel: string, path: string) => {
+    if (!kept) return true;
+    if (whole.has(rel) || kept.opaque.has(path) || (kept.files.has(path) && !kept.dirs.has(path))) {
+      whole.add(path);
+      return true;
+    }
+    return kept.dirs.has(path);
+  };
+  const keepFile = (rel: string, path: string) => !kept || whole.has(rel) || kept.files.has(path);
 
   const projectDirs = new Set<string>();
   const listings = new Map<string, DirListing>();
@@ -93,10 +133,11 @@ export async function scanTree(
           if (e.isDirectory) {
             if (
               !ignored.has(e.name) &&
-              !ignoredBeside(provider.ignoredBesideBuildFile, e.name, names)
+              !ignoredBeside(provider.ignoredBesideBuildFile, e.name, names) &&
+              keepDir(rel, path)
             )
               next.push(path);
-          } else if (e.isFile) {
+          } else if (e.isFile && keepFile(rel, path)) {
             if (markers.has(e.name)) projectDirs.add(rel);
             if (provider.languageIdFor(e.name) !== undefined) {
               if (++walked > MAX_WALKED_FILES) {
@@ -150,6 +191,7 @@ export async function openDependents(
   handle: ServerHandle,
   identifier: string,
   signal?: AbortSignal,
+  maxFiles = MAX_DEPENDENT_FILES,
 ): Promise<DependentsResult> {
   const { provider, root } = handle;
   const word = wordRegex(identifier);
@@ -220,10 +262,10 @@ export async function openDependents(
   const ordered = [...all.filter((p) => !solo(p.rel)), ...all.filter((p) => solo(p.rel))];
   // Kept files, new picks and the call's own files must fit the open-file limit together:
   // a new open past it would close the oldest documents, the call's target among them.
-  const room = Math.max(0, MAX_OPEN_DOCS - OPEN_MARGIN - keep.length);
-  const cap = test && everyFileIsolated(candidates, solo) ? room : MAX_DEPENDENT_FILES;
+  const room = Math.max(0, handle.maxDocs - OPEN_MARGIN - keep.length);
+  const cap = test && everyFileIsolated(candidates, solo) ? room : maxFiles;
   const chosen = ordered.slice(0, Math.min(cap, room));
-  const tooMany = keep.length + all.length + OPEN_MARGIN > MAX_OPEN_DOCS;
+  const tooMany = keep.length + all.length + OPEN_MARGIN > handle.maxDocs;
 
   const gone = new Set<string>();
   if (chosen.length > 0) {
