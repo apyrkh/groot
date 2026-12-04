@@ -61,7 +61,7 @@ if (!file || !name) {
   process.exit(1);
 }
 
-// A file that `mv` does not refuse (for example one used under node_modules through a link);
+// A file that `mv` does not refuse (tsgo may return an edit under node_modules, which is refused);
 // else the first one, and the row shows exit 1 (a refusal after the same server work).
 const movedPath = (f: string) => f.replace(/(\.[^./]+)$/, ".moved$1");
 const movable =

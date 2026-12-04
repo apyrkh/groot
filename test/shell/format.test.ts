@@ -110,6 +110,61 @@ describe("flags", () => {
   });
 });
 
+describe("review fixes", () => {
+  test("Object keys are not commands or flags", async () => {
+    const { sh, calls } = fake();
+    expect((await sh("toString", "--dry-run")).stderr).toBe(
+      'unknown command "toString"; run groot --help',
+    );
+    expect(await sh("constructor")).toEqual({
+      stdout: "",
+      stderr: 'unknown command "constructor"; run groot --help',
+      code: 1,
+    });
+    expect((await sh("refs", "a", "--constructor")).stderr).toBe(
+      'unknown flag "--constructor"; run groot --help',
+    );
+    expect(calls).toEqual([]);
+  });
+
+  test("ready commands quote words the shell would change", async () => {
+    const entry = (file: string, line: number) => ({
+      name: "$state",
+      label: "const",
+      path: file.slice(3),
+      line,
+      file,
+      lineText: "",
+      tier: 1,
+    });
+    const data = {
+      entries: [entry("/w/b.ts", 2), entry("/w/my lib/a.ts", 3)],
+      total: 2,
+      notes: [],
+    };
+    const { sh } = fake([], { text: "", data });
+    const out = await sh("refs", "$state");
+    expect(out.code).toBe(2);
+    expect(out.stdout).toBe(
+      `2 matches for "$state"; run one:
+groot refs '$state' b.ts:2   # $state
+groot refs '$state' 'my lib/a.ts:3'   # $state
+`,
+    );
+  });
+
+  test("Container.member in a file that does not declare it: asks for the line, no guess", async () => {
+    const { sh, calls } = fake(["/w/src/x.ts"], {
+      text: "",
+      data: { entries: [], total: 0, notes: [] },
+    });
+    const out = await sh("rename", "A.run", "go", "src/x.ts");
+    expect(out.code).toBe(1);
+    expect(out.stderr).toBe('no declaration or use of "A.run" in src/x.ts; give src/x.ts:<line>');
+    expect(calls.map((c) => c.tool)).toEqual(["lsp_workspace_symbol"]);
+  });
+});
+
 describe("errors", () => {
   test("a missing file is one line with the path as typed, before any call", async () => {
     const { sh, calls } = fake();

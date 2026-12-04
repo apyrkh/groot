@@ -132,7 +132,7 @@ function parseArgv(argv: readonly string[]): Parsed | string {
     if (!a.startsWith("--")) return unknownFlag(a);
     const eq = a.indexOf("=");
     const key = eq < 0 ? a.slice(2) : a.slice(2, eq);
-    const kind = FLAGS[key];
+    const kind = Object.hasOwn(FLAGS, key) ? FLAGS[key] : undefined;
     if (kind === undefined) return unknownFlag(eq < 0 ? a : a.slice(0, eq));
     if (kind === "bool") {
       if (eq >= 0) return takesNoValue(key);
@@ -170,6 +170,10 @@ function fromCwd(cwd: string, abs: string): string {
   }
   return isInside(abs, up) ? `${prefix}${relative(up, abs)}` : abs;
 }
+
+/** A word for a ready command, single-quoted when the shell would change it (`$state`, spaces). */
+const q = (word: string) =>
+  /^[\w./:@+-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`;
 
 const lastSegment = (name: string) => name.slice(name.lastIndexOf(".") + 1);
 
@@ -209,7 +213,7 @@ function byRank(a: Candidate, b: Candidate): number {
 function list(r: Resolver, candidates: readonly Candidate[]): ShellOutput {
   const sorted = [...candidates].sort(byRank);
   const matches: ListedMatch[] = sorted.map((c) => ({
-    command: r.command(`${fromCwd(r.deps.cwd, c.file)}:${c.line}`),
+    command: r.command(q(`${fromCwd(r.deps.cwd, c.file)}:${c.line}`)),
     name: c.name,
     inTest: c.tier === 3,
   }));
@@ -271,6 +275,8 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
     return { target: { file, line: d.line } };
   }
   if (declared.length > 1) return { out: list(r, declared) };
+  // A word match cannot tell `A.run` from `B.run`: ask for the line instead of choosing.
+  if (r.name.includes(".")) return { out: fail(notResolvedInFile(r.name, typed)) };
 
   const symbol = lastSegment(r.name);
   const text = (await r.deps.readText(file)) ?? "";
@@ -282,7 +288,7 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
       { root: r.root },
     );
     const first = (res.data as DefinitionData | undefined)?.places[0];
-    if (res.isError || first === undefined) continue;
+    if (res.isError || first === undefined || first.external) continue;
     const key = `${first.path}:${first.line}`;
     if (!byDefinition.has(key))
       byDefinition.set(key, {
@@ -353,7 +359,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   if (p.flags.has("help") || cmd === "help") return answer(HELP);
   if (p.flags.has("version")) return answer(`groot ${deps.version}`);
   if (cmd === undefined) return { stdout: `${HELP}\n`, stderr: "", code: 1 };
-  const spec = COMMANDS[cmd];
+  const spec = Object.hasOwn(COMMANDS, cmd) ? COMMANDS[cmd] : undefined;
   if (!spec) return fail(unknownCommand(cmd));
   for (const k of p.flags.keys()) if (!spec.flags.includes(k)) return fail(flagNotTaken(cmd, k));
   if (rest.length < spec.required || rest.length > spec.required + spec.optional)
@@ -374,7 +380,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     case "refs":
     case "def": {
       const [name, where] = rest as [string, string | undefined];
-      const command = (place: string) => `groot ${cmd} ${name} ${place}${flags}`;
+      const command = (place: string) => `groot ${cmd} ${q(name)} ${place}${flags}`;
       const r = await resolveName({ deps, root, name, command }, where);
       if ("out" in r) return r.out;
       const pos = at(r.target, lastSegment(name));
@@ -399,7 +405,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     }
     case "rename": {
       const [from, to, where] = rest as [string, string, string | undefined];
-      const command = (place: string) => `groot rename ${from} ${to} ${place}${flags}`;
+      const command = (place: string) => `groot rename ${q(from)} ${q(to)} ${place}${flags}`;
       const r = await resolveName({ deps, root, name: from, command }, where);
       if ("out" in r) return r.out;
       return run("lsp_rename", {
