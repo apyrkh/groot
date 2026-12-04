@@ -1,9 +1,9 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; the npm publish is the user's step and is not done). v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.7 (D8) planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
-> **Current build order: none.** D7 (v0.6) is done, version 0.6.0. No next build order is planned yet.
+> **Current build order: D8** (v0.7, planned on 2026-12-04 with the user. D7 is done, version 0.6.0)
 
 ---
 
@@ -890,6 +890,52 @@ Phase 1 of `tsgo-default` (OpenSpec change `tsgo-default`, design decisions 1-4)
   - hono: first call 1547 vs 124 ms; references and dry-run renames 4050 vs 316 ms; server RSS before diagnostics 1700 vs 439 MB, at the end 1704 vs 1197 MB; first diagnostics call 477 ms (warm ts-ls) vs 1190 ms (cold diagnostics server).
   - typescript-eslint: first call 1383 vs 98 ms; references and renames 6165 vs 1779 ms; RSS before diagnostics 2159 vs 962 MB, at the end 2166 vs 1992 MB; first diagnostics call 516 vs 1241 ms.
   - Installed through `npx` and `bunx` (packed tarball, empty HOME, macOS arm64): 74,447,326 bytes of `node_modules` (today 44,444,851); the native binary resolves on both runners. The groot tarball itself: 76,165 bytes packed, 282,071 unpacked.
+
+---
+
+## D8. v0.7 — ambient help: errors with the edit, and a code map (planned 2026-12-04)
+
+Why: the user's goals for groot (2026-12-04) are that agents finish refactors in fewer turns, and that agents understand the code structure better through symbols. In short: bring to an LLM what LSP brings to people, with tree-sitter where it helps. The lesson from D7: items that came from a measurement gave the wins (1 call per move, first calls about 10x faster), and items that came from an idea did not (`lsp_fix_imports` showed no gain, two spikes ended in "the servers cannot do it"). People do not call LSP: it works around them. An agent must choose to call a tool, and every call is a turn. So this build order puts information into answers the agent already gets, and adds one map for structure. The user agreed to this order on 2026-12-04.
+
+Language rules: the same as D7 (TypeScript first, Python as the second check, Java only kept green in CI, no new languages).
+
+Process for this build order (agreed with the user on 2026-12-04, because the full process was too slow for small items):
+
+- A small item or a spike is one branch and one pull request, with no OpenSpec proposal step. Its result goes into this file.
+- A new tool, or a change that touches every user, keeps the full process: OpenSpec change, build, and a review by a fresh agent.
+- One short report per item, at its end.
+
+Build order. `needs` shows the dependencies. Items 1, 2, 4 and 8 do not depend on each other and can run in parallel worktrees.
+
+Goal 1: fewer turns in refactors.
+
+1. `edit-diagnostics` (needs: —) — `lsp_rename`, `lsp_move_file` and `lsp_fix_imports` return the new errors in the files they changed, in the same answer. Today the agent spends one more turn on a type check after a refactor. On a workspace below TypeScript 7 the errors come from the ts-ls server (the D7 rule: no errors that the project's own `tsc` does not report). Measure: turns per refactor task on the existing A/B tasks, with and without it. Full process.
+2. `edit-hook-spike` (needs: —) — a spike: in Claude Code, a hook reports new errors after the agent's own `Edit`, with no tool call. It answers: can a hook reach a running groot, what does it cost per edit, and does it save turns on one task. Only for clients with hooks, so no product change in this build order.
+3. `fix-imports-verdict` (needs: 1) — keep or remove `lsp_fix_imports`. The data: how often agents call it on their own in the A/B runs of item 1 and in dogfood use, and whether it saves turns there. If it does not, remove the tool and get its 94 schema tokens back.
+
+Goal 2: understand the code structure.
+
+4. `code-map-spike` (needs: —) — a spike: a tree-sitter map of a folder or a repo (files, classes, functions with signatures, inside a token budget), with no language server. It answers:
+   - Gain: one exploration task on a medium repo ("where is X handled", "how does Y work"), with and without the map: turns, tokens, pass rate.
+   - Cost: install size and start time of tree-sitter with the TypeScript, Python and Java grammars, through `npx` and `bunx`.
+   - Cold starts: how long Python and Java servers take before the first `outline` answer on the bench repos (not measured in D7).
+5. `code-map` (needs: 4) — the tool. Only if the spike shows a gain. Full process.
+6. `module-graph` (needs: 5) — which files and folders import which: "what depends on this module", "what does this folder use". It comes from the same tree-sitter pass as the map. Only if item 5 is built.
+7. `cold-outline` (needs: 4) — `outline` answers from tree-sitter while the Python or Java server is still starting. Only if item 4 shows that those starts cost real time.
+
+Proof and reach.
+
+8. `other-clients` (needs: —) — run groot in Codex CLI and Gemini CLI: it starts, lists the tools, and one refactor task is measured with and without groot. §0 says "works with any MCP client", and this was never tested. These clients have no LSP tool of their own, so the gain may be larger there. Needs the user's accounts for those clients.
+9. `post-release-docs` (needs: —) — the status line says that 0.6.0 is published. **Done with this plan:** the user published 0.6.0 on npm on 2026-12-04; tag `v0.6.0` is pushed.
+10. `release-v0-7` (needs: 1-9) — version 0.7.0. The README says only what was measured.
+
+If the spike in item 4 shows no gain, items 5, 6 and 7 drop out and v0.7 is smaller.
+
+Not in this build order: Go and Rust (the user's rule: no new languages yet), `lsp_move_symbol` (S11: the servers cannot do it; run `spikes/s11-move-symbol.ts` again when a server release lists `refactor.move`), the daemon (tsgo cut the memory, the gate is not open), the config file, the plugin API.
+
+Open question for a later build order (the user's decision): tree-sitter could let groot do refactors that the servers cannot (move a symbol, fix Python imports on a move to another folder). Then groot rewrites code by its own rules, and "apply only what the server returns" no longer holds. That changes the product from a bridge to LSP into a refactoring engine. It is not in D8.
+
+Risk: items 4 to 7 are a guess until the spike. So the spike comes first, and the tools come only after it.
 
 ---
 
