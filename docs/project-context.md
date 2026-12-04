@@ -1,9 +1,9 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.7 (D8) planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
-> **Current build order: D8** (v0.7, planned on 2026-12-04 with the user. D7 is done, version 0.6.0)
+> **Current build order: D9** (v0.7, planned on 2026-12-04 with the user. D8 is closed; D7 is done, version 0.6.0)
 
 ---
 
@@ -47,6 +47,7 @@ It gives any MCP client one small, language-agnostic set of code-intelligence to
 | Language | TypeScript strict, Bun-first, Node fallback via a runtime adapter |
 | Distribution | npm package with `bin`. Runs via `bunx` and `npx` |
 | Output | Plain text, not JSON. 1-based `line:col`. Paths relative to the workspace root |
+| Scope from D9 | Decided 2026-12-04 (D9): TypeScript and JavaScript only; Python and Java are frozen. New features go to the `groot` shell command; the MCP server stays as it is. This reopens the line "the CLI is not planned" by the user's decision, and replaces the D7/D8 language rules. See D9 |
 | Logging | `stderr` only. `stdout` is reserved for MCP JSON-RPC |
 
 ---
@@ -910,6 +911,7 @@ Build order. `needs` shows the dependencies. Items 1, 2, 4 and 8 do not depend o
 Goal 1: fewer turns in refactors.
 
 1. `edit-diagnostics` (needs: —) — `lsp_rename` and `lsp_move_file` return the new errors in the files they changed, in the same answer. Today the agent spends one more turn on a type check after a refactor. On a workspace below TypeScript 7 the errors come from the ts-ls server (the D7 rule: no errors that the project's own `tsc` does not report). Measure: turns per refactor task on the existing A/B tasks, with and without it. Full process.
+   **Closed 2026-12-04 without a merge (PR #72 closed): no measured gain, and edits got slower. The branch `edit-diagnostics` stays for its run records.**
 2. `edit-hook-spike` (needs: —) — a spike: in Claude Code, a hook reports new errors after the agent's own `Edit`, with no tool call. It answers: can a hook reach a running groot, what does it cost per edit, and does it save turns on one task. Only for clients with hooks, so no product change in this build order. **Done 2026-12-04 (S14): no product item; see "Spike S14 result" below.**
 3. `fix-imports-verdict` (needs: 1) — keep or remove `lsp_fix_imports`. The data: how often agents call it on their own in the A/B runs of item 1 and in dogfood use, and whether it saves turns there. If it does not, remove the tool and get its 94 schema tokens back. **Done 2026-12-04: removed.** The D7 A/B task `vue-fix-imports` (built for the tool): agents called it 5 of 5 times and it saved nothing (7 to 8 turns, same cost, same pass rate). In the D8 item 1 runs (`hono-rename`, `hono-move-url`, 18 runs) agents called it on their own 0 times (the run records are on the parked `edit-diagnostics` branch, draft PR #72), and there is no dogfood use on record.
 
@@ -930,6 +932,7 @@ Proof and reach.
    **Done 2026-12-04 (S15), Codex CLI only: it works; see "Spike S15 result" below.** Gemini CLI is not installed, so it was skipped and stays untested.
 9. `post-release-docs` (needs: —) — the status line says that 0.6.0 is published. **Done with this plan:** the user published 0.6.0 on npm on 2026-12-04; tag `v0.6.0` is pushed.
 10. `release-v0-7` (needs: 1-4, 8, 9; items 5, 6 and 7 are dropped) — version 0.7.0. The README says only what was measured.
+   **Moved 2026-12-04 to D9 item 7 (`release-v0-7`).**
 
 The spike in item 4 showed no gain, so items 5, 6 and 7 dropped out on 2026-12-04 and v0.7 is smaller.
 
@@ -1091,6 +1094,49 @@ Prototype (branch `cli-spike`): a second front end over the unchanged `ToolCore`
 - This is a prototype, built without the full process: no OpenSpec change, no review.
 
 Recommendation: build it as a product item with the full process. Ship the `groot` bin and the shell block next to the MCP server, with the same core. No daemon for now; look again only for Java or if a call goes over 2 s on a real repo.
+
+---
+
+## D9. v0.7 — groot in the shell, TypeScript and JavaScript only (planned 2026-12-04)
+
+Why: a scan of the user's real Claude Code sessions on 2026-12-04 (about 23,000 tool calls, three private projects, counts only) shows how agents really work. 82-91% of tool calls happen in subagents. Agents read with `cat` and `sed -n` and search with `rg` in the shell. The Read tool is 3-4% of calls and the Grep tool 0. Code shown through `cat` and `sed` is 16-25% of all tool output, and more than half of it is whole files. Searches for one symbol name are 12-16% of searches. Multi-file renames with `sed -i` happen 7-23 times per project. Type errors were rarely the reason a check failed.
+
+- In this repo's own sessions, groot's MCP tools were called 0 times in the 55 sessions where the server was connected. In another project all 33 calls came from two sessions whose prompt named groot. No subagent ever called an MCP tool of groot.
+- Spike S16: as a shell command, agents called `groot` on their own in 6 of 6 probe runs, with a short CLAUDE.md block. Cold calls take 0.2-0.8 s on TypeScript. Outputs are about 7-8 times smaller than `rg -n` and `cat`. Spike S15: Codex also searches and reads in the shell.
+- A trial on a private repo of 45,000 lines (a tree-sitter map placed in context, 3 architecture questions, 4 setups, blind grading) showed no difference in turns, cost or answer quality. Grep on a domain word was enough.
+- The user's point (2026-12-04): the earlier A/B tasks were artificial (famous open-source repos, 3-12 turns, a name in the prompt), and the product was steered by them. Ideas were tested only as MCP tools that the agent must choose.
+
+Rules for this build order:
+
+- TypeScript and JavaScript only. Python and Java are frozen (not deleted): no new work, and their real-server tests run only by hand. This replaces the D7 and D8 language rules.
+- New features go to the `groot` shell command. The MCP server stays as it is; no new MCP tools. This reopens the old line "the CLI is not planned" by the user's decision.
+- Ideas are judged by the user's real sessions (the usage scan) and by small checks on a private repo, not by turns on small public tasks. Benchmarks stay for README claims and regressions.
+- Process as in D8: a small item or a spike is one branch and one pull request. Only item 3 gets the full process (OpenSpec change, build, review by a fresh agent). One short report per item.
+- Dogfood: since 2026-12-04 the user has `groot` on their PATH (a link to the local build) and a short block in their global agent instructions. This is local setup, not in the repo.
+
+Build order. `needs` shows the dependencies.
+
+1. `ts-focus` (needs: —) — parallel tests. The Python and Java real-server tests leave the default `verify` and the normal CI, and run in a manual workflow. A README line on the TS/JS focus. **In review, PR #76.**
+2. `usage-scan` (needs: —) — the session scan as a script in the repo. It prints only counts: `groot` calls (shell and MCP), symbol-name searches with `rg` or `grep`, whole-file `cat` of code, renames with `sed`, per project and per period. The numbers of 2026-12-04 are the baseline. No project names or content go into the repo.
+3. `groot-shell` (needs: —; full process) — the product version of the command:
+   - the five spike commands (`refs`, `def`, `outline`, `symbols`, `rename`) plus `groot mv` (move a file, imports updated);
+   - ranked and limited lists for names with several matches (real code before tests);
+   - the weak points from the review of PR #74: short flags read as names, two error lines on a missing file, the first-text-match fallback when a file is given without a line;
+   - installation: `npm i -g groot-mcp` gives `groot-mcp` and `groot`;
+   - the short instruction block shipped with the package;
+   - a speed check on a large private TS repo.
+4. `read-recheck` (needs: 3) — a spike. Reading code is the largest cost in real sessions. Does `groot def` or `groot outline` replace `cat`, and what is missing? Candidates: several names in one call; "show the function at this line" for search hits and stack traces.
+5. `map-recheck` (needs: 3) — a spike: `groot map <folder>`, the code map of S13 as a shell command. Build it only if agents call it.
+6. `dogfood-rescan` (needs: 2, 3, and a few days of the user's normal work) — run the usage scan on the new sessions and decide by the stop rule. If agents call `groot` and read less with `cat`, continue. If they ignore it, stop adding features and keep groot as a small tool for safe rename and move.
+7. `release-v0-7` (needs: 6) — version 0.7.0: the `groot` command, `lsp_fix_imports` removed, Python and Java frozen, and a README note on the Codex approval setting from S15. Publishing on npm is the user's step.
+
+Decided after the rescan, not planned now:
+
+- `groot check`: type errors for files. Only if type checks cost real time.
+- A warm MCP server behind the command: the command talks to the running `groot-mcp` over a local socket (the user's idea). Only if calls on real repos take more than 1-2 s. It is needed for Java cold starts.
+- The future of the 10 MCP tools: keep all, or only rename and move, which Codex picked on its own in S15.
+
+Stays dropped: `lsp_fix_imports`, the after-edit hook (S14), `edit-diagnostics` (PR #72).
 
 ---
 
