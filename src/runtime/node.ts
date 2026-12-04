@@ -138,6 +138,11 @@ export function createNodeRuntime(): Runtime {
     writeStderr: (text) => {
       process.stderr.write(text);
     },
+    writeStdout: (text) =>
+      new Promise<void>((resolve) => {
+        process.stdout.write(text, () => resolve());
+      }),
+    argv: process.argv.slice(2),
     getEnv: (name) => process.env[name],
     // bun-types augments module "console" with its own Console, which breaks the
     // constructor return type. The runtime object is a full console.

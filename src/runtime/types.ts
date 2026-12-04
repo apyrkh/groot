@@ -60,6 +60,10 @@ export interface Runtime {
   /** Version of the running runtime (`24.11.0`, `1.4.4`). */
   readonly version: string;
   writeStderr(text: string): void;
+  /** Shell front end only (server mode keeps stdout for JSON-RPC). Resolves once flushed. */
+  writeStdout(text: string): Promise<void>;
+  /** Command-line arguments after the script path. */
+  readonly argv: readonly string[];
   getEnv(name: string): string | undefined;
   /** A console whose stdout and stderr both go to stderr. */
   createStderrConsole(): StderrConsole;
