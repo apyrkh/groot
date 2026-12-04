@@ -898,7 +898,7 @@ Phase 1 of `tsgo-default` (OpenSpec change `tsgo-default`, design decisions 1-4)
 
 Why: the user's goals for groot (2026-12-04) are that agents finish refactors in fewer turns, and that agents understand the code structure better through symbols. In short: bring to an LLM what LSP brings to people, with tree-sitter where it helps. The lesson from D7: items that came from a measurement gave the wins (1 call per move, first calls about 10x faster), and items that came from an idea did not (`lsp_fix_imports` showed no gain, two spikes ended in "the servers cannot do it"). People do not call LSP: it works around them. An agent must choose to call a tool, and every call is a turn. So this build order puts information into answers the agent already gets, and adds one map for structure. The user agreed to this order on 2026-12-04.
 
-Language rules: the same as D7 (TypeScript first, Python as the second check, Java only kept green in CI, no new languages).
+Language rules: the same as D7 (TypeScript first, Python as the second check, Java only kept green in CI, no new languages). **Changed 2026-12-04 (the user): TypeScript and JavaScript are the only focus. Python and Java are frozen at the 0.6 level: code, fixtures and tests stay, no new work. Their real-server tests (`test/tools/python.test.ts`, `test/tools/java.test.ts`) leave `bun run test` and `bun run verify`, which now run in parallel (`bun test --parallel`). Run them with `bun run test:frozen` (Java also needs `GROOT_TEST_JAVA=1`, jdtls and a JDK 25+). In CI they run only by hand (`workflow_dispatch`, job `frozen-languages`).**
 
 Process for this build order (agreed with the user on 2026-12-04, because the full process was too slow for small items):
 
