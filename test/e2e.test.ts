@@ -53,7 +53,6 @@ for (const runtime of runtimesUnderTest()) {
         "lsp_diagnostics",
         "lsp_rename",
         "lsp_move_file",
-        "lsp_fix_imports",
         "outline",
         "symbol_brief",
         "lsp_workspace_symbol",

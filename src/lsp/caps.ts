@@ -21,12 +21,6 @@ export interface ServerCaps {
   willRenameFiles: boolean;
   /** The server wants `workspace/didRenameFiles` after a move. */
   didRenameFiles: boolean;
-  /** `textDocument/codeAction`. */
-  codeAction: boolean;
-  /** Code action kinds the server listed (empty when it listed none). */
-  codeActionKinds: readonly string[];
-  /** `codeAction/resolve`: an action without an edit can get one. */
-  codeActionResolve: boolean;
 }
 
 type Obj = Record<string, unknown>;
@@ -71,12 +65,5 @@ export function parseCapabilities(initializeResult: unknown): ServerCaps {
     // Registration options with file filters; groot does not match them (the provider claims the file).
     willRenameFiles: isObj(fileOps.willRename),
     didRenameFiles: isObj(fileOps.didRename),
-    codeAction: flag(caps.codeActionProvider),
-    codeActionKinds:
-      isObj(caps.codeActionProvider) && Array.isArray(caps.codeActionProvider.codeActionKinds)
-        ? caps.codeActionProvider.codeActionKinds.filter((k): k is string => typeof k === "string")
-        : [],
-    codeActionResolve:
-      isObj(caps.codeActionProvider) && caps.codeActionProvider.resolveProvider === true,
   };
 }

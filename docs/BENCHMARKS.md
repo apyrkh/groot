@@ -421,6 +421,8 @@ Task `vue-fix-imports`: in `vuejs/core` (pinned `ce70d74`; path aliases `@vue/*`
 
 Reading: the gain rule (2 turns or 15% fewer tokens or $, at an equal pass rate) is not met. On this task a plain agent copies the imports of the old file, which already holds the right modules, so groot has little to add; the value is that groot never writes a guessed module (the servers' own "add all" picks were wrong here, spike S12). No README claim for `lsp_fix_imports`. 5 runs per arm: one sample, one model, one client.
 
+The tool was removed in v0.7 (D8 item 3): the numbers above are the record; agents also called it 0 times on their own in the D8 `hono-rename` and `hono-move-url` runs.
+
 ## Duplicate servers (S5)
 
 Run `bun bench/procs.ts` while several sessions or subagents are busy. It lists each groot process with its client, its working directory and its language servers, with process-tree RSS, and marks a root that has 2 or more servers as `DUPLICATE`. To keep samples for a week, run `bun bench/procs.ts --json >> ~/groot-procs.jsonl` (one line per run). It needs `ps`, and `lsof` on macOS.

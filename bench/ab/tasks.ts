@@ -220,6 +220,7 @@ export const TASKS: Task[] = [
   },
   {
     // code-actions (D7 item 5): fix imports after a code move, in a repo with path aliases.
+    // Historical: `lsp_fix_imports` was removed in v0.7 (`fix-imports-verdict`); the task stays as the record.
     id: "vue-fix-imports",
     repo: "vue",
     kind: "fix",

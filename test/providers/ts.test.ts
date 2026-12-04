@@ -6,7 +6,6 @@ import { scanTree } from "../../src/core/dependents";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
 import { CONFIG_WAIT_MS, configGuard } from "../../src/providers/ts/config-guard";
-import { importSemicolons, indentOf, tsgoFormatSettings } from "../../src/providers/ts/format";
 import type { EngineContext, LanguageProvider } from "../../src/providers/types";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { waitFor } from "../fake-lsp/helpers";
@@ -605,78 +604,5 @@ describe("tsgo config guard", () => {
     answer({ items: [] });
     await check;
     expect(sent.filter((m) => m === "textDocument/didClose")).toHaveLength(1);
-  });
-});
-
-describe("TS provider: import quick fixes (spike S12 titles)", () => {
-  const p = createTsProvider({ logger: quiet });
-  test("single import fixes give their module", () => {
-    expect(p.importFixModule?.('Add import from "./lib/date"')).toBe("./lib/date");
-    expect(p.importFixModule?.('Update import from "@vue/shared"')).toBe("@vue/shared");
-  });
-  test("other quick fixes give undefined", () => {
-    for (const t of [
-      "Add all missing imports",
-      "Add missing function declaration 'slugify'",
-      "Change spelling to 'FormData'",
-      "Remove Unused Imports",
-    ]) {
-      expect(p.importFixModule?.(t)).toBeUndefined();
-    }
-  });
-});
-
-describe("TS provider: the indent of a file (formattingOptions for ts-ls)", () => {
-  test("spaces, tabs, JSDoc lines, none", () => {
-    expect(indentOf("import {\n  a,\n} from './m'\nfunction f() {\n    return 1\n}\n")).toEqual({
-      tabSize: 2,
-      insertSpaces: true,
-    });
-    expect(indentOf("function f() {\n\treturn 1\n\t\tx\n}\n")).toEqual({
-      tabSize: 4,
-      insertSpaces: false,
-    });
-    expect(indentOf("/**\n * doc\n */\nfunction f() {\n    return 1\n}\n")).toEqual({
-      tabSize: 4,
-      insertSpaces: true,
-    });
-    expect(indentOf("export const a = 1\n")).toBeUndefined();
-  });
-
-  test("a few odd lines in a 4-space file do not decide the unit", () => {
-    const text =
-      "function f() {\n    const s = `\n  text\n`\n    if (s) {\n        g(a,\n          b)\n    }\n}\n";
-    expect(indentOf(text)).toEqual({ tabSize: 4, insertSpaces: true });
-  });
-});
-
-describe("tsgo format settings of a file (before its code actions)", () => {
-  test("indent and import semicolons", () => {
-    expect(importSemicolons("import { a } from './m'\nimport {\n  b,\n} from './n'\n")).toBe(
-      "remove",
-    );
-    expect(importSemicolons('import { a } from "./m";\nimport "./side";\n')).toBe("insert");
-    expect(importSemicolons("export const k = 1;\n")).toBeUndefined();
-    expect(
-      importSemicolons(
-        "import a from './a';\nimport b from './b'; /* x */\nimport c from './c'; // y\n",
-      ),
-    ).toBe("insert");
-    expect(tsgoFormatSettings("import {\n  a,\n} from './m'\n")).toEqual({
-      typescript: {
-        format: { indentSize: 2, tabSize: 2, convertTabsToSpaces: true, semicolons: "remove" },
-      },
-      javascript: {
-        format: { indentSize: 2, tabSize: 2, convertTabsToSpaces: true, semicolons: "remove" },
-      },
-      "js/ts": {
-        format: { indentSize: 2, tabSize: 2, convertTabsToSpaces: true, semicolons: "remove" },
-      },
-    });
-    expect(tsgoFormatSettings("export const k = 1\n")).toEqual({
-      typescript: { format: { semicolons: "ignore" } },
-      javascript: { format: { semicolons: "ignore" } },
-      "js/ts": { format: { semicolons: "ignore" } },
-    });
   });
 });

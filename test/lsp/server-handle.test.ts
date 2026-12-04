@@ -924,37 +924,6 @@ describe("engine hooks (start check, switch, file style)", () => {
     expect(lines[0]).toContain("using fake-engine");
   });
 
-  test("withFileStyle: the style hook and its request run one at a time per server", async () => {
-    const order: string[] = [];
-    const g = guarded({
-      beforeEdits: ({ text }) => void order.push(`style ${text.trim()}`),
-    });
-    env = makeEnv({}, { before: [g] });
-    const h = await ServerHandle.start({
-      runtime: env.runtime,
-      logger: env.logger,
-      provider: env.provider,
-      root: env.root,
-    });
-    handles.push(h);
-    const a = env.file("a.fake", "A\n");
-    const b = env.file("b.fake", "B\n");
-    await h.open(a);
-    await h.open(b);
-    const ask = (name: string, ms: number) => async () => {
-      order.push(`ask ${name}`);
-      await sleep(ms);
-      order.push(`done ${name}`);
-      return name;
-    };
-    const got = await Promise.all([
-      h.withFileStyle(a, ask("a", 100)),
-      h.withFileStyle(b, ask("b", 10)),
-    ]);
-    expect(got).toEqual(["a", "b"]);
-    expect(order).toEqual(["style A", "ask a", "done a", "style B", "ask b", "done b"]);
-  });
-
   test("a crash during the start check: the next engine runs (no dead process marked running)", async () => {
     // The check swallows request errors and answers late; the exit must still fail the attempt.
     const g = guarded(

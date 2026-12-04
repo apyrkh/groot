@@ -1,3 +1,0 @@
-Fixed imports in 0 files (applied)
-src/app.fake
-  import fixes are not supported for Fake files

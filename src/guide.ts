@@ -22,7 +22,6 @@ export const GUIDE_LINES: readonly string[] = [
   // Edits
   "To rename, call lsp_rename (dryRun: true previews) instead of Read + Edit.",
   "To move or rename a file, call lsp_move_file instead of mv: it updates the imports.",
-  "After moving or deleting code, call lsp_fix_imports with the files.",
   "After edits, call lsp_diagnostics with the changed files.",
   // Troubleshooting
   "If a call is slow or fails, call groot_status.",
@@ -53,7 +52,7 @@ export const RESOURCE_URI = "groot://guide";
 export function renderSkill(): string {
   return `---
 name: groot
-description: Use groot LSP tools (outline, symbol_brief, lsp_workspace_symbol, lsp_references, lsp_rename, lsp_move_file, lsp_fix_imports, lsp_diagnostics, lsp_definition, lsp_hover) for TypeScript, JavaScript, Python and Java navigation and renames in medium and large repos.
+description: Use groot LSP tools (outline, symbol_brief, lsp_workspace_symbol, lsp_references, lsp_rename, lsp_move_file, lsp_diagnostics, lsp_definition, lsp_hover) for TypeScript, JavaScript, Python and Java navigation and renames in medium and large repos.
 ---
 
 ${GUIDE}
@@ -68,7 +67,6 @@ export const INSTRUCTION_LINES: readonly string[] = [
   "`lsp_references`: who calls X, where X is used. Every use and its enclosing function in one call.",
   "`lsp_rename`: rename a symbol. Edits only the real symbol, lists text mentions left.",
   "`lsp_move_file`: move or rename a file. Updates every import, lists text mentions left.",
-  "`lsp_fix_imports`: fix imports after moving code.",
   "`lsp_definition` with `body: true`: read one function or class.",
   "`outline`: what a large file holds.",
   "`lsp_diagnostics`: after edits, on changed files.",

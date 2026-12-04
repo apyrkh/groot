@@ -58,7 +58,6 @@ When groot tools are present, use them on code instead of text search:
 - `lsp_references`: who calls X, where X is used. Every use and its enclosing function in one call.
 - `lsp_rename`: rename a symbol. Edits only the real symbol, lists text mentions left.
 - `lsp_move_file`: move or rename a file. Updates every import, lists text mentions left.
-- `lsp_fix_imports`: fix imports after moving code.
 - `lsp_definition` with `body: true`: read one function or class.
 - `outline`: what a large file holds.
 - `lsp_diagnostics`: after edits, on changed files.
@@ -77,7 +76,6 @@ When groot tools are present, use them on code instead of text search:
 | `symbol_brief` | One call for a symbol: signature, first doc line, ref count and top callers, instead of definition + hover + references. `body: true` adds the source |
 | `lsp_rename` | A workspace-wide rename, written to disk (`dryRun: true` to preview) |
 | `lsp_move_file` | Moves or renames a file and updates every import, in one call. Written to disk (`dryRun: true` to preview). TypeScript and Java; on Python only a rename in the same folder (a move to another folder is refused: basedpyright renames only the last module name) |
-| `lsp_fix_imports` | For up to 20 files: adds the missing imports the server is sure of, removes unused ones (TypeScript; Python adds only), and lists the names with several candidate modules. Written to disk (`dryRun: true` to preview) |
 | `groot_status` | Running language servers: root, readiness, memory, open files |
 
 Example output:
@@ -114,7 +112,7 @@ Total over 26 tasks: 9207 tokens with groot, including the 1161-token tool schem
 ## Configuration & limits
 
 - `GROOT_LOG`: `error` | `info` (default) | `debug`. Logs go to stderr only.
-- `GROOT_TS_ENGINE`: `tsgo`, `ts-ls` or `vtsls` (install it yourself). Default: `tsgo` (the native TS 7 server: the workspace's TypeScript 7, else the bundled one), falling back to `ts-ls`. On a workspace below TypeScript 7, `lsp_diagnostics` and `lsp_fix_imports` come from `ts-ls` with the workspace TypeScript (a second server, started on the first diagnostics call), so they see only the errors the project's own `tsc` reports; a `tsconfig.json` with an option TypeScript 7 removed (for example `baseUrl`) gets `ts-ls` for everything. `GROOT_TS_ENGINE=ts-ls` is the way back. `GROOT_TS_SERVER_PATH` sets the server binary.
+- `GROOT_TS_ENGINE`: `tsgo`, `ts-ls` or `vtsls` (install it yourself). Default: `tsgo` (the native TS 7 server: the workspace's TypeScript 7, else the bundled one), falling back to `ts-ls`. On a workspace below TypeScript 7, `lsp_diagnostics` comes from `ts-ls` with the workspace TypeScript (a second server, started on the first diagnostics call), so it sees only the errors the project's own `tsc` reports; a `tsconfig.json` with an option TypeScript 7 removed (for example `baseUrl`) gets `ts-ls` for everything. `GROOT_TS_ENGINE=ts-ls` is the way back. `GROOT_TS_SERVER_PATH` sets the server binary.
 - Python: groot does not bundle a server. Install `basedpyright` (preferred) or `pyright` in the project:
 
   ```sh
