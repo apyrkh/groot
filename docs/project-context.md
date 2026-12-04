@@ -1099,6 +1099,8 @@ Recommendation: build it as a product item with the full process. Ship the `groo
 
 `bun bench/usage-scan.ts --until 2026-12-04T13:00:00Z` over the local Claude Code transcripts (before the `groot` command was in use). Counts only; tokens are chars/4. The script runs on all local data in about 3 s. Reading calls are code files only. Labels are anonymous, ordered by sessions.
 
+A session is one main transcript file (`<id>.jsonl`) together with the subagent transcripts in its folder; it counts when it has an assistant line in the period. A project with no such session is left out. An earlier count spoke of 444 session files in five projects: that counted transcript files, subagent files included, not sessions, and covered fewer projects. Rules that are heuristics: the shell is split on `&&`, `||`, `;`, `|` and `&` without a full parser; a search is the first word `rg`, `grep` or `git grep` (segments after a pipe are output filters and are skipped); "symbol-name only" means a pattern that is one camelCase, snake_case or Capitalized identifier (or several joined with `|`) of 4+ characters; a code read is `cat`, `nl`, `head` or `sed -n` on a code file; a rename needs `sed -i` or `perl -pi` with a whole-word identifier swap.
+
 Total, 9 projects: 64 sessions (49 touched TS/JS code), 23,666 tool calls, 85% of them in subagents.
 - groot: 2 shell calls (`def`, `refs`, 1 session, 0 errors); 38 MCP calls in 3 sessions. 4 sessions used groot at all.
 - Searches in the shell: 8,001, of which symbol-name only 1,426 (18%). The Grep tool was not used.
@@ -1141,7 +1143,7 @@ Rules for this build order:
 Build order. `needs` shows the dependencies.
 
 1. `ts-focus` (needs: —) — parallel tests. The Python and Java real-server tests leave the default `verify` and the normal CI, and run in a manual workflow. A README line on the TS/JS focus. **In review, PR #76.**
-2. `usage-scan` (needs: —) — the session scan as a script in the repo. It prints only counts: `groot` calls (shell and MCP), symbol-name searches with `rg` or `grep`, whole-file `cat` of code, renames with `sed`, per project and per period. The numbers of 2026-12-04 are the baseline. No project names or content go into the repo.
+2. `usage-scan` (needs: —) — the session scan as a script in the repo. It prints only counts: `groot` calls (shell and MCP), symbol-name searches with `rg` or `grep`, whole-file `cat` of code, renames with `sed`, per project and per period. The numbers of 2026-12-04 are the baseline. No project names or content go into the repo. **Done 2026-12-04: `bench/usage-scan.ts` (not shipped) with unit tests; the baseline is in "Usage scan baseline (2026-12-04)" above.**
 3. `groot-shell` (needs: —; full process) — the product version of the command:
    - the five spike commands (`refs`, `def`, `outline`, `symbols`, `rename`) plus `groot mv` (move a file, imports updated);
    - ranked and limited lists for names with several matches (real code before tests);

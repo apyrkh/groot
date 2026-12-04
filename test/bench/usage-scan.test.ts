@@ -33,6 +33,9 @@ describe("grootShellCommands", () => {
     expect(grootShellCommands(`echo "groot refs"`)).toEqual([]);
     expect(grootShellCommands("groot --help")).toEqual([]);
     expect(grootShellCommands("ls groot")).toEqual([]);
+    expect(grootShellCommands("git commit -m 'groot refs fix'")).toEqual([]);
+    expect(grootShellCommands("cat /x/groot/a.ts")).toEqual([]);
+    expect(grootShellCommands("groot def X | head")).toEqual(["def"]);
   });
 });
 
@@ -42,6 +45,8 @@ describe("shellSearchPatterns", () => {
     expect(shellSearchPatterns("grep -rn 'a_b\\|CamelCase' .")).toEqual(["a_b\\|CamelCase"]);
     expect(shellSearchPatterns("git grep -e useThing")).toEqual(["useThing"]);
     expect(shellSearchPatterns("cd x && rg --files")).toEqual([]);
+    expect(shellSearchPatterns("rg -e fooBar -e bazQux")).toEqual(["fooBar"]);
+    expect(shellSearchPatterns('rg -n "fooBar" | grep bar')).toEqual(["fooBar"]);
   });
   test("skips output filters after a pipe", () => {
     expect(shellSearchPatterns("bun test | grep fail")).toEqual([]);
@@ -73,6 +78,7 @@ describe("shellCodeRead", () => {
     expect(shellCodeRead("nl src/a.ts | head")).toEqual({ whole: true });
     expect(shellCodeRead("sed -n '1,40p' src/a.tsx")).toEqual({ whole: false });
     expect(shellCodeRead("head -n 20 a.py")).toEqual({ whole: false });
+    expect(shellCodeRead("cat a.ts b.ts")).toEqual({ whole: true });
   });
   test("not code reads", () => {
     expect(shellCodeRead("cat README.md")).toBeNull();
