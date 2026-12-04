@@ -4,6 +4,7 @@
 - `groot def <name> --no-body` - only where it is defined
 - `groot def <name> <name> …` - several definitions in one call
 - `groot at <file>:<line>` - the function or class member around a line, after an `rg` hit or a stack trace (instead of `sed -n`)
+- `groot grep <pattern> [path]` - text search; every hit shown under its enclosing function with the line range (instead of `rg -n` + `sed -n`)
 - `groot refs <name>` - every use, with its enclosing function (instead of `rg <name>`)
 - `groot refs <name> <file>` or `<file>:<line>` - the same, when the name exists in several places
 - `groot outline <file>` - what a file holds, with line numbers; add `--depth 1` for the top level only

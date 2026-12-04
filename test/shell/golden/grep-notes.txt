@@ -1,0 +1,147 @@
+60 hits in 60 files (showing 1-50)
+src/f000.ts
+  function run (lines 2-2)
+    2: hit here
+src/f001.ts
+  function run (lines 2-2)
+    2: hit here
+src/f002.ts
+  function run (lines 2-2)
+    2: hit here
+src/f003.ts
+  function run (lines 2-2)
+    2: hit here
+src/f004.ts
+  function run (lines 2-2)
+    2: hit here
+src/f005.ts
+  function run (lines 2-2)
+    2: hit here
+src/f006.ts
+  function run (lines 2-2)
+    2: hit here
+src/f007.ts
+  function run (lines 2-2)
+    2: hit here
+src/f008.ts
+  function run (lines 2-2)
+    2: hit here
+src/f009.ts
+  function run (lines 2-2)
+    2: hit here
+src/f010.ts
+  function run (lines 2-2)
+    2: hit here
+src/f011.ts
+  function run (lines 2-2)
+    2: hit here
+src/f012.ts
+  function run (lines 2-2)
+    2: hit here
+src/f013.ts
+  function run (lines 2-2)
+    2: hit here
+src/f014.ts
+  function run (lines 2-2)
+    2: hit here
+src/f015.ts
+  function run (lines 2-2)
+    2: hit here
+src/f016.ts
+  function run (lines 2-2)
+    2: hit here
+src/f017.ts
+  function run (lines 2-2)
+    2: hit here
+src/f018.ts
+  function run (lines 2-2)
+    2: hit here
+src/f019.ts
+  function run (lines 2-2)
+    2: hit here
+src/f020.ts
+  function run (lines 2-2)
+    2: hit here
+src/f021.ts
+  function run (lines 2-2)
+    2: hit here
+src/f022.ts
+  function run (lines 2-2)
+    2: hit here
+src/f023.ts
+  function run (lines 2-2)
+    2: hit here
+src/f024.ts
+  function run (lines 2-2)
+    2: hit here
+src/f025.ts
+  function run (lines 2-2)
+    2: hit here
+src/f026.ts
+  function run (lines 2-2)
+    2: hit here
+src/f027.ts
+  function run (lines 2-2)
+    2: hit here
+src/f028.ts
+  function run (lines 2-2)
+    2: hit here
+src/f029.ts
+  function run (lines 2-2)
+    2: hit here
+src/f030.ts
+  function run (lines 2-2)
+    2: hit here
+src/f031.ts
+  function run (lines 2-2)
+    2: hit here
+src/f032.ts
+  function run (lines 2-2)
+    2: hit here
+src/f033.ts
+  function run (lines 2-2)
+    2: hit here
+src/f034.ts
+  function run (lines 2-2)
+    2: hit here
+src/f035.ts
+  function run (lines 2-2)
+    2: hit here
+src/f036.ts
+  function run (lines 2-2)
+    2: hit here
+src/f037.ts
+  function run (lines 2-2)
+    2: hit here
+src/f038.ts
+  function run (lines 2-2)
+    2: hit here
+src/f039.ts
+  function run (lines 2-2)
+    2: hit here
+-- not TS/JS: text only --
+docs/d0.md
+  2: hit here
+docs/d1.md
+  2: hit here
+docs/d10.md
+  2: hit here
+docs/d11.md
+  2: hit here
+docs/d12.md
+  2: hit here
+docs/d13.md
+  2: hit here
+docs/d14.md
+  2: hit here
+docs/d15.md
+  2: hit here
+docs/d16.md
+  2: hit here
+docs/d17.md
+  2: hit here
++10 more hits in 10 files → offset=50, or narrow with a path
+(1 binary file has a match; not shown)
+(1 file over 8 MB not searched)
+(the file listing stopped at 50000 files, so later files were not searched; narrow with a path)
+

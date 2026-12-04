@@ -55,8 +55,18 @@ export interface TreeScan {
   candidates: readonly string[];
   /** Entry names of each project directory. */
   listings: ReadonlyMap<string, DirListing>;
+  /**
+   * Relative paths of the other kept files (not claimed by the provider), in walk order; empty
+   * unless the scan was asked for them (`ScanOptions.others`).
+   */
+  others: readonly string[];
   /** True when the walk limit cut the scan. */
   walkCapped: boolean;
+}
+
+export interface ScanOptions {
+  /** Also list the files the provider does not claim; they count toward the walk limit. */
+  others?: boolean;
 }
 
 /** What git keeps (see `Runtime.gitFileList`), ready for the walk. */
@@ -100,6 +110,7 @@ export async function scanTree(
   runtime: Runtime,
   provider: LanguageProvider,
   root: string,
+  opts: ScanOptions = {},
 ): Promise<TreeScan> {
   const ignored = new Set(provider.ignoredDirs);
   const markers = new Set(provider.projectMarkers);
@@ -122,6 +133,7 @@ export async function scanTree(
   const projectDirs = new Set<string>();
   const listings = new Map<string, DirListing>();
   const candidates: string[] = []; // relative paths of files with the right extension
+  const others: string[] = [];
   let walked = 0;
   let walkCapped = false;
   // Level by level, with parallel readdir: a serial walk is 2.5x slower on large trees.
@@ -150,12 +162,13 @@ export async function scanTree(
               next.push(path);
           } else if (e.isFile && keepFile(rel, path)) {
             if (markers.has(e.name)) projectDirs.add(rel);
-            if (provider.languageIdFor(e.name) !== undefined) {
+            const claimed = provider.languageIdFor(e.name) !== undefined;
+            if (claimed || opts.others) {
               if (++walked > MAX_WALKED_FILES) {
                 walkCapped = true;
                 break;
               }
-              candidates.push(path);
+              (claimed ? candidates : others).push(path);
             }
           }
         }
@@ -171,7 +184,7 @@ export async function scanTree(
     level = next;
   }
 
-  return { projectDirs, candidates, listings, walkCapped };
+  return { projectDirs, candidates, others, listings, walkCapped };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { dirname, isInside, join, relative, resolve } from "../core/paths";
+import { dirname, isInside, join, resolve } from "../core/paths";
 import type { ToolCore, ToolResult } from "../core/tool-core";
 import { renderShellInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
@@ -30,6 +30,8 @@ import {
   unknownCommand,
   unknownFlag,
 } from "./format";
+import { type GrepFiles, grepCommand } from "./grep";
+import { fromCwd } from "./paths";
 
 export { HELP } from "./format";
 
@@ -61,6 +63,8 @@ export interface ShellDeps {
   isFile?(path: string): Promise<boolean>;
   /** Realpath of a path; the path itself when it cannot be resolved. */
   realpath(path: string): Promise<string>;
+  /** The files for `groot grep`; the command fails without it. */
+  grep?: GrepFiles;
 }
 
 /** Exit code when a name matches several symbols: the ready commands are on stdout. */
@@ -82,6 +86,21 @@ const FLAGS: Record<string, FlagKind> = {
   depth: "int",
   limit: "int",
   offset: "count",
+  fixed: "bool",
+  "ignore-case": "bool",
+  word: "bool",
+  "line-number": "bool",
+  tests: "bool",
+  files: "bool",
+};
+
+/** Short flags of `grep`, as ripgrep spells them; `-n` is accepted (lines are always numbered). */
+const SHORT: Record<string, string> = {
+  "-h": "help",
+  "-F": "fixed",
+  "-i": "ignore-case",
+  "-w": "word",
+  "-n": "line-number",
 };
 
 interface CommandSpec {
@@ -130,12 +149,21 @@ const COMMANDS: Record<string, CommandSpec> = {
     flags: ["dry-run"],
   },
   mv: { required: 2, optional: 0, usage: "groot mv <from> <to> [--dry-run]", flags: ["dry-run"] },
+  grep: {
+    required: 1,
+    optional: Number.POSITIVE_INFINITY,
+    usage:
+      "groot grep <pattern> [path …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N]",
+    flags: ["fixed", "ignore-case", "word", "line-number", "tests", "files", "limit", "offset"],
+  },
   instructions: { required: 0, optional: 0, usage: "groot instructions", flags: [] },
 };
 
 interface Parsed {
   positional: string[];
   flags: Map<string, number | true>;
+  /** The short form a flag was given as (`-i`), by its long name. */
+  shorts: Map<string, string>;
 }
 
 const fail = (stderr: string): ShellOutput => ({ stdout: "", stderr, code: 1 });
@@ -152,10 +180,18 @@ const answer = (stdout: string): ShellOutput => ({
 function parseArgv(argv: readonly string[]): Parsed | string {
   const positional: string[] = [];
   const flags = new Map<string, number | true>();
+  const shorts = new Map<string, string>();
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] as string;
-    if (a === "-h") {
-      flags.set("help", true);
+    // After `--` every argument is positional (a grep pattern that starts with `-`).
+    if (a === "--") {
+      positional.push(...argv.slice(i + 1));
+      break;
+    }
+    const short = Object.hasOwn(SHORT, a) ? SHORT[a] : undefined;
+    if (short !== undefined) {
+      flags.set(short, true);
+      if (short !== "help") shorts.set(short, a);
       continue;
     }
     if (!a.startsWith("-") || a === "-") {
@@ -183,7 +219,7 @@ function parseArgv(argv: readonly string[]): Parsed | string {
       return needsInteger(key, kind === "count");
     flags.set(key, n);
   }
-  return { positional, flags };
+  return { positional, flags, shorts };
 }
 
 /** Nearest folder with `.git` from `cwd`, else `cwd`. */
@@ -195,18 +231,6 @@ async function findRoot(deps: ShellDeps): Promise<string> {
     if (parent === dir) return deps.cwd;
     dir = parent;
   }
-}
-
-/** A path as the agent types it from its working directory. */
-function fromCwd(cwd: string, abs: string): string {
-  if (isInside(abs, cwd)) return relative(cwd, abs) || ".";
-  let up = cwd;
-  let prefix = "";
-  while (!isInside(abs, up) && dirname(up) !== up) {
-    up = dirname(up);
-    prefix += "../";
-  }
-  return isInside(abs, up) ? `${prefix}${relative(up, abs)}` : abs;
 }
 
 /** A word for a ready command, single-quoted when the shell would change it (`$state`, spaces). */
@@ -651,7 +675,12 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   if (cmd === undefined) return { stdout: `${HELP}\n`, stderr: "", code: 1 };
   const spec = Object.hasOwn(COMMANDS, cmd) ? COMMANDS[cmd] : undefined;
   if (!spec) return fail(unknownCommand(cmd));
-  for (const k of p.flags.keys()) if (!spec.flags.includes(k)) return fail(flagNotTaken(cmd, k));
+  for (const k of p.flags.keys()) {
+    if (spec.flags.includes(k)) continue;
+    // A short flag of another command (`groot refs -n`) is unknown here, as it was typed.
+    const short = p.shorts.get(k);
+    return fail(short ? unknownFlag(short) : flagNotTaken(cmd, k));
+  }
   if (rest.length < spec.required || rest.length > spec.required + spec.optional)
     return fail(`usage: ${spec.usage}`);
   if (cmd === "instructions") return answer(renderShellInstructions());
@@ -705,6 +734,22 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     }
     case "at":
       return atCommand(deps, root, rest, p.flags.has("no-body"));
+    case "grep": {
+      const [pattern, ...paths] = rest as [string, ...string[]];
+      const n = (k: string) => {
+        const v = p.flags.get(k);
+        return typeof v === "number" ? v : undefined;
+      };
+      return grepCommand(deps, root, pattern, paths, {
+        fixed: p.flags.has("fixed"),
+        ignoreCase: p.flags.has("ignore-case"),
+        word: p.flags.has("word"),
+        tests: p.flags.has("tests"),
+        files: p.flags.has("files"),
+        limit: n("limit"),
+        offset: n("offset"),
+      });
+    }
     case "outline": {
       const f = await file(rest[0] as string);
       if (typeof f !== "string") return f;

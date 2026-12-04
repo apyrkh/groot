@@ -1,0 +1,343 @@
+// `groot grep <pattern> [path …]`: a text search; each hit in a TS/JS file is shown under the
+// symbol that encloses it, from the server's document symbols (as `groot at`).
+
+import { SHELL_LOAD } from "../core/budget";
+import { escapeRegExp, MAX_WALKED_FILES } from "../core/dependents";
+import { isInside, relative, resolve } from "../core/paths";
+import { splitLines } from "../core/position";
+import { listTextFiles, MAX_TEXT_FILE_BYTES, readTextFile } from "../core/text-files";
+import type { LanguageProvider } from "../providers/types";
+import type { Runtime } from "../runtime";
+import type { OutlineData } from "../tools/outline";
+import { enclosingSymbol } from "./at";
+import { fileNotFound } from "./format";
+import {
+  formatGrep,
+  formatGrepFiles,
+  type GrepFile,
+  type GrepGroup,
+  type GrepHit,
+  type GrepNotes,
+  invalidPattern,
+  nothingToSearch,
+} from "./grep-format";
+import { fromCwd } from "./paths";
+import type { ShellDeps, ShellOutput } from "./shell";
+
+/** Hits (or files with `--files`) shown when `--limit` is not given. */
+export const GREP_LIMIT = 50;
+/**
+ * TS/JS files of one call that get their symbols: the one-shot budget of files opened by one
+ * step. Hits in further files of the page are shown without symbols, with a note.
+ */
+export const STRUCTURE_FILES = SHELL_LOAD.dependentFiles;
+/** Files read at once. */
+const READ_BATCH = 64;
+/** Outline calls at once, after the first one has started the server. */
+const OUTLINE_BATCH = 8;
+
+/** What `groot grep` needs from the host: the files of the root, and how to read them. */
+export interface GrepFiles {
+  /** The files of the root (see `listTextFiles`), relative to the root. */
+  list(root: string): Promise<{
+    code: readonly string[];
+    other: readonly string[];
+    walkCapped: boolean;
+  }>;
+  /** True for a file whose hits get symbols (the structure provider claims it). */
+  isCode(path: string): boolean;
+  /** True for a test file, by its path relative to the root. */
+  isTest(relPath: string): boolean;
+  /** See `readTextFile`. */
+  read(path: string): Promise<string | "large" | undefined>;
+  /** The walk limit, for the note when it was reached. */
+  walkLimit: number;
+  /** The size bound of `read`, in MB, for the note. */
+  maxMb: number;
+}
+
+/** The files of `groot grep` from the tree scan of `provider`, whose files get symbols. */
+export function grepFiles(runtime: Runtime, provider: LanguageProvider): GrepFiles {
+  return {
+    list: (root) => listTextFiles(runtime, provider, root),
+    isCode: (path) => provider.languageIdFor(path) !== undefined,
+    isTest: (rel) => provider.isTestFile?.(rel) ?? false,
+    read: (path) => readTextFile(runtime, path),
+    walkLimit: MAX_WALKED_FILES,
+    maxMb: MAX_TEXT_FILE_BYTES / (1024 * 1024),
+  };
+}
+
+export interface GrepFlags {
+  fixed: boolean;
+  ignoreCase: boolean;
+  word: boolean;
+  tests: boolean;
+  files: boolean;
+  limit?: number | undefined;
+  offset?: number | undefined;
+}
+
+export interface Matcher {
+  /** Finds the first match in one line. */
+  line: RegExp;
+  /** A fast test on the whole text; undefined when the pattern looks around (a line may differ). */
+  whole?: RegExp | undefined;
+}
+
+/** Letters, digits and `_` in any script: what `-w` takes as a word character, as ripgrep. */
+const WORD_CHAR = "[\\p{L}\\p{N}_]";
+
+/**
+ * The pattern as a JavaScript regex with the `u` flag (an unknown escape such as `\A` is an
+ * error, not a literal); `-F` escapes it, `-w` puts word bounds around it, `-i` ignores case.
+ */
+export function compilePattern(
+  pattern: string,
+  opts: { fixed: boolean; ignoreCase: boolean; word: boolean },
+): Matcher | { error: string } {
+  const body = opts.fixed ? escapeRegExp(pattern) : pattern;
+  const flags = opts.ignoreCase ? "iu" : "u";
+  try {
+    // The pattern alone first, so the reason names the pattern, not the word bounds.
+    new RegExp(body, flags);
+    const src = opts.word ? `(?<!${WORD_CHAR})(?:${body})(?!${WORD_CHAR})` : body;
+    const lookaround = opts.word || (!opts.fixed && /\(\?<?[=!]/.test(pattern));
+    return {
+      line: new RegExp(src, flags),
+      whole: lookaround ? undefined : new RegExp(src, `${flags}m`),
+    };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    const reason = msg.replace(/^Invalid regular expression: (\/.*\/[a-z]*: )?/, "");
+    return { error: invalidPattern(pattern, reason) };
+  }
+}
+
+/** The lines of `text` with a match, in order; the first match of each line. */
+export function searchText(text: string, m: Matcher): GrepHit[] {
+  if (m.whole && !m.whole.test(text)) return [];
+  const out: GrepHit[] = [];
+  splitLines(text).forEach((line, i) => {
+    const r = m.line.exec(line);
+    if (r) out.push({ line: i + 1, text: line, column: r.index, length: r[0].length });
+  });
+  return out;
+}
+
+/**
+ * Hits of one file grouped by the smallest symbol that holds each line (the rule of `groot
+ * at`), or `top level`. Groups are in the order of their first hit.
+ */
+export function groupHits(nodes: OutlineData["nodes"], hits: readonly GrepHit[]): GrepGroup[] {
+  const groups = new Map<
+    string,
+    { symbol?: GrepGroup["symbol"]; parent?: GrepGroup["parent"]; hits: GrepHit[] }
+  >();
+  for (const h of hits) {
+    const found = enclosingSymbol(nodes, h.line);
+    const key = found
+      ? `${found.symbol.startLine}\0${found.symbol.line}\0${found.symbol.name}`
+      : "";
+    let g = groups.get(key);
+    if (!g) {
+      g = found ? { symbol: found.symbol, parent: found.parent, hits: [] } : { hits: [] };
+      groups.set(key, g);
+    }
+    g.hits.push(h);
+  }
+  return [...groups.values()].map((g) =>
+    g.symbol
+      ? {
+          symbol: pick(g.symbol),
+          ...(g.parent ? { parent: pick(g.parent) } : {}),
+          hits: g.hits,
+        }
+      : { hits: g.hits },
+  );
+}
+
+const pick = (n: { label: string; name: string; startLine: number; endLine: number }) => ({
+  label: n.label,
+  name: n.name,
+  startLine: n.startLine,
+  endLine: Math.max(n.startLine, n.endLine),
+});
+
+interface Searched {
+  /** Path relative to the root. */
+  rel: string;
+  abs: string;
+  code: boolean;
+  test: boolean;
+  hits: GrepHit[];
+}
+
+const fail = (stderr: string): ShellOutput => ({ stdout: "", stderr, code: 1 });
+
+/** Display order: TS/JS before other files, non-test before test files, then by path. */
+function order(a: Searched, b: Searched): number {
+  return (
+    Number(b.code) - Number(a.code) ||
+    Number(a.test) - Number(b.test) ||
+    (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0)
+  );
+}
+
+/** Runs `groot grep`. Exit 0 with hits, 1 with none (stdout says so) or on an error. */
+export async function grepCommand(
+  deps: ShellDeps,
+  root: string,
+  pattern: string,
+  paths: readonly string[],
+  flags: GrepFlags,
+): Promise<ShellOutput> {
+  const g = deps.grep;
+  if (!g) return fail("grep is not available in this build");
+  const matcher = compilePattern(pattern, flags);
+  if ("error" in matcher) return fail(matcher.error);
+
+  // The scope: the given files and folders, else the working directory.
+  const folders: string[] = [];
+  const files: string[] = [];
+  for (const typed of paths.length > 0 ? paths : ["."]) {
+    const abs = resolve(deps.cwd, typed);
+    if (!(await deps.exists(abs))) return fail(fileNotFound(typed));
+    if (deps.isFile ? await deps.isFile(abs) : false) files.push(abs);
+    else folders.push(abs);
+  }
+  const listing = await g.list(root);
+  const chosen = new Map<string, Searched>();
+  const add = (rel: string, code: boolean, test: boolean) => {
+    if (!chosen.has(rel)) chosen.set(rel, { rel, abs: resolve(root, rel), code, test, hits: [] });
+  };
+  // A file given by name is searched even when git or groot would leave it out (as ripgrep
+  // does), and even when it is a test file.
+  for (const abs of files)
+    add(isInside(abs, root) ? relative(root, abs) : abs, g.isCode(abs), false);
+  for (const folder of folders) {
+    const before = chosen.size;
+    for (const [list, code] of [
+      [listing.code, true],
+      [listing.other, false],
+    ] as const)
+      for (const rel of list)
+        if (isInside(resolve(root, rel), folder)) add(rel, code, g.isTest(rel));
+    // A folder argument with nothing kept under it is a mistake, not "no hits".
+    if (paths.length > 0 && chosen.size === before && !listedUnder(chosen, root, folder))
+      return fail(nothingToSearch(fromCwd(deps.cwd, folder)));
+  }
+
+  const notes: GrepNotes = {};
+  let large = 0;
+  let binary = 0;
+  const all = [...chosen.values()].sort(order);
+  for (let i = 0; i < all.length; i += READ_BATCH) {
+    await Promise.all(
+      all.slice(i, i + READ_BATCH).map(async (f) => {
+        const text = await g.read(f.abs);
+        if (text === undefined) return;
+        if (text === "large") {
+          large++;
+          return;
+        }
+        if (text.includes("\u0000")) {
+          if ((matcher.whole ?? matcher.line).test(text)) binary++;
+          return;
+        }
+        f.hits = searchText(text, matcher);
+      }),
+    );
+  }
+  if (large > 0) notes.large = { files: large, mb: g.maxMb };
+  if (binary > 0) notes.binary = binary;
+  if (listing.walkCapped) notes.walkCapped = g.walkLimit;
+
+  const withHits = all.filter((f) => f.hits.length > 0);
+  const kept = flags.tests ? withHits : withHits.filter((f) => !f.test);
+  if (!flags.tests) {
+    const left = withHits.filter((f) => f.test);
+    if (left.length > 0)
+      notes.tests = { hits: left.reduce((n, f) => n + f.hits.length, 0), files: left.length };
+  }
+  const total = kept.reduce((n, f) => n + f.hits.length, 0);
+  const limit = flags.limit ?? GREP_LIMIT;
+  const offset = flags.offset ?? 0;
+  const shown = (abs: string) => fromCwd(deps.cwd, abs);
+  const exit = (stdout: string): ShellOutput => ({ stdout, stderr: "", code: total > 0 ? 0 : 1 });
+
+  if (flags.files)
+    return exit(
+      formatGrepFiles({
+        total,
+        files: kept.length,
+        offset,
+        page: kept
+          .slice(offset, offset + limit)
+          .map((f) => ({ path: shown(f.abs), code: f.code, hits: f.hits.length })),
+        notes,
+      }),
+    );
+
+  // The page, by hit: files in display order, hits in line order.
+  const page: { file: Searched; hits: GrepHit[] }[] = [];
+  let skip = offset;
+  let room = limit;
+  let moreHits = 0;
+  let moreFiles = 0;
+  for (const f of kept) {
+    const from = Math.min(skip, f.hits.length);
+    skip -= from;
+    const take = f.hits.slice(from, from + room);
+    room -= take.length;
+    if (take.length > 0) page.push({ file: f, hits: take });
+    const rest = f.hits.length - from - take.length;
+    if (rest > 0 && skip === 0) {
+      moreHits += rest;
+      moreFiles++;
+    }
+  }
+
+  // Symbols for the TS/JS files of the page, at most `STRUCTURE_FILES` of them.
+  const codeFiles = page.filter((p) => p.file.code).map((p) => p.file.abs);
+  const withSymbols = codeFiles.slice(0, STRUCTURE_FILES);
+  const outlines = new Map<string, OutlineData | undefined>();
+  const outline = async (abs: string) => {
+    const res = await deps.core.run("outline", { file: abs }, { root });
+    outlines.set(abs, res.isError ? undefined : (res.data as OutlineData | undefined));
+  };
+  // The first call starts the server alone; the rest share it.
+  if (withSymbols.length > 0) await outline(withSymbols[0] as string);
+  for (let i = 1; i < withSymbols.length; i += OUTLINE_BATCH)
+    await Promise.all(withSymbols.slice(i, i + OUTLINE_BATCH).map(outline));
+  if (codeFiles.length > withSymbols.length)
+    notes.unstructured = { files: codeFiles.length - withSymbols.length, bound: STRUCTURE_FILES };
+  const failed = withSymbols.filter((abs) => outlines.get(abs) === undefined).length;
+  if (failed > 0) notes.failed = failed;
+
+  const out: GrepFile[] = page.map(({ file, hits }) => {
+    const data = outlines.get(file.abs);
+    return {
+      path: shown(file.abs),
+      code: file.code,
+      hits,
+      ...(data ? { groups: groupHits(data.nodes, hits) } : {}),
+    };
+  });
+  return exit(
+    formatGrep({
+      total,
+      files: kept.length,
+      offset,
+      page: out,
+      more: { hits: moreHits, files: moreFiles },
+      notes,
+    }),
+  );
+}
+
+/** True when some kept file was already chosen under `folder` (by an earlier argument). */
+function listedUnder(chosen: ReadonlyMap<string, Searched>, root: string, folder: string): boolean {
+  for (const rel of chosen.keys()) if (isInside(resolve(root, rel), folder)) return true;
+  return false;
+}
