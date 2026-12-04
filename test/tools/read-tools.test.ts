@@ -117,11 +117,10 @@ describe("read tools on the single-package fixture", () => {
       line: 3,
       symbol: "add",
     });
-    await golden(call, "single-hover-occurrence", "lsp_hover", {
-      file: "src/index.ts",
+    await golden(call, "single-hover-column", "lsp_hover", {
+      file: "src/other.ts",
       line: 3,
-      symbol: "total",
-      occurrence: 1,
+      column: 21,
     });
   }, 60_000);
 
@@ -131,11 +130,11 @@ describe("read tools on the single-package fixture", () => {
     writeFileSync(`${fx.dir}/src/many.ts`, `import { add } from "./math";\n${uses.join("\n")}\n`);
     const args = { file: "src/math.ts", line: 1, symbol: "add", limit: 5, offset: 10 };
     const last = (await call("lsp_references", args)).text;
-    expect(last).toContain("snippets=true for source lines");
+    expect(last).toContain("--snippets for source lines");
     expect(last).not.toContain("export const");
     const on = (await call("lsp_references", { ...args, snippets: true })).text;
     expect(on).toContain("export const");
-    expect(on).not.toContain("snippets=true");
+    expect(on).not.toContain("--snippets");
   }, 60_000);
 
   test("an outside edit of the target file is seen by the next call", async () => {
@@ -299,11 +298,11 @@ describe("lsp_definition kinds with the fake server", () => {
 
   test("a server without the capability gives a one-line error", async () => {
     expect(await run({}, { kind: "type" })).toEqual({
-      text: "this language server has no type definition support; use lsp_hover",
+      text: "this language server has no type definition support; use groot hover",
       isError: true,
     });
     expect(await run({}, { kind: "implementation" })).toEqual({
-      text: "this language server has no implementation support; use lsp_references",
+      text: "this language server has no implementation support; use groot refs",
       isError: true,
     });
     // The default kind still works.
@@ -320,7 +319,7 @@ describe("lsp_definition kinds with the fake server", () => {
     expect(page.text).toContain("alpha → a.fake:4:1");
     expect(page.text).not.toContain("more");
     const first = await run({ kinds: true }, { kind: "type" });
-    expect(first.text).toContain("+2 more → offset=5");
+    expect(first.text).toContain("+2 more → --offset 5");
   }, 20_000);
 
   test("a bad kind is rejected", async () => {
@@ -376,7 +375,7 @@ describe("warming note", () => {
     );
     expect(res.isError).toBeUndefined();
     expect(res.text).toMatch(
-      /^alpha → a\.fake:1:1\n {2}alpha\n\(server warming up, 0\.\ds — retry\)$/,
+      /^alpha → a\.fake:1:1\n {2}alpha\n\(the language server was still loading after 0\.\d s; the answer may be incomplete; repeat the command\)$/,
     );
 
     // References do not wait a second and third time once the cap was hit.
@@ -388,6 +387,8 @@ describe("warming note", () => {
       { root: env.root },
     );
     expect(Date.now() - t0).toBeLessThan(800);
-    expect(refs.text).toMatch(/\(server warming up, 0\.\ds — retry\)$/);
+    expect(refs.text).toMatch(
+      /\(the language server was still loading after 0\.\d s; the answer may be incomplete; repeat the command\)$/,
+    );
   }, 20_000);
 });

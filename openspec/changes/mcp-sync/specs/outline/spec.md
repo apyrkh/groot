@@ -1,5 +1,20 @@
 ## MODIFIED Requirements
 
+### Requirement: Server answers
+A flat answer (`SymbolInformation[]`) SHALL be listed with every symbol at the top level, named `container.name` when it has a container. When the server has no `documentSymbol` capability, the call SHALL fail with a one-line error. A file that is not found, or that no provider claims, SHALL fail with a one-line error like the other file tools. The client SHALL announce support for hierarchical document symbols.
+
+#### Scenario: Flat answer
+- **WHEN** the server answers with a flat list
+- **THEN** all symbols are listed at the top level in line order
+
+#### Scenario: No capability
+- **WHEN** the server has no `documentSymbol` capability
+- **THEN** the result is an error: `this language server has no outline support; read the file`
+
+#### Scenario: Missing file
+- **WHEN** the file does not exist
+- **THEN** the result is a one-line error naming the file
+
 ### Requirement: Output shape
 The first line SHALL be `<file> — N symbols` (`1 symbol`, or `<file> — no symbols`), where the file is relative to the root and N counts the listed symbols. Then one line per symbol in source order (by the line of its name), siblings sorted by line: the indent is two spaces per nesting level, then the 1-based line of the symbol's name, two spaces, the label and the name. A constructor named `constructor` is not named twice. Symbols deeper than `depth` SHALL NOT be listed; one last line `+N nested → --depth <depth+1>` SHALL say how many were cut, or `+N nested below --depth 6 → read the file for them` at the largest depth.
 

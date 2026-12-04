@@ -38,14 +38,12 @@ const definitionArgs: readonly ArgSpec[] = [
     type: "string",
     enum: KINDS,
     default: "definition",
-    description: "type: of the value. implementation: of an interface/method",
   },
   {
     name: "offset",
     type: "integer",
     min: 0,
     default: 0,
-    description: "Targets to skip",
   },
   bodyArg,
 ];
@@ -58,8 +56,8 @@ const METHODS: Record<DefinitionKind, string> = {
 
 const NO_SUPPORT: Record<DefinitionKind, string | undefined> = {
   definition: undefined,
-  type: "this language server has no type definition support; use lsp_hover",
-  implementation: "this language server has no implementation support; use lsp_references",
+  type: "this language server has no type definition support; use groot hover",
+  implementation: "this language server has no implementation support; use groot refs",
 };
 
 const placeKey = (p: Place) => `${p.path}:${p.line}:${p.column}`;
@@ -74,7 +72,6 @@ const byPosition = (
 
 export const definitionTool: ToolSpec = {
   name: "lsp_definition",
-  description: "Where a symbol is defined, with its signature line. kind: type or implementations.",
   args: [...positionArgs, ...definitionArgs],
   async run(ctx, args) {
     const kind = args.kind as DefinitionKind;
@@ -199,14 +196,14 @@ export const definitionTool: ToolSpec = {
     }
     return {
       text: formatDefinition({
-        root: handle.root,
+        root: ctx.base(handle.root),
         symbol: found.symbol,
         at: found.at,
         targets,
         kind,
         offset,
         ...(body?.index === undefined && body ? { noBody: body.none } : {}),
-        notes: trailer(found.notes, warmingMs),
+        notes: trailer(found.notes, warmingMs, ctx.oneShot),
       }),
       data: { places } satisfies DefinitionData,
     };

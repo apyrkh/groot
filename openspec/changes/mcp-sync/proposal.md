@@ -33,7 +33,7 @@ None.
 - `shell-command`: new commands and flags; the place with a column; paths from the working directory; the `def` argument rule; one wording; the instructions command; one-shot notes.
 - `agent-guide`: replaced. One instructions source with a shell form and an MCP form.
 - `tool-core`: no JSON schema from the argument table; the warming note.
-- `read-tools`, `rename`, `file-move`, `outline`, `workspace-symbol`: hints, notes and errors in the one wording.
+- `read-tools`, `rename`, `file-move`, `outline`, `workspace-symbol`, `diagnostics`: hints, notes and errors in the one wording; a file whose check did not finish is never called clean.
 - `position-resolution`: no `occurrence`.
 - `symbol-brief`: reached as `groot brief`, not as a listed tool.
 - `benchmark`: the groot flows send command lines; numbers of the typed tools are history.

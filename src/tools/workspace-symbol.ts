@@ -162,7 +162,7 @@ export async function searchWorkspaceSymbols(
       const match: SymbolMatch = {
         name: s.containerName ? `${s.containerName}.${s.name}` : s.name,
         label,
-        path: displayPath(handle.root, path),
+        path: displayPath(ctx.base(handle.root), path),
         ...(index !== undefined ? { line: index + 1 } : {}),
         file: path,
         lineText,
@@ -179,21 +179,19 @@ export async function searchWorkspaceSymbols(
     if (note) notes.push(note);
     if (space.warmingMs !== undefined) warmingMs = Math.max(warmingMs ?? 0, space.warmingMs);
   }
-  return { entries, total, notes: trailer(notes, warmingMs), exact, exactCut };
+  return { entries, total, notes: trailer(notes, warmingMs, ctx.oneShot), exact, exactCut };
 }
 
 export const workspaceSymbolTool: ToolSpec = {
   name: "lsp_workspace_symbol",
-  description: "Find symbols by name in the workspace; no file needed.",
   args: [
-    { name: "query", type: "string", required: true, description: "Name or part of one" },
+    { name: "query", type: "string", required: true },
     {
       name: "limit",
       type: "integer",
       default: 20,
       min: 1,
       max: WORKSPACE_SYMBOL_MAX_LIMIT,
-      description: "Max matches",
     },
   ],
   async run(ctx, args) {

@@ -1,7 +1,7 @@
 # position-resolution Specification
 
 ## Purpose
-Turn the loose tool input `file + line + symbol [+ column] [+ occurrence]` into one exact LSP position, using the synced document text. This is the A2 resolution rules.
+Turn the loose input `file + line + symbol [+ column]` into one exact LSP position, using the synced document text. This is the A2 resolution rules.
 
 ## Requirements
 

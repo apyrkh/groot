@@ -67,19 +67,19 @@ describe("formatOutline", () => {
     expect(text.split("\n")).toHaveLength(OUTLINE_MAX_LINES + 2);
     expectGolden("fmt-outline-cap", text.split("\n").slice(-3).join("\n"));
     expect(formatOutline({ file: "big.ts", nodes: many, depth: 1 }).split("\n").at(-1)).toBe(
-      "+20 more symbols from line 301 → Read from there",
+      "+20 more symbols from line 301 → read from there",
     );
   });
   test("no depth hint past the largest depth", () => {
     let deep = n(7, "property", "g");
     for (const name of ["f", "e", "d", "c", "b", "a"]) deep = n(1, "property", name, [deep]);
     const text = formatOutline({ file: "a.ts", nodes: [deep], depth: OUTLINE_MAX_DEPTH });
-    expect(text.split("\n").at(-1)).toBe("+1 nested below depth=6 → Read for them");
+    expect(text.split("\n").at(-1)).toBe("+1 nested below --depth 6 → read the file for them");
     expect(
       formatOutline({ file: "a.ts", nodes: [deep], depth: 5 })
         .split("\n")
         .at(-1),
-    ).toBe("+2 nested → depth=6");
+    ).toBe("+2 nested → --depth 6");
   });
   test("notes follow", () => {
     expect(
@@ -313,6 +313,6 @@ describe("outline with the fake server", () => {
   test("no documentSymbol capability", async () => {
     const res = await run({});
     expect(res.isError).toBe(true);
-    expect(res.text).toBe("this language server has no outline support; use Read");
+    expect(res.text).toBe("this language server has no outline support; read the file");
   });
 });

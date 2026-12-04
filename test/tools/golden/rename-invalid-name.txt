@@ -1,1 +1,1 @@
-bad argument "newName": must not be empty or contain whitespace
+bad new name: must not be empty or contain whitespace

@@ -1,7 +1,12 @@
 import type { ArgSpec } from "../core/args";
 import type { UnsearchedFile } from "../core/dependents";
 import { ignoredSegment } from "../core/ignored";
-import { dryRunWord, unsearchedNotes, unsearchedRefusal, warmingNote } from "../core/notes";
+import {
+  importingRefusal,
+  loadingRefusal,
+  unsearchedNotes,
+  unsearchedRefusal,
+} from "../core/notes";
 import { isInside } from "../core/paths";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
@@ -18,36 +23,25 @@ import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import { isResult, type Located, locate, positionArgs, toLocations } from "./common";
 import { formatRename, type RenameFile } from "./format/rename";
-import { displayPath, trailer } from "./format/shared";
+import { displayPath, type PathBase, showPaths, trailer } from "./format/shared";
 
 const renameArgs: readonly ArgSpec[] = [
-  { name: "newName", type: "string", required: true, description: "New name" },
+  { name: "newName", type: "string", required: true },
   {
     name: "dryRun",
     type: "boolean",
     default: false,
-    description: "Preview, write nothing",
   },
 ];
 
 const CAPPED_NOTE =
-  "(not every dependent project was loaded, uses there may be missed — check with lsp_references or lsp_diagnostics)";
+  "(not every dependent project was loaded, uses there may be missed — check with groot refs or groot check)";
 
 /** Directories whose files are never edited, whatever the provider says. */
 const ALWAYS_PROTECTED = [".git"];
 
 const err = (text: string): ToolResult => ({ text, isError: true });
 
-/**
- * Data of a rename refused because files that use the name are in projects left unloaded
- * (root-relative paths), so a one-shot front end can word its own way on.
- */
-export interface RenameUnsearched {
-  symbol: string;
-  files: string[];
-  /** More separate projects than can stay loaded at once: repeat calls do not help. */
-  tooMany: boolean;
-}
 /** Error text without the JSON-RPC wrapper ("Request x failed with message: ..."). */
 const message = (e: unknown) =>
   (e instanceof Error ? e.message : String(e)).replace(/^Request \S+ failed with message: /, "");
@@ -77,18 +71,17 @@ function nameFromPrepare(prep: PrepareResult, text: string): string | undefined 
 
 export const renameTool: ToolSpec = {
   name: "lsp_rename",
-  description: "Rename a symbol everywhere and write it to disk.",
-  alwaysLoad: true,
   args: [...positionArgs, ...renameArgs],
   async run(ctx, args) {
     const newName = args.newName as string;
     const dryRun = args.dryRun === true;
     if (newName === "" || /\s/.test(newName)) {
-      return err(`bad argument "newName": must not be empty or contain whitespace`);
+      return err("bad new name: must not be empty or contain whitespace");
     }
     const found = await locate(ctx, args);
     if (isResult(found)) return found;
     const { handle } = found.server;
+    const base = ctx.base(handle.root);
 
     let warmingMs = found.server.warmingMs;
     let unsearched: readonly UnsearchedFile[] = [];
@@ -98,31 +91,15 @@ export const renameTool: ToolSpec = {
       if (!deps.ready) warmingMs = deps.ms;
       // The walk limit leaves files unread: the unsearched list cannot name them.
       if (deps.walkCapped || (deps.capped && deps.unsearched.length === 0)) notes.push(CAPPED_NOTE);
-      unsearched = deps.unsearched;
-      if (unsearched.length > 0 && !dryRun) {
-        const data: RenameUnsearched = {
-          symbol: found.symbol,
-          files: unsearched.map((f) => f.path),
-          tooMany: deps.tooMany,
-        };
-        return {
-          ...err(unsearchedRefusal(unsearched, found.symbol, deps.tooMany, ctx.oneShot)),
-          data,
-        };
-      }
-      notes.push(...unsearchedNotes(unsearched, found.symbol, deps.tooMany, ctx.oneShot));
+      unsearched = deps.unsearched.map((f) => ({ ...f, path: displayPath(base, f.path) }));
+      if (unsearched.length > 0 && !dryRun)
+        return err(unsearchedRefusal(unsearched, found.symbol, deps.tooMany, ctx.oneShot));
+      notes.push(...unsearchedNotes(unsearched, deps.tooMany, ctx.oneShot));
     }
-    if (found.server.importStuck && !dryRun) {
-      // The core adds the stuck-import note to this answer.
-      return err(
-        `rename not started: the server has not finished importing the project, so the edit could be incomplete. Use ${dryRunWord(ctx.oneShot)} to see the edits known now, or retry after the import finishes (groot_status)`,
-      );
-    }
-    if (warmingMs !== undefined && !dryRun) {
-      return err(
-        `rename not started: the server is still warming up, the edit could be incomplete. ${warmingNote(warmingMs)} (${dryRunWord(ctx.oneShot)} shows what is known now)`,
-      );
-    }
+    // The core adds the stuck-import note to this answer.
+    if (found.server.importStuck && !dryRun) return err(importingRefusal("rename"));
+    if (warmingMs !== undefined && !dryRun)
+      return err(loadingRefusal("rename", warmingMs, ctx.oneShot));
 
     const protectedDirs = [...ALWAYS_PROTECTED, ...handle.provider.ignoredDirs];
     const target = await declarationOf(ctx, found, protectedDirs);
@@ -151,7 +128,7 @@ export const renameTool: ToolSpec = {
     if (oldName === newName)
       return err(`new name is the same as the old name (${oldName}); nothing to do`);
     const invalid = handle.provider.validateNewName?.(newName, oldName);
-    if (invalid) return err(`bad argument "newName": ${invalid}`);
+    if (invalid) return err(`bad new name: ${invalid}`);
 
     // A parallel call may sync an open file after the server computed the edit; the store
     // then holds newer text than the edit was made for, so the guard alone would not see it.
@@ -172,6 +149,7 @@ export const renameTool: ToolSpec = {
 
     const parsed = await parseWorkspaceEdit(edit, {
       root: handle.root,
+      shown: (p) => displayPath(base, p),
       protectedDirs,
       ...(handle.provider.ignoredBesideBuildFile
         ? { protectedBeside: handle.provider.ignoredBesideBuildFile }
@@ -185,7 +163,7 @@ export const renameTool: ToolSpec = {
     if (parsed.files.length === 0)
       return err("the server returned an empty edit; nothing to rename");
 
-    const planned = await plan(handle, parsed.files, oldName, newName, versions);
+    const planned = await plan(handle, base, parsed.files, oldName, newName, versions);
     if ("error" in planned) return err(planned.error);
 
     // On the text before the write, so the edit positions match.
@@ -227,32 +205,39 @@ export const renameTool: ToolSpec = {
             const path = w.moveTo ?? w.path;
             await handle.sync(path).catch((e: unknown) => {
               ctx.logger.warn(
-                `lsp_rename: sync after the write failed for ${displayPath(handle.root, path)}: ${message(e)}`,
+                `rename: sync after the write failed for ${displayPath(base, path)}: ${message(e)}`,
               );
             });
           }
         }
         return r;
       });
-      if (!res.ok) return err(res.error.replaceAll(`${handle.root}/`, ""));
+      if (!res.ok)
+        return err(
+          showPaths(
+            res.error,
+            base,
+            planned.writes.flatMap((w) => (w.moveTo ? [w.path, w.moveTo] : [w.path])),
+          ),
+        );
       if (ctx.signal.aborted) {
-        const names = planned.files.map((f) => displayPath(handle.root, f.path));
+        const names = planned.files.map((f) => displayPath(base, f.path));
         // The client may ignore the answer of a cancelled call, so log it too.
         ctx.logger.warn(
-          `lsp_rename ${oldName} -> ${newName} was cancelled during the write and applied: ${names.join(", ")}`,
+          `rename ${oldName} -> ${newName} was cancelled during the write and applied: ${names.join(", ")}`,
         );
         cancelNote = "(cancel arrived during the write; the rename was applied)";
       }
     }
     return {
       text: formatRename({
-        root: handle.root,
+        root: base,
         oldName,
         newName,
         files: planned.files,
         applied: !dryRun,
         mentions,
-        notes: [...(cancelNote ? [cancelNote] : []), ...trailer(notes, warmingMs)],
+        notes: [...(cancelNote ? [cancelNote] : []), ...trailer(notes, warmingMs, ctx.oneShot)],
       }),
     };
   },
@@ -324,6 +309,7 @@ async function declarationOf(
 
 async function plan(
   handle: ServerHandle,
+  base: PathBase,
   files: readonly FileEdits[],
   oldName: string,
   newName: string,
@@ -331,12 +317,7 @@ async function plan(
 ): Promise<{ writes: FileWrite[]; files: RenameFile[] } | { error: string }> {
   const writes: FileWrite[] = [];
   const listed: RenameFile[] = [];
-  const rels = new Map(
-    files.map((f) => [
-      f.path,
-      f.path.startsWith(`${handle.root}/`) ? f.path.slice(handle.root.length + 1) : f.path,
-    ]),
-  );
+  const rels = new Map(files.map((f) => [f.path, displayPath(base, f.path)]));
   // Snapshots of open files first: a later sync refreshes them, and a change on disk
   // after the server computed the edit must stay visible to the guard.
   const snaps = new Map(files.map((f) => [f.path, handle.snapshot(f.path)]));
@@ -356,7 +337,7 @@ async function plan(
     const before = versions.get(f.path);
     if (before !== undefined && snap.version !== before) {
       return {
-        error: `rename aborted, nothing written: ${rel} changed while the edit was computed (retry)`,
+        error: `rename aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
       };
     }
     // A wide edit that only renames uses inside it becomes one edit per use.
@@ -364,14 +345,14 @@ async function plan(
     const located = locateEdits(snap.text, edits);
     if (!located) {
       return {
-        error: `rename aborted, nothing written: the edit does not fit ${rel} (changed on disk? retry)`,
+        error: `rename aborted, nothing written: the edit does not fit ${rel} (changed on disk? run the command again)`,
       };
     }
     // Every edit must replace exactly the symbol text. This also catches a file or string
     // rename that a server may offer for a module path, which would break the import.
     if (located.some((e) => snap.text.slice(e.start, e.end) !== oldName)) {
       return {
-        error: `rename aborted, nothing written: ${rel} does not match "${oldName}" at the edit (changed on disk, or not a symbol rename; retry)`,
+        error: `rename aborted, nothing written: ${rel} does not match "${oldName}" at the edit (changed on disk, or not a symbol rename; run the command again)`,
       };
     }
     writes.push({

@@ -13,7 +13,7 @@ The tool SHALL use the server only when it declared `workspace/willRenameFiles` 
 
 #### Scenario: New package on jdtls
 - **WHEN** a dry run moves a Java file into a folder that does not exist
-- **THEN** the result is the engine's error (run without dryRun: the tool creates the folder first), and no file changes
+- **THEN** the result is the engine's error (run without `--dry-run`: `groot mv` creates the folder first), and no file changes
 
 #### Scenario: New package on jdtls, real move
 - **WHEN** a real move puts a Java file into a folder that does not exist

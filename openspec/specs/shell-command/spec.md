@@ -1,7 +1,7 @@
 # shell-command Specification
 
 ## Purpose
-The `groot` shell command gives a coding agent in a shell the same code intelligence as the MCP tools: find uses, read a definition, outline a file, find symbols, rename a symbol and move a file, addressed by a symbol name, with one short answer per call.
+The `groot` command line is the one API of groot: find uses, read a definition, outline a file, find symbols, search text, check files, rename a symbol and move a file, addressed by a symbol name, with one short answer per call. An agent sends it in a shell (the `groot` bin) or over MCP (the `groot` tool); both give the same text.
 
 ## Requirements
 

@@ -1,6 +1,6 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: v0.7.0 built, 2026-12-04 (D9 items 1-5 and 8, and the fixes #81, #82, #83, #87, plus the release change `release-v0-7`, PR #86; the npm publish and the git tag are the user's steps and are not done). D9 item 6 (`dogfood-rescan`) is still open. v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.7.0 built, 2026-12-04, with one API since the change `mcp-sync` (the command line is the API; the MCP server has two tools, `groot` and `groot_status`, and takes the same command lines; see "One API (mcp-sync, 2026-12-04)" in D9). Before that change: (D9 items 1-5 and 8, and the fixes #81, #82, #83, #87, plus the release change `release-v0-7`, PR #86; the npm publish and the git tag are the user's steps and are not done). D9 item 6 (`dogfood-rescan`) is still open. v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
 > **Current build order: D9** (v0.7, planned on 2026-12-04 with the user. D8 is closed; D7 is done, version 0.6.0)
@@ -10,8 +10,8 @@
 
 ## 0. One-liner
 
-`groot-mcp` is a low-token **LSP-over-MCP server** for CLI coding agents.
-It gives any MCP client one small, language-agnostic set of code-intelligence tools ("one root interface for any language"), backed by real language servers.
+`groot-mcp` is low-token **code navigation by a real language server** for CLI coding agents.
+It has one API, a command line (`groot refs <name>`), sent in a shell or over MCP ("one root interface"), backed by real language servers.
 
 ### Who it is for
 
@@ -22,9 +22,9 @@ It gives any MCP client one small, language-agnostic set of code-intelligence to
 
 - **Works with any MCP client.** Claude Code's built-in `LSP` tool only works inside Claude Code.
 - **Fewest tokens per answer.** Compact plain-text output, grouped and truncated with counts. Competitors return raw JSON or full source.
-- **Agent-friendly addressing.** `file + line + symbol`, no exact columns needed.
+- **Agent-friendly addressing.** By name. A place (`<file>[:<line>[:<col>]]`) only when groot lists several matches; `at <file>:<line>` for a line. (Until `mcp-sync`: `file + line + symbol`.)
 - **Zero-config for TS/JS.** It uses the project's TypeScript when it can and falls back to a bundled server.
-- **Small, stable tool surface.** Serena has a large surface that clashes with other servers' tool names. We stay small and grow through compound tools (Part B).
+- **Small, stable tool surface.** Serena has a large surface that clashes with other servers' tool names. The MCP server has two tools (`groot`, `groot_status`); the surface that grows is the command list.
 
 ### Landscape (for reference)
 
@@ -39,16 +39,16 @@ It gives any MCP client one small, language-agnostic set of code-intelligence to
 
 | Topic | Decision |
 |---|---|
-| Positioning | Client-agnostic MCP, tested first on Claude Code. The main KPI is safe refactors and precise answers; tokens are second. Some extra tokens are fine when they buy precision (the user's decision, 2026-12-02, after the `ab-test` data). All tools stay; the README leads with refactors and claims token savings only where measured (A/B rerun: renames and multi-site callers) or for tool output, never for small lookups (user, 2026-12-02). Old KPI until then: fewest tokens per answer |
+| Positioning | Client-agnostic MCP, tested first on Claude Code. The main KPI is safe refactors and precise answers; tokens are second. Some extra tokens are fine when they buy precision (the user's decision, 2026-12-02, after the `ab-test` data). All capabilities stay, as commands (`mcp-sync`, 2026-12-04; before: "all tools stay"); the README leads with refactors and claims token savings only where measured (A/B rerun: renames and multi-site callers) or for tool output, never for small lookups (user, 2026-12-02). A number measured on the 10 typed tools is history, not a claim. Old KPI until then: fewest tokens per answer |
 | Target | groot does not try to beat `rg`/`tsc` on tiny repos: there, built-in CLI tools are faster and cheaper. It pays off on medium and large repos with path aliases, barrel re-exports, overloaded names and multi-file refactors. Keep formatting and heuristics simple and tune them for those cases; never add tricks to save a few tokens on tiny outputs |
-| Symbol addressing | `file + line + symbol`, optional `column` / `occurrence` |
-| `lsp_rename` | Applies edits to disk and returns a compact summary. `dryRun: true` previews |
+| Symbol addressing | By name; a place (`<file>[:<line>[:<col>]]`) when groot lists several matches; `at <file>:<line>` for a line. groot never picks among several matches (changed by `mcp-sync`, 2026-12-04; before: `file + line + symbol`, optional `column` / `occurrence`) |
+| `rename` | Applies edits to disk and returns a compact summary. `--dry-run` previews. The same over MCP, through the one `groot` tool (changed by `mcp-sync`; before: the tool `lsp_rename` with `dryRun: true`) |
 | LSP binary | Project's server first (`node_modules/.bin`, PATH), then the bundled default. Python has no bundled default (C2) |
 | Default TS engine | `typescript-language-server` (proposed, confirmed by spike S1). From v0.2, `tsgo` for workspaces with `typescript@>=7` (S4, C8 `tsgo-engine`). From v0.6 (decided 2026-12-03, S9, D7 `tsgo-default`): `tsgo` on every workspace, from a bundled TypeScript 7 when the workspace has none; on a workspace below TS 7, diagnostics come from `typescript-language-server` with the workspace TypeScript, and a config with an option TS 7 removed gets `typescript-language-server`. `GROOT_TS_ENGINE=ts-ls` is the way back |
 | Language | TypeScript strict, Bun-first, Node fallback via a runtime adapter |
 | Distribution | npm package with `bin`. Runs via `bunx` and `npx` |
-| Output | Plain text, not JSON. 1-based `line:col`. Paths relative to the workspace root |
-| Scope from D9 | Decided 2026-12-04 (D9): TypeScript and JavaScript only; Python and Java are frozen. New features go to the `groot` shell command; the MCP server stays as it is. This reopens the line "the CLI is not planned" by the user's decision, and replaces the D7/D8 language rules. See D9 |
+| Output | Plain text, not JSON. 1-based `line:col`. Paths relative to the working directory (over MCP: the client's root); a path outside the workspace root is absolute (changed by `mcp-sync`; before: relative to the workspace root) |
+| Scope from D9 | Decided 2026-12-04 (D9): TypeScript and JavaScript only; Python and Java are frozen. The command line is the one API; the MCP server takes the same command lines through one tool, `groot` (changed by `mcp-sync`, 2026-12-04; before: "new features go to the `groot` shell command; the MCP server stays as it is"). This reopens the line "the CLI is not planned" by the user's decision, and replaces the D7/D8 language rules. See D9 |
 | Logging | `stderr` only. `stdout` is reserved for MCP JSON-RPC |
 
 ---
@@ -78,6 +78,8 @@ Languages: TypeScript and JavaScript (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`).
 - No daemon and no state shared across agent sessions.
 
 ## A2. Tool contract
+
+> **Replaced by `mcp-sync` (2026-12-04).** The input of every capability is now a command line (the `shell-command` spec in `openspec/specs/`). The output shapes below stay; the hints changed to flags (`--offset 20`, `--depth 2`, `--snippets`, `--dry-run`), and `occurrence` is gone (use `<file>:<line>:<col>`). The names `lsp_*`, `outline` and `symbol_brief` below are now internal operation names that no agent sees.
 
 ### Common input (definition, references, hover, rename)
 
@@ -183,21 +185,21 @@ MCP stdio server (tools/*)  ──►  ToolCore (resolve → sync → request �
   - capability quirks.
   - Capabilities are parsed values; never assert exact shapes. For example, tsgo returns `textDocumentSync` as an object.
 - **`Formatter`:** each tool's formatting is a pure function from LSP result to text. This makes golden tests and token tuning easy.
-- **Tool names:** `lsp_*` names mean "pure LSP". Future compound or hybrid tools use plain names (`symbol_brief`, `outline`), so v0.1 names never change meaning.
+- **Operation names:** `lsp_*`, `symbol_brief` and `outline` are internal names of the core's operations since `mcp-sync` (2026-12-04). An agent sees only commands (`refs`, `def`, …). Before, they were the MCP tool names.
 
 ### Transport-agnostic core (keeps the Part B daemon + CLI option open)
 
 **Required in v0.1** (built in `lsp-core`). The MCP stdio server is only one front-end. A later CLI or daemon front-end must reuse the core unchanged. v0.1 ships no CLI and no daemon.
 
 - **`ToolCore.run(name, args, { root, signal }) → { text, isError }`:** no MCP SDK types inside the core. Only the MCP front-end maps this to `tools/call`.
-- **Neutral argument spec:** each tool declares its arguments once, in one table. The MCP JSON schema is derived from it now, and CLI argv parsing can be derived from it later.
+- **Neutral argument spec:** each operation declares its arguments once, in one table, and they are validated against it. Since `mcp-sync` no JSON schema is derived from it: the shell front end turns a command line into these arguments, for the shell and for MCP.
 - **Explicit `root`:** it is passed in on every call. The core never reads `process.cwd()` or MCP `roots`. The front-end resolves the root (see "Workspace root").
 - **Registry-owned lifecycle:** `ProviderRegistry` owns idle timers and `dispose()`, and can count clients later. Only the front-end reacts to stdin close or signals.
 - **Injected dependencies:** logger and runtime adapter are passed in. No module-level singletons.
 
 ### Workspace root
 
-- The MCP front-end resolves the root: from MCP `roots` if the client sends them, otherwise `process.cwd()`. It passes the root to `ToolCore`.
+- The MCP front-end resolves the working directory: from MCP `roots` if the client sends them, otherwise `process.cwd()`. Since `mcp-sync` the workspace root is found from it as the shell command finds it (the nearest folder with `.git`), and both go to `ToolCore`.
 - There is **one TS server per root (repo or monorepo root), not one per package.** tsserver already finds the nearest `tsconfig.json` for each file.
 - A file outside every known root gets its own key: its git toplevel, or else its nearest `package.json` dir. The registry key uses `realpath`, so worktrees and symlinks get clean, separate keys.
 
@@ -581,6 +583,8 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
 
 ## C4. Contract changes to v0.1 tools
 
+> **Replaced by `mcp-sync` (2026-12-04)** as A2: the shapes stay, the hints are flags (`+3 more → --offset 20 · --snippets for source lines`), and the schema budget below became 250 tokens for the whole `tools/list` (two tools).
+
 - **`lsp_references`:** `snippets` is auto (C2): on for 10 refs or fewer in total. The compact form puts one file per line:
 
   ````
@@ -594,9 +598,11 @@ Re-planned on 2026-11-29, after the v0.1 benchmark and a real-world test. Part A
 - **`lsp_diagnostics`:** files with errors or warnings always come first, so clean files never crowd them out. Clean files go into one last line. Up to 5 clean files are named (`clean: src/index.ts, src/other.ts`). Above 5, the line is only a count (`clean: 14 files`).
   - Noisy files: errors are listed in full and first (the 50-per-file cap stays). At most 10 warnings per file are listed; the rest become one count line, e.g. `+138 more warnings`. `severity` keeps its v0.1 meaning. This count line, and the 50-cap lines (`+N more errors`, `+N more info and hints`), are the cuts with no "how to get more" hint (exceptions to the A2 output rule). No new arguments; `files` stays explicit.
 - **`lsp_definition`:** new optional `kind`: `definition` (default) | `type` | `implementation`. For `implementation`, open dependents first, like references.
-- **Tool descriptions:** shorter. All tool schemas together stay at or under 1,800 tokens (o200k proxy).
+- **Tool descriptions:** shorter. All tool schemas together stay at or under 1,800 tokens (o200k proxy). Since `mcp-sync`: the `tools/list` result of the two tools stays at or under 250 tokens.
 
 ## C5. New tools (target shapes; golden tests lock them)
+
+> **Replaced by `mcp-sync` (2026-12-04)** as A2: these are now the commands `outline`, `brief` and `symbols`; the shapes stay, the hints are flags.
 
 ````
 # outline {file, depth? = 2}
@@ -1210,7 +1216,7 @@ Why: a scan of the user's real Claude Code sessions on 2026-12-04 (about 23,000 
 Rules for this build order:
 
 - TypeScript and JavaScript only. Python and Java are frozen (not deleted): no new work, and their real-server tests run only by hand. This replaces the D7 and D8 language rules.
-- New features go to the `groot` shell command. The MCP server stays as it is; no new MCP tools. This reopens the old line "the CLI is not planned" by the user's decision.
+- The command line is the one API (changed by `mcp-sync`, 2026-12-04). A new feature is a command; the MCP server takes the same command lines through its one `groot` tool and needs no change for it. Before: "new features go to the `groot` shell command; the MCP server stays as it is; no new MCP tools". This reopens the old line "the CLI is not planned" by the user's decision.
 - Ideas are judged by the user's real sessions (the usage scan) and by small checks on a private repo, not by turns on small public tasks. Benchmarks stay for README claims and regressions. **Provisional (see Judgement reset, 2026-12-04):** the half "and by small checks on a private repo" is withdrawn: small probes are anecdotes and give numbers, not verdicts.
 - Process as in D8: a small item or a spike is one branch and one pull request. Only item 3 gets the full process (OpenSpec change, build, review by a fresh agent). One short report per item.
 - Dogfood: since 2026-12-04 the user has `groot` on their PATH (a link to the local build) and a short block in their global agent instructions. This is local setup, not in the repo.
@@ -1254,33 +1260,67 @@ Build order. `needs` shows the dependencies.
    - The numbers do not compare like with like: `groot` prints one page (50 hits, tests left out, with symbol headers and notes); `rg -n` prints every line, tests included; `rg -n | head -50` is the first 50 lines, tests included, without structure. The search in a worker adds about 20 ms per call.
 
 
+10. `mcp-sync` (needs: 3, 8, 9; full process) — one API. **Built 2026-12-04 (OpenSpec change `mcp-sync`, PR #91), by the owner's go of 2026-12-04.** See "One API (mcp-sync, 2026-12-04)" below.
+
 Decided after the rescan, not planned now:
 
-- `groot check`: type errors for files. Only if type checks cost real time.
 - A warm MCP server behind the command: the command talks to the running `groot-mcp` over a local socket (the user's idea). Only if calls on real repos take more than 1-2 s. It is needed for Java cold starts.
-- The future of the 10 MCP tools: keep all, or only rename and move, which Codex picked on its own in S15.
+
+Decided before the rescan, by the owner on 2026-12-04 (`mcp-sync`):
+
+- `groot check` is built: the errors and warnings of files, as a command for both transports.
+- The future of the 10 MCP tools is answered: none stays as a tool. Every capability stays as a command, and the MCP server has one tool, `groot`, for all of them, plus `groot_status`.
+
+### One API (mcp-sync, 2026-12-04)
+
+The owner's decisions, 2026-12-04. The project is in early alpha: old contracts break freely, with no alias.
+
+- **One API: the command line.** The `groot` shell command and the MCP server share one parser, one command set and one output text. The MCP server is a second way to send a command line.
+- **One MCP tool, `groot`,** with one argument, `command`. It runs every command, the ones that write (`rename`, `mv`) included. There is no `groot_write` tool. `groot_status` is the second tool. Nothing else: no prompt, no resource, no skill file.
+- **Every capability stays, as a command:** `def` (`--type`), `impl`, `at`, `grep`, `refs`, `hover`, `brief`, `outline`, `symbols`, `check`, `rename`, `mv`, `instructions`.
+- **One wording.** Hints are flags as typed; notes name commands; no text names a tool or an argument of the old API. A process that stays alive (the MCP server) may add one clause, `repeat the command …`, where a repeat really loads more.
+- **Paths** are relative to the working directory, in arguments and in answers.
+- **Budgets keep their difference:** the one-shot shell loads 100 projects, 100 dependent files and 200 open files per call; the MCP server 16, 12 and 50.
+- **Version:** it ships inside 0.7.0. The two-API build of 0.7.0 was never published.
+- Internal operation names (`lsp_references`, `symbol_brief`, …) stay in the code and in the capability specs; no agent sees them.
+
+What this changes in the locked decisions is marked in place: §0 (addressing, tool surface), §1 (positioning, symbol addressing, `rename`, output paths, scope from D9), A2, A3, C4 and C5.
 
 **Provisional (see Judgement reset, 2026-12-04):** "stays dropped" is not a decision. The removal of `lsp_fix_imports` and the closing of PR #72 are events. Stays dropped: `lsp_fix_imports`, the after-edit hook (S14), `edit-diagnostics` (PR #72).
 
 ### Release notes 0.7.0
 
+One API (`mcp-sync`). The command line is the API of groot, in a shell and over MCP.
+
 New:
-- The `groot` shell command, installed next to `groot-mcp` by `npm i -g groot-mcp` (or `bun add -g groot-mcp`): `refs`, `def`, `outline`, `symbols`, `rename`, `mv`, `instructions`. It takes a symbol name, with no file or column. When a name has several matches, it prints one ready command per match and exits with code 2; it never picks one. When the name search was cut, it says "at least N" and runs nothing, so `rename` never works from an incomplete list. `groot instructions` prints a short block for `AGENTS.md` or `CLAUDE.md`.
-- Codex CLI works; `codex exec` needs `mcp_servers.groot.default_tools_approval_mode="approve"` (README).
+- The `groot` shell command, installed next to `groot-mcp` by `npm i -g groot-mcp` (or `bun add -g groot-mcp`). It takes a symbol name, with no file or column. When a name has several matches, it prints one ready command per match and exits with code 2; it never picks one. When the name search was cut, it says "at least N" and runs nothing, so `rename` never works from an incomplete list.
+- The commands: `def` (several names in one call, `--no-body`, `--type`), `impl`, `at`, `grep`, `refs`, `hover`, `brief`, `outline`, `symbols`, `check`, `rename`, `mv`, `instructions`. `groot --help` lists every flag.
+- The MCP server takes the same command lines and returns the same text. It has two tools: `groot` (one argument, `command`; it runs every command, `rename` and `mv` included, so it is not marked read-only) and `groot_status`.
+- One instructions block with two forms: `groot instructions` for a shell, `groot instructions --mcp` for the MCP tool. The server sends the MCP form as its `instructions`.
+- Codex CLI works; `codex exec` needs `mcp_servers.groot.default_tools_approval_mode="approve"` (README). This approves writes too.
+
+Changed:
+- Printed paths are relative to the working directory (over MCP: the client's root).
+- Hints are flags (`+3 more → --offset 20`, `--depth 2`, `--snippets`, `--dry-run`); notes name commands (`groot symbols`, `groot check`).
 
 Fixed:
-- `lsp_move_file` (and `groot mv`) no longer fails with tsgo when the server also returns unrelated edits under `node_modules` (#82). The bug is in 0.6.0.
+- A file move no longer fails with tsgo when the server also returns unrelated edits under `node_modules` (#82). The bug is in 0.6.0.
 - References, rename and name lookup in JavaScript projects without a `tsconfig.json` or `jsconfig.json` find every file (#81).
 
 Removed:
-- The MCP tool `lsp_fix_imports` (#73). The server now has 10 tools.
+- The 10 typed MCP tools of 0.6.0, with no alias: `lsp_definition`, `lsp_references`, `lsp_hover`, `lsp_diagnostics`, `lsp_rename`, `lsp_move_file`, `lsp_workspace_symbol`, `lsp_fix_imports` (#73), `outline` and `symbol_brief`.
+- The `occurrence` input (use `<file>:<line>:<col>`).
+- The `groot_guide` prompt, the `groot://guide` resource, `skills/groot/SKILL.md` and `skills/groot/agent-instructions.md`.
 
 Frozen:
-- Python and Java stay at their 0.6 level: they still work, with no new features (#76).
+- Python and Java stay at their 0.6 level: they still work, through the same commands, with no new features (#76).
 
-Upgrade notes:
-- A client config or instruction that names `lsp_fix_imports` must drop it.
-- The package now has a second bin, `groot`. A global install puts it on PATH next to `groot-mcp`.
+Upgrade notes from 0.6.0:
+- The MCP tools are now `groot` and `groot_status`. Allow-lists and instructions that name an old tool must be replaced. The old calls as commands: `lsp_references` → `refs`, `lsp_definition` → `def` (`--type`, or `impl` for implementations), `lsp_hover` → `hover`, `symbol_brief` → `brief`, `lsp_diagnostics` → `check`, `outline` → `outline`, `lsp_workspace_symbol` → `symbols`, `lsp_rename` → `rename`, `lsp_move_file` → `mv`.
+- Symbols are addressed by name; a file and a line are needed only when groot lists several matches.
+- Allowing the `groot` tool allows renames and moves. `--dry-run` previews.
+- Use `groot instructions` or `groot instructions --mcp` in place of `SKILL.md`, the prompt and the resource.
+- The package has a second bin, `groot`. A global install puts it on PATH next to `groot-mcp`.
 
 ### Spike S17 result (2026-12-04): agents read code to explore, not to look up a name; no reading helper to build
 

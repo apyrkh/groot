@@ -30,7 +30,7 @@ export function bodyLines(b: Body): string[] {
   if (total > BODY_MAX_LINES) {
     const from = b.startLine + BODY_MAX_LINES;
     shown.push(
-      `  +${total - BODY_MAX_LINES} more lines → Read lines ${from}-${b.endLine}${b.members ? " or outline" : ""}`,
+      `  +${total - BODY_MAX_LINES} more lines → read lines ${from}-${b.endLine}${b.members ? " or groot outline" : ""}`,
     );
   }
   return shown;

@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import { encode } from "gpt-tokenizer";
 import { presentProviders } from "../../src/core/present";
-import { GUIDE, renderServerInstructions } from "../../src/guide";
+import {
+  renderInstructions,
+  renderServerInstructions,
+  SERVER_INSTRUCTIONS_MAX_CHARS,
+} from "../../src/guide";
 import { createLogger } from "../../src/logger";
 import { createJavaProvider } from "../../src/providers/java";
 import { createPyProvider } from "../../src/providers/py";
@@ -35,13 +39,17 @@ test("the instructions name the engine and link of active languages only", async
   const text = renderServerInstructions(active);
   expect(text).toContain("- Java: jdtls (https://github.com/eclipse-jdtls/eclipse.jdt.ls)");
   expect(text).toContain("- Python: basedpyright (https://github.com/DetachHead/basedpyright)");
-  expect(text).not.toContain("TypeScript");
+  expect(text.slice(text.indexOf("Language servers:"))).not.toContain("TypeScript");
   expect(text).not.toContain("typescript-language-server");
-  expect(renderServerInstructions([])).toBe(GUIDE);
+  expect(renderServerInstructions([])).toBe(renderInstructions("mcp"));
 });
 
 test("the TypeScript line names both servers; all lines stay within 90 tokens", () => {
-  const lines = renderServerInstructions(providers).slice(GUIDE.length);
+  const all = renderServerInstructions(providers);
+  // A client that cuts long instructions keeps all of it, with every language present.
+  expect(all.length).toBeLessThanOrEqual(SERVER_INSTRUCTIONS_MAX_CHARS);
+  expect(all).toStartWith(`${renderInstructions("mcp")}Language servers:\n`);
+  const lines = all.slice(renderInstructions("mcp").length);
   expect(lines).toContain(
     "- TypeScript: typescript-language-server (https://github.com/typescript-language-server/typescript-language-server), tsgo (https://github.com/microsoft/typescript-go)",
   );

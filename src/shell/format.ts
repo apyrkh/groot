@@ -1,7 +1,6 @@
 // Pure formatters of the shell command's own text: help, the list of matches, errors.
 // Locked by golden tests, like the tool output.
 
-import { unsearchedRefusal } from "../core/notes";
 import { type Body, bodyLines } from "../tools/format/body";
 import { clip } from "../tools/format/shared";
 
@@ -9,33 +8,42 @@ import { clip } from "../tools/format/shared";
 export const LIST_SIZE = 5;
 
 export const HELP = `groot: TypeScript and JavaScript code navigation by a real language server.
-Give a symbol NAME; add <file> or <file>:<line> only when groot lists several matches.
-After a name, an argument is its file when it has a / or a :<line>, or names a file.
+Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) only when groot
+  lists several matches. In def, an argument after a name is its place when it has a / or ends
+  in :<line>; write a file of this folder as ./x.ts.
 
-  groot def <name> [<file>[:<line>]] [<name> …] [--no-body] - the source of a function, class or type
+  groot def <name> [<place>] [<name> …] [--no-body] [--type] [--offset N] - the source of a function, class or type
     groot def compose HonoRequest src/request.ts
+  groot impl <name> [<place>] [--offset N] - the implementations of an interface or a method
+    groot impl Router
   groot at <file>:<line> [<file>:<line> …] [--no-body] - the function or member around a line
     groot at src/hono-base.ts:120
-  groot refs <name> [<file>[:<line>]] [--offset N] [--limit N] - every use, with its function
+  groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N] - text search, hits under their function
+    groot grep 'basePath' src --limit 20
+  groot refs <name> [<place>] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration] - every use, with its function
     groot refs mergePath
+  groot hover <name> [<place>] - the type and the docs of a name
+    groot hover c src/context.ts:120
+  groot brief <name> [<place>] [--body] - what a symbol is and who uses it
+    groot brief mergePath
   groot outline <file> [--depth N] - what a file holds, with line numbers (depth 1: top level)
     groot outline src/context.ts --depth 1
   groot symbols <query> [--limit N] - find symbols by a part of the name
     groot symbols Router
-  groot rename <old> <new> [<file>[:<line>]] [--dry-run] - rename the real symbol in every file
+  groot check <file> [<file> …] [--severity error|warning|all] - errors and warnings of files, as saved on disk
+    groot check src/context.ts src/request.ts
+  groot rename <old> <new> [<place>] [--dry-run] - rename the real symbol in every file
     groot rename mergePath joinPaths --dry-run
   groot mv <from> <to> [--dry-run] - move a file and update every import
     groot mv src/utils/url.ts src/utils/path.ts
-  groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] - text search, hits under their function
-    groot grep 'basePath' src --limit 20
-  groot instructions - print the block for AGENTS.md or CLAUDE.md
-    groot instructions >> AGENTS.md
+  groot instructions [--mcp] - print the block for AGENTS.md or CLAUDE.md (--mcp: for the MCP tool)
+    groot instructions --mcp
 
 grep: JavaScript regex, not ripgrep's (no (?i), \\A, \\z); -F literal; --files: counts; tests need --tests.
-Exit 0: answer (grep with no hits prints "no hits"). Exit 1: error, one stderr line per failed
-  target (the others are answered).
+Exit 0: answer (grep with no hits prints "no hits"; check lists the errors it found).
+Exit 1: error, each line on stderr; with several targets the others are still answered.
 Exit 2: several matches; groot prints one ready command per match, run the right one.
-A hint x=N in an answer is the flag --x=N. groot --version prints the version.`;
+A flag value is written --flag N or --flag=N. groot --version prints the version.`;
 
 /** One match of a name, ready to print as a command. */
 export interface ListedMatch {
@@ -128,8 +136,21 @@ export const needsInteger = (flag: string, zeroOk = false) =>
 export const takesNoValue = (flag: string) => `--${flag} takes no value`;
 export const unknownCommand = (cmd: string) => `unknown command "${cmd}"; run groot --help`;
 export const fileNotFound = (path: string) => `file not found: ${path}`;
-export const noSymbol = (name: string, symbol: string) =>
-  `no symbol named "${name}"; try: groot symbols ${symbol}`;
+export const noSymbol = (name: string, symbol: string, file?: string) =>
+  `no symbol named "${name}"; try: groot symbols ${symbol}${file === undefined ? "" : `; for the file, write ./${file}`}`;
+export const needsWord = (flag: string, words: readonly string[]) =>
+  `--${flag} needs one of: ${words.join(", ")}`;
+export const notBoth = (a: string, b: string) => `--${a} and --${b} cannot be used together`;
+export const offsetWithSeveralNames = () =>
+  "--offset pages the targets of one name; give one name: groot def <name> --offset N";
+export const notAtColumn = (
+  symbol: string,
+  file: string,
+  line: number,
+  column: number,
+  cols: readonly number[],
+) =>
+  `column ${column} of ${file}:${line} is not inside "${symbol}"${cols.length > 0 ? `; it is at col${cols.length === 1 ? "" : "s"} ${cols.join(", ")}` : `; the line does not hold it, give ${file}:<line>`}`;
 export const notResolvedInFile = (symbol: string, file: string) =>
   `no declaration or use of "${symbol}" in ${file}; give ${file}:<line>`;
 export const noSymbolCut = (name: string, symbol: string) =>
@@ -145,17 +166,3 @@ export const fileWithoutName = (file: string, usage: string) =>
   `${file} is a file with no name before it; usage: ${usage}`;
 export const checkedOnly = (symbol: string, file: string, n: number) =>
   `checked only the first ${n} matches of "${symbol}" in ${file}; give ${file}:<line>`;
-
-/** A rename refused because files that use the name are in projects one run could not load. */
-export function renameUnsearched(
-  symbol: string,
-  files: readonly string[],
-  tooMany: boolean,
-): string {
-  return unsearchedRefusal(
-    files.map((path) => ({ path, mentions: 0 })),
-    symbol,
-    tooMany,
-    true,
-  );
-}

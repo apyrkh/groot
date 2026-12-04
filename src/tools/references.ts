@@ -4,7 +4,7 @@ import type { ToolSpec } from "../core/tool-core";
 import { isResult, locate, type Place, positionArgs, staleFiles } from "./common";
 import { enclosingNames } from "./enclosing";
 import { formatReferences, type RefItem } from "./format/references";
-import { lineAt, trailer } from "./format/shared";
+import { displayPath, lineAt, trailer } from "./format/shared";
 import { placeKey, searchReferences } from "./ref-search";
 
 export const DEFAULT_LIMIT = 100;
@@ -18,32 +18,26 @@ const referenceArgs: readonly ArgSpec[] = [
     min: 1,
     max: 200,
     default: DEFAULT_LIMIT,
-    description: "Max refs",
   },
   {
     name: "offset",
     type: "integer",
     min: 0,
     default: 0,
-    description: "Refs to skip",
   },
   {
     name: "includeDeclaration",
     type: "boolean",
     default: false,
-    description: "Include declaration",
   },
   {
     name: "snippets",
     type: "boolean",
-    description: `Source line per ref. Omit: on for ${AUTO_SNIPPETS_MAX} or fewer`,
   },
 ];
 
 export const referencesTool: ToolSpec = {
   name: "lsp_references",
-  description: "All uses of a symbol, by file and enclosing function, paged.",
-  alwaysLoad: true,
   args: [...positionArgs, ...referenceArgs],
   async run(ctx, args) {
     const found = await locate(ctx, args);
@@ -84,7 +78,7 @@ export const referencesTool: ToolSpec = {
     }
     return {
       text: formatReferences({
-        root: handle.root,
+        root: ctx.base(handle.root),
         symbol: found.symbol,
         at: found.at,
         refs,
@@ -95,9 +89,17 @@ export const referencesTool: ToolSpec = {
         notes: trailer(
           [
             ...found.notes,
-            ...unsearchedNotes(search.unsearched, found.symbol, search.tooMany, ctx.oneShot),
+            ...unsearchedNotes(
+              search.unsearched.map((f) => ({
+                ...f,
+                path: displayPath(ctx.base(handle.root), f.path),
+              })),
+              search.tooMany,
+              ctx.oneShot,
+            ),
           ],
           warmingMs,
+          ctx.oneShot,
         ),
       }),
     };

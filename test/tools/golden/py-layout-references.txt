@@ -5,4 +5,4 @@ src/pkg/__init__.py  1:22 · __all__ 3:13
 src/pkg/core.py  make 8:15 9:12
 tests/test_use.py  1:22 · test_size 5:12
 tests/typing/t_typing.py  typed 4:20 5:16
-snippets=true for source lines
+--snippets for source lines

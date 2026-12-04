@@ -1,2 +1,2 @@
-parseConfig: 5 refs, offset=9 is past the end (use offset=0)
-(server warming up, 2.0s — retry)
+parseConfig: 5 refs, --offset 9 is past the end (use --offset 0)
+(the language server was still loading after 2.0 s; the answer may be incomplete; repeat the command)

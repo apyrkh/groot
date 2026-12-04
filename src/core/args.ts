@@ -1,6 +1,6 @@
 export type ArgType = "string" | "number" | "integer" | "boolean" | "string[]";
 
-/** One argument of a tool. The JSON schema and validation both come from this. */
+/** One argument of a core operation: validation comes from this. An agent never sees it. */
 export interface ArgSpec {
   name: string;
   type: ArgType;
@@ -9,37 +9,6 @@ export interface ArgSpec {
   min?: number;
   max?: number;
   enum?: readonly string[];
-  description: string;
-}
-
-export interface JsonSchema {
-  type: "object";
-  properties: Record<string, Record<string, unknown>>;
-  required?: string[];
-  additionalProperties: false;
-}
-
-export function toJsonSchema(args: readonly ArgSpec[]): JsonSchema {
-  const properties: JsonSchema["properties"] = {};
-  const required: string[] = [];
-  for (const a of args) {
-    const p: Record<string, unknown> =
-      a.type === "string[]" ? { type: "array", items: { type: "string" } } : { type: a.type };
-    p.description = a.description;
-    if (a.default !== undefined) p.default = a.default;
-    // For arrays, min/max count items.
-    if (a.min !== undefined) p[a.type === "string[]" ? "minItems" : "minimum"] = a.min;
-    if (a.max !== undefined) p[a.type === "string[]" ? "maxItems" : "maximum"] = a.max;
-    if (a.enum) p.enum = [...a.enum];
-    properties[a.name] = p;
-    if (a.required) required.push(a.name);
-  }
-  return {
-    type: "object",
-    properties,
-    ...(required.length > 0 ? { required } : {}),
-    additionalProperties: false,
-  };
 }
 
 export type ValidationResult =
@@ -113,7 +82,6 @@ export const fileArg: ArgSpec = {
   name: "file",
   type: "string",
   required: true,
-  description: "Absolute or workspace-relative",
 };
 
 /** `body` of `lsp_definition` and `symbol_brief`: the definition's source. */
@@ -121,28 +89,19 @@ export const bodyArg: ArgSpec = {
   name: "body",
   type: "boolean",
   default: false,
-  description: "Source of the definition, instead of Read",
 };
 
 /** The common input of the position tools (A2). Tools spread it into their own table. */
 export const positionArgs: readonly ArgSpec[] = [
   fileArg,
-  { name: "line", type: "number", required: true, min: 1, description: "1-based" },
+  { name: "line", type: "number", required: true, min: 1 },
   {
     name: "symbol",
     type: "string",
-    description: "Name within ±3 lines. Required without column",
   },
   {
     name: "column",
     type: "number",
     min: 1,
-    description: "1-based; overrides symbol",
-  },
-  {
-    name: "occurrence",
-    type: "number",
-    min: 1,
-    description: "Nth match on the line",
   },
 ];

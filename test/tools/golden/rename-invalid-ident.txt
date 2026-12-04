@@ -1,1 +1,1 @@
-bad argument "newName": "1bad" is not a valid identifier
+bad new name: "1bad" is not a valid identifier

@@ -1,7 +1,7 @@
-import { clip, displayPath, forSymbol, joinLines } from "./shared";
+import { clip, displayPath, forSymbol, joinLines, type PathBase } from "./shared";
 
 const SNIPPET_MAX = 100;
-const HINT = "snippets=true for source lines";
+const HINT = "--snippets for source lines";
 
 export interface RefItem {
   /** Absolute path. */
@@ -16,7 +16,7 @@ export interface RefItem {
 }
 
 export interface ReferencesInput {
-  root: string;
+  root: PathBase;
   symbol: string;
   at: { line: number; column: number };
   /** All references, already sorted by path then position and de-duplicated. */
@@ -37,7 +37,7 @@ export function formatReferences(input: ReferencesInput): string {
     out.push(`no references found ${forSymbol(symbol)}at ${input.at.line}:${input.at.column}`);
   } else if (offset >= refs.length) {
     out.push(
-      `${head}${refs.length} ref${refs.length === 1 ? "" : "s"}, offset=${offset} is past the end (use offset=0)`,
+      `${head}${refs.length} ref${refs.length === 1 ? "" : "s"}, --offset ${offset} is past the end (use --offset 0)`,
     );
   } else {
     const page = refs.slice(offset, offset + limit);
@@ -86,7 +86,9 @@ export function formatReferences(input: ReferencesInput): string {
     const left = refs.length - offset - page.length;
     const hint = input.snippetsHint ? HINT : "";
     if (left > 0) {
-      out.push(`+${left} more → offset=${offset + page.length}${hint === "" ? "" : ` · ${hint}`}`);
+      out.push(
+        `+${left} more → --offset ${offset + page.length}${hint === "" ? "" : ` · ${hint}`}`,
+      );
     } else if (hint !== "") {
       out.push(hint);
     }

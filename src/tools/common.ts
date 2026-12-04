@@ -83,7 +83,6 @@ export async function locate(
     line: args.line as number,
     ...(args.symbol !== undefined ? { symbol: args.symbol as string } : {}),
     ...(args.column !== undefined ? { column: args.column as number } : {}),
-    ...(args.occurrence !== undefined ? { occurrence: args.occurrence as number } : {}),
   });
   if (!res.ok) return { text: res.error, isError: true };
   return {

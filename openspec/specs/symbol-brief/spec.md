@@ -1,7 +1,7 @@
 # symbol-brief Specification
 
 ## Purpose
-The `symbol_brief` tool answers "what is this symbol" in one call: definition, signature, first doc line, reference count and callers.
+The `symbol_brief` operation, reached as `groot brief`, answers "what is this symbol" in one call: definition, signature, first doc line, reference count and callers.
 
 ## Requirements
 

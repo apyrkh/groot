@@ -1,5 +1,5 @@
 import type { ArgSpec } from "../core/args";
-import { ImportingError, staleDiagnosticsNote } from "../core/notes";
+import { checkNotFinishedNote, ImportingError } from "../core/notes";
 import type { ServerAccess, ToolSpec } from "../core/tool-core";
 import { CancelledError } from "../lsp/client";
 import {
@@ -19,14 +19,12 @@ const diagnosticsArgs: readonly ArgSpec[] = [
     required: true,
     min: 1,
     max: MAX_FILES,
-    description: "Absolute or workspace-relative",
   },
   {
     name: "severity",
     type: "string",
     enum: ["error", "warning", "all"],
     default: "warning",
-    description: "warning includes errors; all adds info and hints",
   },
 ];
 
@@ -38,7 +36,6 @@ function reasonOf(e: unknown, file: string): string {
 
 export const diagnosticsTool: ToolSpec = {
   name: "lsp_diagnostics",
-  description: "Errors and warnings of files, as saved on disk.",
   args: [...diagnosticsArgs],
   async run(ctx, args) {
     const files = [...new Set(args.files as string[])];
@@ -59,21 +56,21 @@ export const diagnosticsTool: ToolSpec = {
         if (e instanceof CancelledError) throw e;
         // An importing server is not a failure: its text says when to ask again.
         if (e instanceof ImportingError) slots.push({ file, error: e.message, importing: true });
-        else slots.push({ file, error: reasonOf(e, file) });
+        else slots.push({ file, error: reasonOf(e, ctx.shown(file)) });
       }
     }
 
     const sections: FileSection[] = await Promise.all(
       slots.map(async (s): Promise<FileSection> => {
-        if (!s.server) return { path: s.file, error: s.error ?? "failed" };
+        if (!s.server) return { path: ctx.shown(s.file), error: s.error ?? "failed" };
         const { handle, path } = s.server;
-        const name = displayPath(handle.root, path);
+        const name = displayPath(ctx.base(handle.root), path);
         try {
           const r = await handle.diagnostics(path, ctx.signal);
           return {
             path: name,
             items: r.items.map(toDiagItem),
-            ...(r.fresh ? {} : { notes: [staleDiagnosticsNote(r.ms)] }),
+            ...(r.fresh ? {} : { notes: [checkNotFinishedNote(r.ms)] }),
           };
         } catch (e) {
           if (e instanceof CancelledError) throw e;
@@ -86,7 +83,7 @@ export const diagnosticsTool: ToolSpec = {
     const text = formatDiagnostics(
       sections,
       filter,
-      trailer([], warming > 0 ? warming : undefined),
+      trailer([], warming > 0 ? warming : undefined, ctx.oneShot),
     );
     const failed = sections.every((s) => s.error !== undefined) && !slots.some((s) => s.importing);
     return { text, ...(failed ? { isError: true } : {}) };

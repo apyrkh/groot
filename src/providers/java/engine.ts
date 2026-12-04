@@ -146,7 +146,7 @@ async function findLauncher(
  */
 export async function jdtlsMoveCheck(input: FileMoveInput): Promise<string | undefined> {
   if ((await input.pathKind(dirname(input.to))) === "dir") return undefined;
-  return "jdtls computes the package edit only for an existing target folder, and this folder does not exist yet. Run without dryRun: lsp_move_file creates the folder first";
+  return "jdtls computes the package edit only for an existing target folder, and this folder does not exist yet. Run without --dry-run: groot mv creates the folder first";
 }
 
 export function jdtls(opts: JdtlsOptions): Engine {

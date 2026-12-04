@@ -169,17 +169,14 @@ describe("paths in a tool error, from a subfolder", () => {
       )
     ).stderr;
 
-  test("a path, or a new path in a folder of the root, is shown from the working directory", async () => {
-    expect(await errorOf("rename refused: src/a.ts changed on disk")).toBe(
-      "rename refused: a.ts changed on disk",
-    );
-    expect(await errorOf("newPath exists: lib/new.ts")).toBe("newPath exists: ../lib/new.ts");
-  });
-
-  test("a package name, a URL or a word with a slash stays as it is", async () => {
-    const text =
-      "not found. Install it: npm i -D @vtsls/language-server (see https://x.dev/a and/or b)";
-    expect(await errorOf(text)).toBe(text);
+  test("the shell prints an error of the core as it is: no pass rewrites its paths", async () => {
+    // The core prints paths from the working directory itself (see test/shell/resolve.test.ts).
+    for (const text of [
+      "rename refused: src/a.ts changed on disk",
+      "the target exists: lib/new.ts",
+      "not found. Install it: npm i -D @vtsls/language-server (see https://x.dev/a and/or b)",
+    ])
+      expect(await errorOf(text)).toBe(text);
   });
 });
 
@@ -225,12 +222,16 @@ describe("groot def with several names: which argument is a file", () => {
     expect(out.stdout).toBe("def src/add.ts:1\n\ndef src/$state.ts:1\n\ndef src/x.ts:7\n");
   });
 
-  test("a name equal to an existing file name is that file", async () => {
+  test("a name equal to an existing file name is a name; ./ makes it the file", async () => {
     const { asked, sh } = grammar(["/w/build"]);
+    // Only the text decides: the same command means the same in every folder.
     const out = await sh("def", "run", "build", "--no-body");
-    // `build` names a file: it is the file of `run`, which declares no `run`.
-    expect(out.code).toBe(1);
-    expect(asked).toEqual([]);
+    expect(out.code).toBe(0);
+    expect(asked).toEqual(["src/run.ts:1", "src/build.ts:1"]);
+    // `./build` has a slash: it is the file of `run`, which declares no `run`.
+    const file = await sh("def", "run", "./build", "--no-body");
+    expect(file.stderr).toBe('no declaration or use of "run" in ./build; give ./build:<line>');
+    expect(file.code).toBe(1);
   });
 
   test("a folder is not a file: `build` after a name is a name", async () => {
@@ -253,7 +254,7 @@ describe("groot def with several names: which argument is a file", () => {
     expect(out.code).toBe(1);
   });
 
-  test("a dotted name that ends like a file is a name unless that file exists", async () => {
+  test("a dotted name that ends like a file is a name, whether or not that file exists", async () => {
     const { asked, sh } = grammar([]);
     // First argument: always a name. Later: no such file, so a name too.
     const out = await sh("def", "event.ts", "run", "event.ts");
@@ -264,12 +265,24 @@ describe("groot def with several names: which argument is a file", () => {
     expect(missing.stdout).toBe("def src/run.ts:1\n");
     expect(missing.stderr).toBe('no symbol named "nope.ts"; try: groot symbols ts');
     expect(missing.code).toBe(1);
-    // The same argument when the file exists is the file of the name before it.
+    // The same argument when the file exists is still a name.
     const onDisk = grammar(["/w/event.ts"]);
-    expect((await onDisk.sh("def", "run", "event.ts")).stderr).toBe(
-      'no declaration or use of "run" in event.ts; give event.ts:<line>',
+    expect((await onDisk.sh("def", "run", "event.ts")).code).toBe(0);
+    expect(onDisk.asked).toEqual(["src/run.ts:1", "src/ts.ts:1"]);
+  });
+
+  test("a file name without a slash that is no symbol: the error says how to write the file", async () => {
+    const { sh } = grammar(["/w/index.ts"]);
+    const out = await sh("def", "run", "index.ts");
+    expect(out.stdout).toBe("def src/run.ts:1\n");
+    expect(out.stderr).toBe(
+      'no symbol named "index.ts"; try: groot symbols ts; for the file, write ./index.ts',
     );
-    expect(onDisk.asked).toEqual([]);
+    expect(out.code).toBe(1);
+    // A place with a column is a place too.
+    const col = grammar(["/w/src/x.ts"]);
+    expect((await col.sh("def", "run", "src/x.ts:7:3", "go")).code).toBe(0);
+    expect(col.asked).toEqual(["src/x.ts:7", "src/go.ts:1"]);
   });
 
   test("the first argument is a name; a file after a file is an error before any call", async () => {
@@ -281,7 +294,7 @@ describe("groot def with several names: which argument is a file", () => {
     expect(out).toEqual({
       stdout: "",
       stderr:
-        "src/b.ts is a file with no name before it; usage: groot def <name> [file[:line]] [<name> [file[:line]] …] [--no-body]",
+        "src/b.ts is a file with no name before it; usage: groot def <name> [<place>] [<name> [<place>] …] [--no-body] [--type] [--offset N]",
       code: 1,
     });
     expect(asked).toEqual([]);

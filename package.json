@@ -1,12 +1,13 @@
 {
   "name": "groot-mcp",
   "version": "0.7.0",
-  "description": "A low-token LSP-over-MCP server for CLI coding agents.",
+  "description": "Low-token code navigation and safe refactors for CLI coding agents, by a real language server: one command line, in a shell or over MCP.",
   "license": "MIT",
   "keywords": [
     "mcp",
     "model-context-protocol",
     "lsp",
+    "cli",
     "typescript",
     "code-navigation",
     "coding-agent",
@@ -36,7 +37,6 @@
   },
   "scripts": {
     "build": "bun build src/cli.ts src/groot.ts --target node --outdir dist --packages external",
-    "gen:skill": "bun scripts/gen-skill.ts",
     "lint": "biome check .",
     "test": "bun test --parallel --path-ignore-patterns='test/tools/python.test.ts' --path-ignore-patterns='test/tools/java.test.ts'",
     "test:frozen": "bun test test/tools/python.test.ts test/tools/java.test.ts",

@@ -26,7 +26,7 @@ export interface WorkspaceSymbolInput {
 /**
  * Says how much of the workspace was searched, when the warm-up could not cover it: one line for
  * the query files left closed, one for the projects or the scan limit; both when both apply. A
- * one-shot process cannot go on by a repeat call, so it says so instead.
+ * process that stays alive adds that a repeat loads more.
  */
 export function warmupNote(warm: WarmResult, oneShot = false): string | undefined {
   const lines: string[] = [];
@@ -42,9 +42,7 @@ export function warmupNote(warm: WarmResult, oneShot = false): string | undefine
       lines.push(
         warm.full
           ? `(${searched}; the open-file limit is reached, use rg for the rest)`
-          : oneShot
-            ? `(${searched}; one groot run loads no more: use a longer query, or rg for the rest)`
-            : `(${searched}; repeat the call to load more)`,
+          : `(${searched}; ${oneShot ? "" : "repeat the command to load more, or "}use a longer query, or rg for the rest)`,
       );
     }
   }
@@ -60,7 +58,7 @@ export function formatWorkspaceSymbol(input: WorkspaceSymbolInput): string {
   if (total > entries.length) {
     out.push(
       entries.length < WORKSPACE_SYMBOL_MAX_LIMIT
-        ? `+${total - entries.length} more → limit=${Math.min(total, WORKSPACE_SYMBOL_MAX_LIMIT)} or a longer query`
+        ? `+${total - entries.length} more → --limit ${Math.min(total, WORKSPACE_SYMBOL_MAX_LIMIT)} or a longer query`
         : `+${total - entries.length} more → a longer query`,
     );
   }

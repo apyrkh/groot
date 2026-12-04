@@ -21,7 +21,7 @@ import {
   unknownToolText,
   untrackedNote,
 } from "./notes";
-import { join, resolve } from "./paths";
+import { join, type PathBase, resolve, shownPath } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry, type ServerPurpose } from "./registry";
 import { realFilePath } from "./root-key";
@@ -114,6 +114,10 @@ export interface ToolContext {
   openDependents(handle: ServerHandle, identifier: string): Promise<DependentsResult>;
   /** True in a one-shot process (see `ToolCoreDeps.oneShot`). */
   readonly oneShot: boolean;
+  /** Where printed paths start, for files of the server rooted at `root` (see `RunOptions.cwd`). */
+  base(root: string): PathBase;
+  /** A path of an argument (absolute, or relative to the workspace root) as it is printed. */
+  shown(path: string): string;
   /** Lines in the server's root that still use `needle`, outside the edited places. */
   findMentions(
     handle: ServerHandle,
@@ -124,21 +128,23 @@ export interface ToolContext {
 
 export interface ToolSpec {
   name: string;
-  description: string;
   args: readonly ArgSpec[];
   /**
    * What `ctx.server(file)` waits for. `project` (default): readiness of the server. `file`:
    * only the open file; the wait still happens on an importing server.
    */
   readiness?: "file" | "project";
-  /** Ask clients that defer tool schemas to load this tool upfront. */
-  alwaysLoad?: boolean;
   run(ctx: ToolContext, args: Record<string, unknown>): Promise<ToolResult>;
 }
 
 export interface RunOptions {
   root: string;
   signal?: AbortSignal;
+  /**
+   * The working directory of the call, a real path: printed paths are relative to it, as the
+   * agent types them. Not given: printed paths are relative to the root.
+   */
+  cwd?: string;
 }
 
 export interface ToolCoreDeps {
@@ -174,6 +180,9 @@ export interface ToolCore {
 
 const never = new AbortController().signal;
 
+/** How long a one-shot process waits for the type check of a file. */
+export const ONE_SHOT_CHECK_MS = 30_000;
+
 /**
  * What a call does with a server that was not ready at the end of its wait: a warming time, a
  * stuck-import note, or (still importing below the ceiling) an `ImportingError` that becomes
@@ -199,7 +208,12 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     ...(deps.idleMs !== undefined ? { idleMs: deps.idleMs } : {}),
     ...(deps.restartBackoffMs !== undefined ? { restartBackoffMs: deps.restartBackoffMs } : {}),
     ...(deps.clock ? { clock: deps.clock } : {}),
-    ...(deps.timeouts ? { timeouts: deps.timeouts } : {}),
+    // A one-shot process cannot answer later, so it waits longer for a type check.
+    ...(deps.oneShot || deps.timeouts
+      ? {
+          timeouts: { ...(deps.oneShot ? { diagCapMs: ONE_SHOT_CHECK_MS } : {}), ...deps.timeouts },
+        }
+      : {}),
     ...(deps.maxServers !== undefined ? { maxServers: deps.maxServers } : {}),
     ...(deps.memoryBudgetBytes !== undefined ? { memoryBudgetBytes: deps.memoryBudgetBytes } : {}),
     ...(deps.minEvictIdleMs !== undefined ? { minEvictIdleMs: deps.minEvictIdleMs } : {}),
@@ -348,6 +362,9 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         openDependents: (handle, identifier) =>
           openDependents(scanRuntime, handle, identifier, signal, load.dependentFiles),
         oneShot: deps.oneShot === true,
+        base: (root) => (opts.cwd === undefined ? root : { cwd: opts.cwd, root }),
+        shown: (path) =>
+          opts.cwd === undefined ? path : shownPath({ cwd: opts.cwd, root: opts.root }, path),
         findMentions: (handle, needle, edited) =>
           findMentions(scanRuntime, handle.provider, handle.root, needle, edited, signal),
         makeDirs: (path) => deps.runtime.mkdir(path),
@@ -405,7 +422,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           const path = await realFilePath(deps.runtime, resolve(opts.root, file));
           const doc = await lease.handle.sync(path).catch((e: unknown) => {
             // Name the file as the agent gave it, not as a realpath.
-            throw e instanceof MissingFileError ? new Error(`${e.reason}: ${file}`) : e;
+            throw e instanceof MissingFileError ? new Error(`${e.reason}: ${ctx.shown(file)}`) : e;
           });
           const known = importingIn.get(lease.handle);
           if (known) throw known;

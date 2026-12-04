@@ -59,7 +59,7 @@ src/a.ts:12,40 → class Store (lines 1-70)
     line 58
     line 59
     line 60
-  +10 more lines → Read lines 61-70 or outline
+  +10 more lines → read lines 61-70 or groot outline
 src/a.ts:3 → constructor (lines 3-5) in class Store (lines 1-70)
   constructor(readonly raw: string) {
 

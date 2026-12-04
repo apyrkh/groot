@@ -8,6 +8,13 @@ rename a b --dry-run=yes  →  --dry-run takes no value
 refs a --dry-run  →  refs does not take --dry-run; run groot --help
 outline a.ts --limit 3  →  outline does not take --limit; run groot --help
 frobnicate  →  unknown command "frobnicate"; run groot --help
-refs  →  usage: groot refs <name> [file[:line]] [--offset N] [--limit N]
+refs  →  usage: groot refs <name> [<place>] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]
 mv a.ts  →  usage: groot mv <from> <to> [--dry-run]
-refs a b.ts c  →  usage: groot refs <name> [file[:line]] [--offset N] [--limit N]
+refs a b.ts c  →  usage: groot refs <name> [<place>] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]
+check a.ts --severity fatal  →  --severity needs one of: error, warning, all
+check a.ts --severity  →  --severity needs one of: error, warning, all
+refs a --snippets --no-snippets  →  --snippets and --no-snippets cannot be used together
+hover a --body  →  hover does not take --body; run groot --help
+def a b --offset 5  →  --offset pages the targets of one name; give one name: groot def <name> --offset N
+def a src/a.ts src/b.ts  →  src/b.ts is a file with no name before it; usage: groot def <name> [<place>] [<name> [<place>] …] [--no-body] [--type] [--offset N]
+check f0.ts f1.ts f2.ts f3.ts f4.ts f5.ts f6.ts f7.ts f8.ts f9.ts f10.ts f11.ts f12.ts f13.ts f14.ts f15.ts f16.ts f17.ts f18.ts f19.ts f20.ts  →  usage: groot check <file> [<file> …] [--severity error|warning|all] (at most 20 files)

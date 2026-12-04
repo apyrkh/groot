@@ -158,7 +158,7 @@ function refused(path: string, why: string): WriteResult {
 function changed(path: string, what = "changed on disk"): WriteResult {
   return {
     ok: false,
-    error: `rename aborted, nothing written: ${path} ${what} after the edit was computed (retry)`,
+    error: `rename aborted, nothing written: ${path} ${what} after the edit was computed (run the command again)`,
   };
 }
 

@@ -123,12 +123,16 @@ describe("more isolated test files than can stay open", () => {
     const before = read("src/lib.ts");
     const real = await call("lsp_rename", args);
     expect(real.isError).toBe(true);
-    expect(real.text).toContain("more than can stay loaded at once");
-    expect(real.text).toContain("Repeat calls do not help");
+    expect(real.text).toContain("in more separate projects than can stay loaded at once");
+    expect(real.text).toEndWith(
+      "Use --dry-run for the edits known now and change the rest by hand",
+    );
+    expect(real.text).not.toMatch(/repeat/i);
     expect(read("src/lib.ts")).toBe(before);
     const refs = await call("lsp_references", { ...at, limit: 1 });
     expect(refs.text).toContain("not searched: ");
-    expect(refs.text).toContain('too many separate projects use "computeTotal"');
+    expect(refs.text).toContain("more not searched; search these files as text)");
+    expect(refs.text).not.toMatch(/repeat/i);
   }, 90_000);
 });
 

@@ -8,6 +8,6 @@ x → src/f3.ts:4:1
   decl3
 x → src/f4.ts:5:1
   decl4
-+2 more → offset=5
++2 more → --offset 5
 (resolved at line 2)
-(server warming up, 15.0s — retry)
+(the language server was still loading after 15.0 s; the answer may be incomplete; repeat the command)

@@ -47,7 +47,6 @@ function flatten(nodes: readonly OutlineNode[]): OutlineNode[] {
 
 export const symbolBriefTool: ToolSpec = {
   name: "symbol_brief",
-  description: "Signature, doc line, ref count, callers of a symbol.",
   args: [...positionArgs, bodyArg],
   async run(ctx, args) {
     const found = await locate(ctx, args);
@@ -74,13 +73,13 @@ export const symbolBriefTool: ToolSpec = {
       texts = await readFirstFiles(ctx, places);
     }
     const base = {
-      root: handle.root,
+      root: ctx.base(handle.root),
       symbol: found.symbol,
       at: found.at,
       moreDefs: Math.max(0, search.defs.length - 1),
       refs: places.length,
       files: new Set(places.map((p) => p.path)).size,
-      notes: trailer(found.notes, search.warmingMs),
+      notes: trailer(found.notes, search.warmingMs, ctx.oneShot),
     };
     if (!def)
       return {

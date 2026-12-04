@@ -214,6 +214,23 @@ Choices made inside the direction the owner gave. None changes a locked decision
 - The A/B campaigns are not rerun in this change.
 - Internal operation names stay (decision 12).
 
+Made during the build:
+
+- The core gets the working directory of a call (`RunOptions.cwd`) and gives the formatters a path base; a path inside the workspace root is printed from the working directory, any other path stays absolute. The front ends pass real paths.
+- A column in a place is checked by the shell before the call: when it is not inside the name, the error names the columns where the name is on that line.
+- The "for the file, write `./<name>`" hint is added only in `def`, the one command where an argument can be a name or a place.
+- An error of an operation is printed with every line it has (one or two), each with `groot: `. The position error is now two lines: the error with `try: groot symbols <name>`, then `line N: <text>`.
+- Texts that named a JSON argument are reworded: `newPath exists` is `the target exists`, `bad argument "newName"` is `bad new name`. The core's own `unknown tool` line says `unknown operation`, because the names are internal now.
+- A tool name that is not `groot` or `groot_status` gets one line, `groot: unknown tool "<name>"; send a groot command line to the groot tool (--help lists the commands)`, with `isError`. A call without `command` gets a one-line error too.
+- The splitter also refuses a redirect with a file descriptor (`2>&1`), and says for `$(…)` and a backquote that the value must be written itself.
+- `groot check`: a file whose check gave no answer within the wait has the header `<file> — not finished` and the note; before, the header said `clean` above the note.
+- Refusals of a rename or a move while the server loads or imports use one text for both (`<op> not started, nothing written: …`), from `src/core/notes.ts`.
+- Two error texts of the frozen languages named old tools (`lsp_move_file`, `lsp_diagnostics`, `dryRun`); they now name `groot mv`, `groot check` and `--dry-run`. Nothing else in Python or Java changed.
+- `ToolSpec.description` is removed with the argument descriptions: no client lists the operations.
+- The help is 38 lines (budget 45). Its `instructions` example is `groot instructions --mcp`, because a redirect (`>> AGENTS.md`) is not a command line the MCP tool takes.
+- The two instruction files are written with the bin itself (`node dist/groot.js instructions > …`); there is no generator script.
+- `tools/list` is 192 tokens (budget 250).
+
 ## Risks / Trade-offs
 
 - [A client checks no arguments] → groot answers a bad command with a one-line error that names the fix, as the shell does. Cost: one turn.

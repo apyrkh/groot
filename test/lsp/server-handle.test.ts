@@ -288,7 +288,7 @@ describe("crash and restart", () => {
     await sleep(50);
     process.kill(h.pid as number, "SIGKILL");
     const err = (await p.catch((e) => e)) as Error;
-    expect(err.message).toContain("crashed and was restarted — retry");
+    expect(err.message).toContain("crashed and was restarted; run the command again");
     expect(await state(h)).toBeDefined();
   });
 

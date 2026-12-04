@@ -1,1 +1,1 @@
-bad argument "newName": "class" is a reserved word
+bad new name: "class" is a reserved word

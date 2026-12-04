@@ -1,7 +1,7 @@
 # mcp-server Specification
 
 ## Purpose
-The groot-mcp process speaks MCP over stdio, can be started with `bunx` or `npx`, and keeps stdout clean for the protocol.
+The groot-mcp process speaks MCP over stdio, can be started with `bunx` or `npx`, and keeps stdout clean for the protocol. It is a second way to send a groot command line: one tool, `groot`, runs every command and returns the text of the shell command; `groot_status` shows the server's state.
 
 ## Requirements
 

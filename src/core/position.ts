@@ -8,8 +8,6 @@ export interface PositionInput {
   symbol?: string;
   /** 1-based, in UTF-16 code units. Wins over `symbol`. */
   column?: number;
-  /** 1-based match on the line. */
-  occurrence?: number;
 }
 
 export interface ResolvedPosition {
@@ -90,11 +88,10 @@ function searchOrder(line: number, count: number): number[] {
 
 export function resolvePosition(text: string, input: PositionInput): Resolution {
   const lines = splitLines(text);
-  const { line, column, occurrence } = input;
+  const { line, column } = input;
   for (const [name, v] of [
     ["line", line],
     ["column", column],
-    ["occurrence", occurrence],
   ] as const) {
     if (v !== undefined && !Number.isInteger(v))
       return { ok: false, error: `${name} must be a whole number, got ${v}` };
@@ -129,26 +126,16 @@ export function resolvePosition(text: string, input: PositionInput): Resolution 
   if (symbol === undefined || symbol === "") {
     return { ok: false, error: "symbol is required when column is not given" };
   }
-  if (occurrence !== undefined && (!Number.isInteger(occurrence) || occurrence < 1)) {
-    return { ok: false, error: `occurrence must be 1 or more, got ${occurrence}` };
-  }
 
   for (const l of searchOrder(line, lines.length)) {
     const text1 = lines[l - 1] as string;
     const hits = findSymbol(text1, symbol);
     if (hits.length === 0) continue;
-    const n = occurrence ?? 1;
     const cols = hits.map((h) => h + 1);
-    if (n > hits.length) {
-      return {
-        ok: false,
-        error: `occurrence ${n} requested, but line ${l} has ${hits.length} match${hits.length === 1 ? "" : "es"} of "${symbol}" (cols ${cols.join(", ")})`,
-      };
-    }
-    const at = hits[n - 1] as number;
+    const at = hits[0] as number;
     const notes: string[] = [];
     if (l !== line) notes.push(resolvedAtNote(l));
-    if (occurrence === undefined && hits.length > 1) notes.push(moreOnLineNote(cols.slice(1)));
+    if (hits.length > 1) notes.push(moreOnLineNote(cols.slice(1)));
     return {
       ok: true,
       line: l,
@@ -161,6 +148,6 @@ export function resolvePosition(text: string, input: PositionInput): Resolution 
   }
   return {
     ok: false,
-    error: `symbol "${symbol}" not found on line ${line} (searched ±${SEARCH_RADIUS} lines). Line unknown? Find the symbol by name with lsp_workspace_symbol. Line ${line}: ${shown(given)}`,
+    error: `symbol "${symbol}" not found on line ${line} (searched ±${SEARCH_RADIUS} lines); try: groot symbols ${symbol}\nline ${line}: ${shown(given)}`,
   };
 }

@@ -39,4 +39,4 @@ X → src/f18.ts:19:1
   class C18 implements X {
 X → src/f19.ts:20:1
   class C19 implements X {
-+5 more → offset=20
++5 more → --offset 20

@@ -27,7 +27,6 @@ const edit = {
 /** The documents the fake server has open, relative to the root. */
 const openTool: ToolSpec = {
   name: "open",
-  description: "",
   args: [],
   async run(ctx) {
     const { handle } = await ctx.server("Use.fake");
@@ -40,7 +39,6 @@ const openTool: ToolSpec = {
 /** The notifications the fake server got, in order. */
 const receivedTool: ToolSpec = {
   name: "received",
-  description: "",
   args: [],
   async run(ctx) {
     const { handle } = await ctx.server("Use.fake");

@@ -1,7 +1,7 @@
 # agent-guide Specification
 
 ## Purpose
-A short routing guide tells agents when and how to use groot tools. One source in the code feeds the MCP instructions, the groot_guide prompt, the groot://guide resource and the packaged SKILL.md, within a token budget.
+One instructions block tells agents when and how to use the groot commands. One source in the code feeds its two forms: the shell form (`groot instructions`, the README) and the MCP form (`groot instructions --mcp`, the server's `instructions`), within a token budget.
 
 ## Requirements
 

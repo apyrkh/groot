@@ -149,7 +149,7 @@ async function idFromPath(ctx: EngineContext, path: string): Promise<PyEngineId>
  */
 export async function basedpyrightMoveCheck(input: FileMoveInput): Promise<string | undefined> {
   if (dirname(input.from) === dirname(input.to)) return undefined;
-  return "basedpyright cannot update imports for a move to another folder: its edit renames only the last module name and keeps the old package path (https://github.com/DetachHead/basedpyright). Rename the file in place with lsp_move_file, or move it by hand and run lsp_diagnostics on the importers";
+  return "basedpyright cannot update imports for a move to another folder: its edit renames only the last module name and keeps the old package path (https://github.com/DetachHead/basedpyright). Rename the file in place with groot mv, or move it by hand and run groot check on the importers";
 }
 
 function engineFor(id: PyEngineId, found: Found): Engine {

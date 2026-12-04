@@ -1,11 +1,10 @@
-import { dirname, isInside, join, resolve } from "../core/paths";
+import { dirname, fromCwd, join, resolve } from "../core/paths";
 import type { ToolCore, ToolResult } from "../core/tool-core";
-import { renderShellInstructions } from "../guide";
+import { renderInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
 import type { Body } from "../tools/format/body";
 import { HAS_LOCALS, type OutlineData } from "../tools/outline";
-import type { RenameUnsearched } from "../tools/rename";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
 import { enclosingSymbol } from "./at";
 import {
@@ -21,17 +20,19 @@ import {
   HELP,
   type ListedMatch,
   needsInteger,
+  needsWord,
   noSuchLine,
   noSymbol,
   noSymbolCut,
+  notAtColumn,
+  notBoth,
   notResolvedInFile,
-  renameUnsearched,
+  offsetWithSeveralNames,
   takesNoValue,
   unknownCommand,
   unknownFlag,
 } from "./format";
 import { type GrepFiles, grepCommand } from "./grep";
-import { fromCwd } from "./paths";
 
 export { HELP } from "./format";
 
@@ -39,8 +40,8 @@ export { HELP } from "./format";
 export interface ShellOutput {
   stdout: string;
   /**
-   * Error lines without the `groot: ` prefix (the bin adds it to each), or empty: one line, or
-   * one per failed argument of a call with several.
+   * Error lines without the `groot: ` prefix (see `stderrText`), or empty: the one or two lines
+   * of an error, for each failed argument of a call with several.
    */
   stderr: string;
   code: number;
@@ -65,6 +66,17 @@ export interface ShellDeps {
   realpath(path: string): Promise<string>;
   /** The files for `groot grep`; the command fails without it. */
   grep?: GrepFiles;
+  /** Stops the command (a cancelled MCP request). */
+  signal?: AbortSignal;
+}
+
+/** What the bin writes to stderr for an output: every error line with the `groot: ` prefix. */
+export function stderrText(out: ShellOutput): string {
+  if (out.stderr === "") return "";
+  return out.stderr
+    .split("\n")
+    .map((l) => `groot: ${l}\n`)
+    .join("");
 }
 
 /** Exit code when a name matches several symbols: the ready commands are on stdout. */
@@ -76,16 +88,23 @@ export const MAX_WORD_MATCHES = 200;
 /** Characters of a name when the language says nothing: letters, digits and `_`. */
 const DEFAULT_IDENTIFIER_CHARS = "\\w";
 
-/** `int` is a positive integer, `count` may be 0. */
-type FlagKind = "bool" | "int" | "count";
-const FLAGS: Record<string, FlagKind> = {
+/** `int` is a positive integer, `count` may be 0; a list is the words a flag takes. */
+type FlagKind = "bool" | "int" | "count" | readonly string[];
+export const FLAGS: Record<string, FlagKind> = {
   help: "bool",
   version: "bool",
   "no-body": "bool",
+  body: "bool",
+  type: "bool",
   "dry-run": "bool",
+  snippets: "bool",
+  "no-snippets": "bool",
+  declaration: "bool",
+  mcp: "bool",
   depth: "int",
   limit: "int",
   offset: "count",
+  severity: ["error", "warning", "all"],
   fixed: "bool",
   "ignore-case": "bool",
   word: "bool",
@@ -95,7 +114,7 @@ const FLAGS: Record<string, FlagKind> = {
 };
 
 /** Short flags of `grep`, as ripgrep spells them; `-n` is accepted (lines are always numbered). */
-const SHORT: Record<string, string> = {
+export const SHORT: Record<string, string> = {
   "-h": "help",
   "-F": "fixed",
   "-i": "ignore-case",
@@ -103,7 +122,7 @@ const SHORT: Record<string, string> = {
   "-n": "line-number",
 };
 
-interface CommandSpec {
+export interface CommandSpec {
   /** Positional arguments: required, then optional (`Infinity`: any number). */
   required: number;
   optional: number;
@@ -111,24 +130,49 @@ interface CommandSpec {
   flags: readonly string[];
 }
 
-const COMMANDS: Record<string, CommandSpec> = {
-  refs: {
-    required: 1,
-    optional: 1,
-    usage: "groot refs <name> [file[:line]] [--offset N] [--limit N]",
-    flags: ["offset", "limit"],
-  },
+/** Most files of one `groot check`. */
+const CHECK_MAX_FILES = 20;
+
+/** The command table: the one API of groot, for the shell and for the MCP tool. */
+export const COMMANDS: Record<string, CommandSpec> = {
   def: {
     required: 1,
     optional: Number.POSITIVE_INFINITY,
-    usage: "groot def <name> [file[:line]] [<name> [file[:line]] …] [--no-body]",
-    flags: ["no-body"],
+    usage: "groot def <name> [<place>] [<name> [<place>] …] [--no-body] [--type] [--offset N]",
+    flags: ["no-body", "type", "offset"],
+  },
+  impl: {
+    required: 1,
+    optional: 1,
+    usage: "groot impl <name> [<place>] [--offset N]",
+    flags: ["offset"],
   },
   at: {
     required: 1,
     optional: Number.POSITIVE_INFINITY,
     usage: "groot at <file>:<line> [<file>:<line> …] [--no-body]",
     flags: ["no-body"],
+  },
+  grep: {
+    required: 1,
+    optional: Number.POSITIVE_INFINITY,
+    usage:
+      "groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N]",
+    flags: ["fixed", "ignore-case", "word", "line-number", "tests", "files", "limit", "offset"],
+  },
+  refs: {
+    required: 1,
+    optional: 1,
+    usage:
+      "groot refs <name> [<place>] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]",
+    flags: ["offset", "limit", "snippets", "no-snippets", "declaration"],
+  },
+  hover: { required: 1, optional: 1, usage: "groot hover <name> [<place>]", flags: [] },
+  brief: {
+    required: 1,
+    optional: 1,
+    usage: "groot brief <name> [<place>] [--body]",
+    flags: ["body"],
   },
   outline: {
     required: 1,
@@ -142,26 +186,25 @@ const COMMANDS: Record<string, CommandSpec> = {
     usage: "groot symbols <query> [--limit N]",
     flags: ["limit"],
   },
+  check: {
+    required: 1,
+    optional: CHECK_MAX_FILES - 1,
+    usage: "groot check <file> [<file> …] [--severity error|warning|all] (at most 20 files)",
+    flags: ["severity"],
+  },
   rename: {
     required: 2,
     optional: 1,
-    usage: "groot rename <old> <new> [file[:line]] [--dry-run]",
+    usage: "groot rename <old> <new> [<place>] [--dry-run]",
     flags: ["dry-run"],
   },
   mv: { required: 2, optional: 0, usage: "groot mv <from> <to> [--dry-run]", flags: ["dry-run"] },
-  grep: {
-    required: 1,
-    optional: Number.POSITIVE_INFINITY,
-    usage:
-      "groot grep <pattern> [path …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N]",
-    flags: ["fixed", "ignore-case", "word", "line-number", "tests", "files", "limit", "offset"],
-  },
-  instructions: { required: 0, optional: 0, usage: "groot instructions", flags: [] },
+  instructions: { required: 0, optional: 0, usage: "groot instructions [--mcp]", flags: ["mcp"] },
 };
 
 interface Parsed {
   positional: string[];
-  flags: Map<string, number | true>;
+  flags: Map<string, number | string | true>;
   /** The short form a flag was given as (`-i`), by its long name. */
   shorts: Map<string, string>;
 }
@@ -179,7 +222,7 @@ const answer = (stdout: string): ShellOutput => ({
  */
 function parseArgv(argv: readonly string[]): Parsed | string {
   const positional: string[] = [];
-  const flags = new Map<string, number | true>();
+  const flags = new Map<string, number | string | true>();
   const shorts = new Map<string, string>();
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] as string;
@@ -209,6 +252,11 @@ function parseArgv(argv: readonly string[]): Parsed | string {
       continue;
     }
     const raw = eq >= 0 ? a.slice(eq + 1) : argv[++i];
+    if (typeof kind !== "string") {
+      if (raw === undefined || !kind.includes(raw)) return needsWord(key, kind);
+      flags.set(key, raw);
+      continue;
+    }
     const n = Number(raw);
     if (
       raw === undefined ||
@@ -263,8 +311,12 @@ interface Resolver {
   deps: ShellDeps;
   root: string;
   name: string;
+  /** True where a later argument may be a name or a place (`def`): the error then says how to write a file. */
+  fileHint?: boolean;
   /** The ready command for one place (`path:line`). */
   command(place: string): string;
+  /** A core call of this command (its root, working directory and cancel signal). */
+  run(tool: string, args: Record<string, unknown>): Promise<ToolResult>;
 }
 
 function byRank(a: Candidate, b: Candidate): number {
@@ -305,12 +357,8 @@ interface Named {
 
 async function symbolsNamed(r: Resolver): Promise<Named | ShellOutput> {
   // The tool keeps every exact match of the query outside its own limit; the limit is only for the text.
-  const res = await r.deps.core.run(
-    "lsp_workspace_symbol",
-    { query: lastSegment(r.name), limit: 1 },
-    { root: r.root },
-  );
-  if (res.isError) return print(r.deps, r.root, res);
+  const res = await r.run("lsp_workspace_symbol", { query: lastSegment(r.name), limit: 1 });
+  if (res.isError) return print(res);
   const data = res.data as SymbolSearch | undefined;
   return {
     entries: (data?.exact ?? []).filter((e) => sameName(e.name, r.name)),
@@ -371,11 +419,12 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
   const { found: places, more } = wordMatches(text, symbol, chars, MAX_WORD_MATCHES);
   const byDefinition = new Map<string, { at: Target; def: Candidate }>();
   for (const m of places) {
-    const res = await r.deps.core.run(
-      "lsp_definition",
-      { file, line: m.line, column: m.column, body: false },
-      { root: r.root },
-    );
+    const res = await r.run("lsp_definition", {
+      file,
+      line: m.line,
+      column: m.column,
+      body: false,
+    });
     const first = (res.data as DefinitionData | undefined)?.places[0];
     if (res.isError || first === undefined || first.external) continue;
     const key = `${first.path}:${first.line}`;
@@ -409,25 +458,39 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
  */
 async function resolveName(r: Resolver, where: string | undefined): Promise<Resolved> {
   if (where !== undefined) {
-    const m = /^(.*?):(\d+)$/.exec(where);
+    const m = PLACE.exec(where);
     const typed = m ? (m[1] as string) : where;
     const abs = resolve(r.deps.cwd, typed);
     if (!(await r.deps.exists(abs))) return { out: fail(fileNotFound(typed)) };
     const file = await r.deps.realpath(abs);
-    if (m) return { target: { file, line: Number(m[2]) } };
-    return resolveInFile(r, file, typed);
+    if (!m) return resolveInFile(r, file, typed);
+    const line = Number(m[2]);
+    if (m[3] === undefined) return { target: { file, line } };
+    // A column: that position, with no search of the line. It must be inside the name.
+    const column = Number(m[3]);
+    const symbol = lastSegment(r.name);
+    const text = ((await r.deps.readText(file)) ?? "").split(/\r\n|\r|\n/)[line - 1];
+    if (text !== undefined) {
+      const chars = r.deps.identifierChars?.(file) ?? DEFAULT_IDENTIFIER_CHARS;
+      const cols = wordMatches(text, symbol, chars, MAX_WORD_MATCHES).found.map((w) => w.column);
+      if (!cols.some((c) => column >= c && column <= c + symbol.length))
+        return { out: fail(notAtColumn(symbol, q(typed), line, column, cols)) };
+    }
+    return { target: { file, line, column } };
   }
   const named = await symbolsNamed(r);
   if (!("entries" in named)) return { out: named };
   const candidates = onePerFile(named.entries);
-  if (candidates.length === 0)
-    return {
-      out: fail(
-        named.cut
-          ? noSymbolCut(r.name, lastSegment(r.name))
-          : noSymbol(r.name, lastSegment(r.name)),
-      ),
-    };
+  if (candidates.length === 0) {
+    if (named.cut) return { out: fail(noSymbolCut(r.name, lastSegment(r.name))) };
+    // The name may be a file of this folder that the argument rule read as a name.
+    const here = resolve(r.deps.cwd, r.name);
+    const isFile =
+      r.fileHint === true &&
+      !r.name.includes("/") &&
+      (await (r.deps.isFile ? r.deps.isFile(here) : r.deps.exists(here)));
+    return { out: fail(noSymbol(r.name, lastSegment(r.name), isFile ? q(r.name) : undefined)) };
+  }
   // A cut list is never a complete answer: it is listed, so no command (a rename too) runs from it.
   if (named.cut) return { out: list(r, candidates, true) };
   if (candidates.length === 1) {
@@ -437,64 +500,12 @@ async function resolveName(r: Resolver, where: string | undefined): Promise<Reso
   return { out: list(r, candidates) };
 }
 
-/**
- * The tools show paths from the workspace root. An error line shows them from the working
- * directory, like the shell's own errors: a word that is an absolute path inside the root, a
- * relative path with a slash whose first part is in the root, or a file name that exists in
- * the root, is written again from the
- * working directory.
- */
-async function pathsFromCwd(deps: ShellDeps, root: string, line: string): Promise<string> {
-  const re = /[^\s"'`()<>,;=]+/g;
-  const next = / [^\s"'`()<>,;=]+/y;
-  const split = (w: string) => /^(.*?)((?::\d+){0,2}[.,:]*)$/.exec(w) as RegExpExecArray;
-  const absOf = (p: string) => (p.startsWith("/") ? p : join(root, p));
-  let out = "";
-  let last = 0;
-  for (let m = re.exec(line); m; m = re.exec(line)) {
-    let word = m[0];
-    // A path with spaces: take the next words too while the longer path is in the root.
-    if (word.includes("/")) {
-      next.lastIndex = m.index + word.length;
-      for (let k = 0; k < 4 && next.exec(line); k++) {
-        const longer = line.slice(m.index, next.lastIndex);
-        const longPath = split(longer)[1] as string;
-        const dir = dirname(longPath);
-        if (
-          !(await deps.exists(absOf(longPath))) &&
-          !(dir.includes(" ") && (await deps.exists(absOf(dir))))
-        )
-          break;
-        word = longer;
-        re.lastIndex = next.lastIndex;
-      }
-    }
-    const parts = split(word);
-    const path = parts[1] as string;
-    const slashed = path.includes("/");
-    // A word with no slash is a path only when a file of that name is in the root.
-    if (!slashed && !/^[\w@+-][\w@.+-]*\.\w+$/.test(path)) continue;
-    const abs = absOf(path);
-    if (!isInside(abs, root) || deps.cwd === root) continue;
-    // A relative word is a path only when its first part is in the root (not a package
-    // name such as `@scope/pkg`, a URL or `and/or`).
-    if (
-      !path.startsWith("/") &&
-      !(await deps.exists(abs)) &&
-      !(slashed && (await deps.exists(join(root, path.split("/")[0] as string))))
-    )
-      continue;
-    const shown = fromCwd(deps.cwd, abs);
-    if (shown === path) continue;
-    out += line.slice(last, m.index) + shown + (parts[2] as string);
-    last = m.index + word.length;
-  }
-  return out + line.slice(last);
-}
+/** A place: `<file>:<line>` or `<file>:<line>:<col>`. */
+const PLACE = /^(.*?):(\d+)(?::(\d+))?$/;
 
-async function print(deps: ShellDeps, root: string, res: ToolResult): Promise<ShellOutput> {
-  if (res.isError) return fail(await pathsFromCwd(deps, root, res.text.split("\n")[0] || "error"));
-  return answer(res.text);
+/** An answer of the core as the shell prints it: the text, or the one or two lines of an error. */
+function print(res: ToolResult): ShellOutput {
+  return res.isError ? fail(res.text.trim() || "error") : answer(res.text);
 }
 
 /** The command's own flags, as they go into a ready command. */
@@ -535,25 +546,21 @@ function combine(outs: readonly ShellOutput[]): ShellOutput {
 const FILE_LINE = /^(.*?):(-?\d+)(?::\d+)?$/;
 
 /**
- * An argument after a name is that name's file when it has a path separator, ends in
- * `:<line>`, or names an existing file (not a folder). Otherwise it is a name: a name never
- * holds a `/` or a `:`, while a dotted name may end like a file (`event.ts`).
+ * An argument after a name is that name's place when it has a path separator or ends in
+ * `:<line>` (or `:<line>:<col>`). Otherwise it is a name: a name never holds a `/` or a `:`,
+ * while a dotted name may end like a file (`event.ts`). Only the text decides, never the disk,
+ * so a command means the same in every folder.
  */
-async function isFileRef(deps: ShellDeps, arg: string): Promise<boolean> {
-  if (arg.includes("/") || arg.includes("\\") || /:\d+$/.test(arg)) return true;
-  const abs = resolve(deps.cwd, arg);
-  return deps.isFile ? deps.isFile(abs) : deps.exists(abs);
-}
+const isPlace = (arg: string) => arg.includes("/") || arg.includes("\\") || PLACE.test(arg);
 
 /** The names of `groot def` with their files, or the argument that is a file without a name. */
-async function nameGroups(
-  deps: ShellDeps,
+function nameGroups(
   args: readonly string[],
-): Promise<{ name: string; where?: string }[] | { stray: string }> {
+): { name: string; where?: string }[] | { stray: string } {
   const groups: { name: string; where?: string }[] = [];
   for (const [i, a] of args.entries()) {
     const last = groups.at(-1);
-    if (i === 0 || !(await isFileRef(deps, a))) groups.push({ name: a });
+    if (i === 0 || !isPlace(a)) groups.push({ name: a });
     else if (last && last.where === undefined) last.where = a;
     else return { stray: a };
   }
@@ -577,7 +584,7 @@ interface AtFound {
  */
 async function atCommand(
   deps: ShellDeps,
-  root: string,
+  run: (tool: string, args: Record<string, unknown>) => Promise<ToolResult>,
   args: readonly string[],
   noBody: boolean,
 ): Promise<ShellOutput> {
@@ -585,12 +592,10 @@ async function atCommand(
   const outlineOf = (abs: string) => {
     let p = outlines.get(abs);
     if (!p) {
-      p = deps.core
-        .run("outline", { file: abs }, { root })
-        .then((res): Promise<OutlineData | ShellOutput> | OutlineData => {
-          const data = res.data as OutlineData | undefined;
-          return res.isError || !data ? print(deps, root, res) : data;
-        });
+      p = run("outline", { file: abs }).then((res): OutlineData | ShellOutput => {
+        const data = res.data as OutlineData | undefined;
+        return res.isError || !data ? print(res) : data;
+      });
       outlines.set(abs, p);
     }
     return p;
@@ -683,99 +688,131 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   }
   if (rest.length < spec.required || rest.length > spec.required + spec.optional)
     return fail(`usage: ${spec.usage}`);
-  if (cmd === "instructions") return answer(renderShellInstructions());
+  if (p.flags.has("snippets") && p.flags.has("no-snippets"))
+    return fail(notBoth("snippets", "no-snippets"));
+  if (cmd === "instructions")
+    return answer(renderInstructions(p.flags.has("mcp") ? "mcp" : "shell"));
 
   const root = await findRoot(deps);
-  const run = async (tool: string, args: Record<string, unknown>) =>
-    print(deps, root, await deps.core.run(tool, args, { root }));
+  /** A core call: paths are printed from the working directory, and a cancel stops it. */
+  const call = (tool: string, args: Record<string, unknown>) =>
+    deps.core.run(tool, args, {
+      root,
+      cwd: deps.cwd,
+      ...(deps.signal ? { signal: deps.signal } : {}),
+    });
+  const run = async (tool: string, args: Record<string, unknown>) => print(await call(tool, args));
   /** A path argument, checked before the call so that the error names it as typed. */
   const file = async (typed: string): Promise<string | ShellOutput> => {
     const abs = resolve(deps.cwd, typed);
     return (await deps.exists(abs)) ? abs : fail(fileNotFound(typed));
   };
   const flags = flagText(p);
+  const num = (k: string) => {
+    const v = p.flags.get(k);
+    return typeof v === "number" ? v : undefined;
+  };
+  const offset = num("offset");
 
   const named = async (
     name: string,
     where: string | undefined,
     answerAt: (t: Target) => Promise<ShellOutput>,
+    fileHint = false,
   ) => {
     const command = (place: string) => `groot ${cmd} ${q(name)} ${place}${flags}`;
-    const r = await resolveName({ deps, root, name, command }, where);
+    const r = await resolveName({ deps, root, name, command, run: call, fileHint }, where);
     return "out" in r ? r.out : answerAt(r.target);
+  };
+  /** A command with one name and an optional place, answered by one core operation. */
+  const one = (tool: string, args: Record<string, unknown> = {}) => {
+    const [name, where] = rest as [string, string | undefined];
+    return named(name, where, (t) => run(tool, { ...at(t, lastSegment(name)), ...args }));
   };
 
   switch (cmd) {
     case "refs": {
-      const [name, where] = rest as [string, string | undefined];
-      const offset = p.flags.get("offset");
-      const limit = p.flags.get("limit");
-      return named(name, where, (t) =>
-        run("lsp_references", {
-          ...at(t, lastSegment(name)),
-          ...(offset ? { offset } : {}),
-          ...(limit ? { limit } : {}),
-        }),
-      );
+      const limit = num("limit");
+      const snippets = p.flags.has("snippets") ? true : p.flags.has("no-snippets") ? false : null;
+      return one("lsp_references", {
+        ...(offset ? { offset } : {}),
+        ...(limit ? { limit } : {}),
+        ...(snippets === null ? {} : { snippets }),
+        ...(p.flags.has("declaration") ? { includeDeclaration: true } : {}),
+      });
     }
+    case "impl":
+      return one("lsp_definition", { kind: "implementation", ...(offset ? { offset } : {}) });
+    case "hover":
+      return one("lsp_hover");
+    case "brief":
+      return one("symbol_brief", { body: p.flags.has("body") });
     case "def": {
-      const groups = await nameGroups(deps, rest);
+      const groups = nameGroups(rest);
       if ("stray" in groups) return fail(fileWithoutName(q(groups.stray), spec.usage));
+      if (offset !== undefined && groups.length > 1) return fail(offsetWithSeveralNames());
       const body = !p.flags.has("no-body");
+      const kind = p.flags.has("type") ? { kind: "type" } : {};
       const outs: ShellOutput[] = [];
       // One after another: one core, so one language server start for every name.
       for (const g of groups)
         outs.push(
-          await named(g.name, g.where, (t) =>
-            run("lsp_definition", { ...at(t, lastSegment(g.name)), body }),
+          await named(
+            g.name,
+            g.where,
+            (t) =>
+              run("lsp_definition", {
+                ...at(t, lastSegment(g.name)),
+                body,
+                ...kind,
+                ...(offset ? { offset } : {}),
+              }),
+            true,
           ),
         );
       return combine(outs);
     }
     case "at":
-      return atCommand(deps, root, rest, p.flags.has("no-body"));
+      return atCommand(deps, call, rest, p.flags.has("no-body"));
     case "grep": {
       const [pattern, ...paths] = rest as [string, ...string[]];
-      const n = (k: string) => {
-        const v = p.flags.get(k);
-        return typeof v === "number" ? v : undefined;
-      };
       return grepCommand(deps, root, pattern, paths, {
         fixed: p.flags.has("fixed"),
         ignoreCase: p.flags.has("ignore-case"),
         word: p.flags.has("word"),
         tests: p.flags.has("tests"),
         files: p.flags.has("files"),
-        limit: n("limit"),
-        offset: n("offset"),
+        limit: num("limit"),
+        offset,
       });
     }
     case "outline": {
       const f = await file(rest[0] as string);
       if (typeof f !== "string") return f;
-      const depth = p.flags.get("depth");
+      const depth = num("depth");
       return run("outline", { file: f, ...(depth ? { depth } : {}) });
     }
     case "symbols": {
-      const limit = p.flags.get("limit");
+      const limit = num("limit");
       return run("lsp_workspace_symbol", { query: rest[0], ...(limit ? { limit } : {}) });
+    }
+    case "check": {
+      const severity = p.flags.get("severity");
+      return run("lsp_diagnostics", {
+        files: rest.map((f) => resolve(deps.cwd, f)),
+        ...(typeof severity === "string" ? { severity } : {}),
+      });
     }
     case "rename": {
       const [from, to, where] = rest as [string, string, string | undefined];
       const command = (place: string) => `groot rename ${q(from)} ${q(to)} ${place}${flags}`;
-      const r = await resolveName({ deps, root, name: from, command }, where);
+      const r = await resolveName({ deps, root, name: from, command, run: call }, where);
       if ("out" in r) return r.out;
-      const res = await deps.core.run(
-        "lsp_rename",
-        { ...at(r.target, lastSegment(from)), newName: to, dryRun: p.flags.has("dry-run") },
-        { root },
-      );
-      const refused = res.isError ? (res.data as RenameUnsearched | undefined) : undefined;
-      if (refused) {
-        const text = renameUnsearched(refused.symbol, refused.files, refused.tooMany);
-        return print(deps, root, { text, isError: true });
-      }
-      return print(deps, root, res);
+      return run("lsp_rename", {
+        ...at(r.target, lastSegment(from)),
+        newName: to,
+        dryRun: p.flags.has("dry-run"),
+      });
     }
     case "mv": {
       const [from, to] = rest as [string, string];

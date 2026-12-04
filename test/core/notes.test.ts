@@ -1,52 +1,120 @@
-// The wording of notes: the MCP server may say "repeat the call", a one-shot process must not.
+// The one wording of notes: the same text in both transports. A process that stays alive (the
+// MCP server) may add one clause, `repeat the command …`; a one-shot process never says it.
 import { describe, expect, test } from "bun:test";
-import { dryRunWord, unsearchedNotes, unsearchedRefusal } from "../../src/core/notes";
+import {
+  checkNotFinishedNote,
+  importingRefusal,
+  loadingRefusal,
+  unsearchedNotes,
+  unsearchedRefusal,
+  warmingNote,
+} from "../../src/core/notes";
 import { warmupNote } from "../../src/tools/format/workspace-symbol";
 
 const files = [
   { path: "a.ts", mentions: 2 },
   { path: "b.ts", mentions: 1 },
 ];
+const many = Array.from({ length: 14 }, (_, i) => ({ path: `m${i}.ts`, mentions: 1 }));
+const warm = {
+  projects: 120,
+  loaded: 100,
+  opened: 100,
+  capped: true,
+  projectsCapped: true,
+  full: false,
+  ready: true,
+  ms: 0,
+};
 
-describe("notes in a long-lived server", () => {
-  test("not searched files: repeat the call", () => {
-    expect(unsearchedNotes(files, "x", false).at(-1)).toBe(
-      "(repeat the call to load them, 1 more call)",
-    );
+/** Every note and refusal, in the form of a one-shot process or of one that stays alive. */
+const all = (oneShot: boolean): string[] => [
+  warmingNote(8200, oneShot),
+  checkNotFinishedNote(30_000),
+  ...unsearchedNotes(files, false, oneShot),
+  ...unsearchedNotes(many, false, oneShot),
+  ...unsearchedNotes(files, true, oneShot),
+  unsearchedRefusal(files, "x", false, oneShot),
+  unsearchedRefusal(files, "x", true, oneShot),
+  unsearchedRefusal(files, "x", false, oneShot, "move"),
+  loadingRefusal("rename", 8200, oneShot),
+  loadingRefusal("move", 8200, oneShot),
+  importingRefusal("rename"),
+  warmupNote(warm, oneShot) ?? "",
+  warmupNote({ ...warm, full: true }, oneShot) ?? "",
+];
+
+describe("notes in a one-shot process", () => {
+  test("no note or refusal says repeat or retry", () => {
+    for (const text of all(true)) expect(text).not.toMatch(/repeat|retry/i);
   });
-  test("refusal: repeat the call, dryRun=true", () => {
-    expect(unsearchedRefusal(files, "x", false)).toContain("Repeat the call to load them");
-    expect(dryRunWord(false)).toBe("dryRun=true");
+
+  test("the texts", () => {
+    expect(warmingNote(8200, true)).toBe(
+      "(the language server was still loading after 8.2 s; the answer may be incomplete)",
+    );
+    expect(unsearchedNotes(files, false, true)).toEqual([
+      "not searched: a.ts — 2 mentions",
+      "not searched: b.ts — 1 mention",
+      "(search these files as text)",
+    ]);
+    expect(unsearchedNotes(many, false, true).at(-1)).toBe(
+      "(+9 more not searched; search these files as text)",
+    );
+    expect(unsearchedRefusal(files, "x", false, true)).toBe(
+      'rename not started, nothing written: 2 files use "x" in projects that are not loaded: a.ts, b.ts. Use --dry-run for the edits known now and change the rest by hand',
+    );
+    expect(unsearchedRefusal(files, "x", false, true, "move")).toStartWith(
+      "move not started, nothing written: 2 files use",
+    );
+    expect(loadingRefusal("rename", 8200, true)).toBe(
+      "rename not started, nothing written: the language server was still loading after 8.2 s, so the edit could be incomplete. Use --dry-run for the edits known now",
+    );
+    expect(warmupNote(warm, true)).toBe(
+      "(searched 100 of 120 projects; use a longer query, or rg for the rest)",
+    );
+    expect(checkNotFinishedNote(30_000)).toBe(
+      "(the type check did not finish in 30 s; errors may be missing)",
+    );
   });
 });
 
-describe("notes in a one-shot process", () => {
-  test("not searched files: no repeat, search as text", () => {
-    for (const tooMany of [false, true])
-      expect(unsearchedNotes(files, "x", tooMany, true).at(-1)).toBe(
-        "(one groot run did not load these projects, and a repeat does not get further; search these files as text)",
-      );
+describe("notes in a process that stays alive", () => {
+  test("where a text differs from the one-shot text, it adds the clause repeat the command", () => {
+    const short = all(true);
+    let differ = 0;
+    for (const [i, long] of all(false).entries()) {
+      if (long === short[i]) continue;
+      differ++;
+      expect(long.toLowerCase()).toContain("repeat the command");
+      expect(long.length).toBeGreaterThan((short[i] as string).length);
+    }
+    expect(differ).toBeGreaterThan(5);
   });
-  test("a move refusal names --dry-run and no MCP rename", () => {
-    const text = unsearchedRefusal(files, "x", false, true, "move");
-    expect(text).toStartWith("move not started, nothing written: 2 files use");
-    expect(text).toEndWith("use --dry-run for the edits known now and change the rest by hand");
-    expect(dryRunWord(true)).toBe("--dry-run");
-  });
-  test("symbols: one run loads no more", () => {
-    const warm = {
-      projects: 120,
-      loaded: 100,
-      opened: 100,
-      capped: true,
-      projectsCapped: true,
-      full: false,
-      ready: true,
-      ms: 0,
-    };
-    expect(warmupNote(warm)).toBe("(searched 100 of 120 projects; repeat the call to load more)");
-    expect(warmupNote(warm, true)).toBe(
-      "(searched 100 of 120 projects; one groot run loads no more: use a longer query, or rg for the rest)",
+
+  test("the texts", () => {
+    expect(warmingNote(8200)).toBe(
+      "(the language server was still loading after 8.2 s; the answer may be incomplete; repeat the command)",
+    );
+    expect(unsearchedNotes(files, false).at(-1)).toBe(
+      "(repeat the command to load them, 1 more call; or search these files as text)",
+    );
+    expect(unsearchedNotes(many, false).at(-1)).toBe(
+      "(+9 more not searched; repeat the command to load them, 2 more calls; or search these files as text)",
+    );
+    // More projects than can stay loaded: a repeat does not help, so it is not offered.
+    expect(unsearchedNotes(files, true).at(-1)).toBe("(search these files as text)");
+    expect(unsearchedRefusal(files, "x", false)).toEndWith(
+      ": a.ts, b.ts. Repeat the command to load them (1 more call), or use --dry-run for the edits known now and change the rest by hand",
+    );
+    expect(unsearchedRefusal(files, "x", true)).toEndWith(
+      ": a.ts, b.ts. Use --dry-run for the edits known now and change the rest by hand",
+    );
+    expect(loadingRefusal("move", 8200)).toEndWith(
+      "Use --dry-run for the edits known now, or repeat the command",
+    );
+    expect(warmupNote(warm)).toBe(
+      "(searched 100 of 120 projects; repeat the command to load more, or use a longer query, or rg for the rest)",
     );
   });
 });

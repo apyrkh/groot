@@ -32,6 +32,8 @@ export type Parsed =
 
 export interface EditRules {
   root: string;
+  /** A path as it is printed; relative to the root when not given. */
+  shown?(path: string): string;
   /** Path segments that may never be edited. */
   protectedDirs: readonly string[];
   /** Folders protected only next to a build file (needs `pathKind`). */
@@ -44,7 +46,7 @@ export interface EditRules {
   /** What is at a path, for the file rename checks. */
   pathKind?(path: string): Promise<"file" | "dir" | undefined>;
   /**
-   * The file move the client itself makes (`lsp_move_file`): edits that name the new path
+   * The file move the client itself makes (the move operation): edits that name the new path
    * (which does not exist yet) apply to the old one. Absolute paths.
    */
   clientMove?: { from: string; to: string };
@@ -54,6 +56,9 @@ export interface EditRules {
    */
   dropEdit?(path: string, edit: TextEdit): Promise<boolean>;
 }
+
+const shown = (rules: EditRules, path: string) =>
+  rules.shown ? rules.shown(path) : relative(rules.root, path);
 
 const key = (e: TextEdit) =>
   `${e.range.start.line}:${e.range.start.character}-${e.range.end.line}:${e.range.end.character}`;
@@ -72,7 +77,7 @@ async function refusedPath(path: string, rules: EditRules): Promise<string | und
   );
   if (bad !== undefined) {
     const what = rules.clientMove ? "the file is used in" : "the symbol is used in";
-    return `rename refused: ${what} ${relative(rules.root, path)} (under ${bad}); groot does not edit that`;
+    return `rename refused: ${what} ${shown(rules, path)} (under ${bad}); groot does not edit that`;
   }
   return undefined;
 }
@@ -136,7 +141,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
     }
     const refused = (await refusedPath(from, rules)) ?? (await refusedPath(to, rules));
     if (refused) return { ok: false, error: refused };
-    const what = `the server wants to rename ${relative(rules.root, from)} to ${relative(rules.root, to)}`;
+    const what = `the server wants to rename ${shown(rules, from)} to ${shown(rules, to)}`;
     if ((await rules.pathKind?.(from)) !== "file") {
       return {
         ok: false,
@@ -153,7 +158,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
         ok: false,
         error: caseOnly
           ? `rename refused: ${what}, which changes only the letter case, and ${name} exists. On a case-insensitive file system (macOS, Windows) that is the same file. Nothing was written. Rename in two steps instead: first to a temporary name (for example ${stem}Tmp), then to the final name`
-          : `rename refused: ${what}, but ${relative(rules.root, to)} exists`,
+          : `rename refused: ${what}, but ${shown(rules, to)} exists`,
       };
     }
     if (moveTo.has(from) || movedFrom.has(to)) {
@@ -212,7 +217,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
       if (cur.line < prev.line || (cur.line === prev.line && cur.character < prev.character)) {
         return {
           ok: false,
-          error: `rename refused: overlapping edits in ${relative(rules.root, path)} at line ${cur.line + 1}`,
+          error: `rename refused: overlapping edits in ${shown(rules, path)} at line ${cur.line + 1}`,
         };
       }
     }

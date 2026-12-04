@@ -1,39 +1,41 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { copyFixture, repoPyServer } from "./fixture-helpers";
-import { buildCli, initialize, runtimesUnderTest, type Session, startServer } from "./helpers";
+import {
+  buildCli,
+  initialize,
+  root,
+  runtimesUnderTest,
+  type Session,
+  startServer,
+} from "./helpers";
 
 beforeAll(buildCli);
+
+const grootBin = join(root, "dist/groot.js");
+const mcpBlock = readFileSync(join(root, "skills/groot/mcp-instructions.md"), "utf8");
 
 for (const runtime of runtimesUnderTest()) {
   describe(`e2e on ${runtime}`, () => {
     let session: Session | undefined;
     afterEach(() => session?.kill());
 
-    test("the guide is on initialize, as a prompt and as a resource", async () => {
+    test("the instructions are on initialize; there is no prompt and no resource", async () => {
       session = startServer(runtime);
       const init = await initialize(session);
-      const { instructions } = init.result as { instructions?: string };
-      expect(instructions).toContain("lsp_rename");
-      const prompts = await session.request(2, "prompts/list");
-      expect((prompts.result as { prompts: { name: string }[] }).prompts[0]?.name).toBe(
-        "groot_guide",
-      );
-      const prompt = await session.request(3, "prompts/get", { name: "groot_guide" });
-      const messages = (prompt.result as { messages: { content: { text: string } }[] }).messages;
-      expect(messages[0]?.content.text).toBe(instructions as string);
-      const list = await session.request(4, "resources/list");
-      expect((list.result as { resources: { uri: string }[] }).resources[0]?.uri).toBe(
-        "groot://guide",
-      );
-      const read = await session.request(5, "resources/read", { uri: "groot://guide" });
-      expect((read.result as { contents: { text: string }[] }).contents[0]?.text).toBe(
-        instructions as string,
-      );
+      const result = init.result as { instructions?: string; capabilities: object };
+      expect(result.instructions).toStartWith(mcpBlock);
+      expect(result.instructions?.length).toBeLessThanOrEqual(3500);
+      expect(Object.keys(result.capabilities)).toEqual(["tools"]);
+      for (const method of ["prompts/list", "resources/list"]) {
+        const res = await session.request(2, method);
+        expect(res.error).toBeDefined();
+      }
     });
 
-    test("initialize and tools/list return the ten tools", async () => {
+    test("initialize and tools/list return the two tools", async () => {
       session = startServer(runtime);
       const init = await initialize(session);
       const result = init.result as {
@@ -45,145 +47,110 @@ for (const runtime of runtimesUnderTest()) {
 
       const list = await session.request(2, "tools/list");
       expect(list.error).toBeUndefined();
-      const tools = (list.result as { tools: { name: string; inputSchema: object }[] }).tools;
-      expect(tools.map((t) => t.name)).toEqual([
-        "lsp_definition",
-        "lsp_hover",
-        "lsp_references",
-        "lsp_diagnostics",
-        "lsp_rename",
-        "lsp_move_file",
-        "outline",
-        "symbol_brief",
-        "lsp_workspace_symbol",
-        "groot_status",
-      ]);
-      const statusSchema = tools.find((t) => t.name === "groot_status")?.inputSchema as {
-        properties?: object;
-      };
-      expect(Object.keys(statusSchema.properties ?? {})).toEqual([]);
-      const renameSchema = tools[4]?.inputSchema as {
-        required?: string[];
-        properties: Record<string, { default?: unknown }>;
-      };
-      expect(renameSchema.required).toEqual(["file", "line", "newName"]);
-      expect(renameSchema.properties.dryRun?.default).toBe(false);
-      const diagSchema = tools[3]?.inputSchema as {
-        required?: string[];
-        properties: Record<string, { maxItems?: number; default?: unknown }>;
-      };
-      expect(diagSchema.required).toEqual(["files"]);
-      expect(diagSchema.properties.files?.maxItems).toBe(20);
-      expect(diagSchema.properties.severity?.default).toBe("warning");
-      for (const t of tools.slice(0, 3)) {
-        const schema = t.inputSchema as {
-          required?: string[];
-          properties: Record<string, unknown>;
-        };
-        expect(schema.required).toEqual(["file", "line"]);
-        expect(Object.keys(schema.properties)).toEqual(
-          expect.arrayContaining(["symbol", "column", "occurrence"]),
-        );
-      }
-      const defn = tools[0]?.inputSchema as {
-        properties: Record<string, { default?: unknown; enum?: string[] }>;
-      };
-      expect(defn.properties.kind?.enum).toEqual(["definition", "type", "implementation"]);
-      expect(defn.properties.kind?.default).toBe("definition");
-      expect(defn.properties.offset?.default).toBe(0);
-      const refs = tools[2]?.inputSchema as { properties: Record<string, { default?: unknown }> };
-      expect(refs.properties.limit?.default).toBe(100);
-      // body: a boolean, off by default, on lsp_definition and symbol_brief.
-      const brief = tools.find((t) => t.name === "symbol_brief")?.inputSchema as {
-        properties: Record<string, { default?: unknown }>;
-      };
-      for (const p of [defn.properties.body, brief.properties.body])
-        expect(p).toMatchObject({ type: "boolean", default: false });
-      const snippets = refs.properties.snippets as { type?: string; default?: unknown };
-      expect(snippets.type).toBe("boolean");
-      expect("default" in snippets).toBe(false);
+      const tools = (
+        list.result as {
+          tools: { name: string; inputSchema: object; annotations?: object }[];
+        }
+      ).tools;
+      expect(tools.map((t) => t.name)).toEqual(["groot", "groot_status"]);
+      expect(tools[0]?.inputSchema).toMatchObject({
+        required: ["command"],
+        properties: { command: { type: "string" } },
+        additionalProperties: false,
+      });
+      expect(tools[0]?.annotations).toEqual({ readOnlyHint: false, destructiveHint: true });
+      expect(tools[1]?.inputSchema).toMatchObject({ properties: {} });
+      expect(tools[1]?.annotations).toEqual({ readOnlyHint: true });
     });
 
-    test("each tool answers on the single fixture", async () => {
-      const fx = copyFixture("single");
+    test("each command answers on the single fixture, the same through both bins", async () => {
+      const fx = copyFixture("single", { git: true });
       try {
         session = startServer(runtime, {}, fx.dir);
         await initialize(session);
-        const call = async (id: number, name: string, args: object) => {
-          const res = await session?.request(id, "tools/call", { name, arguments: args }, 30_000);
+        let id = 10;
+        const call = async (command: string) => {
+          const res = await session?.request(
+            id++,
+            "tools/call",
+            { name: "groot", arguments: { command } },
+            30_000,
+          );
           const r = res?.result as { isError?: boolean; content: { text: string }[] };
-          expect(r.isError).toBeUndefined();
-          return r.content[0]?.text ?? "";
+          return { text: r.content[0]?.text ?? "", isError: r.isError === true };
         };
-        const def = await call(10, "lsp_definition", {
-          file: "src/index.ts",
-          line: 3,
-          symbol: "add",
-        });
-        expect(def).toBe(
-          "add → src/math.ts:1:17\n  export function add(a: number, b: number): number {",
+        const ok = async (command: string) => {
+          const r = await call(command);
+          expect(`${command}: ${r.isError}`).toBe(`${command}: false`);
+          return r.text;
+        };
+        expect(await ok("def add --no-body")).toBe(
+          "add → src/math.ts:1:17\n  export function add(a: number, b: number): number {\n",
         );
-        expect(
-          await call(11, "lsp_hover", { file: "src/index.ts", line: 3, symbol: "add" }),
-        ).toContain("add(a: number, b: number): number");
-        const refs = await call(12, "lsp_references", {
-          file: "src/math.ts",
-          line: 1,
-          symbol: "add",
-        });
-        expect(refs).toContain("add: 4 refs in 2 files\n");
-        expect(await call(13, "lsp_diagnostics", { files: ["src/index.ts", "src/nope.ts"] })).toBe(
-          "src/nope.ts — file not found\nclean: src/index.ts",
+        expect(await ok("hover add src/index.ts:3")).toContain("add(a: number, b: number): number");
+        expect(await ok("refs add")).toContain("add: 4 refs in 2 files\n");
+        expect(await ok("check src/index.ts src/nope.ts")).toBe(
+          "src/nope.ts — file not found\nclean: src/index.ts\n",
         );
-        const dry = await call(14, "lsp_rename", {
-          file: "src/math.ts",
-          line: 1,
-          symbol: "add",
-          newName: "plus",
-          dryRun: true,
-        });
-        expect(dry).toBe(
-          "Would rename add → plus: 5 edits in 3 files (dry run, nothing written)\nsrc/index.ts: 1:10, 3:22\nsrc/math.ts: 1:17\nsrc/other.ts: 1:10, 3:21",
+        expect(await ok("rename add plus --dry-run")).toBe(
+          "Would rename add → plus: 5 edits in 3 files (dry run, nothing written)\nsrc/index.ts: 1:10, 3:22\nsrc/math.ts: 1:17\nsrc/other.ts: 1:10, 3:21\n",
         );
         expect(readFileSync(join(fx.dir, "src/math.ts"), "utf8")).toContain("function add(");
+        expect(await call("outline nope.ts")).toEqual({
+          text: "groot: file not found: nope.ts\n",
+          isError: true,
+        });
+        expect(await call("refs add | head")).toMatchObject({ isError: true });
+
+        // The same lines through the `groot` bin: the same bytes on stdout and stderr.
+        for (const words of [
+          ["def", "add", "--no-body"],
+          ["refs", "add"],
+          ["brief", "add"],
+          ["outline", "src/math.ts"],
+          ["at", "src/math.ts:2"],
+          ["grep", "add", "src", "--limit", "3"],
+          ["check", "src/index.ts"],
+          ["rename", "add", "plus", "--dry-run"],
+          ["outline", "nope.ts"],
+          ["refs", "noSuchName"],
+        ]) {
+          const bin = spawnSync(runtime, [grootBin, ...words], { cwd: fx.dir, encoding: "utf8" });
+          const viaMcp = await call(words.join(" "));
+          expect(viaMcp.text).toBe(bin.stdout + bin.stderr);
+          expect(viaMcp.isError).toBe(bin.status === 1);
+        }
         for (const line of session.stdoutLines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
       } finally {
         fx.cleanup();
       }
-    }, 60_000);
+    }, 120_000);
 
-    test("TS 7 workspace: tsgo serves every TS tool and groot_status names it", async () => {
-      const fx = copyFixture("single", { ts7: true });
+    test("TS 7 workspace: tsgo serves every TS command and groot_status names it", async () => {
+      const fx = copyFixture("single", { ts7: true, git: true });
       try {
         session = startServer(runtime, {}, fx.dir);
         await initialize(session);
-        const call = async (id: number, name: string, args: object) => {
-          const res = await session?.request(id, "tools/call", { name, arguments: args }, 30_000);
+        let id = 10;
+        const tool = async (name: string, args: object) => {
+          const res = await session?.request(id++, "tools/call", { name, arguments: args }, 30_000);
           const r = res?.result as { isError?: boolean; content: { text: string }[] };
           expect(r.isError).toBeUndefined();
           return r.content[0]?.text ?? "";
         };
-        const add = { file: "src/index.ts", line: 3, symbol: "add" };
-        expect(await call(10, "lsp_definition", add)).toBe(
-          "add → src/math.ts:1:17\n  export function add(a: number, b: number): number {",
+        const call = (command: string) => tool("groot", { command });
+        expect(await call("def add src/index.ts:3 --no-body")).toBe(
+          "add → src/math.ts:1:17\n  export function add(a: number, b: number): number {\n",
         );
-        expect(await call(11, "lsp_hover", add)).toContain("add(a: number, b: number): number");
-        expect(
-          await call(12, "lsp_references", { file: "src/math.ts", line: 1, symbol: "add" }),
-        ).toContain("add: 4 refs in 2 files\n");
-        expect(await call(13, "lsp_diagnostics", { files: ["src/index.ts"] })).toBe(
-          "clean: src/index.ts",
+        expect(await call("hover add src/index.ts:3")).toContain(
+          "add(a: number, b: number): number",
         );
-        expect(
-          await call(14, "lsp_rename", {
-            file: "src/math.ts",
-            line: 1,
-            symbol: "add",
-            newName: "plus",
-            dryRun: true,
-          }),
-        ).toContain("Would rename add → plus: 5 edits in 3 files");
-        const status = (await call(15, "groot_status", {})).split("\n");
+        expect(await call("refs add src/math.ts:1")).toContain("add: 4 refs in 2 files\n");
+        expect(await call("check src/index.ts")).toBe("clean: src/index.ts\n");
+        expect(await call("rename add plus src/math.ts:1 --dry-run")).toContain(
+          "Would rename add → plus: 5 edits in 3 files",
+        );
+        const status = (await tool("groot_status", {})).split("\n");
         // A file opened by the last call may still have its readiness pull in flight.
         expect(status[1]).toMatch(
           / {2}tsgo · TS 7\.\d+\.\d+ \(workspace\) · (ready|warming 0s) · /,
@@ -195,54 +162,36 @@ for (const runtime of runtimesUnderTest()) {
       }
     }, 60_000);
 
-    test("Python fixture: the tools answer through basedpyright", async () => {
-      const fx = copyFixture("python");
+    test("Python fixture: the commands answer through basedpyright", async () => {
+      const fx = copyFixture("python", { git: true });
       try {
         session = startServer(runtime, { GROOT_PY_SERVER_PATH: repoPyServer }, fx.dir);
         await initialize(session);
-        const call = async (id: number, name: string, args: object) => {
-          const res = await session?.request(id, "tools/call", { name, arguments: args }, 60_000);
+        let id = 10;
+        const tool = async (name: string, args: object) => {
+          const res = await session?.request(id++, "tools/call", { name, arguments: args }, 60_000);
           const r = res?.result as { isError?: boolean; content: { text: string }[] };
           expect(r.isError).toBeUndefined();
           return r.content[0]?.text ?? "";
         };
-        const use = { file: "shop/cart.py", line: 6, symbol: "apply_discount" };
-        expect(await call(10, "lsp_definition", use)).toBe(
-          "apply_discount → shop/pricing.py:4:5\n  def apply_discount(price: float, rate: float) -> float:",
+        const call = (command: string) => tool("groot", { command });
+        expect(await call("def apply_discount shop/cart.py:6 --no-body")).toBe(
+          "apply_discount → shop/pricing.py:4:5\n  def apply_discount(price: float, rate: float) -> float:\n",
         );
-        expect(await call(11, "lsp_hover", use)).toContain("Return the price after a discount.");
-        expect(
-          await call(12, "lsp_references", {
-            file: "shop/pricing.py",
-            line: 4,
-            symbol: "apply_discount",
-          }),
-        ).toContain("apply_discount: 4 refs in 2 files\n");
-        expect(await call(13, "lsp_diagnostics", { files: ["shop/broken.py"] })).toContain(
-          "reportAssignmentType",
+        expect(await call("hover apply_discount shop/cart.py:6")).toContain(
+          "Return the price after a discount.",
         );
-        expect(await call(14, "outline", { file: "shop/shapes.py" })).toContain("class Square");
+        expect(await call("refs apply_discount shop/pricing.py:4")).toContain(
+          "apply_discount: 4 refs in 2 files\n",
+        );
+        expect(await call("check shop/broken.py")).toContain("reportAssignmentType");
+        expect(await call("outline shop/shapes.py")).toContain("class Square");
+        expect(await call("impl area shop/shapes.py:4")).toContain("area: 3 implementations");
         expect(
-          await call(15, "lsp_definition", {
-            file: "shop/shapes.py",
-            line: 4,
-            symbol: "area",
-            kind: "implementation",
-          }),
-        ).toContain("area: 3 implementations");
-        expect(
-          await call(16, "lsp_rename", {
-            file: "shop/pricing.py",
-            line: 4,
-            symbol: "apply_discount",
-            newName: "discounted",
-            dryRun: true,
-          }),
+          await call("rename apply_discount discounted shop/pricing.py:4 --dry-run"),
         ).toContain("Would rename apply_discount → discounted: 5 edits in 3 files");
-        expect(await call(17, "lsp_workspace_symbol", { query: "Circle" })).toContain(
-          "Circle  class  shop/shapes.py:16",
-        );
-        const status = (await call(18, "groot_status", {})).split("\n");
+        expect(await call("symbols Circle")).toContain("Circle  class  shop/shapes.py:16");
+        const status = (await tool("groot_status", {})).split("\n");
         expect(status[1]).toMatch(/^py {2}\S+ {2}basedpyright · \d+\.\d+\.\d+ \(override\) · /);
         for (const line of session.stdoutLines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
         expect(session.stderr()).not.toMatch(/\] (warn|error):/);
@@ -251,14 +200,16 @@ for (const runtime of runtimesUnderTest()) {
       }
     }, 90_000);
 
-    test("tools/call with an unknown tool gives isError and names the tool", async () => {
+    test("tools/call with a tool of the old API gives isError and names the groot tool", async () => {
       session = startServer(runtime);
       await initialize(session);
-      const res = await session.request(4, "tools/call", { name: "lsp_nope", arguments: {} });
+      const res = await session.request(4, "tools/call", { name: "lsp_rename", arguments: {} });
       expect(res.error).toBeUndefined();
       const result = res.result as { isError?: boolean; content: { type: string; text: string }[] };
       expect(result.isError).toBe(true);
-      expect(result.content[0]?.text).toContain("lsp_nope");
+      expect(result.content[0]?.text).toBe(
+        'groot: unknown tool "lsp_rename"; send a groot command line to the groot tool (--help lists the commands)\n',
+      );
     });
 
     test("ping gets an empty result", async () => {
