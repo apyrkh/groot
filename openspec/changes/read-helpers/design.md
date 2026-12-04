@@ -21,7 +21,7 @@ The `groot` command resolves names through the tool core and prints the tools' t
 - **`:column` accepted.** `groot at file:12:5` (a stack-trace place) drops the column. No cost, and stack traces print it.
 - **The file rule of `def`.** The user's rule: after a name, an argument is a file when it has a path separator or names an existing file. Changed in review: an existing *folder* does not count (`groot def compile build` with a `build/` folder read `build` as the file of `compile`), and an argument that ends in `:<line>` is a file (a name never holds a `:`). A first build also took "ends in a source extension" as a file; review dropped it, because it read a real dotted name (`event.ts`, `config.js`: a member `ts` or `js`) as a missing file, with no way to ask for it after another name. The cost: `groot def run nope.ts` with no `nope.ts` now asks for two names and reports `no symbol named "nope.ts"`, not `file not found` (`nope.ts:3` still gives `file not found`). The first argument is always a name; a file after a file is a usage error before any call.
 - **Several error lines.** `ShellOutput.stderr` may hold several lines; the bin prefixes each with `groot: `. A call with one target keeps exactly one line.
-- **Budgets.** The block is 401 tokens (o200k_base), the budget 410 (the user allowed up to 450). `--help` is 28 lines, the limit 28.
+- **Budgets.** The block is 401 tokens (o200k_base), the budget 410 (the user allowed up to 450). `--help` is 24 lines, the limit 28 (raised from 25).
 
 ## Risks / Trade-offs
 

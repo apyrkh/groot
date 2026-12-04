@@ -263,7 +263,7 @@ describe("the shell instructions block", () => {
     const lines = block.trimEnd().split("\n");
     expect(lines[0]).toBe(SHELL_INSTRUCTIONS_HEADER);
     expect(lines[1]).toBe(SHELL_INSTRUCTIONS_INTRO);
-    for (const c of ["refs", "def", "rename", "mv", "outline", "symbols"])
+    for (const c of ["refs", "def", "at", "rename", "mv", "outline", "symbols"])
       expect(block).toContain(`- \`groot ${c} `);
     for (const l of lines.slice(2, -2)) expect(l).toMatch(/^- `groot [^`]+`.* - \S/);
     expect(lines.at(-2)).toContain("exits with code 2");

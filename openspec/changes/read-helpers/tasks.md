@@ -13,7 +13,7 @@
 
 ## 3. Help, block, docs
 
-- [x] 3.1 `--help` with the new forms and the file rule (28 lines)
+- [x] 3.1 `--help` with the new forms and the file rule (24 lines, limit 28)
 - [x] 3.2 Two block lines, budget 410; README and `skills/groot/shell-instructions.md` in sync
 - [x] 3.3 Measured numbers under D9 in `docs/project-context.md`
 
