@@ -20,7 +20,7 @@ Any MCP client:
 { "mcpServers": { "groot": { "command": "npx", "args": ["-y", "groot-mcp"] } } }
 ```
 
-TypeScript and JavaScript are the focus. Python and Java support is frozen at its 0.6 level: it still works, with no new features. Works on TypeScript, JavaScript, Python and Java projects. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses the client's workspace root, or the current directory.
+Built for TypeScript and JavaScript. Python and Java still work, but are frozen at their 0.6 level, with no new features. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`). groot uses the client's workspace root, or the current directory.
 
 ## Why groot
 
