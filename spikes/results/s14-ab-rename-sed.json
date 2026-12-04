@@ -1,0 +1,89 @@
+{
+ "date": "2026-12-04T00:03:30.105Z",
+ "task": "hono-rename",
+ "model": "sonnet",
+ "effort": "medium",
+ "rows": [
+  {
+   "arm": "control",
+   "run": 1,
+   "pass": true,
+   "reason": "ok",
+   "turns": 4,
+   "toolCalls": 3,
+   "calls": {
+    "Bash:grep": 1,
+    "Bash:sed": 2
+   },
+   "bashTscCalls": 0,
+   "shell": 3,
+   "costUsd": 0.048,
+   "usage": {
+    "input": 8,
+    "output": 808,
+    "cacheWrite": 8441,
+    "cacheRead": 59071
+   },
+   "durationS": 12,
+   "stop": "done",
+   "hookRuns": 0,
+   "hookRunsWithErrors": 0,
+   "hookMs": [],
+   "hookErrors": []
+  },
+  {
+   "arm": "hook",
+   "run": 1,
+   "pass": true,
+   "reason": "ok",
+   "turns": 3,
+   "toolCalls": 2,
+   "calls": {
+    "Bash:grep": 1,
+    "Bash:sed": 1
+   },
+   "bashTscCalls": 0,
+   "shell": 2,
+   "costUsd": 0.036,
+   "usage": {
+    "input": 6,
+    "output": 530,
+    "cacheWrite": 6649,
+    "cacheRead": 42493
+   },
+   "durationS": 8,
+   "stop": "done",
+   "hookRuns": 0,
+   "hookRunsWithErrors": 0,
+   "hookMs": [],
+   "hookErrors": []
+  },
+  {
+   "arm": "hook",
+   "run": 2,
+   "pass": true,
+   "reason": "ok",
+   "turns": 5,
+   "toolCalls": 4,
+   "calls": {
+    "Bash:grep": 2,
+    "Bash:sed": 2
+   },
+   "bashTscCalls": 0,
+   "shell": 4,
+   "costUsd": 0.045,
+   "usage": {
+    "input": 10,
+    "output": 1004,
+    "cacheWrite": 6745,
+    "cacheRead": 77846
+   },
+   "durationS": 14,
+   "stop": "done",
+   "hookRuns": 0,
+   "hookRunsWithErrors": 0,
+   "hookMs": [],
+   "hookErrors": []
+  }
+ ]
+}

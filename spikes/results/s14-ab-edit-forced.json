@@ -1,0 +1,237 @@
+{
+ "date": "2026-12-04T00:12:33.398Z",
+ "task": "hono-mergepath-array",
+ "model": "sonnet",
+ "noSed": true,
+ "effort": "medium",
+ "rows": [
+  {
+   "arm": "control",
+   "run": 1,
+   "pass": true,
+   "reason": "ok",
+   "turns": 16,
+   "toolCalls": 15,
+   "calls": {
+    "Bash:grep": 2,
+    "Bash:sed": 2,
+    "Read": 2,
+    "Edit": 7,
+    "Bash:npx": 2
+   },
+   "bashTscCalls": 2,
+   "shell": 6,
+   "costUsd": 0.097,
+   "usage": {
+    "input": 18,
+    "output": 4509,
+    "cacheWrite": 8832,
+    "cacheRead": 162824
+   },
+   "durationS": 38,
+   "stop": "done",
+   "hookRuns": 0,
+   "hookRunsWithErrors": 0,
+   "hookMs": [],
+   "hookErrors": []
+  },
+  {
+   "arm": "hook",
+   "run": 1,
+   "pass": true,
+   "reason": "ok",
+   "turns": 14,
+   "toolCalls": 13,
+   "calls": {
+    "Bash:grep": 2,
+    "Read": 2,
+    "Bash:other": 1,
+    "Edit": 6,
+    "Bash:npx": 2
+   },
+   "bashTscCalls": 2,
+   "shell": 5,
+   "costUsd": 0.111,
+   "usage": {
+    "input": 20,
+    "output": 4675,
+    "cacheWrite": 11198,
+    "cacheRead": 196028
+   },
+   "durationS": 55,
+   "stop": "done",
+   "hookRuns": 6,
+   "hookRunsWithErrors": 5,
+   "hookMs": [
+    4387,
+    3480,
+    1027,
+    934,
+    948,
+    4384
+   ],
+   "hookErrors": [
+    24,
+    22,
+    21,
+    20,
+    19,
+    0
+   ]
+  },
+  {
+   "arm": "hook",
+   "run": 2,
+   "pass": true,
+   "reason": "ok",
+   "turns": 14,
+   "toolCalls": 13,
+   "calls": {
+    "Bash:grep": 2,
+    "Read": 2,
+    "Bash:other": 1,
+    "Edit": 7,
+    "Bash:npx": 1
+   },
+   "bashTscCalls": 2,
+   "shell": 4,
+   "costUsd": 0.102,
+   "usage": {
+    "input": 16,
+    "output": 4535,
+    "cacheWrite": 10378,
+    "cacheRead": 146646
+   },
+   "durationS": 49,
+   "stop": "done",
+   "hookRuns": 7,
+   "hookRunsWithErrors": 6,
+   "hookMs": [
+    5403,
+    3384,
+    785,
+    1051,
+    933,
+    940,
+    4147
+   ],
+   "hookErrors": [
+    24,
+    24,
+    5,
+    3,
+    2,
+    1,
+    0
+   ]
+  },
+  {
+   "arm": "control",
+   "run": 2,
+   "pass": true,
+   "reason": "ok",
+   "turns": 17,
+   "toolCalls": 16,
+   "calls": {
+    "Bash:grep": 3,
+    "Read": 2,
+    "Bash:other": 1,
+    "Edit": 8,
+    "Bash:sed": 1,
+    "Bash:npx": 1
+   },
+   "bashTscCalls": 0,
+   "shell": 6,
+   "costUsd": 0.131,
+   "usage": {
+    "input": 16,
+    "output": 5233,
+    "cacheWrite": 15095,
+    "cacheRead": 181625
+   },
+   "durationS": 42,
+   "stop": "done",
+   "hookRuns": 0,
+   "hookRunsWithErrors": 0,
+   "hookMs": [],
+   "hookErrors": []
+  },
+  {
+   "arm": "control",
+   "run": 3,
+   "pass": true,
+   "reason": "ok",
+   "turns": 15,
+   "toolCalls": 14,
+   "calls": {
+    "Bash:grep": 2,
+    "Read": 2,
+    "Bash:other": 1,
+    "Edit": 6,
+    "Bash:sed": 1,
+    "Bash:npx": 2
+   },
+   "bashTscCalls": 2,
+   "shell": 6,
+   "costUsd": 0.101,
+   "usage": {
+    "input": 18,
+    "output": 4696,
+    "cacheWrite": 9256,
+    "cacheRead": 167660
+   },
+   "durationS": 40,
+   "stop": "done",
+   "hookRuns": 0,
+   "hookRunsWithErrors": 0,
+   "hookMs": [],
+   "hookErrors": []
+  },
+  {
+   "arm": "hook",
+   "run": 3,
+   "pass": true,
+   "reason": "ok",
+   "turns": 14,
+   "toolCalls": 13,
+   "calls": {
+    "Bash:grep": 2,
+    "Read": 2,
+    "Bash:other": 1,
+    "Edit": 7,
+    "Bash:sed": 1
+   },
+   "bashTscCalls": 0,
+   "shell": 4,
+   "costUsd": 0.11,
+   "usage": {
+    "input": 16,
+    "output": 4801,
+    "cacheWrite": 11739,
+    "cacheRead": 149834
+   },
+   "durationS": 48,
+   "stop": "done",
+   "hookRuns": 7,
+   "hookRunsWithErrors": 6,
+   "hookMs": [
+    4178,
+    3244,
+    935,
+    965,
+    941,
+    969,
+    4118
+   ],
+   "hookErrors": [
+    24,
+    24,
+    22,
+    21,
+    20,
+    19,
+    0
+   ]
+  }
+ ]
+}
