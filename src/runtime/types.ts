@@ -121,4 +121,21 @@ export interface Runtime {
   readonly totalMemoryBytes: number;
   /** Directory of an installed dependency of groot, or undefined. */
   resolvePackageDir(name: string): string | undefined;
+  /**
+   * Starts a worker thread for `fnSource`, the source of a self-contained function of one
+   * argument (no imports, no outer names, structured-clone input and output). Unlike the main
+   * thread, it can be stopped while it runs, also inside a regular expression.
+   */
+  startWorker(fnSource: string): PureWorker;
+}
+
+/** A worker thread that runs one pure function; see `Runtime.startWorker`. */
+export interface PureWorker {
+  /**
+   * The function's result for `input`, or `timeout` when it took more than `timeoutMs` (the
+   * worker is then stopped). Rejects when the function throws. One call at a time.
+   */
+  run(input: unknown, timeoutMs: number): Promise<{ value: unknown } | "timeout">;
+  /** Stops the worker. */
+  close(): void;
 }

@@ -325,6 +325,11 @@ export interface LanguageProvider {
   /** Rank of a workspace symbol match, used only to order a list of matches. Missing: tier 2. */
   symbolTier?(entry: SymbolTierInput): SymbolTier;
   /**
+   * True for a test file, by its path relative to the root (`/` separators). The text search of
+   * the shell leaves such files out unless asked. Missing: no file is a test file.
+   */
+  isTestFile?(relPath: string): boolean;
+  /**
    * The engines to try for this root, in order: the first that starts serves the root, the
    * rest are fallbacks. Must not be empty.
    */

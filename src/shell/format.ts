@@ -26,10 +26,14 @@ After a name, an argument is its file when it has a / or a :<line>, or names a f
     groot rename mergePath joinPaths --dry-run
   groot mv <from> <to> [--dry-run] - move a file and update every import
     groot mv src/utils/url.ts src/utils/path.ts
+  groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] - text search, hits under their function
+    groot grep 'basePath' src --limit 20
   groot instructions - print the block for AGENTS.md or CLAUDE.md
     groot instructions >> AGENTS.md
 
-Exit 0: answer. Exit 1: error, one line on stderr per failed target; the others are answered.
+grep: JavaScript regex, not ripgrep's (no (?i), \\A, \\z); -F literal; --files: counts; tests need --tests.
+Exit 0: answer (grep with no hits prints "no hits"). Exit 1: error, one stderr line per failed
+  target (the others are answered).
 Exit 2: several matches; groot prints one ready command per match, run the right one.
 A hint x=N in an answer is the flag --x=N. groot --version prints the version.`;
 

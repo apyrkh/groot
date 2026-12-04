@@ -21,6 +21,9 @@ const EXPORTED = /^\s*export\s/;
 /** Tool configs (`vite.config.ts`, `.eslintrc.cjs`) and declaration files. */
 const AUXILIARY_FILE = /(?:^|\/)(?:[^/]*\.config\.[^/.]+|\.[^/]+|[^/]*\.d\.[cm]?ts)$/;
 
+/** A test file by its path from the root: `*.test.*`, `*.spec.*`, or under a test folder. */
+const isTestPath = (relPath: string) => SPEC_FILE.test(relPath) || SPEC_DIR.test(relPath);
+
 /** The nearest directory of `relPath` that holds a project marker ("" is the root). */
 function projectDirOf(relPath: string, isProjectDir: (relDir: string) => boolean): string {
   let dir = relPath.includes("/") ? relPath.slice(0, relPath.lastIndexOf("/")) : "";
@@ -130,9 +133,10 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     identifierChars: "\\w$",
     // By syntax only: `export { a }` lists and barrels are not followed (tier 2).
     symbolTier({ relPath, inContainer, lineText }) {
-      if (SPEC_FILE.test(relPath) || SPEC_DIR.test(relPath)) return 3;
+      if (isTestPath(relPath)) return 3;
       return !inContainer && EXPORTED.test(lineText) ? 1 : 2;
     },
+    isTestFile: isTestPath,
     validateNewName(name, oldName) {
       // A private name (`#count`) stays private: any identifier name after the `#`.
       if (oldName.startsWith("#")) {

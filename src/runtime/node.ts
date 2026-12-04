@@ -17,8 +17,60 @@ import {
 import { totalmem } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { Worker } from "node:worker_threads";
 import { parsePs, treeRss } from "./ps";
-import type { Runtime, SpawnedProcess, StderrConsole } from "./types";
+import type { PureWorker, Runtime, SpawnedProcess, StderrConsole } from "./types";
+
+function startWorker(fnSource: string): PureWorker {
+  const worker = new Worker(
+    `const { parentPort } = require("node:worker_threads");
+const fn = (${fnSource});
+parentPort.on("message", (input) => {
+  let out;
+  try { out = { value: fn(input) }; } catch (e) { out = { error: String((e && e.message) || e) }; }
+  parentPort.postMessage(out);
+});`,
+    { eval: true },
+  );
+  // The worker never keeps the process alive; a pending `run` does, through its timer.
+  worker.unref();
+  let settle: ((out: { value: unknown } | { error: string }) => void) | undefined;
+  /** Why the worker is gone (a load error, an exit); every later run fails with it. */
+  let dead: string | undefined;
+  const done = (out: { value: unknown } | { error: string }) => {
+    const s = settle;
+    settle = undefined;
+    s?.(out);
+  };
+  worker.on("message", done);
+  worker.on("error", (e) => {
+    dead ??= e.message;
+    done({ error: e.message });
+  });
+  worker.on("exit", (code) => {
+    dead ??= `the worker exited (code ${code})`;
+    done({ error: dead });
+  });
+  return {
+    run: (input, timeoutMs) =>
+      new Promise((resolve, reject) => {
+        if (dead !== undefined) return reject(new Error(dead));
+        const timer = setTimeout(() => {
+          settle = undefined;
+          dead = "stopped after a timeout";
+          void worker.terminate();
+          resolve("timeout");
+        }, timeoutMs);
+        settle = (out) => {
+          clearTimeout(timer);
+          if ("error" in out) reject(new Error(out.error));
+          else resolve(out);
+        };
+        worker.postMessage(input);
+      }),
+    close: () => void worker.terminate(),
+  };
+}
 
 const STREAM_DRAIN_MS = 200;
 
@@ -246,6 +298,7 @@ export function createNodeRuntime(): Runtime {
     },
     realpath: (path) => realpath(path),
     gitFileList,
+    startWorker,
     exists: async (path) => {
       try {
         await access(path);

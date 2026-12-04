@@ -3,8 +3,12 @@ import pkg from "../package.json" with { type: "json" };
 import { bootCore } from "./boot";
 import { createLogger, type Logger, parseLogLevel } from "./logger";
 import { detectRuntime } from "./runtime";
+import { grepFiles } from "./shell/grep";
 import { runShell } from "./shell/shell";
 import { redirectConsoleToStderr } from "./stdio-guard";
+
+/** The provider whose files get symbols in `groot grep`. */
+const STRUCTURE_PROVIDER = "ts";
 
 /** Most time spent stopping the language servers before the process exits anyway. */
 const SHUTDOWN_CAP_MS = 3000;
@@ -18,6 +22,8 @@ redirectConsoleToStderr(runtime.createStderrConsole());
 
 async function main(): Promise<number> {
   const { core, providers } = bootCore(runtime, logger, true);
+  // Symbols for search hits come from TypeScript and JavaScript only (D9).
+  const structure = providers.find((p) => p.id === STRUCTURE_PROVIDER);
   try {
     const out = await runShell(
       {
@@ -29,6 +35,11 @@ async function main(): Promise<number> {
         identifierChars: (p) => providers.find((v) => v.languageIdFor(p))?.identifierChars,
         isFile: async (p) => (await runtime.stat(p))?.isFile === true,
         realpath: (p) => runtime.realpath(p).catch(() => p),
+        ...(structure
+          ? {
+              grep: grepFiles(runtime, structure),
+            }
+          : {}),
       },
       runtime.argv,
     );
