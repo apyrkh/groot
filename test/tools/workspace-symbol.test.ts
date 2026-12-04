@@ -437,6 +437,19 @@ describe("lsp_workspace_symbol with the fake server", () => {
     expect(await open()).toHaveLength(MAX_OPEN_DOCS);
   });
 
+  test("every file isolated: a broad query does not keep a later query's file closed", async () => {
+    const { ask, open, root } = make(
+      { workspaceSymbol: [] },
+      { projects: 1, files: 61, isolateAll: true },
+    );
+    for (let k = 0; k < 60; k++) env.file(`pkg00/src/f${k}.fake`, "Thing");
+    env.file("pkg00/src/f60.fake", "Lonely");
+    await ask();
+    expect(await open()).toHaveLength(MAX_OPEN_DOCS);
+    expect((await ask("Lonely")).text).toBe('no symbol matches "Lonely"');
+    expect(await open()).toContain(`${root}/pkg00/src/f60.fake`);
+  });
+
   test("a project group in the root: only the warm-up file opens, as before", async () => {
     const { ask, open, root } = make({ workspaceSymbol: [] }, { projects: 1, files: 4 });
     env.file("pkg00/src/f2.fake", "Thing");

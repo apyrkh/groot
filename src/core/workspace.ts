@@ -152,13 +152,25 @@ async function openQueryFiles(
     if (signal?.aborted) break;
     ranks.push(...(await Promise.all(order.slice(i, i + BATCH).map(rank))));
   }
+  if (signal?.aborted) return undefined;
   const open = new Set(handle.openPaths());
-  const found = order
+  const hits = order
     .map((rel, k) => ({ rel, r: ranks[k] ?? 0 }))
-    .filter((f) => f.r > 0 && !open.has(join(root, f.rel)))
+    .filter((f) => f.r > 0)
     .sort((a, b) => b.r - a.r); // stable: warm-up order within a rank
+  const keep = hits.filter((f) => open.has(join(root, f.rel)));
+  const found = hits.filter((f) => !open.has(join(root, f.rel)));
 
-  const room = Math.max(0, MAX_OPEN_DOCS - open.size);
+  // Open files that hold the query are touched first, so new opens close only other documents
+  // (files of an earlier query, say); without that, one broad query would fill the limit for good.
+  for (const { rel } of keep) {
+    try {
+      await handle.open(join(root, rel));
+    } catch (e) {
+      if (!(e instanceof MissingFileError)) throw e;
+    }
+  }
+  const room = Math.max(0, MAX_OPEN_DOCS - keep.length);
   let opened = 0;
   for (const { rel } of found.slice(0, room)) {
     try {
