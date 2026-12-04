@@ -25,3 +25,11 @@
 - [x] 4.1 Real-server goldens on a temp copy of the `shell` fixture: one hit, one symbol, workspace (top level, non-code, tests line), limit, `--files`, `-w`, invalid pattern
 - [x] 4.2 Stub tests: pattern, line cut, structure bound, notes, failed outline, `--files` paging, short flags
 - [x] 4.3 `bun run verify` green; MCP goldens unchanged
+
+## 5. Review fixes
+
+- [x] 5.1 Time bound: the search runs in a worker (`Runtime.startWorker`), stopped after 10 s with an error
+- [x] 5.2 No phantom line after a final line break; BOM cut before the pre-check
+- [x] 5.3 Files git keeps under skipped folders: counted in a note, searched when named
+- [x] 5.4 No hits: exit 0; help and spec say so
+- [x] 5.5 Notes name the large and binary files (up to 3); a folder outside the workspace is its own error

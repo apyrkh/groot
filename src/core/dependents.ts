@@ -60,6 +60,12 @@ export interface TreeScan {
    * unless the scan was asked for them (`ScanOptions.others`).
    */
   others: readonly string[];
+  /**
+   * Files git keeps (tracked, or untracked and not ignored) under a folder the provider skips
+   * (`dist`, `build`…), with that folder, for a text search to say what it left out; empty unless
+   * the scan was asked for `others` and the root is in a git work tree.
+   */
+  skipped: readonly { path: string; dir: string }[];
   /** True when the walk limit cut the scan. */
   walkCapped: boolean;
 }
@@ -184,7 +190,16 @@ export async function scanTree(
     level = next;
   }
 
-  return { projectDirs, candidates, others, listings, walkCapped };
+  const skipped: { path: string; dir: string }[] = [];
+  if (opts.others && list)
+    for (const path of list) {
+      if (path.endsWith("/")) continue;
+      const parts = path.split("/");
+      const at = parts.findIndex((p, i) => i < parts.length - 1 && ignored.has(p));
+      if (at >= 0) skipped.push({ path, dir: parts.slice(0, at + 1).join("/") });
+    }
+
+  return { projectDirs, candidates, others, skipped, listings, walkCapped };
 }
 
 /**

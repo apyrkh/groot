@@ -103,6 +103,8 @@ for (const pattern of patterns) {
       rgMs: Math.round(median(r)),
       grootTokens: encode(gOut).length,
       rgTokens: encode(rOut).length,
+      // Like for like in size: the first 50 lines of `rg -n` (tests included, no structure).
+      rgHead50Tokens: encode(rOut.split("\n").slice(0, 50).join("\n")).length,
       rgPlusReadsTokens: encode(rOut).length + encode(reads).length,
       peakMb: await peakMb(pattern),
     }),

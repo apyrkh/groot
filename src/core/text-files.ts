@@ -8,6 +8,11 @@ export interface TextFiles {
   code: readonly string[];
   /** Every other kept file (JSON, Markdown, CSS…): their hits are plain text. */
   other: readonly string[];
+  /**
+   * Files git keeps under a folder the provider skips (`dist`, `build`…), with that folder:
+   * searched only to say what was left out, unless a path argument names the folder.
+   */
+  skipped: readonly { path: string; dir: string }[];
   /** True when the walk limit cut the listing. */
   walkCapped: boolean;
 }
@@ -22,7 +27,12 @@ export async function listTextFiles(
   root: string,
 ): Promise<TextFiles> {
   const scan = await scanTree(runtime, provider, root, { others: true });
-  return { code: scan.candidates, other: scan.others, walkCapped: scan.walkCapped };
+  return {
+    code: scan.candidates,
+    other: scan.others,
+    skipped: scan.skipped,
+    walkCapped: scan.walkCapped,
+  };
 }
 
 /** Files larger than this are not read by a text search. */

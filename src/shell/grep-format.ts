@@ -45,10 +45,12 @@ export interface GrepNotes {
   unstructured?: { files: number; bound: number } | undefined;
   /** Code files on the page whose symbols the server could not give. */
   failed?: number | undefined;
-  /** Binary files with a match: not shown. */
-  binary?: number | undefined;
-  /** Files over the size bound: not searched. */
-  large?: { files: number; mb: number } | undefined;
+  /** Hits and files left out because they are under a folder the provider skips (`build`). */
+  skipped?: { hits: number; files: number; dirs: readonly string[] } | undefined;
+  /** Binary files with a match, as shown: not shown. */
+  binary?: readonly string[] | undefined;
+  /** Files over the size bound, as shown: not searched. */
+  large?: { files: readonly string[]; mb: number } | undefined;
   /** The file walk stopped at this many files. */
   walkCapped?: number | undefined;
 }
@@ -66,6 +68,13 @@ export interface GrepInput {
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** Paths named in a note: the first few, then how many more. */
+const NOTE_PATHS = 3;
+const pathList = (paths: readonly string[]) =>
+  paths.length <= NOTE_PATHS
+    ? paths.join(", ")
+    : `${paths.slice(0, NOTE_PATHS).join(", ")} and ${paths.length - NOTE_PATHS} more`;
 
 /** The separator line before the files that are not TS/JS. */
 export const OTHER_FILES = "-- not TS/JS: text only --";
@@ -106,6 +115,10 @@ function summary(input: { total: number; files: number; offset: number; shown: n
 
 function noteLines(notes: GrepNotes): string[] {
   const out: string[] = [];
+  if (notes.skipped && notes.skipped.hits > 0)
+    out.push(
+      `+${plural(notes.skipped.hits, "hit")} in ${plural(notes.skipped.files, "file")} under ${pathList(notes.skipped.dirs)} left out (a folder groot skips): add it as a path`,
+    );
   if (notes.tests && notes.tests.hits > 0)
     out.push(
       `+${plural(notes.tests.hits, "hit")} in ${plural(notes.tests.files, "test file")} left out: add --tests`,
@@ -118,12 +131,14 @@ function noteLines(notes: GrepNotes): string[] {
     out.push(
       `(no symbols for ${plural(notes.failed, "file")}: the language server gave none; their hits are shown without them)`,
     );
-  if (notes.binary)
+  if (notes.binary && notes.binary.length > 0)
     out.push(
-      `(${plural(notes.binary, "binary file")} ${notes.binary === 1 ? "has" : "have"} a match; not shown)`,
+      `(${plural(notes.binary.length, "binary file")} with a match, not shown: ${pathList(notes.binary)})`,
     );
-  if (notes.large)
-    out.push(`(${plural(notes.large.files, "file")} over ${notes.large.mb} MB not searched)`);
+  if (notes.large && notes.large.files.length > 0)
+    out.push(
+      `(${plural(notes.large.files.length, "file")} over ${notes.large.mb} MB not searched: ${pathList(notes.large.files)})`,
+    );
   if (notes.walkCapped)
     out.push(
       `(the file listing stopped at ${notes.walkCapped} files, so later files were not searched; narrow with a path)`,
@@ -210,3 +225,8 @@ export const invalidPattern = (pattern: string, reason: string) =>
   `invalid pattern ${JSON.stringify(pattern)}: ${reason}; groot grep takes a JavaScript regex (no (?i): use -i; no \\A or \\z: use ^ and $; -F for a literal)`;
 export const nothingToSearch = (path: string) =>
   `no file to search under ${path} (git or groot ignores it)`;
+export const outsideWorkspace = (path: string) =>
+  `${path} is outside the workspace; give a folder inside it, or a file`;
+/** The search ran past its time bound: most often a pattern that backtracks without end. */
+export const searchStopped = (pattern: string, seconds: number) =>
+  `the search for ${JSON.stringify(pattern)} was stopped after ${seconds} s: the pattern backtracks too much (nested repeats such as (a+)+); simplify it, or use -F for a literal`;

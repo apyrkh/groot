@@ -1,12 +1,15 @@
 // `groot grep`, in process, on a real TypeScript server and a temp copy of the `shell` fixture.
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
 import { detectRuntime } from "../../src/runtime";
 import { grepFiles } from "../../src/shell/grep";
+import { fromCwd } from "../../src/shell/paths";
 import { runShell } from "../../src/shell/shell";
 import { allTools } from "../../src/tools";
 import { copyFixture, realProcessTimeoutMs } from "../fixture-helpers";
@@ -32,10 +35,13 @@ writeFileSync(
   join(fx.dir, "test/store.test.ts"),
   'import { mergePath } from "../src/router/path";\n\nexport const joined = mergePath("a", "b");\n',
 );
+// A second root, outside the first: a real git work tree.
+const repo = realpathSync(mkdtempSync(join(tmpdir(), "groot-grep-git-")));
 const core = createToolCore({ runtime, logger, providers: [provider], tools: allTools });
 afterAll(async () => {
   await core.dispose();
   fx.cleanup();
+  rmSync(repo, { recursive: true, force: true });
 });
 
 const sh = (cwd: string, ...argv: string[]) =>
@@ -129,8 +135,27 @@ describe("groot grep", () => {
     expect(here.stdout).toBe("1 hit in 1 file\nurl.ts (1)\n");
   });
 
-  test("no hits: stdout says so, stderr is empty, exit 1", async () => {
-    expect(await grep("noSuchWordAnywhere")).toEqual({ stdout: "no hits\n", stderr: "", code: 1 });
+  test("no hits is an answer: stdout says so, stderr is empty, exit 0", async () => {
+    expect(await grep("noSuchWordAnywhere")).toEqual({ stdout: "no hits\n", stderr: "", code: 0 });
+  });
+
+  test("a folder groot skips: its hits are counted in a note; named as a path, it is searched", async () => {
+    // `git ls-files` names what the walk skips: a real work tree of its own.
+    mkdirSync(join(repo, "build"));
+    writeFileSync(join(repo, "build/release.ts"), "export const gitSkipWord = 1;\n");
+    writeFileSync(join(repo, "index.ts"), "export const other = 1;\n");
+    expect(spawnSync("git", ["init", "-q"], { cwd: repo }).status).toBe(0);
+    const out = await sh(repo, "grep", "gitSkipWord");
+    expect(out).toEqual({
+      stdout:
+        "no hits\n+1 hit in 1 file under build left out (a folder groot skips): add it as a path\n",
+      stderr: "",
+      code: 0,
+    });
+    const named = await sh(repo, "grep", "gitSkipWord", "build");
+    expect(named.stdout).toBe(
+      "1 hit in 1 file\nbuild/release.ts\n  const gitSkipWord (lines 1-1)\n    1: export const gitSkipWord = 1;\n",
+    );
   });
 
   test("an invalid pattern is one error line that names the flavor", async () => {
@@ -146,7 +171,7 @@ describe("groot grep", () => {
     expect(rust.stderr).toStartWith('invalid pattern "\\\\Afoo"');
   });
 
-  test("a missing path and an empty folder are errors", async () => {
+  test("a missing path, an empty folder and a folder outside the workspace are errors", async () => {
     expect(await grep("x", "nope")).toEqual({
       stdout: "",
       stderr: "file not found: nope",
@@ -156,11 +181,15 @@ describe("groot grep", () => {
     expect((await grep("x", "empty")).stderr).toBe(
       "no file to search under empty (git or groot ignores it)",
     );
+    const outside = fromCwd(fx.dir, repo);
+    expect((await grep("x", outside)).stderr).toBe(
+      `${outside} is outside the workspace; give a folder inside it, or a file`,
+    );
   });
 
   test("a pattern that starts with - after --", async () => {
     const out = await grep("--files", "--", "-> ", "src");
-    expect(out.code).toBe(1);
+    expect(out.code).toBe(0);
     expect(out.stdout).toBe("no hits\n");
   });
 });

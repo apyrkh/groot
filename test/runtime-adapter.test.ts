@@ -101,6 +101,25 @@ describe("runtime adapter: packages", () => {
   });
 });
 
+describe("runtime adapter: worker", () => {
+  test("runs a pure function from its source; a run past its bound is stopped", async () => {
+    const w = rt.startWorker(
+      ((n: number) => {
+        if (n < 0) for (;;);
+        if (n === 0) throw new Error("zero");
+        return n * 2;
+      }).toString(),
+    );
+    try {
+      expect(await w.run(21, 5000)).toEqual({ value: 42 });
+      await expect(w.run(0, 5000)).rejects.toThrow("zero");
+      expect(await w.run(-1, 100)).toBe("timeout");
+    } finally {
+      w.close();
+    }
+  });
+});
+
 describe("runtime adapter: spawn", () => {
   test("echoes stdin, reports exit, reads stderr", async () => {
     const p = rt.spawn("sh", ["-c", "cat; echo err >&2"], { cwd: base });

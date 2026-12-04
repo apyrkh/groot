@@ -4,7 +4,6 @@
 import { SHELL_LOAD } from "../core/budget";
 import { escapeRegExp, MAX_WALKED_FILES } from "../core/dependents";
 import { isInside, relative, resolve } from "../core/paths";
-import { splitLines } from "../core/position";
 import { listTextFiles, MAX_TEXT_FILE_BYTES, readTextFile } from "../core/text-files";
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
@@ -20,6 +19,8 @@ import {
   type GrepNotes,
   invalidPattern,
   nothingToSearch,
+  outsideWorkspace,
+  searchStopped,
 } from "./grep-format";
 import { fromCwd } from "./paths";
 import type { ShellDeps, ShellOutput } from "./shell";
@@ -35,6 +36,23 @@ export const STRUCTURE_FILES = SHELL_LOAD.dependentFiles;
 const READ_BATCH = 64;
 /** Outline calls at once, after the first one has started the server. */
 const OUTLINE_BATCH = 8;
+/**
+ * The most time the search of one call may take. A JavaScript regex can backtrack for ever
+ * (`(a+)+$` on a long line of `a`); the search runs in a worker, stopped at this bound.
+ */
+export const SEARCH_TIMEOUT_MS = 10_000;
+
+/** Searches texts, see `searchTexts`; `timeout` when it ran past `timeoutMs` and was stopped. */
+export interface Searcher {
+  run(input: SearchInput, timeoutMs: number): Promise<SearchResult[] | "timeout">;
+  close(): void;
+}
+
+/** A searcher on the main thread, with no time bound: for tests. */
+export const inProcessSearcher: Searcher = {
+  run: async (input) => searchTexts(input),
+  close: () => {},
+};
 
 /** What `groot grep` needs from the host: the files of the root, and how to read them. */
 export interface GrepFiles {
@@ -42,6 +60,7 @@ export interface GrepFiles {
   list(root: string): Promise<{
     code: readonly string[];
     other: readonly string[];
+    skipped?: readonly { path: string; dir: string }[];
     walkCapped: boolean;
   }>;
   /** True for a file whose hits get symbols (the structure provider claims it). */
@@ -54,6 +73,8 @@ export interface GrepFiles {
   walkLimit: number;
   /** The size bound of `read`, in MB, for the note. */
   maxMb: number;
+  /** A searcher for one call, closed after it. Missing: `inProcessSearcher`. */
+  searcher?(): Searcher;
 }
 
 /** The files of `groot grep` from the tree scan of `provider`, whose files get symbols. */
@@ -65,6 +86,16 @@ export function grepFiles(runtime: Runtime, provider: LanguageProvider): GrepFil
     read: (path) => readTextFile(runtime, path),
     walkLimit: MAX_WALKED_FILES,
     maxMb: MAX_TEXT_FILE_BYTES / (1024 * 1024),
+    searcher: () => {
+      const worker = runtime.startWorker(searchTexts.toString());
+      return {
+        run: async (input, timeoutMs) => {
+          const out = await worker.run(input, timeoutMs);
+          return out === "timeout" ? out : (out.value as SearchResult[]);
+        },
+        close: () => worker.close(),
+      };
+    },
   };
 }
 
@@ -78,11 +109,16 @@ export interface GrepFlags {
   offset?: number | undefined;
 }
 
+/** The pattern, ready for `searchTexts`: plain data, so it can go to a worker. */
 export interface Matcher {
-  /** Finds the first match in one line. */
-  line: RegExp;
-  /** A fast test on the whole text; undefined when the pattern looks around (a line may differ). */
-  whole?: RegExp | undefined;
+  /** Source and flags of the regex matched against each line. */
+  source: string;
+  flags: string;
+  /**
+   * True when a whole-text test of the same regex with the `m` flag may skip a text with no
+   * match; false for a pattern that looks around (a line edge may differ).
+   */
+  precheck: boolean;
 }
 
 /** Letters, digits and `_` in any script: what `-w` takes as a word character, as ripgrep. */
@@ -101,12 +137,10 @@ export function compilePattern(
   try {
     // The pattern alone first, so the reason names the pattern, not the word bounds.
     new RegExp(body, flags);
-    const src = opts.word ? `(?<!${WORD_CHAR})(?:${body})(?!${WORD_CHAR})` : body;
+    const source = opts.word ? `(?<!${WORD_CHAR})(?:${body})(?!${WORD_CHAR})` : body;
+    new RegExp(source, flags);
     const lookaround = opts.word || (!opts.fixed && /\(\?<?[=!]/.test(pattern));
-    return {
-      line: new RegExp(src, flags),
-      whole: lookaround ? undefined : new RegExp(src, `${flags}m`),
-    };
+    return { source, flags, precheck: !lookaround };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const reason = msg.replace(/^Invalid regular expression: (\/.*\/[a-z]*: )?/, "");
@@ -114,15 +148,54 @@ export function compilePattern(
   }
 }
 
-/** The lines of `text` with a match, in order; the first match of each line. */
-export function searchText(text: string, m: Matcher): GrepHit[] {
-  if (m.whole && !m.whole.test(text)) return [];
-  const out: GrepHit[] = [];
-  splitLines(text).forEach((line, i) => {
-    const r = m.line.exec(line);
-    if (r) out.push({ line: i + 1, text: line, column: r.index, length: r[0].length });
-  });
+/** Texts to search with one matcher. */
+export interface SearchInput {
+  matcher: Matcher;
+  texts: readonly string[];
+}
+
+/** The hits of one text, in line order, or `binary` for a text with a NUL byte and a match. */
+export type SearchResult = GrepHit[] | "binary";
+
+/**
+ * The lines of each text with a match, the first match of each line. Lines end at `\r\n`,
+ * `\r` or `\n` (as the language server counts them); a final line break ends the last line
+ * and starts no empty one (as ripgrep); a BOM is not part of line 1.
+ *
+ * Self-contained: it runs in a worker from its source, so it uses no outer names.
+ */
+export function searchTexts(input: SearchInput): SearchResult[] {
+  const { source, flags, precheck } = input.matcher;
+  const re = new RegExp(source, flags);
+  const whole = precheck ? new RegExp(source, `${flags}m`) : undefined;
+  const out: SearchResult[] = [];
+  for (const raw of input.texts) {
+    const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
+    if (whole && !whole.test(text)) {
+      out.push([]);
+      continue;
+    }
+    const lines = text.split(/\r\n|\r|\n/);
+    if (lines[lines.length - 1] === "") lines.pop();
+    if (text.includes("\u0000")) {
+      out.push(lines.some((l) => re.test(l)) ? "binary" : []);
+      continue;
+    }
+    const hits: GrepHit[] = [];
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] as string;
+      const r = re.exec(line);
+      if (r) hits.push({ line: i + 1, text: line, column: r.index, length: r[0].length });
+    }
+    out.push(hits);
+  }
   return out;
+}
+
+/** The hits of one text (see `searchTexts`); none for a binary text. */
+export function searchText(text: string, m: Matcher): GrepHit[] {
+  const [r] = searchTexts({ matcher: m, texts: [text] });
+  return r === undefined || r === "binary" ? [] : r;
 }
 
 /**
@@ -170,6 +243,8 @@ interface Searched {
   abs: string;
   code: boolean;
   test: boolean;
+  /** The folder the provider skips that holds the file, when no path argument named it. */
+  skippedDir?: string | undefined;
   hits: GrepHit[];
 }
 
@@ -184,7 +259,7 @@ function order(a: Searched, b: Searched): number {
   );
 }
 
-/** Runs `groot grep`. Exit 0 with hits, 1 with none (stdout says so) or on an error. */
+/** Runs `groot grep`. Exit 0 with an answer (`no hits` is one), 1 on an error. */
 export async function grepCommand(
   deps: ShellDeps,
   root: string,
@@ -198,18 +273,19 @@ export async function grepCommand(
   if ("error" in matcher) return fail(matcher.error);
 
   // The scope: the given files and folders, else the working directory.
-  const folders: string[] = [];
+  const folders: { abs: string; typed: string }[] = [];
   const files: string[] = [];
   for (const typed of paths.length > 0 ? paths : ["."]) {
     const abs = resolve(deps.cwd, typed);
     if (!(await deps.exists(abs))) return fail(fileNotFound(typed));
     if (deps.isFile ? await deps.isFile(abs) : false) files.push(abs);
-    else folders.push(abs);
+    else folders.push({ abs, typed });
   }
   const listing = await g.list(root);
   const chosen = new Map<string, Searched>();
-  const add = (rel: string, code: boolean, test: boolean) => {
-    if (!chosen.has(rel)) chosen.set(rel, { rel, abs: resolve(root, rel), code, test, hits: [] });
+  const add = (rel: string, code: boolean, test: boolean, skippedDir?: string) => {
+    if (!chosen.has(rel))
+      chosen.set(rel, { rel, abs: resolve(root, rel), code, test, skippedDir, hits: [] });
   };
   // A file given by name is searched even when git or groot would leave it out (as ripgrep
   // does), and even when it is a test file.
@@ -222,49 +298,78 @@ export async function grepCommand(
       [listing.other, false],
     ] as const)
       for (const rel of list)
-        if (isInside(resolve(root, rel), folder)) add(rel, code, g.isTest(rel));
+        if (isInside(resolve(root, rel), folder.abs)) add(rel, code, g.isTest(rel));
+    // Files in a folder the provider skips (`build`) that git keeps: searched only when the
+    // argument is that folder or inside it; else counted in a note.
+    for (const { path: rel, dir } of listing.skipped ?? []) {
+      if (!isInside(resolve(root, rel), folder.abs)) continue;
+      const named = isInside(folder.abs, resolve(root, dir));
+      add(rel, g.isCode(rel), g.isTest(rel), named ? undefined : dir);
+    }
     // A folder argument with nothing kept under it is a mistake, not "no hits".
-    if (paths.length > 0 && chosen.size === before && !listedUnder(chosen, root, folder))
-      return fail(nothingToSearch(fromCwd(deps.cwd, folder)));
+    if (paths.length > 0 && chosen.size === before && !listedUnder(chosen, root, folder.abs))
+      return fail(
+        isInside(folder.abs, root) ? nothingToSearch(folder.typed) : outsideWorkspace(folder.typed),
+      );
   }
 
   const notes: GrepNotes = {};
-  let large = 0;
-  let binary = 0;
+  const large: string[] = [];
+  const binary: string[] = [];
+  const shown = (abs: string) => fromCwd(deps.cwd, abs);
   const all = [...chosen.values()].sort(order);
-  for (let i = 0; i < all.length; i += READ_BATCH) {
-    await Promise.all(
-      all.slice(i, i + READ_BATCH).map(async (f) => {
-        const text = await g.read(f.abs);
-        if (text === undefined) return;
-        if (text === "large") {
-          large++;
-          return;
+  const searcher = (g.searcher ?? (() => inProcessSearcher))();
+  const deadline = Date.now() + SEARCH_TIMEOUT_MS;
+  try {
+    for (let i = 0; i < all.length; i += READ_BATCH) {
+      const batch: Searched[] = [];
+      const texts: string[] = [];
+      for (const [k, text] of (
+        await Promise.all(all.slice(i, i + READ_BATCH).map((f) => g.read(f.abs)))
+      ).entries()) {
+        const f = all[i + k] as Searched;
+        if (text === "large") large.push(shown(f.abs));
+        else if (text !== undefined) {
+          batch.push(f);
+          texts.push(text);
         }
-        if (text.includes("\u0000")) {
-          if ((matcher.whole ?? matcher.line).test(text)) binary++;
-          return;
-        }
-        f.hits = searchText(text, matcher);
-      }),
-    );
+      }
+      if (texts.length === 0) continue;
+      const res = await searcher.run({ matcher, texts }, Math.max(1, deadline - Date.now()));
+      if (res === "timeout") return fail(searchStopped(pattern, SEARCH_TIMEOUT_MS / 1000));
+      for (const [k, r] of res.entries()) {
+        const f = batch[k] as Searched;
+        if (r === "binary") binary.push(shown(f.abs));
+        else f.hits = r;
+      }
+    }
+  } finally {
+    searcher.close();
   }
-  if (large > 0) notes.large = { files: large, mb: g.maxMb };
-  if (binary > 0) notes.binary = binary;
+  if (large.length > 0) notes.large = { files: large, mb: g.maxMb };
+  if (binary.length > 0) notes.binary = binary;
   if (listing.walkCapped) notes.walkCapped = g.walkLimit;
 
+  // Left out, each with a note: files under a skipped folder, then test files.
   const withHits = all.filter((f) => f.hits.length > 0);
-  const kept = flags.tests ? withHits : withHits.filter((f) => !f.test);
+  const count = (fs: readonly Searched[]) => fs.reduce((n, f) => n + f.hits.length, 0);
+  const inSkipped = withHits.filter((f) => f.skippedDir !== undefined);
+  if (inSkipped.length > 0)
+    notes.skipped = {
+      hits: count(inSkipped),
+      files: inSkipped.length,
+      dirs: [...new Set(inSkipped.map((f) => shown(resolve(root, f.skippedDir as string))))],
+    };
+  const rest = withHits.filter((f) => f.skippedDir === undefined);
+  const kept = flags.tests ? rest : rest.filter((f) => !f.test);
   if (!flags.tests) {
-    const left = withHits.filter((f) => f.test);
-    if (left.length > 0)
-      notes.tests = { hits: left.reduce((n, f) => n + f.hits.length, 0), files: left.length };
+    const left = rest.filter((f) => f.test);
+    if (left.length > 0) notes.tests = { hits: count(left), files: left.length };
   }
-  const total = kept.reduce((n, f) => n + f.hits.length, 0);
+  const total = count(kept);
   const limit = flags.limit ?? GREP_LIMIT;
   const offset = flags.offset ?? 0;
-  const shown = (abs: string) => fromCwd(deps.cwd, abs);
-  const exit = (stdout: string): ShellOutput => ({ stdout, stderr: "", code: total > 0 ? 0 : 1 });
+  const exit = (stdout: string): ShellOutput => ({ stdout, stderr: "", code: 0 });
 
   if (flags.files)
     return exit(

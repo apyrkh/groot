@@ -3,7 +3,13 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import type { ToolResult } from "../../src/core/tool-core";
-import { compilePattern, type GrepFiles, STRUCTURE_FILES, searchText } from "../../src/shell/grep";
+import {
+  compilePattern,
+  type GrepFiles,
+  SEARCH_TIMEOUT_MS,
+  STRUCTURE_FILES,
+  searchText,
+} from "../../src/shell/grep";
 import { HIT_TEXT_MAX, hitText } from "../../src/shell/grep-format";
 import { runShell, type ShellDeps } from "../../src/shell/shell";
 import type { OutlineData } from "../../src/tools/outline";
@@ -47,6 +53,13 @@ describe("the pattern", () => {
     // A pattern that looks around is still exact per line (no whole-text pre-check).
     expect(searchText("a\nb", matcher("(?<![a-z])b")).map((h) => h.line)).toEqual([2]);
   });
+
+  test("a final line break starts no empty line; a BOM is not part of line 1 (as ripgrep)", () => {
+    expect(searchText("a\n\nb\n", matcher("^$")).map((h) => h.line)).toEqual([2]);
+    expect(searchText("x\ny\n", matcher("a*")).map((h) => h.line)).toEqual([1, 2]);
+    expect(searchText("", matcher("a*"))).toEqual([]);
+    expect(searchText("\uFEFFneedle\n", matcher("^needle")).map((h) => h.line)).toEqual([1]);
+  });
 });
 
 describe("the line cut", () => {
@@ -72,6 +85,7 @@ function stub(opts: {
   binary?: boolean;
   large?: boolean;
   walkCapped?: boolean;
+  timeout?: boolean;
 }) {
   const code = Array.from({ length: opts.code }, (_, i) => `src/f${String(i).padStart(3, "0")}.ts`);
   const other = Array.from({ length: opts.other ?? 0 }, (_, i) => `docs/d${i}.md`);
@@ -86,6 +100,9 @@ function stub(opts: {
       p.endsWith("big.json") ? "large" : p.endsWith(".png") ? "\u0000hit" : "top\nhit here\n",
     walkLimit: 50_000,
     maxMb: 8,
+    ...(opts.timeout
+      ? { searcher: () => ({ run: async () => "timeout" as const, close: () => {} }) }
+      : {}),
   };
   const deps: ShellDeps = {
     core: {
@@ -134,9 +151,20 @@ describe("size control and notes", () => {
     golden("grep-notes", out.stdout);
     expect(out.stdout).toStartWith("60 hits in 60 files (showing 1-50)\n");
     expect(out.stdout).toContain("+10 more hits in 10 files → offset=50, or narrow with a path\n");
-    expect(out.stdout).toContain("(1 binary file has a match; not shown)");
-    expect(out.stdout).toContain("(1 file over 8 MB not searched)");
+    expect(out.stdout).toContain("(1 binary file with a match, not shown: img.png)");
+    expect(out.stdout).toContain("(1 file over 8 MB not searched: big.json)");
     expect(out.stdout).toContain("(the file listing stopped at 50000 files");
+  });
+
+  test("a search past its time bound is an error that says why, not a hang or no hits", async () => {
+    const { deps, outlines } = stub({ code: 2, timeout: true });
+    const out = await runShell(deps, ["grep", "(a+)+$"]);
+    expect(out).toEqual({
+      stdout: "",
+      stderr: `the search for "(a+)+$" was stopped after ${SEARCH_TIMEOUT_MS / 1000} s: the pattern backtracks too much (nested repeats such as (a+)+); simplify it, or use -F for a literal`,
+      code: 1,
+    });
+    expect(outlines).toEqual([]);
   });
 
   test("a server that gives no symbols: hits shown without them, with a note", async () => {
