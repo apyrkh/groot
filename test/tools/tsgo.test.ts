@@ -1,6 +1,6 @@
 // All TS tools on the TS 7 copies of the fixtures, served by tsgo (the default there).
 // Output text may differ from ts-ls, so the goldens are `tsgo-*`.
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
@@ -8,9 +8,11 @@ import { createLogger } from "../../src/logger";
 import { createTsProvider, type TsProviderOptions } from "../../src/providers/ts";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
-import { copyFixture } from "../fixture-helpers";
+import { copyFixture, realProcessTimeoutMs } from "../fixture-helpers";
 import { expectGolden } from "./golden";
 import { SHAPES } from "./outline-shapes";
+
+setDefaultTimeout(realProcessTimeoutMs);
 
 const quiet: Runtime = { ...detectRuntime(), writeStderr: () => {} };
 
