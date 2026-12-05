@@ -63,6 +63,28 @@ describe("outline of structure-only files", () => {
     expect(out.stdout).not.toContain("rotate");
   });
 
+  test("Tailwind 4 at-rules the grammar does not know: named from the source, no rule lost", async () => {
+    const out = await sh("outline", "src/tailwind.css", "--depth", "3");
+    expect(out.code).toBe(0);
+    golden("web-outline-css-tailwind", out.stdout);
+    expect(out.stdout).toContain('  2  @plugin "@tailwindcss/typography"\n');
+    expect(out.stdout).toContain("  9  .after-source\n");
+    expect(out.stdout).toContain("  27  .last\n");
+  });
+
+  test("more than 10 custom properties in one block: one line, listed at a larger depth", async () => {
+    const out = await sh("outline", "src/theme.css");
+    expect(out.code).toBe(0);
+    golden("web-outline-css-properties", out.stdout);
+    const deep = await sh("outline", "src/theme.css", "--depth", "3");
+    expect(deep.stdout).toContain("\n      13  --color-gray-12\n");
+    // at and grep still name the property and its at-rule.
+    const at = await sh("at", "src/theme.css:5", "--no-body");
+    expect(at.stdout).toStartWith(
+      "src/theme.css:5 → --color-gray-4 (lines 5-5) in @theme (lines 1-14)",
+    );
+  });
+
   test("a broken CSS file: the recovered rules, no error", async () => {
     const out = await sh("outline", "src/broken.css");
     expect(out.code).toBe(0);
@@ -89,6 +111,14 @@ describe("outline of structure-only files", () => {
     golden("web-outline-manifest", out.stdout);
   });
 
+  test("JSON: an array at the top level; items of a nested array by all their indexes", async () => {
+    const out = await sh("outline", "public/list.json", "--depth", "3");
+    expect(out.code).toBe(0);
+    golden("web-outline-list", out.stdout);
+    expect(out.stdout).toContain("  3  [1][0]\n");
+    expect(out.stdout).toContain("  3  [1][1]\n");
+  });
+
   test("a big lock file stays within the line cap and is fast", async () => {
     const packages: Record<string, unknown> = {};
     for (let i = 0; i < 1500; i++)
@@ -110,24 +140,27 @@ describe("outline of structure-only files", () => {
 });
 
 describe("guards", () => {
-  test("a minified file gets no structure: one error line for outline, plain hits in grep", async () => {
-    const rules = Array.from({ length: 400 }, (_, i) => `.m${i}{color:red}`).join("");
+  test("a file with a line over 50000 characters: one error line for outline and at, plain hits in grep", async () => {
+    const rules = Array.from({ length: 4000 }, (_, i) => `.m${i}{color:red}`).join("");
     writeFileSync(join(fx.dir, "src/app.min.css"), `${rules}\n`);
     const out = await sh("outline", "src/app.min.css");
     expect(out.code).toBe(1);
-    expect(out.stderr).toBe(
-      "src/app.min.css — no structure for a minified file (1 line, 6 KB); read it in parts",
-    );
+    golden("web-outline-long-line", out.stderr);
+    const at = await sh("at", "src/app.min.css:1");
+    expect(at.code).toBe(1);
+    expect(at.stderr).toContain("has a line over 50000 characters (minified or bundled)");
     const hits = await sh("grep", "-F", ".m7{", "src/app.min.css");
     expect(hits.code).toBe(0);
-    expect(hits.stdout).toContain("(no symbols for 1 file; their hits are shown without them)");
+    expect(hits.stdout).toContain(
+      "(no symbols for 1 file with a line over 50000 characters (minified or bundled): src/app.min.css; their hits are shown without them)",
+    );
   });
 
   test("a file over 2 MB gets no structure", async () => {
     writeFileSync(join(fx.dir, "big.json"), `[${'"x",\n'.repeat(450_000)}"y"]\n`);
     const out = await sh("outline", "big.json");
     expect(out.code).toBe(1);
-    expect(out.stderr).toMatch(/^big\.json — no structure for a file over 2 MB \(2\.\d MB\)/);
+    golden("web-outline-large", out.stderr);
   });
 });
 
@@ -146,6 +179,18 @@ describe("at and grep", () => {
     const out = await sh("at", "src/app.css:11");
     expect(out.code).toBe(0);
     golden("web-at-body", out.stdout);
+  });
+
+  test("grep: a hit goes to the entry around the match when several share a line", async () => {
+    const css = await sh("grep", "-F", "blue", "src/theme.css");
+    expect(css.stdout).toContain(
+      "  .b (lines 20-20)\n    20: .a { color: red } .b { color: blue }",
+    );
+    const json = await sh("grep", "-F", "deepest", "public/manifest.json");
+    expect(json.stdout).toContain("  nested.deep.deeper.deepest (lines 8-8)\n");
+    // at has a line only: the entry that holds the whole line.
+    const at = await sh("at", "public/manifest.json:8", "--no-body");
+    expect(at.stdout).toStartWith("public/manifest.json:8 → nested (lines 8-8)");
   });
 
   test("grep: a class in TSX and in CSS and HTML, each under its place", async () => {

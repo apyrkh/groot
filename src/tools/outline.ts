@@ -3,7 +3,12 @@ import { splitLines } from "../core/position";
 import type { ToolSpec } from "../core/tool-core";
 import type { LanguageProvider, OutlineSymbol, StructureNode } from "../providers/types";
 import type { LspRange } from "./common";
-import { formatOutline, OUTLINE_MAX_DEPTH, type OutlineNode } from "./format/outline";
+import {
+  formatOutline,
+  OUTLINE_MAX_DEPTH,
+  type OutlineNode,
+  structureRefused,
+} from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
 
 export interface DocumentSymbol {
@@ -234,7 +239,8 @@ export const outlineTool: ToolSpec = {
     const parsed = await ctx.structure(args.file as string);
     if (parsed) {
       const file = displayPath(ctx.base(await ctx.realpath(ctx.root)), parsed.path);
-      if ("refused" in parsed) return { text: `${file} — ${parsed.refused}`, isError: true };
+      if ("refused" in parsed)
+        return { text: structureRefused(file, parsed.refused), isError: true };
       const nodes = fromStructure(parsed.outline.nodes);
       const places = parsed.outline.places;
       return {

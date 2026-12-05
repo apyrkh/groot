@@ -34,6 +34,7 @@ import { type PositionInput, type Resolution, resolvePosition } from "./position
 import { type Lease, ProviderRegistry, type ServerPurpose } from "./registry";
 import { realFilePath } from "./root-key";
 import type { ProviderFound, ServerStatus, StatusSnapshot, StoppedStatus } from "./status";
+import { hasLongLine, STRUCTURE_MAX_BYTES } from "./text-files";
 import { anchorFile, type WarmResult, warmProjects } from "./workspace";
 import { type FileWrite, type WriteResult, writeAll } from "./write-files";
 
@@ -69,16 +70,12 @@ export interface ServerAccess {
 
 /**
  * A file of a structure-only language (see `StructureProvider`), read and parsed by groot, or
- * the one-line reason it got no structure (too large, minified).
+ * why it got no structure: over `STRUCTURE_MAX_BYTES`, or a line over `LONG_LINE_CHARS`
+ * (minified or bundled, the rule of `grep` and `at`).
  */
 export type StructureAccess =
   | { path: string; text: string; outline: StructureOutline }
-  | { path: string; refused: string };
-
-/** No structure for a file over this size: a parse of 8 MB costs about 1 s and 160 MB. */
-export const STRUCTURE_MAX_BYTES = 2 * 1024 * 1024;
-/** No structure for a file whose lines are longer than this on average (minified). */
-export const STRUCTURE_MAX_AVG_LINE = 1000;
+  | { path: string; refused: { large: number } | { longLine: true } };
 
 /** A server for a whole workspace (no file given), with its projects warmed up. */
 export interface WorkspaceAccess {
@@ -416,20 +413,9 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         opts.cwd === undefined ? file : shownPath({ cwd: opts.cwd, root: opts.root }, abs);
       if (!st) throw new Error(`file not found: ${shown}`);
       if (!st.isFile) throw new Error(`not a file: ${shown}`);
-      if (st.size > STRUCTURE_MAX_BYTES) {
-        const mb = (st.size / (1024 * 1024)).toFixed(1);
-        return { path, refused: `no structure for a file over 2 MB (${mb} MB); read it in parts` };
-      }
+      if (st.size > STRUCTURE_MAX_BYTES) return { path, refused: { large: st.size } };
       const text = await deps.runtime.readFile(path);
-      // A final line break starts no line.
-      const lines = text.split(/\r\n|\r|\n/).length - (/[\r\n]$/.test(text) ? 1 : 0);
-      if (text.length > STRUCTURE_MAX_AVG_LINE && text.length / lines > STRUCTURE_MAX_AVG_LINE) {
-        const kb = Math.round(text.length / 1024);
-        return {
-          path,
-          refused: `no structure for a minified file (${lines} line${lines === 1 ? "" : "s"}, ${kb} KB); read it in parts`,
-        };
-      }
+      if (hasLongLine(text)) return { path, refused: { longLine: true } };
       return { path, text, outline: await provider.outline(text, deps.runtime) };
     };
     const settle = (handle: ServerHandle, ready: { ready: boolean; ms: number }) => {

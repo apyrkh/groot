@@ -1,3 +1,4 @@
+import { LONG_LINE_CHARS, STRUCTURE_MAX_BYTES } from "../../core/text-files";
 import { joinLines, symbolText } from "./shared";
 
 export const OUTLINE_MAX_LINES = 300;
@@ -36,6 +37,17 @@ export interface OutlineInput {
 
 const count = (nodes: readonly OutlineNode[]): number =>
   nodes.reduce((n, x) => n + 1 + count(x.children), 0);
+
+/** `outline` of a file groot reads only the structure of, when it does not parse it. */
+export function structureRefused(
+  file: string,
+  why: { large: number } | { longLine: true },
+): string {
+  if ("longLine" in why)
+    return `${file} has a line over ${LONG_LINE_CHARS} characters (minified or bundled): no structure for it; find the line with groot grep, or read it`;
+  const mb = (n: number) => Math.round((n / (1024 * 1024)) * 10) / 10;
+  return `${file} is over ${mb(STRUCTURE_MAX_BYTES)} MB (${mb(why.large)} MB): no structure for it; find the place with groot grep, or read it in parts`;
+}
 
 export function formatOutline(input: OutlineInput): string {
   const { depth } = input;
