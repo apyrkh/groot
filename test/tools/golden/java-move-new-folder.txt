@@ -1,4 +1,0 @@
-Moved core/src/main/java/demo/core/Base.java → core/src/main/java/demo/core/model/Base.java: 4 edits in 3 files (applied)
-app/src/main/java/demo/app/Circle.java: 3:1
-app/src/main/java/demo/app/Main.java: 3:1
-core/src/main/java/demo/core/Base.java: 1:9, 1:19

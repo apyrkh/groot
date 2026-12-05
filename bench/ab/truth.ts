@@ -1,21 +1,13 @@
 // Ground truth for the noisy find tasks, no model: groot's `refs` command on each symbol, for a
 // by-hand review (the reference answers in `ref/` are written from it).
-// Usage: bun run build && bun bench/ab/truth.ts <hono-get|click-invoke|mockito-mock|hono-static>
+// Usage: bun run build && bun bench/ab/truth.ts <hono-get|hono-static>
 import { spawnSync } from "node:child_process";
 import { extname, join } from "node:path";
 import { repoRoot, startClient } from "../client";
-import { javaEnvOf } from "./arms";
 
 const cache = join(repoRoot, "spikes/.cache");
 const TARGETS: Record<string, { repo: string; file: string; line: number; symbol: string }> = {
   "hono-get": { repo: "hono", file: "src/context.ts", line: 576, symbol: "get" },
-  "click-invoke": { repo: "click", file: "src/click/core.py", line: 884, symbol: "invoke" },
-  "mockito-mock": {
-    repo: "mockito",
-    file: "mockito-core/src/main/java/org/mockito/Mockito.java",
-    line: 2300,
-    symbol: "mock",
-  },
   "hono-static": {
     repo: "hono",
     file: "src/middleware/serve-static/index.ts",
@@ -55,10 +47,7 @@ function printUnlisted(
 const id = process.argv[2] ?? "";
 const t = TARGETS[id];
 if (!t) throw new Error(`usage: truth.ts <${Object.keys(TARGETS).join("|")}>`);
-const c = await startClient(join(cache, t.repo), "node", {
-  GROOT_PY_SERVER_PATH: join(repoRoot, "node_modules/.bin/basedpyright-langserver"),
-  ...javaEnvOf(process.env),
-});
+const c = await startClient(join(cache, t.repo), "node");
 try {
   const command = `refs ${t.symbol} ${t.file}:${t.line} --limit 200 --snippets`;
   let done = false;

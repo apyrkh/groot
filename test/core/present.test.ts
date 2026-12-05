@@ -7,45 +7,46 @@ import {
   SERVER_INSTRUCTIONS_MAX_CHARS,
 } from "../../src/guide";
 import { createLogger } from "../../src/logger";
-import { createJavaProvider } from "../../src/providers/java";
-import { createPyProvider } from "../../src/providers/py";
 import { createTsProvider } from "../../src/providers/ts";
+import type { LanguageProvider } from "../../src/providers/types";
 import { detectRuntime } from "../../src/runtime";
 
 const runtime = detectRuntime();
 const logger = createLogger(runtime, "error");
-const providers = [
-  createTsProvider({ engine: undefined, serverPath: undefined, logger }),
-  createPyProvider({ engine: undefined, serverPath: undefined, logger }),
-  createJavaProvider({ serverPath: undefined, javaHome: undefined, logger }),
-];
+const ts = createTsProvider({ engine: undefined, serverPath: undefined, logger });
+/** A second language, to prove the choice is by marker and not by name. */
+const other: LanguageProvider = {
+  ...ts,
+  id: "other",
+  label: "Other",
+  extensions: [".other"],
+  rootMarkers: ["other.toml"],
+  projectMarkers: ["other.toml"],
+  engineLinks: [{ name: "other-ls", url: "https://example.com/other-ls" }],
+};
+const providers = [ts, other];
 const withFiles = (files: string[]) => ({
   exists: async (p: string) => files.includes(p),
 });
 
 test("only languages with a marker in the directory are present", async () => {
-  const java = await presentProviders(withFiles(["/w/pom.xml"]), "/w", providers);
-  expect(java.map((p) => p.id)).toEqual(["java"]);
+  const found = await presentProviders(withFiles(["/w/other.toml"]), "/w", providers);
+  expect(found.map((p) => p.id)).toEqual(["other"]);
   const none = await presentProviders(withFiles([]), "/w", providers);
   expect(none).toEqual([]);
 });
 
 test("the instructions name the engine and link of active languages only", async () => {
-  const active = await presentProviders(
-    withFiles(["/w/pom.xml", "/w/pyproject.toml"]),
-    "/w",
-    providers,
-  );
+  const active = await presentProviders(withFiles(["/w/other.toml"]), "/w", providers);
   const text = renderServerInstructions(active);
-  expect(text).toContain("- Java: jdtls (https://github.com/eclipse-jdtls/eclipse.jdt.ls)");
-  expect(text).toContain("- Python: basedpyright (https://github.com/DetachHead/basedpyright)");
+  expect(text).toContain("- Other: other-ls (https://example.com/other-ls)");
   expect(text.slice(text.indexOf("Language servers:"))).not.toContain("TypeScript");
   expect(text).not.toContain("typescript-language-server");
   expect(renderServerInstructions([])).toBe(renderInstructions("mcp"));
 });
 
 test("the TypeScript line names both servers; all lines stay within 90 tokens", () => {
-  const all = renderServerInstructions(providers);
+  const all = renderServerInstructions([ts]);
   // A client that cuts long instructions keeps all of it, with every language present.
   expect(all.length).toBeLessThanOrEqual(SERVER_INSTRUCTIONS_MAX_CHARS);
   expect(all).toStartWith(`${renderInstructions("mcp")}Language servers:\n`);

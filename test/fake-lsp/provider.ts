@@ -1,5 +1,4 @@
 import { dirname, join } from "node:path";
-import type { BesideRule } from "../../src/core/ignored";
 import type { Engine, EngineSetup, LanguageProvider } from "../../src/providers/types";
 import type { Scenario } from "./server";
 
@@ -14,18 +13,10 @@ export interface FakeOptions {
   readiness?: "pull-diagnostics";
   /** Like ts-ls: `workspace/symbol` searches only projects that have an open file. */
   workspaceSymbolPerProject?: boolean;
-  /** Progress titles (`t0`, `t1`, …) the engine says belong to one request, not to loading. */
-  ignoreProgressTitles?: string[];
   /** Engines tried before the fake engine (for fallback tests). */
   before?: Engine[];
-  /** Ready-signal strategy: ready on this notification when its params have `ready: true`. */
-  readySignal?: string;
-  /** The provider's import ceiling (with `readySignal`). */
-  importCeilingMs?: number;
   /** Changes the engine setup (for example a getter that throws). */
   wrapSetup?: (setup: EngineSetup) => EngineSetup;
-  /** The provider's `ignoredBesideBuildFile`. */
-  ignoredBeside?: BesideRule;
   /** The provider's `importLine`: lines that start with `import `. */
   importLine?: boolean;
 }
@@ -45,20 +36,6 @@ export function createFakeProvider(
         configuration: (section) => ({ section }),
         ...(opts.readiness ? { readiness: opts.readiness } : {}),
         ...(opts.workspaceSymbolPerProject ? { workspaceSymbolPerProject: true } : {}),
-        ...(opts.ignoreProgressTitles
-          ? {
-              ignoreProgress: (t: string | undefined) =>
-                opts.ignoreProgressTitles?.includes(t ?? "") === true,
-            }
-          : {}),
-        ...(opts.readySignal
-          ? {
-              readySignal: {
-                method: opts.readySignal,
-                test: (p: unknown) => (p as { ready?: boolean } | null)?.ready === true,
-              },
-            }
-          : {}),
       };
       return opts.wrapSetup ? opts.wrapSetup(setup) : setup;
     },
@@ -71,15 +48,10 @@ export function createFakeProvider(
     rootMarkers: ["fake.root"],
     projectMarkers: ["proj.json"],
     ignoredDirs: ["node_modules", ".git"],
-    ...(opts.ignoredBeside ? { ignoredBesideBuildFile: opts.ignoredBeside } : {}),
     ...(opts.importLine
       ? { importLine: (lines: readonly string[], i: number) => /^import /.test(lines[i] ?? "") }
       : {}),
-    readiness: {
-      quietMs: opts.quietMs ?? 100,
-      capMs: opts.capMs ?? 3000,
-      ...(opts.importCeilingMs !== undefined ? { importCeilingMs: opts.importCeilingMs } : {}),
-    },
+    readiness: { quietMs: opts.quietMs ?? 100, capMs: opts.capMs ?? 3000 },
     languageIdFor: (p) => (p.endsWith(".fake") ? "fake" : undefined),
     projectKey(relPath, isProjectDir) {
       let dir = relPath.includes("/") ? relPath.slice(0, relPath.lastIndexOf("/")) : "";

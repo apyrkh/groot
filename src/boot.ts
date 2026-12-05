@@ -2,8 +2,6 @@ import pkg from "../package.json" with { type: "json" };
 import { parseServerLimits } from "./core/budget";
 import { createToolCore, type ToolCore } from "./core/tool-core";
 import type { Logger } from "./logger";
-import { createJavaProvider } from "./providers/java";
-import { createPyProvider } from "./providers/py";
 import { createTsProvider } from "./providers/ts";
 import type { LanguageProvider, StructureProvider } from "./providers/types";
 import { webStructures } from "./providers/web";
@@ -24,16 +22,6 @@ export function bootCore(
     createTsProvider({
       engine: runtime.getEnv("GROOT_TS_ENGINE"),
       serverPath: runtime.getEnv("GROOT_TS_SERVER_PATH"),
-      logger,
-    }),
-    createPyProvider({
-      engine: runtime.getEnv("GROOT_PY_ENGINE"),
-      serverPath: runtime.getEnv("GROOT_PY_SERVER_PATH"),
-      logger,
-    }),
-    createJavaProvider({
-      serverPath: runtime.getEnv("GROOT_JDTLS_PATH"),
-      javaHome: runtime.getEnv("GROOT_JAVA_HOME"),
       logger,
     }),
   ];

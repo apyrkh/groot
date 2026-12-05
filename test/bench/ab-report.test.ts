@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildArm, javaEnvOf, mcpConfig } from "../../bench/ab/arms";
+import { buildArm, mcpConfig } from "../../bench/ab/arms";
 import {
   aggregate,
   baselineTable,
@@ -162,26 +162,15 @@ describe("buildArm", () => {
     }
   });
 
-  test("Java settings reach groot arms only, and only when set", () => {
-    const java = javaEnvOf({ GROOT_JAVA_HOME: "/jdk", GROOT_JDTLS_PATH: "", OTHER: "x" });
-    expect(java).toEqual({ GROOT_JAVA_HOME: "/jdk" });
-    const cfg = mcpConfig("plain+groot", "/g/cli.js", "/g/py", java) as {
-      mcpServers: { groot: { env: Record<string, string> } };
-    };
-    expect(cfg.mcpServers.groot.env.GROOT_JAVA_HOME).toBe("/jdk");
-    expect(mcpConfig("plain", "/g/cli.js", "/g/py", java)).toEqual({ mcpServers: {} });
-  });
-
   test("MCP config: groot only in groot arms", () => {
-    expect(mcpConfig("plain", "/g/cli.js", "/g/py")).toEqual({ mcpServers: {} });
-    expect(mcpConfig("rich", "/g/cli.js", "/g/py")).toEqual({ mcpServers: {} });
-    // The Python server is passed: a repo copy has no venv, so groot would find none (full run).
-    expect(mcpConfig("rich+groot", "/g/cli.js", "/g/py")).toEqual({
+    expect(mcpConfig("plain", "/g/cli.js")).toEqual({ mcpServers: {} });
+    expect(mcpConfig("rich", "/g/cli.js")).toEqual({ mcpServers: {} });
+    expect(mcpConfig("rich+groot", "/g/cli.js")).toEqual({
       mcpServers: {
         groot: {
           command: "node",
           args: ["/g/cli.js"],
-          env: { GROOT_LOG: "error", GROOT_PY_SERVER_PATH: "/g/py" },
+          env: { GROOT_LOG: "error" },
         },
       },
     });

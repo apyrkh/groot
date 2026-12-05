@@ -12,7 +12,6 @@ import {
   staleFiles,
   toLocations,
   toPlace,
-  withExternal,
 } from "./common";
 import { pickBody } from "./enclosing";
 import {
@@ -198,13 +197,6 @@ export const definitionTool: ToolSpec = {
       places = await keep(await ask());
       texts.clear();
       await read(places.slice(offset, offset + size));
-    }
-    // Targets in a library (a non-file URI), on the shown page only: the engine's label and text.
-    for (let i = offset; i < Math.min(places.length, offset + size); i++) {
-      const ext = await withExternal(handle, places[i] as Place, ctx.signal);
-      if (ext.text === undefined) continue;
-      places[i] = ext.place;
-      texts.set(ext.place.path, ext.text);
     }
     const targets: DefinitionTarget[] = places.map((p, i) => ({
       ...p,

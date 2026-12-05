@@ -25,7 +25,6 @@ describe("answerLines and lineName", () => {
     expect(lineName("src/hono-base.ts: HonoBase#addRoute")).toBe("honobase.addroute");
     expect(lineName("HonoBase.#addRoute")).toBe("honobase.addroute");
     expect(lineName("HonoBase.prototype.#addRoute")).toBe("honobase.prototype.addroute");
-    expect(lineName("`Context.invoke` in src/click/core.py")).toBe("context.invoke");
     expect(lineName("---")).toBeNull();
   });
 });
@@ -73,28 +72,7 @@ describe("tse-count", () => {
   });
 });
 
-describe("click answers", () => {
-  test("click-callers needs qualified names", () => {
-    expect(
-      check("click-callers", "ANSWER:\n- `Context.invoke`\n- `Parameter.handle_parse_result`").pass,
-    ).toBe(true);
-    expect(check("click-callers", "ANSWER:\ninvoke\nhandle_parse_result").pass).toBe(false);
-    expect(
-      check("click-callers", "ANSWER:\nContext.invoke\nParameter.handle_parse_result\nmain").pass,
-    ).toBe(false);
-  });
-
-  test("click-explain names the exception and the method", () => {
-    expect(
-      check("click-explain", "ANSWER:\n`MissingParameter`\n`Parameter.process_value`").pass,
-    ).toBe(true);
-    expect(check("click-explain", "ANSWER:\nMissingParameter\nprocess_value").pass).toBe(true);
-    expect(check("click-explain", "ANSWER:\nMissingParameter\nOption.process_value").pass).toBe(
-      false,
-    );
-    expect(check("click-explain", "ANSWER:\nUsageError\nParameter.process_value").pass).toBe(false);
-  });
-
+describe("answer matchers", () => {
   test("generic matchers", () => {
     expect(checkNames("ANSWER:\na.b\nc", { required: ["b", "c"] }).pass).toBe(true);
     expect(checkMentions("nothing", [/x/]).pass).toBe(false);
@@ -121,26 +99,6 @@ describe("noisy tasks", () => {
     expect(check("hono-get-callers", "ANSWER:\ntiming\nstartTime\nendTime\nNONCE").pass).toBe(
       false,
     );
-  });
-
-  test("click-invoke-callers rejects Command.main", () => {
-    const ok =
-      "ANSWER:\nContext.forward\nCommand.invoke\nGroup.invoke\nmake_pass_decorator\npass_meta_key";
-    expect(check("click-invoke-callers", ok).pass).toBe(true);
-    expect(check("click-invoke-callers", `${ok}\nCommand.main`).pass).toBe(false);
-  });
-
-  test("mockito-mock-answer takes class names, with or without .java", () => {
-    const names = readFileSync(join(refDir, "mockito-mock-answer.answer.txt"), "utf8");
-    expect(check("mockito-mock-answer", names).pass).toBe(true);
-    const files = names.replace(/^(\w+Test)$/gm, "$1.java");
-    expect(check("mockito-mock-answer", files).pass).toBe(true);
-    const withLines = names.replace(/^(\w+Test)$/gm, "$1.java:42");
-    expect(check("mockito-mock-answer", withLines).pass).toBe(true);
-    expect(check("mockito-mock-answer", `${names}DeepStubReturnsEnumJava21Test\n`).pass).toBe(
-      false,
-    );
-    expect(check("mockito-mock-answer", names.replace("ResetTest\n", "")).pass).toBe(false);
   });
 
   test("hono-static-callers is a path set", () => {

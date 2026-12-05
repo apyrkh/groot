@@ -1,2 +1,0 @@
-apply_discount → shop/pricing.py:4:5
-  def apply_discount(price: float, rate: float) -> float:

@@ -15,7 +15,6 @@ On 2026-12-05 the owner decided to remove the frozen Python and Java support. gr
 
 Only for Python or Java:
 - `src/providers/py/` (4 files, 633 lines), `src/providers/java/` (2 files, 253 lines), their wiring in `src/boot.ts` with 4 env vars.
-- `src/providers/disk-changes.ts` (file watcher stand-in for jdtls; only Java uses it).
 - Tests: `test/providers/{py,py-config,java,disk-changes}.test.ts`, `test/tools/{python,java}.test.ts` (the frozen real-server tests), 39 goldens `test/tools/golden/{py,java}-*.txt`, fixtures `test/fixtures/{python,py-layout,java}`, Python/Java cases in about 20 mixed test files (e2e, present, registry, one-call-engines, config-files, wording, format, workspace-edit, write-files, rename-move, format-rename, move-file, external-source, fixture-helpers, bench tests).
 - CI: `.github/workflows/frozen.yml` (manual job with Python 3.12, JDK 25 and a pinned jdtls download). `package.json`: the `test:frozen` script, the ignore patterns in `test`, the dev dependency `basedpyright` (and its lock entries). No `.gitignore` entry is Python/Java-only (`spikes/.cache/` holds TS clones too).
 - Bench: the click (Python) and mockito (Java) tasks of `bench/tokens.ts`, `bench/latency.ts` and the A/B harness (`bench/ab/{tasks,run,arms,workspace,truth}.ts`, `checks/scripts.ts`, `ref/click-*`, `ref/mockito-*`), the `python` fixture in `bench/client.ts`.
@@ -24,8 +23,8 @@ Only for Python or Java:
 - Docs: README (status line, the Python and Java install notes, the languages line, the Java exception of rename), `CLAUDE.md` (the `test:frozen` line, the "frozen" wording, the `GROOT_JAVA_HOME` line), `docs/project-context.md` §1 and the status block.
 
 Generic code that exists only because a second language needed it (judged in design, Decision 2):
-- `frozen` flag; `ignoredBesideBuildFile` / `BesideRule`; ready signal, import ceiling and the "importing" state; `beforeCall`; `fileRenames` (file rename in a rename edit); `checkFileMove`; `externalSource`; `EngineSetup.requestMs`; `ignoreProgress`; `cleanHover`: removed, dead now.
-- `config-files.ts`, `fileScope`, `validateNewName`, `importLine`, `outlineLabel`, `auxiliaryFile`, `projectKey`, several providers in the registry and in workspace searches: kept, TypeScript or the structure providers use them.
+- `frozen` flag; `ignoredBesideBuildFile` / `BesideRule`; ready signal, import ceiling and the "importing" state; `beforeCall`; `fileRenames` (file rename in a rename edit); `checkFileMove`; `externalSource`; `EngineSetup.requestMs`; `ignoreProgress`; `cleanHover`; the `engineId` argument of `fileScope`; the build-folder rule and `minIntervalMs` of `disk-changes.ts`: removed, dead now.
+- `disk-changes.ts` (tsgo uses it for diagnostics), `config-files.ts`, `fileScope`, `validateNewName`, `importLine`, `outlineLabel`, `auxiliaryFile`, `projectKey`, several providers in the registry and in workspace searches: kept, TypeScript or the structure providers use them.
 
 ## Capabilities
 
@@ -47,6 +46,6 @@ Generic code that exists only because a second language needed it (judged in des
 
 ## Impact
 
-- Code: `src/boot.ts`, `src/providers/{py,java}` (deleted), `src/providers/disk-changes.ts` (deleted), `src/providers/types.ts`, `src/core/{registry,ignored,tool-core,notes,status,dependents,workspace-edit}.ts`, `src/lsp/{server-handle,server-readiness,server-supervisor}.ts`, `src/tools/{rename,move-file,common,hover,symbol-brief,diagnostics,workspace-symbol}.ts`, `src/tools/format/*`, `src/shell/grep.ts`.
+- Code: `src/boot.ts`, `src/providers/{py,java}` (deleted), `src/lsp/signal-readiness.ts` (deleted), `src/providers/disk-changes.ts`, `src/providers/types.ts`, `src/core/{registry,ignored,tool-core,notes,status,dependents,workspace-edit}.ts`, `src/lsp/{server-handle,server-readiness,server-supervisor}.ts`, `src/tools/{rename,move-file,common,hover,symbol-brief,diagnostics,workspace-symbol}.ts`, `src/tools/format/*`, `src/shell/grep.ts`.
 - Output: no TypeScript, JavaScript or structure answer changes. The `supported:` list already named only TS/JS extensions.
 - Dependencies: `basedpyright` leaves the dev dependencies. No new dependency.

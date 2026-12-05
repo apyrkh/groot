@@ -13,20 +13,17 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { repoRoot } from "../client";
 
-export type Repo = "hono" | "tse" | "click" | "mockito" | "vue";
+export type Repo = "hono" | "tse" | "vue";
 
 /** The pinned commits (spikes/README.md table; the same as bench/tokens.ts). */
 export const SHAS: Record<Repo, string> = {
   hono: "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
   tse: "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
-  click: "08b803cf32ceb2ae6a772c62d5da42757a897d44",
-  mockito: "32938e6e79f1a650fff2ffe099a10b2c5cd7aee8",
   vue: "ce70d74e973e9a0e48af3d828955d592a0dfb979",
 };
 
 export const cacheDir = join(repoRoot, "spikes/.cache");
 export const cloneDir = (repo: Repo) => join(cacheDir, repo);
-export const clickPython = join(cacheDir, "click-venv/bin/python");
 export const TEMP_PREFIX = "ab-run-";
 
 // A neutral identity for setup commits: the user's git name stays out of the copy's history.

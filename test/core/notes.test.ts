@@ -3,7 +3,6 @@
 import { describe, expect, test } from "bun:test";
 import {
   checkNotFinishedNote,
-  importingRefusal,
   loadingRefusal,
   unsearchedNotes,
   unsearchedRefusal,
@@ -39,7 +38,6 @@ const all = (oneShot: boolean): string[] => [
   unsearchedRefusal(files, "x", false, oneShot, "move"),
   loadingRefusal("rename", 8200, oneShot),
   loadingRefusal("move", 8200, oneShot),
-  importingRefusal("rename"),
   warmupNote(warm, oneShot) ?? "",
   warmupNote({ ...warm, full: true }, oneShot) ?? "",
 ];

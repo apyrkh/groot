@@ -14,7 +14,6 @@ import {
   type Place,
   positionArgs,
   staleFiles,
-  withExternal,
 } from "./common";
 import { enclosingNames, pickBody } from "./enclosing";
 import { BRIEF_CALLERS, type BriefCaller, formatBrief, splitHover } from "./format/brief";
@@ -122,8 +121,6 @@ export const symbolBriefTool: ToolSpec = {
     // server, so then the call site is used.
     const declText = await declarationText(found, def.path, soft);
     if (declText === undefined) {
-      // A library declaration (a non-file URI): the engine's label and source line.
-      const ext = await withExternal(handle, def, ctx.signal);
       const hover = handle.caps.hover
         ? await soft(
             handle.request<Parameters<typeof hoverText>[0]>(
@@ -133,14 +130,11 @@ export const symbolBriefTool: ToolSpec = {
             ),
           )
         : undefined;
-      const parts = splitHover(hover ? handle.cleanHover(hoverText(hover)) : "");
-      if (parts.signature === "" && ext.text !== undefined) {
-        parts.signature = clip(lineAt(ext.text, def.line - 1), 200);
-      }
+      const parts = splitHover(hover ? hoverText(hover) : "");
       return {
         text: formatBrief({
           ...base,
-          def: ext.place,
+          def,
           ...parts,
           via: "uses",
           callers: await uses(),
@@ -178,7 +172,7 @@ export const symbolBriefTool: ToolSpec = {
         : undefined,
     ]);
 
-    const parts = splitHover(hover ? handle.cleanHover(hoverText(hover)) : "");
+    const parts = splitHover(hover ? hoverText(hover) : "");
     // No hover: the declaration's own line.
     const signature =
       parts.signature !== "" ? parts.signature : clip(lineAt(declText, def.line - 1), 200);

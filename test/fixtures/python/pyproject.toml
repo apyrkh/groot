@@ -1,9 +1,0 @@
-[project]
-name = "shop"
-version = "0.0.0"
-requires-python = ">=3.9"
-
-[tool.pyright]
-include = ["shop", "app.py"]
-pythonVersion = "3.9"
-typeCheckingMode = "standard"

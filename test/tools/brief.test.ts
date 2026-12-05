@@ -133,9 +133,9 @@ describe("splitHover", () => {
     expect(splitHover("")).toEqual({ signature: "", doc: "" });
   });
   test("a markdown rule is not the doc line", () => {
-    const text = "```python\n(function) def double(n: int) -> int\n```\n---\nTwice n.";
+    const text = "```lang\n(function) def double(n: int) -> int\n```\n---\nTwice n.";
     expect(splitHover(text).doc).toBe("Twice n.");
-    expect(splitHover("```python\nclass Shape()\n```\n---").doc).toBe("");
+    expect(splitHover("```lang\nclass Shape()\n```\n---").doc).toBe("");
   });
 });
 

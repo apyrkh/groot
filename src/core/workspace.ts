@@ -90,9 +90,7 @@ export async function warmProjects(
 
   const asked = query && query.text.trim() !== "" ? query : undefined;
   const scope =
-    asked && provider.fileScope
-      ? await provider.fileScope(asked.runtime, root, scan, handle.engineId)
-      : undefined;
+    asked && provider.fileScope ? await provider.fileScope(asked.runtime, root, scan) : undefined;
   const byQuery = !handle.workspaceSymbolPerProject && handle.workspaceSymbolQueryProjects;
   const holders =
     byQuery && asked

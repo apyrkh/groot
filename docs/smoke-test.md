@@ -1,18 +1,16 @@
 # Real-world smoke test
 
-A short manual test on real projects, done before a release. The goal is to see that groot works with real project setups (path aliases, monorepos, venvs), not to measure tokens. Plan about 20 minutes per repo.
+A short manual test on real projects, done before a release. The goal is to see that groot works with real project setups (path aliases, monorepos), not to measure tokens. Plan about 20 minutes per repo.
 
 ## Pick the repos
 
 - **TypeScript:** a medium or large project that is not groot itself. Best with path aliases, barrel re-exports (`export *`), a monorepo or project references.
-- **Python:** a project with a virtualenv and installed packages, ideally with `pyproject.toml`. Install `basedpyright` into its venv first (see the README).
-- **Java (optional):** a Maven or Gradle project, opened at its build root, with jdtls and a JDK set up (see the README).
 
 ## Setup
 
 1. Use the published package (`npx -y groot-mcp@latest`), not a local build, unless you test a release candidate.
 2. Open the agent (for example Claude Code) in the repo and check that groot is connected (`/mcp` in Claude Code). The server lists two tools, `groot` and `groot_status`. For the shell command, check `groot --version` in the same repo.
-3. Ask the agent to call `groot_status`. It shows the running servers: root, readiness, memory and open files. Java shows `importing` during the first import.
+3. Ask the agent to call `groot_status`. It shows the running servers: root, readiness, memory and open files.
 
 ## Tasks
 
@@ -37,7 +35,7 @@ Ask in normal words. Do not name the tools, so you see what the agent picks.
 Exit the agent and check that no language server is left running:
 
 ```sh
-ps aux | grep -iE "language-server|pyright|tsserver|jdtls|groot" | grep -v grep
+ps aux | grep -iE "language-server|tsserver|tsgo|groot" | grep -v grep
 ```
 
 ## Result

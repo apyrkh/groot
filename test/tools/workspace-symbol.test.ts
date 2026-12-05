@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_FILE_BYTES } from "../../src/core/dependents";
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
@@ -206,7 +205,6 @@ describe("lsp_workspace_symbol with the fake server", () => {
       perProject?: boolean;
       projects?: number;
       files?: number;
-      beside?: boolean;
       isolateAll?: boolean;
       /** Files no project config owns (the rest are owned). */
       isolate?: (rel: string) => boolean;
@@ -227,9 +225,6 @@ describe("lsp_workspace_symbol with the fake server", () => {
         quietMs: 50,
         workspaceSymbolPerProject: opts.perProject === true,
         wrapSetup: wrap,
-        ...(opts.beside
-          ? { ignoredBeside: { dirs: ["out"], files: ["make.file"], besideDirs: ["src"] } }
-          : {}),
       },
     );
     for (let i = 0; i < (opts.projects ?? 0); i++) {
@@ -355,42 +350,6 @@ describe("lsp_workspace_symbol with the fake server", () => {
     // Answers of several projects, each cut and ranked on its own, then joined.
     expect(await cutOf(["Thing", "Thing", "ThingA", "ThingB", "ThingC"], true)).toBe(true);
     expect(await cutOf(["ThingA", "ThingB", "ThingC", "ThingD"], true)).toBe(false);
-  });
-
-  test("a folder named like build output is skipped only beside a build file", async () => {
-    const symbols: NonNullable<Scenario["workspaceSymbol"]> = [];
-    const { ask, root } = make({ workspaceSymbol: symbols }, { projects: 1, beside: true });
-    const outside = realpathSync(mkdtempSync(join(tmpdir(), "groot-wsym-out-")));
-    cleanups.push(() => rmSync(outside, { recursive: true, force: true }));
-    for (const dir of [root, outside]) {
-      writeFileSync(join(dir, "make.file"), "");
-      mkdirSync(join(dir, "out"));
-    }
-    mkdirSync(join(root, "pkg00/src/out"));
-    for (const [name, path] of [
-      ["Gen", join(root, "out/g.fake")],
-      ["Src", join(root, "pkg00/src/out/s.fake")],
-      ["Far", join(outside, "out/f.fake")],
-    ] as const) {
-      writeFileSync(path, "x\n");
-      symbols.push({ name, kind: 5, line: 0, uri: runtime.toFileUri(path) });
-    }
-    expect((await ask("x")).text).toBe("Src  class  pkg00/src/out/s.fake:1");
-  });
-
-  test("a folder named like build output is also skipped beside a src folder", async () => {
-    const symbols: NonNullable<Scenario["workspaceSymbol"]> = [];
-    const { ask, root } = make({ workspaceSymbol: symbols }, { projects: 1, beside: true });
-    mkdirSync(join(root, "pkg00/out"));
-    mkdirSync(join(root, "pkg00/src/out"));
-    for (const [name, path] of [
-      ["Gen", join(root, "pkg00/out/g.fake")],
-      ["Src", join(root, "pkg00/src/out/s.fake")],
-    ] as const) {
-      writeFileSync(path, "x\n");
-      symbols.push({ name, kind: 5, line: 0, uri: runtime.toFileUri(path) });
-    }
-    expect((await ask("x")).text).toBe("Src  class  pkg00/src/out/s.fake:1");
   });
 
   test("limit cuts and says how to get more", async () => {

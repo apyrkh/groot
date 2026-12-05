@@ -1,4 +1,0 @@
-apply_discount — function, shop/pricing.py:4:5
-  (function) def apply_discount( price: float, rate: float ) -> float
-  Return the price after a discount.
-4 refs in 2 files · callers: shop/broken.py:3 (module) broken.py, shop/cart.py:6 total

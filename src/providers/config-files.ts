@@ -8,7 +8,7 @@ function stringEnd(text: string, i: number): number {
   return j + 1;
 }
 
-/** Parses JSON with a BOM, comments and trailing commas (tsconfig.json, pyrightconfig.json). */
+/** Parses JSON with a BOM, comments and trailing commas (tsconfig.json, jsconfig.json). */
 export function parseJsonc(raw: string): unknown {
   const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
   let out = "";
@@ -63,7 +63,7 @@ const segment = (part: string) =>
 export interface GlobOptions {
   /**
    * A last part with a wildcard names files only (a tsconfig `include`: `src/*` holds the files
-   * of `src`, not those of its sub-folders). Default: it may name a folder too, as in pyright.
+   * of `src`, not those of its sub-folders). Default: it may name a folder too.
    */
   wildcardLeafIsFile?: boolean;
   /** Match without case, as the servers do on a case-insensitive file system. */

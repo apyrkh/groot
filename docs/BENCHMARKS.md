@@ -2,6 +2,8 @@
 
 Since 2026-12-05 groot has one API: a command line, sent through the `groot` shell command or through the MCP tool `groot` (see `openspec/changes/archive/2026-12-05-mcp-sync`). The first sections below are measured on that API. Every section that was measured on the 10 typed MCP tools of 0.6 says so in its heading. Those numbers are history: they are kept as they were, and no total adds old and new rows.
 
+Python and Java support was removed on 2026-12-05 by the owner's decision (change `remove-frozen-languages`): the Python and Java rows and notes below are history, and the bench scripts no longer run those tasks.
+
 ## Session cost
 
 What an MCP client puts into the model's context once per session (`bun bench/tokens.ts`; gpt-tokenizer o200k_base, a proxy):

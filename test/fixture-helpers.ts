@@ -13,8 +13,6 @@ export const realProcessTimeoutMs = 60_000;
 export const bundledTsc = join(root, "node_modules/typescript-6/bin/tsc");
 /** The repo's own TypeScript 7 (a dev dependency), linked into TS 7 fixtures. */
 export const repoTs7 = join(root, "node_modules/typescript");
-/** The repo's own basedpyright (a dev dependency), the Python server of the tests. */
-export const repoPyServer = join(root, "node_modules/.bin/basedpyright-langserver");
 
 export interface FixtureOptions {
   /** Link the repo's TypeScript 7 as the copy's `node_modules/typescript` (a TS 7 workspace). */
@@ -25,17 +23,7 @@ export interface FixtureOptions {
 
 /** Copies a fixture to a fresh temp dir (so builds and servers leave no files in the repo). */
 export function copyFixture(
-  name:
-    | "single"
-    | "monorepo"
-    | "python"
-    | "sep-tests"
-    | "py-layout"
-    | "java"
-    | "shell"
-    | "plain-js"
-    | "plain-js-bare"
-    | "web",
+  name: "single" | "monorepo" | "sep-tests" | "shell" | "plain-js" | "plain-js-bare" | "web",
   opts: FixtureOptions = {},
 ): { dir: string; cleanup(): void } {
   const base = realpathSync(mkdtempSync(join(tmpdir(), `groot-fx-${name}-`)));

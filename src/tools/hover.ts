@@ -88,7 +88,7 @@ export const hoverTool: ToolSpec = {
       found.params,
       ctx.signal,
     );
-    const text = found.server.handle.cleanHover(hoverText(raw));
+    const text = hoverText(raw);
     // Only after a real hover: an empty one says so and nothing more.
     const members = text.trim() === "" ? undefined : await interfaceMembers(ctx, found);
     return {

@@ -1,7 +1,0 @@
-Would rename Widget → Gadget: 13 edits in 6 files (dry run, nothing written)
-.ci/check.py: 1:22, 3:7
-legacy/old.py: 1:17, 3:10
-src/pkg/__init__.py: 1:22, 3:13
-src/pkg/core.py: 1:7, 8:15, 9:12
-tests/test_use.py: 1:22, 5:12
-tests/typing/t_typing.py: 4:20, 5:16

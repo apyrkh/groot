@@ -1,4 +1,3 @@
-import { type BesideRule, ignoredBeside } from "../core/ignored";
 import type { DiagnosticsPullInput, EngineContext } from "./types";
 
 /** On the first scan there is no earlier one: files changed this recently are sent. */
@@ -13,17 +12,8 @@ export interface DiskChangeOptions {
   watched(name: string): boolean;
   /** Directory names not entered. Dot dirs are always skipped. */
   skipped: ReadonlySet<string>;
-  /** Directory names also skipped when a build file sits beside them. */
-  skippedBeside?: BesideRule;
   /** Above this many watched files the scan stops and sends nothing. */
   maxFiles: number;
-  /**
-   * Skip the scan when the last one ended less than this long ago (a scan of a very large
-   * tree costs about 100 ms). Changes then reach the server with the next scan.
-   */
-  minIntervalMs?: number;
-  /** Clock for `minIntervalMs`; default `Date.now`. */
-  now?: () => number;
 }
 
 const CREATED = 1;
@@ -46,8 +36,6 @@ export function diskChangeNotifier(
   let known: Map<string, string> | undefined;
   let running: Promise<boolean> | undefined;
   let capLogged = false;
-  let last: { at: number; lag: boolean } | undefined;
-  const now = opts.now ?? Date.now;
 
   async function listFiles(): Promise<string[] | undefined> {
     const { runtime } = ctx;
@@ -65,14 +53,9 @@ export function diskChangeNotifier(
           ),
         );
         for (const { dir, entries } of lists) {
-          const names = opts.skippedBeside ? entries.map((x) => x.name) : [];
           for (const e of entries) {
             if (e.isDirectory) {
-              if (
-                !opts.skipped.has(e.name) &&
-                !e.name.startsWith(".") &&
-                !ignoredBeside(opts.skippedBeside, e.name, names)
-              ) {
+              if (!opts.skipped.has(e.name) && !e.name.startsWith(".")) {
                 next.push(`${dir}/${e.name}`);
               }
             } else if (e.isFile && opts.watched(e.name)) {
@@ -122,18 +105,9 @@ export function diskChangeNotifier(
   }
 
   return (input) => {
-    const min = opts.minIntervalMs;
-    if (!running && last && min !== undefined && now() - last.at < min) {
-      return Promise.resolve(last.lag);
-    }
-    running ??= scan(input)
-      .then((lag) => {
-        last = { at: now(), lag };
-        return lag;
-      })
-      .finally(() => {
-        running = undefined;
-      });
+    running ??= scan(input).finally(() => {
+      running = undefined;
+    });
     return running;
   };
 }

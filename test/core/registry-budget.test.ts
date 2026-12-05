@@ -142,17 +142,6 @@ describe("server budget", () => {
     held.release();
   });
 
-  test("an importing server is kept", async () => {
-    const s = setup({ maxServers: 1, fake: { readySignal: "fake/ready" } });
-    const [a, b] = s.files;
-    const pa = await s.use(a);
-    await s.clock.advance(5 * MIN);
-    await s.use(b);
-    await settle();
-    expect(pidAlive(pa)).toBe(true);
-    expect(s.reg.size).toBe(2);
-  });
-
   test("limits off: nothing is stopped and ps is not run", async () => {
     const s = setup({ maxServers: 0, memoryBudgetBytes: 0 });
     const [a, b, c] = s.files;

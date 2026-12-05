@@ -30,7 +30,7 @@ Any MCP client:
 { "mcpServers": { "groot": { "command": "npx", "args": ["-y", "groot-mcp"] } } }
 ```
 
-Built for TypeScript and JavaScript. CSS, HTML and JSON files get `outline`, `at` and `grep` context from a bundled parser (no language server). Python and Java still work, but are frozen at their 0.6 level, with no new features. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`).
+Built for TypeScript and JavaScript. CSS, HTML and JSON files get `outline`, `at` and `grep` context from a bundled parser (no language server). Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`).
 
 ## One API, two ways to send it
 
@@ -130,21 +130,10 @@ Or set `default_tools_approval_mode = "approve"` under `[mcp_servers.groot]` in 
 
 - `GROOT_LOG`: `error` | `info` (default) | `debug`. Logs go to stderr only.
 - `GROOT_TS_ENGINE`: `tsgo`, `ts-ls` or `vtsls` (install it yourself). Default: `tsgo` (the native TS 7 server: the workspace's TypeScript 7, else the bundled one), falling back to `ts-ls`. On a workspace below TypeScript 7, `groot check` comes from `ts-ls` with the workspace TypeScript (a second server, started on the first check), so it sees only the errors the project's own `tsc` reports; a `tsconfig.json` with an option TypeScript 7 removed (for example `baseUrl`) gets `ts-ls` for everything. `GROOT_TS_ENGINE=ts-ls` is the way back. `GROOT_TS_SERVER_PATH` sets the server binary.
-- Python: groot does not bundle a server. Install `basedpyright` (preferred) or `pyright` in the project:
-
-  ```sh
-  python -m venv .venv && .venv/bin/pip install basedpyright   # or: npm i -D basedpyright
-  ```
-
-  groot looks in `.venv/bin`, `venv/bin`, `node_modules/.bin`, then `PATH`. `GROOT_PY_ENGINE` picks the server and `GROOT_PY_SERVER_PATH` sets its binary. `pyright` has no `groot impl`.
-- Java: groot does not bundle a server. Install jdtls (`brew install jdtls`, or a release from download.eclipse.org/jdtls); it needs a JDK 25+ (older jdtls releases run on 21) and `python3`. groot looks at `GROOT_JDTLS_PATH`, then `PATH`. `GROOT_JAVA_HOME` sets the JDK that runs jdtls (else `JAVA_HOME`). Open the repo at its build root (the folder with the root `pom.xml` or `settings.gradle`), so all modules are imported.
-  - The first call starts the Maven or Gradle import, which can take minutes. Until it ends, calls answer "importing … repeat this call in 30 s" and `groot_status` shows `importing`. After 5 minutes calls go on and say the results may be incomplete.
-  - jdtls has no file watcher: groot tells it about disk changes before a call (at most once in 2 s). A file written just before a call may show up only in the next call.
-  - jdtls keeps its workspace in the user cache (`~/Library/Caches/groot-mcp/jdtls/` on macOS, else `$XDG_CACHE_HOME` or `~/.cache`), 250-400 MB per repo; a kept folder makes the next start fast. The import writes build output (`target/`, `build/`, `bin/`, `.gradle/`) into the repo; Gradle builds also start a Gradle daemon that stays after groot stops (`./gradlew --stop`).
-- Servers: one per repo root and language; a server stops after 10 minutes without a call, and the next call starts it again. When a new server starts, groot stops the least recently used servers that have been idle for 2+ minutes while there are more than `GROOT_MAX_SERVERS` (default 8) or the servers use more memory than `GROOT_MEMORY_MB` (default: a quarter of the machine's memory). `0` turns a limit off. The limits are soft: a call is never refused, and a busy or importing server is never stopped. On Windows only the server count is checked. `groot_status` lists the last stopped servers and why.
-- `outline` does not wait for the project to load, so it answers at once on a new file (except while a Java import runs).
-- Languages: TypeScript, JavaScript, Python and Java. Mixed repos work: each file goes to the language of its extension. Windows is not tested.
-- Rename writes nothing if a file changed since groot read it. It refuses file operations (except the file rename of a Java class rename) and edits outside the workspace or in `node_modules`.
+- Servers: one per repo root and language; a server stops after 10 minutes without a call, and the next call starts it again. When a new server starts, groot stops the least recently used servers that have been idle for 2+ minutes while there are more than `GROOT_MAX_SERVERS` (default 8) or the servers use more memory than `GROOT_MEMORY_MB` (default: a quarter of the machine's memory). `0` turns a limit off. The limits are soft: a call is never refused, and a busy server is never stopped. On Windows only the server count is checked. `groot_status` lists the last stopped servers and why.
+- `outline` does not wait for the project to load, so it answers at once on a new file.
+- Languages: TypeScript and JavaScript; CSS, HTML and JSON for `outline`, `at` and `grep`. Windows is not tested.
+- Rename writes nothing if a file changed since groot read it. It refuses file operations and edits outside the workspace or in `node_modules`.
 - groot runs the language server from your project's `node_modules`. That is as trusted as running your project.
 
 The full list of limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).

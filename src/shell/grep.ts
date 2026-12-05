@@ -102,8 +102,7 @@ export interface GrepFiles {
  * argument: a package ships its code in `dist`.
  */
 function skipsNothing(provider: LanguageProvider): LanguageProvider {
-  const { ignoredBesideBuildFile: _beside, ...rest } = provider;
-  return { ...rest, ignoredDirs: [".git"] };
+  return { ...provider, ignoredDirs: [".git"] };
 }
 
 /**

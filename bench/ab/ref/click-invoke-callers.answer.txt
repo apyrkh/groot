@@ -1,6 +1,0 @@
-ANSWER:
-Context.forward
-Command.invoke
-Group.invoke
-make_pass_decorator
-pass_meta_key

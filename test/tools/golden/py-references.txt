@@ -1,7 +1,0 @@
-apply_discount: 4 refs in 2 files
-shop/broken.py
-  1:26  from shop.pricing import apply_discount
-  3:14  in price: price: int = apply_discount(10, 0.5)
-shop/cart.py
-  1:36  from shop.pricing import TAX_RATE, apply_discount
-  6:16  in total: return sum(apply_discount(p, rate) for p in prices) * (1 + TAX_RATE)

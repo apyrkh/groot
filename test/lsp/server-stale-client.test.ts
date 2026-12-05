@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import type { LspClient } from "../../src/lsp/client";
 import { ServerDiagnostics } from "../../src/lsp/server-diagnostics";
 import { ServerReadiness } from "../../src/lsp/server-readiness";
-import type { EngineSetup } from "../../src/providers/types";
 import { FakeClock } from "./fake-clock";
 
 /** A client that only records its notification handlers. */
@@ -17,7 +16,7 @@ function stubClient() {
 describe("messages of a dead client", () => {
   test("a stale $/progress begin does not keep readiness busy", async () => {
     const clock = new FakeClock();
-    const server = { client: undefined as LspClient | undefined, launchedAt: 0 };
+    const server = { client: undefined as LspClient | undefined };
     const ready = new ServerReadiness({
       clock,
       quietMs: 50,
@@ -28,9 +27,9 @@ describe("messages of a dead client", () => {
     const oldC = stubClient();
     const newC = stubClient();
     server.client = oldC.client;
-    ready.attach(oldC.client, {} as EngineSetup);
+    ready.attach(oldC.client);
     server.client = newC.client;
-    ready.attach(newC.client, {} as EngineSetup);
+    ready.attach(newC.client);
     oldC.send("$/progress", { token: "t", value: { kind: "begin" } });
     ready.onDiagnostics();
     await clock.advance(60);
@@ -41,7 +40,7 @@ describe("messages of a dead client", () => {
 
   test("a stale publish does not reach the cache", () => {
     const clock = new FakeClock();
-    const server = { client: undefined as LspClient | undefined, launchedAt: 0 };
+    const server = { client: undefined as LspClient | undefined };
     let published = 0;
     const diags = new ServerDiagnostics({
       clock,

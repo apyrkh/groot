@@ -1,2 +1,0 @@
-shop/broken.py — 1 error
-E 3:14  reportAssignmentType Type "float" is not assignable to declared type "int" "float" is not assignable to "int"

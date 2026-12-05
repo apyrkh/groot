@@ -3,12 +3,7 @@ import { fileArg } from "../core/args";
 import { escapeRegExp, type UnsearchedFile, wordRegex } from "../core/dependents";
 import { ignoredSegment } from "../core/ignored";
 import type { EditRange, Mention, MentionPattern } from "../core/mentions";
-import {
-  importingRefusal,
-  loadingRefusal,
-  unsearchedNotes,
-  unsearchedRefusal,
-} from "../core/notes";
+import { loadingRefusal, unsearchedNotes, unsearchedRefusal } from "../core/notes";
 import { basename, dirname, extname, isInside, resolve } from "../core/paths";
 import type { ServerAccess, ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
@@ -177,11 +172,10 @@ export const moveFileTool: ToolSpec = {
         return err(unsearchedRefusal(unsearched, name, deps.tooMany, oneShot, "move"));
       notes.push(...unsearchedNotes(unsearched, deps.tooMany, oneShot));
     }
-    if (server.importStuck && !dryRun) return err(importingRefusal("move"));
     if (warmingMs !== undefined && !dryRun) return err(loadingRefusal("move", warmingMs, oneShot));
 
     // A real move makes the target folder first and announces it: some servers compute the
-    // edit only for a folder they know (jdtls). A failure later removes it again.
+    // edit only for a folder they know. A failure later removes it again.
     const made = dryRun ? [] : await ctx.makeDirs(dirname(to));
     const undoDirs = async () => {
       for (const d of [...made].reverse()) await ctx.removeDir(d).catch(() => {});
@@ -197,11 +191,6 @@ export const moveFileTool: ToolSpec = {
       });
     }
     try {
-      const refused = await handle.checkFileMove({ from, to, pathKind: (p) => ctx.pathKind(p) });
-      if (refused) {
-        await undoDirs();
-        return err(refused);
-      }
       const result = await planAndWrite(ctx, handle, { from, to, dryRun, notes, warmingMs });
       if (result.isError) await undoDirs();
       return result;
@@ -228,13 +217,7 @@ async function checkInput(
   if (!isInside(to, root)) return `the target is outside the workspace root: ${given}`;
   const protectedDirs = [...ALWAYS_PROTECTED, ...handle.provider.ignoredDirs];
   for (const p of [from, to]) {
-    const bad = await ignoredSegment(
-      root,
-      p,
-      protectedDirs,
-      handle.provider.ignoredBesideBuildFile,
-      (q) => ctx.pathKind(q),
-    );
+    const bad = ignoredSegment(root, p, protectedDirs);
     if (bad !== undefined) return `groot does not move files under ${bad}: ${displayPath(base, p)}`;
   }
   if (handle.provider.languageIdFor(to) === undefined) {
@@ -292,12 +275,8 @@ async function planAndWrite(
     root,
     shown: (p) => displayPath(base, p),
     protectedDirs,
-    ...(handle.provider.ignoredBesideBuildFile
-      ? { protectedBeside: handle.provider.ignoredBesideBuildFile }
-      : {}),
     fromFileUri: (u) => ctx.fromFileUri(u),
     realpath: (p) => ctx.realpath(p),
-    pathKind: (p) => ctx.pathKind(p),
     clientMove: { from, to },
     ...(handle.hasUnrelatedMoveEdit
       ? {
@@ -393,7 +372,7 @@ async function planAndWrite(
   );
   const mentions = near ? { ...found, lines: found.lines.filter(near.keep) } : found;
 
-  // No edit while other files still name the old path: the server may be behind (jdtls just
+  // No edit while other files still name the old path: the server may be behind (just
   // after a move) or blind to those files. Writing would leave them broken, so stop.
   // The moved file's own lines (its exports, comments) do not count: they move with it.
   const elsewhere = mentions.lines.filter((m) => m.path !== from && m.path !== to);
@@ -423,12 +402,12 @@ async function planAndWrite(
     const res = await ctx.uncancellable(async () => {
       const r = await ctx.writeFiles(writes);
       if (!r.ok) return r;
-      // As lsp_rename does for a moved file: close the old path first (the sync sees it gone),
-      // then the file events, then open the new path and sync the edited files.
+      // Close the old path first (the sync sees it gone), then the file events, then open the
+      // new path and sync the edited files.
       await handle.sync(from).catch(() => {});
       handle.notify("workspace/didChangeWatchedFiles", {
-        // Edited files too, as a client file watcher would: jdtls otherwise finds them out of
-        // sync with the disk in its next refactoring.
+        // Edited files too, as a client file watcher would: a server may otherwise find them
+        // out of sync with the disk in its next refactoring.
         changes: [
           { uri: ctx.toFileUri(from), type: 3 },
           { uri: ctx.toFileUri(to), type: 1 },

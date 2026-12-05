@@ -37,7 +37,6 @@ export function lineName(line: string): string | null {
       .replace(/(?<=\w)#/, ".")
       .replace(/^#/, "")
       .replace(/\(\)$/, "")
-      .replace(/\.java(?::\d+)*$/i, "")
       .toLowerCase();
     if (/^[a-z_][\w.]*$/.test(name)) return name;
   }

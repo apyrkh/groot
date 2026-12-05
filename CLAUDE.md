@@ -30,8 +30,7 @@ These exist after the `scaffold` item:
 - `bun install`
 - `bun run verify`: build, typecheck (`bun check`), lint and tests. Run it before every commit.
 - `bun check`: typecheck only (Bun's built-in checker). Do not name a script `check`: it would shadow this.
-- `bun run test`: tests in parallel, without the frozen ones. Plain `bun test` runs everything, one file at a time.
-- `bun run test:frozen`: the frozen Python and Java real-server tests. They are not in `test` or `verify`; CI runs them only by hand.
+- `bun run test`: tests in parallel. Plain `bun test` runs them one file at a time.
 
 ## Rules
 
@@ -50,7 +49,6 @@ groot runs on this repo in two ways: the `groot` shell command (`node dist/groot
 - Fresh clone: run `bun install && bun run verify` once, then restart Claude Code or reconnect with `/mcp`. Without `dist/cli.js` the server fails to start.
 - After code changes: run `bun run verify` and reconnect to use the new build.
 - The block below is `skills/groot/mcp-instructions.md`. After a change of `src/guide.ts`, write both files again (`node dist/groot.js instructions > skills/groot/shell-instructions.md`, and `--mcp` for `mcp-instructions.md`) and paste the MCP form here; a test compares them.
-- For Java runs, export `GROOT_JAVA_HOME` in the shell. Do not commit it.
 
 ## Code navigation: the `groot` MCP tool
 The `groot` tool: TypeScript and JavaScript code navigation by a real language server (CSS, HTML, JSON: outline, at, grep). Use it when you know a symbol name, in subagents too. Put one of these command lines into `command`. It is not a shell: no pipes. `rename` and `mv` write files unless `--dry-run` is given.

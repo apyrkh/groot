@@ -29,14 +29,15 @@ Removed (only `py` or `java` set it):
 - `frozen`.
 - `ignoredBesideBuildFile` and `BesideRule` (build output folders next to a build file). `ignoredSegment` keeps its plain folder list.
 - `EngineSetup.readySignal`, `ReadinessConfig.importCeilingMs` and the whole "importing" state: `ImportingError`, the stuck-import note, the importing refusal of `rename`/`mv`, the `importing` server state in `groot status`, the importing slots of `check` and of workspace searches.
-- `EngineSetup.beforeCall` (and its untracked-files note) and `src/providers/disk-changes.ts`: a stand-in for a server without a file watcher.
+- `EngineSetup.beforeCall` (and its untracked-files note): Java's stand-in for a file watcher. `src/providers/disk-changes.ts` stays (tsgo diagnostics use it), without its Java-only build-folder rule and `minIntervalMs`.
 - `EngineSetup.fileRenames`: a file rename inside a rename edit (a Java class rename). Rename edits with a resource operation are refused again, as for every other resource operation. `moveTo` in `write-files` stays: `mv` uses it.
 - `EngineSetup.checkFileMove`: engine refusals of a move.
 - `EngineSetup.externalSource`: definition targets that are not `file:` URIs.
 - `EngineSetup.requestMs`: a per-engine request timeout. The handle's own timeout setting stays.
 - `EngineSetup.ignoreProgress` and `EngineSetup.cleanHover`.
+- The `engineId` argument of `fileScope` (only the Python provider read it).
 
-Kept (TypeScript or the structure providers use them): `config-files.ts`, `fileScope`, `auxiliaryFile`, `validateNewName`, `importLine`, `outlineLabel`, `projectKey`, `pullDiagnostics`, `checkStart`, `onNotification`, `diagnosticsEngines`, several providers in the registry and in workspace searches, the split of a wide rename edit (a guard on any server's answer), `documentChanges` before `changes` (the LSP rule).
+Kept (TypeScript or the structure providers use them): `disk-changes.ts`, `config-files.ts` (with its `wildcardLeafIsFile` option and the folder default, a generic glob rule), `fileScope`, `auxiliaryFile`, `validateNewName`, `importLine`, `outlineLabel`, `projectKey`, `pullDiagnostics`, `checkStart`, `onNotification`, `diagnosticsEngines`, several providers in the registry and in workspace searches, the split of a wide rename edit (a guard on any server's answer), `documentChanges` before `changes` (the LSP rule).
 
 The planned extra servers (S19) need "ready after `initialize`", a deadline with a kill and capability checks. None of the removed hooks gives these, so `extra-servers` loses nothing.
 
@@ -52,6 +53,9 @@ Runnable tasks that need a Python or Java server would now fail (groot answers "
 
 - The importing state is removed with the ready signal, though it is the largest piece: nothing can reach it without a ready signal, and S19 found that extra servers need another readiness rule ("ready after `initialize`").
 - A rename edit with a file rename is refused, as every other resource operation; no TS server sends one.
+- The `didChangeWatchedFiles` notice after a rename write stays (it was added for jdtls, but it is what a client file watcher does, and removing it would change TS behaviour).
+- Formatter goldens with Java sample data (`fmt-definition-body-library`, `fmt-status-stopped-budget`) get neutral sample data; their shape does not change. No TS answer golden changes.
+- Spec requirements that lose a scenario are REMOVED and ADDED again under a new name (`Readiness strategies`, `Server limits`, `One line per running server`, `Readiness level of a tool`): `openspec validate --strict` refuses a MODIFIED block that drops a scenario.
 - The mixed spikes S8, S12, S13 and S18 keep their Python/Java branches: they are history scripts outside `tsconfig`, and cutting them is a rewrite.
 - `bench/ab/ref/click-*` and `mockito-*` go with their tasks: they are inputs of checks, not results. The results JSON keeps the task ids.
 - `bench/usage-scan.ts` keeps `java` in its list of shell tools and `pyright` among type checkers: it reads the owner's sessions in any language.

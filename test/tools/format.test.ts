@@ -159,7 +159,7 @@ describe("formatDefinition", () => {
           root,
           symbol: "List",
           at,
-          targets: [t("java.util.List", 1, 1, "public interface List<E> extends Collection<E> {")],
+          targets: [t("lib://std/List", 1, 1, "interface List<E> extends Collection<E> {")],
           noBody: "library",
         }),
       ));
@@ -585,27 +585,6 @@ describe("formatStatus", () => {
         snap(ts({ state: "warming", warmingMs: 3400, rssBytes: 640 * MB, idleMs: 2000 })),
       ),
     ));
-  test("importing, and stuck past the ceiling", () => {
-    const java = (over: Partial<ServerStatus>): ServerStatus => ({
-      language: "java",
-      root: "/Users/me/repo",
-      engine: "jdtls",
-      detail: "PATH",
-      state: "importing",
-      rssBytes: 640 * MB,
-      openDocs: 1,
-      idleMs: 2000,
-      ...over,
-    });
-    expect(formatStatus(snap(java({ importingMs: 45_200 }))).split("\n")[1]).toBe(
-      "java  ~/repo  jdtls · PATH · importing 45s · 640 MB · 1 open · idle 2s",
-    );
-    expect(
-      formatStatus(snap(java({ importingMs: 6 * 60_000 + 5000, importStuck: true }))).split(
-        "\n",
-      )[1],
-    ).toBe("java  ~/repo  jdtls · PATH · importing 6m (stuck?) · 640 MB · 1 open · idle 2s");
-  });
   test("starting", () =>
     expectGolden(
       "fmt-status-starting",
@@ -763,8 +742,8 @@ describe("formatStatus", () => {
         stopped: [
           stopped({
             root: "/work/b",
-            language: "java",
-            engine: "jdtls",
+            language: "ts",
+            engine: "tsgo",
             ageMs: 2 * 3_600_000 + 60_000,
             reason: { kind: "cap", limit: 8 },
           }),
