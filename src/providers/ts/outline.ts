@@ -140,3 +140,41 @@ export function tsOutlineLocal(sym: OutlineSymbol, label: string): boolean {
   const end = PATTERN_HOOK_VALUE.exec(value);
   return end !== null && HOOK_AFTER.test(value.slice(end[0].length));
 }
+
+/** `extends` as a word, with the character before it. */
+const EXTENDS = /^[^\w$]extends(?![\w$])/;
+
+/** Lines after an interface's name that its head (`extends` list) may span. */
+const HEAD_LINES = 10;
+
+/**
+ * The head of a TS interface: the text between its name and the `{` of its body, brackets
+ * inside it (`Base<{ a: T }>`, `(x: T) => U`) skipped. `inherits` only when it has `extends`.
+ */
+export function tsInterfaceHead(
+  lines: readonly string[],
+  line: number,
+  name: string,
+): { bodyLine: number; inherits?: string } | undefined {
+  const first = lines[line - 1] ?? "";
+  const at = first.search(new RegExp(`(?<![\\w$])${escapeRegExp(name)}(?![\\w$])`));
+  if (at < 0) return undefined;
+  const text = [first.slice(at + name.length), ...lines.slice(line, line + HEAD_LINES - 1)].join(
+    "\n",
+  );
+  let depth = 0;
+  // `extends` outside the type parameters (`<T extends X>` inherits nothing).
+  let inherits = false;
+  for (let c = 0; c < text.length; c++) {
+    const ch = text[c] as string;
+    if (ch === "{" && depth === 0) {
+      const head = text.slice(0, c);
+      const bodyLine = line + head.split("\n").length - 1;
+      return inherits ? { bodyLine, inherits: head.replace(/\s+/g, " ").trim() } : { bodyLine };
+    }
+    if (depth === 0 && c > 0 && EXTENDS.test(text.slice(c - 1, c + 8))) inherits = true;
+    if ("{(<[".includes(ch)) depth++;
+    else if ("})]".includes(ch) || (ch === ">" && text[c - 1] !== "=")) depth--;
+  }
+  return undefined;
+}

@@ -63,7 +63,10 @@ function enclosingBrace(
           quote = "";
           c++;
         } else if (ch === quote) quote = "";
-      } else if (ch === "/" && line[c + 1] === "/") break;
+      }
+      // Outside a string a `\` escapes in a regex literal (`/\{/`, `/\/*/`): skip what it escapes.
+      else if (ch === "\\") c++;
+      else if (ch === "/" && line[c + 1] === "/") break;
       else if (ch === "/" && line[c + 1] === "*") {
         comment = true;
         c++;
@@ -116,7 +119,11 @@ export function tsNamelessImplementation(
   if (line === undefined) return false;
   if (line[column] !== "{") {
     // A class (at `class` or at its name) is never nameless.
-    if (line.startsWith("class", column) || /\bclass\s+$/.test(line.slice(0, column))) return false;
+    if (
+      /^class(?![\p{ID_Continue}$])/u.test(line.slice(column)) ||
+      /\bclass\s+$/.test(line.slice(0, column))
+    )
+      return false;
     // A member of a method's `impl`: the object literal around it decides.
     return namelessMember(lines, index, column);
   }

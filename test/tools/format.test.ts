@@ -313,6 +313,10 @@ describe("formatHover", () => {
       }).split("\n")[1];
     expect(head("extends A, B<C>", 1)).toBe("1 own member of P extends A, B<C>, src/p.ts:4");
     expect(head("<T> extends A", 0)).toBe("0 own members of P<T> extends A, src/p.ts:4");
+    // A long head is cut: the line stays readable.
+    const long = head(`extends ${"Base, ".repeat(40)}Last`, 1) ?? "";
+    expect(long.length).toBeLessThan(140);
+    expect(long).toEndWith("…, src/p.ts:4");
   });
   test("strip keeps inline backticks", () => {
     expect(stripMarkdownFences("a `b` c\n~~~\ncode\n~~~")).toBe("a `b` c\ncode");

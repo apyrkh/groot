@@ -101,6 +101,15 @@ export function labelLine(line: string, column: number): string {
   return line.slice(from, to);
 }
 
+/** Column of `name` as a whole word at or after `from` on `line`; -1 when it is not there. */
+export function nameColumn(line: string, name: string, from: number): number {
+  for (let at = line.indexOf(name, from); at >= 0; at = line.indexOf(name, at + 1)) {
+    if (!isNameChar(line.charCodeAt(at - 1)) && !isNameChar(line.charCodeAt(at + name.length)))
+      return at;
+  }
+  return -1;
+}
+
 /** The lines for the label rules: each very long line cut to its first `LABEL_LINE_CHARS`. */
 export function labelLines(lines: readonly string[]): readonly string[] {
   if (!lines.some((l) => l.length > LABEL_LINE_CHARS)) return lines;

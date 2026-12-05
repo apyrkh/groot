@@ -662,6 +662,7 @@ async function atCommand(
     if (seen) {
       if (!seen.lines.includes(line)) seen.lines.push(line);
       seen.lines.sort((a, b) => a - b);
+      if (parseNote) seen.note = parseNote;
       continue;
     }
     const item: AtFound = {

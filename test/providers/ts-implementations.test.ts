@@ -67,10 +67,16 @@ describe("TS nameless implementations", () => {
     expect(member("const A = class {\n  get() {")).toBe(false);
     expect(member("const A = mixin(Base) {\n  get() {")).toBe(false);
     expect(member("get() {")).toBe(false);
+    // An escaped brace or `/*` in a regex literal opens nothing.
+    expect(
+      member("const re = /\\{/;\nconst g = /src\\/*/;\nexport const a: S = {\n  get() {},"),
+    ).toBe(false);
   });
 
   test("a class inside an object literal is not a member", () => {
     expect(tsNamelessImplementation(["use({ A: class B implements S {} });"], 0, 9)).toBe(false);
     expect(tsNamelessImplementation(["use({ A: class B implements S {} });"], 0, 15)).toBe(false);
+    // A member whose name starts with `class` is a member.
+    expect(tsNamelessImplementation(["use({ className() {} });"], 0, 6)).toBe(true);
   });
 });

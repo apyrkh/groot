@@ -1,10 +1,12 @@
-import { forSymbol, headOf, joinLines } from "./shared";
+import { clip, forSymbol, headOf, joinLines } from "./shared";
 
 export const HOVER_MAX_CHARS = 1500;
 /** Most members of an interface listed after a hover; real props interfaces have far fewer. */
 export const HOVER_MAX_MEMBERS = 30;
 /** Widest member line, in characters of the declaration. */
 export const MEMBER_MAX_CHARS = 120;
+/** Widest head (`extends A, B`) on the member count line. */
+const HEAD_MAX_CHARS = 100;
 
 /** The members of the interface that is the type of the hovered name. */
 export interface HoverMembers {
@@ -72,8 +74,9 @@ function memberLines(m: HoverMembers): string[] {
   const n = m.members.length;
   // With a head (`extends A, B`) the list is not all: "own" members, and the head says where
   // the others come from.
-  const of = m.head
-    ? `own member${n === 1 ? "" : "s"} of ${m.name}${m.head.startsWith("<") ? "" : " "}${m.head}`
+  const head = m.head ? clip(m.head, HEAD_MAX_CHARS) : "";
+  const of = head
+    ? `own member${n === 1 ? "" : "s"} of ${m.name}${head.startsWith("<") ? "" : " "}${head}`
     : `member${n === 1 ? "" : "s"} of ${m.name}`;
   const out = [`${n} ${of}, ${m.file}:${m.line}`];
   let last = 0;

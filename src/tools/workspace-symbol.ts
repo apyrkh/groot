@@ -11,7 +11,7 @@ import {
   type WorkspaceSymbolEntry,
   warmupNote,
 } from "./format/workspace-symbol";
-import { labelLine, labelLines, SYMBOL_KINDS } from "./outline";
+import { labelLine, labelLines, nameColumn, SYMBOL_KINDS } from "./outline";
 
 /** `SymbolInformation` or `WorkspaceSymbol` (whose location may have no range). */
 interface WorkspaceSymbol {
@@ -126,7 +126,7 @@ export async function searchWorkspaceSymbols(
         // The range starts at the declaration; the label window is centred on the name, as in
         // `outline` (on a long line the name can be far from the start).
         const start = s.location.range?.start.character ?? 0;
-        const at = lineText.indexOf(s.name, start);
+        const at = nameColumn(lineText, s.name, start);
         const custom = provider.outlineLabel?.({
           kind: s.kind,
           name: s.name,
