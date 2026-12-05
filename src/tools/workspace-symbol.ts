@@ -123,10 +123,14 @@ export async function searchWorkspaceSymbols(
           texts.set(path, text);
         }
         lineText = text.lines[index] ?? "";
+        // The range starts at the declaration; the label window is centred on the name, as in
+        // `outline` (on a long line the name can be far from the start).
+        const start = s.location.range?.start.character ?? 0;
+        const at = lineText.indexOf(s.name, start);
         const custom = provider.outlineLabel?.({
           kind: s.kind,
           name: s.name,
-          line: labelLine(lineText, s.location.range?.start.character ?? 0),
+          line: labelLine(lineText, at < 0 ? start : at),
           lines: text.rule,
           index,
           parent: undefined,
