@@ -93,7 +93,7 @@ A server that a provider starts only for diagnostics of a root SHALL have its ow
 - **THEN** one line starts with `ts  ~/repo  tsgo · TS 7.0.2 (bundled)` and another with `ts  ~/repo  typescript-language-server · diagnostics · TS 6.0.3 (workspace)`
 
 ### Requirement: Found language servers
-The output of `groot_status` SHALL end with the language servers groot finds for the workspace root of the call, without starting any: the line `language servers for <root> (found, not started):` (the root with the home directory as `~`), then for each language that has engines which can say where they are (the TypeScript provider) one line with its name, followed by one line per engine in the order groot tries them. After them, the structure-only languages SHALL follow (file-structure "Status of structure-only languages"). When no provider can say and no structure-only language is known, the line SHALL be `no language server is known for this project`. A call SHALL NOT start a server, open a document or reset an idle timer.
+The output of `groot_status` SHALL end with the language servers groot finds for the workspace root of the call, without starting any: the line `language servers for <root> (found, not started):` (the root with the home directory as `~`), then for each language that has engines which can say where they are (the TypeScript provider; not the frozen Python and Java providers) one line with its name, followed by one line per engine in the order groot tries them. After them, the structure-only languages SHALL follow (file-structure "Status of structure-only languages"), then the extra servers (extra-servers "Status of extra servers"). When no provider can say and no structure-only language or extra server is known, the line SHALL be `no language server is known for this project`. A call SHALL NOT start a server, open a document or reset an idle timer.
 
 - Language line: `<Language>`, with ` (set: <NAME=value> …)` when `GROOT_TS_ENGINE` or `GROOT_TS_SERVER_PATH` is set (the environment settings of that provider).
 - Found engine: `  <engine>  <role> · [<detail> · ]<source> · <path>`. `role` is `first` for the first found engine of the language and `fallback` for the others. `detail` is the TypeScript version where known (`TS 7.0.2`, or `TS 6.0.3 (bundled)` for the TypeScript an engine would use). `source` is `project`, `project <folder>`, `PATH`, `bundled` or `env`. `path` is the file that starts, relative to the root when it lies below it, else absolute with the home directory as `~`.
@@ -111,6 +111,10 @@ The output of `groot_status` SHALL end with the language servers groot finds for
 #### Scenario: Wrong override
 - **WHEN** `GROOT_TS_SERVER_PATH` names a file that does not exist
 - **THEN** the engine line says `not found · checked GROOT_TS_SERVER_PATH=<path> (does not exist)` and has no `get it` part
+
+#### Scenario: Extra server installed
+- **WHEN** the project has `node_modules/.bin/cssmodules-language-server`
+- **THEN** the block ends with `CSS Modules (extra server: def and hover at a place)` and `  cssmodules-language-server  found · project · node_modules/.bin/cssmodules-language-server`
 
 ### Requirement: One-shot header
 In a process that serves one call (the shell), the header SHALL be `groot <version> · <runtime> <runtime version>` with no pid, and the output SHALL have no running-server line, no `no language servers running` line and no stopped line: there is no session to show. The found block SHALL follow the header.
