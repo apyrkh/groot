@@ -56,3 +56,15 @@ Made by the script under `spikes/.cache/s19/proj` (git-ignored), so the run is r
 - [One or two servers are not "any server"] → the result says which findings come from the protocol (general) and which from these two servers.
 - [The prototype combines outside the registry, so real integration cost is estimated, not measured] → question 3 lists the code places a real path would touch.
 - [In-process timing hides Node start time] → it is the same in both arms.
+
+## Build deviations (recorded at apply time)
+
+- Context7 has no entry for `cssmodules-language-server`; the start facts come from the package README and its `lib/cli.js` (stdio, no arguments), as the task allowed.
+- Question 1 got one more measure: the verdict of the first answer of every cold run, and the time to the first right answer. It was added after the CSS variables server gave an empty first answer in every cold run (a silent index).
+- The cold cost phase was run with 10 runs, not 5: the first run of 5 came right after a 30 s wait of another phase and was noisy (69 / 158 ms against 31 / 65 ms in three other runs). The committed numbers are from the run of 10.
+- The combine phase reads a bare absolute path as a file (the CSS Modules server returns one for the import path, where LSP wants a `file:` URI). Question 1 records it as "wrong shape".
+- "Ready after initialize" is a zero readiness cap in the prototype: groot's rule has no such setting. The false "still loading after 0.0 s" note that it causes is part of the result.
+- The deadline for extra servers is 1,000 ms, chosen after the healthy cold times (76 and 113 ms).
+- The null-configuration check of the CSS variables server asks three times: the crash comes after the first request may have passed.
+- Question 3's "commands against the generic-only core" are the tool calls of the question 1 run plus `lsp_workspace_symbol` and `symbol_brief` (`otherCommands` in the result file); no separate phase.
+- The server log lines in the result file come from the last phase run only; the facts used in the result block are in the phase data.
