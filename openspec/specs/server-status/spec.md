@@ -98,6 +98,7 @@ The output of `groot_status` SHALL end with the language servers groot finds for
 - Language line: `<Language>`, with ` (set: <NAME=value> …)` when `GROOT_TS_ENGINE` or `GROOT_TS_SERVER_PATH` is set (the environment settings of that provider).
 - Found engine: `  <engine>  <role> · [<detail> · ]<source> · <path>`. `role` is `first` for the first found engine of the language and `fallback` for the others. `detail` is the TypeScript version where known (`TS 7.0.2`, or `TS 6.0.3 (bundled)` for the TypeScript an engine would use). `source` is `project`, `project <folder>`, `PATH`, `bundled` or `env`. `path` is the file that starts, relative to the root when it lies below it, else absolute with the home directory as `~`.
 - Missing engine: `  <engine>  not found · checked <place>, <place> … · get it: <command>`. The `get it` part is left out when an override variable caused the miss.
+- Search that threw: `  <engine>  not found · <reason>` (the first line of the error). When the list of a language's engines cannot be built, the language is still listed, with one line `  engines  not found · <reason>`; a structure-only language whose grammar search throws gets the same line under its id. A thrown error SHALL NOT drop a language or fail the status.
 - The engine names, the places and the commands SHALL come from the engine, not from tool or core code.
 
 #### Scenario: TypeScript 7 in the project

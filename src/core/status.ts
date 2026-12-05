@@ -40,7 +40,13 @@ export interface StoppedStatus {
 /** `parser`: the grammar of a structure-only language (no server). */
 export type EngineFound = { name: string; role?: "first" | "fallback" | "parser" } & (
   | { found: true; source: string; path: string; detail?: string }
-  | { found: false; checked: string[]; install?: string }
+  | {
+      found: false;
+      checked: string[];
+      install?: string;
+      /** One line: why the search failed (a thrown error); `checked` is then empty. */
+      error?: string;
+    }
 );
 
 /** The engines of one language for the root, in the order groot tries them. */

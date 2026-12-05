@@ -4,6 +4,7 @@ import { MissingFileError } from "../lsp/document-store";
 import { type Clock, systemClock } from "../lsp/readiness";
 import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
 import type {
+  Engine,
   EngineLocation,
   ExtraRequest,
   ExtraServer,
@@ -30,7 +31,13 @@ import { extname, join, type PathBase, resolve, shownPath } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry, type ServerPurpose } from "./registry";
 import { realFilePath } from "./root-key";
-import type { ProviderFound, ServerStatus, StatusSnapshot, StoppedStatus } from "./status";
+import type {
+  EngineFound,
+  ProviderFound,
+  ServerStatus,
+  StatusSnapshot,
+  StoppedStatus,
+} from "./status";
 import { hasLongLine, STRUCTURE_MAX_BYTES } from "./text-files";
 import { anchorFile, type WarmResult, warmProjects } from "./workspace";
 import { type FileWrite, type WriteResult, writeAll } from "./write-files";
@@ -336,9 +343,26 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
 
   async function foundEngines(root: string): Promise<ProviderFound[]> {
     const out: ProviderFound[] = [];
+    // A thrown error is one `not found` line with its reason, not a missing language.
+    const failed = (name: string, err: unknown) => ({
+      name,
+      found: false as const,
+      checked: [],
+      error: (err instanceof Error ? err.message : String(err)).split("\n")[0] ?? "",
+    });
     for (const provider of deps.providers) {
       const ctx = { root, runtime: deps.runtime, logger };
-      const engines = await provider.engines(ctx).catch(() => []);
+      let engines: readonly Engine[];
+      try {
+        engines = await provider.engines(ctx);
+      } catch (err) {
+        out.push({
+          label: provider.label,
+          settings: [...(provider.envSettings ?? [])],
+          engines: [failed("engines", err)],
+        });
+        continue;
+      }
       // Only engines that can tell where they are; a language without any is not listed.
       if (!engines.some((e) => e.locate)) continue;
       const list: ProviderFound["engines"] = [];
@@ -346,12 +370,13 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       for (const e of engines) {
         if (!e.locate) continue;
         const name = e.name ?? e.id;
-        const loc = await e.locate(ctx).catch(
-          (err: unknown): EngineLocation => ({
-            found: false,
-            checked: [err instanceof Error ? err.message : String(err)],
-          }),
-        );
+        let loc: EngineLocation;
+        try {
+          loc = await e.locate(ctx);
+        } catch (err) {
+          list.push(failed(name, err));
+          continue;
+        }
         if (!loc.found) list.push({ name, ...loc });
         else {
           list.push({ name, role: served ? "fallback" : "first", ...loc });
@@ -365,13 +390,14 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       });
     }
     for (const s of deps.structures ?? []) {
-      const { name, ...loc } = s.locate(deps.runtime);
-      out.push({
-        label: s.label,
-        settings: [],
-        structureOnly: true,
-        engines: [loc.found ? { name, role: "parser", ...loc } : { name, ...loc }],
-      });
+      let engine: EngineFound;
+      try {
+        const { name, ...loc } = s.locate(deps.runtime);
+        engine = loc.found ? { name, role: "parser", ...loc } : { name, ...loc };
+      } catch (err) {
+        engine = failed(s.id, err);
+      }
+      out.push({ label: s.label, settings: [], structureOnly: true, engines: [engine] });
     }
     for (const d of deps.extraServers ?? []) {
       const loc = await locateExtra({ root, runtime: deps.runtime }, d);
