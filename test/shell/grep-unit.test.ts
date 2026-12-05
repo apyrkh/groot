@@ -74,6 +74,14 @@ describe("a very long line", () => {
     expect(hasLongLine("a\n".repeat(LONG_LINE_CHARS))).toBe(false);
   });
 
+  test("is found in time linear in the text: many lines just under the limit", () => {
+    // 5 MB of lines one character short of the limit: a scan per start position took seconds.
+    const text = `${"x".repeat(LONG_LINE_CHARS)}\n`.repeat(100);
+    const started = performance.now();
+    expect(hasLongLine(text)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   test("groot at names the limit and does not ask the server", async () => {
     const { deps, outlines } = stub({ code: 0 });
     const out = await runShell(

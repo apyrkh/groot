@@ -70,6 +70,26 @@ export type OutlineRules = Pick<LanguageProvider, "outlineLabel" | "outlineLocal
 const defaultLocal = (_: OutlineSymbol, label: string) =>
   label === "function" || label === "method";
 
+/** A line longer than this (minified or bundled code) is cut before the provider's label rules see it. */
+export const LABEL_LINE_CHARS = 1000;
+
+/**
+ * The text of a name's line for the label rules: the whole line, or on a very long line the
+ * `LABEL_LINE_CHARS` around the name's column. The rules run regexes per symbol; on the whole
+ * line their cost is symbol count times line length (minutes for a one-line bundle).
+ */
+export function labelLine(line: string, column: number): string {
+  if (line.length <= LABEL_LINE_CHARS) return line;
+  const from = Math.max(0, Math.min(column - LABEL_LINE_CHARS / 2, line.length - LABEL_LINE_CHARS));
+  return line.slice(from, from + LABEL_LINE_CHARS);
+}
+
+/** The lines for the label rules: each very long line cut to its first `LABEL_LINE_CHARS`. */
+export function labelLines(lines: readonly string[]): readonly string[] {
+  if (!lines.some((l) => l.length > LABEL_LINE_CHARS)) return lines;
+  return lines.map((l) => (l.length > LABEL_LINE_CHARS ? l.slice(0, LABEL_LINE_CHARS) : l));
+}
+
 /** A name as written in the source; the server makes up others (`<function>`, `f() callback`). */
 const PLAIN_NAME = /^[\p{L}\p{N}_$#]+$/u;
 
@@ -95,18 +115,20 @@ export function toNodes(
   keepLocals = false,
 ): OutlineNode[] {
   const local = rules?.outlineLocal ?? defaultLocal;
+  const ruleLines = labelLines(lines);
   const make = (
     name: string,
     shown: string,
     kind: number,
     index: number,
+    column: number,
     range: LspRange,
     children: readonly DocumentSymbol[],
     parent: string | undefined,
     inBody = false,
   ): OutlineNode | undefined => {
-    const line = lines[index] ?? "";
-    const sym: OutlineSymbol = { kind, name, line, lines, index, parent };
+    const line = labelLine(lines[index] ?? "", column);
+    const sym: OutlineSymbol = { kind, name, line, lines: ruleLines, index, parent };
     const custom = rules?.outlineLabel?.(sym);
     if (custom === null) return undefined;
     const kindLabel = custom ?? SYMBOL_KINDS[kind] ?? "symbol";
@@ -139,6 +161,7 @@ export function toNodes(
       s.name,
       s.kind,
       s.selectionRange.start.line,
+      s.selectionRange.start.character,
       s.range ?? s.selectionRange,
       s.children ?? [],
       parent,
@@ -155,6 +178,7 @@ export function toNodes(
         shown,
         s.kind,
         s.location.range.start.line,
+        s.location.range.start.character,
         s.location.range,
         [],
         undefined,

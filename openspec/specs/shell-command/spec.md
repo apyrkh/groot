@@ -235,7 +235,7 @@ The help text, the list, the errors, the `instructions` output and the text of e
 
 The answer SHALL be a header line `<file>:<line>[,<line>…] → <kind> <name> (lines <a>-<b>)`, followed by ` in <kind> <name> (lines <c>-<d>)` naming the next symbol that counts around it (absent at the top level), with the file as typed; then the source in the form of `def` (2-space prefix, cut at 60 lines with a pointer), or with `--no-body` the source line of the symbol's name.
 
-A file with a line over 50000 characters (minified or bundled) SHALL be an error line for its place, saying so: the labels of its symbols take minutes, so the language server is not asked.
+A file with a line over 50000 characters (minified or bundled) SHALL be an error line for its place, saying so: its symbols are made-up short names and cost the language server seconds and memory, so the server is not asked.
 
 Several places SHALL be answered in order; places inside the same symbol SHALL print it once, at the first of them, with every asked line in the header. Each of these SHALL be an error line for its place, with the others still answered: a place without a line (`give a line: groot at <file>:<line>`), a missing file (`file not found: <file>`), a line before 1 or past the end (`no line <n> in <file>: it has <count> lines`), a line outside every symbol (`line <n> of <file> is at the top level of the file, outside every symbol; see groot outline <file>`). groot SHALL NOT answer a neighbouring symbol for a top-level line.
 

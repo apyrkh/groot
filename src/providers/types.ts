@@ -248,9 +248,15 @@ export interface OutlineSymbol {
   /** LSP SymbolKind. */
   kind: number;
   name: string;
-  /** Source text of the line of the name (`lines[index]`). */
+  /**
+   * Source text of the line of the name (`lines[index]`); on a very long line (minified,
+   * bundled) only a part of it around the name.
+   */
   line: string;
-  /** All source lines and the 0-based index of the name's line, for statements split over lines. */
+  /**
+   * All source lines and the 0-based index of the name's line, for statements split over lines;
+   * a very long line is cut to its start.
+   */
   lines: readonly string[];
   index: number;
   /** Final label of the enclosing symbol; undefined at the top level. */

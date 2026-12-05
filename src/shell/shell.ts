@@ -620,7 +620,7 @@ async function atCommand(
       items.push(fail(fileNotFound(typed)));
       continue;
     }
-    // The labels of the symbols of such a file take minutes (see `LONG_LINE_CHARS`).
+    // No symbols for a minified or bundled file (see `LONG_LINE_CHARS`).
     if (hasLongLine((await deps.readText(abs)) ?? "")) {
       items.push(fail(atLongLine(q(typed), LONG_LINE_CHARS)));
       continue;

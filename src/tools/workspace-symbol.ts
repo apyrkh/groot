@@ -11,7 +11,7 @@ import {
   type WorkspaceSymbolEntry,
   warmupNote,
 } from "./format/workspace-symbol";
-import { SYMBOL_KINDS } from "./outline";
+import { labelLine, labelLines, SYMBOL_KINDS } from "./outline";
 
 /** `SymbolInformation` or `WorkspaceSymbol` (whose location may have no range). */
 interface WorkspaceSymbol {
@@ -80,7 +80,8 @@ export async function searchWorkspaceSymbols(
   for (const space of usable) {
     const { handle, provider } = space;
     const raw = (await handle.workspaceSymbols(query, ctx.signal)) as WorkspaceSymbol[] | null;
-    const texts = new Map<string, readonly string[]>();
+    // Per file: its lines, and the same lines as the label rules see them.
+    const texts = new Map<string, { lines: readonly string[]; rule: readonly string[] }>();
     // Many symbols share a folder: one stat per sibling path and call.
     const kinds = new Map<string, ReturnType<typeof ctx.pathKind>>();
     const kindAt = (p: string) => {
@@ -133,17 +134,18 @@ export async function searchWorkspaceSymbols(
       let label = SYMBOL_KINDS[s.kind] ?? "symbol";
       let lineText = "";
       if (index !== undefined) {
-        let lines = texts.get(path);
-        if (!lines) {
-          lines = splitLines((await ctx.readText(path)) ?? "");
-          texts.set(path, lines);
+        let text = texts.get(path);
+        if (!text) {
+          const lines = splitLines((await ctx.readText(path)) ?? "");
+          text = { lines, rule: labelLines(lines) };
+          texts.set(path, text);
         }
-        lineText = lines[index] ?? "";
+        lineText = text.lines[index] ?? "";
         const custom = provider.outlineLabel?.({
           kind: s.kind,
           name: s.name,
-          line: lineText,
-          lines,
+          line: labelLine(lineText, s.location.range?.start.character ?? 0),
+          lines: text.rule,
           index,
           parent: undefined,
         });
