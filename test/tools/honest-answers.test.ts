@@ -64,6 +64,8 @@ const FILES: Record<string, string> = {
   // A sibling: on a move, its import holds the old name alone.
   "src/lib/Badge.svelte": `<script lang="ts">\nimport { formatDate } from "./date";\n</script>\n`,
   "dist/index.html": `<p>formatDate</p>\n`,
+  // A local named like a word of the .astro page: no file there can use it.
+  "src/clock.ts": `export function clock(offset: number) {\n  const today = new Date();\n  return today.getTime() + offset;\n}\n`,
 };
 
 async function answers(engine: "ts-ls" | "tsgo") {
@@ -102,6 +104,14 @@ async function answers(engine: "ts-ls" | "tsgo") {
     await call("lsp_references", date),
     await call("symbol_brief", date),
     await call("lsp_rename", { ...date, newName: "formatDay", dryRun: true }),
+    await call("lsp_references", { file: "src/clock.ts", line: 2, symbol: "today" }),
+    await call("lsp_rename", {
+      file: "src/clock.ts",
+      line: 2,
+      symbol: "today",
+      newName: "now",
+      dryRun: true,
+    }),
     await call("lsp_move_file", {
       file: "src/lib/date.ts",
       newPath: "src/util/date.ts",
@@ -111,7 +121,7 @@ async function answers(engine: "ts-ls" | "tsgo") {
 }
 
 describe("honest answers on the real engines", () => {
-  test("ts-ls: impl without nameless literals and their members; notes for .astro and .vue files", async () => {
+  test("ts-ls: impl without nameless literals and their members; notes for .astro and .vue files, none for a local", async () => {
     expectGolden("ts-ls-honest", await answers("ts-ls"));
   }, 90_000);
 

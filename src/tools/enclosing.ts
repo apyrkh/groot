@@ -326,3 +326,40 @@ export async function structureBody(
   const lines = splitLines(parsed.text).slice(startLine - 1, endLine);
   return { startLine, endLine, lines, members: false };
 }
+
+/** Labels of members: a member of a local value can still be reached from outside its file. */
+const MEMBER_LABELS = new Set(["property", "field", "method", "constructor", "member", "key"]);
+
+/**
+ * True when the symbol `name` declared at `def` cannot be used outside its file, so no other
+ * file can hold a reference to it: the server lists it directly in the body of a function,
+ * method or constructor (a local variable, function or class), and not as a member. False when
+ * unsure: a parameter (servers do not list them), several symbols of that name on the line,
+ * a failed or timed-out request.
+ */
+export async function fileLocal(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  name: string,
+  def: Place | undefined,
+): Promise<boolean> {
+  if (!def || def.external) return false;
+  const syms = await fileSymbols(ctx, handle, def.path).catch((e: unknown) => {
+    if (ctx.signal.aborted) throw e;
+    return undefined;
+  });
+  if (!syms) return false;
+  let found = 0;
+  let local = false;
+  const walk = (ns: readonly OutlineNode[], inBody: boolean) => {
+    for (const n of ns) {
+      if (n.line === def.line && n.name === name) {
+        found++;
+        local = inBody && !MEMBER_LABELS.has(n.label);
+      }
+      walk(n.children, callable(n));
+    }
+  };
+  walk(toNodes(syms.raw, splitLines(syms.text), handle.provider, true), false);
+  return found === 1 && local;
+}

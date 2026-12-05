@@ -10,6 +10,7 @@ import {
   toLocations,
   toPlace,
 } from "./common";
+import { fileLocal } from "./enclosing";
 
 const MAX_STABLE_TRIES = 3;
 
@@ -44,6 +45,17 @@ export interface RefSearch {
   tooMany: boolean;
   /** Text mentions of the name in files that no server reads. */
   unread: UnreadMentions | undefined;
+}
+
+/** Definition targets of the name; none when the request fails (a cancel or timeout throws). */
+async function definitions(ctx: ToolContext, found: Located): Promise<Place[]> {
+  const raw = await found.server.handle
+    .request<unknown>("textDocument/definition", found.params, ctx.signal)
+    .catch((e: unknown) => {
+      if (ctx.signal?.aborted || e instanceof RequestTimeoutError) throw e;
+      return null;
+    });
+  return toLocations(raw as LspLocation | LspLocationLink | null).map((l) => toPlace(ctx, l));
 }
 
 /**
@@ -109,6 +121,13 @@ export async function searchReferences(
       if (same) break;
     }
   }
-  const unread = found.symbol === "" ? undefined : await ctx.unreadMentions(handle, found.symbol);
+  let unread = found.symbol === "" ? undefined : await ctx.unreadMentions(handle, found.symbol);
+  // A local cannot be used by a file no server reads: no note for it. Checked only when there
+  // is a note, so a call without one asks nothing more.
+  if (unread) {
+    const defs = opts.withDeclaration ? await definitions(ctx, found) : cur.defs;
+    if (defs.length === 1 && (await fileLocal(ctx, handle, found.symbol, defs[0])))
+      unread = undefined;
+  }
   return { ...cur, ask, warmingMs, unsearched, tooMany, unread };
 }

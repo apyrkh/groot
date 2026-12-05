@@ -36,6 +36,13 @@ src/feed.ts: 1:10, 2:28
 src/lib/date.ts: 1:17
 (also 4 text mentions in 3 .astro/.svelte/.vue files, not checked, not renamed)
 ---
+today: 1 ref in 1 file
+src/clock.ts
+  3:10  in clock: return today.getTime() + offset;
+---
+Would rename today → now: 2 edits in 1 file (dry run, nothing written)
+src/clock.ts: 2:9, 3:10
+---
 Would move src/lib/date.ts → src/util/date.ts: 1 edit in 1 file (dry run, nothing written)
 src/feed.ts: 1:29
 (also 3 text mentions in 3 .astro/.svelte/.vue files, not checked, not updated)

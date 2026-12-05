@@ -108,7 +108,7 @@ After the edit is planned, `lsp_rename` (applied or `dryRun`) SHALL scan the sou
 - **THEN** the same list is printed and no file is written
 
 ### Requirement: Text mentions in files no server reads
-`lsp_rename` (applied or `dryRun`) SHALL add the note of read-tools "Text mentions in files no server reads" for the old name, scanned on the text before the write, with the wording `(also <N> text mentions in <M> <exts> files, not checked, not renamed)`, after the `text mentions not renamed` block and before the other notes. It SHALL NOT edit those files and SHALL NOT refuse because of them.
+`lsp_rename` (applied or `dryRun`) SHALL add the note of read-tools "Text mentions in files no server reads" for the old name, scanned on the text before the write, with the wording `(also <N> text mentions in <M> <exts> files, not checked, not renamed)`, after the `text mentions not renamed` block and before the other notes. It SHALL NOT edit those files and SHALL NOT refuse because of them. For a local (see read-tools), judged at the declaration that the rename edits, there SHALL be no note.
 
 #### Scenario: Dry run in an Astro project
 - **WHEN** `groot rename formatDate formatDay --dry-run` runs and 3 lines of 2 `.astro` files name `formatDate`
