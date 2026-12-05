@@ -11,8 +11,11 @@ import { type DependentsResult, openDependents, scanTree } from "./dependents";
 import {
   type EditedText,
   findMentions,
+  findUnreadMentions,
   type MentionPattern,
   type MentionsResult,
+  type UnreadMentions,
+  type UnreadSearch,
 } from "./mentions";
 import {
   CANCELLED_TEXT,
@@ -120,12 +123,24 @@ export interface ToolContext {
   base(root: string): PathBase;
   /** A path of an argument (absolute, or relative to the workspace root) as it is printed. */
   shown(path: string): string;
-  /** Lines in the server's root that still use `needle`, outside the edited places. */
+  /**
+   * Lines in the server's root that still use `needle`, outside the edited places. The files no
+   * server reads are counted on `needle`, or on `unread` when given.
+   */
   findMentions(
     handle: ServerHandle,
     needle: string | MentionPattern,
     edited: readonly EditedText[],
+    unread?: UnreadSearch,
   ): Promise<MentionsResult>;
+  /**
+   * Text mentions of `needle` in the server's root in files that can use its code but that no
+   * server reads (see `LanguageProvider.textOnlyExtensions`); undefined when there are none.
+   */
+  unreadMentions(
+    handle: ServerHandle,
+    needle: string | MentionPattern,
+  ): Promise<UnreadMentions | undefined>;
 }
 
 export interface ToolSpec {
@@ -401,8 +416,10 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         base: (root) => (opts.cwd === undefined ? root : { cwd: opts.cwd, root }),
         shown: (path) =>
           opts.cwd === undefined ? path : shownPath({ cwd: opts.cwd, root: opts.root }, path),
-        findMentions: (handle, needle, edited) =>
-          findMentions(scanRuntime, handle.provider, handle.root, needle, edited, signal),
+        findMentions: (handle, needle, edited, unread) =>
+          findMentions(scanRuntime, handle.provider, handle.root, needle, edited, signal, unread),
+        unreadMentions: (handle, needle) =>
+          findUnreadMentions(scanRuntime, handle.provider, handle.root, needle, signal),
         makeDirs: (path) => deps.runtime.mkdir(path),
         removeDir: (path) => deps.runtime.rmdir(path),
         async workspaces(query) {

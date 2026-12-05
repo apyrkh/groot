@@ -1,7 +1,7 @@
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { MAX_FILE_BYTES, scanTree, wordRegex } from "./dependents";
-import { join, relative } from "./paths";
+import { extname, join, relative } from "./paths";
 import { splitLines } from "./position";
 
 const BATCH = 64;
@@ -51,6 +51,20 @@ export interface MentionsResult {
   lines: readonly Mention[];
   /** True when the walk limit cut the scan: files past it were never read. */
   walkCapped: boolean;
+  /** Mentions in files that no server reads (`LanguageProvider.textOnlyExtensions`). */
+  unread?: UnreadMentions;
+}
+
+/** Text mentions in files that can use the code but that no server reads: counted, not checked. */
+export interface UnreadMentions {
+  /** Lines with a match. */
+  lines: number;
+  /** Files with a match. */
+  files: number;
+  /** Extensions of those files, sorted. */
+  exts: readonly string[];
+  /** True when the walk limit cut the scan: there may be more. */
+  walkCapped: boolean;
 }
 
 /**
@@ -84,6 +98,12 @@ export function mentionsInText(
 const byPathThenLine = (a: Mention, b: Mention) =>
   a.path < b.path ? -1 : a.path > b.path ? 1 : a.line - b.line;
 
+/** Another search for the files no server reads: `pattern`, only on the lines `keep` accepts. */
+export interface UnreadSearch {
+  pattern: MentionPattern;
+  keep: (m: Mention) => boolean;
+}
+
 /**
  * Lines under `root` that still use `needle` (an identifier as a whole word, or a pattern),
  * outside the places the edit changes. Files: what the provider claims (as the dependents step) plus the edited
@@ -96,6 +116,7 @@ export async function findMentions(
   needle: string | MentionPattern,
   edited: readonly EditedText[],
   signal?: AbortSignal,
+  unreadSearch?: UnreadSearch,
 ): Promise<MentionsResult> {
   const word = typeof needle === "string" ? wordRegex(needle) : needle.regex;
   const contains = typeof needle === "string" ? needle : needle.contains;
@@ -111,7 +132,8 @@ export async function findMentions(
     }
   }
 
-  const scan = await scanTree(runtime, provider, root);
+  const exts = provider.textOnlyExtensions ?? [];
+  const scan = await scanTree(runtime, provider, root, exts.length > 0 ? { extensions: exts } : {});
   const skipped = new Set(edited.map((f) => relative(root, f.path)));
   const todo = scan.candidates.filter((rel) => !skipped.has(rel));
   const rest: Mention[] = [];
@@ -134,8 +156,93 @@ export async function findMentions(
     for (const ms of found) rest.push(...ms);
   }
   if (signal?.aborted) return { lines: [], walkCapped: scan.walkCapped };
+  const unread = unreadSearch
+    ? await countUnread(
+        runtime,
+        root,
+        scan.extra,
+        unreadSearch.pattern.regex,
+        unreadSearch.pattern.contains,
+        scan.walkCapped,
+        signal,
+        unreadSearch.keep,
+      )
+    : await countUnread(runtime, root, scan.extra, word, contains, scan.walkCapped, signal);
+  if (signal?.aborted) return { lines: [], walkCapped: scan.walkCapped };
   return {
     lines: [...first.sort(byPathThenLine), ...rest.sort(byPathThenLine)],
     walkCapped: scan.walkCapped,
+    ...(unread ? { unread } : {}),
   };
+}
+
+/**
+ * Mentions of `needle` (an identifier as a whole word, or a pattern) in the files of `root` that
+ * can use the provider's code but that no server reads. Undefined when the provider names no
+ * such files or none holds a match; then nothing more is walked or read.
+ */
+export async function findUnreadMentions(
+  runtime: Runtime,
+  provider: LanguageProvider,
+  root: string,
+  needle: string | MentionPattern,
+  signal?: AbortSignal,
+): Promise<UnreadMentions | undefined> {
+  const exts = provider.textOnlyExtensions ?? [];
+  if (exts.length === 0) return undefined;
+  const scan = await scanTree(runtime, provider, root, { extensions: exts });
+  if (signal?.aborted) return undefined;
+  const word = typeof needle === "string" ? wordRegex(needle) : needle.regex;
+  const contains = typeof needle === "string" ? needle : needle.contains;
+  return countUnread(runtime, root, scan.extra, word, contains, scan.walkCapped, signal);
+}
+
+async function countUnread(
+  runtime: Runtime,
+  root: string,
+  files: readonly string[],
+  word: RegExp,
+  contains: string,
+  walkCapped: boolean,
+  signal?: AbortSignal,
+  keep?: (m: Mention) => boolean,
+): Promise<UnreadMentions | undefined> {
+  let lines = 0;
+  const hit = new Set<string>();
+  for (let i = 0; i < files.length; i += BATCH) {
+    if (signal?.aborted) return undefined;
+    const counts = await Promise.all(
+      files.slice(i, i + BATCH).map(async (rel) => {
+        try {
+          const path = join(root, rel);
+          const st = await runtime.stat(path);
+          if (!st || st.size > MAX_FILE_BYTES) return 0;
+          const text = await runtime.readFile(path);
+          if (!text.includes(contains)) return 0;
+          const found = mentionsInText(text, word);
+          return keep ? found.filter((m) => keep({ path, ...m })).length : found.length;
+        } catch {
+          return 0;
+        }
+      }),
+    );
+    counts.forEach((n, k) => {
+      if (n === 0) return;
+      lines += n;
+      hit.add(files[i + k] as string);
+    });
+  }
+  if (lines === 0) return undefined;
+  const exts = [...new Set([...hit].map((rel) => extname(rel)))].sort();
+  return { lines, files: hit.size, exts, walkCapped };
+}
+
+/**
+ * The note for mentions in files no server reads: `(also N text mentions in M .astro files,
+ * not checked)`, with `tail` after it (`not renamed`).
+ */
+export function unreadNote(unread: UnreadMentions, tail?: string): string {
+  const n = `${unread.walkCapped ? "at least " : ""}${unread.lines} text mention${unread.lines === 1 ? "" : "s"}`;
+  const files = `${unread.files} ${unread.exts.join("/")} file${unread.files === 1 ? "" : "s"}`;
+  return `(also ${n} in ${files}, not checked${tail ? `, ${tail}` : ""})`;
 }

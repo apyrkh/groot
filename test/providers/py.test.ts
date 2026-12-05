@@ -278,7 +278,18 @@ describe("TS and Python together", () => {
     expect(registry.providerFor("/w/a.py").id).toBe("py");
     expect(registry.providerFor("/w/a.pyi").id).toBe("py");
     expect(() => registry.providerFor("/w/a.md")).toThrow(
-      "no provider for .md (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx .py .pyi)",
+      "no provider for .md (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx)",
+    );
+  });
+
+  test("only frozen providers: the list names them", () => {
+    const registry = new ProviderRegistry({
+      runtime: detectRuntime(),
+      logger: quiet,
+      providers: [createPyProvider({ logger: quiet })],
+    });
+    expect(() => registry.providerFor("/w/a.md")).toThrow(
+      "no provider for .md (supported: .py .pyi)",
     );
   });
 });

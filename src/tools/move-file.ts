@@ -375,7 +375,10 @@ async function planAndWrite(
 
   const noEdits = listed.every((f) => f.positions.length === 0);
   const pattern = mentionPattern(root, from, to);
-  const near = noEdits ? noEditSearch(root, from, to) : undefined;
+  // On a pure move no server edits the files it does not read, so their imports from inside the
+  // old folder (`./math`) count too: those files are searched as `near` searches.
+  const wide = noEditSearch(root, from, to);
+  const near = noEdits ? wide : undefined;
   const found = await ctx.findMentions(
     handle,
     near?.pattern ?? pattern,
@@ -386,6 +389,7 @@ async function planAndWrite(
       positions: listed[i]?.positions ?? [],
       ranges: ranges.get(w.path) ?? [],
     })),
+    wide,
   );
   const mentions = near ? { ...found, lines: found.lines.filter(near.keep) } : found;
 

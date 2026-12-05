@@ -134,7 +134,7 @@ describe("Java provider: files and names", () => {
     });
     expect(registry.providerFor("/w/A.java").id).toBe("java");
     expect(() => registry.providerFor("/w/a.md")).toThrow(
-      "no provider for .md (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx .py .pyi .java)",
+      "no provider for .md (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx)",
     );
   });
 

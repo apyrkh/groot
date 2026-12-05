@@ -1,6 +1,7 @@
 import type { Logger } from "../../logger";
 import type { Engine, EngineContext, EngineLink, LanguageProvider } from "../types";
 import { createEngine, type TsEngineId } from "./engines";
+import { TS_TEXT_ONLY_EXTENSIONS, tsNamelessImplementation } from "./implementations";
 import { extensionOf, LANGUAGE_IDS } from "./language";
 import { tsImportLine, tsOutlineLabel } from "./outline";
 import { unownedTsFiles } from "./owners";
@@ -105,6 +106,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     envSettings,
     engineLinks: id ? [links[id]] : [links["ts-ls"], links.tsgo],
     extensions: Object.keys(LANGUAGE_IDS),
+    textOnlyExtensions: TS_TEXT_ONLY_EXTENSIONS,
     rootMarkers: ["package.json", "tsconfig.json", "jsconfig.json"],
     projectMarkers: ["package.json", "tsconfig.json", "jsconfig.json"],
     ignoredDirs: ["node_modules", ".git", "dist", "build", "coverage"],
@@ -136,6 +138,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     auxiliaryFile: (relPath) => AUXILIARY_FILE.test(relPath),
     outlineLabel: tsOutlineLabel,
     importLine: tsImportLine,
+    namelessImplementations: { label: "object literal", test: tsNamelessImplementation },
     identifierChars: "\\w$",
     // By syntax only: `export { a }` lists and barrels are not followed (tier 2).
     symbolTier({ relPath, inContainer, lineText }) {

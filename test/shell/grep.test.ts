@@ -158,6 +158,34 @@ describe("groot grep", () => {
     );
   });
 
+  test("a folder the scan leaves out, named as a path, is walked whole", async () => {
+    mkdirSync(join(fx.dir, "node_modules/lib/dist/node_modules/deep"), { recursive: true });
+    writeFileSync(
+      join(fx.dir, "node_modules/lib/dist/index.d.ts"),
+      "export declare function libOnlyWord(): void;\n",
+    );
+    writeFileSync(join(fx.dir, "node_modules/lib/README.md"), "libOnlyWord docs\n");
+    writeFileSync(join(fx.dir, "node_modules/lib/dist/node_modules/deep/x.js"), "libOnlyWord\n");
+    expect((await grep("libOnlyWord")).stdout).toBe("no hits\n");
+    const named = await grep("libOnlyWord", "node_modules/lib", "--files");
+    expect(named).toEqual({
+      stdout:
+        "3 hits in 3 files\nnode_modules/lib/dist/index.d.ts (1)\nnode_modules/lib/dist/node_modules/deep/x.js (1)\n-- not TS/JS: text only --\nnode_modules/lib/README.md (1)\n",
+      stderr: "",
+      code: 0,
+    });
+  });
+
+  test("a gitignored folder, named as a path, is searched", async () => {
+    mkdirSync(join(repo, "generated"));
+    writeFileSync(join(repo, "generated/out.txt"), "ignoredWord\n");
+    writeFileSync(join(repo, ".gitignore"), "generated/\n");
+    expect((await sh(repo, "grep", "ignoredWord")).stdout).toBe("no hits\n");
+    expect((await sh(repo, "grep", "ignoredWord", "generated")).stdout).toBe(
+      "1 hit in 1 file\n-- not TS/JS: text only --\ngenerated/out.txt\n  1: ignoredWord\n",
+    );
+  });
+
   test("an invalid pattern is one error line that names the flavor", async () => {
     const out = await grep("p.replace(/");
     expect(out.stdout).toBe("");
@@ -178,9 +206,7 @@ describe("groot grep", () => {
       code: 1,
     });
     mkdirSync(join(fx.dir, "empty"));
-    expect((await grep("x", "empty")).stderr).toBe(
-      "no file to search under empty (git or groot ignores it)",
-    );
+    expect((await grep("x", "empty")).stderr).toBe("no file to search under empty");
     const outside = fromCwd(fx.dir, repo);
     expect((await grep("x", outside)).stderr).toBe(
       `${outside} is outside the workspace; give a folder inside it, or a file`,

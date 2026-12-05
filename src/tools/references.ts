@@ -1,4 +1,5 @@
 import type { ArgSpec } from "../core/args";
+import { unreadNote } from "../core/mentions";
 import { unsearchedNotes } from "../core/notes";
 import type { ToolSpec } from "../core/tool-core";
 import { isResult, locate, type Place, positionArgs, staleFiles } from "./common";
@@ -99,6 +100,7 @@ export const referencesTool: ToolSpec = {
               search.tooMany,
               ctx.oneShot,
             ),
+            ...(search.unread ? [unreadNote(search.unread)] : []),
           ],
           warmingMs,
           ctx.oneShot,

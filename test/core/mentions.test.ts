@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { wordRegex } from "../../src/core/dependents";
-import { findMentions, mentionsInText } from "../../src/core/mentions";
+import {
+  findMentions,
+  findUnreadMentions,
+  mentionsInText,
+  unreadNote,
+} from "../../src/core/mentions";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 
 describe("mentionsInText", () => {
@@ -128,5 +133,50 @@ describe("findMentions", () => {
     expect(r.lines.map((m) => [m.path.slice(env.root.length + 1), m.line])).toEqual([
       ["a.fake", 1],
     ]);
+  });
+});
+
+describe("files no server reads", () => {
+  let env: TestEnv;
+  afterEach(() => env.cleanup());
+  const provider = () => ({ ...env.provider, textOnlyExtensions: [".vue", ".astro"] });
+
+  test("counted by line and file, whole words only, ignored folders left out", async () => {
+    env = makeEnv();
+    env.file("src/a.fake", "Widget\n");
+    env.file("src/App.vue", "<Widget />\nWidget() Widget\nWidgets\n");
+    env.file("src/pages/x.astro", "import { Widget } from './w';\n");
+    env.file("src/p.svelte", "Widget\n");
+    env.file("node_modules/x/b.vue", "Widget\n");
+    env.file("README.md", "Widget\n");
+    const r = await findUnreadMentions(env.runtime, provider(), env.root, "Widget");
+    expect(r).toEqual({ lines: 3, files: 2, exts: [".astro", ".vue"], walkCapped: false });
+  });
+
+  test("no list, or no match: nothing", async () => {
+    env = makeEnv();
+    env.file("src/App.vue", "Gadget\n");
+    expect(await findUnreadMentions(env.runtime, env.provider, env.root, "Gadget")).toBeUndefined();
+    expect(await findUnreadMentions(env.runtime, provider(), env.root, "Widget")).toBeUndefined();
+  });
+
+  test("findMentions counts them as well, apart from its lines", async () => {
+    env = makeEnv();
+    env.file("src/b.fake", "// Widget\n");
+    env.file("src/App.vue", "<Widget />\n");
+    const r = await findMentions(env.runtime, provider(), env.root, "Widget", []);
+    expect(r.lines.map((m) => m.path.slice(env.root.length + 1))).toEqual(["src/b.fake"]);
+    expect(r.unread).toEqual({ lines: 1, files: 1, exts: [".vue"], walkCapped: false });
+  });
+
+  test("note wording", () => {
+    const one = { lines: 1, files: 1, exts: [".vue"], walkCapped: false };
+    expect(unreadNote(one)).toBe("(also 1 text mention in 1 .vue file, not checked)");
+    expect(
+      unreadNote(
+        { lines: 12, files: 8, exts: [".astro", ".mdx"], walkCapped: true },
+        "not renamed",
+      ),
+    ).toBe("(also at least 12 text mentions in 8 .astro/.mdx files, not checked, not renamed)");
   });
 });

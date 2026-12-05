@@ -285,6 +285,17 @@ export interface LanguageProvider {
   readonly id: string;
   /** Extensions with the dot, lower case. */
   readonly extensions: readonly string[];
+  /**
+   * Frozen (D9): its files are still served, but its extensions are not named in the list of
+   * supported extensions.
+   */
+  readonly frozen?: boolean;
+  /**
+   * Extensions (with the dot, lower case) of files that can use this language's code (an
+   * import, a component tag) but that no server of groot reads, for example `.vue` for
+   * TypeScript. Answers about a name or a path count its text mentions there as "not checked".
+   */
+  readonly textOnlyExtensions?: readonly string[];
   /** Files that mark a project root; used for a file outside every known root. */
   readonly rootMarkers: readonly string[];
   /** Files whose directory is one project (for grouping dependents). */
@@ -338,6 +349,19 @@ export interface LanguageProvider {
    * or undefined to use the label of the LSP kind.
    */
   outlineLabel?(symbol: OutlineSymbol): string | null | undefined;
+  /**
+   * Implementation targets without a name (in TS an object literal that is an argument or a
+   * returned value), not declared implementations: `impl` leaves them out, with a note that
+   * counts them by `label` (`object literal`).
+   */
+  readonly namelessImplementations?: {
+    readonly label: string;
+    /**
+     * True for such a target. `lines` are the source lines of the target file, `index` the
+     * 0-based line and `column` the 0-based UTF-16 column of the target's start.
+     */
+    test(lines: readonly string[], index: number, column: number): boolean;
+  };
   /**
    * True when the 0-based line `index` is part of an import statement. `symbol_brief` then
    * shows a later use of the file instead of its import.

@@ -1,4 +1,4 @@
-import type { MentionsResult } from "../../core/mentions";
+import { type MentionsResult, unreadNote } from "../../core/mentions";
 import { displayPath, joinLines, type PathBase } from "./shared";
 
 export const MAX_FILES = 30;
@@ -79,6 +79,7 @@ export function formatRename(input: RenameInput): string {
   if (input.mentions) {
     out.push(...mentionLines(root, input.oldName, input.mentions, "text mentions not renamed"));
   }
+  if (input.mentions?.unread) out.push(unreadNote(input.mentions.unread, "not renamed"));
   out.push(...(input.notes ?? []));
   return joinLines(out);
 }
