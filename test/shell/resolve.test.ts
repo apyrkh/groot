@@ -329,7 +329,7 @@ describe("plain JavaScript without a config", () => {
 });
 
 describe("shell fixture: the commands that came from the MCP-only tools", () => {
-  const { fx, sh } = shellOn("shell");
+  const { fx, core, sh } = shellOn("shell");
   writeFileSync(
     join(fx.dir, "src/shape.ts"),
     [
@@ -453,9 +453,63 @@ describe("shell fixture: the commands that came from the MCP-only tools", () => 
     // elsewhere; 1 wins over 3.
     const mixed = await sh("check", "src/broken.ts", "src/nope.ts");
     expect(mixed.code).toBe(1);
-    expect(mixed.stdout).toEndWith("src/nope.ts — file not found\n");
+    expect(mixed.stdout).toStartWith("src/broken.ts — 1 error\n");
+    expect(mixed.stdout).not.toContain("nope");
+    expect(mixed.stderr).toBe("src/nope.ts — file not found");
     expect((await sh("check", "src/store.ts", "src/nope.ts")).code).toBe(1);
     const missing = await sh("check", "src/nope.ts");
     expect(missing).toEqual({ stdout: "", stderr: "src/nope.ts — file not found", code: 1 });
+  });
+
+  test("check: a missing file is not found whatever its extension; an existing one is not", async () => {
+    const missing = await sh("check", "nope.txt");
+    expect(missing).toEqual({ stdout: "", stderr: "nope.txt — file not found", code: 1 });
+    writeFileSync(join(fx.dir, "notes.txt"), "x\n");
+    const there = await sh("check", "notes.txt");
+    expect(there.stderr).toStartWith("notes.txt — no provider for .txt");
+  });
+
+  test("a flag out of range is named as typed, with the range", async () => {
+    const depth = await sh("outline", "src/store.ts", "--depth", "9");
+    expect(depth).toEqual({ stdout: "", stderr: "--depth: must be from 1 to 6", code: 1 });
+    const limit = await sh("symbols", "x", "--limit", "500");
+    expect(limit.stderr).toMatch(/^--limit: must be from 1 to \d+$/);
+  });
+
+  test("a place outside the workspace: rename and mv refuse, def still reads", async () => {
+    const other = copyFixture("shell");
+    cleanups.push(() => other.cleanup());
+    const file = join(other.dir, "src/store.ts");
+    const before = readFileSync(file, "utf8");
+    for (const dry of [[], ["--dry-run"]]) {
+      const r = await sh("rename", "Store", "Box", `${file}:6`, ...dry);
+      expect(r).toEqual({
+        stdout: "",
+        stderr: `the file is outside the workspace root: ${file}`,
+        code: 1,
+      });
+    }
+    const mv = await sh("mv", file, "src/moved.ts");
+    expect(mv.stderr).toBe(`the source is outside the workspace root: ${file}`);
+    expect(readFileSync(file, "utf8")).toBe(before);
+    expect((await sh("def", "Store", `${file}:6`, "--no-body")).code).toBe(0);
+  });
+
+  test("a cancelled call stops between names", async () => {
+    const ac = new AbortController();
+    ac.abort();
+    const out = await runShell(
+      {
+        core,
+        cwd: fx.dir,
+        version: "0.0.0",
+        exists: (p) => runtime.exists(p),
+        readText: (p) => runtime.readFile(p).catch(() => undefined),
+        realpath: (p) => runtime.realpath(p).catch(() => p),
+        signal: ac.signal,
+      },
+      ["def", "Store", "run", "--no-body"],
+    );
+    expect(out).toEqual({ stdout: "", stderr: "", code: 0 });
   });
 });

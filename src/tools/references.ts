@@ -14,6 +14,7 @@ export const AUTO_SNIPPETS_MAX = 10;
 const referenceArgs: readonly ArgSpec[] = [
   {
     name: "limit",
+    flag: "limit",
     type: "integer",
     min: 1,
     max: 200,
@@ -21,6 +22,7 @@ const referenceArgs: readonly ArgSpec[] = [
   },
   {
     name: "offset",
+    flag: "offset",
     type: "integer",
     min: 0,
     default: 0,

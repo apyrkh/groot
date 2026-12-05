@@ -175,7 +175,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
         expect(none.text).toBe('no symbol matches "qqqNoSuchSymbol"');
         expect(none.isError).toBeUndefined();
         expect(await call({ query: "  " })).toEqual({
-          text: 'bad argument "query": must not be empty',
+          text: "bad query: must not be empty",
           isError: true,
         });
         expect((await call({ query: "a", limit: 101 })).isError).toBe(true);

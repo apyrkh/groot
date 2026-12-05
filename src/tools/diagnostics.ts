@@ -1,5 +1,6 @@
 import type { ArgSpec } from "../core/args";
 import { checkNotFinishedNote, ImportingError } from "../core/notes";
+import { resolve } from "../core/paths";
 import type { ServerAccess, ToolSpec } from "../core/tool-core";
 import { CancelledError } from "../lsp/client";
 import {
@@ -16,8 +17,11 @@ export const MAX_FILES = 20;
 export interface DiagnosticsData {
   /** Errors the text lists (counted or shown), in all files. */
   errors: number;
-  /** Files with no answer (not found, a failed server); an importing server is not counted. */
-  failed: number;
+  /**
+   * One line for each file with no answer (not found, a failed server; `<path> — <reason>`),
+   * left out of the text. An importing server is not a failure.
+   */
+  failures: string[];
 }
 
 const diagnosticsArgs: readonly ArgSpec[] = [
@@ -30,6 +34,7 @@ const diagnosticsArgs: readonly ArgSpec[] = [
   },
   {
     name: "severity",
+    flag: "severity",
     type: "string",
     enum: ["error", "warning", "all"],
     default: "warning",
@@ -56,6 +61,11 @@ export const diagnosticsTool: ToolSpec = {
     for (const file of files) {
       try {
         // A separate server may answer diagnostics (see `LanguageProvider.diagnosticsEngines`).
+        // A missing file is "not found" for any extension, before a provider is looked up.
+        if ((await ctx.pathKind(resolve(ctx.root, file))) === undefined) {
+          slots.push({ file, error: "file not found" });
+          continue;
+        }
         const server = await ctx.server(file, { purpose: "diagnostics" });
         if (seen.has(server.path)) continue; // same file under another spelling
         seen.add(server.path);
@@ -88,15 +98,16 @@ export const diagnosticsTool: ToolSpec = {
     );
 
     const warming = Math.max(0, ...slots.map((s) => s.server?.warmingMs ?? 0));
+    // A failed file is not part of the listing (the shell prints it on stderr), unless every
+    // file failed: then the text is the failed lines.
+    const isFailed = (i: number) => sections[i]?.error !== undefined && !slots[i]?.importing;
+    const failures = sections.flatMap((s, i) => (isFailed(i) ? [`${s.path} — ${s.error}`] : []));
+    const failed = failures.length === sections.length;
     const text = formatDiagnostics(
-      sections,
+      failed ? sections : sections.filter((_, i) => !isFailed(i)),
       filter,
       trailer([], warming > 0 ? warming : undefined, ctx.oneShot),
     );
-    const failedFiles = sections.filter(
-      (s, i) => s.error !== undefined && !slots[i]?.importing,
-    ).length;
-    const failed = sections.every((s) => s.error !== undefined) && !slots.some((s) => s.importing);
     const errors = sections.reduce(
       (n, s) => n + (s.items ?? []).filter((i) => i.level === 1).length,
       0,
@@ -104,7 +115,7 @@ export const diagnosticsTool: ToolSpec = {
     return {
       text,
       ...(failed ? { isError: true } : {}),
-      data: { errors, failed: failedFiles } satisfies DiagnosticsData,
+      data: { errors, failures } satisfies DiagnosticsData,
     };
   },
 };

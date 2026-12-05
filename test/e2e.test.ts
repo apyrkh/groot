@@ -91,7 +91,7 @@ for (const runtime of runtimesUnderTest()) {
         expect(await ok("refs add")).toContain("add: 4 refs in 2 files\n");
         // One file failed: exit 1 in the shell, so `isError`, as with several targets elsewhere.
         expect(await call("check src/index.ts src/nope.ts")).toEqual({
-          text: "src/nope.ts — file not found\nclean: src/index.ts\n",
+          text: "clean: src/index.ts\ngroot: src/nope.ts — file not found\n",
           isError: true,
         });
         expect(await ok("rename add plus --dry-run")).toBe(

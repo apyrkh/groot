@@ -41,9 +41,26 @@ describe("validateArgs", () => {
 
   test("range and enum", () => {
     const e = (v: object) => (validateArgs(args, { file: "a", ...v }) as { error: string }).error;
-    expect(e({ limit: 0 })).toContain("at least 1");
-    expect(e({ limit: 101 })).toContain("at most 100");
+    expect(e({ limit: 0 })).toContain("from 1 to 100");
+    expect(e({ limit: 101 })).toContain("from 1 to 100");
     expect(e({ mode: "c" })).toContain("one of a, b");
+  });
+
+  test("an argument with a flag is named by the flag", () => {
+    const flagged: readonly ArgSpec[] = [
+      { name: "depth", flag: "depth", type: "integer", min: 1, max: 6 },
+    ];
+    expect(validateArgs(flagged, { depth: 9 })).toEqual({
+      ok: false,
+      error: "--depth: must be from 1 to 6",
+    });
+    expect(validateArgs(flagged, { depth: 0 })).toMatchObject({
+      error: "--depth: must be from 1 to 6",
+    });
+    expect(validateArgs(flagged, { depth: "x" })).toEqual({
+      ok: false,
+      error: "--depth: expected integer",
+    });
   });
 
   test("unknown argument and non-object input", () => {

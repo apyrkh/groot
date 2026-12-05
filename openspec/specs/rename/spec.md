@@ -6,7 +6,7 @@
 ## Requirements
 
 ### Requirement: Input
-`lsp_rename` SHALL take the common position input (`file`, `line`, `symbol`, `column`), `newName` (required, not empty, no whitespace) and `dryRun` (default false). The symbol SHALL be resolved by the A2 rules.
+`lsp_rename` SHALL take the common position input (`file`, `line`, `symbol`, `column`), `newName` (required, not empty, no whitespace) and `dryRun` (default false). The symbol SHALL be resolved by the A2 rules. A `file` whose real path (symlinks resolved) is outside the workspace root SHALL be refused, also with `dryRun`, before any server is asked, with the one line `the file is outside the workspace root: <path>`, and nothing SHALL be written.
 
 #### Scenario: Bad new name
 - **WHEN** `newName` is empty or has whitespace
@@ -93,7 +93,7 @@ Each file SHALL be written to a temp file in its own directory (for a renamed fi
 
 #### Scenario: Write failure
 - **WHEN** the replace of the second file fails
-- **THEN** the first file is restored, no temp file is left, and the result is an error
+- **THEN** the first file is restored, no temp file is left, and the result is an error; an OS error text in it names the file it was meant for, never the temp file
 
 #### Scenario: Write failure with a file rename
 - **WHEN** a rename moves `Base.java` to `Root.java` and the replace of another file fails

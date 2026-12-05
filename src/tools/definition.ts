@@ -41,6 +41,7 @@ const definitionArgs: readonly ArgSpec[] = [
   },
   {
     name: "offset",
+    flag: "offset",
     type: "integer",
     min: 0,
     default: 0,

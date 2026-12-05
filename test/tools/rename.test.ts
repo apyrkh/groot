@@ -351,6 +351,48 @@ describe("lsp_rename safety", () => {
     expect(snapshot(fx.dir)).toEqual(before);
   }, 60_000);
 
+  test("a place outside the workspace is refused, also as a dry run", async () => {
+    const { fx, call } = setup("single");
+    const other = copyFixture("single");
+    cleanups.push(() => other.cleanup());
+    const before = snapshot(other.dir);
+    for (const dryRun of [false, true]) {
+      const r = await call("lsp_rename", {
+        file: join(other.dir, "src/math.ts"),
+        line: 1,
+        symbol: "add",
+        newName: "plus",
+        dryRun,
+      });
+      expect(r).toEqual({
+        text: `the file is outside the workspace root: ${join(other.dir, "src/math.ts")}`,
+        isError: true,
+      });
+    }
+    expect(snapshot(other.dir)).toEqual(before);
+    expect(leftovers(fx.dir)).toEqual([]);
+  }, 60_000);
+
+  test("a place through a symlink to a file outside is refused", async () => {
+    const { fx, call } = setup("single");
+    const other = copyFixture("single");
+    cleanups.push(() => other.cleanup());
+    symlinkSync(join(other.dir, "src/math.ts"), join(fx.dir, "src/link.ts"));
+    const before = snapshot(other.dir);
+    const r = await call("lsp_rename", {
+      file: "src/link.ts",
+      line: 1,
+      symbol: "add",
+      newName: "plus",
+      dryRun: true,
+    });
+    expect(r).toEqual({
+      text: "the file is outside the workspace root: src/link.ts",
+      isError: true,
+    });
+    expect(snapshot(other.dir)).toEqual(before);
+  }, 60_000);
+
   test("a write failure rolls back and leaves no temp file", async () => {
     let renames = 0;
     const { fx, call } = setup("single", (rt) => ({

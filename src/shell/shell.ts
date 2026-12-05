@@ -1,3 +1,4 @@
+import { q } from "../core/notes";
 import { dirname, fromCwd, join, resolve } from "../core/paths";
 import type { ToolCore, ToolResult } from "../core/tool-core";
 import { renderInstructions } from "../guide";
@@ -284,10 +285,6 @@ async function findRoot(deps: ShellDeps): Promise<string> {
     dir = parent;
   }
 }
-
-/** A word for a ready command, single-quoted when the shell would change it (`$state`, spaces). */
-const q = (word: string) =>
-  /^[\w./:@+-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`;
 
 const lastSegment = (name: string) => name.slice(name.lastIndexOf(".") + 1);
 
@@ -607,6 +604,7 @@ async function atCommand(
   const items: (ShellOutput | AtFound)[] = [];
   const byKey = new Map<string, AtFound>();
   for (const arg of args) {
+    if (deps.signal?.aborted) break; // a cancelled call stops between targets
     const m = FILE_LINE.exec(arg);
     if (!m) {
       items.push(fail(atNeedsLine(q(arg))));
@@ -759,7 +757,8 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       const kind = p.flags.has("type") ? { kind: "type" } : {};
       const outs: ShellOutput[] = [];
       // One after another: one core, so one language server start for every name.
-      for (const g of groups)
+      for (const g of groups) {
+        if (deps.signal?.aborted) break; // a cancelled call stops between names
         outs.push(
           await named(
             g.name,
@@ -774,6 +773,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
             true,
           ),
         );
+      }
       return combine(outs);
     }
     case "at":
@@ -806,12 +806,13 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
         files: rest.map((f) => resolve(deps.cwd, f)),
         ...(typeof severity === "string" ? { severity } : {}),
       });
-      const out = print(res);
-      if (out.code !== 0) return out;
-      // As with several targets elsewhere: a failed file gives exit 1, and 1 wins over 3.
       const data = res.data as DiagnosticsData | undefined;
-      if ((data?.failed ?? 0) > 0) return { ...out, code: 1 };
-      return (data?.errors ?? 0) > 0 ? { ...out, code: CHECK_ERRORS_EXIT } : out;
+      if (!data) return print(res);
+      // A failed file goes to stderr, as a failed target of `def`; 1 wins over 3.
+      const stdout = res.isError ? "" : answer(res.text).stdout;
+      const failures = data.failures;
+      if (failures.length > 0) return { stdout, stderr: failures.join("\n"), code: 1 };
+      return { stdout, stderr: "", code: data.errors > 0 ? CHECK_ERRORS_EXIT : 0 };
     }
     case "rename": {
       const [from, to, where] = rest as [string, string, string | undefined];

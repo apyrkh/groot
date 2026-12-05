@@ -12,7 +12,7 @@ import {
   type InstructionsForm,
   renderInstructions,
 } from "../../src/guide";
-import { formatList, HELP, type ListedMatch } from "../../src/shell/format";
+import { formatList, HELP, type ListedMatch, noSymbol, noSymbolCut } from "../../src/shell/format";
 import {
   COMMANDS,
   FLAGS,
@@ -166,16 +166,20 @@ describe("exit code of check", () => {
     (await fake(["/w/a.ts"], answer).sh("check", "a.ts", "--severity", "all")).code;
 
   test("0 without errors (also with warnings), 3 with errors, 1 wins over 3", async () => {
-    expect(await code({ text: "clean: a.ts", data: { errors: 0, failed: 0 } })).toBe(0);
-    expect(await code({ text: "a.ts — 2 warnings", data: { errors: 0, failed: 0 } })).toBe(0);
-    expect(await code({ text: "a.ts — not finished", data: { errors: 0, failed: 0 } })).toBe(0);
-    expect(await code({ text: "a.ts — 1 error", data: { errors: 1, failed: 0 } })).toBe(3);
-    expect(await code({ text: "a.ts — nope", isError: true, data: { errors: 0, failed: 1 } })).toBe(
-      1,
-    );
+    expect(await code({ text: "clean: a.ts", data: { errors: 0, failures: [] } })).toBe(0);
+    expect(await code({ text: "a.ts — 2 warnings", data: { errors: 0, failures: [] } })).toBe(0);
+    expect(await code({ text: "a.ts — not finished", data: { errors: 0, failures: [] } })).toBe(0);
+    expect(await code({ text: "a.ts — 1 error", data: { errors: 1, failures: [] } })).toBe(3);
+    expect(
+      await code({
+        text: "a.ts — nope",
+        isError: true,
+        data: { errors: 0, failures: ["a.ts — nope"] },
+      }),
+    ).toBe(1);
     // One file failed, another has errors: exit 1, as `def a b` with one failed name.
     expect(
-      await code({ text: "a.ts — 1 error\nb.ts — nope", data: { errors: 1, failed: 1 } }),
+      await code({ text: "a.ts — 1 error", data: { errors: 1, failures: ["b.ts — nope"] } }),
     ).toBe(1);
   });
 });
@@ -487,5 +491,14 @@ describe("the instructions block", () => {
   test("no line names a tool of the old API or a path", () => {
     for (const form of forms)
       expect(renderInstructions(form)).not.toMatch(/lsp_|symbol_brief|groot_guide|\/Users\//);
+  });
+});
+
+describe("ready commands are quoted", () => {
+  test("the symbols hint quotes a name the shell would change", () => {
+    expect(noSymbol("$state", "$state")).toBe(
+      `no symbol named "$state"; try: groot symbols '$state'`,
+    );
+    expect(noSymbolCut("a b", "a b")).toEndWith("try: groot symbols 'a b'");
   });
 });

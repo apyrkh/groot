@@ -188,6 +188,7 @@ export const workspaceSymbolTool: ToolSpec = {
     { name: "query", type: "string", required: true },
     {
       name: "limit",
+      flag: "limit",
       type: "integer",
       default: 20,
       min: 1,
@@ -196,7 +197,7 @@ export const workspaceSymbolTool: ToolSpec = {
   ],
   async run(ctx, args) {
     const query = (args.query as string).trim();
-    if (query === "") return { text: 'bad argument "query": must not be empty', isError: true };
+    if (query === "") return { text: "bad query: must not be empty", isError: true };
     const found = await searchWorkspaceSymbols(ctx, query, args.limit as number);
     if ("text" in found) return found;
     return {

@@ -1,5 +1,9 @@
 import { MAX_DEPENDENT_FILES } from "./dependents";
 
+/** A word for a ready command, single-quoted when the shell would change it (`$state`, spaces). */
+export const q = (word: string) =>
+  /^[\w./:@+-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`;
+
 /**
  * Appended to an answer when the server was not ready at the cap. A process that stays alive
  * goes on loading, so there a repeat helps; a one-shot process starts again from nothing.

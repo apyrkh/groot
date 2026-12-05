@@ -248,7 +248,7 @@ describe("outline on the TS fixtures", () => {
     expect(missing.isError).toBe(true);
     expect(missing.text.split("\n")).toHaveLength(1);
     const bad = await call({ file: "src/math.ts", depth: 0 });
-    expect(bad).toEqual({ text: 'bad argument "depth": must be at least 1', isError: true });
+    expect(bad).toEqual({ text: "--depth: must be from 1 to 6", isError: true });
   }, 60_000);
 });
 

@@ -63,6 +63,13 @@ export async function writeAll(
   const temps = new Map<string, string>();
   const tempFor = (path: string) =>
     join(dirname(path), `.groot-rename-${runtime.pid}-${++counter}-${basename(path)}.tmp`);
+  // An OS error names the temp file; the answer names the file it was meant for.
+  const targetOf = new Map<string, string>();
+  const named = (text: string) => {
+    let out = text;
+    for (const [tmp, target] of targetOf) out = out.replaceAll(tmp, target);
+    return out;
+  };
   const cleanTemps = async () => {
     for (const t of temps.values()) await runtime.remove(t).catch(() => {});
   };
@@ -70,11 +77,12 @@ export async function writeAll(
     for (const f of files) {
       const tmp = tempFor(f.moveTo ?? f.path);
       temps.set(f.path, tmp);
+      targetOf.set(tmp, f.moveTo ?? f.path);
       await runtime.writeFile(tmp, full(f.newText, f.bom), modes.get(f.path));
     }
   } catch (e) {
     await cleanTemps();
-    return { ok: false, error: `rename failed, nothing written: ${msg(e)}` };
+    return { ok: false, error: `rename failed, nothing written: ${named(msg(e))}` };
   }
 
   const done: FileWrite[] = [];
@@ -104,7 +112,7 @@ export async function writeAll(
         stuck.push(f.path);
       }
     }
-    const why = e instanceof ChangedError ? `${e.path} changed on disk` : msg(e);
+    const why = e instanceof ChangedError ? `${e.path} changed on disk` : named(msg(e));
     const tail =
       stuck.length > 0
         ? `; could not restore: ${stuck.join(", ")}`
