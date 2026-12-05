@@ -266,6 +266,16 @@ describe("shutdown", () => {
     expect(took).toBeGreaterThanOrEqual(550);
     expect(took).toBeLessThan(2500);
   });
+
+  test("a server that dies on shutdown ends the wait at its exit", async () => {
+    const h = await start({ crashOnShutdown: true }, {}, { shutdownMs: 3000, exitMs: 4000 });
+    const pid = h.pid;
+    const t = Date.now();
+    await h.shutdown();
+    expect(pidAlive(pid)).toBe(false);
+    // The shutdown timeout is 3 s; the exit comes at once.
+    expect(Date.now() - t).toBeLessThan(1500);
+  });
 });
 
 describe("crash and restart", () => {

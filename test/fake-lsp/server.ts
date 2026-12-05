@@ -31,6 +31,8 @@ export interface Scenario {
   crashOnRequest?: number;
   /** Never answer `shutdown`. */
   ignoreShutdown?: boolean;
+  /** Exit(2) on `shutdown` without an answer (tsgo can crash there). */
+  crashOnShutdown?: boolean;
   /** Ignore `exit` as well (needs SIGKILL). */
   ignoreExit?: boolean;
   stderrLines?: string[];
@@ -262,6 +264,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
       await send({ id, error: { code: -32602, message: "expected no params" } });
       return;
     }
+    if (scenario.crashOnShutdown) process.exit(2);
     if (!scenario.ignoreShutdown) await send({ id, result: null });
     return;
   }

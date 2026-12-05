@@ -274,8 +274,10 @@ export class ServerSupervisor {
     if (!proc || !client) return;
     const started = this.clock.now();
     if (wasRunning) {
+      // A server that dies during shutdown never answers it (tsgo can crash here): stop
+      // waiting at its exit, not at the timeout.
       await this.race(
-        client.request("shutdown").catch(() => {}),
+        Promise.race([client.request("shutdown").catch(() => {}), this.procExited]),
         this.timeouts.shutdownMs,
       );
       client.notify("exit");
