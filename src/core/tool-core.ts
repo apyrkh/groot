@@ -226,6 +226,14 @@ const never = new AbortController().signal;
 /** How long a one-shot process waits for the type check of a file. */
 export const ONE_SHOT_CHECK_MS = 30_000;
 
+/**
+ * A one-shot process has printed its answer before it stops its servers, so a slow polite
+ * stop only costs time: tsgo answers `shutdown` in 5-50 ms, and a rare slow run took 1 s.
+ * Past these deadlines the server is killed (the files of a rename are written by then).
+ */
+export const ONE_SHOT_SHUTDOWN_MS = 250;
+export const ONE_SHOT_EXIT_MS = 350;
+
 export function createToolCore(deps: ToolCoreDeps): ToolCore {
   const { logger, tools } = deps;
   const load: LoadBudget = deps.oneShot ? SHELL_LOAD : SERVER_LOAD;
@@ -240,7 +248,16 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     // A one-shot process cannot answer later, so it waits longer for a type check.
     ...(deps.oneShot || deps.timeouts
       ? {
-          timeouts: { ...(deps.oneShot ? { diagCapMs: ONE_SHOT_CHECK_MS } : {}), ...deps.timeouts },
+          timeouts: {
+            ...(deps.oneShot
+              ? {
+                  diagCapMs: ONE_SHOT_CHECK_MS,
+                  shutdownMs: ONE_SHOT_SHUTDOWN_MS,
+                  exitMs: ONE_SHOT_EXIT_MS,
+                }
+              : {}),
+            ...deps.timeouts,
+          },
         }
       : {}),
     ...(deps.maxServers !== undefined ? { maxServers: deps.maxServers } : {}),
