@@ -6,7 +6,7 @@ Low-token code navigation for CLI coding agents, by a real language server. One 
 
 - **`docs/project-context.md` (BMAD): what and why.**
   - §1 has the locked decisions.
-  - The top names the current build order (C8 for v0.2).
+  - The top names the current build order (D10 after v0.7).
   - Part A has the v0.1 scope (done), with its build order in A8.
   - Part C has the locked v0.2 scope.
   - Part B has the roadmap after v0.7: a proposed order, not locked.
