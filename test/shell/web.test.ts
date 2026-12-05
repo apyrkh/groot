@@ -285,10 +285,24 @@ describe("lazy load", () => {
       const before = treeSitterLoaded();
       await core.run("outline", { file: ${JSON.stringify(join(fx.dir, "src/app.css"))} }, { root: ${JSON.stringify(fx.dir)} });
       await core.dispose();
-      console.error(JSON.stringify({ ts: ts.isError === true, before, after: treeSitterLoaded() }));
+      const out = { ts: ts.isError === true, before, after: treeSitterLoaded() };
+      console.error(JSON.stringify(ts.isError === true ? { ...out, answer: ts.content } : out));
     `;
     const res = spawnSync("bun", ["-e", script], { cwd: root, encoding: "utf8" });
-    expect(JSON.parse(res.stderr.trim().split("\n").at(-1) ?? "{}")).toEqual({
+    // A failure must explain itself: when the child printed no result, show how it ended.
+    const last = (res.stderr ?? "").trim().split("\n").at(-1) ?? "";
+    let got: unknown;
+    try {
+      got = JSON.parse(last);
+    } catch {
+      got = {
+        status: res.status,
+        signal: res.signal,
+        error: res.error?.message,
+        stderr: (res.stderr ?? "").slice(-2000),
+      };
+    }
+    expect(got).toEqual({
       ts: false,
       before: false,
       after: true,
