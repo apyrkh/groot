@@ -1450,7 +1450,7 @@ The models' own frequency claims are not used. Earlier results of this project s
 - Props: `hover` on a named props interface prints only its name. A composition can add the members (go to the type, list its members). The same composition is the standard part of "expanded type", which all three models asked for.
 - Open: a page that nothing imports (`refs` on a Next.js default-exported page says "no references found"); the JSX element as context for `at` and `grep`.
 
-**Step 3. `groot status` in the shell.** Which servers groot found for this project, and from where. The MCP server has `groot_status`; the shell has nothing.
+**Step 3. `groot status` in the shell.** Which servers groot found for this project, and from where. The MCP server has `groot_status`; the shell had nothing. Built as the change `shell-status`: the command only resolves (it starts no server), prints one line per engine (found: role, TypeScript version, source, path; missing: places checked and how to get it), and `groot_status` prints the same block after its running servers. In `--help`, not in the instructions block.
 
 **Step 4. Structure for CSS, HTML and JSON files, by tree-sitter.** Today `outline`, `at` and `check` answer "no provider" there and `grep` shows hits without context.
 

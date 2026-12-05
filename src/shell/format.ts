@@ -37,6 +37,8 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot rename mergePath joinPaths --dry-run
   groot mv <from> <to> [--dry-run] - move a file and update every import
     groot mv src/utils/url.ts src/utils/path.ts
+  groot status - the language servers found for this project, and where from
+    groot status
   groot instructions [--mcp] - print the block for AGENTS.md or CLAUDE.md (--mcp: for the MCP tool)
     groot instructions --mcp
 

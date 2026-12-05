@@ -51,7 +51,9 @@ describe("help and version", () => {
     golden("help", HELP);
     expect(HELP.split("\n").length).toBeLessThanOrEqual(45);
     for (const c of Object.keys(COMMANDS))
-      expect(HELP.split("\n").filter((l) => l.startsWith(`    groot ${c} `))).toHaveLength(1);
+      expect(
+        HELP.split("\n").filter((l) => l === `    groot ${c}` || l.startsWith(`    groot ${c} `)),
+      ).toHaveLength(1);
     const { sh } = fake();
     for (const argv of [["--help"], ["-h"], ["refs", "-h"], ["help"]])
       expect(await sh(...argv)).toEqual({ stdout: `${HELP}\n`, stderr: "", code: 0 });
@@ -456,7 +458,8 @@ describe("the instructions block", () => {
       const lines = block.trimEnd().split("\n");
       expect(lines[0]).toBe(INSTRUCTIONS_HEADER[form]);
       expect(lines[1]).toBe(INSTRUCTIONS_INTRO[form]);
-      for (const c of Object.keys(COMMANDS).filter((c) => c !== "instructions"))
+      // `status` is in --help only: the block is paid for in every session.
+      for (const c of Object.keys(COMMANDS).filter((c) => c !== "instructions" && c !== "status"))
         expect(block).toContain(`- \`groot ${c} `);
       for (const l of lines.slice(2, -2)) expect(l).toMatch(/^- `groot [^`]+`.* - \S/);
       expect(lines.at(-2)).toStartWith(

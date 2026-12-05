@@ -247,7 +247,7 @@ for (const runtime of runtimesUnderTest()) {
       expect(lines[1]).toBe(
         "no language servers running (one starts on the first call for a file)",
       );
-      expect(lines).toHaveLength(2);
+      expect(lines[2]).toStartWith("language servers for ");
     });
 
     test("stdin close exits with code 0", async () => {

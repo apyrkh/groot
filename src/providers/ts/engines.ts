@@ -2,7 +2,13 @@ import { dirname } from "../../core/paths";
 import type { LspDiagnostic } from "../../lsp/diagnostics";
 import type { Runtime } from "../../runtime";
 import { diskChangeNotifier } from "../disk-changes";
-import type { DiagnosticsPullInput, Engine, EngineContext, EngineSetup } from "../types";
+import type {
+  DiagnosticsPullInput,
+  Engine,
+  EngineContext,
+  EngineLocation,
+  EngineSetup,
+} from "../types";
 import { configGuard } from "./config-guard";
 import { samePathRewrite } from "./move-edits";
 import { NAVTO_MAX_RESULTS, tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
@@ -16,11 +22,19 @@ import {
 
 export type TsEngineId = "ts-ls" | "vtsls" | "tsgo";
 
-interface Binary {
+interface Command {
   command: string;
   /** Arguments before `--stdio` (the script, when started through the runtime). */
   prefix: string[];
 }
+
+interface Binary extends Command {
+  /** Where it came from: `env`, `project`, `PATH` or `bundled`. */
+  source: string;
+}
+
+/** The file to show for a binary: the script when it runs under groot's own runtime. */
+const binaryPath = (bin: Command) => bin.prefix[0] ?? bin.command;
 
 interface EngineDef {
   id: TsEngineId;
@@ -30,36 +44,67 @@ interface EngineDef {
   bundledPackage?: string;
 }
 
-/** Binary order: override, project `.bin`, PATH, bundled. */
-async function findBinary(
+/** Binary order: override, project `.bin`, PATH, bundled. The places looked at when none is there. */
+async function lookupBinary(
   def: EngineDef,
   ctx: EngineContext,
   override: string | undefined,
-): Promise<Binary> {
+): Promise<Binary | { checked: string[] }> {
   const { runtime, root } = ctx;
-  const checked: string[] = [];
   if (override) {
-    if (await runtime.exists(override)) return { command: override, prefix: [] };
-    throw new Error(`GROOT_TS_SERVER_PATH does not exist: ${override}`);
+    return (await runtime.exists(override))
+      ? { command: override, prefix: [], source: "env" }
+      : { checked: [`GROOT_TS_SERVER_PATH=${override} (does not exist)`] };
   }
-  checked.push("GROOT_TS_SERVER_PATH (unset)");
+  const checked = ["GROOT_TS_SERVER_PATH (unset)"];
   const local = `${root}/node_modules/.bin/${def.bin}`;
   checked.push(`${root}/node_modules/.bin`);
-  if (await runtime.exists(local)) return { command: local, prefix: [] };
+  if (await runtime.exists(local)) return { command: local, prefix: [], source: "project" };
   checked.push("PATH");
   const onPath = await runtime.which(def.bin);
-  if (onPath) return { command: onPath, prefix: [] };
+  if (onPath) return { command: onPath, prefix: [], source: "PATH" };
   if (def.bundledPackage) {
     checked.push("bundled");
     const dir = runtime.resolvePackageDir(def.bundledPackage);
     if (dir) {
       const script = await bundledScript(ctx, dir, def.bin);
-      if (script) return { command: runtime.execPath, prefix: [script] };
+      if (script) return { command: runtime.execPath, prefix: [script], source: "bundled" };
     }
   }
+  return { checked };
+}
+
+async function findBinary(
+  def: EngineDef,
+  ctx: EngineContext,
+  override: string | undefined,
+): Promise<Binary> {
+  const bin = await lookupBinary(def, ctx, override);
+  if ("command" in bin) return bin;
+  if (override) throw new Error(`GROOT_TS_SERVER_PATH does not exist: ${override}`);
   throw new Error(
-    `${def.bin} not found (checked ${checked.join(", ")}). Install it: ${def.install}`,
+    `${def.bin} not found (checked ${bin.checked.join(", ")}). Install it: ${def.install}`,
   );
+}
+
+/** `locate` of a language-server package engine (ts-ls, vtsls): the binary and the TypeScript it uses. */
+async function locateServer(
+  def: EngineDef,
+  ctx: EngineContext,
+  override: string | undefined,
+): Promise<EngineLocation> {
+  const bin = await lookupBinary(def, ctx, override);
+  if (!("command" in bin)) {
+    // A wrong override is not fixed by an install.
+    return { found: false, checked: bin.checked, ...(override ? {} : { install: def.install }) };
+  }
+  const ts = await pickTypeScript(ctx).catch(() => undefined);
+  return {
+    found: true,
+    source: bin.source,
+    path: binaryPath(bin),
+    ...(ts ? { detail: `TS ${ts.version} (${ts.source})` } : {}),
+  };
 }
 
 async function bundledScript(
@@ -179,6 +224,7 @@ function tsLs(override: string | undefined): Engine {
   return {
     id: def.id,
     name: def.bin,
+    locate: (ctx) => locateServer(def, ctx, override),
     async prepare(ctx): Promise<EngineSetup> {
       const bin = await findBinary(def, ctx, override);
       const ts = await pickTypeScript(ctx);
@@ -224,6 +270,7 @@ function vtsls(override: string | undefined): Engine {
   return {
     id: def.id,
     name: def.bin,
+    locate: (ctx) => locateServer(def, ctx, override),
     async prepare(ctx): Promise<EngineSetup> {
       const bin = await findBinary(def, ctx, override);
       const ts = await pickTypeScript(ctx);
@@ -253,7 +300,7 @@ function vtsls(override: string | undefined): Engine {
   };
 }
 
-interface TsgoBinary extends Binary {
+interface TsgoBinary extends Command {
   version: string | undefined;
   source: TsSource | "PATH" | "override";
 }
@@ -290,7 +337,7 @@ async function nativeTsc(ctx: EngineContext, pkgDir: string): Promise<string | u
 }
 
 /** The binary to start for the `tsc` of a TypeScript package: native, else the script. */
-async function tscCommand(ctx: EngineContext, pkgDir: string, script: string): Promise<Binary> {
+async function tscCommand(ctx: EngineContext, pkgDir: string, script: string): Promise<Command> {
   const native = await nativeTsc(ctx, pkgDir);
   if (native) return { command: native, prefix: [] };
   // The script under groot's own runtime: no `node` on PATH needed.
@@ -302,10 +349,22 @@ async function tscCommand(ctx: EngineContext, pkgDir: string, script: string): P
  * A `tsc` of a TypeScript package starts its native binary directly (see `nativeTsc`).
  */
 async function findTsgo(ctx: EngineContext, override: string | undefined): Promise<TsgoBinary> {
+  const found = await lookupTsgo(ctx, override);
+  if ("command" in found) return found;
+  if (override) throw new Error(`GROOT_TS_SERVER_PATH does not exist: ${override}`);
+  throw new Error(
+    `tsc of TypeScript 7 not found (checked ${found.checked.join(", ")}); reinstall groot-mcp`,
+  );
+}
+
+async function lookupTsgo(
+  ctx: EngineContext,
+  override: string | undefined,
+): Promise<TsgoBinary | { checked: string[] }> {
   const { runtime } = ctx;
   if (override) {
     if (!(await runtime.exists(override))) {
-      throw new Error(`GROOT_TS_SERVER_PATH does not exist: ${override}`);
+      return { checked: [`GROOT_TS_SERVER_PATH=${override} (does not exist)`] };
     }
     const pkg = await tscPackage(ctx, override);
     const bin = pkg ? await tscCommand(ctx, pkg.dir, override) : { command: override, prefix: [] };
@@ -332,9 +391,15 @@ async function findTsgo(ctx: EngineContext, override: string | undefined): Promi
       source: "bundled",
     };
   }
-  throw new Error(
-    `tsc of TypeScript 7 not found (checked node_modules/typescript in and under ${ctx.root}, PATH, the bundled typescript-7); reinstall groot-mcp`,
-  );
+  return {
+    checked: [`node_modules/typescript in and under ${ctx.root}`, "PATH", "bundled typescript-7"],
+  };
+}
+
+/** Source word of `locate`: the same four words as the other engines. */
+function tsgoSource(source: TsgoBinary["source"]): string {
+  if (source === "override") return "env";
+  return source.startsWith("workspace") ? source.replace("workspace", "project") : source;
 }
 
 /**
@@ -361,6 +426,22 @@ function tsgo(override: string | undefined): Engine {
   return {
     id: "tsgo",
     name: "tsgo",
+    async locate(ctx): Promise<EngineLocation> {
+      const bin = await lookupTsgo(ctx, override);
+      if (!("command" in bin)) {
+        return {
+          found: false,
+          checked: bin.checked,
+          ...(override ? {} : { install: "npm i -D typescript@7" }),
+        };
+      }
+      return {
+        found: true,
+        source: tsgoSource(bin.source),
+        path: binaryPath(bin),
+        ...(bin.version ? { detail: `TS ${bin.version}` } : {}),
+      };
+    },
     async prepare(ctx): Promise<EngineSetup> {
       const bin = await findTsgo(ctx, override);
       ctx.logger.info(`typescript ${bin.version ?? "?"} (${bin.source}) for tsgo`);

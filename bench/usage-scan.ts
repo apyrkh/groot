@@ -104,6 +104,7 @@ export const GROOT_COMMANDS = [
   "check",
   "rename",
   "mv",
+  "status",
   "instructions",
   "map",
 ];

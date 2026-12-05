@@ -34,7 +34,8 @@ test("real engine: groot_status after one call shows one ready server", async ()
 
   const res = await core.run("groot_status", {}, { root: fx.dir });
   expect(res.isError).toBeUndefined();
-  const [header, ...servers] = res.text.split("\n");
+  // The found block starts at its own line.
+  const [header, ...servers] = res.text.split("\nlanguage servers for ")[0]?.split("\n") ?? [];
   expect(header).toBe(
     `groot-mcp 0.2.0-test · pid ${runtime.pid} · ${runtime.name} ${runtime.version}`,
   );

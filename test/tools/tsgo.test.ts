@@ -282,8 +282,8 @@ describe("tsgo: status and fallback", () => {
     expect(
       (await call("lsp_definition", { file: "src/index.ts", line: 3, symbol: "add" })).isError,
     ).toBeUndefined();
-    const lines = (await call("groot_status", {})).text.split("\n");
-    expect(lines).toHaveLength(2);
+    // Header and server; the found block follows.
+    const lines = (await call("groot_status", {})).text.split("\n").slice(0, 2);
     expect(lines[1]).toMatch(
       /^ts {2}\S+ {2}tsgo · TS 7\.\d+\.\d+ \(workspace\) · ready · \d+(\.\d)? (MB|GB) · 1 open · idle \d+s$/,
     );

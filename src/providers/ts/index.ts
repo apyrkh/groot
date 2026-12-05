@@ -85,6 +85,11 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     return majorOf(ws?.version) >= 7 ? undefined : [tsLsFallback];
   }
 
+  const envSettings = [
+    ...(opts.engine ? [`GROOT_TS_ENGINE=${opts.engine}`] : []),
+    ...(opts.serverPath ? [`GROOT_TS_SERVER_PATH=${opts.serverPath}`] : []),
+  ];
+
   const links: Record<TsEngineId, EngineLink> = {
     "ts-ls": {
       name: "typescript-language-server",
@@ -97,6 +102,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
   return {
     id: "ts",
     label: "TypeScript",
+    envSettings,
     engineLinks: id ? [links[id]] : [links["ts-ls"], links.tsgo],
     extensions: Object.keys(LANGUAGE_IDS),
     rootMarkers: ["package.json", "tsconfig.json", "jsconfig.json"],

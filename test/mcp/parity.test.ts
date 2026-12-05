@@ -106,6 +106,8 @@ const LINES: readonly [string, number][] = [
 describe("the shell command and the MCP tool give the same answer", () => {
   test("the table has a line for every command", () => {
     const used = new Set(LINES.map(([l]) => l.split(" ")[0]));
+    // `status` shows a session that changes between calls: it has its own test below.
+    used.add("status");
     for (const c of Object.keys(COMMANDS)) expect(`${c}: ${used.has(c)}`).toBe(`${c}: true`);
   });
 
@@ -159,5 +161,21 @@ describe("the shell command and the MCP tool give the same answer", () => {
     expect(done.isError).toBe(false);
     expect(readFileSync(store, "utf8")).toContain("export function gather(");
     expect(readFileSync(store, "utf8")).not.toContain("collect");
+  });
+});
+
+describe("status", () => {
+  /** The found block: the part that does not depend on the session. */
+  const found = (text: string) => text.slice(text.indexOf("language servers for ")).trimEnd();
+
+  test("`groot status` and `groot_status` show the same found engines, in a shell and over MCP", async () => {
+    const viaShell = await shell("status");
+    const viaCommand = await mcp("status");
+    const viaTool = await client.callTool({ name: "groot_status", arguments: {} });
+    const toolText = (viaTool.content as { text: string }[]).map((c) => c.text).join("");
+    expect(viaShell.code).toBe(0);
+    expect(found(viaShell.text)).toContain("TypeScript\n  tsgo  serves");
+    expect(found(viaCommand.text)).toBe(found(viaShell.text));
+    expect(found(toolText)).toBe(found(viaShell.text));
   });
 });

@@ -40,6 +40,21 @@ export interface StoppedStatus {
   reason: StopReason;
 }
 
+/** One engine of a provider as `groot status` shows it: found where, or not found. */
+export type EngineFound = { name: string; role?: "serves" | "fallback" } & (
+  | { found: true; source: string; path: string; detail?: string }
+  | { found: false; checked: string[]; install?: string }
+);
+
+/** The engines of one language for the root, in the order groot tries them. */
+export interface ProviderFound {
+  /** Display name of the language. */
+  label: string;
+  /** Environment settings that change the choice, as `NAME=value`. */
+  settings: string[];
+  engines: EngineFound[];
+}
+
 export interface StatusSnapshot {
   version: string;
   pid: number;
@@ -50,4 +65,10 @@ export interface StatusSnapshot {
   servers: ServerStatus[];
   /** The last stopped servers, newest first. */
   stopped?: StoppedStatus[];
+  /** True in a one-shot process (the shell): no session facts, no pid. */
+  oneShot?: boolean;
+  /** The workspace root the engines below were looked up for. */
+  root?: string;
+  /** The language servers found for `root`; nothing was started to find them. */
+  found?: ProviderFound[];
 }

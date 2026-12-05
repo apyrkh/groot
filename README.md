@@ -49,6 +49,7 @@ groot symbols <query> [--limit N]                            find symbols by a p
 groot check <file> [<file> …] [--severity error|warning|all] errors and warnings of up to 20 files
 groot rename <old> <new> [<place>] [--dry-run]               rename the real symbol in every file
 groot mv <from> <to> [--dry-run]                             move a file and update every import
+groot status                                                 the language servers found here, and from where
 ```
 
 - **By name.** Give a symbol name. Add a place (`<file>`, `<file>:<line>` or `<file>:<line>:<col>`) only when groot lists several matches.
