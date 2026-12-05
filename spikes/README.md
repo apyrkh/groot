@@ -178,7 +178,7 @@ bun spikes/s18-summary.ts spikes/results/s18-grades.json                        
 ## S19 (extra-server-spike): an extra language server through a generic path
 
 ```sh
-bun run build && bun spikes/s19-extra-server.ts all        # every phase; writes results/s19-extra-server.json (about 3 minutes: two phases wait for timeouts)
+bun run build && bun spikes/s19-extra-server.ts all        # every phase; writes results/s19-extra-server.json (about 3 minutes: three cells wait for 15 s, 30 s and 40 s timeouts; `S19_FAST=1` skips the two long ones of the bad-server phase)
 bun spikes/s19-extra-server.ts q1|combine|cost|sync|bad|q4|today [runs=5]   # one phase; it replaces only its own part of the result file
 ```
 

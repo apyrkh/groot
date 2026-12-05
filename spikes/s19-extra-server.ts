@@ -763,36 +763,57 @@ async function bad() {
   say("== bad extra servers next to typescript");
   const p = at("src/Card.tsx", "styles.card}", "card");
   const rows = [];
+  const once = async (mode: string, policy: string) => {
+    const ts = mkCore([tsProvider()]);
+    const extra = mkCore([genericProvider(fake(mode))]);
+    const ac = new AbortController();
+    const t0 = performance.now();
+    const tsP = ask(ts, "textDocument/definition", p);
+    const exP = ask(extra, "textDocument/definition", p, { signal: ac.signal });
+    const a = await tsP;
+    const tsMs = Math.round(performance.now() - t0);
+    let b: Asked | "late";
+    if (policy.startsWith("wait")) b = await exP;
+    else {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<"late">((r) => {
+        timer = setTimeout(() => r("late"), Math.max(0, EXTRA_DEADLINE_MS - (performance.now() - t0)));
+      });
+      b = await Promise.race([exP, late]);
+      clearTimeout(timer);
+      if (b === "late") ac.abort();
+    }
+    const answerMs = Math.round(performance.now() - t0);
+    const t1 = performance.now();
+    await Promise.all([ts.dispose(), extra.dispose()]);
+    return {
+      typescriptMs: tsMs,
+      typescriptAnswered: placesOf(a.data?.result).length > 0,
+      answerMs,
+      extra: b === "late" ? `no answer in ${EXTRA_DEADLINE_MS} ms` : (b.failed?.split("\n")[0] ?? b.data?.error ?? "answered"),
+      stopMs: Math.round(performance.now() - t1),
+    };
+  };
+  // S19_FAST=1 leaves out the two cells that wait for today's long timeouts.
+  const fast = process.env.S19_FAST === "1";
   for (const mode of ["ok", "missing", "exit", "delay:300", "delay:3000", "no-init", "no-answer"]) {
     for (const policy of ["wait for every server (today's timeouts)", `deadline ${EXTRA_DEADLINE_MS} ms for the extra server`]) {
-      const ts = mkCore([tsProvider()]);
-      const extra = mkCore([genericProvider(fake(mode))]);
-      const ac = new AbortController();
-      const t0 = performance.now();
-      const tsP = ask(ts, "textDocument/definition", p);
-      const exP = ask(extra, "textDocument/definition", p, { signal: ac.signal });
-      const a = await tsP;
-      const tsMs = Math.round(performance.now() - t0);
-      let b: Asked | "late";
-      if (policy.startsWith("wait")) b = await exP;
-      else {
-        b = await Promise.race([exP, sleep(Math.max(0, EXTRA_DEADLINE_MS - (performance.now() - t0))).then(() => "late" as const)]);
-        if (b === "late") ac.abort();
-      }
-      const answerMs = Math.round(performance.now() - t0);
-      const t1 = performance.now();
-      await Promise.all([ts.dispose(), extra.dispose()]);
+      // The long timeouts are measured once; every other cell three times.
+      const long = policy.startsWith("wait") && (mode === "no-init" || mode === "no-answer");
+      if (long && fast) continue;
+      const runs = [];
+      for (let i = 0; i < (long ? 1 : 3); i++) runs.push(await once(mode, policy));
       const row = {
         mode,
         policy,
-        typescriptMs: tsMs,
-        typescriptAnswered: placesOf(a.data?.result).length > 0,
-        answerMs,
-        extra: b === "late" ? `no answer in ${EXTRA_DEADLINE_MS} ms` : (b.failed?.split("\n")[0] ?? b.data?.error ?? "answered"),
-        stopMs: Math.round(performance.now() - t1),
+        typescriptAnswered: runs.every((r) => r.typescriptAnswered),
+        typescriptMs: runs.map((r) => r.typescriptMs),
+        answerMs: runs.map((r) => r.answerMs),
+        stopMs: runs.map((r) => r.stopMs),
+        extra: (runs[0] as (typeof runs)[number]).extra,
       };
       rows.push(row);
-      say(`  ${mode.padEnd(11)} ${policy.slice(0, 8).padEnd(9)} ts ${String(tsMs).padStart(5)} ms, answer ${String(answerMs).padStart(6)} ms, stop ${String(row.stopMs).padStart(5)} ms  extra: ${row.extra}`);
+      say(`  ${mode.padEnd(11)} ${policy.slice(0, 8).padEnd(9)} ts ${row.typescriptMs.join("/")} ms, answer ${row.answerMs.join("/")} ms, stop ${row.stopMs.join("/")} ms  extra: ${row.extra}`);
     }
   }
   return { deadlineMs: EXTRA_DEADLINE_MS, rows };

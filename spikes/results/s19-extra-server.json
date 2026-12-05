@@ -14,19 +14,19 @@
  "today": {
   "groot def card src/Card.tsx:9": {
    "exit": 0,
-   "ms": 158,
+   "ms": 78,
    "stdout": "card → src/env.d.ts:2:20\n  const classes: { readonly [key: string]: string };\n(no body: the server has no symbol at the definition)",
    "stderr": ""
   },
   "groot hover card src/Card.tsx:9": {
    "exit": 0,
-   "ms": 101,
+   "ms": 76,
    "stdout": "string",
    "stderr": ""
   },
   "groot def styles.card": {
    "exit": 1,
-   "ms": 105,
+   "ms": 84,
    "stdout": "",
    "stderr": "groot: no symbol named \"styles.card\"; try: groot symbols card"
   },
@@ -34,23 +34,23 @@
    "exit": 1,
    "ms": 37,
    "stdout": "",
-   "stderr": "groot: no provider for .css (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx .py .pyi .java)"
+   "stderr": "groot: no provider for .css (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx)"
   },
   "groot outline src/Card.module.css": {
    "exit": 1,
-   "ms": 46,
+   "ms": 35,
    "stdout": "",
-   "stderr": "groot: no provider for .css (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx .py .pyi .java)"
+   "stderr": "groot: no provider for .css (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx)"
   },
   "groot check src/Card.tsx": {
    "exit": 0,
-   "ms": 1344,
+   "ms": 1241,
    "stdout": "clean: src/Card.tsx",
    "stderr": ""
   },
   "groot status": {
    "exit": 0,
-   "ms": 38,
+   "ms": 40,
    "stdout": "groot 0.7.0 · node 24.18.1\nlanguage servers for <proj> (found, not started):\nTypeScript\n  tsgo  first · TS 7.0.2 · bundled · <repo>/node_modules/@typescript/typescript-darwin-arm64/lib/tsc\n  typescript-language-server  fallback · TS 6.0.3 (bundled) · bundled · <repo>/node_modules/typescript-language-server/lib/cli.mjs",
    "stderr": ""
   }
@@ -79,13 +79,13 @@
   },
   "coldFirstAnswerMs": {
    "runs": [
-    78,
-    71,
-    70,
-    81,
-    76
+    107,
+    66,
+    65,
+    66,
+    65
    ],
-   "median": 76
+   "median": 66
   },
   "coldFirstAnswerVerdicts": [
    "works",
@@ -96,23 +96,23 @@
   ],
   "coldFirstRightAnswerMs": {
    "runs": [
-    78,
-    71,
-    70,
-    81,
-    76
+    107,
+    66,
+    65,
+    66,
+    65
    ],
-   "median": 76
+   "median": 66
   },
   "stopMs": {
    "runs": [
     3,
-    9,
     2,
     2,
-    3
+    2,
+    2
    ],
-   "median": 3
+   "median": 2
   },
   "rssMb": 66,
   "readiness": {
@@ -120,12 +120,12 @@
    "withTypeScriptNumbers": {
     "quietMs": 500,
     "capMs": 15000,
-    "coldFirstAnswerMs": 15077,
-    "waitedMs": 15074,
+    "coldFirstAnswerMs": 15067,
+    "waitedMs": 15064,
     "warmingNoteMs": 15000
    },
    "withZeroCap": {
-    "coldFirstAnswerMs": 76
+    "coldFirstAnswerMs": 66
    }
   },
   "requests": [
@@ -172,14 +172,14 @@
     "id": "def styles.missing (no such class)",
     "method": "textDocument/definition",
     "verdict": "empty (right: no such class)",
-    "warmMs": 2,
+    "warmMs": 1,
     "answer": []
    },
    {
     "id": "def on the import path",
     "method": "textDocument/definition",
     "verdict": "wrong shape (the right file as a bare path, not a file: URI)",
-    "warmMs": 2,
+    "warmMs": 1,
     "answer": [
      {
       "file": "(not a file URI) <proj>/src/Card.module.css",
@@ -198,14 +198,14 @@
     "id": "def Card (a TypeScript symbol)",
     "method": "textDocument/definition",
     "verdict": "empty (right: not a CSS Modules name)",
-    "warmMs": 2,
+    "warmMs": 1,
     "answer": []
    },
    {
     "id": "hover styles.card",
     "method": "textDocument/hover",
     "verdict": "works",
-    "warmMs": 2,
+    "warmMs": 1,
     "answer": "/*The card box. */\n.card {\n  padding: var(--space);\n  border: 1px solid var(--brand);\n}",
     "grootTool": {
      "name": "lsp_hover",
@@ -218,14 +218,14 @@
     "id": "hover Card (a TypeScript symbol)",
     "method": "textDocument/hover",
     "verdict": "empty (right: not a CSS Modules name)",
-    "warmMs": 2,
+    "warmMs": 1,
     "answer": ""
    },
    {
     "id": "references of styles.card (from TSX)",
     "method": "textDocument/references",
     "verdict": "unsupported (not in the capabilities)",
-    "warmMs": 2,
+    "warmMs": 1,
     "answer": "Unhandled method textDocument/references",
     "grootTool": {
      "name": "lsp_references",
@@ -238,11 +238,11 @@
     "id": "references of .card (from the CSS rule)",
     "method": "textDocument/references",
     "verdict": "unsupported (not in the capabilities)",
-    "warmMs": 2,
+    "warmMs": 1,
     "answer": "Unhandled method textDocument/references",
     "grootTool": {
      "name": "lsp_references",
-     "ms": 2,
+     "ms": 1,
      "isError": true,
      "text": "Unhandled method textDocument/references"
     }
@@ -255,7 +255,7 @@
     "answer": "Unhandled method textDocument/rename",
     "grootTool": {
      "name": "lsp_rename",
-     "ms": 3,
+     "ms": 2,
      "isError": true,
      "text": "rename refused by the server: Unhandled method textDocument/rename"
     }
@@ -277,18 +277,18 @@
     "id": "document symbols of the TSX file",
     "method": "textDocument/documentSymbol",
     "verdict": "unsupported (not in the capabilities)",
-    "warmMs": 2,
+    "warmMs": 1,
     "answer": "Unhandled method textDocument/documentSymbol"
    },
    {
     "id": "diagnostics of the TSX file (styles.missing)",
     "method": "textDocument/diagnostic",
     "verdict": "unsupported (not in the capabilities)",
-    "warmMs": 2,
+    "warmMs": 1,
     "answer": "Unhandled method textDocument/diagnostic",
     "grootTool": {
      "name": "lsp_diagnostics",
-     "ms": 30005,
+     "ms": 30004,
      "isError": false,
      "text": "src/Card.tsx — not finished\n(the type check did not finish in 30 s; errors may be missing)"
     }
@@ -296,12 +296,12 @@
   ],
   "otherCommands": {
    "lsp_workspace_symbol": {
-    "ms": 21,
+    "ms": 10,
     "isError": true,
     "text": "this language server has no workspace symbol support; use rg"
    },
    "symbol_brief": {
-    "ms": 3,
+    "ms": 2,
     "isError": true,
     "text": "Unhandled method textDocument/references"
    }
@@ -789,38 +789,38 @@
  "cost": {
   "aloneMs": {
    "runs": [
-    34,
-    31,
+    33,
     30,
     30,
     30,
+    29,
+    29,
+    29,
     31,
-    30,
-    31,
-    31,
-    31
+    32,
+    29
    ],
-   "median": 31
+   "median": 30
   },
   "bothMs": {
    "runs": [
-    66,
+    63,
+    63,
     65,
     64,
     64,
     65,
-    65,
-    65,
+    67,
     66,
     66,
-    65
+    66
    ],
    "median": 65
   },
-  "stopAloneMs": 2,
+  "stopAloneMs": 3,
   "stopBothMs": 2,
   "rssMb": {
-   "typescript": 54,
+   "typescript": 55,
    "cssmodules": 63
   }
  },
@@ -850,128 +850,284 @@
    {
     "mode": "ok",
     "policy": "wait for every server (today's timeouts)",
-    "typescriptMs": 80,
     "typescriptAnswered": true,
-    "answerMs": 80,
-    "extra": "answered",
-    "stopMs": 6
+    "typescriptMs": [
+     131,
+     92,
+     79
+    ],
+    "answerMs": [
+     131,
+     92,
+     79
+    ],
+    "stopMs": [
+     7,
+     8,
+     6
+    ],
+    "extra": "answered"
    },
    {
     "mode": "ok",
     "policy": "deadline 1000 ms for the extra server",
-    "typescriptMs": 79,
     "typescriptAnswered": true,
-    "answerMs": 79,
-    "extra": "answered",
-    "stopMs": 6
+    "typescriptMs": [
+     66,
+     66,
+     70
+    ],
+    "answerMs": [
+     66,
+     66,
+     70
+    ],
+    "stopMs": [
+     8,
+     5,
+     6
+    ],
+    "extra": "answered"
    },
    {
     "mode": "missing",
     "policy": "wait for every server (today's timeouts)",
-    "typescriptMs": 75,
     "typescriptAnswered": true,
-    "answerMs": 75,
-    "extra": "fake-missing: no-such-server-s19 not found (node_modules/.bin, PATH)",
-    "stopMs": 7
+    "typescriptMs": [
+     173,
+     64,
+     79
+    ],
+    "answerMs": [
+     173,
+     64,
+     79
+    ],
+    "stopMs": [
+     17,
+     7,
+     8
+    ],
+    "extra": "fake-missing: no-such-server-s19 not found (node_modules/.bin, PATH)"
    },
    {
     "mode": "missing",
     "policy": "deadline 1000 ms for the extra server",
-    "typescriptMs": 65,
     "typescriptAnswered": true,
-    "answerMs": 65,
-    "extra": "fake-missing: no-such-server-s19 not found (node_modules/.bin, PATH)",
-    "stopMs": 6
+    "typescriptMs": [
+     69,
+     72,
+     65
+    ],
+    "answerMs": [
+     69,
+     72,
+     65
+    ],
+    "stopMs": [
+     7,
+     9,
+     6
+    ],
+    "extra": "fake-missing: no-such-server-s19 not found (node_modules/.bin, PATH)"
    },
    {
     "mode": "exit",
     "policy": "wait for every server (today's timeouts)",
-    "typescriptMs": 62,
     "typescriptAnswered": true,
-    "answerMs": 62,
-    "extra": "fake-exit server exited during start",
-    "stopMs": 4
+    "typescriptMs": [
+     71,
+     68,
+     60
+    ],
+    "answerMs": [
+     71,
+     68,
+     60
+    ],
+    "stopMs": [
+     10,
+     8,
+     8
+    ],
+    "extra": "fake-exit server exited during start"
    },
    {
     "mode": "exit",
     "policy": "deadline 1000 ms for the extra server",
-    "typescriptMs": 66,
     "typescriptAnswered": true,
-    "answerMs": 66,
-    "extra": "fake-exit server exited during start",
-    "stopMs": 20
+    "typescriptMs": [
+     44,
+     48,
+     40
+    ],
+    "answerMs": [
+     44,
+     48,
+     40
+    ],
+    "stopMs": [
+     27,
+     3,
+     1007
+    ],
+    "extra": "fake-exit server exited during start"
    },
    {
     "mode": "delay:300",
     "policy": "wait for every server (today's timeouts)",
-    "typescriptMs": 80,
     "typescriptAnswered": true,
-    "answerMs": 345,
-    "extra": "answered",
-    "stopMs": 26
+    "typescriptMs": [
+     41,
+     74,
+     61
+    ],
+    "answerMs": [
+     335,
+     351,
+     333
+    ],
+    "stopMs": [
+     9,
+     12,
+     8
+    ],
+    "extra": "answered"
    },
    {
     "mode": "delay:300",
     "policy": "deadline 1000 ms for the extra server",
-    "typescriptMs": 74,
     "typescriptAnswered": true,
-    "answerMs": 335,
-    "extra": "answered",
-    "stopMs": 5
+    "typescriptMs": [
+     62,
+     68,
+     61
+    ],
+    "answerMs": [
+     350,
+     335,
+     334
+    ],
+    "stopMs": [
+     5,
+     6,
+     5
+    ],
+    "extra": "answered"
    },
    {
     "mode": "delay:3000",
     "policy": "wait for every server (today's timeouts)",
-    "typescriptMs": 71,
     "typescriptAnswered": true,
-    "answerMs": 3040,
-    "extra": "answered",
-    "stopMs": 5
+    "typescriptMs": [
+     62,
+     45,
+     48
+    ],
+    "answerMs": [
+     3046,
+     3037,
+     3040
+    ],
+    "stopMs": [
+     8,
+     5,
+     31
+    ],
+    "extra": "answered"
    },
    {
     "mode": "delay:3000",
     "policy": "deadline 1000 ms for the extra server",
-    "typescriptMs": 50,
     "typescriptAnswered": true,
-    "answerMs": 1002,
-    "extra": "no answer in 1000 ms",
-    "stopMs": 6
+    "typescriptMs": [
+     42,
+     91,
+     62
+    ],
+    "answerMs": [
+     1002,
+     1002,
+     1003
+    ],
+    "stopMs": [
+     8,
+     6,
+     7
+    ],
+    "extra": "no answer in 1000 ms"
    },
    {
     "mode": "no-init",
     "policy": "wait for every server (today's timeouts)",
-    "typescriptMs": 50,
     "typescriptAnswered": true,
-    "answerMs": 30006,
-    "extra": "fake-no-init server did not answer initialize in time",
-    "stopMs": 3
+    "typescriptMs": [
+     70
+    ],
+    "answerMs": [
+     30008
+    ],
+    "stopMs": [
+     9
+    ],
+    "extra": "fake-no-init server did not answer initialize in time"
    },
    {
     "mode": "no-init",
     "policy": "deadline 1000 ms for the extra server",
-    "typescriptMs": 34,
     "typescriptAnswered": true,
-    "answerMs": 1000,
-    "extra": "no answer in 1000 ms",
-    "stopMs": 3
+    "typescriptMs": [
+     44,
+     47,
+     48
+    ],
+    "answerMs": [
+     1001,
+     1000,
+     1001
+    ],
+    "stopMs": [
+     10,
+     9,
+     10
+    ],
+    "extra": "no answer in 1000 ms"
    },
    {
     "mode": "no-answer",
     "policy": "wait for every server (today's timeouts)",
-    "typescriptMs": 34,
     "typescriptAnswered": true,
-    "answerMs": 40031,
-    "extra": "textDocument/definition timed out after 40 s; the server may be overloaded or stuck. Retry, or narrow the request.",
-    "stopMs": 2004
+    "typescriptMs": [
+     43
+    ],
+    "answerMs": [
+     40043
+    ],
+    "stopMs": [
+     2003
+    ],
+    "extra": "textDocument/definition timed out after 40 s; the server may be overloaded or stuck. Retry, or narrow the request."
    },
    {
     "mode": "no-answer",
     "policy": "deadline 1000 ms for the extra server",
-    "typescriptMs": 40,
     "typescriptAnswered": true,
-    "answerMs": 1002,
-    "extra": "no answer in 1000 ms",
-    "stopMs": 2012
+    "typescriptMs": [
+     33,
+     33,
+     33
+    ],
+    "answerMs": [
+     999,
+     1000,
+     1000
+    ],
+    "stopMs": [
+     2002,
+     2003,
+     2008
+    ],
+    "extra": "no answer in 1000 ms"
    }
   ]
  },
@@ -1026,13 +1182,13 @@
   },
   "coldFirstAnswerMs": {
    "runs": [
-    90,
-    93,
-    91,
-    91,
-    92
+    115,
+    88,
+    85,
+    85,
+    85
    ],
-   "median": 91
+   "median": 85
   },
   "coldFirstAnswerVerdicts": [
    "empty",
@@ -1043,23 +1199,23 @@
   ],
   "coldFirstRightAnswerMs": {
    "runs": [
-    113,
-    115,
-    114,
-    114,
-    114
+    138,
+    111,
+    108,
+    108,
+    107
    ],
-   "median": 114
+   "median": 108
   },
   "stopMs": {
    "runs": [
-    3,
-    3,
-    3,
-    3,
-    3
+    2,
+    2,
+    2,
+    2,
+    2
    ],
-   "median": 3
+   "median": 2
   },
   "rssMb": 79,
   "readiness": {
@@ -1067,12 +1223,12 @@
    "withTypeScriptNumbers": {
     "quietMs": 500,
     "capMs": 15000,
-    "coldFirstAnswerMs": 15092,
-    "waitedMs": 15091,
+    "coldFirstAnswerMs": 15085,
+    "waitedMs": 15082,
     "warmingNoteMs": 15000
    },
    "withZeroCap": {
-    "coldFirstAnswerMs": 91
+    "coldFirstAnswerMs": 85
    }
   },
   "requests": [
@@ -1080,7 +1236,7 @@
     "id": "def var(--brand) in the CSS Module",
     "method": "textDocument/definition",
     "verdict": "works",
-    "warmMs": 1,
+    "warmMs": 2,
     "answer": [
      {
       "file": "src/tokens.css",
@@ -1178,7 +1334,7 @@
   ],
   "otherCommands": {
    "lsp_workspace_symbol": {
-    "ms": 9,
+    "ms": 10,
     "isError": true,
     "text": "this language server has no workspace symbol support; use rg"
    },
@@ -1190,11 +1346,9 @@
   }
  },
  "log": [
-  "error: [lsp:css-variables] exited unexpectedly (code 1, signal -)",
-  "error: [lsp:css-variables] css-variables server crashed twice; the server stays down",
-  "error: tool raw failed: css-variables server crashed twice:\n<proj>/node_modules/css-variables-language-server/dist/index.js:308\n        await (0, import_fast_glob.default)(settings.lookupFiles, {\n                                                     ^\nTypeError: Cannot read properties of null (reading 'lookupFiles')\n    at CSSVariableManager.parseAndSyncVariables (<proj>/node_modules/css-variables-language-server/dist/index.js:308:54)\n    at <proj>/node_modules/css-variables-language-server/dist/index.js:420:22\nNode.js v24.18.1",
-  "error: tool raw failed: css-variables server crashed twice:\n<proj>/node_modules/css-variables-language-server/dist/index.js:308\n        await (0, import_fast_glob.default)(settings.lookupFiles, {\n                                                     ^\nTypeError: Cannot read properties of null (reading 'lookupFiles')\n    at CSSVariableManager.parseAndSyncVariables (<proj>/node_modules/css-variables-language-server/dist/index.js:308:54)\n    at <proj>/node_modules/css-variables-language-server/dist/index.js:420:22\nNode.js v24.18.1\n(it failed soon after its start; groot tries a new start in 10 s)",
-  "error: tool lsp_references failed: Unhandled method textDocument/references",
-  "error: tool symbol_brief failed: Unhandled method textDocument/references"
+  "error: tool raw failed: fake-missing: no-such-server-s19 not found (node_modules/.bin, PATH)",
+  "error: [lsp:fake-exit] exited unexpectedly (code 1, signal -)",
+  "error: tool raw failed: fake-exit server exited during start\nfake-server: cannot start",
+  "error: tool raw failed: fake-no-init server did not answer initialize in time"
  ]
 }

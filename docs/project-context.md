@@ -1393,7 +1393,7 @@ Items:
 
 Why: step 6 (`extra-servers`) wants known extra servers and custom servers by config. Two things were open: how good a server is that gets standard LSP requests only, and how groot shows the answers of two servers for one place without guessing.
 
-Method: the script `spikes/s19-extra-server.ts` (raw data `spikes/results/s19-extra-server.json`, $0, no agent runs). It builds a scratch project (two TSX files, one CSS Module, one tokens CSS file, a `declare module "*.module.css"` line) and installs the servers into it. The servers run through groot's own client, core and tools: a generic provider made in the spike from "name + extensions + command", next to the unchanged TypeScript provider (tsgo 7.0.2). One spike-only tool sends a raw request, so every measure has the raw answer and the text groot prints today. `cssmodules-language-server` 1.5.2, `css-variables-language-server` 2.8.4, macOS arm64, Bun 1.4.6, times in one process (a new core and server per cold run), median of 5 (cost: of 10). Context7 has no entry for the CSS Modules server; the start facts come from the package's own README and code (bin `cssmodules-language-server`, stdio with no arguments).
+Method: the script `spikes/s19-extra-server.ts` (raw data `spikes/results/s19-extra-server.json`, $0, no agent runs). It builds a scratch project (two TSX files, one CSS Module, one tokens CSS file, a `declare module "*.module.css"` line) and installs the servers into it. The servers run through groot's own client, core and tools: a generic provider made in the spike from "name + extensions + command", next to the unchanged TypeScript provider (tsgo 7.0.2). One spike-only tool sends a raw request, so every measure has the raw answer and the text groot prints today. `cssmodules-language-server` 1.5.2, `css-variables-language-server` 2.8.4, macOS arm64, Bun 1.4.6, times in one process (a new core and server per cold run), median of 5 (cost: of 10; the bad-server cells three runs each, the two long timeouts once). Context7 has no entry for the CSS Modules server; the start facts come from the package's own README and code (bin `cssmodules-language-server`, stdio with no arguments).
 
 **Today (groot 0.7.0 in the shell, TypeScript only).** `groot def card src/Card.tsx:9` on `styles.card` answers `src/env.d.ts:2:20  const classes: …` and `groot hover` answers `string`: true for TypeScript, useless for the agent. `groot def styles.card` by name: "no symbol named". `groot check` is clean also for `styles.missing`.
 
@@ -1402,9 +1402,9 @@ Method: the script `spikes/s19-extra-server.ts` (raw data `spikes/results/s19-ex
 - Definition: `styles.card` works (the rule, `Card.module.css:2`); `styles.cardHeader` works (the `.card-header` rule); `styles["card-header"]` is empty (a gap of the server); `styles.missing` and a TypeScript name are empty, which is right; on the import path it gives the right file, but as a bare path where LSP wants a `file:` URI (groot's `def` printed it correctly anyway).
 - Hover on `styles.card` works: the rule with its comment.
 - References, rename, document symbols, diagnostics: not supported. These are "not available", not failures.
-- Cost: first answer of a new process 76 ms (70-81), a warm answer 2 ms, 66 MB, stop 3 ms.
+- Cost: first answer of a new process 66 ms (65-107), a warm answer 1-2 ms, 66 MB, stop 2 ms.
 - So the answers are right for what the server declares: 4 of 5 definition places, hover, and no wrong target. The problems are in groot's layer around it:
-  - **Readiness.** The server sends no progress and no diagnostics. With the TypeScript provider's numbers, groot's rule waits the whole cap: the first answer took 15,077 ms. With a zero cap it took 76 ms, and every answer then carries a false note ("the language server was still loading after 0.0 s").
+  - **Readiness.** The server sends no progress and no diagnostics. With the TypeScript provider's numbers, groot's rule waits the whole cap: the first answer took 15,067 ms. With a zero cap it took 66 ms, and every answer then carries a false note ("the language server was still loading after 0.0 s").
   - **Capabilities are not checked everywhere.** `refs` and `brief` print the raw error `Unhandled method textDocument/references`; `rename` prints "rename refused by the server: Unhandled method textDocument/rename". Only `outline` and `symbols` say "no … support".
   - **`check` waits 30 s** ("the type check did not finish in 30 s") for a server that never sends diagnostics. Push diagnostics have no capability in LSP, so groot cannot know this from the server.
 
@@ -1417,15 +1417,15 @@ Method: the script `spikes/s19-extra-server.ts` (raw data `spikes/results/s19-ex
 - **Only the two labelled ways follow the owner's rule** (several matches are listed, never picked). Merged by place is the same answer with fewer lines. It costs about 33 characters more per place than the "extra first" guess.
 - The package's README names the same problem for editors ("there can be races" between two servers) and its only advice is to switch one answer off by hand.
 - **Name lookup.** An extra server has no workspace symbol search, so it can be asked only at a place (`groot def card src/Card.tsx:9`, or after `grep`). `groot def styles.card` cannot reach it.
-- **Start cost and memory.** One cold `def`: TypeScript alone 31 ms, both servers in parallel 65 ms. So the extra server sets the time (+34 ms), inside the rule set before the run (at most +20% or +100 ms). Memory: tsgo 54 MB plus 63 MB. Stop: 2 ms in both arms.
+- **Start cost and memory.** One cold `def`: TypeScript alone 30 ms, both servers in parallel 65 ms. So the extra server sets the time (+35 ms), inside the rule set before the run (at most +20% or +100 ms). Memory: tsgo 55 MB plus 63 MB. Stop: 2-3 ms in both arms.
 - **Document sync.** Each server has its own open-document state in groot. After one line was added on disk to the TSX file and to the CSS file, between two calls of long-lived servers, both answered right (the CSS Modules answer moved from line 2 to line 3).
-- **A bad extra server** (a fake server next to TypeScript; TypeScript itself answered in 34-80 ms every time):
-  - binary missing, or the process exits at start: no delay (62-75 ms), with a one-line reason;
-  - an answer after 3 s: the whole answer waits 3,040 ms;
-  - no answer to `initialize`: 30,006 ms (the start timeout);
-  - no answer to the request: 40,031 ms (the request timeout), and the stop takes 2 s more (the polite shutdown waits);
-  - with a deadline of 1,000 ms for the extra server (the prototype): the TypeScript answer is out at 1,000-1,002 ms in all three slow cases, with a line that names the server that did not answer. The hung server still costs 2 s at exit, so a server that missed the deadline must be killed, not asked to shut down.
-  - The healthy servers answer cold in 76 and 113 ms, so 1 s leaves room. Tailwind's server needed 1,454 ms and 484 MB in the earlier probe: it does not fit a one-call process.
+- **A bad extra server** (a fake server next to TypeScript; TypeScript itself answered in 33-173 ms in every run):
+  - binary missing, or the process exits at start: no delay (the answer is out when TypeScript answers), with a one-line reason;
+  - an answer after 3 s: the whole answer waits 3,037-3,046 ms;
+  - no answer to `initialize`: 30,008 ms (the start timeout);
+  - no answer to the request: 40,043 ms (the request timeout), and the stop takes 2 s more (the polite shutdown waits);
+  - with a deadline of 1,000 ms for the extra server (the prototype): the TypeScript answer is out at 999-1,003 ms in all three slow cases, with a line that names the server that did not answer. The server that hangs on requests still costs 2 s at exit (2,002-2,008 ms), so a server that missed the deadline must be killed, not asked to shut down.
+  - The healthy servers give their first right answer in 66 and 108 ms, so 1 s leaves room. Tailwind's server needed 1,454 ms and 484 MB in the earlier probe: it does not fit a one-call process.
 
 **3. What a generic path needs in the code.** The spike's generic provider is about 50 lines. What it had to fill in, sorted:
 - **Needed for any server, and a declaration can hold it:** name, file extensions, command and arguments, initialization options, the answer to `workspace/configuration`. Also a language id per file (`typescriptreact`, `css`): one shared table by extension is enough.
@@ -1439,10 +1439,10 @@ Method: the script `spikes/s19-extra-server.ts` (raw data `spikes/results/s19-ex
   - capabilities that a server registers after the start: groot answers `client/registerCapability` with null and reads capabilities only from `initialize` (Tailwind registers hover this way in the earlier probe; not run here).
 - **The structure:** one file has one provider today (`ProviderRegistry.providerFor` takes the first that claims it) and a tool gets one server (`ctx.server(file)`). An extra server is not a second provider: it is a second server for the same file, asked only for position requests. A real path needs: a list of extra servers per file, the fan-out in `def` and `hover`, the merge in their formatters, a deadline with a kill, a capability check before every request, and `locate` for `groot status` (the spike's `locate` found both servers in the project's `node_modules/.bin` and reported a missing one with the places checked).
 
-**4. A second server: CSS variables.** Definition and hover of `var(--brand)` work from a CSS file and from a string in TSX (to `tokens.css:2`, value `#0a7`); warm 1-2 ms, 79 MB. References, rename, symbols, diagnostics: not supported. But "standard requests only" does not hold for its start:
+**4. A second server: CSS variables.** Definition and hover of `var(--brand)` work from a CSS file and from a string in TSX (to `tokens.css:2`, value `#0a7`); warm 1-2 ms, 79 MB, stop 2 ms. References, rename, symbols, diagnostics: not supported. But "standard requests only" does not hold for its start:
 - it needs `--stdio`, and it needs an object as the `workspace/configuration` answer. With `null` it crashes; groot restarts it once, it crashes again and stays down.
-- **It builds its index in the background and says nothing.** In 5 of 5 cold runs the first answer (after 89 ms) was empty; the same request was right 113 ms after the start. The project has two CSS files; on a large project the gap is longer. An empty answer from a server that is still loading looks the same as "nothing there". In a one-call process every call is the first call.
-- Under the TypeScript readiness numbers it waits 15,090 ms, as in 1.
+- **It builds its index in the background and says nothing.** In 5 of 5 cold runs the first answer (after 85 ms) was empty; the same request was right 108 ms (107-138) after the start. The project has two CSS files; on a large project the gap is longer. An empty answer from a server that is still loading looks the same as "nothing there". In a one-call process every call is the first call.
+- Under the TypeScript readiness numbers it waits 15,085 ms, as in 1.
 
 **Answers.**
 1. Good for the requests the server declares, and only for those. An extra server of this kind adds `def` and `hover` at a place; nothing else.
@@ -1451,7 +1451,7 @@ Method: the script `spikes/s19-extra-server.ts` (raw data `spikes/results/s19-ex
 4. No: the second server already needed two start facts and has a silent index. Two servers, two different shapes.
 
 **Recommendation for item 6 (`extra-servers`): build smaller.**
-- **Build:** extra servers as a small, separate idea next to providers. An extra server is asked together with the language's server, only for `def` and `hover` at a place, only for requests in its capabilities. Known servers only, each one an entry in the code with its tested facts; found in the project's `node_modules/.bin`, then PATH; never bundled, never downloaded. Start with one: CSS Modules (no index, 76 ms, 66 MB, right answers).
+- **Build:** extra servers as a small, separate idea next to providers. An extra server is asked together with the language's server, only for `def` and `hover` at a place, only for requests in its capabilities. Known servers only, each one an entry in the code with its tested facts; found in the project's `node_modules/.bin`, then PATH; never bundled, never downloaded. Start with one: CSS Modules (no index, 66 ms, 66 MB, right answers).
 - **Wait with CSS variables** until the silent index has an answer (an entry could hold a settle time; that needs a larger project to measure). **Not Tailwind** in the shell (1.4 s, 484 MB, hover only).
 - **Do not build now:** custom servers by config (`groot server add`, `groot server list`) and `groot server install`. Reasons: a line "name + extensions + command" was not enough for the second server tried; groot cannot know when an unknown server is ready, so its answers would be slow or silently empty; and nothing in the usage data asks for a server that is not on the known list.
 - **The locked decision "No config file. Only env vars." can stay.** The known list needs no config. One env var is enough, for example `GROOT_EXTRA_SERVERS=off` (or a list of names). If custom servers are wanted later, the smallest config that works is, per server: name, extensions, command with arguments, and optional initialization options, configuration answer and settle time. One env var with JSON could hold it, but it is the same for every project of the user and hard to quote; a small file in the project root is the honest form. That is the point where the locked decision would change, and it needs a real case first.
@@ -1484,6 +1484,7 @@ Method: the script `spikes/s19-extra-server.ts` (raw data `spikes/results/s19-ex
 - No agents were run, so this says nothing about value: whether an agent asks `groot def` on `styles.card` instead of `rg '\.card' Card.module.css` is a question for the item itself. The usage data is thin here (5 projects of the owner use CSS Modules; styling is mostly Tailwind classes in TSX).
 - Combining `refs` or `rename` of two servers was not tested: neither server has them. The proposal keeps both on the language's server.
 - Tailwind, SCSS and dynamic capability registration were not run. The deadline of 1 s is the prototype's number, not a tuned one.
+- Single slow runs happen and are not explained: in the bad-server phase TypeScript once took 173 ms against a usual 33-90 ms, and one stop of 21 deadline runs took 1.0 s. Other runs of the same phase showed TypeScript at about 0.5 s twice in 36 runs, with a dead extra server, so not caused by it.
 - The verdict rules were set before the first run (see `design.md` of the change).
 
 Recommendation: build `extra-servers` smaller, as above; the config file and the install command leave the item. The decision is the owner's.
