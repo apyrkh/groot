@@ -93,16 +93,23 @@ function foundLine(e: EngineFound, root: string | undefined, home: string | unde
   return `  ${e.name}  ${parts.join(" · ")} · ${showPath(e.path, root, home)}`;
 }
 
+/** The command that sends a request to an extra server. */
+const COMMAND: Record<string, string> = { definition: "def", hover: "hover" };
+
 function foundLines(
   p: ProviderFound,
   root: string | undefined,
   home: string | undefined,
 ): string[] {
-  const head = p.structureOnly
-    ? `${p.label} (structure only: outline, at, grep)`
-    : p.settings.length > 0
-      ? `${p.label} (set: ${p.settings.join(" ")})`
-      : p.label;
+  const head = p.extra
+    ? p.extra.off
+      ? `${p.label} (extra server, off: GROOT_EXTRA_SERVERS=off)`
+      : `${p.label} (extra server: ${p.extra.requests.map((r) => COMMAND[r] ?? r).join(" and ")} at a place)`
+    : p.structureOnly
+      ? `${p.label} (structure only: outline, at, grep)`
+      : p.settings.length > 0
+        ? `${p.label} (set: ${p.settings.join(" ")})`
+        : p.label;
   return [head, ...p.engines.map((e) => foundLine(e, root, home))];
 }
 

@@ -74,9 +74,10 @@ export interface EngineSetup {
   /**
    * Readiness strategy. Missing: the A5 rule (progress, else first push). `pull-diagnostics`:
    * ready when the server answered `textDocument/diagnostic` for every document groot opened
-   * (used only when the server has the pull capability).
+   * (used only when the server has the pull capability). `initialize`: ready once `initialize`
+   * returned, for a server that sends neither progress nor diagnostics.
    */
-  readiness?: "pull-diagnostics";
+  readiness?: "pull-diagnostics" | "initialize";
   /**
    * True when the server finds implementations in other projects only when asked from a file
    * that uses the symbol. `lsp_definition` with `kind: implementation` then also asks from the
@@ -271,6 +272,32 @@ export interface StructureProvider {
   locate(runtime: Runtime): EngineLocation & { name: string };
   /** The structure of a file's text. Loads the parser on first use. */
   outline(text: string, runtime: Runtime): Promise<StructureOutline>;
+}
+
+/** A request an extra server may get at a place. */
+export type ExtraRequest = "definition" | "hover";
+
+/**
+ * A known server asked next to the language's server, for a request at a place in a file the
+ * language claims (for example CSS Modules for `styles.card` in a TSX file). It serves no file
+ * alone and gets no other request.
+ */
+export interface ExtraServer {
+  /** Short name: the label of its answers and its registry id. */
+  readonly name: string;
+  /** Display name for `groot status`. */
+  readonly label: string;
+  /** Extensions of the files it is asked for, with the dot, lower case. */
+  readonly extensions: readonly string[];
+  /** The binary, looked up in the root's `node_modules/.bin`, then on PATH. */
+  readonly command: string;
+  readonly args: readonly string[];
+  /** How to get it, one command for `groot status`. */
+  readonly install: string;
+  /** The requests it is asked for; sent only when its capabilities have them too. */
+  readonly requests: readonly ExtraRequest[];
+  /** True when a file with this text can have an answer of the server. Cheap. Missing: always. */
+  wants?(text: string): boolean;
 }
 
 export interface LanguageProvider {

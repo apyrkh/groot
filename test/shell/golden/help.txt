@@ -37,4 +37,5 @@ Exit 0: answer (grep with no hits prints "no hits"; check found no errors).
 Exit 1: error, each line on stderr; with several targets the others are still answered.
 Exit 2: several matches; groot prints one ready command per match, run the right one.
 Exit 3: check listed errors on stdout; a file it could not check gives 1 instead.
+def and hover at a place also ask the extra servers the project has (groot status lists them; GROOT_EXTRA_SERVERS=off: never).
 A flag value is written --flag N or --flag=N. groot --version prints the version.

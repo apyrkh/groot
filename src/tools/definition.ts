@@ -3,6 +3,7 @@ import { splitLines } from "../core/position";
 import type { ToolSpec } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
 import {
+  extraArg,
   isResult,
   type LspLocation,
   type LspLocationLink,
@@ -13,7 +14,7 @@ import {
   toLocations,
   toPlace,
 } from "./common";
-import { pickBody } from "./enclosing";
+import { pickBody, structureBody } from "./enclosing";
 import {
   type DefinitionKind,
   type DefinitionTarget,
@@ -47,6 +48,7 @@ const definitionArgs: readonly ArgSpec[] = [
     default: 0,
   },
   bodyArg,
+  extraArg,
 ];
 
 const METHODS: Record<DefinitionKind, string> = {
@@ -77,8 +79,14 @@ export const definitionTool: ToolSpec = {
   async run(ctx, args) {
     const kind = args.kind as DefinitionKind;
     const offset = args.offset as number;
-    const found = await locate(ctx, args);
+    const found = await locate(
+      ctx,
+      args,
+      args.extra === true && kind === "definition" ? "definition" : undefined,
+    );
     if (isResult(found)) return found;
+    // Asked in parallel with the language server; nothing when no extra server was started.
+    const extra = found.server.askExtra(found.params);
     const { handle } = found.server;
     if (kind === "type" && !handle.caps.typeDefinition)
       return { text: NO_SUPPORT.type as string, isError: true };
@@ -183,6 +191,30 @@ export const definitionTool: ToolSpec = {
       return out;
     };
     places = await keep(places);
+    // Places of every server, merged by place: the language server's first.
+    const own = handle.provider.label.toLowerCase();
+    const extras = await extra;
+    const servers = new Map<string, string[]>();
+    const merge = (main: Place[]): Place[] => {
+      servers.clear();
+      for (const p of main) servers.set(placeKey(p), [own]);
+      const out = [...main];
+      for (const a of extras.answers) {
+        for (const loc of toLocations(a.result)) {
+          const p = toPlace(ctx, loc as LspLocation | LspLocationLink);
+          const names = servers.get(placeKey(p));
+          if (names) {
+            if (!names.includes(a.server)) names.push(a.server);
+            continue;
+          }
+          servers.set(placeKey(p), [a.server]);
+          out.push(p);
+        }
+      }
+      return out;
+    };
+    places = merge(places);
+    const ownPlace = (p: Place) => servers.get(placeKey(p))?.includes(own) === true;
     const size = pageSize(kind);
     const texts = new Map<string, string>();
     const read = async (shown: readonly Place[]) => {
@@ -194,13 +226,16 @@ export const definitionTool: ToolSpec = {
     const stale = staleFiles(found.server, places.slice(offset, offset + size), texts);
     if (stale.length > 0) {
       for (const path of stale) await handle.sync(path);
-      places = await keep(await ask());
+      places = merge(await keep(await ask()));
       texts.clear();
       await read(places.slice(offset, offset + size));
     }
+    // Labels only when places of more than one server are listed.
+    const labelled = new Set([...servers.values()].flat()).size > 1;
     const targets: DefinitionTarget[] = places.map((p, i) => ({
       ...p,
       lineText: i >= offset && i < offset + size ? lineAt(texts.get(p.path) ?? "", p.line - 1) : "",
+      ...(labelled ? { servers: servers.get(placeKey(p)) ?? [] } : {}),
     }));
     const shown = places.slice(offset, offset + size);
     const body =
@@ -212,6 +247,19 @@ export const definitionTool: ToolSpec = {
       t.line = body.place.line;
       t.column = body.place.column;
     }
+    // A place of an extra server in a file only groot's own parse reads (a CSS rule): its
+    // enclosing entry. The language server's places keep the output they had without extras.
+    let parsedBodies = 0;
+    if (args.body === true) {
+      for (let i = offset; i < Math.min(targets.length, offset + size); i++) {
+        const t = targets[i] as DefinitionTarget;
+        if (t.body || t.external || ownPlace(places[i] as Place)) continue;
+        const b = await structureBody(ctx, t.path, t.line);
+        if (!b) continue;
+        t.body = b;
+        parsedBodies++;
+      }
+    }
     return {
       text: formatDefinition({
         root: ctx.base(handle.root),
@@ -220,13 +268,14 @@ export const definitionTool: ToolSpec = {
         targets,
         kind,
         offset,
-        ...(body?.index === undefined && body ? { noBody: body.none } : {}),
+        ...(body?.index === undefined && body && parsedBodies === 0 ? { noBody: body.none } : {}),
         notes: trailer(
           [
             ...found.notes,
             ...(nameless > 0 && rule
               ? [`(${nameless} ${rule.label}${nameless === 1 ? "" : "s"} without a name left out)`]
               : []),
+            ...extras.notes,
           ],
           warmingMs,
           ctx.oneShot,

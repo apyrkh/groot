@@ -1,0 +1,6 @@
+inner → src/env.d.ts:12:20  [typescript]
+  const classes: { readonly [key: string]: string };
+inner → src/Box.module.scss:4:4  [cssmodules]
+  .inner {
+(no body: the server has no symbol at the definition)
+

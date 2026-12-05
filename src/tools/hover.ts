@@ -1,6 +1,14 @@
 import { splitLines } from "../core/position";
 import type { ToolContext, ToolSpec } from "../core/tool-core";
-import { isResult, type Located, locate, positionArgs, toLocations, toPlace } from "./common";
+import {
+  extraArg,
+  isResult,
+  type Located,
+  locate,
+  positionArgs,
+  toLocations,
+  toPlace,
+} from "./common";
 import { fileSymbols } from "./enclosing";
 import { formatHover, type HoverMembers } from "./format/hover";
 import type { OutlineNode } from "./format/outline";
@@ -79,10 +87,12 @@ async function interfaceMembers(
 
 export const hoverTool: ToolSpec = {
   name: "lsp_hover",
-  args: [...positionArgs],
+  args: [...positionArgs, extraArg],
   async run(ctx, args) {
-    const found = await locate(ctx, args);
+    const found = await locate(ctx, args, args.extra === true ? "hover" : undefined);
     if (isResult(found)) return found;
+    // Asked in parallel with the language server; nothing when no extra server was started.
+    const extra = found.server.askExtra(found.params);
     const raw = await found.server.handle.request<HoverResult | null>(
       "textDocument/hover",
       found.params,
@@ -91,13 +101,19 @@ export const hoverTool: ToolSpec = {
     const text = hoverText(raw);
     // Only after a real hover: an empty one says so and nothing more.
     const members = text.trim() === "" ? undefined : await interfaceMembers(ctx, found);
+    const extras = await extra;
     return {
       text: formatHover({
         symbol: found.symbol,
         at: found.at,
         text,
+        server: found.server.provider.label.toLowerCase(),
+        others: extras.answers.map((a) => ({
+          server: a.server,
+          text: hoverText(a.result as HoverResult | null),
+        })),
         ...(members ? { members } : {}),
-        notes: trailer(found.notes, found.server.warmingMs, ctx.oneShot),
+        notes: trailer([...found.notes, ...extras.notes], found.server.warmingMs, ctx.oneShot),
       }),
     };
   },

@@ -1,0 +1,16 @@
+/* The card box. */
+.card {
+  padding: var(--space);
+  border: 1px solid var(--brand);
+}
+.title {
+  color: var(--brand);
+}
+.card-header {
+  display: flex;
+}
+@media (min-width: 600px) {
+  .card {
+    padding: 16px;
+  }
+}

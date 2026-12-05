@@ -4,7 +4,7 @@ import { createToolCore, type ToolCore } from "./core/tool-core";
 import type { Logger } from "./logger";
 import { createTsProvider } from "./providers/ts";
 import type { LanguageProvider, StructureProvider } from "./providers/types";
-import { webStructures } from "./providers/web";
+import { extraServers, webStructures } from "./providers/web";
 import type { Runtime } from "./runtime";
 import { allTools } from "./tools";
 
@@ -38,6 +38,8 @@ export function bootCore(
     logger,
     providers,
     structures: webStructures,
+    extraServers,
+    extraServersOff: runtime.getEnv("GROOT_EXTRA_SERVERS") === "off",
     tools: allTools,
     version: pkg.version,
     ...(oneShot ? { oneShot } : {}),

@@ -1,0 +1,1 @@
+{ "compilerOptions": { "strict": true, "jsx": "preserve", "module": "ESNext", "moduleResolution": "Bundler", "target": "ES2022", "noEmit": true, "skipLibCheck": true }, "include": ["src"] }

@@ -1,0 +1,5 @@
+[fake]
+fake hover
+[fake-extra]
+.card {}
+extra hover

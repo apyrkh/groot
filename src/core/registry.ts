@@ -68,6 +68,10 @@ interface Entry {
   engine: string;
   /** Set when `acquire` threw the failure error of the failed handle. */
   failureReturned: boolean;
+  /** Kills the process while it starts (`kill`). */
+  abort: AbortController;
+  /** An extra server: outside the server budget, so it never stops a language server. */
+  extra: boolean;
 }
 
 /** A server the registry stopped, for `groot_status`. */
@@ -199,12 +203,41 @@ export class ProviderRegistry {
     return this.lease(provider, keyRoot, startFile, { purpose, engines: async () => own });
   }
 
+  /**
+   * A lease on the server of a provider that claims no file itself (an extra server), for the
+   * root of the language server that serves `startFile`; started on first use.
+   */
+  acquireFor(provider: LanguageProvider, keyRoot: string, startFile: string): Promise<Lease> {
+    if (this.disposed) throw new Error("groot is shutting down");
+    return this.lease(provider, keyRoot, startFile, undefined, true);
+  }
+
+  /**
+   * Kills the server of a key at once (SIGKILL, no `shutdown`), also while it starts, and
+   * forgets it: the next lease starts a new process. For a server that missed a deadline. With
+   * `handle`, only the entry of that handle: a newer server of the key is left alone.
+   */
+  kill(provider: LanguageProvider, keyRoot: string, handle?: ServerHandle): void {
+    const key = `${keyRoot}\0${provider.id}`;
+    const e = this.entries.get(key);
+    if (!e || (handle && e.handle !== handle)) return;
+    this.entries.delete(key);
+    this.cancelIdle(e);
+    this.deps.logger.info(`[lsp:${provider.id}] missed its deadline, killed`);
+    e.abort.abort();
+    e.start.then(
+      (h) => h.kill(),
+      () => {},
+    );
+  }
+
   /** A lease on the entry of a key, created (and its server started) on first use. */
   private async lease(
     provider: LanguageProvider,
     keyRoot: string,
     startFile: string,
     extra?: { purpose: ServerPurpose; engines: () => Promise<Engine[]> },
+    extraServer = false,
   ): Promise<Lease> {
     const key = `${keyRoot}\0${provider.id}${extra ? `\0${extra.purpose}` : ""}`;
 
@@ -246,12 +279,13 @@ export class ProviderRegistry {
       // Started again: its stop is old news.
       this.stops = this.stops.filter((r) => r.key !== key);
       let made: Entry | undefined;
+      const abort = new AbortController();
       const start = ServerHandle.start({
         ...this.deps,
         provider,
         root: keyRoot,
         startFile,
-        signal: this.disposing.signal,
+        signal: AbortSignal.any([this.disposing.signal, abort.signal]),
         ...(extra ? { engines: extra.engines } : {}),
         // Called after an await inside start, so `made` is set by then.
         onEngine: (name) => {
@@ -270,6 +304,8 @@ export class ProviderRegistry {
         lastUsedAt: this.clock.now(),
         engine: "",
         failureReturned: false,
+        abort,
+        extra: extraServer,
       };
       entry = made;
       this.entries.set(key, entry);
@@ -278,7 +314,7 @@ export class ProviderRegistry {
         (h) => {
           created.handle = h;
           // After the start: a start that fails stops no other server.
-          this.checkBudgetLater(created);
+          if (!created.extra) this.checkBudgetLater(created);
         },
         () => {},
       );
@@ -355,6 +391,7 @@ export class ProviderRegistry {
   private evictable(e: Entry, made: Entry): boolean {
     return (
       e !== made &&
+      !e.extra &&
       this.entries.get(e.key) === e &&
       e.handle?.status === "running" &&
       e.inFlight === 0 &&
@@ -372,7 +409,7 @@ export class ProviderRegistry {
   /** Entries with a live or starting process: a crashed server does not count. */
   private liveCount(): number {
     let n = 0;
-    for (const e of this.entries.values()) if (e.handle?.status !== "failed") n++;
+    for (const e of this.entries.values()) if (!e.extra && e.handle?.status !== "failed") n++;
     return n;
   }
 
@@ -394,7 +431,7 @@ export class ProviderRegistry {
     const budget = this.memoryBudgetBytes;
     if (budget === 0 || this.disposed) return;
     const running = [...this.entries.values()].filter(
-      (e) => e !== made && e.handle?.status === "running" && e.handle.pid !== undefined,
+      (e) => e !== made && !e.extra && e.handle?.status === "running" && e.handle.pid !== undefined,
     );
     if (running.length === 0) return;
     const rss = await this.deps.runtime.processTreeRss(running.map((e) => e.handle?.pid ?? 0));

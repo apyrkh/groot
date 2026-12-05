@@ -1,0 +1,9 @@
+[typescript]
+string
+[cssmodules]
+/*The card box. */
+.card {
+  padding: var(--space);
+  border: 1px solid var(--brand);
+}
+
