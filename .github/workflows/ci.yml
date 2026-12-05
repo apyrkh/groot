@@ -1,9 +1,19 @@
 name: CI
 
+# A change that touches only docs/ starts no run. docs/smoke-test.md is read by
+# a test, so it still does. README.md, CLAUDE.md and skills/ are checked by tests too.
 on:
   pull_request:
+    paths:
+      - "**"
+      - "!docs/**"
+      - "docs/smoke-test.md"
   push:
     branches: [main]
+    paths:
+      - "**"
+      - "!docs/**"
+      - "docs/smoke-test.md"
 
 jobs:
   check:
