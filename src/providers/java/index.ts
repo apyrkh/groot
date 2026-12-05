@@ -34,6 +34,7 @@ export function createJavaProvider(opts: JavaProviderOptions): LanguageProvider 
     label: "Java",
     engineLinks: [{ name: "jdtls", url: "https://github.com/eclipse-jdtls/eclipse.jdt.ls" }],
     extensions: [".java"],
+    frozen: true,
     rootMarkers: MARKERS,
     projectMarkers: MARKERS,
     ignoredDirs: JAVA_IGNORED_DIRS,

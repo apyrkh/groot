@@ -1,0 +1,30 @@
+Store: 4 implementations
+Store → src/store.ts:5:14
+  export class MemoryStore implements Store {
+Store → src/store.ts:17:33
+  export const nullStore: Store = {
+Store → src/store.ts:21:22
+  export const other = {
+Store → src/store.ts:25:20
+  const StoreClass = class implements Store {
+(2 object literals without a name left out)
+---
+formatDate: 2 refs in 1 file
+src/feed.ts
+  1:10  import { formatDate } from "./lib/date";
+  2:28  in stamp: export const stamp = () => formatDate(new Date());
+(also 3 text mentions in 2 .astro/.vue files, not checked)
+---
+formatDate — function, src/lib/date.ts:1:17
+  function formatDate(d: Date): string
+2 refs in 1 file · callers: src/feed.ts:2 stamp
+(also 3 text mentions in 2 .astro/.vue files, not checked)
+---
+Would rename formatDate → formatDay: 3 edits in 2 files (dry run, nothing written)
+src/feed.ts: 1:10, 2:28
+src/lib/date.ts: 1:17
+(also 3 text mentions in 2 .astro/.vue files, not checked, not renamed)
+---
+Would move src/lib/date.ts → src/util/date.ts: 1 edit in 1 file (dry run, nothing written)
+src/feed.ts: 1:29
+(also 2 text mentions in 2 .astro/.vue files, not checked, not updated)

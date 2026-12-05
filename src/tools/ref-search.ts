@@ -1,4 +1,5 @@
 import type { UnsearchedFile } from "../core/dependents";
+import type { UnreadMentions } from "../core/mentions";
 import type { ToolContext } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
 import {
@@ -41,6 +42,8 @@ export interface RefSearch {
   unsearched: readonly UnsearchedFile[];
   /** True when those projects cannot all stay loaded at once. */
   tooMany: boolean;
+  /** Text mentions of the name in files that no server reads. */
+  unread: UnreadMentions | undefined;
 }
 
 /**
@@ -106,5 +109,6 @@ export async function searchReferences(
       if (same) break;
     }
   }
-  return { ...cur, ask, warmingMs, unsearched, tooMany };
+  const unread = found.symbol === "" ? undefined : await ctx.unreadMentions(handle, found.symbol);
+  return { ...cur, ask, warmingMs, unsearched, tooMany, unread };
 }

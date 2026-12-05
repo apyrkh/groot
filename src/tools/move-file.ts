@@ -387,7 +387,13 @@ async function planAndWrite(
       ranges: ranges.get(w.path) ?? [],
     })),
   );
-  const mentions = near ? { ...found, lines: found.lines.filter(near.keep) } : found;
+  // With the wider search of `near`, the files no server reads are counted on the path pattern.
+  let mentions = found;
+  if (near) {
+    const { unread: _wide, ...rest } = found;
+    const unread = await ctx.unreadMentions(handle, pattern);
+    mentions = { ...rest, lines: found.lines.filter(near.keep), ...(unread ? { unread } : {}) };
+  }
 
   // No edit while other files still name the old path: the server may be behind (jdtls just
   // after a move) or blind to those files. Writing would leave them broken, so stop.

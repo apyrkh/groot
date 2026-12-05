@@ -67,6 +67,17 @@ export interface GrepFiles {
     skipped?: readonly { path: string; dir: string }[];
     walkCapped: boolean;
   }>;
+  /**
+   * The files under a folder of the root that the listing of `list` leaves out (under
+   * `node_modules`, a gitignored folder), walked on their own without skipping any folder:
+   * relative to that folder.
+   * Missing: such a folder has nothing to search.
+   */
+  listFolder?(dir: string): Promise<{
+    code: readonly string[];
+    other: readonly string[];
+    walkCapped: boolean;
+  }>;
   /** True for a file whose hits get symbols (the structure provider claims it). */
   isCode(path: string): boolean;
   /** True for a test file, by its path relative to the root. */
@@ -81,10 +92,20 @@ export interface GrepFiles {
   searcher?(): Searcher;
 }
 
+/**
+ * The provider with no ignored folders, for the walk of a folder named as an argument: a
+ * package ships its code in `dist`.
+ */
+function skipsNothing(provider: LanguageProvider): LanguageProvider {
+  const { ignoredBesideBuildFile: _beside, ...rest } = provider;
+  return { ...rest, ignoredDirs: [] };
+}
+
 /** The files of `groot grep` from the tree scan of `provider`, whose files get symbols. */
 export function grepFiles(runtime: Runtime, provider: LanguageProvider): GrepFiles {
   return {
     list: (root) => listTextFiles(runtime, provider, root),
+    listFolder: (dir) => listTextFiles(runtime, skipsNothing(provider), dir),
     isCode: (path) => provider.languageIdFor(path) !== undefined,
     isTest: (rel) => provider.isTestFile?.(rel) ?? false,
     read: (path) => readTextFile(runtime, path),
@@ -296,6 +317,7 @@ export async function grepCommand(
   // does), and even when it is a test file.
   for (const abs of files)
     add(isInside(abs, root) ? relative(root, abs) : abs, g.isCode(abs), false);
+  let folderCapped = false;
   for (const folder of folders) {
     const before = chosen.size;
     for (const [list, code] of [
@@ -310,6 +332,27 @@ export async function grepCommand(
       if (!isInside(resolve(root, rel), folder.abs)) continue;
       if (isInside(folder.abs, resolve(root, dir))) add(rel, g.isCode(rel), g.isTest(rel));
       else unnamed.push({ rel, dir });
+    }
+    // A folder the listing leaves out (`node_modules/x`, a gitignored folder), named as an
+    // argument: walked on its own, as a file named as an argument is searched.
+    if (
+      g.listFolder &&
+      paths.length > 0 &&
+      chosen.size === before &&
+      folder.abs !== root &&
+      isInside(folder.abs, root) &&
+      !listedUnder(chosen, root, folder.abs)
+    ) {
+      const own = await g.listFolder(folder.abs);
+      for (const [list, code] of [
+        [own.code, true],
+        [own.other, false],
+      ] as const)
+        for (const rel of list) {
+          const inRoot = relative(root, resolve(folder.abs, rel));
+          add(inRoot, code, g.isTest(inRoot));
+        }
+      if (own.walkCapped) folderCapped = true;
     }
     // A folder argument with nothing kept under it is a mistake, not "no hits".
     if (paths.length > 0 && chosen.size === before && !listedUnder(chosen, root, folder.abs))
@@ -368,7 +411,7 @@ export async function grepCommand(
   }
   if (large.length > 0) notes.large = { files: large, mb: g.maxMb };
   if (binary.length > 0) notes.binary = binary;
-  if (listing.walkCapped) notes.walkCapped = g.walkLimit;
+  if (listing.walkCapped || folderCapped) notes.walkCapped = g.walkLimit;
 
   // Left out, each with a note: files under a skipped folder, then test files.
   const withHits = all.filter((f) => f.hits.length > 0);

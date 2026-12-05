@@ -3,7 +3,7 @@ import type { ServerHandle } from "../lsp/server-handle";
 import type { DirListing, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { ignoredBeside } from "./ignored";
-import { join, relative } from "./paths";
+import { extname, join, relative } from "./paths";
 
 export const MAX_DEPENDENT_FILES = 12;
 export const MAX_WALKED_FILES = 50_000;
@@ -61,6 +61,11 @@ export interface TreeScan {
    */
   others: readonly string[];
   /**
+   * Relative paths of the files not claimed by the provider whose extension is one of
+   * `ScanOptions.extensions`, in walk order; empty without that option.
+   */
+  extra: readonly string[];
+  /**
    * Files git keeps (tracked, or untracked and not ignored) under a folder the provider skips
    * (`dist`, `build`…), with that folder, for a text search to say what it left out; empty unless
    * the scan was asked for `others` and the root is in a git work tree.
@@ -73,6 +78,11 @@ export interface TreeScan {
 export interface ScanOptions {
   /** Also list the files the provider does not claim; they count toward the walk limit. */
   others?: boolean;
+  /**
+   * Also list the unclaimed files with one of these extensions (lower case, with the dot) as
+   * `extra`; they count toward the walk limit.
+   */
+  extensions?: readonly string[];
 }
 
 /** What git keeps (see `Runtime.gitFileList`), ready for the walk. */
@@ -140,6 +150,8 @@ export async function scanTree(
   const listings = new Map<string, DirListing>();
   const candidates: string[] = []; // relative paths of files with the right extension
   const others: string[] = [];
+  const extra: string[] = [];
+  const extraExts = new Set(opts.extensions ?? []);
   let walked = 0;
   let walkCapped = false;
   // Level by level, with parallel readdir: a serial walk is 2.5x slower on large trees.
@@ -169,12 +181,17 @@ export async function scanTree(
           } else if (e.isFile && keepFile(rel, path)) {
             if (markers.has(e.name)) projectDirs.add(rel);
             const claimed = provider.languageIdFor(e.name) !== undefined;
-            if (claimed || opts.others) {
+            const isExtra = !claimed && extraExts.size > 0 && extraExts.has(extname(e.name));
+            if (claimed || opts.others || isExtra) {
               if (++walked > MAX_WALKED_FILES) {
                 walkCapped = true;
                 break;
               }
-              (claimed ? candidates : others).push(path);
+              if (claimed) candidates.push(path);
+              else {
+                if (opts.others) others.push(path);
+                if (isExtra) extra.push(path);
+              }
             }
           }
         }
@@ -199,7 +216,7 @@ export async function scanTree(
       if (at >= 0) skipped.push({ path, dir: parts.slice(0, at + 1).join("/") });
     }
 
-  return { projectDirs, candidates, others, skipped, listings, walkCapped };
+  return { projectDirs, candidates, others, extra, skipped, listings, walkCapped };
 }
 
 /**

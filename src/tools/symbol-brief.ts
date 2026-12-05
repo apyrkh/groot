@@ -1,4 +1,5 @@
 import { bodyArg } from "../core/args";
+import { unreadNote } from "../core/mentions";
 import { basename, dirname, isInside, join, relative } from "../core/paths";
 import { splitLines } from "../core/position";
 import type { ToolContext, ToolSpec } from "../core/tool-core";
@@ -79,7 +80,11 @@ export const symbolBriefTool: ToolSpec = {
       moreDefs: Math.max(0, search.defs.length - 1),
       refs: places.length,
       files: new Set(places.map((p) => p.path)).size,
-      notes: trailer(found.notes, search.warmingMs, ctx.oneShot),
+      notes: trailer(
+        [...found.notes, ...(search.unread ? [unreadNote(search.unread)] : [])],
+        search.warmingMs,
+        ctx.oneShot,
+      ),
     };
     if (!def)
       return {

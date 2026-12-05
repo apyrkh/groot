@@ -1,4 +1,5 @@
 import { type ArgSpec, bodyArg } from "../core/args";
+import { splitLines } from "../core/position";
 import type { ToolSpec } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
 import {
@@ -159,6 +160,30 @@ export const definitionTool: ToolSpec = {
         if (same) break;
       }
     }
+    // Object literals without a name (`return {`) are not implementations an agent looks for.
+    let nameless = 0;
+    const keep = async (all: Place[]): Promise<Place[]> => {
+      const test = handle.provider.namelessImplementation;
+      if (kind !== "implementation" || !test) return all;
+      const lines = new Map<string, readonly string[] | undefined>();
+      const out: Place[] = [];
+      nameless = 0;
+      for (const p of all) {
+        if (p.external) {
+          out.push(p);
+          continue;
+        }
+        if (!lines.has(p.path)) {
+          const text = await ctx.readText(p.path);
+          lines.set(p.path, text === undefined ? undefined : splitLines(text));
+        }
+        const src = lines.get(p.path);
+        if (src && test(src, p.line - 1, p.column - 1)) nameless++;
+        else out.push(p);
+      }
+      return out;
+    };
+    places = await keep(places);
     const size = pageSize(kind);
     const texts = new Map<string, string>();
     const read = async (shown: readonly Place[]) => {
@@ -170,7 +195,7 @@ export const definitionTool: ToolSpec = {
     const stale = staleFiles(found.server, places.slice(offset, offset + size), texts);
     if (stale.length > 0) {
       for (const path of stale) await handle.sync(path);
-      places = await ask();
+      places = await keep(await ask());
       texts.clear();
       await read(places.slice(offset, offset + size));
     }
@@ -204,7 +229,16 @@ export const definitionTool: ToolSpec = {
         kind,
         offset,
         ...(body?.index === undefined && body ? { noBody: body.none } : {}),
-        notes: trailer(found.notes, warmingMs, ctx.oneShot),
+        notes: trailer(
+          [
+            ...found.notes,
+            ...(nameless > 0
+              ? [`(${nameless} object literal${nameless === 1 ? "" : "s"} without a name left out)`]
+              : []),
+          ],
+          warmingMs,
+          ctx.oneShot,
+        ),
       }),
       data: { places } satisfies DefinitionData,
     };

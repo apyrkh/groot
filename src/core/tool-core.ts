@@ -11,8 +11,10 @@ import { type DependentsResult, openDependents, scanTree } from "./dependents";
 import {
   type EditedText,
   findMentions,
+  findUnreadMentions,
   type MentionPattern,
   type MentionsResult,
+  type UnreadMentions,
 } from "./mentions";
 import {
   CANCELLED_TEXT,
@@ -126,6 +128,14 @@ export interface ToolContext {
     needle: string | MentionPattern,
     edited: readonly EditedText[],
   ): Promise<MentionsResult>;
+  /**
+   * Text mentions of `needle` in the server's root in files that can use its code but that no
+   * server reads (see `LanguageProvider.textOnlyExtensions`); undefined when there are none.
+   */
+  unreadMentions(
+    handle: ServerHandle,
+    needle: string | MentionPattern,
+  ): Promise<UnreadMentions | undefined>;
 }
 
 export interface ToolSpec {
@@ -403,6 +413,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           opts.cwd === undefined ? path : shownPath({ cwd: opts.cwd, root: opts.root }, path),
         findMentions: (handle, needle, edited) =>
           findMentions(scanRuntime, handle.provider, handle.root, needle, edited, signal),
+        unreadMentions: (handle, needle) =>
+          findUnreadMentions(scanRuntime, handle.provider, handle.root, needle, signal),
         makeDirs: (path) => deps.runtime.mkdir(path),
         removeDir: (path) => deps.runtime.rmdir(path),
         async workspaces(query) {

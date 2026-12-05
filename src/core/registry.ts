@@ -127,7 +127,10 @@ export class ProviderRegistry {
     const found = this.deps.providers.find((p) => p.languageIdFor(file) !== undefined);
     if (found) return found;
     const ext = extname(file);
-    const supported = this.deps.providers.flatMap((p) => p.extensions).join(" ");
+    // Frozen languages (D9) are still served, but not offered.
+    const open = this.deps.providers.filter((p) => !p.frozen);
+    const listed = open.length > 0 ? open : this.deps.providers;
+    const supported = listed.flatMap((p) => p.extensions).join(" ");
     throw new Error(`no provider for ${ext || "this file"} (supported: ${supported})`);
   }
 

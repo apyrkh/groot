@@ -48,6 +48,7 @@ export function createPyProvider(opts: PyProviderOptions): LanguageProvider {
     label: "Python",
     engineLinks: [links[id ?? "basedpyright"]],
     extensions: Object.keys(LANGUAGE_IDS),
+    frozen: true,
     rootMarkers: ["pyproject.toml", "pyrightconfig.json", "setup.py", "setup.cfg"],
     projectMarkers: ["pyproject.toml", "pyrightconfig.json", "setup.py"],
     ignoredDirs: [
