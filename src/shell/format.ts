@@ -110,6 +110,8 @@ export interface AtInput {
   body?: Body | undefined;
   /** With `--no-body`: the source line of the name. */
   nameLine?: string;
+  /** One note line after the source. */
+  note?: string;
 }
 
 const NAME_LINE_MAX = 120;
@@ -130,6 +132,7 @@ export function formatAt(input: AtInput): string {
     const sig = clip(input.nameLine ?? "", NAME_LINE_MAX);
     if (sig !== "") out.push(`  ${sig}`);
   }
+  if (input.note) out.push(input.note);
   return `${out.join("\n")}\n`;
 }
 

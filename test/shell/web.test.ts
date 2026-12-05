@@ -85,11 +85,33 @@ describe("outline of structure-only files", () => {
     );
   });
 
-  test("a broken CSS file: the recovered rules, no error", async () => {
+  test("a broken CSS file: the recovered rules and a note, no error", async () => {
     const out = await sh("outline", "src/broken.css");
     expect(out.code).toBe(0);
     golden("web-outline-css-broken", out.stdout);
     expect(out.stdout).toContain(".footer");
+    expect(out.stdout).toContain("(parse errors near line 12: the structure may be incomplete)");
+  });
+
+  test("broken JSON: a note in outline, and in at at or after the error", async () => {
+    // A missing `:` (line 3) moves `y` and `z` to the top level and loses `b`.
+    writeFileSync(
+      join(fx.dir, "broken.json"),
+      '{\n  "a": {\n    "x" 1,\n    "y": 2\n  },\n  "b": 3\n}\n',
+    );
+    const note = "(parse errors near line 3: the structure may be incomplete)";
+    const out = await sh("outline", "broken.json");
+    expect(out.stdout.trimEnd().split("\n").at(-1)).toBe(note);
+    expect((await sh("at", "broken.json:4")).stdout).toContain(note);
+    expect((await sh("at", "broken.json:6")).stdout).toContain(note);
+    expect((await sh("at", "broken.json:2")).stdout).not.toContain(note);
+    // A trailing comma (JSONC) and Tailwind at-rules the grammar does not parse get no note.
+    expect((await sh("outline", "tsconfig.json")).stdout).not.toContain("parse errors");
+    writeFileSync(
+      join(fx.dir, "steps.css"),
+      '@import "tailwindcss" source("../src");\n@keyframes k {\n  16.4%, 50% { opacity: 0; }\n}\n.a { color: red }\n',
+    );
+    expect((await sh("outline", "steps.css")).stdout).not.toContain("parse errors");
   });
 
   test("HTML: landmarks and elements with an id, no div soup", async () => {

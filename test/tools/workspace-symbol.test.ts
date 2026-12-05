@@ -211,6 +211,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
       cap?: number;
       /** Like tsgo: per-project search, but projects it loads on its own are not told. */
       queryProjects?: boolean;
+      outlineLabel?: LanguageProvider["outlineLabel"];
     } = {},
   ) {
     const cap = opts.cap;
@@ -239,13 +240,15 @@ describe("lsp_workspace_symbol with the fake server", () => {
       providers: [
         opts.isolateAll
           ? { ...env.provider, fileScope: async () => () => "isolated" as const }
-          : opts.isolate
-            ? {
-                ...env.provider,
-                fileScope: async () => (rel: string) =>
-                  opts.isolate?.(rel) ? ("isolated" as const) : undefined,
-              }
-            : env.provider,
+          : opts.outlineLabel
+            ? { ...env.provider, outlineLabel: opts.outlineLabel }
+            : opts.isolate
+              ? {
+                  ...env.provider,
+                  fileScope: async () => (rel: string) =>
+                    opts.isolate?.(rel) ? ("isolated" as const) : undefined,
+                }
+              : env.provider,
       ],
       tools: [workspaceSymbolTool, stateTool],
     });
@@ -265,6 +268,18 @@ describe("lsp_workspace_symbol with the fake server", () => {
       text: "this language server has no workspace symbol support; use rg",
       isError: true,
     });
+  });
+
+  test("the label rules see the name on a long line, not only the start of the declaration", async () => {
+    const { ask } = make(
+      { workspaceSymbol: [{ name: "Thing", kind: 13, line: 0 }] },
+      {
+        projects: 1,
+        outlineLabel: (s) => (s.line.includes("class Thing") ? "class" : undefined),
+      },
+    );
+    env.file("pkg00/src/f0.fake", `var a=${"x".repeat(5000)};class Thing{}\n`);
+    expect((await ask()).text).toBe("Thing  class  pkg00/src/f0.fake:1");
   });
 
   test("no source files: a one-line error", async () => {

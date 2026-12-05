@@ -86,6 +86,7 @@ const NONE = "no language servers running (one starts on the first call for a fi
 
 function foundLine(e: EngineFound, root: string | undefined, home: string | undefined): string {
   if (!e.found) {
+    if (e.error !== undefined) return `  ${e.name}  not found · ${e.error}`;
     const head = `  ${e.name}  not found · checked ${e.checked.map((c) => showPath(c, root, home)).join(", ")}`;
     return e.install ? `${head} · get it: ${e.install}` : head;
   }

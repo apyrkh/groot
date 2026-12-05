@@ -256,6 +256,11 @@ export interface StructureOutline {
    * JSON keys named by their whole path). Missing: `nodes`.
    */
   places?: StructureNode[];
+  /**
+   * 1-based line of the first syntax error of the parse, when there is one: the parser's
+   * recovery may have dropped or moved the entries near it.
+   */
+  errorLine?: number;
 }
 
 /**
@@ -357,9 +362,21 @@ export interface LanguageProvider {
    */
   outlineLabel?(symbol: OutlineSymbol): string | null | undefined;
   /**
+   * The head of the interface whose name is on the 1-based `line`: `bodyLine`, the 1-based line
+   * of its body's `{`, and `inherits`, the text between the name and the body (one space for
+   * white space) when the interface inherits members (in TS `<T> extends A, B`). Undefined when
+   * the body is not found near the name. `hover` lists the members of the body only, and says
+   * "own" members with the head when it inherits.
+   */
+  interfaceHead?(
+    lines: readonly string[],
+    line: number,
+    name: string,
+  ): { bodyLine: number; inherits?: string } | undefined;
+  /**
    * Implementation targets without a name (in TS an object literal that is an argument or a
-   * returned value), not declared implementations: `impl` leaves them out, with a note that
-   * counts them by `label` (`object literal`).
+   * returned value, or a method inside one), not declared implementations: `impl` leaves them
+   * out, with a note that counts them by `label` (`object literal`).
    */
   readonly namelessImplementations?: {
     readonly label: string;

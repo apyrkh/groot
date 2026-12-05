@@ -9,6 +9,17 @@ Store → src/store.ts:25:20
   const StoreClass = class implements Store {
 (2 object literals without a name left out)
 ---
+get: 4 implementations
+get → src/store.ts:6:3
+  get(_key: string) {
+get → src/store.ts:18:3
+  get: () => undefined,
+get → src/store.ts:22:3
+  get: (_k: string) => undefined,
+get → src/store.ts:26:3
+  get() {
+(2 object literals without a name left out)
+---
 formatDate: 2 refs in 1 file
 src/feed.ts
   1:10  import { formatDate } from "./lib/date";
@@ -24,6 +35,13 @@ Would rename formatDate → formatDay: 3 edits in 2 files (dry run, nothing writ
 src/feed.ts: 1:10, 2:28
 src/lib/date.ts: 1:17
 (also 4 text mentions in 3 .astro/.svelte/.vue files, not checked, not renamed)
+---
+today: 1 ref in 1 file
+src/clock.ts
+  3:10  in clock: return today.getTime() + offset;
+---
+Would rename today → now: 2 edits in 1 file (dry run, nothing written)
+src/clock.ts: 2:9, 3:10
 ---
 Would move src/lib/date.ts → src/util/date.ts: 1 edit in 1 file (dry run, nothing written)
 src/feed.ts: 1:29

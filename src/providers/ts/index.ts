@@ -3,7 +3,7 @@ import type { Engine, EngineContext, EngineLink, LanguageProvider } from "../typ
 import { createEngine, type TsEngineId } from "./engines";
 import { TS_TEXT_ONLY_EXTENSIONS, tsNamelessImplementation } from "./implementations";
 import { extensionOf, LANGUAGE_IDS } from "./language";
-import { tsImportLine, tsOutlineLabel, tsOutlineLocal } from "./outline";
+import { tsImportLine, tsInterfaceHead, tsOutlineLabel, tsOutlineLocal } from "./outline";
 import { unownedTsFiles } from "./owners";
 import { isolatedTsDirs } from "./test-configs";
 import { majorOf, workspaceTypeScript } from "./typescript";
@@ -139,6 +139,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     outlineLabel: tsOutlineLabel,
     outlineLocal: tsOutlineLocal,
     importLine: tsImportLine,
+    interfaceHead: tsInterfaceHead,
     namelessImplementations: { label: "object literal", test: tsNamelessImplementation },
     identifierChars: "\\w$",
     // By syntax only: `export { a }` lists and barrels are not followed (tier 2).

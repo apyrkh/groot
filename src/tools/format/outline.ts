@@ -38,6 +38,10 @@ export interface OutlineInput {
 const count = (nodes: readonly OutlineNode[]): number =>
   nodes.reduce((n, x) => n + 1 + count(x.children), 0);
 
+/** A file of groot's own parse with a syntax error: the entries near it may be missing or moved. */
+export const parseErrorNote = (line: number) =>
+  `(parse errors near line ${line}: the structure may be incomplete)`;
+
 /** `outline` of a file groot reads only the structure of, when it does not parse it. */
 export function structureRefused(
   file: string,

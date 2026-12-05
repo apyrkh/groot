@@ -45,4 +45,38 @@ describe("TS nameless implementations", () => {
     expect(nameless("const StoreClass = class implements Store {".replace("{", ""))).toBe(false);
     expect(tsNamelessImplementation(["export class A implements S {"], 0, 13)).toBe(false);
   });
+
+  test("members: nameless when their object literal is", () => {
+    // The target is the first `get` of the source.
+    const member = (src: string) => {
+      const lines = src.split("\n");
+      const index = lines.findIndex((l) => l.includes("get"));
+      return tsNamelessImplementation(lines, index, (lines[index] as string).indexOf("get"));
+    };
+    expect(member("function f() {\n  return {\n    get() {")).toBe(true);
+    expect(member("use({ get: () => 1 });")).toBe(true);
+    expect(member("const f = () => ({\n  get() {")).toBe(true);
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the source holds a template literal
+    expect(member("const s = `${a}{`;\nreturn { /* { */ get() {")).toBe(true);
+    expect(member("export const nullStore: Store = {\n  get() {")).toBe(false);
+    expect(member("export const other = {\n  get: () => 1,")).toBe(false);
+    expect(member("module.exports = {\n  get() {")).toBe(false);
+    expect(member("    this.store = {\n      get() {")).toBe(false);
+    expect(member("export class A implements Store {\n  get() {")).toBe(false);
+    expect(member("function f() {\n  class A implements Store<T> {\n    get() {")).toBe(false);
+    expect(member("const A = class {\n  get() {")).toBe(false);
+    expect(member("const A = mixin(Base) {\n  get() {")).toBe(false);
+    expect(member("get() {")).toBe(false);
+    // An escaped brace or `/*` in a regex literal opens nothing.
+    expect(
+      member("const re = /\\{/;\nconst g = /src\\/*/;\nexport const a: S = {\n  get() {},"),
+    ).toBe(false);
+  });
+
+  test("a class inside an object literal is not a member", () => {
+    expect(tsNamelessImplementation(["use({ A: class B implements S {} });"], 0, 9)).toBe(false);
+    expect(tsNamelessImplementation(["use({ A: class B implements S {} });"], 0, 15)).toBe(false);
+    // A member whose name starts with `class` is a member.
+    expect(tsNamelessImplementation(["use({ className() {} });"], 0, 6)).toBe(true);
+  });
 });

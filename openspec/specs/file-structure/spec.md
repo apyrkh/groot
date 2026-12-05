@@ -6,11 +6,22 @@ Gives CSS, HTML and JSON files a structure (outline, the enclosing place of a li
 ## Requirements
 
 ### Requirement: Structure-only languages
-groot SHALL read the structure of CSS (`.css`), HTML (`.html`, `.htm`) and JSON (`.json`, `.jsonc`) files with a bundled parser and SHALL start no language server for them. A JSON file with comments or trailing commas (`tsconfig.json`) SHALL be read; the keys around a syntax error SHALL still be listed. A file that a language provider claims SHALL stay with that provider. The parser and the grammars SHALL load only when a call asks for the structure of such a file: a call on TS/JS files only SHALL NOT load them.
+groot SHALL read the structure of CSS (`.css`), HTML (`.html`, `.htm`) and JSON (`.json`, `.jsonc`) files with a bundled parser and SHALL start no language server for them. A JSON file with comments or trailing commas (`tsconfig.json`) SHALL be read; the keys around a syntax error SHALL still be listed (with the note of "A note for parse errors"). A file that a language provider claims SHALL stay with that provider. The parser and the grammars SHALL load only when a call asks for the structure of such a file: a call on TS/JS files only SHALL NOT load them.
 
 #### Scenario: A tsconfig with comments
 - **WHEN** `groot outline tsconfig.json` runs on a file with `//` comments and a trailing comma
 - **THEN** its keys are listed and no error is printed
+
+### Requirement: A note for parse errors
+When the parse of a structure-only file has an error that can change the outline, `outline` SHALL end with one line `(parse errors near line <N>: the structure may be incomplete)`, where `N` is the line of the first such error (the parser's recovery point, so it may be after the cause). `at` SHALL print the same line after its answer (or after its top-level error) when the asked line is at or after `N`. Errors that lose no entry SHALL give no note: a trailing comma in JSON; in CSS an error inside an at-rule prelude (Tailwind's `@import "x" source(…)`; at-rules are named from the source), inside a declaration (`--*: initial`) or inside a keyframe step (`16.4%`). A missing `}` SHALL always count.
+
+#### Scenario: A JSON key without a colon
+- **WHEN** `groot outline broken.json` runs on an object whose line 3 is `"x" 1,`
+- **THEN** the keys the parser recovered are listed and the last line is `(parse errors near line 3: the structure may be incomplete)`; `groot at broken.json:4` ends with the same line, `groot at broken.json:2` does not
+
+#### Scenario: Tailwind and JSONC
+- **WHEN** a CSS file has `@import "tailwindcss" source("../src");`, `--*: initial;` and a `16.4%` keyframe step, or a `tsconfig.json` has a trailing comma
+- **THEN** its outline has no parse note
 
 #### Scenario: TS call pays nothing
 - **WHEN** `groot outline src/a.ts` runs

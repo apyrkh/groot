@@ -35,8 +35,9 @@ export function hoverText(result: HoverResult | null): string {
 
 /**
  * The members of the interface that is the type of the hovered name: the type definition must
- * be one place, and the outline symbol there an interface. Undefined otherwise, and when a
- * request fails or times out (the hover stays as it is); a cancel throws.
+ * be one place, and the outline symbol there an interface with members or with a head that
+ * inherits. Undefined otherwise, and when a request fails or times out (the hover stays as it
+ * is); a cancel throws.
  */
 async function interfaceMembers(
   ctx: ToolContext,
@@ -67,13 +68,19 @@ async function interfaceMembers(
       return undefined;
     };
     const node = find(toNodes(syms.raw, lines, handle.provider));
-    if (!node || node.children.length === 0) return undefined;
+    if (!node) return undefined;
+    const head = handle.provider.interfaceHead?.(lines, node.line, node.name);
+    // A server may list the members of a type literal in the head (`extends Base<{ x: T }>`)
+    // as children: only those of the body are the interface's own.
+    const own = head ? node.children.filter((m) => m.line >= head.bodyLine) : node.children;
+    if (own.length === 0 && !head?.inherits) return undefined;
     return {
       name: node.name,
+      ...(head?.inherits ? { head: head.inherits } : {}),
       file: displayPath(ctx.base(handle.root), place.path),
       line: node.line,
       // A member split over lines is joined; the formatter cuts a long one.
-      members: node.children.map((m) => ({
+      members: own.map((m) => ({
         line: m.line,
         text: lines.slice(m.line - 1, Math.min(m.endLine, m.line + MEMBER_MAX_LINES - 1)).join(" "),
         multiline: m.endLine >= m.line + MEMBER_MAX_LINES,

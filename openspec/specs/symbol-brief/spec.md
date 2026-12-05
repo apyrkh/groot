@@ -80,7 +80,7 @@ A failed or unsupported hover, documentSymbol or call hierarchy request SHALL NO
 - **THEN** the signature line is the trimmed source line of the declaration
 
 ### Requirement: Text mentions in files no server reads
-`symbol_brief` SHALL add the note of read-tools "Text mentions in files no server reads" for the symbol name, with the same scan and the same wording, after its other notes and before the warming note.
+`symbol_brief` SHALL add the note of read-tools "Text mentions in files no server reads" for the symbol name, with the same scan, the same wording and the same rule for a local (no note), after its other notes and before the warming note.
 
 #### Scenario: Brief of a name used in Vue files
 - **WHEN** `useCart` is declared in `src/cart.ts` and named in 2 `.vue` files

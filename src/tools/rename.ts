@@ -17,6 +17,7 @@ import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import { isResult, type Located, locate, positionArgs, toLocations } from "./common";
+import { fileLocal } from "./enclosing";
 import { formatRename, type RenameFile } from "./format/rename";
 import { displayPath, type PathBase, showPaths, trailer } from "./format/shared";
 
@@ -170,6 +171,19 @@ export const renameTool: ToolSpec = {
         positions: planned.files[i]?.positions ?? [],
       })),
     );
+    // A local cannot be used by a file no server reads: no note for it, judged at the
+    // declaration the rename edits.
+    const decl = target.params;
+    if (
+      mentions.unread &&
+      decl !== found.params &&
+      (await fileLocal(ctx, handle, oldName, {
+        path: ctx.fromFileUri(decl.textDocument.uri),
+        line: decl.position.line + 1,
+        column: decl.position.character + 1,
+      }))
+    )
+      delete mentions.unread;
 
     let cancelNote: string | undefined;
     if (!dryRun) {

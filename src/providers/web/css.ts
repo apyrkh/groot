@@ -151,6 +151,18 @@ export const cssProvider = treeSitterProvider({
   extensions: [".css"],
   grammar: { file: "tree-sitter-css.wasm", package: "tree-sitter-css", version: "0.25.0" },
   prepare: mask,
+  // Errors inside a whole statement lose no entry: an at-rule prelude (Tailwind's `@import "x"
+  // source(…)`; at-rules are named from the source), a declaration (`--*: initial`), a keyframe
+  // step (`16.4%`). A missing `}` is never harmless.
+  harmlessError: (error) => {
+    if (error.isMissing) return false;
+    for (let p = error.parent; p; p = p.parent) {
+      if (p.type === "keyframe_block" || p.type === "declaration") return true;
+      if (BODIES.has(p.type)) return false;
+      if (isAtRule(p)) return true;
+    }
+    return false;
+  },
   walk: (root, names) => {
     const places = walk(root, true, names);
     return { nodes: collapse(places), places };

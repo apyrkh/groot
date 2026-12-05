@@ -91,6 +91,20 @@ export function oneLine(text: string, max = 80): string {
   return t.length > max ? `${t.slice(0, max).trimEnd()}…` : t;
 }
 
+/**
+ * 1-based line of the first error or missing node under `n` that `harmless` does not accept;
+ * undefined without one.
+ */
+export function firstErrorLine(n: Node, harmless?: (error: Node) => boolean): number | undefined {
+  if (n.isError || n.isMissing) return harmless?.(n) ? undefined : n.startPosition.row + 1;
+  if (!n.hasError) return undefined;
+  for (const c of n.children) {
+    const line = c ? firstErrorLine(c, harmless) : undefined;
+    if (line !== undefined) return line;
+  }
+  return undefined;
+}
+
 /** A structure provider whose files one bundled grammar parses. */
 export function treeSitterProvider<C = undefined>(spec: {
   id: string;
@@ -100,6 +114,8 @@ export function treeSitterProvider<C = undefined>(spec: {
   /** The text the grammar gets, and what the walk needs to know of the source. Default: the text. */
   prepare?(text: string): { parsed: string; context: C };
   walk(root: Node, context: C): StructureOutline;
+  /** True for a parse error that cannot change the outline (no `errorLine` for it). */
+  harmlessError?(error: Node): boolean;
 }): StructureProvider {
   const { grammar } = spec;
   return {
@@ -115,7 +131,11 @@ export function treeSitterProvider<C = undefined>(spec: {
     },
     outline: (text, runtime) => {
       const { parsed, context } = spec.prepare?.(text) ?? { parsed: text, context: undefined as C };
-      return parseWith(runtime, grammar, parsed, (root) => spec.walk(root, context));
+      return parseWith(runtime, grammar, parsed, (root) => {
+        const outline = spec.walk(root, context);
+        const errorLine = firstErrorLine(root, spec.harmlessError);
+        return errorLine === undefined ? outline : { ...outline, errorLine };
+      });
     },
   };
 }

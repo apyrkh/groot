@@ -4,6 +4,7 @@ import { MissingFileError } from "../lsp/document-store";
 import { type Clock, systemClock } from "../lsp/readiness";
 import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
 import type {
+  Engine,
   EngineLocation,
   ExtraRequest,
   ExtraServer,
@@ -30,7 +31,13 @@ import { extname, join, type PathBase, resolve, shownPath } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry, type ServerPurpose } from "./registry";
 import { realFilePath } from "./root-key";
-import type { ProviderFound, ServerStatus, StatusSnapshot, StoppedStatus } from "./status";
+import type {
+  EngineFound,
+  ProviderFound,
+  ServerStatus,
+  StatusSnapshot,
+  StoppedStatus,
+} from "./status";
 import { hasLongLine, STRUCTURE_MAX_BYTES } from "./text-files";
 import { anchorFile, type WarmResult, warmProjects } from "./workspace";
 import { type FileWrite, type WriteResult, writeAll } from "./write-files";
@@ -228,10 +235,13 @@ export const ONE_SHOT_CHECK_MS = 30_000;
 
 /**
  * A one-shot process has printed its answer before it stops its servers, so a slow polite
- * stop only costs time: tsgo answers `shutdown` in 5-50 ms, and a rare slow run took 1 s.
- * Past these deadlines the server is killed (the files of a rename are written by then).
+ * stop only costs time. Past these deadlines the server is killed: the files of a rename or
+ * a move are written by then, and the notices after the write are only for a server that
+ * lives on. `typescript-language-server`'s `tsserver` children end with it.
  */
+// Measured: `shutdown` is answered in 5-50 ms; tsgo took 1.02 s in about 1 of 55 runs.
 export const ONE_SHOT_SHUTDOWN_MS = 250;
+// The whole polite stop (shutdown answer and exit); then SIGKILL.
 export const ONE_SHOT_EXIT_MS = 350;
 
 export function createToolCore(deps: ToolCoreDeps): ToolCore {
@@ -336,9 +346,28 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
 
   async function foundEngines(root: string): Promise<ProviderFound[]> {
     const out: ProviderFound[] = [];
+    // A thrown error is one `not found` line with its reason, not a missing language.
+    const failed = (name: string, err: unknown) => ({
+      name,
+      found: false as const,
+      checked: [],
+      error:
+        (err instanceof Error ? err.message : String(err)).split("\n")[0]?.trim() ||
+        (err instanceof Error ? err.name : "error"),
+    });
     for (const provider of deps.providers) {
       const ctx = { root, runtime: deps.runtime, logger };
-      const engines = await provider.engines(ctx).catch(() => []);
+      let engines: readonly Engine[];
+      try {
+        engines = await provider.engines(ctx);
+      } catch (err) {
+        out.push({
+          label: provider.label,
+          settings: [...(provider.envSettings ?? [])],
+          engines: [failed("engines", err)],
+        });
+        continue;
+      }
       // Only engines that can tell where they are; a language without any is not listed.
       if (!engines.some((e) => e.locate)) continue;
       const list: ProviderFound["engines"] = [];
@@ -346,12 +375,13 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       for (const e of engines) {
         if (!e.locate) continue;
         const name = e.name ?? e.id;
-        const loc = await e.locate(ctx).catch(
-          (err: unknown): EngineLocation => ({
-            found: false,
-            checked: [err instanceof Error ? err.message : String(err)],
-          }),
-        );
+        let loc: EngineLocation;
+        try {
+          loc = await e.locate(ctx);
+        } catch (err) {
+          list.push(failed(name, err));
+          continue;
+        }
         if (!loc.found) list.push({ name, ...loc });
         else {
           list.push({ name, role: served ? "fallback" : "first", ...loc });
@@ -365,13 +395,14 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       });
     }
     for (const s of deps.structures ?? []) {
-      const { name, ...loc } = s.locate(deps.runtime);
-      out.push({
-        label: s.label,
-        settings: [],
-        structureOnly: true,
-        engines: [loc.found ? { name, role: "parser", ...loc } : { name, ...loc }],
-      });
+      let engine: EngineFound;
+      try {
+        const { name, ...loc } = s.locate(deps.runtime);
+        engine = loc.found ? { name, role: "parser", ...loc } : { name, ...loc };
+      } catch (err) {
+        engine = failed(s.id, err);
+      }
+      out.push({ label: s.label, settings: [], structureOnly: true, engines: [engine] });
     }
     for (const d of deps.extraServers ?? []) {
       const loc = await locateExtra({ root, runtime: deps.runtime }, d);

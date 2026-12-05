@@ -7,6 +7,7 @@ import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
 import type { DiagnosticsData } from "../tools/diagnostics";
 import type { Body } from "../tools/format/body";
+import { parseErrorNote } from "../tools/format/outline";
 import { HAS_LOCALS, type OutlineData } from "../tools/outline";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
 import { enclosingSymbol } from "./at";
@@ -579,6 +580,8 @@ interface AtFound {
   data: OutlineData;
   symbol: OutlineData["nodes"][number];
   parent?: OutlineData["nodes"][number] | undefined;
+  /** The parse error note, when the first asked line is at or after a parse error. */
+  note?: string;
 }
 
 /**
@@ -643,8 +646,14 @@ async function atCommand(
       continue;
     }
     const found = enclosingSymbol(data.nodes, line);
+    // At or after a parse error of groot's own parse, the entries may be missing or moved.
+    const parseNote =
+      data.errorLine !== undefined && line >= data.errorLine
+        ? parseErrorNote(data.errorLine)
+        : undefined;
     if (!found) {
-      items.push(fail(atTopLevel(q(typed), line)));
+      const top = atTopLevel(q(typed), line);
+      items.push(fail(parseNote ? `${top}\n${parseNote}` : top));
       continue;
     }
     const { symbol, parent } = found;
@@ -653,9 +662,18 @@ async function atCommand(
     if (seen) {
       if (!seen.lines.includes(line)) seen.lines.push(line);
       seen.lines.sort((a, b) => a - b);
+      if (parseNote) seen.note = parseNote;
       continue;
     }
-    const item: AtFound = { key, file: q(typed), lines: [line], data, symbol, parent };
+    const item: AtFound = {
+      key,
+      file: q(typed),
+      lines: [line],
+      data,
+      symbol,
+      parent,
+      ...(parseNote ? { note: parseNote } : {}),
+    };
     byKey.set(key, item);
     items.push(item);
   }
@@ -680,6 +698,7 @@ async function atCommand(
           parent: it.parent,
           body,
           nameLine: data.lines[symbol.line - 1] ?? "",
+          ...(it.note ? { note: it.note } : {}),
         }),
       );
     }),

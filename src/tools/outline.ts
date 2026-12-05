@@ -7,6 +7,7 @@ import {
   formatOutline,
   OUTLINE_MAX_DEPTH,
   type OutlineNode,
+  parseErrorNote,
   structureRefused,
 } from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
@@ -63,6 +64,8 @@ export interface OutlineData {
   lines: readonly string[];
   /** Every symbol, the locals of functions kept. */
   nodes: readonly OutlineNode[];
+  /** For a file of groot's own parse: the line of its first syntax error, when it has one. */
+  errorLine?: number;
 }
 
 /** Bodies of these hold locals, which are not part of a file's shape. */
@@ -96,6 +99,15 @@ export function labelLine(line: string, column: number): string {
   const to = from + LABEL_LINE_CHARS;
   while (from > 0 && from < column && isNameChar(line.charCodeAt(from - 1))) from++;
   return line.slice(from, to);
+}
+
+/** Column of `name` as a whole word at or after `from` on `line`; -1 when it is not there. */
+export function nameColumn(line: string, name: string, from: number): number {
+  for (let at = line.indexOf(name, from); at >= 0; at = line.indexOf(name, at + 1)) {
+    if (!isNameChar(line.charCodeAt(at - 1)) && !isNameChar(line.charCodeAt(at + name.length)))
+      return at;
+  }
+  return -1;
 }
 
 /** The lines for the label rules: each very long line cut to its first `LABEL_LINE_CHARS`. */
@@ -242,13 +254,19 @@ export const outlineTool: ToolSpec = {
       if ("refused" in parsed)
         return { text: structureRefused(file, parsed.refused), isError: true };
       const nodes = fromStructure(parsed.outline.nodes);
-      const places = parsed.outline.places;
+      const { places, errorLine } = parsed.outline;
       return {
-        text: formatOutline({ file, nodes, depth: args.depth as number }),
+        text: formatOutline({
+          file,
+          nodes,
+          depth: args.depth as number,
+          ...(errorLine === undefined ? {} : { notes: [parseErrorNote(errorLine)] }),
+        }),
         data: {
           path: parsed.path,
           lines: splitLines(parsed.text),
           nodes: places ? fromStructure(places) : nodes,
+          ...(errorLine === undefined ? {} : { errorLine }),
         } satisfies OutlineData,
       };
     }

@@ -59,6 +59,8 @@ export const jsonProvider = treeSitterProvider({
   label: "JSON",
   extensions: [".json", ".jsonc"],
   grammar: { file: "tree-sitter-json.wasm", package: "tree-sitter-json", version: "0.24.8" },
+  // A trailing comma (JSONC, tsconfig): the keys before it are kept.
+  harmlessError: (error) => error.text.trim() === ",",
   walk: (root) => {
     const places: StructureNode[] = [];
     const nodes: StructureNode[] = [];
