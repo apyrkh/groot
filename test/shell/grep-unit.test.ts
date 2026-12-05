@@ -2,6 +2,7 @@
 // core and stub files.
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import { hasLongLine, LONG_LINE_CHARS } from "../../src/core/text-files";
 import type { ToolResult } from "../../src/core/tool-core";
 import {
   compilePattern,
@@ -63,6 +64,38 @@ describe("the pattern", () => {
   });
 });
 
+describe("a very long line", () => {
+  test("is one over the limit, in any line ending, whatever the file size", () => {
+    const at = "x".repeat(LONG_LINE_CHARS);
+    expect(hasLongLine(at)).toBe(false);
+    expect(hasLongLine(`${at}x`)).toBe(true);
+    expect(hasLongLine(`a\r\n${at}\r\n${at}`)).toBe(false);
+    expect(hasLongLine(`${at}\r${at}\n${at}x\n`)).toBe(true);
+    expect(hasLongLine("a\n".repeat(LONG_LINE_CHARS))).toBe(false);
+  });
+
+  test("is found in time linear in the text: many lines just under the limit", () => {
+    // 5 MB of lines one character short of the limit: a scan per start position took seconds.
+    const text = `${"x".repeat(LONG_LINE_CHARS)}\n`.repeat(100);
+    const started = performance.now();
+    expect(hasLongLine(text)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  test("groot at names the limit and does not ask the server", async () => {
+    const { deps, outlines } = stub({ code: 0 });
+    const out = await runShell(
+      { ...deps, readText: async () => `${"x;".repeat(LONG_LINE_CHARS)}\n` },
+      ["at", "src/bundle.js:1"],
+    );
+    expect(outlines).toEqual([]);
+    expect(out.code).toBe(1);
+    expect(out.stderr).toBe(
+      `src/bundle.js has a line over ${LONG_LINE_CHARS} characters (minified or bundled): no symbols for it; find the line with groot grep, or read it`,
+    );
+  });
+});
+
 describe("the line cut", () => {
   test("trimmed, and cut around the first match when it is far right", () => {
     expect(hitText({ line: 1, text: "    const a = 1;  ", column: 10, length: 1 })).toBe(
@@ -88,9 +121,12 @@ function stub(opts: {
   walkCapped?: boolean;
   timeout?: boolean;
   skipped?: number;
+  /** A TS file with a line over the limit, which has the hit. */
+  longLine?: boolean;
 }) {
   const code = Array.from({ length: opts.code }, (_, i) => `src/f${String(i).padStart(3, "0")}.ts`);
   const other = Array.from({ length: opts.other ?? 0 }, (_, i) => `docs/d${i}.md`);
+  if (opts.longLine) code.push("src/bundle.ts");
   if (opts.binary) other.push("img.png");
   if (opts.large) other.push("big.json");
   const outlines: string[] = [];
@@ -107,7 +143,13 @@ function stub(opts: {
     isCode: (p) => p.endsWith(".ts"),
     isTest: () => false,
     read: async (p) =>
-      p.endsWith("big.json") ? "large" : p.endsWith(".png") ? "\u0000hit" : "top\nhit here\n",
+      p.endsWith("bundle.ts")
+        ? `${"x;".repeat(LONG_LINE_CHARS / 2)}hit${"y;".repeat(1000)}\nsecond\n`
+        : p.endsWith("big.json")
+          ? "large"
+          : p.endsWith(".png")
+            ? "\u0000hit"
+            : "top\nhit here\n",
     walkLimit: 50_000,
     maxMb: 8,
     ...(opts.timeout
@@ -166,6 +208,15 @@ describe("size control and notes", () => {
     expect(out.stdout).toContain("(1 binary file with a match, not shown: img.png)");
     expect(out.stdout).toContain("(1 file over 8 MB not searched: big.json)");
     expect(out.stdout).toContain("(the file listing stopped at 50000 files");
+  });
+
+  test("a file with a very long line: no outline call, the hit cut, one note", async () => {
+    const { deps, outlines } = stub({ code: 1, longLine: true });
+    const out = await runShell(deps, ["grep", "hit"]);
+    expect(out.code).toBe(0);
+    expect(outlines).toEqual(["/w/src/f000.ts"]);
+    golden("grep-long-line", out.stdout);
+    for (const l of out.stdout.split("\n")) expect(l.length).toBeLessThan(HIT_TEXT_MAX * 3);
   });
 
   test("a search past its time bound is an error that says why, not a hang or no hits", async () => {

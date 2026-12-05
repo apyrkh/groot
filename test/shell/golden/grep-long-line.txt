@@ -1,0 +1,8 @@
+2 hits in 2 files
+src/bundle.ts
+  1: …x;x;x;x;x;x;x;x;x;x;x;x;x;x;x;hity;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y;y…
+src/f000.ts
+  function run (lines 2-2)
+    2: hit here
+(no symbols for 1 file with a line over 50000 characters (minified or bundled): src/bundle.ts; their hits are shown without them)
+

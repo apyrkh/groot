@@ -3,7 +3,7 @@ import type { ToolContext } from "../../src/core/tool-core";
 import type { ServerHandle } from "../../src/lsp/server-handle";
 import { tsOutlineLabel } from "../../src/providers/ts/outline";
 import { enclosingNamer, pickBody, type RawSymbol, symbolAt } from "../../src/tools/enclosing";
-import { toNodes } from "../../src/tools/outline";
+import { LABEL_LINE_CHARS, labelLine, labelLines, toNodes } from "../../src/tools/outline";
 
 const range = (a: number, b: number, ca = 0, cb = 1) => ({
   start: { line: a, character: ca },
@@ -248,5 +248,75 @@ describe("enclosingNamer in a body", () => {
     const at = enclosingNamer(toNodes(raw, LINES, { outlineLocal: () => true }));
     expect(at(2)).toBe("List");
     expect(at(4)).toBe("onKey");
+  });
+});
+
+describe("toNodes on a very long line", () => {
+  test("the label rules see at most LABEL_LINE_CHARS of any line, the name in it", () => {
+    // A one-line bundle: 300k characters, symbols spread over it.
+    const unit = "function f(a){return a};";
+    const line = unit.repeat(12_500);
+    const lines = [line, "short", line];
+    const seen: { line: string; longest: number; name: string }[] = [];
+    const raw = Array.from({ length: 50 }, (_, i) => {
+      const column = i * unit.length * 250 + "function ".length;
+      return {
+        name: "f",
+        kind: 12,
+        range: { start: { line: 0, character: column }, end: { line: 0, character: column + 1 } },
+        selectionRange: {
+          start: { line: 0, character: column },
+          end: { line: 0, character: column + 1 },
+        },
+      };
+    });
+    toNodes(raw, lines, {
+      outlineLabel: (s) => {
+        seen.push({
+          line: s.line,
+          longest: Math.max(...s.lines.map((l) => l.length)),
+          name: s.name,
+        });
+        return undefined;
+      },
+    });
+    expect(seen).toHaveLength(50);
+    for (const s of seen) {
+      expect(s.line.length).toBeLessThanOrEqual(LABEL_LINE_CHARS);
+      expect(s.longest).toBeLessThanOrEqual(LABEL_LINE_CHARS);
+      expect(s.line).toContain("function f(a)");
+    }
+  });
+
+  test("a line up to LABEL_LINE_CHARS is seen whole", () => {
+    const line = `export const handler = async (req) => ${"x".repeat(LABEL_LINE_CHARS - 50)}`.slice(
+      0,
+      LABEL_LINE_CHARS,
+    );
+    expect(labelLine(line, 13)).toBe(line);
+    expect(labelLines([line])).toEqual([line]);
+  });
+
+  test("the window holds the name at both ends of a long line", () => {
+    const line = `const a = 1; ${"x".repeat(5000)} const z = 2;`;
+    expect(labelLine(line, 6).startsWith("const a = 1;")).toBe(true);
+    expect(labelLine(line, line.length - 6).endsWith("const z = 2;")).toBe(true);
+    expect(labelLine(line, 6)).toHaveLength(LABEL_LINE_CHARS);
+    expect(labelLine(line, line.length - 6).length).toBeLessThanOrEqual(LABEL_LINE_CHARS);
+  });
+});
+
+describe("labelLine: a cut inside a word", () => {
+  test("moves to the word's end, so the cut part does not start the window", () => {
+    // The window starts at LABEL_LINE_CHARS / 2 before the name: inside `xconst`.
+    const half = LABEL_LINE_CHARS / 2;
+    const head = `${"y".repeat(half - 1)}x`;
+    const pattern = `const { ${"b".repeat(half - "const { ".length - 1)},f } = g;`;
+    const line = `${head}${pattern}${"y".repeat(LABEL_LINE_CHARS)}`;
+    const column = line.indexOf(",f }") + 1;
+    expect(column - half).toBe(head.length);
+    const window = labelLine(line, column);
+    expect(window.startsWith("const")).toBe(false);
+    expect(window.startsWith("{ ")).toBe(true);
   });
 });

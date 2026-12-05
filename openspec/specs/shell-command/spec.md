@@ -235,6 +235,8 @@ The help text, the list, the errors, the `instructions` output and the text of e
 
 The answer SHALL be a header line `<file>:<line>[,<line>…] → <kind> <name> (lines <a>-<b>)`, followed by ` in <kind> <name> (lines <c>-<d>)` naming the next symbol that counts around it (absent at the top level), with the file as typed; then the source in the form of `def` (2-space prefix, cut at 60 lines with a pointer), or with `--no-body` the source line of the symbol's name.
 
+A file with a line over 50000 characters (minified or bundled) SHALL be an error line for its place, saying so: its symbols are made-up short names and cost the language server seconds and memory, so the server is not asked.
+
 Several places SHALL be answered in order; places inside the same symbol SHALL print it once, at the first of them, with every asked line in the header. Each of these SHALL be an error line for its place, with the others still answered: a place without a line (`give a line: groot at <file>:<line>`), a missing file (`file not found: <file>`), a line before 1 or past the end (`no line <n> in <file>: it has <count> lines`), a line outside every symbol (`line <n> of <file> is at the top level of the file, outside every symbol; see groot outline <file>`). groot SHALL NOT answer a neighbouring symbol for a top-level line.
 
 #### Scenario: A line in a method
@@ -331,6 +333,7 @@ The shell command serves one call and exits, so it SHALL load more per call than
 - **Text:** the source line, trimmed, cut at 100 characters with `…`; when the first match ends past that, the cut SHALL start up to 30 characters before the match, with a leading `…`.
 - **Size:** at most `--limit` hits (default 50) from `--offset` (default 0), in display order. When hits are left, the line `+<n> more hits in <m> files → --offset <k>, or narrow with a path` SHALL follow. An offset past the end SHALL say so (exit 0).
 - **Bound:** symbols SHALL be asked for at most 100 TS/JS files per call (the one-shot budget of files one step opens), in display order; hits in further files SHALL be shown without symbols, with the note `(symbols for the first 100 TS/JS files only: hits in <n> more files are shown without them)`. A file whose symbols the server could not give SHALL be shown without them, with a note.
+- **Long lines:** a TS/JS file with a line over 50000 characters (minified or bundled) SHALL NOT be sent to the language server: its hits SHALL be shown without symbols, with the note `(no symbols for <n> files with a line over 50000 characters (minified or bundled): <paths>; their hits are shown without them)`. Such a file SHALL NOT count against the bound above.
 - **`--files`:** one line per file, `<path> (<hits>)`, paged by file with `--limit` and `--offset`, with the same header, separator and notes; it SHALL start no language server.
 - **Exit:** 0 with an answer, hits or `no hits`; 1 on an error (stdout empty, one stderr line).
 

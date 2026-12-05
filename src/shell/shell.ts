@@ -1,5 +1,6 @@
 import { q } from "../core/notes";
 import { dirname, fromCwd, join, resolve } from "../core/paths";
+import { hasLongLine, LONG_LINE_CHARS } from "../core/text-files";
 import type { ToolCore, ToolResult } from "../core/tool-core";
 import { renderInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
@@ -10,6 +11,7 @@ import { HAS_LOCALS, type OutlineData } from "../tools/outline";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
 import { enclosingSymbol } from "./at";
 import {
+  atLongLine,
   atNeedsLine,
   atTopLevel,
   checkedOnly,
@@ -604,6 +606,7 @@ async function atCommand(
   };
   const items: (ShellOutput | AtFound)[] = [];
   const byKey = new Map<string, AtFound>();
+  const longLines = new Map<string, boolean>();
   for (const arg of args) {
     if (deps.signal?.aborted) break; // a cancelled call stops between targets
     const m = FILE_LINE.exec(arg);
@@ -616,6 +619,16 @@ async function atCommand(
     const abs = resolve(deps.cwd, typed);
     if (!(await deps.exists(abs))) {
       items.push(fail(fileNotFound(typed)));
+      continue;
+    }
+    // No symbols for a minified or bundled file (see `LONG_LINE_CHARS`).
+    let long = longLines.get(abs);
+    if (long === undefined) {
+      long = hasLongLine((await deps.readText(abs)) ?? "");
+      longLines.set(abs, long);
+    }
+    if (long) {
+      items.push(fail(atLongLine(q(typed), LONG_LINE_CHARS)));
       continue;
     }
     const data = await outlineOf(abs);

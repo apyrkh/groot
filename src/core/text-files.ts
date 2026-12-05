@@ -56,3 +56,37 @@ export async function readTextFile(
     return undefined;
   }
 }
+
+/**
+ * A line longer than this makes a file "minified or bundled": groot asks no symbols for it.
+ * Its symbols are short made-up names, and the server spends time and memory on them. Measured
+ * with tsgo (macOS, arm64), a 2.9 MB one-line file: 2.3 s and 0.7 GB with symbols, 0.05 s
+ * without; a 3.6 MB file whose longest line has 203k characters: 11 s and 0.9 GB, 0.05 s.
+ */
+export const LONG_LINE_CHARS = 50_000;
+
+/** True when some line of `text` is longer than `LONG_LINE_CHARS`. Linear in the text length. */
+export function hasLongLine(text: string): boolean {
+  if (text.length <= LONG_LINE_CHARS) return false;
+  let start = 0;
+  while (start < text.length) {
+    let end = text.indexOf("\n", start);
+    if (end < 0) end = text.length;
+    // A line ended by a lone `\r` is rare: look for one only in a long stretch.
+    if (end - start > LONG_LINE_CHARS && !shortLinesByCr(text, start, end)) return true;
+    start = end + 1;
+  }
+  return false;
+}
+
+/** True when `\r` cuts `text[start, end)` into lines of at most `LONG_LINE_CHARS`. */
+function shortLinesByCr(text: string, start: number, end: number): boolean {
+  let from = start;
+  while (from < end) {
+    let cr = text.indexOf("\r", from);
+    if (cr < 0 || cr > end) cr = end;
+    if (cr - from > LONG_LINE_CHARS) return false;
+    from = cr + 1;
+  }
+  return true;
+}
