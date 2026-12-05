@@ -1487,7 +1487,7 @@ Method: the script `spikes/s19-extra-server.ts` (raw data `spikes/results/s19-ex
 - Single slow runs happen and are not explained: in the bad-server phase TypeScript once took 173 ms against a usual 33-90 ms, and one stop of 21 deadline runs took 1.0 s.
 - The verdict rules were set before the first run (see `design.md` of the change).
 
-Recommendation: build `extra-servers` smaller, as above; the config file and the install command leave the item. The decision is the owner's.
+Recommendation: build `extra-servers` smaller, as above; the config file and the install command leave the item. The owner agreed on 2026-12-05.
 
 ---
 
@@ -1563,7 +1563,7 @@ The models' own frequency claims are not used. Earlier results of this project s
 - How good are the answers of a server that gets standard requests only, with no tuning per language?
 - How does groot combine several servers on one file without guessing? For `def styles.card`, tsgo answers with a type file and the CSS Modules server with the rule.
 
-Done as spike S19 (2026-12-05, see "Spike S19 result" in D10): right answers for the requests a server declares; answers of several servers merged by place and labelled; the recommendation is to build step 6 smaller (known servers only, no config file, no install command). The owner decides.
+Done as spike S19 (2026-12-05, see "Spike S19 result" in D10): right answers for the requests a server declares; answers of several servers merged by place and labelled; the recommendation is to build step 6 smaller (known servers only, no config file, no install command). The owner agreed on 2026-12-05.
 
 **Step 6. Extra servers, known ones only.** Smaller than first planned, decided by the owner on 2026-12-05 after S19.
 
