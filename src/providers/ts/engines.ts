@@ -98,12 +98,18 @@ async function locateServer(
     // A wrong override is not fixed by an install.
     return { found: false, checked: bin.checked, ...(override ? {} : { install: def.install }) };
   }
-  const ts = await pickTypeScript(ctx).catch(() => undefined);
+  // `prepare` needs a TypeScript too: without one the engine cannot start.
+  let ts: Awaited<ReturnType<typeof pickTypeScript>>;
+  try {
+    ts = await pickTypeScript(ctx);
+  } catch (err) {
+    return { found: false, checked: [err instanceof Error ? err.message : String(err)] };
+  }
   return {
     found: true,
     source: bin.source,
     path: binaryPath(bin),
-    ...(ts ? { detail: `TS ${ts.version} (${ts.source})` } : {}),
+    detail: `TS ${ts.version} (${ts.source})`,
   };
 }
 

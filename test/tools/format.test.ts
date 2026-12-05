@@ -616,6 +616,16 @@ describe("formatStatus", () => {
     root: "/Users/me/repo",
     found,
   });
+  test("a root name inside another path is not cut out of it", () => {
+    const p = {
+      ...foundTs,
+      engines: [
+        { name: "tsgo", found: true as const, source: "project", path: "/home/u/proj/x/tsc" },
+      ],
+    };
+    const out = formatStatus({ ...shellSnap([p]), root: "/proj", home: "/Users/me" });
+    expect(out).toContain("/home/u/proj/x/tsc");
+  });
   test("one-shot: no pid, no session, the found engines", () =>
     expectGolden("fmt-status-found", formatStatus(shellSnap([foundTs]))));
   test("one-shot: a missing engine, a setting, a wrong override", () =>

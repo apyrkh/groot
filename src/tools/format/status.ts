@@ -22,8 +22,14 @@ function showRoot(root: string, home: string | undefined): string {
  * Works inside a longer text (`GROOT_TS_SERVER_PATH=/a (does not exist)`).
  */
 function showPath(text: string, root: string | undefined, home: string | undefined): string {
-  const rel = root ? text.split(`${root}/`).join("") : text;
-  return home ? rel.split(`${home}/`).join("~/") : rel;
+  // Only where a path starts (text start, `=`, space or `(`), never in the middle of one.
+  const at = (dir: string, to: string, s: string) =>
+    s.replace(
+      new RegExp(`(^|[=\\s(])${dir.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")}/`, "g"),
+      `$1${to}`,
+    );
+  const rel = root && root !== "/" ? at(root, "", text) : text;
+  return home && home !== "/" ? at(home, "~/", rel) : rel;
 }
 
 function showRss(bytes: number | undefined): string {
