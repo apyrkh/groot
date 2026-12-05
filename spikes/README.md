@@ -55,6 +55,8 @@ bun spikes/s11-move-symbol.ts                # S11: move a symbol to a new file 
 
 The Python and Java spikes (S6, S7, S7b, S7 extras, S10) and the click and mockito bench tasks were removed on 2026-12-05 by the owner's decision, with Python and Java support. Their results stay in `results/`; the code is in the git history and the tag `v0.7.0`.
 
+The mixed spikes S8 and S12 keep their Python and Java branches as history. `basedpyright` is no longer a dev dependency: to run them with `all`, install it by hand (`bun add -d basedpyright`, not committed) and have jdtls on PATH, or name a TS server.
+
 ## S8 (file-rename): `workspace/willRenameFiles` per engine
 
 Tiny built-in fixtures (TS, Python, Java) in `spikes/.cache/s8/`. Asks each server for a move of a file no one imports, a move to another folder, a rename in place and a folder rename, and records the edits (nothing is applied). Upstream `pyright` is fetched once into `spikes/.cache/s8-pyright` (`npm i pyright`).

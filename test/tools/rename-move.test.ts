@@ -35,6 +35,19 @@ const receivedTool: ToolSpec = {
   },
 };
 
+/** The `workspaceEdit` client capability the fake server got. */
+const capsTool: ToolSpec = {
+  name: "edit-caps",
+  args: [],
+  async run(ctx) {
+    const { handle } = await ctx.server("Use.fake");
+    const s = await handle.request<{ clientCaps: { workspace: { workspaceEdit?: unknown } } }>(
+      "fake/state",
+    );
+    return { text: JSON.stringify(s.clientCaps.workspace.workspaceEdit ?? null) };
+  },
+};
+
 function setup(renameEdit: unknown = edit) {
   const env = makeEnv({ renameEdit, diagnosticsMs: 0 }, { quietMs: 50 });
   cleanups.push(() => env.cleanup());
@@ -44,7 +57,7 @@ function setup(renameEdit: unknown = edit) {
     runtime: env.runtime,
     logger: env.logger,
     providers: [env.provider],
-    tools: [...allTools, receivedTool],
+    tools: [...allTools, receivedTool, capsTool],
   });
   cleanups.push(() => core.dispose());
   const run = (tool: string, args: Record<string, unknown>) =>
@@ -60,6 +73,11 @@ test("a file rename from the server is refused and nothing is written", async ()
   expect(r.isError).toBe(true);
   expect(r.text).toContain("file operation (rename of");
   expect(readFileSync(`${env.root}/Base.fake`, "utf8")).toBe("class Base {}\n");
+}, 20_000);
+
+test("the client declares no resource operations, so servers send no file renames", async () => {
+  const { run } = setup();
+  expect((await run("edit-caps", {})).text).toBe("null");
 }, 20_000);
 
 test("a rename that only edits text tells the server the files changed; a dry run does not", async () => {

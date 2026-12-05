@@ -252,7 +252,17 @@ function readRecords(path = recordsPath): RunRecord[] {
       byId.set(r.id, r);
     }
   }
-  return [...byId.values()];
+  // Records of removed tasks (an old local ledger) cannot be reported: skip them.
+  const known = new Set(TASKS.map((t) => t.id));
+  const all = [...byId.values()];
+  const kept = all.filter((r) => known.has(r.task));
+  if (kept.length < all.length) {
+    const ids = [...new Set(all.filter((r) => !known.has(r.task)).map((r) => r.task))];
+    console.error(
+      `skipped ${all.length - kept.length} record(s) of unknown task(s) in ${path}: ${ids.join(", ")}`,
+    );
+  }
+  return kept;
 }
 
 function armFiles(dir: string, arm: Arm): { settingsPath: string; mcpPath: string } {
