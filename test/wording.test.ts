@@ -71,14 +71,9 @@ describe("docs for the command API", () => {
   const read = (rel: string) => readFileSync(join(root, rel), "utf8");
   const OLD_TOOLS = /lsp_[a-z_]+|symbol_brief|groot_guide|groot:\/\/guide|SKILL\.md/;
 
-  test("the README names an old tool only in its what-changed list", () => {
-    const readme = read("README.md");
-    const from = readme.indexOf("## What changed since 0.6.0");
-    const to = readme.indexOf("\n## ", from + 1);
-    expect(from).toBeGreaterThan(0);
-    const rest = readme.slice(0, from) + readme.slice(to);
-    expect(rest.split("\n").filter((l) => OLD_TOOLS.test(l))).toEqual([]);
-    expect(readme.slice(from, to)).toContain("`lsp_references`");
+  test("the README names no old tool", () => {
+    const lines = read("README.md").split("\n");
+    expect(lines.filter((l) => OLD_TOOLS.test(l))).toEqual([]);
   });
 
   test("CLAUDE.md, the smoke test and package.json name no old tool", () => {
