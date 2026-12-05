@@ -172,24 +172,35 @@ export interface StdoutChild {
   kill(signal?: NodeJS.Signals): boolean;
 }
 
+/** Starts of a child whose output was gone when spawn() returned, before `readStdout` gives up. */
+const READ_ATTEMPTS = 3;
+
 /**
  * The stdout of a short child, or undefined: it failed, did not exit with code 0, wrote more
  * than `maxBytes`, or ran past `timeoutMs`.
  *
  * Bun can run a fast child to its end inside spawn() and emit "exit" and the end of stdout
  * before a listener is attached (seen under load): the output is lost and no event comes.
- * Such a child is started once more, and the timeout ends the wait by itself.
+ * Such a child is started again, and the timeout ends the wait by itself.
  */
 export async function readStdout(
   start: () => StdoutChild,
   timeoutMs: number,
   maxBytes: number,
 ): Promise<string | undefined> {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const child = start();
+  for (let attempt = 0; attempt < READ_ATTEMPTS; attempt++) {
+    let child: StdoutChild;
+    try {
+      child = start();
+    } catch {
+      return undefined;
+    }
     child.on("error", () => {});
     if (child.pid === undefined) return undefined;
-    if (child.exitCode !== null || child.stdout?.readableEnded) continue;
+    if (child.stdout?.readableEnded) {
+      child.stdout.destroy();
+      continue;
+    }
     return collect(child, timeoutMs, maxBytes);
   }
   return undefined;
@@ -199,13 +210,15 @@ function collect(child: StdoutChild, timeoutMs: number, maxBytes: number) {
   return new Promise<string | undefined>((resolve) => {
     const chunks: Buffer[] = [];
     let size = 0;
-    let code: number | null | undefined; // undefined: still running; null: ended by a signal
+    // undefined: still running; null: ended by a signal. An exit already known has no event.
+    let code: number | null | undefined = child.exitCode ?? undefined;
     let ended = false;
     let settled = false;
     const finish = (out: string | undefined) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      child.stdout?.destroy();
       resolve(out);
     };
     const fail = () => {
@@ -223,6 +236,7 @@ function collect(child: StdoutChild, timeoutMs: number, maxBytes: number) {
       code = c;
       settle();
     });
+    child.stdout.on("error", fail);
     child.stdout.on("data", (c: Buffer) => {
       size += c.length;
       if (size > maxBytes) return fail();
@@ -231,6 +245,10 @@ function collect(child: StdoutChild, timeoutMs: number, maxBytes: number) {
     child.stdout.on("end", () => {
       ended = true;
       settle();
+    });
+    // Closed without an end: the output is cut.
+    child.stdout.on("close", () => {
+      if (!ended) fail();
     });
   });
 }
