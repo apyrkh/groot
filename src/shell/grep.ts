@@ -4,7 +4,7 @@
 import { SHELL_LOAD } from "../core/budget";
 import { escapeRegExp, MAX_WALKED_FILES } from "../core/dependents";
 import { fromCwd, isInside, relative, resolve } from "../core/paths";
-import { listTextFiles, MAX_TEXT_FILE_BYTES, readTextFile } from "../core/text-files";
+import { hasLongLine, listTextFiles, MAX_TEXT_FILE_BYTES, readTextFile } from "../core/text-files";
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import type { OutlineData } from "../tools/outline";
@@ -270,6 +270,8 @@ interface Searched {
   test: boolean;
   /** The folder the provider skips that holds the file, when no path argument named it. */
   skippedDir?: string | undefined;
+  /** A code file with a very long line: no symbols are asked for it. */
+  longLine?: boolean;
   hits: GrepHit[];
 }
 
@@ -388,6 +390,7 @@ export async function grepCommand(
         const f = all[i + k] as Searched;
         if (text === "large") large.push(shown(f.abs));
         else if (text !== undefined) {
+          if (f.code && hasLongLine(text)) f.longLine = true;
           batch.push(f);
           texts.push(text);
         }
@@ -467,7 +470,9 @@ export async function grepCommand(
   }
 
   // Symbols for the TS/JS files of the page, at most `STRUCTURE_FILES` of them.
-  const codeFiles = page.filter((p) => p.file.code).map((p) => p.file.abs);
+  const codeFiles = page.filter((p) => p.file.code && !p.file.longLine).map((p) => p.file.abs);
+  const longLines = page.filter((p) => p.file.longLine).map((p) => shown(p.file.abs));
+  if (longLines.length > 0) notes.longLines = longLines;
   const withSymbols = codeFiles.slice(0, STRUCTURE_FILES);
   const outlines = new Map<string, OutlineData | undefined>();
   const outline = async (abs: string) => {

@@ -164,6 +164,9 @@ export const cutInFile = (name: string, file: string) =>
 export const atNeedsLine = (arg: string) => `give a line: groot at ${arg}:<line>`;
 export const noSuchLine = (file: string, line: number, count: number) =>
   `no line ${line} in ${file}: it has ${count} line${count === 1 ? "" : "s"}`;
+/** `groot at` on a file with a very long line (minified, bundled): the symbols are not asked for. */
+export const atLongLine = (file: string, chars: number) =>
+  `${file} has a line over ${chars} characters (minified or bundled): no symbols for it; find the line with groot grep, or read it`;
 export const atTopLevel = (file: string, line: number) =>
   `line ${line} of ${file} is at the top level of the file, outside every symbol; see groot outline ${file}`;
 export const fileWithoutName = (file: string, usage: string) =>

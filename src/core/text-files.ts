@@ -56,3 +56,22 @@ export async function readTextFile(
     return undefined;
   }
 }
+
+/**
+ * A line longer than this makes a file "minified or bundled" for symbols. The server answers
+ * for such a file, but the labels of its symbols cost time in proportion to node count times
+ * line length. Measured with tsgo (macOS, arm64) on `groot grep function <file>`:
+ * - 3.6 MB, 900 lines, longest 203k characters: 21 s, 0.9 GB;
+ * - 2.9 MB, one line: 124 s (`groot at`), 138 s (`grep`);
+ * - 6.2 MB normal source (longest line 10k): 1.9 s; the same joined to 20k-character lines: 6 s;
+ * - 1.1 to 1.8 MB minified with few symbols (longest 8k to 1.7M characters): 1 to 3 s.
+ * So: no symbols above 50k characters on a line, whatever the file size.
+ */
+export const LONG_LINE_CHARS = 50_000;
+
+const LONG_LINE = new RegExp(`[^\\r\\n]{${LONG_LINE_CHARS + 1}}`);
+
+/** True when some line of `text` is longer than `LONG_LINE_CHARS`. */
+export function hasLongLine(text: string): boolean {
+  return text.length > LONG_LINE_CHARS && LONG_LINE.test(text);
+}

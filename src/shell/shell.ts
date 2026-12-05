@@ -1,5 +1,6 @@
 import { q } from "../core/notes";
 import { dirname, fromCwd, join, resolve } from "../core/paths";
+import { hasLongLine, LONG_LINE_CHARS } from "../core/text-files";
 import type { ToolCore, ToolResult } from "../core/tool-core";
 import { renderInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
@@ -10,6 +11,7 @@ import { HAS_LOCALS, type OutlineData } from "../tools/outline";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
 import { enclosingSymbol } from "./at";
 import {
+  atLongLine,
   atNeedsLine,
   atTopLevel,
   checkedOnly,
@@ -616,6 +618,11 @@ async function atCommand(
     const abs = resolve(deps.cwd, typed);
     if (!(await deps.exists(abs))) {
       items.push(fail(fileNotFound(typed)));
+      continue;
+    }
+    // The labels of the symbols of such a file take minutes (see `LONG_LINE_CHARS`).
+    if (hasLongLine((await deps.readText(abs)) ?? "")) {
+      items.push(fail(atLongLine(q(typed), LONG_LINE_CHARS)));
       continue;
     }
     const data = await outlineOf(abs);

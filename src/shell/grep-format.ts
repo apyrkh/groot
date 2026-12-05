@@ -1,5 +1,6 @@
 // Pure formatters of `groot grep`. Locked by golden tests.
 
+import { LONG_LINE_CHARS } from "../core/text-files";
 import { headOf } from "../tools/format/shared";
 import type { AtSymbol } from "./format";
 
@@ -49,6 +50,8 @@ export interface GrepNotes {
   skipped?: { hits: number; files: number; dirs: readonly string[] } | undefined;
   /** Files under folders the provider skips, too many to read for the note above. */
   skippedUnread?: { files: number; dirs: readonly string[] } | undefined;
+  /** Code files on the page with a very long line (minified, bundled): no symbols asked. */
+  longLines?: readonly string[] | undefined;
   /** Binary files with a match, as shown: not shown. */
   binary?: readonly string[] | undefined;
   /** Files over the size bound, as shown: not searched. */
@@ -136,6 +139,10 @@ function noteLines(notes: GrepNotes): string[] {
   if (notes.failed)
     out.push(
       `(no symbols for ${plural(notes.failed, "file")}: the language server gave none; their hits are shown without them)`,
+    );
+  if (notes.longLines && notes.longLines.length > 0)
+    out.push(
+      `(no symbols for ${plural(notes.longLines.length, "file")} with a line over ${LONG_LINE_CHARS} characters (minified or bundled): ${pathList(notes.longLines)}; their hits are shown without them)`,
     );
   if (notes.binary && notes.binary.length > 0)
     out.push(
