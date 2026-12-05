@@ -8,8 +8,6 @@
 
 Code navigation and safe renames for coding agents on the JS/TS web stack. A real language server answers; the agent sends one command line, in a shell or over MCP, and gets short plain text back. Smaller and more exact than `rg` + `cat`.
 
-This page describes `main`. The npm release (0.7.0) does not have the CSS, HTML and JSON support, `groot status` and the CSS Modules server yet.
-
 ## What an agent gets
 
 Who uses a function, with its signature and doc line, in one call. Text mentions in files that no server reads (here a `.vue` file) are counted, not hidden:

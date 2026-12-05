@@ -1,6 +1,6 @@
 # groot-mcp — Project Context & Roadmap
 
-> Status: Python and Java removed on 2026-12-05 by the owner's decision (D10 item 7, `remove-frozen-languages`, PR #105): groot serves TypeScript and JavaScript, plus structure for CSS, HTML and JSON; the code is in git history and the tag `v0.7.0`. v0.7.0 built, 2026-12-05, with one API since the change `mcp-sync` (done, PR #91; the command line is the API; the MCP server has two tools, `groot` and `groot_status`, and takes the same command lines; see "One API (mcp-sync, 2026-12-04)" in D9). Before that change: (D9 items 1-5 and 8, and the fixes #81, #82, #83, #87, plus the release change `release-v0-7`, PR #86; published on npm and tagged `v0.7.0` on 2026-12-05). D9 item 6 (`dogfood-rescan`) moved to D10 (now item 8): it comes after the D10 scope is built. v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: v0.8.0 built, 2026-12-05 (D10 items 1-7: PRs #99-#106 and the fixes #107-#110, plus the release commit `release-v0-8`, no OpenSpec change, as for 0.7.0; the npm publish and the git tag `v0.8.0` are the owner's steps and are not done; release notes: "Release notes 0.8.0", after "Release notes 0.7.0"). D10 item 8 (`dogfood-rescan`) is still open. Before that: Python and Java removed on 2026-12-05 by the owner's decision (D10 item 7, `remove-frozen-languages`, PR #105): groot serves TypeScript and JavaScript, plus structure for CSS, HTML and JSON; the code is in git history and the tag `v0.7.0`. v0.7.0 built, 2026-12-05, with one API since the change `mcp-sync` (done, PR #91; the command line is the API; the MCP server has two tools, `groot` and `groot_status`, and takes the same command lines; see "One API (mcp-sync, 2026-12-04)" in D9). Before that change: (D9 items 1-5 and 8, and the fixes #81, #82, #83, #87, plus the release change `release-v0-7`, PR #86; published on npm and tagged `v0.7.0` on 2026-12-05). D9 item 6 (`dogfood-rescan`) moved to D10 (now item 8): it comes after the D10 scope is built. v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is the roadmap after v0.7: a proposed order, nothing in it is locked.**
 > **Current build order: D10** (after v0.7, the steps of the roadmap in Part B, agreed on 2026-12-05. D9 is done except its item 6, `dogfood-rescan`, which moved to D10 as the last item)
@@ -1321,6 +1321,40 @@ Upgrade notes from 0.6.0:
 - Allowing the `groot` tool allows renames and moves. `--dry-run` previews.
 - Use `groot instructions` or `groot instructions --mcp` in place of `SKILL.md`, the prompt and the resource.
 - The package has a second bin, `groot`. A global install puts it on PATH next to `groot-mcp`.
+
+### Release notes 0.8.0
+
+groot 0.8.0 serves TypeScript and JavaScript, and reads the structure of CSS, HTML and JSON files. Everything since 0.7.0 (PRs #99-#110).
+
+New:
+- `groot status` in the shell: the language servers groot found for this project, and where from. It starts nothing (#99).
+- `outline`, `at` and `grep` for `.css`, `.html`, `.htm`, `.json` and `.jsonc` files, with no language server (tree-sitter, three small grammar files in the package). `outline` lists rules, landmark elements and JSON keys; `at` and `grep` name the rule, element or key path around a hit. Every other command on these files says that groot reads only their structure (#104).
+- `def` and `hover` at a place (`groot def card src/Card.tsx:9`) also ask the CSS Modules language server, when the project has `cssmodules-language-server` (in `node_modules/.bin` or on PATH) and the file imports a style file. groot never installs it. `GROOT_EXTRA_SERVERS=off` turns it off; `groot status` lists it (#106).
+- `refs`, `brief`, `rename` and `mv` add a note when the name or path also appears in `.astro`, `.vue`, `.svelte`, `.mdx` or `.html` files that no server reads, for example `(also 1 text mention in 1 .vue file, not checked)`. These files are never edited (#100).
+- `outline` of a TSX component shows its named handlers, hook values (`const [open, setOpen]`) and hook callbacks (`useEffect() callback`); components wrapped in `memo` or `forwardRef` show them too (#101).
+- `hover` on an interface, or on a value whose type is one interface, lists the members (`4 members of TodoListProps`, up to 30; `N own members of X extends Y` when it extends another type) (#101, #110).
+- `grep <folder>` works in a folder that the scan skips, for example `node_modules/<package>` (#100).
+- `outline` and `at` on CSS, HTML and JSON add a `(parse errors near line N …)` note when the file does not parse (#110).
+
+Changed (output or behaviour):
+- Python and Java support is removed: the providers, their environment variables and the code for them. Their files get the "no provider" answer. The last version with them is 0.7.0 (#105).
+- `grep` prints `-- other files --` before hits in files that are not TypeScript or JavaScript. It was `-- not TS/JS: text only --` (#104).
+- When two servers answer `def` or `hover` at a place, each answer is labelled `[typescript]` or `[cssmodules]`. With one answer there is no label (#106).
+- `impl` leaves out object literals without a name (`return {`, arguments, default values) and says how many it left out. This also holds for `impl <Type.method>` (#100, #110).
+- `refs`, `brief` and `rename` of a local variable of a function no longer print the "text mentions" note (#110).
+- One-shot shell calls stop the language server faster: they wait at most 250 ms for `shutdown` and 350 ms for exit, then kill it. The answer is already printed, and `rename` and `mv` have written their files by then. The MCP server keeps its longer limits (#109).
+- `groot --help`, `groot instructions` and the MCP `instructions` mention CSS, HTML and JSON (#104).
+- `groot status` shows an engine search that failed as `not found` with the reason (#110).
+
+Fixed:
+- A cold shell call on a large repo no longer waits 2 s after the answer when tsgo crashes while it shuts down; the wait ends when the process exits (#109).
+- `grep` and `at` on minified or bundled JavaScript take milliseconds, not 20 s to 2 minutes. A file with a line over 50,000 characters still gets no symbols; `grep` shows its hits with a note (#103).
+- `impl` no longer takes a `{` in a string, template, comment or regex for an object literal (#110).
+- `symbols` labels are read around the name as a whole word (#110).
+
+Upgrade notes:
+- The package has a new runtime dependency, `web-tree-sitter`, and a `grammars/` folder with three `.wasm` files.
+- A script that reads the `grep` separator line must use `-- other files --`.
 
 ### Spike S17 result (2026-12-04): agents read code to explore, not to look up a name; no reading helper to build
 
