@@ -286,7 +286,8 @@ describe("lazy load", () => {
       await core.run("outline", { file: ${JSON.stringify(join(fx.dir, "src/app.css"))} }, { root: ${JSON.stringify(fx.dir)} });
       await core.dispose();
       const out = { ts: ts.isError === true, before, after: treeSitterLoaded() };
-      console.error(JSON.stringify(ts.isError === true ? { ...out, answer: ts.content } : out));
+      // Not console.error: with FORCE_COLOR (a terminal run) it wraps the line in colour codes.
+      process.stderr.write(JSON.stringify(ts.isError === true ? { ...out, answer: ts.content } : out) + "\\n");
     `;
     const res = spawnSync("bun", ["-e", script], { cwd: root, encoding: "utf8" });
     // A failure must explain itself: when the child printed no result, show how it ended.
