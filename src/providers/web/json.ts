@@ -32,8 +32,11 @@ function walkObject(object: Node, path: string, places: StructureNode[]): Struct
   return out;
 }
 
-/** Every key and object item of a value: the nested outline, and the flat places in order. */
-function walk(value: Node, path: string, places: StructureNode[]): StructureNode[] {
+/**
+ * Every key and object item of a value: the nested outline, and the flat places in order. An
+ * item of a nested array is named by all its indexes (`[1][0]`), as its place is.
+ */
+function walk(value: Node, path: string, places: StructureNode[], item = ""): StructureNode[] {
   if (value.type === "object" || value.type === "ERROR") return walkObject(value, path, places);
   if (value.type !== "array") return [];
   const out: StructureNode[] = [];
@@ -41,10 +44,11 @@ function walk(value: Node, path: string, places: StructureNode[]): StructureNode
   for (const c of value.namedChildren) {
     if (c.type === "comment" || c.type === "ERROR") continue;
     const full = `${path}[${i}]`;
+    const name = `${item}[${i}]`;
     if (c.type === "object") {
       places.push(place(full, c));
-      out.push(place(`[${i}]`, c, walk(c, full, places)));
-    } else if (c.type === "array") out.push(...walk(c, full, places));
+      out.push(place(name, c, walk(c, full, places)));
+    } else if (c.type === "array") out.push(...walk(c, full, places, name));
     i++;
   }
   return out;

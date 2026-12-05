@@ -26,6 +26,26 @@ function counts(n: OutlineNode, parent: string | undefined): boolean {
 
 const span = (n: OutlineNode) => n.endLine - n.startLine;
 
+/** True when the node holds the line, and the 0-based column when both are known. */
+function holds(n: OutlineNode, line: number, column: number | undefined): boolean {
+  if (line < n.startLine || line > n.endLine) return false;
+  if (column === undefined || n.startColumn === undefined || n.endColumn === undefined) return true;
+  return (
+    (line > n.startLine || column >= n.startColumn) && (line < n.endLine || column < n.endColumn)
+  );
+}
+
+/** True when `n` is a smaller answer than `best`: fewer lines, or on a tie of nodes with columns, inner. */
+function smaller(n: OutlineNode, best: OutlineNode, column: number | undefined): boolean {
+  if (span(n) !== span(best)) return span(n) < span(best);
+  if (column === undefined || n.startColumn === undefined || best.startColumn === undefined)
+    return false;
+  return (
+    n.startLine > best.startLine ||
+    (n.startLine === best.startLine && n.startColumn > best.startColumn)
+  );
+}
+
 export interface Enclosing {
   symbol: OutlineNode;
   /** The next symbol that counts around it; undefined at the top level. */
@@ -34,11 +54,13 @@ export interface Enclosing {
 
 /**
  * The smallest symbol that counts and holds the 1-based line, and the next one around it.
- * Among overlapping siblings the smallest range wins. Undefined when no symbol holds the line.
+ * Among overlapping siblings the smallest range wins. With a 0-based `column` (a grep match),
+ * nodes that know their columns must hold that column too. Undefined when no symbol holds it.
  */
 export function enclosingSymbol(
   nodes: readonly OutlineNode[],
   line: number,
+  column?: number,
 ): Enclosing | undefined {
   const chain: OutlineNode[] = [];
   let parent: string | undefined;
@@ -46,7 +68,7 @@ export function enclosingSymbol(
   for (;;) {
     let best: OutlineNode | undefined;
     for (const n of level)
-      if (n.startLine <= line && line <= n.endLine && (!best || span(n) < span(best))) best = n;
+      if (holds(n, line, column) && (!best || smaller(n, best, column))) best = n;
     if (!best) break;
     if (counts(best, parent)) chain.push(best);
     parent = best.label;

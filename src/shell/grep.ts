@@ -246,7 +246,7 @@ export function groupHits(nodes: OutlineData["nodes"], hits: readonly GrepHit[])
     { symbol?: GrepGroup["symbol"]; parent?: GrepGroup["parent"]; hits: GrepHit[] }
   >();
   for (const h of hits) {
-    const found = enclosingSymbol(nodes, h.line);
+    const found = enclosingSymbol(nodes, h.line, h.column);
     const key = found
       ? `${found.symbol.startLine}\0${found.symbol.line}\0${found.symbol.name}`
       : "";

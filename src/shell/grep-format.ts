@@ -81,8 +81,11 @@ const pathList = (paths: readonly string[]) =>
     ? paths.join(", ")
     : `${paths.slice(0, NOTE_PATHS).join(", ")} and ${paths.length - NOTE_PATHS} more`;
 
-/** The separator line before the files that are not TS/JS (some have a structure: CSS, HTML, JSON). */
-export const OTHER_FILES = "-- not TS/JS --";
+/**
+ * The separator line before the files the code provider does not claim: the order starts again
+ * there (code files come first). Neutral text: some of those files have symbols too.
+ */
+export const OTHER_FILES = "-- other files --";
 
 /** A source line, trimmed and cut to `HIT_TEXT_MAX` around its first match. */
 export function hitText(hit: GrepHit): string {

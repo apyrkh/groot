@@ -2,7 +2,7 @@
 src/Button.tsx
   function Button (lines 3-5)
     4: return <button className="btn-primary px-4">{formatTitle(props.title)}</button>;
--- not TS/JS --
+-- other files --
 index.html
   div#cta (lines 17-17) in section.hero
     17: <div id="cta"><button class="btn-primary">Go</button></div>

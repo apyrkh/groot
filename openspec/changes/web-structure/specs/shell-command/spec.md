@@ -5,7 +5,7 @@
 - **Pattern:** a JavaScript regular expression with the `u` flag, matched per line (`^` and `$` hold per line; no match spans lines). Lines end at `\r\n`, `\r` or `\n`, as the language server counts them; a final line break starts no empty line, and a BOM is not part of line 1 (as ripgrep). The search SHALL run where it can be stopped and SHALL stop after 10 s of search time (reads do not count) with the error `the search for "<pattern>" was stopped after 10 s: …` that names backtracking and `-F`, exit 1; it SHALL never hang. `-F` SHALL take the pattern as a literal string, `-i` SHALL ignore case, `-w` SHALL keep only matches with no letter, digit or `_` right before or after. An invalid pattern (including ripgrep-only syntax such as `(?i)`, `\A`, `\z`) SHALL be one error line `invalid pattern "<pattern>": <reason>; groot grep takes a JavaScript regex (…)`, exit 1.
 - **Files:** the files of the tree scan (in a git work tree: tracked and untracked files that git does not ignore; without the provider's ignored folders), TS/JS and all others, inside the scope. The scope SHALL be the working directory, or the given paths: a folder keeps the scanned files under it; a file is searched even when the scan leaves it out. A missing path SHALL be `file not found: <path>`; a folder with no scanned file under it SHALL be an error, not "no hits", and so SHALL a folder outside the workspace. In a git work tree, files that git keeps under a folder the provider skips (`dist`, `build`…) SHALL be searched only when a path argument is that folder or inside it; otherwise their hits SHALL be left out with one line `+<n> hits in <m> files under <folders> left out (a folder groot skips): add it as a path`. Files over 8 MB SHALL NOT be read, and binary files (a NUL byte) SHALL NOT be shown; a note SHALL give the count of each and name up to 3 of them. When the walk limit cut the listing, a note SHALL say so.
 - **Tests:** files that the provider names test files SHALL be left out unless `--tests`, or named as an argument. When hits were left out, one line SHALL say `+<n> hits in <m> test files left out: add --tests`.
-- **Hits:** a hit is a line with a match. The answer SHALL start with `<n> hits in <m> files`, with ` (showing a-b)` when the page is not all of them, or be `no hits`. Files SHALL be in this order: TS/JS files, then the others after one line `-- not TS/JS --`; inside each part, files outside tests first, then by path. Paths SHALL be relative to the working directory.
+- **Hits:** a hit is a line with a match. The answer SHALL start with `<n> hits in <m> files`, with ` (showing a-b)` when the page is not all of them, or be `no hits`. Files SHALL be in this order: the files of the code provider (TS/JS), then the others after one line `-- other files --` (neutral: some of them have symbols too); inside each part, files outside tests first, then by path. Paths SHALL be relative to the working directory.
 - **Structure:** in a TS/JS file, and in a structure-only file (file-structure: CSS, HTML, JSON), hits SHALL be grouped under the smallest symbol that holds the line, by the rule of "Symbol around a line" on the server's document symbols (on groot's own parse for a structure-only file), with a header `  <kind> <name> (lines <a>-<b>)` (`  <name> (lines <a>-<b>)` for a structure-only file) and ` in <kind> <name>` for the next symbol around it; hits outside every symbol SHALL be under `  top level`. Groups SHALL be in the order of their first hit. A hit line SHALL be `    <line>: <text>`. Hits of other files, and of files without symbols, SHALL be `  <line>: <text>`. A hit SHALL never be shown under a symbol that the server (or groot's parse) did not give.
 - **Text:** the source line, trimmed, cut at 100 characters with `…`; when the first match ends past that, the cut SHALL start up to 30 characters before the match, with a leading `…`.
 - **Size:** at most `--limit` hits (default 50) from `--offset` (default 0), in display order. When hits are left, the line `+<n> more hits in <m> files → --offset <k>, or narrow with a path` SHALL follow. An offset past the end SHALL say so (exit 0).
@@ -27,7 +27,7 @@
 
 #### Scenario: A non-code file
 - **WHEN** the pattern matches a Markdown file and TS files
-- **THEN** the Markdown file comes after `-- not TS/JS --`, its hits as `  <line>: <text>`
+- **THEN** the Markdown file comes after `-- other files --`, its hits as `  <line>: <text>`
 
 #### Scenario: Limit
 - **WHEN** `groot grep mergePath --limit 2` runs and there are 10 hits
@@ -71,5 +71,5 @@
 
 #### Scenario: A CSS file
 - **WHEN** the pattern matches a TS file and a rule in `src/app.css`
-- **THEN** the CSS file comes after `-- not TS/JS --`, its hit under `  .btn (lines <a>-<b>)`
+- **THEN** the CSS file comes after `-- other files --`, its hit under `  .btn (lines <a>-<b>)`
 

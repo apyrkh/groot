@@ -207,6 +207,8 @@ const fromStructure = (nodes: readonly StructureNode[]): OutlineNode[] =>
     line: n.line,
     startLine: n.startLine,
     endLine: n.endLine,
+    startColumn: n.startColumn,
+    endColumn: n.endColumn,
     label: "",
     name: n.name,
     children: fromStructure(n.children),

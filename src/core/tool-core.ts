@@ -412,11 +412,10 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       if (!provider) return undefined;
       const path = await realFilePath(deps.runtime, abs);
       const st = await deps.runtime.stat(path).catch(() => null);
-      if (!st)
-        throw new Error(
-          `file not found: ${opts.cwd === undefined ? file : shownPath({ cwd: opts.cwd, root: opts.root }, abs)}`,
-        );
-      if (!st.isFile) throw new Error(`not a file: ${file}`);
+      const shown =
+        opts.cwd === undefined ? file : shownPath({ cwd: opts.cwd, root: opts.root }, abs);
+      if (!st) throw new Error(`file not found: ${shown}`);
+      if (!st.isFile) throw new Error(`not a file: ${shown}`);
       if (st.size > STRUCTURE_MAX_BYTES) {
         const mb = (st.size / (1024 * 1024)).toFixed(1);
         return { path, refused: `no structure for a file over 2 MB (${mb} MB); read it in parts` };

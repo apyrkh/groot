@@ -295,6 +295,12 @@ export interface StructureNode {
   /** 1-based first and last line of the entry's whole range. */
   startLine: number;
   endLine: number;
+  /**
+   * 0-based UTF-16 column where the entry starts on `startLine`, and where it ends on `endLine`
+   * (exclusive): a grep hit on a line with several entries goes to the one around the match.
+   */
+  startColumn: number;
+  endColumn: number;
   children: StructureNode[];
 }
 

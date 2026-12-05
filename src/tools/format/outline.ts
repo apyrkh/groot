@@ -11,6 +11,12 @@ export interface OutlineNode {
   startLine: number;
   endLine: number;
   /**
+   * 0-based UTF-16 columns of the range's start and (exclusive) end, for a node of groot's own
+   * parse only: there, siblings can share a line.
+   */
+  startColumn?: number;
+  endColumn?: number;
+  /**
    * Empty for a node of groot's own parse (a structure-only file): the name is the whole entry,
    * and the node always counts as a place for `at` and `grep`.
    */
