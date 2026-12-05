@@ -39,6 +39,11 @@ interface Setup {
   dispose(): Promise<void>;
   /** Pids the fake extra server wrote at its starts. */
   pids(): number[];
+  /**
+   * Processes started, written by the wrapper script before the server runs: a server killed at
+   * a short deadline on a loaded machine may not have written its pid yet.
+   */
+  starts(): number;
   /** Request and notification methods the fake extra server got. */
   methods(): string[];
 }
@@ -62,7 +67,10 @@ function setup(
     const bin = join(env.root, "node_modules", ".bin");
     mkdirSync(bin, { recursive: true });
     const script = join(bin, "fake-extra");
-    writeFileSync(script, `#!/bin/sh\nFAKE_EXTRA_LOG='${log}' exec bun '${SERVER}' "$@"\n`);
+    writeFileSync(
+      script,
+      `#!/bin/sh\necho spawn >> '${log}'\nFAKE_EXTRA_LOG='${log}' exec bun '${SERVER}' "$@"\n`,
+    );
     chmodSync(script, 0o755);
   }
   const core = createToolCore({
@@ -84,7 +92,8 @@ function setup(
     run: (tool, args) => core.run(tool, args, { root: env.root }),
     dispose: () => core.dispose(),
     pids: () => lines().flatMap((l) => (l.startsWith("pid ") ? [Number(l.slice(4))] : [])),
-    methods: () => lines().filter((l) => l !== "" && !l.startsWith("pid ")),
+    starts: () => lines().filter((l) => l === "spawn").length,
+    methods: () => lines().filter((l) => l !== "" && l !== "spawn" && !l.startsWith("pid ")),
   };
 }
 
@@ -186,7 +195,7 @@ describe("extra servers: deadline, kill, failure", () => {
     await waitFor(() => !pidAlive(pid), 2000, "the killed server to exit");
     // The next call starts a new process.
     await s.run("lsp_definition", at());
-    expect(s.pids().length).toBe(2);
+    expect(s.starts()).toBe(2);
   });
 
   test("long-lived: two misses in a row stop it for the session, with one note", async () => {
@@ -197,13 +206,13 @@ describe("extra servers: deadline, kill, failure", () => {
     expect(second).toContain(
       "(fake-extra did not answer in 0.4 s, 2 times in a row: its answer is not included, and groot does not ask it again until it restarts)",
     );
-    const pids = s.pids();
-    expect(pids.length).toBe(2);
-    for (const pid of pids) await waitFor(() => !pidAlive(pid), 2000, "the killed server to exit");
+    expect(s.starts()).toBe(2);
+    for (const pid of s.pids())
+      await waitFor(() => !pidAlive(pid), 2000, "the killed server to exit");
     // Calls 3 to 10: no new process, no note, the plain answer.
     const want = await plain("lsp_definition", at());
     for (let i = 3; i <= 10; i++) expect((await s.run("lsp_definition", at())).text).toBe(want);
-    expect(s.pids().length).toBe(2);
+    expect(s.starts()).toBe(2);
   });
 
   test("an extra server never counts for the server budget", async () => {
