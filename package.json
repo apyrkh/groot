@@ -1,6 +1,6 @@
 {
   "name": "groot-mcp",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Code navigation and safe refactors for coding agents on the JS/TS web stack, by a real language server: one command line, in a shell or over MCP.",
   "license": "MIT",
   "keywords": [
