@@ -43,7 +43,7 @@ grep: JavaScript regex, not ripgrep's (no (?i), \\A, \\z); -F literal; --files: 
 Exit 0: answer (grep with no hits prints "no hits"; check found no errors).
 Exit 1: error, each line on stderr; with several targets the others are still answered.
 Exit 2: several matches; groot prints one ready command per match, run the right one.
-Exit 3: check found errors (they are listed on stdout).
+Exit 3: check listed errors on stdout; a file it could not check gives 1 instead.
 A flag value is written --flag N or --flag=N. groot --version prints the version.`;
 
 /** One match of a name, ready to print as a command. */

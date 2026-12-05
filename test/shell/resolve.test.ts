@@ -449,10 +449,12 @@ describe("shell fixture: the commands that came from the MCP-only tools", () => 
     const errorsOnly = await sh("check", "src/broken.ts", "--severity", "error");
     expect(errorsOnly.stdout).toStartWith("src/broken.ts — 1 error\n");
     expect(errorsOnly.code).toBe(3);
-    // Errors win over a failed file only as exit 1 when every file failed; a missing file next to
-    // an answer with errors keeps the exit 3 (the one core call answered).
+    // A missing file next to others: listed with its reason, exit 1 as with several targets
+    // elsewhere; 1 wins over 3.
     const mixed = await sh("check", "src/broken.ts", "src/nope.ts");
-    expect(mixed.code).toBe(3);
+    expect(mixed.code).toBe(1);
+    expect(mixed.stdout).toEndWith("src/nope.ts — file not found\n");
+    expect((await sh("check", "src/store.ts", "src/nope.ts")).code).toBe(1);
     const missing = await sh("check", "src/nope.ts");
     expect(missing).toEqual({ stdout: "", stderr: "src/nope.ts — file not found", code: 1 });
   });

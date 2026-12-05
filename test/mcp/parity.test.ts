@@ -96,6 +96,7 @@ const LINES: readonly [string, number][] = [
   ["frobnicate", 1],
   ["def collect noSuchName", 1],
   ["at src/store.ts:19 nope.ts:1 src/store.ts:1 --no-body", 1],
+  ["check src/broken.ts nope.ts", 1],
   // Exit 2: several matches, the list of ready commands.
   ["refs Context", 2],
   ["def collect Context --no-body", 2],

@@ -90,7 +90,7 @@ When warnings are not listed, the section SHALL have one line `+N more warnings`
 - **THEN** the header says `3 errors`, the 3 errors are listed, and there is no warnings line
 
 ### Requirement: Errors per file
-A file that does not exist, is not a file, or has no provider SHALL give a one-line section `<path> — <reason>` without failing the other files. The result SHALL have `isError: true` only when every file failed.
+A file that does not exist, is not a file, or has no provider SHALL give a one-line section `<path> — <reason>` without failing the other files. The result SHALL have `isError: true` only when every file failed. Its data SHALL count the errors the text lists and the failed files (an importing server is not a failed file), so `groot check` exits 1 when at least one file failed (see shell-command "Output and exit codes").
 
 #### Scenario: One missing file
 - **WHEN** one of two files does not exist

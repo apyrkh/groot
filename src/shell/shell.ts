@@ -807,8 +807,11 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
         ...(typeof severity === "string" ? { severity } : {}),
       });
       const out = print(res);
-      const errors = (res.data as DiagnosticsData | undefined)?.errors ?? 0;
-      return out.code === 0 && errors > 0 ? { ...out, code: CHECK_ERRORS_EXIT } : out;
+      if (out.code !== 0) return out;
+      // As with several targets elsewhere: a failed file gives exit 1, and 1 wins over 3.
+      const data = res.data as DiagnosticsData | undefined;
+      if ((data?.failed ?? 0) > 0) return { ...out, code: 1 };
+      return (data?.errors ?? 0) > 0 ? { ...out, code: CHECK_ERRORS_EXIT } : out;
     }
     case "rename": {
       const [from, to, where] = rest as [string, string, string | undefined];
