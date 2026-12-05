@@ -1,4 +1,5 @@
-// Starts the given command as an MCP server, lists tools and runs one `def` command.
+// Starts the given command as an MCP server, lists tools, runs one `def` and one `outline` of a
+// structure-only file.
 import { spawn } from "node:child_process";
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -53,6 +54,12 @@ const r = await rpc("tools/call", {
   arguments: { command: "def add src/index.ts:3 --no-body" },
 });
 console.log("definition:", r.result.content[0].text.split("\n")[0]);
+// A structure-only file: the parser's WASM and a bundled grammar are found in the install.
+const s = await rpc("tools/call", {
+  name: "groot",
+  arguments: { command: "outline tsconfig.json" },
+});
+console.log("structure:", s.result.content[0].text.split("\n").slice(0, 2).join(" | "));
 done = true;
 p.stdin.end();
 const code = await new Promise((r) => p.once("exit", r));
@@ -60,6 +67,7 @@ console.log("exit code", code);
 if (
   tools.join(",") !== "groot,groot_status" ||
   code !== 0 ||
-  !r.result.content[0].text.startsWith("add")
+  !r.result.content[0].text.startsWith("add") ||
+  !s.result.content[0].text.includes("compilerOptions")
 )
   process.exit(1);

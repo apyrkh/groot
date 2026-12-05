@@ -27,3 +27,11 @@
 - [x] 5.1 Measure `groot outline <ts file>` before/after on node and bun; verify the parser is not imported on a TS call (lazy-load test)
 - [x] 5.2 `npm pack`, install the tarball in a temp dir, run `groot outline` on a CSS, HTML and JSON file with node; record the size added
 - [x] 5.3 Update D10 item 4 and Part B step 4 in `docs/project-context.md`; `bun run verify` green; `openspec validate web-structure --strict`
+
+## 6. Review (dev-ship)
+
+- [x] 6.1 Parser reset only on a failed import or init; `packageFile` stops at the package root; `not a file` shows the path as typed
+- [x] 6.2 grep hits go to the entry around the match column; JSON items of nested arrays by all indexes
+- [x] 6.3 Tailwind at-rule preludes masked and named from source; custom properties fold above 10 per block; goldens
+- [x] 6.4 One long-line rule (50000 characters) for structure files too; refusal text in a pure formatter with goldens; neutral `-- other files --` separator
+- [x] 6.5 e2e and the packed smoke run a structure command (Node 22/24, npx, bunx)

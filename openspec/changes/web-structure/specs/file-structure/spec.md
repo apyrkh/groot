@@ -26,12 +26,21 @@ groot SHALL read the structure of CSS (`.css`), HTML (`.html`, `.htm`) and JSON 
 The outline of a CSS file SHALL list, in source order with the usual output shape (`outline` spec), one line per:
 - rule: its selector list, whitespace collapsed (`.btn, .btn:hover`);
 - at-rule: its text up to its block or its end, whitespace collapsed, without the `;` (`@media (min-width: 640px)`, `@layer base`, `@theme`, `@utility tab-4`, `@import "tailwindcss"`, `@keyframes spin`); an at-rule with a block is a parent of what its block holds; an at-rule without a block inside a block (`@apply`) SHALL NOT be listed;
-- custom property: its name (`--color-brand`), under its rule or at-rule.
+- custom property: its name as written (`--color-brand`, `--color-*`), under its rule or at-rule. When one rule or at-rule holds more than 10 custom properties, the outline SHALL show one line for them instead, `<n> custom properties (lines <a>-<b>)` at the first of them, with the properties under it (a larger `--depth` lists them). `at` and `grep` SHALL still name the property and its rule or at-rule.
+An at-rule whose prelude the grammar does not parse (any at-rule but `@import`, `@media`, `@charset`, `@namespace`, `@supports`, `@scope` and `@keyframes`; for example Tailwind's `@plugin "x";`, `@source inline("{a,b}");`, `@custom-variant dark (…);`) SHALL be named by its source text up to its block or `;`, and a broken prelude SHALL NOT hide the rules after it.
 Other declarations and keyframe steps SHALL NOT be listed. A name longer than 80 characters SHALL be cut with `…`. A line has no label word: the name is the whole entry. Nested rules SHALL be children of their rule.
 
 #### Scenario: Tailwind 4 file
 - **WHEN** a file has `@import "tailwindcss";`, `@theme { --color-brand: #0a7; }`, `@layer components { .btn { … } }` and `@utility tab-4 { … }`
 - **THEN** the outline lists `@import "tailwindcss"`, `@theme` with `--color-brand` under it, `@layer components` with `.btn` under it, and `@utility tab-4`
+
+#### Scenario: Tailwind 4 directives the grammar does not know
+- **WHEN** a file has `@plugin "@tailwindcss/typography";`, `@source inline("{hover:,}bg-red-{50,950}");` and `@custom-variant dark (&:where(.dark, .dark *));`, then a rule `.after`
+- **THEN** the outline lists `@plugin "@tailwindcss/typography"`, `@source inline("{hover:,}bg-red-{50,950}")`, `@custom-variant dark (&:where(.dark, .dark *))` and `.after`
+
+#### Scenario: A big theme
+- **WHEN** `@theme { … }` holds 98 custom properties on lines 4-101
+- **THEN** the default outline shows `@theme` with one line `98 custom properties (lines 4-101)` under it, `--depth 3` lists the 98 under that line, and `groot at` on line 50 names the property `in @theme`
 
 #### Scenario: Broken rule
 - **WHEN** a rule misses its closing brace in the middle of the file
@@ -45,7 +54,7 @@ The outline of an HTML file SHALL list the elements that have an `id`, and the e
 - **THEN** the outline lists `main#app.flex` with `section.hero` under it, and no `div`
 
 ### Requirement: JSON outline
-The outline of a JSON file SHALL list one line per key, named by the key as written without quotes, its keys nested under it. An object inside an array SHALL be listed as `[<index>]` with its keys under it; scalar array items SHALL NOT be listed. The usual depth and line caps of `outline` apply.
+The outline of a JSON file SHALL list one line per key, named by the key as written without quotes, its keys nested under it. An object inside an array SHALL be listed as `[<index>]` with its keys under it (inside nested arrays, by all its indexes: `[1][0]`); scalar array items SHALL NOT be listed; an array at the top level SHALL be read as well. The usual depth and line caps of `outline` apply.
 
 #### Scenario: package.json
 - **WHEN** a `package.json` has `name`, `scripts` with `build` and `test`, and `dependencies`
@@ -56,7 +65,7 @@ The outline of a JSON file SHALL list one line per key, named by the key as writ
 - **THEN** the output is at most 300 entry lines with the usual cut line, in under one second
 
 ### Requirement: Enclosing place in structure-only files
-`groot at <file>:<line>` and `groot grep` SHALL use the structure of these files as they use the symbols of a TS file (shell-command "Symbol around a line" and "Text search"), with these places: the smallest CSS rule, at-rule or custom property that holds the line, with the next one around it; the smallest listed HTML element, with the next one around it; the smallest JSON key that holds the line, named by its whole key path (`compilerOptions.paths["@/*"]`, `packages["node_modules/react"].version`, `items[2].name`), with no parent part. A name that is not a plain identifier SHALL be written as `["<key>"]`. The header has no label word: `<file>:<line> → <name> (lines <a>-<b>)[ in <name> (lines <c>-<d>)]`.
+`groot at <file>:<line>` and `groot grep` SHALL use the structure of these files as they use the symbols of a TS file (shell-command "Symbol around a line" and "Text search"), with these places: the smallest CSS rule, at-rule or custom property that holds the line, with the next one around it; the smallest listed HTML element, with the next one around it; the smallest JSON key that holds the line, named by its whole key path (`compilerOptions.paths["@/*"]`, `packages["node_modules/react"].version`, `items[2].name`), with no parent part. A name that is not a plain identifier SHALL be written as `["<key>"]`. The header has no label word: `<file>:<line> → <name> (lines <a>-<b>)[ in <name> (lines <c>-<d>)]`. `at` has a line only: when several entries share it, the answer SHALL be the smallest entry that holds the whole line. A `grep` hit has a column: it SHALL go to the smallest entry that holds the match (`.a { … } .b { color: blue }`: a hit on `blue` is under `.b`).
 
 #### Scenario: A line inside a media query
 - **WHEN** `groot at src/app.css:14` runs and line 14 is a declaration of `.btn` inside `@media (min-width: 640px)`
@@ -71,11 +80,11 @@ The outline of a JSON file SHALL list one line per key, named by the key as writ
 - **THEN** the TSX hit is under its component function and the CSS hit under `.btn-primary (lines <a>-<b>)`
 
 ### Requirement: Guards for huge and minified files
-A structure-only file over 2 MB, or one whose lines are on average longer than 1000 characters (minified), SHALL get no structure. `outline` and `at` SHALL fail with one line: `<file> — no structure for a file over 2 MB (<size> MB); read it in parts` or `<file> — no structure for a minified file (<n> lines, <size> KB); read it in parts`. `grep` SHALL show its hits without symbols, with its note for files without symbols.
+A structure-only file over 2 MB, or with a line over 50000 characters (minified or bundled: the rule `grep` and `at` use for TS/JS files), SHALL get no structure. `outline` SHALL fail with one line: `<file> is over 2 MB (<size> MB): no structure for it; find the place with groot grep, or read it in parts` or `<file> has a line over 50000 characters (minified or bundled): no structure for it; find the line with groot grep, or read it`. `at` SHALL answer as it does for a TS/JS file with such a line, or with the size line. `grep` SHALL show the hits without symbols, with its note for long lines or for files without symbols.
 
 #### Scenario: Minified CSS
-- **WHEN** `groot outline dist/app.min.css` runs on a 150 KB file of 2 lines
-- **THEN** the answer is one error line that names a minified file and the exit code is 1
+- **WHEN** `groot outline dist/app.min.css` runs on a file of one 60,000-character line
+- **THEN** the answer is one error line that names a line over 50000 characters and the exit code is 1
 
 ### Requirement: Status of structure-only languages
 `groot status` SHALL list each structure-only language after the language servers: a line `<Language> (structure only: outline, at, grep)` and one line `  <grammar>  parser · <version> · bundled · <path>` for its grammar file, or `  <grammar>  not found · checked <path>` when the file is missing from the package.

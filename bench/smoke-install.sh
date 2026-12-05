@@ -13,6 +13,9 @@ for f in shell-instructions.md mcp-instructions.md; do
   grep -qx "package/skills/groot/$f" <<<"$LIST" || { echo "$f missing from the package"; exit 1; }
 done
 if grep -q "SKILL.md" <<<"$LIST"; then echo "SKILL.md is in the package"; exit 1; fi
+for f in NOTICE tree-sitter-css.wasm tree-sitter-html.wasm tree-sitter-json.wasm; do
+  grep -qx "package/grammars/$f" <<<"$LIST" || { echo "grammars/$f missing from the package"; exit 1; }
+done
 cp -R "$ROOT/test/fixtures/single" "$TMP/ws"
 for runner in ${RUNNERS:-npx bunx}; do
   H="$TMP/home-$runner"; mkdir -p "$H"

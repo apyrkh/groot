@@ -10,9 +10,9 @@ The web layer of a JS/TS project is TS and TSX plus the CSS, HTML and JSON files
   - `at <file>:<line>`: the enclosing rule, element or JSON key path (`compilerOptions.paths["@/*"]`), with its source.
   - `grep`: each hit of such a file under its enclosing rule, element or key path.
 - Every other command on such a file (`def`, `refs`, `hover`, `brief`, `rename`, `impl`, `check`, `mv`) answers with one line: `not available for .css files: groot reads only their structure (outline, at, grep)`.
-- A file over 2 MB, or one that looks minified, gets no structure: `outline` and `at` say so in one line, `grep` shows its hits without symbols.
+- A file over 2 MB, or with a line over 50000 characters (minified, the rule of `grep` and `at`), gets no structure: `outline` and `at` say so in one line, `grep` shows its hits without symbols.
 - `groot status` lists CSS, HTML and JSON as `(structure only: outline, at, grep)` with the bundled grammar.
-- **BREAKING (output):** `grep`'s separator becomes `-- not TS/JS --` (non-TS files can have structure now), and the note for files without symbols no longer blames the language server.
+- **BREAKING (output):** `grep`'s separator becomes `-- other files --` (non-TS files can have structure now), and the note for files without symbols no longer blames the language server.
 - The instructions block says that `outline`, `at` and `grep` also read CSS, HTML and JSON files.
 - New dependency `web-tree-sitter` (WASM, no install script, no compile step); three grammar `.wasm` files ship in the package. The parser loads only when such a file is asked for.
 

@@ -103,6 +103,10 @@ for (const runtime of runtimesUnderTest()) {
           isError: true,
         });
         expect(await call("refs add | head")).toMatchObject({ isError: true });
+        // A structure-only file: the parser and the bundled grammar load in this runtime.
+        expect(await ok("at tsconfig.json:5 --no-body")).toBe(
+          'tsconfig.json:5 → compilerOptions.moduleResolution (lines 5-5)\n  "moduleResolution": "Bundler",\n',
+        );
 
         // The same lines through the `groot` bin: the same bytes on stdout and stderr.
         for (const words of [
@@ -116,6 +120,9 @@ for (const runtime of runtimesUnderTest()) {
           ["rename", "add", "plus", "--dry-run"],
           ["outline", "nope.ts"],
           ["refs", "noSuchName"],
+          ["outline", "tsconfig.json"],
+          ["grep", "strict"],
+          ["check", "tsconfig.json"],
         ]) {
           const bin = spawnSync(runtime, [grootBin, ...words], { cwd: fx.dir, encoding: "utf8" });
           const viaMcp = await call(words.join(" "));
