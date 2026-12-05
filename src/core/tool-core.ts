@@ -305,7 +305,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         );
         if (!loc.found) list.push({ name, ...loc });
         else {
-          list.push({ name, role: served ? "fallback" : "serves", ...loc });
+          list.push({ name, role: served ? "fallback" : "first", ...loc });
           served = true;
         }
       }

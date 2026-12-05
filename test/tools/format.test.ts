@@ -593,7 +593,7 @@ describe("formatStatus", () => {
     engines: [
       {
         name: "tsgo",
-        role: "serves",
+        role: "first",
         found: true,
         source: "project",
         path: "/Users/me/repo/node_modules/@typescript/typescript-darwin-arm64/lib/tsc",

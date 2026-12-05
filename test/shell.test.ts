@@ -61,9 +61,7 @@ describe("groot bin", () => {
     expect(lines[0]).toMatch(/^groot \d+\.\d+\.\d+ · (node|bun) \S+$/);
     expect(lines[1]).toMatch(/^language servers for .* \(found, not started\):$/);
     expect(lines[2]).toBe("TypeScript");
-    expect(lines[3]).toMatch(
-      /^ {2}tsgo {2}serves · TS 7\.\d+\.\d+ · (project|PATH|bundled) · \S+$/,
-    );
+    expect(lines[3]).toMatch(/^ {2}tsgo {2}first · TS 7\.\d+\.\d+ · (project|PATH|bundled) · \S+$/);
     expect(lines[4]).toMatch(/^ {2}typescript-language-server {2}fallback · TS \d/);
     expect(res.out).not.toContain("pid");
     expect(res.out).not.toContain("running");

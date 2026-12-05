@@ -41,7 +41,7 @@ export interface StoppedStatus {
 }
 
 /** One engine of a provider as `groot status` shows it: found where, or not found. */
-export type EngineFound = { name: string; role?: "serves" | "fallback" } & (
+export type EngineFound = { name: string; role?: "first" | "fallback" } & (
   | { found: true; source: string; path: string; detail?: string }
   | { found: false; checked: string[]; install?: string }
 );

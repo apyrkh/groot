@@ -174,7 +174,7 @@ describe("status", () => {
     const viaTool = await client.callTool({ name: "groot_status", arguments: {} });
     const toolText = (viaTool.content as { text: string }[]).map((c) => c.text).join("");
     expect(viaShell.code).toBe(0);
-    expect(found(viaShell.text)).toContain("TypeScript\n  tsgo  serves");
+    expect(found(viaShell.text)).toContain("TypeScript\n  tsgo  first");
     expect(found(viaCommand.text)).toBe(found(viaShell.text));
     expect(found(toolText)).toBe(found(viaShell.text));
   });

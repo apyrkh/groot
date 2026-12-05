@@ -3,11 +3,11 @@ Written for the owner's go on D10 item 3 (`shell-status`); the choices are in de
 ## 1. Engines say where they are
 
 - [x] 1.1 Add `Engine.locate()` and `LanguageProvider.envSettings` in `src/providers/types.ts`; make the TS lookups return found or missing (`lookupBinary`, `lookupTsgo`) and build `prepare()` on them with the same errors. Verify: the existing engine and tsgo tests pass.
-- [x] 1.2 Implement `locate` for `typescript-language-server`, `vtsls` and `tsgo`; set `envSettings` in the TS provider. Verify: `test/providers/ts-locate.test.ts` on a fake runtime covers project, PATH, bundled, env, missing, wrong override, and a bundled script path.
+- [x] 1.2 Implement `locate` for `typescript-language-server`, `vtsls` and `tsgo`; set `envSettings` in the TS provider. Verify: `test/providers/ts.test.ts (`TS engines: locate`)` on a fake runtime covers project, PATH, bundled, env, missing, wrong override, and a bundled script path.
 
 ## 2. One status text
 
-- [x] 2.1 Add the found types in `src/core/status.ts`, `ToolContext.found()` in the tool core (first found engine `serves`, the others `fallback`), and have `groot_status` print the found block and the one-shot header. Verify: formatter goldens for one-shot found, missing engine, set variables, no provider, and a session snapshot with the block; the old status goldens are unchanged.
+- [x] 2.1 Add the found types in `src/core/status.ts`, `ToolContext.found()` in the tool core (first found engine `first`, the others `fallback`), and have `groot_status` print the found block and the one-shot header. Verify: formatter goldens for one-shot found, missing engine, set variables, no provider, and a session snapshot with the block; the old status goldens are unchanged.
 - [x] 2.2 Add `groot status` to the command table, the help (still at most 45 lines) and the shell switch. Verify: `test/shell.test.ts` runs it on a fixture (no server started, exit 0, no local path in the text), and the parity test shows the same block over the `groot` tool and `groot_status`.
 
 ## 3. Docs and close
