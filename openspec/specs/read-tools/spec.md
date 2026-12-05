@@ -209,32 +209,6 @@ When a result range in a workspace source file that is not open no longer covers
 - **WHEN** a file groot never opened gets new lines at the top, and `lsp_definition` is called right after
 - **THEN** the answer shows the new line of the definition
 
-### Requirement: Dependents before references
-`lsp_references` SHALL open one file per dependent project (see lifecycle) and wait for readiness before it queries. It SHALL repeat the query until two answers have the same count (at most 3 extra tries) when files were opened or the first answer was empty. When the first readiness wait hit its cap, or there is no identifier at the position, it SHALL skip this step and not wait again. Groups with a project config SHALL be picked before isolated files (see ts-provider and py-provider). Open isolated files that use the name SHALL be touched before new files open, and new files SHALL open only while they and those files fit the open-file limit minus 2 (room for the call's own files), so no needed document is closed. When files that use the name lie in projects that are not loaded after the step (cut by the dependents cap of the process or the open-file limit), the answer SHALL end with `not searched: <file> — N mentions` lines (at most 5, one per unloaded project; comments and strings count, so the word is "mentions") and one line with the rest count and the way on: `search these files as text`. In a process that stays alive (the MCP server), where a repeat loads more, that line SHALL start with the clause `repeat the command to load them, <N> more calls; or ` (the dependents cap per call decides N); the clause SHALL be left out when the files that must stay open cannot all fit at once (the open isolated files that use the name plus one per unloaded group, more than the open-file limit minus 2), and in a one-shot process. Files that mention the name and have no result in loaded projects are not listed: on medium repos they are mostly comments or other symbols with the same name (measured on hono: 2 to 41 such files per query, all false alarms).
-
-#### Scenario: Monorepo
-- **WHEN** references are asked for a symbol of `core` on a cold server
-- **THEN** the uses in `app-a`, `app-b` and the `app-b` test file are all returned
-
-#### Scenario: Python tests outside the config include
-- **WHEN** references are asked for a class of `src/pkg` on a Python root whose config `include` leaves `tests/` out, and 2 test files use the class
-- **THEN** the uses in both test files are returned, with no `not searched` line
-
-#### Scenario: Python file matched by exclude
-- **WHEN** a Python config excludes `legacy/` and `legacy/old.py` uses the name
-- **THEN** `legacy/old.py` is opened and its uses are returned
-
-### Requirement: Library definitions
-When a definition target of `lsp_definition` or `symbol_brief` is not a `file:` URI and the engine can read such URIs, the target SHALL be shown with the engine's short label instead of the URI (for jdtls: the part of a `jdt://contents/` URI before `?`, such as `java.base/java.util/List.class`, or `List.java` when the JDK has its sources attached), and the source line SHALL come from the text the engine returns. Only the targets on the shown page SHALL be read. When the engine cannot read the URI or the read fails, the URI SHALL be shown as now, with no source line. Tool code SHALL NOT know the URI scheme.
-
-#### Scenario: JDK type
-- **WHEN** `lsp_definition` is asked for `List` on jdtls
-- **THEN** the output is `List → java.base/java.util/List.class:<line>:<col>` (or `List.java` with JDK sources) and the declaration line of `List`
-
-#### Scenario: Engine without the hook
-- **WHEN** a TS engine returns a non-file URI
-- **THEN** the URI is shown as is, with no source line
-
 ### Requirement: Text mentions in files no server reads
 When the provider of the server names extensions of files that can use its code but that no server of groot reads (see ts-provider "Files that use TS code and no server reads"), `lsp_references` SHALL scan those files of the root for the symbol name as a whole word (the same rule as the dependents step), with the file set of the text search (in a git work tree what git keeps; without the provider's ignored folders; up to the 1 MB file size limit). When at least one line matches, the answer SHALL end with one note `(also <N> text mentions in <M> <exts> files, not checked)` before the warming note, where `N` counts lines, `M` counts files, `<exts>` are the extensions of those files in alphabetical order joined by `/`, and `mention`/`file` are singular for 1. When the walk limit cut the scan, the note SHALL say `at least <N>`. The note SHALL NOT list the files or claim that the mentions are references. Without matches, or without such extensions, nothing SHALL be printed and no extra scan SHALL run.
 
@@ -260,3 +234,17 @@ When the provider of the server names extensions of files that can use its code 
 #### Scenario: A typed constant
 - **WHEN** `export const nullStore: Store = { … }` implements `Store`
 - **THEN** it stays in the list
+
+### Requirement: Dependents before references (TS)
+`lsp_references` SHALL open one file per dependent project (see lifecycle) and wait for readiness before it queries. It SHALL repeat the query until two answers have the same count (at most 3 extra tries) when files were opened or the first answer was empty. When the first readiness wait hit its cap, or there is no identifier at the position, it SHALL skip this step and not wait again. Groups with a project config SHALL be picked before isolated files (see ts-provider). Open isolated files that use the name SHALL be touched before new files open, and new files SHALL open only while they and those files fit the open-file limit minus 2 (room for the call's own files), so no needed document is closed. When files that use the name lie in projects that are not loaded after the step (cut by the dependents cap of the process or the open-file limit), the answer SHALL end with `not searched: <file> — N mentions` lines (at most 5, one per unloaded project; comments and strings count, so the word is "mentions") and one line with the rest count and the way on: `search these files as text`. In a process that stays alive (the MCP server), where a repeat loads more, that line SHALL start with the clause `repeat the command to load them, <N> more calls; or ` (the dependents cap per call decides N); the clause SHALL be left out when the files that must stay open cannot all fit at once (the open isolated files that use the name plus one per unloaded group, more than the open-file limit minus 2), and in a one-shot process. Files that mention the name and have no result in loaded projects are not listed: on medium repos they are mostly comments or other symbols with the same name (measured on hono: 2 to 41 such files per query, all false alarms).
+
+#### Scenario: Monorepo
+- **WHEN** references are asked for a symbol of `core` on a cold server
+- **THEN** the uses in `app-a`, `app-b` and the `app-b` test file are all returned
+
+### Requirement: Non-file definition targets
+When a definition target of `lsp_definition` or `symbol_brief` is not a `file:` URI, the target SHALL be shown as its URI, with no source line. Tool code SHALL NOT know the URI scheme.
+
+#### Scenario: Non-file URI
+- **WHEN** an engine returns a non-file URI for a definition
+- **THEN** the URI is shown as is, with no source line
