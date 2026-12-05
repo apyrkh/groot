@@ -1386,7 +1386,7 @@ Items:
 3. `shell-status` (needs: —) — `groot status` in the shell: which servers groot found for this project, and from where. (Part B, step 3.) **Done 2026-12-05 (OpenSpec change `shell-status`, archived as `2026-12-05-shell-status`, PR #99).**
 4. `web-structure` (needs: 3) — structure for CSS, HTML and JSON files by tree-sitter: `outline`, and the enclosing rule or element for `at` and `grep`. The first item with a new dependency. (Part B, step 4.)
 5. `extra-server-spike` (needs: 3) — a spike: the CSS Modules server through a generic path. How good is a server with standard requests only, and how does groot combine several servers on one file without guessing? (Part B, step 5.) **Done 2026-12-05 (S19, OpenSpec change `extra-server-spike`): build item 6 smaller. The requests a server declares give right answers, and answers of two servers can be shown merged by place with the server's name, nothing hidden. But "name + extensions + command" is not enough to start a server well, and LSP has no standard "ready" signal, so custom servers by config are not recommended now. See "Spike S19 result" below.**
-6. `extra-servers` (needs: 5) — known extra servers found on the machine, custom servers by config (`groot server add`), an explicit install command. **It changes the locked decision "No config file. Only env vars." (§1): the proposal needs the owner's explicit decision on that.** (Part B, step 6.)
+6. `extra-servers` (needs: 5) — known extra servers only, as entries in code; the first one is CSS Modules. Found in the project's `node_modules/.bin`, then PATH; never bundled, never downloaded during a call. Asked together with the language server, only for `def` and `hover` at a place, only for requests in the server's capabilities; answers are merged by place and labelled by server when more than one answered. An extra server has a deadline with a kill, so it never breaks the TypeScript answer or slows it much. `groot status` lists extra servers: found, or not found with the install hint. An off switch is one env var. Not in the item (decided by the owner on 2026-12-05 after S19): custom servers by config, `groot server install`, CSS variables, Tailwind. (Part B, step 6.)
 7. `dogfood-rescan` (needs: items 1-6 or the part of them the owner chooses, and at least one full day of the owner's real development on a real project, not this repo, with `groot` on PATH and the instructions block loaded for the main agent and for subagents) — moved from D9 item 6, with the same rule: run the usage scan on the new sessions (`bun bench/usage-scan.ts --since …`) and compare the counts with the baseline; the data is read with fresh eyes. No verdict on value or direction before that (see "Judgement reset" in D9).
 
 ### Spike S19 result (2026-12-05): an extra server gives right answers for the requests it declares; build `extra-servers` smaller, without custom servers by config
@@ -1484,7 +1484,7 @@ Method: the script `spikes/s19-extra-server.ts` (raw data `spikes/results/s19-ex
 - No agents were run, so this says nothing about value: whether an agent asks `groot def` on `styles.card` instead of `rg '\.card' Card.module.css` is a question for the item itself. The usage data is thin here (5 projects of the owner use CSS Modules; styling is mostly Tailwind classes in TSX).
 - Combining `refs` or `rename` of two servers was not tested: neither server has them. The proposal keeps both on the language's server.
 - Tailwind, SCSS and dynamic capability registration were not run. The deadline of 1 s is the prototype's number, not a tuned one.
-- Single slow runs happen and are not explained: in the bad-server phase TypeScript once took 173 ms against a usual 33-90 ms, and one stop of 21 deadline runs took 1.0 s. Other runs of the same phase showed TypeScript at about 0.5 s twice in 36 runs, with a dead extra server, so not caused by it.
+- Single slow runs happen and are not explained: in the bad-server phase TypeScript once took 173 ms against a usual 33-90 ms, and one stop of 21 deadline runs took 1.0 s.
 - The verdict rules were set before the first run (see `design.md` of the change).
 
 Recommendation: build `extra-servers` smaller, as above; the config file and the install command leave the item. The decision is the owner's.
@@ -1565,12 +1565,14 @@ The models' own frequency claims are not used. Earlier results of this project s
 
 Done as spike S19 (2026-12-05, see "Spike S19 result" in D10): right answers for the requests a server declares; answers of several servers merged by place and labelled; the recommendation is to build step 6 smaller (known servers only, no config file, no install command). The owner decides.
 
-**Step 6. Extra servers and custom servers.** After the spike.
+**Step 6. Extra servers, known ones only.** Smaller than first planned, decided by the owner on 2026-12-05 after S19.
 
-- Known extra servers (CSS Modules, CSS variables, Tailwind) are found, not bundled: the project's `node_modules/.bin`, then PATH, as for TypeScript today. Missing: "not available: install `<package>`".
-- Custom servers by config, for example `groot server add <name> --ext css,tsx -- <command>` and `groot server list`.
-- `groot server install <name>` as an explicit command; never an automatic download during a call.
-- **This changes a locked decision** (§1: "No config file. Only env vars."). It needs the owner's explicit decision at that point.
+- Known extra servers are entries in code; the first one is CSS Modules. Found in the project's `node_modules/.bin`, then PATH; never bundled, never downloaded during a call.
+- Asked together with the language server, only for `def` and `hover` at a place, only for requests in the server's capabilities. Answers are merged by place and labelled by server when more than one server answered; nothing is picked or hidden.
+- A deadline with a kill for an extra server: it must never break the TypeScript answer or slow it much.
+- `groot status` lists extra servers: found, or not found with the install hint.
+- The locked decision "No config file. Only env vars." (§1) does not change. An off switch is one env var.
+- Not in the item: custom servers by config (`groot server add`, `groot server list`), `groot server install`, CSS variables (silent index: first answers are empty) and Tailwind (too heavy for a one-call shell). They return only with a real case.
 
 ## Candidates without a place in the order yet
 
@@ -1579,7 +1581,7 @@ Done as spike S19 (2026-12-05, see "Spike S19 result" in D10): right answers for
 - **Library symbol by name**: `def` and `outline` reach `.d.ts` files with a file place; by name the standard symbol search returns no dependency symbols. Logs: 47 searches into `node_modules`.
 - **Add a missing import** (compiler quick fixes): standard code actions. `lsp_fix_imports` was built and removed in 0.7 (same pass rate and cost in the A/B task; tsgo's edits were not usable on a TypeScript 6 project).
 - **Server results labelled by tree-sitter**: `calls <name>` (call sites grouped by argument shape), marks on references (write, call, import, type position), `cases <Type>`, `exports <file>`. Possible after step 4 brings the parser in. Rare in the logs (26 to 224 searches). Today `refs <name> --snippets` prints the source line of every use.
-- **Tailwind hover and CSS variables** as extra servers, after step 6.
+- **CSS variables and Tailwind hover** as extra servers, custom servers by config, and `groot server install`: only with a real case, after step 6.
 
 ## Not planned now
 
@@ -1594,7 +1596,7 @@ Done as spike S19 (2026-12-05, see "Spike S19 result" in D10): right answers for
 
 1. The usage day and the rescan (D10 item 7), after the scope is built, with groot offered to the agents. Subagents make 85% of the calls, so the instructions must reach subagents.
 2. Adoption and trust: no model was asked "what makes you call `groot` instead of `grep`?" and "when do you check a tool's answer again?".
-3. The config file (step 6) against the locked decision in §1.
+3. Custom servers by config (`groot server add`) would change the locked decision in §1 ("No config file. Only env vars."). Not in step 6; it needs a real case first.
 
 ---
 
