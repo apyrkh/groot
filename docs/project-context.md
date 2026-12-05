@@ -1383,7 +1383,7 @@ Items:
 
 1. `honest-answers` (needs: —) — say when an answer is incomplete, and fix what is wrong. `refs`, `brief`, `rename` and `mv` add a note when the name or the path also appears in files that no provider reads (`.astro`, `.vue`, `.svelte`, `.mdx`, `.html`). `impl` stops listing object literals. `grep` accepts a path under `node_modules`. The "no provider" message drops the frozen languages. (Part B, step 1.)
 2. `tsx-answers` (needs: —) — richer answers for TSX: `outline` of a component file shows inner handlers and hook calls; `hover` on a props type shows its members. Open points of step 2 are settled in the proposal. (Part B, step 2.)
-3. `shell-status` (needs: —) — `groot status` in the shell: which servers groot found for this project, and from where. (Part B, step 3.)
+3. `shell-status` (needs: —) — `groot status` in the shell: which servers groot found for this project, and from where. (Part B, step 3.) **Done 2026-12-05 (OpenSpec change `shell-status`, archived as `2026-12-05-shell-status`, PR #99).**
 4. `web-structure` (needs: 3) — structure for CSS, HTML and JSON files by tree-sitter: `outline`, and the enclosing rule or element for `at` and `grep`. The first item with a new dependency. (Part B, step 4.)
 5. `extra-server-spike` (needs: 3) — a spike: the CSS Modules server through a generic path. How good is a server with standard requests only, and how does groot combine several servers on one file without guessing? (Part B, step 5.)
 6. `extra-servers` (needs: 5) — known extra servers found on the machine, custom servers by config (`groot server add`), an explicit install command. **It changes the locked decision "No config file. Only env vars." (§1): the proposal needs the owner's explicit decision on that.** (Part B, step 6.)
