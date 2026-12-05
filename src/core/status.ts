@@ -41,7 +41,8 @@ export interface StoppedStatus {
 }
 
 /** One engine of a provider as `groot status` shows it: found where, or not found. */
-export type EngineFound = { name: string; role?: "first" | "fallback" } & (
+/** `parser`: the grammar of a structure-only language (no server). */
+export type EngineFound = { name: string; role?: "first" | "fallback" | "parser" } & (
   | { found: true; source: string; path: string; detail?: string }
   | { found: false; checked: string[]; install?: string }
 );
@@ -53,6 +54,8 @@ export interface ProviderFound {
   /** Environment settings that change the choice, as `NAME=value`. */
   settings: string[];
   engines: EngineFound[];
+  /** True for a language groot reads only the structure of, with its own parser. */
+  structureOnly?: boolean;
 }
 
 export interface StatusSnapshot {

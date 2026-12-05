@@ -102,7 +102,11 @@ function foundLines(
   root: string | undefined,
   home: string | undefined,
 ): string[] {
-  const head = p.settings.length > 0 ? `${p.label} (set: ${p.settings.join(" ")})` : p.label;
+  const head = p.structureOnly
+    ? `${p.label} (structure only: outline, at, grep)`
+    : p.settings.length > 0
+      ? `${p.label} (set: ${p.settings.join(" ")})`
+      : p.label;
   return [head, ...p.engines.map((e) => foundLine(e, root, home))];
 }
 

@@ -1,4 +1,4 @@
-groot: TypeScript and JavaScript code navigation by a real language server.
+groot: TypeScript and JavaScript code navigation by a real language server; outline, at and grep also read CSS, HTML and JSON files.
 Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) only when groot
   lists several matches. In def, an argument after a name is its place when it has a / or ends
   in :<line>; write a file of this folder as ./x.ts.

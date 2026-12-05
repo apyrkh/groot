@@ -1,0 +1,12 @@
+.header {
+  display: flex;
+
+.nav a {
+  color: red;
+}
+
+@media (max-width: 400px) {
+  .nav { display: none; }
+}
+
+.footer { margin: 0 }

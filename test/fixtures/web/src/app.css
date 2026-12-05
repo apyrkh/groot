@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #0a7;
+  --font-display: "Inter", sans-serif;
+}
+
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2;
+    color: var(--color-brand);
+  }
+}
+
+@utility tab-4 {
+  tab-size: 4;
+}
+
+.card {
+  --card-gap: 1rem;
+  & .title {
+    font-weight: 600;
+  }
+}
+
+@media (min-width: 640px) {
+  .btn-primary:hover,
+  .btn-primary:focus-visible {
+    color: white;
+  }
+}
+
+@keyframes spin {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}

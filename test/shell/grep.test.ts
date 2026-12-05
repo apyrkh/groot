@@ -83,9 +83,7 @@ describe("groot grep", () => {
     expect(out.code).toBe(0);
     golden("grep-workspace", out.stdout);
     expect(out.stdout).toContain("src/store.ts\n  top level\n    1: import { mergePath }");
-    expect(out.stdout).toContain(
-      "-- not TS/JS: text only --\ndocs/notes.md\n  3: Call mergePath(a, b)",
-    );
+    expect(out.stdout).toContain("-- not TS/JS --\ndocs/notes.md\n  3: Call mergePath(a, b)");
     expect(out.stdout).toEndWith("+2 hits in 1 test file left out: add --tests\n");
   });
 
@@ -170,7 +168,7 @@ describe("groot grep", () => {
     const named = await grep("libOnlyWord", "node_modules/lib", "--files");
     expect(named).toEqual({
       stdout:
-        "3 hits in 3 files\nnode_modules/lib/dist/index.d.ts (1)\nnode_modules/lib/dist/node_modules/deep/x.js (1)\n-- not TS/JS: text only --\nnode_modules/lib/README.md (1)\n",
+        "3 hits in 3 files\nnode_modules/lib/dist/index.d.ts (1)\nnode_modules/lib/dist/node_modules/deep/x.js (1)\n-- not TS/JS --\nnode_modules/lib/README.md (1)\n",
       stderr: "",
       code: 0,
     });
@@ -182,7 +180,7 @@ describe("groot grep", () => {
     writeFileSync(join(repo, ".gitignore"), "generated/\n");
     expect((await sh(repo, "grep", "ignoredWord")).stdout).toBe("no hits\n");
     expect((await sh(repo, "grep", "ignoredWord", "generated")).stdout).toBe(
-      "1 hit in 1 file\n-- not TS/JS: text only --\ngenerated/out.txt\n  1: ignoredWord\n",
+      "1 hit in 1 file\n-- not TS/JS --\ngenerated/out.txt\n  1: ignoredWord\n",
     );
   });
 

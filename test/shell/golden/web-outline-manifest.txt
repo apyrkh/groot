@@ -1,0 +1,10 @@
+public/manifest.json — 7 symbols
+  2  name
+  3  icons
+    4  [0]
+    5  [1]
+  7  tags
+  8  nested
+    8  deep
++6 nested → --depth 3
+

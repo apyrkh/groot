@@ -17,10 +17,10 @@ const logger = level ? createLogger(runtime, parseLogLevel(level)) : silent;
 redirectConsoleToStderr(runtime.createStderrConsole());
 
 async function main(): Promise<number> {
-  const { core, providers } = bootCore(runtime, logger, true);
+  const { core, providers, structures } = bootCore(runtime, logger, true);
   try {
     const cwd = await runtime.realpath(runtime.cwd()).catch(() => runtime.cwd());
-    const out = await runShell(shellDeps(runtime, core, providers, cwd), runtime.argv);
+    const out = await runShell(shellDeps(runtime, core, providers, cwd, structures), runtime.argv);
     if (out.stdout) await runtime.writeStdout(out.stdout);
     // One prefixed line per error line: a call with several targets may have several.
     if (out.stderr) runtime.writeStderr(stderrText(out));

@@ -1,4 +1,4 @@
-import { joinLines } from "./shared";
+import { joinLines, symbolText } from "./shared";
 
 export const OUTLINE_MAX_LINES = 300;
 /** Largest `depth` the tool takes. */
@@ -10,6 +10,10 @@ export interface OutlineNode {
   /** 1-based first and last line of the symbol's whole range (not printed). */
   startLine: number;
   endLine: number;
+  /**
+   * Empty for a node of groot's own parse (a structure-only file): the name is the whole entry,
+   * and the node always counts as a place for `at` and `grep`.
+   */
   label: string;
   name: string;
   children: readonly OutlineNode[];
@@ -44,7 +48,7 @@ export function formatOutline(input: OutlineInput): string {
       }
       // Siblings declared on one line (`const [a, setA] = …`) share one output line.
       const leaf = (x: OutlineNode) => x.children.length === 0 || level >= depth;
-      const names = [n.label === "constructor" && n.name === n.label ? "" : ` ${n.name}`];
+      const names = [symbolText(n.label, n.name)];
       while (leaf(n)) {
         const next = nodes[i + 1];
         if (!next || next.line !== n.line || next.label !== n.label || !leaf(next)) break;
@@ -52,7 +56,7 @@ export function formatOutline(input: OutlineInput): string {
         hidden += level >= depth ? count(next.children) : 0;
         i++;
       }
-      lines.push(`${"  ".repeat(level)}${n.line}  ${n.label}${names.join(", ")}`);
+      lines.push(`${"  ".repeat(level)}${n.line}  ${names.join(", ")}`);
       at.push(n.line);
       held.push(names.length);
       walk(n.children, level + 1);

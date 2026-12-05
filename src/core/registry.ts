@@ -1,7 +1,7 @@
 import type { Logger } from "../logger";
 import { type Clock, systemClock } from "../lsp/readiness";
 import { type HandleTimeouts, ServerHandle } from "../lsp/server-handle";
-import type { Engine, LanguageProvider } from "../providers/types";
+import type { Engine, LanguageProvider, StructureProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { extname, resolve } from "./paths";
 import { resolveKey } from "./root-key";
@@ -22,6 +22,8 @@ export interface RegistryDeps {
   runtime: Runtime;
   logger: Logger;
   providers: readonly LanguageProvider[];
+  /** Languages read only by groot's own parser: their files get a "not available" error. */
+  structures?: readonly StructureProvider[];
   idleMs?: number;
   /** See `DEFAULT_RESTART_BACKOFF_MS`. */
   restartBackoffMs?: number;
@@ -127,6 +129,10 @@ export class ProviderRegistry {
     const found = this.deps.providers.find((p) => p.languageIdFor(file) !== undefined);
     if (found) return found;
     const ext = extname(file);
+    if (this.deps.structures?.some((s) => s.extensions.includes(ext)))
+      throw new Error(
+        `not available for ${ext} files: groot reads only their structure (outline, at, grep)`,
+      );
     // Frozen languages (D9) are still served, but not offered.
     const open = this.deps.providers.filter((p) => !p.frozen);
     const listed = open.length > 0 ? open : this.deps.providers;

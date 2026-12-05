@@ -3,12 +3,12 @@
 
 import { q } from "../core/notes";
 import { type Body, bodyLines } from "../tools/format/body";
-import { clip } from "../tools/format/shared";
+import { clip, symbolText } from "../tools/format/shared";
 
 /** At most this many ready commands in a list; one count line says the rest. */
 export const LIST_SIZE = 5;
 
-export const HELP = `groot: TypeScript and JavaScript code navigation by a real language server.
+export const HELP = `groot: TypeScript and JavaScript code navigation by a real language server; outline, at and grep also read CSS, HTML and JSON files.
 Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) only when groot
   lists several matches. In def, an argument after a name is its place when it has a / or ends
   in :<line>; write a file of this folder as ./x.ts.
@@ -114,7 +114,7 @@ export interface AtInput {
 const NAME_LINE_MAX = 120;
 
 const atSymbol = (s: AtSymbol) =>
-  `${s.label}${s.label === "constructor" && s.name === s.label ? "" : ` ${s.name}`} (lines ${s.startLine}-${s.endLine})`;
+  `${symbolText(s.label, s.name)} (lines ${s.startLine}-${s.endLine})`;
 
 /**
  * The symbol around one or more lines of a file: one header line (the asked place, the

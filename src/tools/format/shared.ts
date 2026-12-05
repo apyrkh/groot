@@ -55,6 +55,15 @@ export function trailer(notes: readonly string[], warmingMs?: number, oneShot = 
 
 export { moreOnLineNote, resolvedAtNote };
 
+/**
+ * A symbol as printed: its label and name, a constructor named once. A node with no label (from
+ * groot's own parse of a CSS, HTML or JSON file) is its name alone.
+ */
+export function symbolText(label: string, name: string): string {
+  if (label === "") return name;
+  return label === "constructor" && name === label ? label : `${label} ${name}`;
+}
+
 export function joinLines(lines: readonly string[]): string {
   return lines.join("\n");
 }

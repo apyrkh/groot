@@ -121,6 +121,8 @@ export interface Runtime {
   readonly totalMemoryBytes: number;
   /** Directory of an installed dependency of groot, or undefined. */
   resolvePackageDir(name: string): string | undefined;
+  /** A file shipped in groot's own package (`grammars/x.wasm`, a path from its root), or undefined. */
+  packageFile(rel: string): string | undefined;
   /**
    * Starts a worker thread for `fnSource`, the source of a self-contained function of one
    * argument (no imports, no outer names, structured-clone input and output). Unlike the main

@@ -1,0 +1,9 @@
+src/app.css:29 → .btn-primary:hover, .btn-primary:focus-visible (lines 27-30) in @media (min-width: 640px) (lines 26-31)
+  .btn-primary:hover,
+
+index.html:17 → div#cta (lines 17-17) in section.hero (lines 15-18)
+  <div id="cta"><button class="btn-primary">Go</button></div>
+
+tsconfig.json:7 → compilerOptions.paths["@/*"] (lines 7-7)
+  "@/*": ["./src/*"],
+

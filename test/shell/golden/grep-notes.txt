@@ -119,7 +119,7 @@ src/f038.ts
 src/f039.ts
   function run (lines 2-2)
     2: hit here
--- not TS/JS: text only --
+-- not TS/JS --
 docs/d0.md
   2: hit here
 docs/d1.md

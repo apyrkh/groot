@@ -17,11 +17,11 @@ const logger = createLogger(runtime, parseLogLevel(runtime.getEnv("GROOT_LOG")))
 redirectConsoleToStderr(runtime.createStderrConsole());
 
 async function main(): Promise<void> {
-  const { core, providers } = bootCore(runtime, logger);
+  const { core, providers, structures } = bootCore(runtime, logger);
   const server = createServer({
     core,
     makeRoots: (s) => createRootResolver(s, runtime, logger),
-    shell: (cwd) => shellDeps(runtime, core, providers, cwd),
+    shell: (cwd) => shellDeps(runtime, core, providers, cwd, structures),
     realpath: (p) => runtime.realpath(p).catch(() => p),
     active: await presentProviders(runtime, runtime.cwd(), providers),
   });

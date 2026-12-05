@@ -1,0 +1,11 @@
+{
+  // Comments and a trailing comma, as tsc allows.
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "strict": true,
+    "paths": {
+      "@/*": ["./src/*"],
+    },
+  },
+  "include": ["src"],
+}

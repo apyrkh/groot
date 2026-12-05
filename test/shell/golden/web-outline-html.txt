@@ -1,0 +1,12 @@
+index.html — 10 symbols
+  6  style
+  11  header.site-header.flex.items-center…
+    12  nav#main-nav
+  14  main#app.container
+    15  section.hero
+      17  div#cta
+    19  form#search
+      19  input#q
+  21  footer
+  22  script
+

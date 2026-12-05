@@ -18,6 +18,8 @@ const isValue = (label: string) =>
  * a field of a class count.
  */
 function counts(n: OutlineNode, parent: string | undefined): boolean {
+  // A node of groot's own parse (no label) is a place by construction.
+  if (n.label === "") return true;
   if (ANONYMOUS.test(n.name)) return false;
   return !isValue(n.label) || parent === undefined || TYPE_LIKE.has(parent);
 }

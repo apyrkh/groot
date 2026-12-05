@@ -3,9 +3,9 @@
 
 import { SHELL_LOAD } from "../core/budget";
 import { escapeRegExp, MAX_WALKED_FILES } from "../core/dependents";
-import { fromCwd, isInside, relative, resolve } from "../core/paths";
+import { extname, fromCwd, isInside, relative, resolve } from "../core/paths";
 import { hasLongLine, listTextFiles, MAX_TEXT_FILE_BYTES, readTextFile } from "../core/text-files";
-import type { LanguageProvider } from "../providers/types";
+import type { LanguageProvider, StructureProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import type { OutlineData } from "../tools/outline";
 import { enclosingSymbol } from "./at";
@@ -80,6 +80,11 @@ export interface GrepFiles {
   }>;
   /** True for a file whose hits get symbols (the structure provider claims it). */
   isCode(path: string): boolean;
+  /**
+   * True for a file that is not code but has a structure from groot's own parse (CSS, HTML,
+   * JSON): its hits get symbols too, outside the bound of code files. Missing: none.
+   */
+  isStructured?(path: string): boolean;
   /** True for a test file, by its path relative to the root. */
   isTest(relPath: string): boolean;
   /** See `readTextFile`. */
@@ -101,12 +106,20 @@ function skipsNothing(provider: LanguageProvider): LanguageProvider {
   return { ...rest, ignoredDirs: [".git"] };
 }
 
-/** The files of `groot grep` from the tree scan of `provider`, whose files get symbols. */
-export function grepFiles(runtime: Runtime, provider: LanguageProvider): GrepFiles {
+/**
+ * The files of `groot grep` from the tree scan of `provider`, whose files get symbols; the files
+ * of `structures` get symbols from groot's own parse.
+ */
+export function grepFiles(
+  runtime: Runtime,
+  provider: LanguageProvider,
+  structures: readonly StructureProvider[] = [],
+): GrepFiles {
   return {
     list: (root) => listTextFiles(runtime, provider, root),
     listFolder: (dir) => listTextFiles(runtime, skipsNothing(provider), dir),
     isCode: (path) => provider.languageIdFor(path) !== undefined,
+    isStructured: (path) => structures.some((s) => s.extensions.includes(extname(path))),
     isTest: (rel) => provider.isTestFile?.(rel) ?? false,
     read: (path) => readTextFile(runtime, path),
     walkLimit: MAX_WALKED_FILES,
@@ -267,10 +280,12 @@ interface Searched {
   rel: string;
   abs: string;
   code: boolean;
+  /** Not code, but groot parses its structure itself (see `GrepFiles.isStructured`). */
+  structured: boolean;
   test: boolean;
   /** The folder the provider skips that holds the file, when no path argument named it. */
   skippedDir?: string | undefined;
-  /** A code file with a very long line: no symbols are asked for it. */
+  /** A code or structured file with a very long line: no symbols are asked for it. */
   longLine?: boolean;
   hits: GrepHit[];
 }
@@ -312,8 +327,10 @@ export async function grepCommand(
   const unnamed: { rel: string; dir: string }[] = [];
   const chosen = new Map<string, Searched>();
   const add = (rel: string, code: boolean, test: boolean, skippedDir?: string) => {
-    if (!chosen.has(rel))
-      chosen.set(rel, { rel, abs: resolve(root, rel), code, test, skippedDir, hits: [] });
+    if (chosen.has(rel)) return;
+    const abs = resolve(root, rel);
+    const structured = !code && g.isStructured?.(abs) === true;
+    chosen.set(rel, { rel, abs, code, structured, test, skippedDir, hits: [] });
   };
   // A file given by name is searched even when git or groot would leave it out (as ripgrep
   // does), and even when it is a test file.
@@ -390,7 +407,7 @@ export async function grepCommand(
         const f = all[i + k] as Searched;
         if (text === "large") large.push(shown(f.abs));
         else if (text !== undefined) {
-          if (f.code && hasLongLine(text)) f.longLine = true;
+          if ((f.code || f.structured) && hasLongLine(text)) f.longLine = true;
           batch.push(f);
           texts.push(text);
         }
@@ -469,11 +486,13 @@ export async function grepCommand(
     }
   }
 
-  // Symbols for the TS/JS files of the page, at most `STRUCTURE_FILES` of them.
+  // Symbols for the TS/JS files of the page, at most `STRUCTURE_FILES` of them, and for the
+  // files groot parses itself (no server, so no bound); none for a file with a long line.
   const codeFiles = page.filter((p) => p.file.code && !p.file.longLine).map((p) => p.file.abs);
+  const parsed = page.filter((p) => p.file.structured && !p.file.longLine).map((p) => p.file.abs);
   const longLines = page.filter((p) => p.file.longLine).map((p) => shown(p.file.abs));
   if (longLines.length > 0) notes.longLines = longLines;
-  const withSymbols = codeFiles.slice(0, STRUCTURE_FILES);
+  const withSymbols = [...codeFiles.slice(0, STRUCTURE_FILES), ...parsed];
   const outlines = new Map<string, OutlineData | undefined>();
   const outline = async (abs: string) => {
     // A call that throws (a server crash) is a file without symbols, as one that fails.
@@ -490,8 +509,8 @@ export async function grepCommand(
   if (withSymbols.length > 0) await outline(withSymbols[0] as string);
   for (let i = 1; i < withSymbols.length; i += OUTLINE_BATCH)
     await Promise.all(withSymbols.slice(i, i + OUTLINE_BATCH).map(outline));
-  if (codeFiles.length > withSymbols.length)
-    notes.unstructured = { files: codeFiles.length - withSymbols.length, bound: STRUCTURE_FILES };
+  if (codeFiles.length > STRUCTURE_FILES)
+    notes.unstructured = { files: codeFiles.length - STRUCTURE_FILES, bound: STRUCTURE_FILES };
   const failed = withSymbols.filter((abs) => outlines.get(abs) === undefined).length;
   if (failed > 0) notes.failed = failed;
 

@@ -1,5 +1,5 @@
 ## Code navigation: the `groot` MCP tool
-The `groot` tool: TypeScript and JavaScript code navigation by a real language server. Use it when you know a symbol name, in subagents too. Put one of these command lines into `command`. It is not a shell: no pipes. `rename` and `mv` write files unless `--dry-run` is given.
+The `groot` tool: TypeScript and JavaScript code navigation by a real language server (CSS, HTML, JSON: outline, at, grep). Use it when you know a symbol name, in subagents too. Put one of these command lines into `command`. It is not a shell: no pipes. `rename` and `mv` write files unless `--dry-run` is given.
 - `groot def <name>` - the source of a function, class or type, not the whole file (instead of `cat`)
 - `groot def <name> --no-body` - only where it is defined
 - `groot def <name> <name> …` - several definitions in one call

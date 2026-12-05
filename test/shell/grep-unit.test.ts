@@ -245,7 +245,7 @@ describe("size control and notes", () => {
     const { deps } = stub({ code: 2, failOutline: true });
     const out = await runShell(deps, ["grep", "hit"]);
     expect(out.stdout).toBe(
-      "2 hits in 2 files\nsrc/f000.ts\n  2: hit here\nsrc/f001.ts\n  2: hit here\n(no symbols for 2 files: the language server gave none; their hits are shown without them)\n",
+      "2 hits in 2 files\nsrc/f000.ts\n  2: hit here\nsrc/f001.ts\n  2: hit here\n(no symbols for 2 files; their hits are shown without them)\n",
     );
   });
 
