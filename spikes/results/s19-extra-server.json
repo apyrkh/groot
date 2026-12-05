@@ -1,0 +1,1354 @@
+{
+ "meta": {
+  "date": "2026-12-05",
+  "platform": "darwin-arm64",
+  "runtime": "bun 1.4.6",
+  "runs": "5 per measure by default (the run lists show the real count); the committed cost phase was run with 10",
+  "servers": {
+   "cssmodules-language-server": "1.5.2",
+   "css-variables-language-server": "2.8.4",
+   "typescript": "tsgo, groot's bundled TypeScript 7"
+  },
+  "project": "TSX + CSS Module + tokens CSS, built by the script (see FILES)"
+ },
+ "today": {
+  "groot def card src/Card.tsx:9": {
+   "exit": 0,
+   "ms": 78,
+   "stdout": "card → src/env.d.ts:2:20\n  const classes: { readonly [key: string]: string };\n(no body: the server has no symbol at the definition)",
+   "stderr": ""
+  },
+  "groot hover card src/Card.tsx:9": {
+   "exit": 0,
+   "ms": 76,
+   "stdout": "string",
+   "stderr": ""
+  },
+  "groot def styles.card": {
+   "exit": 1,
+   "ms": 84,
+   "stdout": "",
+   "stderr": "groot: no symbol named \"styles.card\"; try: groot symbols card"
+  },
+  "groot refs card src/Card.module.css:2": {
+   "exit": 1,
+   "ms": 37,
+   "stdout": "",
+   "stderr": "groot: no provider for .css (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx)"
+  },
+  "groot outline src/Card.module.css": {
+   "exit": 1,
+   "ms": 35,
+   "stdout": "",
+   "stderr": "groot: no provider for .css (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx)"
+  },
+  "groot check src/Card.tsx": {
+   "exit": 0,
+   "ms": 1241,
+   "stdout": "clean: src/Card.tsx",
+   "stderr": ""
+  },
+  "groot status": {
+   "exit": 0,
+   "ms": 40,
+   "stdout": "groot 0.7.0 · node 24.18.1\nlanguage servers for <proj> (found, not started):\nTypeScript\n  tsgo  first · TS 7.0.2 · bundled · <repo>/node_modules/@typescript/typescript-darwin-arm64/lib/tsc\n  typescript-language-server  fallback · TS 6.0.3 (bundled) · bundled · <repo>/node_modules/typescript-language-server/lib/cli.mjs",
+   "stderr": ""
+  }
+ },
+ "q1": {
+  "command": "cssmodules-language-server",
+  "args": [],
+  "configuration": null,
+  "capabilities": {
+   "syncKind": 2,
+   "openClose": true,
+   "positionEncoding": "utf-16",
+   "definition": true,
+   "typeDefinition": false,
+   "implementation": true,
+   "callHierarchy": false,
+   "references": false,
+   "hover": true,
+   "documentSymbol": false,
+   "workspaceSymbol": false,
+   "rename": false,
+   "prepareRename": false,
+   "pullDiagnostics": false,
+   "willRenameFiles": false,
+   "didRenameFiles": false
+  },
+  "coldFirstAnswerMs": {
+   "runs": [
+    107,
+    66,
+    65,
+    66,
+    65
+   ],
+   "median": 66
+  },
+  "coldFirstAnswerVerdicts": [
+   "works",
+   "works",
+   "works",
+   "works",
+   "works"
+  ],
+  "coldFirstRightAnswerMs": {
+   "runs": [
+    107,
+    66,
+    65,
+    66,
+    65
+   ],
+   "median": 66
+  },
+  "stopMs": {
+   "runs": [
+    3,
+    2,
+    2,
+    2,
+    2
+   ],
+   "median": 2
+  },
+  "rssMb": 66,
+  "readiness": {
+   "note": "the server sends no progress and may send no diagnostics, so groot's rule never sees it ready",
+   "withTypeScriptNumbers": {
+    "quietMs": 500,
+    "capMs": 15000,
+    "coldFirstAnswerMs": 15067,
+    "waitedMs": 15064,
+    "warmingNoteMs": 15000
+   },
+   "withZeroCap": {
+    "coldFirstAnswerMs": 66
+   }
+  },
+  "requests": [
+   {
+    "id": "def styles.card",
+    "method": "textDocument/definition",
+    "verdict": "works",
+    "warmMs": 2,
+    "answer": [
+     {
+      "file": "src/Card.module.css",
+      "line": 2,
+      "column": 2
+     }
+    ],
+    "grootTool": {
+     "name": "lsp_definition",
+     "ms": 3,
+     "isError": false,
+     "text": "card → src/Card.module.css:2:2\n  .card {\n(the language server was still loading after 0.0 s; the answer may be incomplete)"
+    }
+   },
+   {
+    "id": "def styles.cardHeader (camel case of .card-header)",
+    "method": "textDocument/definition",
+    "verdict": "works",
+    "warmMs": 2,
+    "answer": [
+     {
+      "file": "src/Card.module.css",
+      "line": 9,
+      "column": 2
+     }
+    ]
+   },
+   {
+    "id": "def styles[\"card-header\"]",
+    "method": "textDocument/definition",
+    "verdict": "empty",
+    "warmMs": 2,
+    "answer": []
+   },
+   {
+    "id": "def styles.missing (no such class)",
+    "method": "textDocument/definition",
+    "verdict": "empty (right: no such class)",
+    "warmMs": 1,
+    "answer": []
+   },
+   {
+    "id": "def on the import path",
+    "method": "textDocument/definition",
+    "verdict": "wrong shape (the right file as a bare path, not a file: URI)",
+    "warmMs": 1,
+    "answer": [
+     {
+      "file": "(not a file URI) <proj>/src/Card.module.css",
+      "line": 1,
+      "column": 1
+     }
+    ],
+    "grootTool": {
+     "name": "lsp_definition",
+     "ms": 2,
+     "isError": false,
+     "text": "Card → src/Card.module.css:1:1\n  /* The card box. */\n(the language server was still loading after 0.0 s; the answer may be incomplete)"
+    }
+   },
+   {
+    "id": "def Card (a TypeScript symbol)",
+    "method": "textDocument/definition",
+    "verdict": "empty (right: not a CSS Modules name)",
+    "warmMs": 1,
+    "answer": []
+   },
+   {
+    "id": "hover styles.card",
+    "method": "textDocument/hover",
+    "verdict": "works",
+    "warmMs": 1,
+    "answer": "/*The card box. */\n.card {\n  padding: var(--space);\n  border: 1px solid var(--brand);\n}",
+    "grootTool": {
+     "name": "lsp_hover",
+     "ms": 2,
+     "isError": false,
+     "text": "/*The card box. */\n.card {\n  padding: var(--space);\n  border: 1px solid var(--brand);\n}\n(the language server was still loading after 0.0 s; the answer may be incomplete)"
+    }
+   },
+   {
+    "id": "hover Card (a TypeScript symbol)",
+    "method": "textDocument/hover",
+    "verdict": "empty (right: not a CSS Modules name)",
+    "warmMs": 1,
+    "answer": ""
+   },
+   {
+    "id": "references of styles.card (from TSX)",
+    "method": "textDocument/references",
+    "verdict": "unsupported (not in the capabilities)",
+    "warmMs": 1,
+    "answer": "Unhandled method textDocument/references",
+    "grootTool": {
+     "name": "lsp_references",
+     "ms": 2,
+     "isError": true,
+     "text": "Unhandled method textDocument/references"
+    }
+   },
+   {
+    "id": "references of .card (from the CSS rule)",
+    "method": "textDocument/references",
+    "verdict": "unsupported (not in the capabilities)",
+    "warmMs": 1,
+    "answer": "Unhandled method textDocument/references",
+    "grootTool": {
+     "name": "lsp_references",
+     "ms": 1,
+     "isError": true,
+     "text": "Unhandled method textDocument/references"
+    }
+   },
+   {
+    "id": "rename styles.card (dry)",
+    "method": "textDocument/rename",
+    "verdict": "unsupported (not in the capabilities)",
+    "warmMs": 1,
+    "answer": "Unhandled method textDocument/rename",
+    "grootTool": {
+     "name": "lsp_rename",
+     "ms": 2,
+     "isError": true,
+     "text": "rename refused by the server: Unhandled method textDocument/rename"
+    }
+   },
+   {
+    "id": "document symbols of the CSS Module",
+    "method": "textDocument/documentSymbol",
+    "verdict": "unsupported (not in the capabilities)",
+    "warmMs": 1,
+    "answer": "Unhandled method textDocument/documentSymbol",
+    "grootTool": {
+     "name": "outline",
+     "ms": 0,
+     "isError": true,
+     "text": "this language server has no outline support; read the file"
+    }
+   },
+   {
+    "id": "document symbols of the TSX file",
+    "method": "textDocument/documentSymbol",
+    "verdict": "unsupported (not in the capabilities)",
+    "warmMs": 1,
+    "answer": "Unhandled method textDocument/documentSymbol"
+   },
+   {
+    "id": "diagnostics of the TSX file (styles.missing)",
+    "method": "textDocument/diagnostic",
+    "verdict": "unsupported (not in the capabilities)",
+    "warmMs": 1,
+    "answer": "Unhandled method textDocument/diagnostic",
+    "grootTool": {
+     "name": "lsp_diagnostics",
+     "ms": 30004,
+     "isError": false,
+     "text": "src/Card.tsx — not finished\n(the type check did not finish in 30 s; errors may be missing)"
+    }
+   }
+  ],
+  "otherCommands": {
+   "lsp_workspace_symbol": {
+    "ms": 10,
+    "isError": true,
+    "text": "this language server has no workspace symbol support; use rg"
+   },
+   "symbol_brief": {
+    "ms": 2,
+    "isError": true,
+    "text": "Unhandled method textDocument/references"
+   }
+  }
+ },
+ "status": {
+  "cssmodules": {
+   "found": true,
+   "source": "project",
+   "path": "<proj>/node_modules/.bin/cssmodules-language-server"
+  },
+  "css-variables": {
+   "found": true,
+   "source": "project",
+   "path": "<proj>/node_modules/.bin/css-variables-language-server"
+  },
+  "tailwind": {
+   "found": false,
+   "checked": [
+    "node_modules/.bin",
+    "PATH"
+   ],
+   "install": "npm i -D tailwindcss-language-server"
+  }
+ },
+ "combine": {
+  "cases": [
+   {
+    "id": "def styles.card",
+    "want": "src/Card.module.css:2",
+    "answers": [
+     {
+      "server": "typescript",
+      "items": [
+       "src/env.d.ts:2:20"
+      ]
+     },
+     {
+      "server": "cssmodules",
+      "items": [
+       "src/Card.module.css:2:2"
+      ]
+     }
+    ],
+    "combined": {
+     "all, labelled by server": {
+      "lines": [
+       "[typescript] src/env.d.ts:2:20",
+       "[cssmodules] src/Card.module.css:2:2"
+      ],
+      "right": true,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 67,
+      "labelled": true
+     },
+     "priority: typescript first": {
+      "lines": [
+       "src/env.d.ts:2:20"
+      ],
+      "right": false,
+      "noise": 1,
+      "hidden": 1,
+      "chars": 17,
+      "labelled": false
+     },
+     "priority: extra server first": {
+      "lines": [
+       "src/Card.module.css:2:2"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 1,
+      "chars": 23,
+      "labelled": false
+     },
+     "merged by place, labelled": {
+      "lines": [
+       "[typescript] src/env.d.ts:2:20",
+       "[cssmodules] src/Card.module.css:2:2"
+      ],
+      "right": true,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 67,
+      "labelled": true
+     }
+    }
+   },
+   {
+    "id": "def styles.cardHeader",
+    "want": "src/Card.module.css:9",
+    "answers": [
+     {
+      "server": "typescript",
+      "items": [
+       "src/env.d.ts:2:20"
+      ]
+     },
+     {
+      "server": "cssmodules",
+      "items": [
+       "src/Card.module.css:9:2"
+      ]
+     }
+    ],
+    "combined": {
+     "all, labelled by server": {
+      "lines": [
+       "[typescript] src/env.d.ts:2:20",
+       "[cssmodules] src/Card.module.css:9:2"
+      ],
+      "right": true,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 67,
+      "labelled": true
+     },
+     "priority: typescript first": {
+      "lines": [
+       "src/env.d.ts:2:20"
+      ],
+      "right": false,
+      "noise": 1,
+      "hidden": 1,
+      "chars": 17,
+      "labelled": false
+     },
+     "priority: extra server first": {
+      "lines": [
+       "src/Card.module.css:9:2"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 1,
+      "chars": 23,
+      "labelled": false
+     },
+     "merged by place, labelled": {
+      "lines": [
+       "[typescript] src/env.d.ts:2:20",
+       "[cssmodules] src/Card.module.css:9:2"
+      ],
+      "right": true,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 67,
+      "labelled": true
+     }
+    }
+   },
+   {
+    "id": "def on the import path",
+    "want": "src/Card.module.css:1",
+    "answers": [
+     {
+      "server": "typescript",
+      "items": [
+       "src/Card.module.css:1:1",
+       "src/env.d.ts:1:16"
+      ]
+     },
+     {
+      "server": "cssmodules",
+      "items": [
+       "src/Card.module.css:1:1"
+      ]
+     }
+    ],
+    "combined": {
+     "all, labelled by server": {
+      "lines": [
+       "[typescript] src/Card.module.css:1:1",
+       "[typescript] src/env.d.ts:1:16",
+       "[cssmodules] src/Card.module.css:1:1"
+      ],
+      "right": true,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 104,
+      "labelled": true
+     },
+     "priority: typescript first": {
+      "lines": [
+       "src/Card.module.css:1:1",
+       "src/env.d.ts:1:16"
+      ],
+      "right": true,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 41,
+      "labelled": false
+     },
+     "priority: extra server first": {
+      "lines": [
+       "src/Card.module.css:1:1"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 1,
+      "chars": 23,
+      "labelled": false
+     },
+     "merged by place, labelled": {
+      "lines": [
+       "[typescript, cssmodules] src/Card.module.css:1:1",
+       "[typescript] src/env.d.ts:1:16"
+      ],
+      "right": true,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 79,
+      "labelled": true
+     }
+    }
+   },
+   {
+    "id": "def Card (TypeScript symbol)",
+    "want": "src/Card.tsx:7",
+    "answers": [
+     {
+      "server": "typescript",
+      "items": [
+       "src/Card.tsx:7:17"
+      ]
+     },
+     {
+      "server": "cssmodules",
+      "items": []
+     }
+    ],
+    "combined": {
+     "all, labelled by server": {
+      "lines": [
+       "[typescript] src/Card.tsx:7:17"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 0,
+      "chars": 30,
+      "labelled": true
+     },
+     "priority: typescript first": {
+      "lines": [
+       "src/Card.tsx:7:17"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 0,
+      "chars": 17,
+      "labelled": false
+     },
+     "priority: extra server first": {
+      "lines": [
+       "src/Card.tsx:7:17"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 0,
+      "chars": 17,
+      "labelled": false
+     },
+     "merged by place, labelled": {
+      "lines": [
+       "[typescript] src/Card.tsx:7:17"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 0,
+      "chars": 30,
+      "labelled": true
+     }
+    }
+   },
+   {
+    "id": "def styles.missing (no such class)",
+    "want": null,
+    "answers": [
+     {
+      "server": "typescript",
+      "items": [
+       "src/env.d.ts:2:20"
+      ]
+     },
+     {
+      "server": "cssmodules",
+      "items": []
+     }
+    ],
+    "combined": {
+     "all, labelled by server": {
+      "lines": [
+       "[typescript] src/env.d.ts:2:20"
+      ],
+      "right": false,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 30,
+      "labelled": true
+     },
+     "priority: typescript first": {
+      "lines": [
+       "src/env.d.ts:2:20"
+      ],
+      "right": false,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 17,
+      "labelled": false
+     },
+     "priority: extra server first": {
+      "lines": [
+       "src/env.d.ts:2:20"
+      ],
+      "right": false,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 17,
+      "labelled": false
+     },
+     "merged by place, labelled": {
+      "lines": [
+       "[typescript] src/env.d.ts:2:20"
+      ],
+      "right": false,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 30,
+      "labelled": true
+     }
+    }
+   },
+   {
+    "id": "hover styles.card",
+    "want": "padding",
+    "answers": [
+     {
+      "server": "typescript",
+      "items": [
+       "```typescript\nstring\n```"
+      ]
+     },
+     {
+      "server": "cssmodules",
+      "items": [
+       "/*The card box. */\n.card {\n  padding: var(--space);\n  border: 1px solid var(--brand);\n}"
+      ]
+     }
+    ],
+    "combined": {
+     "all, labelled by server": {
+      "lines": [
+       "[typescript] ```typescript\nstring\n```",
+       "[cssmodules] /*The card box. */\n.card {\n  padding: var(--space);\n  border: 1px solid var(--brand);\n}"
+      ],
+      "right": true,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 138,
+      "labelled": true
+     },
+     "priority: typescript first": {
+      "lines": [
+       "```typescript\nstring\n```"
+      ],
+      "right": false,
+      "noise": 1,
+      "hidden": 1,
+      "chars": 24,
+      "labelled": false
+     },
+     "priority: extra server first": {
+      "lines": [
+       "/*The card box. */\n.card {\n  padding: var(--space);\n  border: 1px solid var(--brand);\n}"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 1,
+      "chars": 87,
+      "labelled": false
+     },
+     "merged by place, labelled": {
+      "lines": [
+       "[typescript] ```typescript\nstring\n```",
+       "[cssmodules] /*The card box. */\n.card {\n  padding: var(--space);\n  border: 1px solid var(--brand);\n}"
+      ],
+      "right": true,
+      "noise": 1,
+      "hidden": 0,
+      "chars": 138,
+      "labelled": true
+     }
+    }
+   },
+   {
+    "id": "hover Card (TypeScript symbol)",
+    "want": "function Card",
+    "answers": [
+     {
+      "server": "typescript",
+      "items": [
+       "```typescript\n(alias) function Card({ title }: CardProps): JSX.Element\n```"
+      ]
+     },
+     {
+      "server": "cssmodules",
+      "items": []
+     }
+    ],
+    "combined": {
+     "all, labelled by server": {
+      "lines": [
+       "[typescript] ```typescript\n(alias) function Card({ title }: CardProps): JSX.Element\n```"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 0,
+      "chars": 87,
+      "labelled": true
+     },
+     "priority: typescript first": {
+      "lines": [
+       "```typescript\n(alias) function Card({ title }: CardProps): JSX.Element\n```"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 0,
+      "chars": 74,
+      "labelled": false
+     },
+     "priority: extra server first": {
+      "lines": [
+       "```typescript\n(alias) function Card({ title }: CardProps): JSX.Element\n```"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 0,
+      "chars": 74,
+      "labelled": false
+     },
+     "merged by place, labelled": {
+      "lines": [
+       "[typescript] ```typescript\n(alias) function Card({ title }: CardProps): JSX.Element\n```"
+      ],
+      "right": true,
+      "noise": 0,
+      "hidden": 0,
+      "chars": 87,
+      "labelled": true
+     }
+    }
+   }
+  ],
+  "totals": {
+   "all, labelled by server": {
+    "right": 6,
+    "noise": 5,
+    "hidden": 0,
+    "chars": 523,
+    "unlabelled": 0
+   },
+   "priority: typescript first": {
+    "right": 3,
+    "noise": 5,
+    "hidden": 3,
+    "chars": 207,
+    "unlabelled": 7
+   },
+   "priority: extra server first": {
+    "right": 6,
+    "noise": 1,
+    "hidden": 4,
+    "chars": 264,
+    "unlabelled": 7
+   },
+   "merged by place, labelled": {
+    "right": 6,
+    "noise": 5,
+    "hidden": 0,
+    "chars": 498,
+    "unlabelled": 0
+   }
+  }
+ },
+ "cost": {
+  "aloneMs": {
+   "runs": [
+    33,
+    30,
+    30,
+    30,
+    29,
+    29,
+    29,
+    31,
+    32,
+    29
+   ],
+   "median": 30
+  },
+  "bothMs": {
+   "runs": [
+    63,
+    63,
+    65,
+    64,
+    64,
+    65,
+    67,
+    66,
+    66,
+    66
+   ],
+   "median": 65
+  },
+  "stopAloneMs": 3,
+  "stopBothMs": 2,
+  "rssMb": {
+   "typescript": 55,
+   "cssmodules": 63
+  }
+ },
+ "sync": {
+  "before": {
+   "typescript": [
+    "src/env.d.ts:2:20"
+   ],
+   "cssmodules": [
+    "src/Card.module.css:2:2"
+   ]
+  },
+  "afterOneLineAddedToBothFiles": {
+   "typescript": [
+    "src/env.d.ts:2:20"
+   ],
+   "cssmodules": [
+    "src/Card.module.css:3:2"
+   ]
+  },
+  "cssmodulesFollowsBothEdits": true,
+  "typescriptStillAnswers": true
+ },
+ "bad": {
+  "deadlineMs": 1000,
+  "rows": [
+   {
+    "mode": "ok",
+    "policy": "wait for every server (today's timeouts)",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     131,
+     92,
+     79
+    ],
+    "answerMs": [
+     131,
+     92,
+     79
+    ],
+    "stopMs": [
+     7,
+     8,
+     6
+    ],
+    "extra": "answered"
+   },
+   {
+    "mode": "ok",
+    "policy": "deadline 1000 ms for the extra server",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     66,
+     66,
+     70
+    ],
+    "answerMs": [
+     66,
+     66,
+     70
+    ],
+    "stopMs": [
+     8,
+     5,
+     6
+    ],
+    "extra": "answered"
+   },
+   {
+    "mode": "missing",
+    "policy": "wait for every server (today's timeouts)",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     173,
+     64,
+     79
+    ],
+    "answerMs": [
+     173,
+     64,
+     79
+    ],
+    "stopMs": [
+     17,
+     7,
+     8
+    ],
+    "extra": "fake-missing: no-such-server-s19 not found (node_modules/.bin, PATH)"
+   },
+   {
+    "mode": "missing",
+    "policy": "deadline 1000 ms for the extra server",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     69,
+     72,
+     65
+    ],
+    "answerMs": [
+     69,
+     72,
+     65
+    ],
+    "stopMs": [
+     7,
+     9,
+     6
+    ],
+    "extra": "fake-missing: no-such-server-s19 not found (node_modules/.bin, PATH)"
+   },
+   {
+    "mode": "exit",
+    "policy": "wait for every server (today's timeouts)",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     71,
+     68,
+     60
+    ],
+    "answerMs": [
+     71,
+     68,
+     60
+    ],
+    "stopMs": [
+     10,
+     8,
+     8
+    ],
+    "extra": "fake-exit server exited during start"
+   },
+   {
+    "mode": "exit",
+    "policy": "deadline 1000 ms for the extra server",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     44,
+     48,
+     40
+    ],
+    "answerMs": [
+     44,
+     48,
+     40
+    ],
+    "stopMs": [
+     27,
+     3,
+     1007
+    ],
+    "extra": "fake-exit server exited during start"
+   },
+   {
+    "mode": "delay:300",
+    "policy": "wait for every server (today's timeouts)",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     41,
+     74,
+     61
+    ],
+    "answerMs": [
+     335,
+     351,
+     333
+    ],
+    "stopMs": [
+     9,
+     12,
+     8
+    ],
+    "extra": "answered"
+   },
+   {
+    "mode": "delay:300",
+    "policy": "deadline 1000 ms for the extra server",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     62,
+     68,
+     61
+    ],
+    "answerMs": [
+     350,
+     335,
+     334
+    ],
+    "stopMs": [
+     5,
+     6,
+     5
+    ],
+    "extra": "answered"
+   },
+   {
+    "mode": "delay:3000",
+    "policy": "wait for every server (today's timeouts)",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     62,
+     45,
+     48
+    ],
+    "answerMs": [
+     3046,
+     3037,
+     3040
+    ],
+    "stopMs": [
+     8,
+     5,
+     31
+    ],
+    "extra": "answered"
+   },
+   {
+    "mode": "delay:3000",
+    "policy": "deadline 1000 ms for the extra server",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     42,
+     91,
+     62
+    ],
+    "answerMs": [
+     1002,
+     1002,
+     1003
+    ],
+    "stopMs": [
+     8,
+     6,
+     7
+    ],
+    "extra": "no answer in 1000 ms"
+   },
+   {
+    "mode": "no-init",
+    "policy": "wait for every server (today's timeouts)",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     70
+    ],
+    "answerMs": [
+     30008
+    ],
+    "stopMs": [
+     9
+    ],
+    "extra": "fake-no-init server did not answer initialize in time"
+   },
+   {
+    "mode": "no-init",
+    "policy": "deadline 1000 ms for the extra server",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     44,
+     47,
+     48
+    ],
+    "answerMs": [
+     1001,
+     1000,
+     1001
+    ],
+    "stopMs": [
+     10,
+     9,
+     10
+    ],
+    "extra": "no answer in 1000 ms"
+   },
+   {
+    "mode": "no-answer",
+    "policy": "wait for every server (today's timeouts)",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     43
+    ],
+    "answerMs": [
+     40043
+    ],
+    "stopMs": [
+     2003
+    ],
+    "extra": "textDocument/definition timed out after 40 s; the server may be overloaded or stuck. Retry, or narrow the request."
+   },
+   {
+    "mode": "no-answer",
+    "policy": "deadline 1000 ms for the extra server",
+    "typescriptAnswered": true,
+    "typescriptMs": [
+     33,
+     33,
+     33
+    ],
+    "answerMs": [
+     999,
+     1000,
+     1000
+    ],
+    "stopMs": [
+     2002,
+     2003,
+     2008
+    ],
+    "extra": "no answer in 1000 ms"
+   }
+  ]
+ },
+ "q4": {
+  "withNullConfiguration": {
+   "threeCalls": [
+    "css-variables server crashed and was restarted; run the command again",
+    "css-variables server crashed twice:",
+    "css-variables server crashed twice:"
+   ],
+   "stderr": [
+    "error: [lsp:css-variables] exited unexpectedly (code 1, signal -)",
+    "error: [lsp:css-variables] exited unexpectedly (code 1, signal -)",
+    "error: [lsp:css-variables] css-variables server crashed twice; the server stays down"
+   ]
+  },
+  "command": "css-variables-language-server",
+  "args": [
+   "--stdio"
+  ],
+  "configuration": {
+   "lookupFiles": [
+    "**/*.less",
+    "**/*.scss",
+    "**/*.sass",
+    "**/*.css"
+   ],
+   "blacklistFolders": [
+    "**/.git",
+    "**/node_modules",
+    "**/dist",
+    "**/build"
+   ]
+  },
+  "capabilities": {
+   "syncKind": 2,
+   "openClose": true,
+   "positionEncoding": "utf-16",
+   "definition": true,
+   "typeDefinition": false,
+   "implementation": false,
+   "callHierarchy": false,
+   "references": false,
+   "hover": true,
+   "documentSymbol": false,
+   "workspaceSymbol": false,
+   "rename": false,
+   "prepareRename": false,
+   "pullDiagnostics": false,
+   "willRenameFiles": false,
+   "didRenameFiles": false
+  },
+  "coldFirstAnswerMs": {
+   "runs": [
+    115,
+    88,
+    85,
+    85,
+    85
+   ],
+   "median": 85
+  },
+  "coldFirstAnswerVerdicts": [
+   "empty",
+   "empty",
+   "empty",
+   "empty",
+   "empty"
+  ],
+  "coldFirstRightAnswerMs": {
+   "runs": [
+    138,
+    111,
+    108,
+    108,
+    107
+   ],
+   "median": 108
+  },
+  "stopMs": {
+   "runs": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "median": 2
+  },
+  "rssMb": 79,
+  "readiness": {
+   "note": "the server sends no progress and may send no diagnostics, so groot's rule never sees it ready",
+   "withTypeScriptNumbers": {
+    "quietMs": 500,
+    "capMs": 15000,
+    "coldFirstAnswerMs": 15085,
+    "waitedMs": 15082,
+    "warmingNoteMs": 15000
+   },
+   "withZeroCap": {
+    "coldFirstAnswerMs": 85
+   }
+  },
+  "requests": [
+   {
+    "id": "def var(--brand) in the CSS Module",
+    "method": "textDocument/definition",
+    "verdict": "works",
+    "warmMs": 2,
+    "answer": [
+     {
+      "file": "src/tokens.css",
+      "line": 2,
+      "column": 3
+     }
+    ],
+    "grootTool": {
+     "name": "lsp_definition",
+     "ms": 3,
+     "isError": false,
+     "text": "→ src/tokens.css:2:3\n  --brand: #0a7;\n(the language server was still loading after 0.0 s; the answer may be incomplete)"
+    }
+   },
+   {
+    "id": "def var(--brand) in a TSX string",
+    "method": "textDocument/definition",
+    "verdict": "works",
+    "warmMs": 1,
+    "answer": [
+     {
+      "file": "src/tokens.css",
+      "line": 2,
+      "column": 3
+     }
+    ]
+   },
+   {
+    "id": "hover var(--brand) in the CSS Module",
+    "method": "textDocument/hover",
+    "verdict": "works",
+    "warmMs": 1,
+    "answer": "#0a7",
+    "grootTool": {
+     "name": "lsp_hover",
+     "ms": 2,
+     "isError": false,
+     "text": "#0a7\n(the language server was still loading after 0.0 s; the answer may be incomplete)"
+    }
+   },
+   {
+    "id": "hover var(--brand) in a TSX string",
+    "method": "textDocument/hover",
+    "verdict": "works",
+    "warmMs": 1,
+    "answer": "#0a7"
+   },
+   {
+    "id": "def Card (a TypeScript symbol)",
+    "method": "textDocument/definition",
+    "verdict": "empty (right: not a CSS variable)",
+    "warmMs": 1,
+    "answer": []
+   },
+   {
+    "id": "references of --brand (from its definition)",
+    "method": "textDocument/references",
+    "verdict": "unsupported (not in the capabilities)",
+    "warmMs": 1,
+    "answer": "Unhandled method textDocument/references",
+    "grootTool": {
+     "name": "lsp_references",
+     "ms": 2,
+     "isError": true,
+     "text": "Unhandled method textDocument/references"
+    }
+   },
+   {
+    "id": "rename --brand (dry)",
+    "method": "textDocument/rename",
+    "verdict": "unsupported (not in the capabilities)",
+    "warmMs": 1,
+    "answer": "Unhandled method textDocument/rename"
+   },
+   {
+    "id": "document symbols of tokens.css",
+    "method": "textDocument/documentSymbol",
+    "verdict": "unsupported (not in the capabilities)",
+    "warmMs": 1,
+    "answer": "Unhandled method textDocument/documentSymbol",
+    "grootTool": {
+     "name": "outline",
+     "ms": 0,
+     "isError": true,
+     "text": "this language server has no outline support; read the file"
+    }
+   },
+   {
+    "id": "diagnostics of the CSS Module",
+    "method": "textDocument/diagnostic",
+    "verdict": "unsupported (not in the capabilities)",
+    "warmMs": 1,
+    "answer": "Unhandled method textDocument/diagnostic"
+   }
+  ],
+  "otherCommands": {
+   "lsp_workspace_symbol": {
+    "ms": 10,
+    "isError": true,
+    "text": "this language server has no workspace symbol support; use rg"
+   },
+   "symbol_brief": {
+    "ms": 2,
+    "isError": true,
+    "text": "Unhandled method textDocument/references"
+   }
+  }
+ },
+ "log": [
+  "error: tool raw failed: fake-missing: no-such-server-s19 not found (node_modules/.bin, PATH)",
+  "error: [lsp:fake-exit] exited unexpectedly (code 1, signal -)",
+  "error: tool raw failed: fake-exit server exited during start\nfake-server: cannot start",
+  "error: tool raw failed: fake-no-init server did not answer initialize in time"
+ ]
+}

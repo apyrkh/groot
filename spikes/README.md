@@ -174,3 +174,15 @@ bun spikes/s18-summary.ts spikes/results/s18-grades.json                        
 - `spikes/s18/groot` is the dispatcher the probe puts on PATH: `map` goes to the prototype, every other command to `dist/groot.js`.
 - `spikes/s18/render.ts` degrades per folder (the biggest folder drops one level at a time); `spikes/s18/map-lsp.ts` gets the symbols from the language server through groot's own core, one `documentSymbol` per file.
 - Answers, streams and the grading key stay in the work dir (private); only counts are committed.
+
+## S19 (extra-server-spike): an extra language server through a generic path
+
+```sh
+bun run build && bun spikes/s19-extra-server.ts all        # every phase; writes results/s19-extra-server.json (about 3 minutes: three cells wait for 15 s, 30 s and 40 s timeouts; `S19_FAST=1` skips the two long ones of the bad-server phase)
+bun spikes/s19-extra-server.ts q1|combine|cost|sync|bad|q4|today [runs=5]   # one phase; it replaces only its own part of the result file
+```
+
+- The script builds a scratch project (TSX + a CSS Module + a tokens CSS file) in `spikes/.cache/s19/proj` and runs `npm install` there once for the pinned servers (`cssmodules-language-server@1.5.2`, `css-variables-language-server@2.8.4`). Nothing is added to this repo's dependencies.
+- The servers run through groot's own core and tools (`src/` is imported): a generic provider made from "name + extensions + command", next to the TypeScript provider.
+- `spikes/s19/fake-server.mjs` is a fake language server for the bad-server phase (exits at start, never answers `initialize`, never answers a request, answers late).
+- Phases: `today` (groot 0.7 in the shell), `q1` (CSS Modules alone), `combine` (three ways to join two answers), `cost`, `sync`, `bad`, `q4` (CSS variables alone).
