@@ -31,6 +31,8 @@ export interface Scenario {
   crashOnRequest?: number;
   /** Never answer `shutdown`. */
   ignoreShutdown?: boolean;
+  /** Answer `shutdown` after this many ms. */
+  shutdownDelayMs?: number;
   /** Exit(2) on `shutdown` without an answer (tsgo can crash there). */
   crashOnShutdown?: boolean;
   /** Ignore `exit` as well (needs SIGKILL). */
@@ -265,6 +267,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
       return;
     }
     if (scenario.crashOnShutdown) process.exit(2);
+    if (scenario.shutdownDelayMs) await new Promise((r) => setTimeout(r, scenario.shutdownDelayMs));
     if (!scenario.ignoreShutdown) await send({ id, result: null });
     return;
   }

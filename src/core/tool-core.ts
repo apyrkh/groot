@@ -235,10 +235,13 @@ export const ONE_SHOT_CHECK_MS = 30_000;
 
 /**
  * A one-shot process has printed its answer before it stops its servers, so a slow polite
- * stop only costs time: tsgo answers `shutdown` in 5-50 ms, and a rare slow run took 1 s.
- * Past these deadlines the server is killed (the files of a rename are written by then).
+ * stop only costs time. Past these deadlines the server is killed: the files of a rename or
+ * a move are written by then, and the notices after the write are only for a server that
+ * lives on. `typescript-language-server`'s `tsserver` children end with it.
  */
+// Measured: `shutdown` is answered in 5-50 ms; tsgo took 1.02 s in about 1 of 55 runs.
 export const ONE_SHOT_SHUTDOWN_MS = 250;
+// The whole polite stop (shutdown answer and exit); then SIGKILL.
 export const ONE_SHOT_EXIT_MS = 350;
 
 export function createToolCore(deps: ToolCoreDeps): ToolCore {
@@ -348,7 +351,9 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       name,
       found: false as const,
       checked: [],
-      error: (err instanceof Error ? err.message : String(err)).split("\n")[0] ?? "",
+      error:
+        (err instanceof Error ? err.message : String(err)).split("\n")[0]?.trim() ||
+        (err instanceof Error ? err.name : "error"),
     });
     for (const provider of deps.providers) {
       const ctx = { root, runtime: deps.runtime, logger };
