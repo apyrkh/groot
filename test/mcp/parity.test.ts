@@ -1,7 +1,7 @@
 // One API: every command line gives the same bytes through the shell front end and through
 // the MCP `groot` tool. One core serves both, so both have the same load budget.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -35,6 +35,8 @@ const server = createServer({
 const client = new Client({ name: "parity", version: "0" }, { capabilities: {} });
 
 beforeAll(async () => {
+  // A file with one type error, for the exit code 3 of check.
+  writeFileSync(join(fx.dir, "src/broken.ts"), 'export const wrong: number = "text";\n');
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
 });
@@ -81,6 +83,8 @@ const LINES: readonly [string, number][] = [
   ["symbols Store --limit 2", 0],
   ["check src/store.ts src/run.ts", 0],
   ["rename collect gather --dry-run", 0],
+  ["check src/broken.ts", 3],
+  ["check src/broken.ts --severity error", 3],
   ["mv src/store.ts src/store2.ts --dry-run", 0],
   // Exit 1: errors, one or two lines, and a call with several targets where one failed.
   ["outline nope.ts", 1],

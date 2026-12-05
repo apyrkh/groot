@@ -141,7 +141,7 @@ The server SHALL split `command` into words itself and SHALL NOT start a shell. 
 - **THEN** a test quotes words with spaces, quotes and `$` as groot does for a ready command, splits the result, and gets the same words
 
 ### Requirement: Result mapping
-A call of `groot` SHALL return one text item: what the `groot` bin writes to stdout for the same command line, followed by what it writes to stderr (each error line starts with `groot: `). `isError` SHALL be true when the bin's exit code is 1 and absent otherwise; the list of several matches (exit code 2) is an answer, not an error. The server SHALL add no line of its own. The request's cancel signal SHALL stop the command as it stops a core call today.
+A call of `groot` SHALL return one text item: what the `groot` bin writes to stdout for the same command line, followed by what it writes to stderr (each error line starts with `groot: `). `isError` SHALL be true when the bin's exit code is 1 and absent otherwise; the list of several matches (exit code 2) and a check that lists errors (exit code 3) are answers, not errors. The server SHALL add no line of its own. The request's cancel signal SHALL stop the command as it stops a core call today.
 
 #### Scenario: An answer
 - **WHEN** `command` is `refs sumAll` and one symbol has that name
@@ -179,7 +179,7 @@ For every command line, the text of the MCP tool SHALL equal, byte for byte, the
 
 #### Scenario: Parity test
 - **WHEN** the tests run
-- **THEN** one table of command lines, with at least one line for every command, for every exit code (0, 1, 2) and for a call with several targets, runs through the shell front-end and through `tools/call` on the same fixture with the same budget, and each pair of outputs is equal
+- **THEN** one table of command lines, with at least one line for every command, for every exit code (0, 1, 2, 3) and for a call with several targets, runs through the shell front-end and through `tools/call` on the same fixture with the same budget, and each pair of outputs is equal
 
 #### Scenario: A command added later
 - **WHEN** a command is added to the shell command's table and the MCP front-end is not touched

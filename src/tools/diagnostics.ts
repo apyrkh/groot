@@ -12,6 +12,11 @@ import { displayPath, trailer } from "./format/shared";
 
 export const MAX_FILES = 20;
 
+/** The answer as data for the shell command: how many errors the text lists. */
+export interface DiagnosticsData {
+  errors: number;
+}
+
 const diagnosticsArgs: readonly ArgSpec[] = [
   {
     name: "files",
@@ -86,6 +91,14 @@ export const diagnosticsTool: ToolSpec = {
       trailer([], warming > 0 ? warming : undefined, ctx.oneShot),
     );
     const failed = sections.every((s) => s.error !== undefined) && !slots.some((s) => s.importing);
-    return { text, ...(failed ? { isError: true } : {}) };
+    const errors = sections.reduce(
+      (n, s) => n + (s.items ?? []).filter((i) => i.level === 1).length,
+      0,
+    );
+    return {
+      text,
+      ...(failed ? { isError: true } : {}),
+      data: { errors } satisfies DiagnosticsData,
+    };
   },
 };
