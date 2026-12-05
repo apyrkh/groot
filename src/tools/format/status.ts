@@ -45,11 +45,7 @@ function showIdle(ms: number | undefined): string {
 
 function showState(s: ServerStatus): string {
   if (s.state === "warming") return `warming ${Math.round((s.warmingMs ?? 0) / 1000)}s`;
-  if (s.state !== "importing") return s.state;
-  const ms = s.importingMs ?? 0;
-  return s.importStuck
-    ? `importing ${Math.floor(ms / 60_000)}m (stuck?)`
-    : `importing ${Math.round(ms / 1000)}s`;
+  return s.state;
 }
 
 /** A server with a purpose (a second server of the root) names it after the engine. */

@@ -12,7 +12,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createLogger } from "../../src/logger";
 import { diskChangeNotifier } from "../../src/providers/disk-changes";
-import { JAVA_SCAN } from "../../src/providers/java/engine";
 import { TSGO_SCAN } from "../../src/providers/ts/engines";
 import type { DiagnosticsPullInput, EngineContext } from "../../src/providers/types";
 import { detectRuntime, type Runtime } from "../../src/runtime";
@@ -108,29 +107,6 @@ describe("disk change notifier", () => {
     expect(t.sent).toHaveLength(1);
   });
 
-  test("a folder named build is skipped only beside a build file", async () => {
-    const t = setup();
-    const check = diskChangeNotifier(t.ctx, { ...JAVA_SCAN, minIntervalMs: 0 });
-    put(join(t.root, "pom.xml"));
-    put(join(t.root, "build/Gen.java"));
-    put(join(t.root, "src/main/java/com/acme/build/Foo.java"));
-    await check(t.input);
-    const uris = (t.sent[0] ?? []).map((c) => c.uri);
-    expect(uris).toContain(t.uri("src/main/java/com/acme/build/Foo.java"));
-    expect(uris).not.toContain(t.uri("build/Gen.java"));
-  });
-
-  test("a folder named build is also skipped beside a src folder", async () => {
-    const t = setup();
-    const check = diskChangeNotifier(t.ctx, { ...JAVA_SCAN, minIntervalMs: 0 });
-    put(join(t.root, "core/src/main/java/acme/build/Foo.java"));
-    put(join(t.root, "core/build/generated/G.java"));
-    await check(t.input);
-    const uris = (t.sent[0] ?? []).map((c) => c.uri);
-    expect(uris).toContain(t.uri("core/src/main/java/acme/build/Foo.java"));
-    expect(uris).not.toContain(t.uri("core/build/generated/G.java"));
-  });
-
   test("over the file cap: may lag, nothing sent", async () => {
     const many = Array.from({ length: TSGO_SCAN.maxFiles + 1 }, (_, i) => ({
       name: `f${i}.ts`,
@@ -140,38 +116,5 @@ describe("disk change notifier", () => {
     const t = setup({ readdir: async () => many });
     expect(await t.check()).toBe(true);
     expect(t.sent).toHaveLength(0);
-  });
-
-  test("minIntervalMs: a scan soon after the last one is skipped, a later one runs", async () => {
-    let reads = 0;
-    let time = 1000;
-    const real = detectRuntime();
-    const root = join(base, `r${n++}`);
-    mkdirSync(root);
-    const runtime: Runtime = {
-      ...real,
-      writeStderr: () => {},
-      readdir: (p) => {
-        reads++;
-        return real.readdir(p);
-      },
-    };
-    const check = diskChangeNotifier(
-      { root, runtime, logger: createLogger(runtime, "error") },
-      { ...TSGO_SCAN, minIntervalMs: 2000, now: () => time },
-    );
-    const sent: unknown[] = [];
-    const input = { notify: (_m: string, p: unknown) => void sent.push(p), isOpen: () => false };
-    await check(input);
-    expect(reads).toBe(1);
-    put(join(root, "a.ts"));
-    time += 1999;
-    await check(input);
-    expect(reads).toBe(1);
-    expect(sent).toHaveLength(0);
-    time += 1;
-    await check(input);
-    expect(reads).toBe(2);
-    expect(sent).toHaveLength(1);
   });
 });

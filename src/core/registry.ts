@@ -133,10 +133,7 @@ export class ProviderRegistry {
       throw new Error(
         `not available for ${ext} files: groot reads only their structure (outline, at, grep)`,
       );
-    // Frozen languages (D9) are still served, but not offered.
-    const open = this.deps.providers.filter((p) => !p.frozen);
-    const listed = open.length > 0 ? open : this.deps.providers;
-    const supported = listed.flatMap((p) => p.extensions).join(" ");
+    const supported = this.deps.providers.flatMap((p) => p.extensions).join(" ");
     throw new Error(`no provider for ${ext || "this file"} (supported: ${supported})`);
   }
 
@@ -353,7 +350,7 @@ export class ProviderRegistry {
 
   /**
    * An entry the budget may stop now: not the new one, running, no call in flight, unused
-   * for `minEvictIdleMs`, and not importing.
+   * for `minEvictIdleMs`.
    */
   private evictable(e: Entry, made: Entry): boolean {
     return (
@@ -361,8 +358,7 @@ export class ProviderRegistry {
       this.entries.get(e.key) === e &&
       e.handle?.status === "running" &&
       e.inFlight === 0 &&
-      this.clock.now() - e.lastUsedAt >= this.minEvictIdleMs &&
-      e.handle.importingMs() === undefined
+      this.clock.now() - e.lastUsedAt >= this.minEvictIdleMs
     );
   }
 

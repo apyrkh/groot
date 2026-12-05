@@ -28,7 +28,7 @@ import { homedir, tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { cliPath, repoRoot } from "../client";
-import { buildArm, cleanEnv, javaEnvOf, mcpConfig, SETTINGS, SHIM_SCRIPT } from "./arms";
+import { buildArm, cleanEnv, mcpConfig, SETTINGS, SHIM_SCRIPT } from "./arms";
 import { appendLedger, doneIds, MARGIN_USD, nextRunCap, readLedger, spentUsd } from "./budget";
 import { judgeProbe, probeEnv, runClaude, startFakeApi } from "./probe";
 import {
@@ -67,9 +67,6 @@ import {
 
 const abDir = import.meta.dir;
 const guidancePath = join(abDir, "rich-guidance.md");
-// groot's own dev dependency, as in bench/tokens.ts.
-const pyServerPath = join(repoRoot, "node_modules/.bin/basedpyright-langserver");
-const javaEnv = javaEnvOf(process.env);
 // S13 (code-map-spike): the spike proxy that adds `code_map` to groot, for the map arm only.
 const mapServerPath = join(repoRoot, "spikes/s13/server.ts");
 const RUN_TIMEOUT_MS = 15 * 60_000;
@@ -82,21 +79,15 @@ interface Preset {
   /** Default arms; the default for other presets is `ARMS`. */
   arms?: Arm[];
 }
-// The five noisy tasks of bench-noisy-tasks, all kept. `noisy-pilot` is the plain-only pilot (results file).
-const NOISY_TASKS = [
-  "hono-get-callers",
-  "click-invoke-callers",
-  "mockito-mock-answer",
-  "tse-typename-rename",
-  "hono-static-callers",
-];
+// The noisy tasks of bench-noisy-tasks on TS repos (the click and mockito ones were removed with Python and Java). `noisy-pilot` is the plain-only pilot (results file).
+const NOISY_TASKS = ["hono-get-callers", "tse-typename-rename", "hono-static-callers"];
 const PRESETS: Record<string, Preset> = {
   pilot: { tasks: ["hono-callers", "hono-rename"], repeats: 1, cap: 5, perRunCap: 1.5 },
   "noisy-pilot": { tasks: NOISY_TASKS, repeats: 5, cap: 6, perRunCap: 1.5 },
   noisy: { tasks: NOISY_TASKS, repeats: 5, cap: 6, perRunCap: 1.5 },
   // Plain baselines are not re-run: they come from `ab-noisy-pilot.json` and `ab-full.json`.
   rerun: {
-    tasks: [...NOISY_TASKS, "hono-rename", "click-rename", "hono-callers"],
+    tasks: [...NOISY_TASKS, "hono-rename", "hono-callers"],
     repeats: 5,
     cap: 3,
     perRunCap: 0.5,
@@ -261,7 +252,17 @@ function readRecords(path = recordsPath): RunRecord[] {
       byId.set(r.id, r);
     }
   }
-  return [...byId.values()];
+  // Records of removed tasks (an old local ledger) cannot be reported: skip them.
+  const known = new Set(TASKS.map((t) => t.id));
+  const all = [...byId.values()];
+  const kept = all.filter((r) => known.has(r.task));
+  if (kept.length < all.length) {
+    const ids = [...new Set(all.filter((r) => !known.has(r.task)).map((r) => r.task))];
+    console.error(
+      `skipped ${all.length - kept.length} record(s) of unknown task(s) in ${path}: ${ids.join(", ")}`,
+    );
+  }
+  return kept;
 }
 
 function armFiles(dir: string, arm: Arm): { settingsPath: string; mcpPath: string } {
@@ -269,10 +270,7 @@ function armFiles(dir: string, arm: Arm): { settingsPath: string; mcpPath: strin
   const settingsPath = join(dir, "settings.json");
   const mcpPath = join(dir, "mcp.json");
   writeFileSync(settingsPath, JSON.stringify(SETTINGS));
-  writeFileSync(
-    mcpPath,
-    JSON.stringify(mcpConfig(arm, cliPath, pyServerPath, javaEnv, mapServerPath)),
-  );
+  writeFileSync(mcpPath, JSON.stringify(mcpConfig(arm, cliPath, mapServerPath)));
   return { settingsPath, mcpPath };
 }
 
@@ -648,19 +646,6 @@ async function probe(): Promise<boolean> {
   return ok;
 }
 
-/**
- * Stops before a Java run in a groot arm when no jdtls launcher is configured or on PATH. A dry
- * run only warns, so the plan and estimate still print.
- */
-function checkJdtls(dry: boolean): void {
-  if (!plan().some((i) => hasGroot(i.arm) && i.task.repo === "mockito")) return;
-  const path = process.env.GROOT_JDTLS_PATH;
-  if (path ? existsSync(path) : spawnSync("which", ["jdtls"]).status === 0) return;
-  const msg = "jdtls not found (GROOT_JDTLS_PATH, PATH): cannot run Java tasks in groot arms";
-  if (dry) console.error(`warning: ${msg}`);
-  else throw new Error(msg);
-}
-
 // ---- main ----
 
 async function main(): Promise<number> {
@@ -686,9 +671,6 @@ async function main(): Promise<number> {
   }
 
   for (const r of new Set(tasks.map((t) => t.repo))) checkClone(r);
-  if (!existsSync(pyServerPath))
-    throw new Error("basedpyright-langserver missing: run bun install");
-  checkJdtls(opt["dry-run"] === true);
   const groot = buildGroot();
   const version = claudeVersion();
   const ledger = readLedger(ledgerPath);
@@ -738,9 +720,7 @@ async function main(): Promise<number> {
       );
       console.log(`    env: ${envText}`);
       if (hasGroot(it.arm)) {
-        console.log(
-          `    mcp: ${JSON.stringify(mcpConfig(it.arm, cliPath, pyServerPath, javaEnv, mapServerPath))}`,
-        );
+        console.log(`    mcp: ${JSON.stringify(mcpConfig(it.arm, cliPath, mapServerPath))}`);
       }
       console.log(`    claude ${cmd.args.map(quote).join(" ")}`);
     }

@@ -1,12 +1,7 @@
 import type { ArgSpec } from "../core/args";
 import type { UnsearchedFile } from "../core/dependents";
 import { ignoredSegment } from "../core/ignored";
-import {
-  importingRefusal,
-  loadingRefusal,
-  unsearchedNotes,
-  unsearchedRefusal,
-} from "../core/notes";
+import { loadingRefusal, unsearchedNotes, unsearchedRefusal } from "../core/notes";
 import { isInside, resolve } from "../core/paths";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
@@ -101,8 +96,6 @@ export const renameTool: ToolSpec = {
         return err(unsearchedRefusal(unsearched, found.symbol, deps.tooMany, ctx.oneShot));
       notes.push(...unsearchedNotes(unsearched, deps.tooMany, ctx.oneShot));
     }
-    // The core adds the stuck-import note to this answer.
-    if (found.server.importStuck && !dryRun) return err(importingRefusal("rename"));
     if (warmingMs !== undefined && !dryRun)
       return err(loadingRefusal("rename", warmingMs, ctx.oneShot));
 
@@ -156,13 +149,8 @@ export const renameTool: ToolSpec = {
       root: handle.root,
       shown: (p) => displayPath(base, p),
       protectedDirs,
-      ...(handle.provider.ignoredBesideBuildFile
-        ? { protectedBeside: handle.provider.ignoredBesideBuildFile }
-        : {}),
       fromFileUri: (u) => ctx.fromFileUri(u),
       realpath: (p) => ctx.realpath(p),
-      fileRenames: handle.fileRenames,
-      pathKind: (p) => ctx.pathKind(p),
     });
     if (!parsed.ok) return err(parsed.error);
     if (parsed.files.length === 0)
@@ -178,7 +166,7 @@ export const renameTool: ToolSpec = {
       planned.writes.map((w, i) => ({
         path: w.path,
         before: w.oldText,
-        ...(dryRun ? {} : { after: w.newText, ...(w.moveTo ? { moveTo: w.moveTo } : {}) }),
+        ...(dryRun ? {} : { after: w.newText }),
         positions: planned.files[i]?.positions ?? [],
       })),
     );
@@ -190,24 +178,12 @@ export const renameTool: ToolSpec = {
         const r = await ctx.writeFiles(planned.writes);
         if (r.ok) {
           for (const w of planned.writes) {
-            // A moved file: the old path is gone (the sync closes it), the new one opens. A server
-            // without its own file watcher also hears of the move as file events.
-            if (w.moveTo !== undefined) {
-              await handle.sync(w.path).catch(() => {});
-              handle.notify("workspace/didChangeWatchedFiles", {
-                changes: [
-                  { uri: ctx.toFileUri(w.path), type: 3 },
-                  { uri: ctx.toFileUri(w.moveTo), type: 1 },
-                ],
-              });
-            } else {
-              // As a client file watcher would: jdtls otherwise finds the file out of sync with
-              // the disk in its next refactoring.
-              handle.notify("workspace/didChangeWatchedFiles", {
-                changes: [{ uri: ctx.toFileUri(w.path), type: 2 }],
-              });
-            }
-            const path = w.moveTo ?? w.path;
+            // As a client file watcher would: a server may otherwise find the file out of sync
+            // with the disk in its next refactoring.
+            handle.notify("workspace/didChangeWatchedFiles", {
+              changes: [{ uri: ctx.toFileUri(w.path), type: 2 }],
+            });
+            const path = w.path;
             await handle.sync(path).catch((e: unknown) => {
               ctx.logger.warn(
                 `rename: sync after the write failed for ${displayPath(base, path)}: ${message(e)}`,
@@ -222,7 +198,7 @@ export const renameTool: ToolSpec = {
           showPaths(
             res.error,
             base,
-            planned.writes.flatMap((w) => (w.moveTo ? [w.path, w.moveTo] : [w.path])),
+            planned.writes.map((w) => w.path),
           ),
         );
       if (ctx.signal.aborted) {
@@ -287,13 +263,7 @@ async function declarationOf(
     if (
       !isInside(path, handle.root) ||
       handle.provider.languageIdFor(path) === undefined ||
-      (await ignoredSegment(
-        handle.root,
-        path,
-        protectedDirs,
-        handle.provider.ignoredBesideBuildFile,
-        (p) => ctx.pathKind(p),
-      )) !== undefined
+      ignoredSegment(handle.root, path, protectedDirs) !== undefined
     ) {
       continue;
     }
@@ -367,7 +337,6 @@ async function plan(
       bom: snap.bom,
       mtimeMs: snap.mtimeMs,
       size: snap.size,
-      ...(f.moveTo !== undefined ? { moveTo: f.moveTo } : {}),
     });
     const at = (e: TextEdit) => ({
       line: e.range.start.line + 1,
@@ -377,7 +346,6 @@ async function plan(
       path: f.path,
       positions: edits.map(at),
       kept: edits.filter((e) => e.newText !== newName).map(at),
-      ...(f.moveTo !== undefined ? { moveTo: f.moveTo } : {}),
     });
   }
   return { writes, files: listed };

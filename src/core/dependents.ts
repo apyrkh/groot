@@ -2,7 +2,6 @@ import { MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
 import type { DirListing, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
-import { ignoredBeside } from "./ignored";
 import { extname, join, relative } from "./paths";
 
 export const MAX_DEPENDENT_FILES = 12;
@@ -168,16 +167,10 @@ export async function scanTree(
         ),
       );
       for (const { rel, entries } of lists) {
-        const names = provider.ignoredBesideBuildFile ? entries.map((x) => x.name) : [];
         for (const e of entries) {
           const path = rel === "" ? e.name : `${rel}/${e.name}`;
           if (e.isDirectory) {
-            if (
-              !ignored.has(e.name) &&
-              !ignoredBeside(provider.ignoredBesideBuildFile, e.name, names) &&
-              keepDir(rel, path)
-            )
-              next.push(path);
+            if (!ignored.has(e.name) && keepDir(rel, path)) next.push(path);
           } else if (e.isFile && keepFile(rel, path)) {
             if (markers.has(e.name)) projectDirs.add(rel);
             const claimed = provider.languageIdFor(e.name) !== undefined;
@@ -255,7 +248,7 @@ export async function openDependents(
   const { projectDirs, candidates, walkCapped } = scan;
 
   const isProjectDir = (dir: string) => projectDirs.has(dir);
-  const test = await provider.fileScope?.(runtime, root, scan, handle.engineId);
+  const test = await provider.fileScope?.(runtime, root, scan);
   // Memoized: a file is asked about more than once, and a test may walk its folders.
   const scopes = new Map<string, boolean>();
   const solo = (rel: string): boolean => {

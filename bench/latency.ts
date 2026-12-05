@@ -7,11 +7,6 @@ import { copyFixture, repoRoot, startClient } from "./client";
 
 const runs = Number(process.argv[2] ?? 20);
 const honoDir = join(repoRoot, "spikes/.cache/hono");
-const clickDir = join(repoRoot, "spikes/.cache/click");
-const pyEnv = {
-  GROOT_PY_SERVER_PATH:
-    process.env.GROOT_PY_SERVER_PATH ?? join(repoRoot, "node_modules/.bin/basedpyright-langserver"),
-};
 
 /** One row: a command line sent to the MCP `groot` tool. */
 type Case = string;
@@ -91,36 +86,6 @@ if (existsSync(join(honoDir, "node_modules"))) {
     "check src/hono-base.ts src/utils/url.ts",
     "rename mergePath joinPath src/utils/url.ts:187 --dry-run",
   ]);
-}
-
-// Same pinned commit as bench/tokens.ts: the positions below are lines of that commit.
-const CLICK_SHA = "08b803cf32ceb2ae6a772c62d5da42757a897d44";
-if (existsSync(join(clickDir, "pyproject.toml"))) {
-  const head = execFileSync("git", ["-C", clickDir, "rev-parse", "HEAD"], {
-    encoding: "utf8",
-  }).trim();
-  if (head !== CLICK_SHA) throw new Error(`click clone is at ${head}, expected ${CLICK_SHA}`);
-  const exc = "src/click/exceptions.py";
-  const core = "src/click/core.py";
-  await measure(
-    "click",
-    clickDir,
-    [
-      `def augment_usage_errors ${core}:933 --no-body`,
-      `impl ClickException ${exc}:35`,
-      `hover augment_usage_errors ${core}:933`,
-      "refs ClickException",
-      `refs ClickException ${exc}:35`,
-      // 195 refs in 22 files: a page of 100 with enclosing names.
-      `refs Context ${core}:236`,
-      `check ${exc} src/click/parser.py`,
-      `rename ClickException ClickError ${exc}:35 --dry-run`,
-      `outline ${core}`,
-      `brief ClickException ${exc}:35`,
-      "symbols BadParameter",
-    ],
-    pyEnv,
-  );
 }
 
 // The server runs on the `node` binary that startClient spawns, not on this script's runtime.

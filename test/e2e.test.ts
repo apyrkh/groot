@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { copyFixture, repoPyServer } from "./fixture-helpers";
+import { copyFixture } from "./fixture-helpers";
 import {
   buildCli,
   initialize,
@@ -170,44 +170,6 @@ for (const runtime of runtimesUnderTest()) {
         fx.cleanup();
       }
     }, 60_000);
-
-    test("Python fixture: the commands answer through basedpyright", async () => {
-      const fx = copyFixture("python", { git: true });
-      try {
-        session = startServer(runtime, { GROOT_PY_SERVER_PATH: repoPyServer }, fx.dir);
-        await initialize(session);
-        let id = 10;
-        const tool = async (name: string, args: object) => {
-          const res = await session?.request(id++, "tools/call", { name, arguments: args }, 60_000);
-          const r = res?.result as { isError?: boolean; content: { text: string }[] };
-          expect(r.isError).toBeUndefined();
-          return r.content[0]?.text ?? "";
-        };
-        const call = (command: string) => tool("groot", { command });
-        expect(await call("def apply_discount shop/cart.py:6 --no-body")).toBe(
-          "apply_discount → shop/pricing.py:4:5\n  def apply_discount(price: float, rate: float) -> float:\n",
-        );
-        expect(await call("hover apply_discount shop/cart.py:6")).toContain(
-          "Return the price after a discount.",
-        );
-        expect(await call("refs apply_discount shop/pricing.py:4")).toContain(
-          "apply_discount: 4 refs in 2 files\n",
-        );
-        expect(await call("check shop/broken.py")).toContain("reportAssignmentType");
-        expect(await call("outline shop/shapes.py")).toContain("class Square");
-        expect(await call("impl area shop/shapes.py:4")).toContain("area: 3 implementations");
-        expect(
-          await call("rename apply_discount discounted shop/pricing.py:4 --dry-run"),
-        ).toContain("Would rename apply_discount → discounted: 5 edits in 3 files");
-        expect(await call("symbols Circle")).toContain("Circle  class  shop/shapes.py:16");
-        const status = (await tool("groot_status", {})).split("\n");
-        expect(status[1]).toMatch(/^py {2}\S+ {2}basedpyright · \d+\.\d+\.\d+ \(override\) · /);
-        for (const line of session.stdoutLines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
-        expect(session.stderr()).not.toMatch(/\] (warn|error):/);
-      } finally {
-        fx.cleanup();
-      }
-    }, 90_000);
 
     test("tools/call with a tool of the old API gives isError and names the groot tool", async () => {
       session = startServer(runtime);

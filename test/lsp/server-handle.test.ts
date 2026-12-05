@@ -528,24 +528,7 @@ describe("document sync", () => {
 });
 
 describe("request progress", () => {
-  test("a progress the engine ignores does not make the server busy", async () => {
-    // t0 is the load; t1 begins later, never ends, and is one request's progress.
-    const h = await start(
-      {
-        progress: [
-          { beginMs: 0, endMs: 50 },
-          { beginMs: 300, endMs: null },
-        ],
-      },
-      { quietMs: 50, ignoreProgressTitles: ["t1"] },
-    );
-    await h.open(env.file("a.fake"));
-    expect((await h.waitReady()).ready).toBe(true);
-    await sleep(500);
-    expect(h.statusInfo().ready).toBe(true);
-  });
-
-  test("without the hook the same progress makes it busy", async () => {
+  test("a progress that begins later and never ends makes the server busy", async () => {
     const h = await start(
       {
         progress: [
@@ -793,68 +776,6 @@ describe("shutdown message shape", () => {
     const logs = env.logs.join("");
     expect(logs).not.toContain("had params");
     expect(logs).not.toContain("did not exit in time");
-  });
-});
-
-describe("ready signal", () => {
-  const signalAt = (ms: number) => ({
-    notifications: [{ method: "fake/ready", params: { ready: true }, ms }],
-  });
-
-  test("ready at the signal, not at the end of progress; later progress changes nothing", async () => {
-    const h = await start(
-      {
-        progress: [
-          { beginMs: 0, endMs: 50 },
-          { beginMs: 600, endMs: null },
-        ],
-        ...signalAt(400),
-      },
-      { quietMs: 50, readySignal: "fake/ready" },
-    );
-    await h.open(env.file("a.fake"));
-    const t0 = Date.now();
-    expect((await h.waitReady()).ready).toBe(true);
-    const took = Date.now() - t0;
-    expect(took).toBeGreaterThanOrEqual(250);
-    await sleep(400); // the never-ending progress began
-    expect(h.readiness.isReady()).toBe(true);
-    expect(h.importingMs()).toBeUndefined();
-  });
-
-  test("a notification that fails the test does not count", async () => {
-    const h = await start(
-      { notifications: [{ method: "fake/ready", params: { ready: false }, ms: 0 }] },
-      { readySignal: "fake/ready", capMs: 300 },
-    );
-    const r = await h.waitReady();
-    expect(r).toEqual({ ready: false, ms: 300 });
-    expect(h.importingMs()).toBeGreaterThanOrEqual(300);
-  });
-
-  test("a signal before the strategy is set up still counts", async () => {
-    // Sent right after `initialized`, before `start` returns in most runs; counts either way.
-    const h = await start(signalAt(0), { readySignal: "fake/ready" });
-    await waitFor(() => h.readiness.isReady(), 2000, "ready");
-  });
-
-  test("after a restart: not ready until the new process sends the signal", async () => {
-    const h = await start(signalAt(0), { readySignal: "fake/ready", capMs: 2000 });
-    expect((await h.waitReady()).ready).toBe(true);
-    const old = h.pid;
-    process.kill(old as number, "SIGKILL");
-    await waitFor(() => h.status === "restarting" || h.pid !== old, 2000, "restart begins");
-    expect(h.readiness.isReady()).toBe(false);
-    expect((await h.waitReady()).ready).toBe(true);
-  });
-
-  test("the wait stops at the import ceiling", async () => {
-    const h = await start({}, { readySignal: "fake/ready", capMs: 2000, importCeilingMs: 300 });
-    const t0 = Date.now();
-    expect((await h.waitReady()).ready).toBe(false);
-    expect(Date.now() - t0).toBeLessThan(1000);
-    expect(h.importStuck).toBe(true);
-    expect(h.statusInfo()).toMatchObject({ importStuck: true });
   });
 });
 

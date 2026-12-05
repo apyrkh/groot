@@ -1,1 +1,0 @@
-Circle  class  shop/shapes.py:16

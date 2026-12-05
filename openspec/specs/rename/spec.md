@@ -31,29 +31,6 @@ The tool SHALL open the dependent projects of the symbol and wait for readiness 
 - **WHEN** readiness hit its cap and the call is not a dry run
 - **THEN** nothing is written, and the result says that the server was still loading and names `--dry-run`
 
-### Requirement: Edit validation
-The tool SHALL accept `changes` and `documentChanges` with text edits. When an edit has a non-empty `documentChanges`, the tool SHALL use only them and ignore `changes` (the LSP rule; jdtls sends both). It SHALL also accept a file rename operation when the engine asked for file renames (groot then declares `documentChanges` and the resource operations `create`, `rename` and `delete`, because jdtls sends a file rename only when all three are declared). A file rename SHALL be accepted only when its source is an existing file, both paths are inside the root and not in an ignored directory, and the target does not exist. Text edits of a renamed file MAY name its old or its new path; both SHALL apply to its content. An edit that covers several uses at once (jdtls merges the edits of a file into one wide edit) SHALL be split into one edit per use when its only change is the old name to the new name at whole-identifier places; any other edit SHALL still have to replace exactly the old name. The tool SHALL refuse the whole rename, with a clear message and no write, when the edit holds a create or delete operation, a file rename that breaks a rule above or comes from an engine that did not ask for it, a file outside the workspace root, or a file under `node_modules`, `.git` or another ignored directory, or when edits of one file overlap.
-
-#### Scenario: Resource operation
-- **WHEN** the server answers with a file create, or with a file rename although the engine did not ask for file renames
-- **THEN** the result is an error naming the operation and no file changes
-
-#### Scenario: File rename
-- **WHEN** an engine that asked for file renames answers with text edits for `Base.java` and `Derived.java` and a rename of `Base.java` to `Root.java`
-- **THEN** the edits are applied and `Base.java` is replaced by `Root.java` with the edited content
-
-#### Scenario: Wide edit
-- **WHEN** the server sends one edit from the import of `Base` to its use 2 lines below, whose new text differs only in `Base` → `Root` at those two places
-- **THEN** the rename applies two edits, and the output lists both positions
-
-#### Scenario: Target exists
-- **WHEN** the file rename target already exists
-- **THEN** the result is an error naming the target and no file changes
-
-#### Scenario: Edit outside the root
-- **WHEN** an edit targets a file outside the workspace root or under `node_modules`
-- **THEN** the result is an error naming the path and no file changes
-
 ### Requirement: Cross-package rename
 A rename of a symbol used in other packages of the workspace SHALL change every use in every package, including spec projects.
 
@@ -89,45 +66,19 @@ Every file in the edit SHALL be synced through the document store. New texts SHA
 - **THEN** no file is written, the result is an error naming the changed file, and every file keeps its content
 
 ### Requirement: Atomic write and rollback
-Each file SHALL be written to a temp file in its own directory (for a renamed file, the directory of its new path) and renamed over the original or onto the new path, keeping its file mode. A renamed file's old path SHALL be removed only after every file is in place. The BOM and the line endings of the original SHALL be kept. If any step fails, the files already replaced SHALL be restored to their old content, a new path SHALL be removed, an old path SHALL be restored, and the temp files removed. If a restore is impossible, the message SHALL name that file.
+Each file SHALL be written to a temp file in its own directory (for a moved file, the directory of its new path) and renamed over the original or onto the new path, keeping its file mode. A moved file's old path SHALL be removed only after every file is in place. The BOM and the line endings of the original SHALL be kept. If any step fails, the files already replaced SHALL be restored to their old content, a new path SHALL be removed, an old path SHALL be restored, and the temp files removed. If a restore is impossible, the message SHALL name that file. A rename moves no file; `lsp_move_file` uses the same write.
 
 #### Scenario: Write failure
 - **WHEN** the replace of the second file fails
 - **THEN** the first file is restored, no temp file is left, and the result is an error; an OS error text in it names the file it was meant for, never the temp file
 
 #### Scenario: Write failure with a file rename
-- **WHEN** a rename moves `Base.java` to `Root.java` and the replace of another file fails
-- **THEN** `Base.java` has its old content, `Root.java` does not exist, and the result is an error
+- **WHEN** a write moves `Base.ts` to `Root.ts` (a file move) and the replace of another file fails
+- **THEN** `Base.ts` has its old content, `Root.ts` does not exist, and the result is an error
 
 #### Scenario: BOM and CRLF
 - **WHEN** a renamed file has a BOM and CRLF line endings
 - **THEN** after the rename it still has both, and only the symbol text changed
-
-### Requirement: Sync after write
-After a write, the tool SHALL sync every written file through the document store, so the server gets a `didChange` with a higher version. For a renamed file, the old path SHALL be synced (so the server gets `didClose`) and the new path opened.
-
-#### Scenario: Follow-up call
-- **WHEN** `lsp_references` or `lsp_diagnostics` is called after a rename
-- **THEN** it sees the new name and a clean project
-
-#### Scenario: Follow-up call after a file rename
-- **WHEN** `lsp_references` is called on `Root.java` after `Base.java` was moved
-- **THEN** it lists the uses of `Root`, and `Base.java` is not open in the server
-
-### Requirement: Output format
-The output SHALL start with `Renamed <old> → <new>: N edit(s) in M file(s) (applied)`, or with `Would rename <old> → <new>: N edit(s) in M file(s) (dry run, nothing written)` when `dryRun` is true. It SHALL be followed by one line per file, in path order: `<path>: <line>:<col>, <line>:<col>`, with 1-based positions in the text before the rename and paths relative to the root (the old path for a renamed file). Each file rename SHALL add one line after the file list: `file <old path> → <new path>`. At most 30 files and 8 positions per file SHALL be listed; every cut SHALL say how many are left. Edits whose new text is more than `newName` SHALL be listed in one `(old name kept at ...)` line. `dryRun` SHALL write nothing and touch no file.
-
-#### Scenario: Applied
-- **WHEN** a rename is applied
-- **THEN** the first line ends with `(applied)` and the list matches the files changed
-
-#### Scenario: Dry run
-- **WHEN** `dryRun` is true
-- **THEN** the first line starts with `Would rename`, the list is the same as for a real run, and no file or its mtime changes
-
-#### Scenario: File line
-- **WHEN** a rename moves `src/app/Base.java` to `src/app/Root.java`
-- **THEN** the output has the line `file src/app/Base.java → src/app/Root.java`, in a dry run too
 
 ### Requirement: Text mentions not renamed
 After the edit is planned, `lsp_rename` (applied or `dryRun`) SHALL scan the source files that the provider claims, outside its ignored directories and up to the 1 MB file size limit, for the old name as a whole word, and SHALL list each line that holds a match at a place the rename does not edit. The scan SHALL be a plain text scan with no new dependency and SHALL use the same whole-word rule as the dependents step. It SHALL run on the text before the write and SHALL be language-neutral: the tool SHALL NOT classify the mentions. The list SHALL come after the `(old name kept ...)` line and before the notes, as a header line `text mentions not renamed (N lines in M files):` and then one line per mention, `<path>:<line>: <source line>`; lines in files that the rename also edits SHALL come first, then lines in other files, each group in path then line order; the source line trimmed and cut at 100 characters with `…`, with the cut window keeping the first match of the name in view. At most 10 mention lines SHALL be shown; a cut SHALL say `+N more in M files`. Nothing SHALL be printed when there is no mention. A cancelled call or an unreadable file SHALL NOT change the rename result.
@@ -137,7 +88,7 @@ After the edit is planned, `lsp_rename` (applied or `dryRun`) SHALL scan the sou
 - **THEN** the output ends its edit lines with `text mentions not renamed (2 lines in 2 files):` and the two `<path>:<line>: <text>` lines, and the files are unchanged at those places
 
 #### Scenario: Untyped call
-- **WHEN** a Python rename cannot link `ctx.invoke(...)` on an untyped value
+- **WHEN** a rename cannot link a call on an untyped value (`ctx.invoke(...)` where `ctx` is `any`)
 - **THEN** that line is listed as a text mention
 
 #### Scenario: Many mentions
@@ -162,3 +113,36 @@ After the edit is planned, `lsp_rename` (applied or `dryRun`) SHALL scan the sou
 #### Scenario: Dry run in an Astro project
 - **WHEN** `groot rename formatDate formatDay --dry-run` runs and 3 lines of 2 `.astro` files name `formatDate`
 - **THEN** the output lists the TS edits and ends with `(also 3 text mentions in 2 .astro files, not checked, not renamed)`
+
+### Requirement: Edit validation (TS)
+The tool SHALL accept `changes` and `documentChanges` with text edits. When an edit has a non-empty `documentChanges`, the tool SHALL use only them and ignore `changes` (the LSP rule). An edit that covers several uses at once (one wide edit for several uses in a file) SHALL be split into one edit per use when its only change is the old name to the new name at whole-identifier places; any other edit SHALL still have to replace exactly the old name. The tool SHALL refuse the whole rename, with a clear message and no write, when the edit holds a resource operation (create, rename or delete of a file), a file outside the workspace root, or a file under `node_modules`, `.git` or another ignored directory, or when edits of one file overlap.
+
+#### Scenario: Resource operation
+- **WHEN** the server answers with a file create or a file rename
+- **THEN** the result is an error naming the operation and no file changes
+
+#### Scenario: Wide edit
+- **WHEN** the server sends one edit from the import of `Base` to its use 2 lines below, whose new text differs only in `Base` → `Root` at those two places
+- **THEN** the rename applies two edits, and the output lists both positions
+
+#### Scenario: Edit outside the root
+- **WHEN** an edit targets a file outside the workspace root or under `node_modules`
+- **THEN** the result is an error naming the path and no file changes
+
+### Requirement: Sync after write (TS)
+After a write, the tool SHALL sync every written file through the document store, so the server gets a `didChange` with a higher version.
+
+#### Scenario: Follow-up call
+- **WHEN** `lsp_references` or `lsp_diagnostics` is called after a rename
+- **THEN** it sees the new name and a clean project
+
+### Requirement: Output format (TS)
+The output SHALL start with `Renamed <old> → <new>: N edit(s) in M file(s) (applied)`, or with `Would rename <old> → <new>: N edit(s) in M file(s) (dry run, nothing written)` when `dryRun` is true. It SHALL be followed by one line per file, in path order: `<path>: <line>:<col>, <line>:<col>`, with 1-based positions in the text before the rename and paths relative to the root. At most 30 files and 8 positions per file SHALL be listed; every cut SHALL say how many are left. Edits whose new text is more than `newName` SHALL be listed in one `(old name kept at ...)` line. `dryRun` SHALL write nothing and touch no file.
+
+#### Scenario: Applied
+- **WHEN** a rename is applied
+- **THEN** the first line ends with `(applied)` and the list matches the files changed
+
+#### Scenario: Dry run
+- **WHEN** `dryRun` is true
+- **THEN** the first line starts with `Would rename`, the list is the same as for a real run, and no file or its mtime changes

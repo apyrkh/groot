@@ -1,1 +1,0 @@
-bad new name: "class" is a reserved word

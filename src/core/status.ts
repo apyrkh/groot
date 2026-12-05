@@ -1,4 +1,4 @@
-export type ServerState = "ready" | "warming" | "importing" | "starting" | "restarting" | "failed";
+export type ServerState = "ready" | "warming" | "starting" | "restarting" | "failed";
 
 /** What `groot_status` shows for one language server. Neutral: no language details. */
 export interface ServerStatus {
@@ -12,10 +12,6 @@ export interface ServerStatus {
   state: ServerState;
   /** Set when `state` is `warming`: ms since the server last became busy. */
   warmingMs?: number;
-  /** Set when `state` is `importing`: ms since the server started. */
-  importingMs?: number;
-  /** With `importing`: the import passed the provider's ceiling. */
-  importStuck?: boolean;
   /** Process-tree RSS in bytes; missing when it cannot be measured. */
   rssBytes?: number;
   openDocs: number;

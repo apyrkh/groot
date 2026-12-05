@@ -22,14 +22,7 @@ import {
 } from "./completeness";
 
 const honoDir = join(repoRoot, "spikes/.cache/hono");
-const clickDir = join(repoRoot, "spikes/.cache/click");
 const tseDir = join(repoRoot, "spikes/.cache/tse");
-const mockitoDir = join(repoRoot, "spikes/.cache/mockito");
-// Python tasks need a language server: the repo's dev dependency, unless GROOT_PY_SERVER_PATH is set.
-const pyEnv = {
-  GROOT_PY_SERVER_PATH:
-    process.env.GROOT_PY_SERVER_PATH ?? join(repoRoot, "node_modules/.bin/basedpyright-langserver"),
-};
 const tok = (s: string) => encode(s).length;
 const WHOLE_FILE_MAX = 200;
 const WINDOW = 30;
@@ -221,8 +214,6 @@ interface CheckCtx {
 }
 const TS_GLOBS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"].map((e) => `*${e}`);
 const tsGlobArgs = TS_GLOBS.flatMap((g) => ["--glob", g]);
-const PY_GLOBS = ["*.py", "*.pyi"];
-const JAVA_GLOBS = ["*.java"];
 /** The final answer of a groot flow, for the completeness check. */
 interface Answer {
   /** `rg -w` lines per file, taken before the first groot call (a rename changes the files). */
@@ -845,150 +836,6 @@ async function hono() {
   }
 }
 
-// Python tasks on the click repo (src/click, 17 files, 12.8k lines). Not installed: the server
-// reads the source tree, and the baseline is rg and Read on the same tree.
-async function click() {
-  const c = await startClient(clickDir, "node", pyEnv);
-  try {
-    const core = "src/click/core.py";
-    const useLine = lineOf(clickDir, core, /with augment_usage_errors\(self\)/);
-    record(
-      18,
-      "definition of `augment_usage_errors` from a call site",
-      "click",
-      [await gcmd(c, `def augment_usage_errors ${core}:${useLine} --no-body`)],
-      [step(rg(clickDir, "augment_usage_errors", "src"), "rg")],
-    );
-    record(
-      19,
-      "type and docs of `augment_usage_errors` at a call site",
-      "click",
-      [await gcmd(c, `hover augment_usage_errors ${core}:${useLine}`)],
-      [
-        step(rg(clickDir, "augment_usage_errors", "src"), "rg"),
-        step(read(clickDir, core, lineOf(clickDir, core, /^def augment_usage_errors/)), "Read", 2),
-      ],
-    );
-    const exFile = "src/click/exceptions.py";
-    await refsTask(
-      20,
-      "all references of class `ClickException`",
-      "click",
-      c,
-      { name: "ClickException", file: exFile },
-      { cwd: clickDir, globs: PY_GLOBS },
-      [step(rg(clickDir, "ClickException", "src"), "rg")],
-    );
-    await refsTask(
-      21,
-      "all references of class `Context`",
-      "click",
-      c,
-      { name: "Context", file: core },
-      { cwd: clickDir, globs: PY_GLOBS },
-      [step(rg(clickDir, "Context", "src"), "rg")],
-    );
-    for (const [id, file] of [
-      [22, "src/click/parser.py"],
-      [23, "src/click/types.py"],
-    ] as const) {
-      const lines = readFileSync(join(clickDir, file), "utf8").split("\n").length;
-      record(
-        id,
-        `outline of a ${lines}-line file (\`${file.split("/").pop()}\`) vs Read of the whole file`,
-        "click",
-        [await gcmd(c, `outline ${file}`)],
-        [step(readAll(clickDir, file), "Read")],
-      );
-    }
-    const byName = async (cmd: string, name: string, file: string, flags = "") =>
-      (
-        await named(
-          c,
-          (p) => `${cmd} ${q(name)}${p ? ` ${p}` : ""}${flags === "" ? "" : ` ${flags}`}`,
-          file,
-        )
-      ).steps;
-    record(
-      24,
-      "`brief` of class `ClickException` vs definition + hover + references",
-      "click",
-      await byName("brief", "ClickException", exFile),
-      [
-        ...(await byName("def", "ClickException", exFile, "--no-body")),
-        ...(await byName("hover", "ClickException", exFile)),
-        ...(await byName("refs", "ClickException", exFile)),
-      ],
-    );
-    // 35, 38: the one-call options, as tasks 33 and 37.
-    const augAt = `def augment_usage_errors ${core}:${useLine}`;
-    const body35 = await gcmd(c, augAt);
-    const s35 = bodySpan(body35.output);
-    const augDef = lineOf(clickDir, core, /^def augment_usage_errors/);
-    record(
-      35,
-      "body of `augment_usage_errors` from its call site",
-      "click",
-      [body35],
-      [
-        step(rg(clickDir, "augment_usage_errors", "src"), "rg"),
-        step(read(clickDir, core, augDef), "Read", 2),
-      ],
-      undefined,
-      0,
-      [
-        await gcmd(c, `${augAt} --no-body`),
-        step(readLines(clickDir, s35.file, s35.from, s35.to), "Read", 2),
-      ],
-    );
-    record(
-      38,
-      "which functions use `augment_usage_errors`",
-      "click",
-      await refPages(c, "augment_usage_errors", core),
-      [step(gitGrep(clickDir, "augment_usage_errors", "src"), "git grep")],
-    );
-    record(
-      25,
-      "find class `BadParameter` by name (no file known)",
-      "click",
-      [await gcmd(c, "symbols BadParameter")],
-      [step(rg(clickDir, "(class|def) BadParameter", "src", [], true), "rg")],
-    );
-  } finally {
-    c.close();
-  }
-}
-
-/** Python rename on the small fixture; the baseline is the same rg + Read + Edit flow as task 5. */
-async function pythonFixture() {
-  const dir = copyFixture("python");
-  const c = await startClient(dir, "node", pyEnv);
-  try {
-    const base = renameBaseline(
-      dir,
-      "apply_discount",
-      "discounted",
-      rg(dir, "apply_discount", ".", ["--glob", "*.py"]),
-    );
-    const ren = await follow(
-      c,
-      { cmd: "rename", name: "apply_discount", file: "shop/pricing.py", newName: "discounted" },
-      { cwd: dir, name: "apply_discount", globs: PY_GLOBS },
-    );
-    record(
-      26,
-      "rename `apply_discount` to `discounted` across 3 files",
-      "python",
-      ren.steps,
-      base,
-      ren.answer,
-    );
-  } finally {
-    c.close();
-  }
-}
-
 /**
  * Tasks 27-28: a copy of the monorepo fixture with tests in layouts that the TS provider does not
  * know by name, each using `computeTotal`. Made at run time, so the test fixtures stay as they are.
@@ -1099,64 +946,7 @@ async function tse() {
   }
 }
 
-/**
- * Tasks 31-32 on mockito (Gradle, 24 subprojects), the repo of S7b. jdtls imports the build
- * first: a warm-up repeats a call until the answer is not "importing" (not counted).
- */
-async function mockito() {
-  const c = await startClient(mockitoDir, "node", {
-    ...(process.env.GROOT_JAVA_HOME ? { GROOT_JAVA_HOME: process.env.GROOT_JAVA_HOME } : {}),
-  });
-  try {
-    const mm = "mockito-core/src/main/java/org/mockito/plugins/MockMaker.java";
-    const mmLine = lineOf(mockitoDir, mm, /^public interface MockMaker/);
-    for (let i = 0; i < 40; i++) {
-      const command = `refs MockMaker ${mm}:${mmLine} --limit 1`;
-      const out = await c.call(TOOL, { command }, 120_000);
-      if (!/is importing the project/.test(out)) break;
-    }
-    await refsTask(
-      31,
-      "all references of interface `MockMaker` (Gradle, 24 subprojects)",
-      "mockito",
-      c,
-      { name: "MockMaker", file: mm },
-      { cwd: mockitoDir, globs: JAVA_GLOBS },
-      [step(rg(mockitoDir, "MockMaker", ".", ["--glob", "*.java"]), "rg")],
-    );
-    // About 650 files name `Mockito` only in imports, Javadoc or strings: the check is limited
-    // to the subproject of the S7b misses.
-    const under = "mockito-integration-tests/junit-jupiter-parallel-tests";
-    const mo = "mockito-core/src/main/java/org/mockito/Mockito.java";
-    await refsTask(
-      32,
-      "references of class `Mockito` (checked in junit-jupiter-parallel-tests)",
-      "mockito",
-      c,
-      { name: "Mockito", file: mo },
-      { cwd: mockitoDir, globs: JAVA_GLOBS, under },
-      // The baseline searches the whole repo, as groot does; only the check is limited.
-      [step(rg(mockitoDir, "Mockito", ".", ["--glob", "*.java"]), "rg")],
-    );
-  } finally {
-    c.close();
-  }
-}
-
-/** True when a jdtls launcher is configured or on PATH. */
-function hasJdtls(): boolean {
-  if (process.env.GROOT_JDTLS_PATH) return existsSync(process.env.GROOT_JDTLS_PATH);
-  try {
-    execFileSync("which", ["jdtls"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 const HONO_SHA = "717dc17cb80bff270ddc557614fe3c3e1b916a1f";
-const MOCKITO_SHA = "32938e6e79f1a650fff2ffe099a10b2c5cd7aee8";
-const CLICK_SHA = "08b803cf32ceb2ae6a772c62d5da42757a897d44";
 const TSE_SHA = "904973196321a8b480ae4da7414c7dfbd2dbc9ac";
 const headOf = (dir: string) =>
   execFileSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -1167,12 +957,6 @@ if (existsSync(join(honoDir, "node_modules"))) {
   await hono();
 } else console.error("hono clone missing: tasks 6-10 and 12-13 skipped (see spikes/README.md)");
 
-if (existsSync(join(clickDir, "pyproject.toml"))) {
-  const head = headOf(clickDir);
-  if (head !== CLICK_SHA) throw new Error(`click clone is at ${head}, expected ${CLICK_SHA}`);
-  await click();
-} else console.error("click clone missing: tasks 18-25 skipped (see spikes/README.md)");
-await pythonFixture();
 await testLayouts();
 if (existsSync(join(tseDir, "node_modules"))) {
   const head = headOf(tseDir);
@@ -1180,19 +964,6 @@ if (existsSync(join(tseDir, "node_modules"))) {
   await tse();
 } else console.error("typescript-eslint clone missing: tasks 29-30 skipped (see spikes/README.md)");
 const tokensPath = join(repoRoot, "bench/results/tokens.json");
-// Java is frozen: its tasks run only when asked for (the import takes minutes). When they do
-// not run, the results hold no Java rows: rows of the typed tools are never mixed in.
-if (process.env.BENCH_JAVA !== "1") {
-  console.error("tasks 31-32 (Java) skipped: set BENCH_JAVA=1 to run them");
-} else if (!existsSync(join(mockitoDir, "settings.gradle.kts"))) {
-  console.error("mockito clone missing: tasks 31-32 skipped (see spikes/README.md)");
-} else if (!hasJdtls()) {
-  console.error("jdtls not found (GROOT_JDTLS_PATH, PATH): tasks 31-32 skipped");
-} else {
-  const head = headOf(mockitoDir);
-  if (head !== MOCKITO_SHA) throw new Error(`mockito clone is at ${head}, expected ${MOCKITO_SHA}`);
-  await mockito();
-}
 
 results.sort((a, b) => a.id - b.id);
 const fresh = results;
@@ -1240,9 +1011,7 @@ const out = {
   api: "command API: every groot step is a command line sent to the MCP tool `groot`, by name",
   tokenizer: "gpt-tokenizer o200k_base (proxy, not Claude's tokenizer)",
   honoSha: HONO_SHA,
-  clickSha: CLICK_SHA,
   tseSha: TSE_SHA,
-  mockitoSha: MOCKITO_SHA,
   // Paid once per session by groot, not per task. Not in the per-task counts.
   schemaTokens,
   schemaBudget: SCHEMA_BUDGET,
@@ -1287,16 +1056,6 @@ const out = {
         };
       };
       return { groot: flow("groot"), before: flow("before"), baseline: flow("baseline") };
-    })(),
-    // The Java tasks (31-32, mockito with jdtls), when they ran; groot tokens without the schema.
-    ...(() => {
-      const rs = results.filter((r) => r.repo === "mockito");
-      if (rs.length === 0) return {};
-      const g = rs.reduce((n, r) => n + r.grootTokens, 0);
-      const b = rs.reduce((n, r) => n + r.baselineTokens, 0);
-      return {
-        java: { tasks: rs.length, groot: g, baseline: b, ratio: Number((b / g).toFixed(2)) },
-      };
     })(),
     // Files per class over the checked tasks.
     completeness: {

@@ -1,4 +1,0 @@
-Renamed apply_discount → discounted: 5 edits in 3 files (applied)
-shop/broken.py: 1:26, 3:14
-shop/cart.py: 1:36, 6:16
-shop/pricing.py: 4:5

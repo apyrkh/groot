@@ -1,10 +1,10 @@
 // Script checks over the files an agent left in its copy: diff guards, typecheck, the repo's own
-// tests, and an AST check for click. Each returns pass or fail with the first reason.
+// tests. Each returns pass or fail with the first reason.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import * as ts from "typescript-6";
-import { clickPython, git } from "../workspace";
+import { git } from "../workspace";
 import type { CheckResult } from "./answer";
 
 const ok: CheckResult = { pass: true, reason: "ok" };
@@ -283,47 +283,6 @@ export function checkTseTypeNameRename(dir: string): CheckResult {
       return bad.length === 0 ? ok : fail(`syntax errors in: ${bad.join(", ")}`);
     },
     unchanged(dir, "packages/website"),
-  ]);
-}
-
-// Python AST check for click-rename: Context has run_command and no invoke; Command and Group
-// keep invoke.
-const CLICK_AST = `
-import ast, sys
-tree = ast.parse(open("src/click/core.py").read())
-cls = {n.name: {f.name for f in n.body if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))}
-       for n in tree.body if isinstance(n, ast.ClassDef)}
-errs = []
-if "run_command" not in cls.get("Context", ()): errs.append("Context has no run_command")
-if "invoke" in cls.get("Context", ()): errs.append("Context still has invoke")
-for c in ("Command", "Group"):
-    if "invoke" not in cls.get(c, ()): errs.append(c + " lost invoke")
-print("; ".join(errs)); sys.exit(1 if errs else 0)
-`;
-
-/** `runner.invoke(` calls in click's tests at the pinned commit (they are `CliRunner.invoke`). */
-export const CLICK_RUNNER_INVOKES = 487;
-
-export function checkClickRename(dir: string): CheckResult {
-  return all([
-    () => {
-      const r = run(dir, clickPython, ["-c", CLICK_AST]);
-      return r.ok ? ok : fail(`AST: ${r.tail}`);
-    },
-    () => {
-      const out = git(dir, ["grep", "-c", "-F", "runner.invoke(", "--", "tests"]);
-      const n = out
-        .split("\n")
-        .filter(Boolean)
-        .reduce((s, l) => s + Number(l.split(":").pop()), 0);
-      return n === CLICK_RUNNER_INVOKES
-        ? ok
-        : fail(`runner.invoke( count ${n}, want ${CLICK_RUNNER_INVOKES}`);
-    },
-    cmd(dir, "pytest", clickPython, ["-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"], {
-      PYTHONPATH: "src",
-      PYTHONDONTWRITEBYTECODE: "1",
-    }),
   ]);
 }
 

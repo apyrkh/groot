@@ -5,12 +5,11 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
-import { createPyProvider } from "../../src/providers/py";
 import { createTsProvider } from "../../src/providers/ts";
 import type { LanguageProvider } from "../../src/providers/types";
 import { detectRuntime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
-import { copyFixture, repoPyServer } from "../fixture-helpers";
+import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
 
 const runtime = { ...detectRuntime(), writeStderr: () => {} };
@@ -45,31 +44,6 @@ export function pick(x: string | number): string | number {
 export const all = twice(2) + new Counter().bump() + Number(pick(1));
 `;
 
-const PY_BODY = `import functools
-from typing import overload
-
-
-def traced(fn):
-    return fn
-
-
-@traced
-def double(n: int) -> int:
-    """Twice n."""
-    return n * 2
-
-
-@overload
-def pick(x: int) -> int: ...
-@overload
-def pick(x: str) -> str: ...
-def pick(x):
-    return x
-
-
-result = double(2) + pick(1)
-`;
-
 const TS_NAMES = `import { add } from "./math";
 
 export function sum3(a: number): number {
@@ -90,7 +64,7 @@ export class B {
 `;
 
 function setup(
-  name: "single" | "monorepo" | "python",
+  name: "single" | "monorepo",
   provider: LanguageProvider,
   files: Record<string, string>,
   ts7 = false,
@@ -147,19 +121,6 @@ describe("body on the real engines", () => {
       }),
     );
   }, 90_000);
-
-  test("basedpyright: decorated function, overloads, brief", async () => {
-    const call = setup("python", createPyProvider({ logger, serverPath: repoPyServer }), {
-      "shop/body.py": PY_BODY,
-    });
-    const out = [
-      await call("lsp_definition", { file: "shop/body.py", line: 23, symbol: "double" }),
-      await call("lsp_definition", { file: "shop/body.py", line: 23, symbol: "pick" }),
-      await call("symbol_brief", { file: "shop/body.py", line: 23, symbol: "double" }),
-      await call("symbol_brief", { file: "shop/body.py", line: 23, symbol: "pick" }),
-    ];
-    expectGolden("py-body", out.join("\n---\n"));
-  }, 90_000);
 });
 
 async function tsNames(ts7: boolean) {
@@ -184,27 +145,5 @@ describe("enclosing names on the real engines", () => {
 
   test("tsgo: the same", async () => {
     expectGolden("tsgo-names", await tsNames(true));
-  }, 90_000);
-
-  test("basedpyright: repeated methods are qualified, imports have no name", async () => {
-    const call = setup(
-      "python",
-      createPyProvider({ logger, serverPath: repoPyServer }),
-      {},
-      false,
-      false,
-    );
-    expectGolden(
-      "py-names",
-      [
-        await call("lsp_references", {
-          file: "shop/shapes.py",
-          line: 9,
-          symbol: "side",
-          snippets: false,
-        }),
-        await call("lsp_references", { file: "shop/shapes.py", line: 1, symbol: "Shape" }),
-      ].join("\n---\n"),
-    );
   }, 90_000);
 });

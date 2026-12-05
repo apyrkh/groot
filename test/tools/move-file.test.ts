@@ -278,29 +278,6 @@ describe("lsp_move_file refusals", () => {
     expect(r.text).toContain("cannot update imports for a file move");
   });
 
-  test("an engine refusal writes nothing and leaves no new folder", async () => {
-    const { env, run } = setup({ willRenameEdit: importEdit }, (s) => ({
-      ...s,
-      checkFileMove: async () => "fake refuses this move",
-    }));
-    const r = await run("lsp_move_file", move);
-    expect(r).toEqual({ text: "fake refuses this move", isError: true });
-    expect(existsSync(`${env.root}/src/lib`)).toBe(false);
-  });
-
-  test("the engine check sees the new folder in a real move", async () => {
-    let seen: string | undefined;
-    const { run } = setup({ willRenameEdit: importEdit }, (s) => ({
-      ...s,
-      checkFileMove: async (input) => {
-        seen = await input.pathKind(input.to.slice(0, input.to.lastIndexOf("/")));
-        return undefined;
-      },
-    }));
-    await run("lsp_move_file", move);
-    expect(seen).toBe("dir");
-  });
-
   describe("edits under node_modules", () => {
     const depEdit = (extra: Record<string, unknown[]> = {}) => ({
       changes: {

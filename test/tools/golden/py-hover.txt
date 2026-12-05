@@ -1,6 +1,0 @@
-(function) def apply_discount(
-    price: float,
-    rate: float
-) -> float
----
-Return the price after a discount.

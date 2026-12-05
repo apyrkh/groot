@@ -12,29 +12,6 @@ export function warmingNote(elapsedMs: number, oneShot = false): string {
   return `(the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s; the answer may be incomplete${oneShot ? "" : "; repeat the command"})`;
 }
 
-/**
- * A call reached a server that is still importing its build (its ready signal has not come)
- * and nothing was sent. Not a failure: the message is the answer.
- */
-export class ImportingError extends Error {
-  constructor(engine: string, elapsedMs: number, capMs: number) {
-    super(
-      `${engine} is importing the project: ${Math.round(elapsedMs / 1000)} s so far. A first import downloads dependencies and can take minutes. Nothing was searched yet; repeat this call in ${Math.round(capMs / 1000)} s.`,
-    );
-    this.name = "ImportingError";
-  }
-}
-
-/** Added to an answer when the import passed the provider's ceiling without its ready signal. */
-export function importStuckNote(engine: string, elapsedMs: number): string {
-  return `(${engine} has not finished importing after ${Math.floor(elapsedMs / 60_000)} min; results may be incomplete)`;
-}
-
-/** Added when the pre-call disk scan is off for a root because the root is too large. */
-export function untrackedNote(maxFiles: number): string {
-  return `(file changes are not tracked for this root: it has more than ${maxFiles} files, so edits made outside groot may be missing; results may be stale)`;
-}
-
 export function unknownToolText(name: string, known: readonly string[]): string {
   return known.length > 0
     ? `unknown operation "${name}" (known: ${known.join(", ")})`
@@ -120,9 +97,4 @@ export function unsearchedRefusal(
 /** A rename or move refused because the server was not ready at the cap: nothing is written. */
 export function loadingRefusal(op: "rename" | "move", elapsedMs: number, oneShot = false): string {
   return `${op} not started, nothing written: the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s, so the edit could be incomplete. Use --dry-run for the edits known now${oneShot ? "" : ", or repeat the command"}`;
-}
-
-/** A rename or move refused because the server's import passed its ceiling: nothing is written. */
-export function importingRefusal(op: "rename" | "move"): string {
-  return `${op} not started, nothing written: the server has not finished importing the project, so the edit could be incomplete. Use --dry-run for the edits known now, or run the command again after the import finishes`;
 }

@@ -51,63 +51,11 @@ bun spikes/s11-move-symbol.ts                # S11: move a symbol to a new file 
 - Timing runs are not isolated from the OS file cache. "Cold" means a new server process.
 - Run spikes one at a time. They compete for CPU.
 
-## S6 (Python servers) and the Python benchmark
+## S6, S7 and S10 (Python and Java)
 
-`pallets/click` at `08b803cf32ceb2ae6a772c62d5da42757a897d44` (pure Python, not installed) is the Python repo of `bench/tokens.ts` and `bench/latency.ts`:
+The Python and Java spikes (S6, S7, S7b, S7 extras, S10) and the click and mockito bench tasks were removed on 2026-12-05 by the owner's decision, with Python and Java support. Their results stay in `results/`; the code is in the git history and the tag `v0.7.0`.
 
-```sh
-git clone https://github.com/pallets/click spikes/.cache/click && git -C spikes/.cache/click checkout 08b803cf32ceb2ae6a772c62d5da42757a897d44
-bun spikes/s6-python.ts <dir with pyright-langserver or basedpyright-langserver> <pyright|basedpyright>   # S6 on the Python fixture
-```
-
-The benchmarks use the repo's `basedpyright` dev dependency, or `GROOT_PY_SERVER_PATH`.
-
-The agent A/B test (`bench/ab/`) runs click's own tests as a check. They need Python 3.11+ with `pytest` and click's package metadata. A one-time venv next to the clone (network once):
-
-```sh
-uv venv --python 3.11 spikes/.cache/click-venv
-VIRTUAL_ENV=spikes/.cache/click-venv uv pip install pytest
-VIRTUAL_ENV=spikes/.cache/click-venv uv pip install --no-deps ./spikes/.cache/click   # metadata only; the check imports src/ through PYTHONPATH
-```
-
-The check runs `PYTHONPATH=src <venv>/bin/python -m pytest -q -p no:cacheprovider tests` in a copy of the clone. The agents in the test do not get this venv.
-
-## S7 (Java language servers)
-
-Servers: `jdtls` (`brew install jdtls`), Oracle's NetBeans-based server (the "Java Platform Support" extension, `Oracle.oracle-java` 27.0.1; its GitHub releases have no files, so the vsix comes from Open VSX), and JDK 25 (`brew install openjdk@25`, used through `S7_JAVA_HOME`, no symlink).
-
-```sh
-mkdir -p spikes/.cache/oracle-java/x && cd spikes/.cache/oracle-java
-curl -sLO https://open-vsx.org/api/Oracle/oracle-java/27.0.1/file/Oracle.oracle-java-27.0.1.vsix
-(cd x && unzip -q ../Oracle.oracle-java-27.0.1.vsix) && chmod +x x/extension/nbcode/bin/nbcode.sh && cd ../../..
-git clone --depth 1 --branch rel/2.26.1 https://github.com/apache/logging-log4j2 spikes/.cache/log4j   # commit dd0f9d255e24e6bcc13bd2641407a409c0524803
-```
-
-Run (the work repo: any Maven or Gradle repo, JDK 21+ for the servers):
-
-```sh
-export S7_JAVA_HOME=/path/to/jdk   # default: the brew openjdk@25 path; jdtls and the Oracle server both run on it
-bun spikes/s7-java.ts all --repo /path/to/repo --anon --runs 3     # numbers only: paste results/s7-anon-<date>.json
-bun spikes/s7-java.ts jdtls --repo /path/to/repo --anon --runs 3   # one server only
-bun spikes/s7-java.ts all --fixture                                # Java 25 checks on spikes/fixtures/java25
-```
-
-- `--anon` prints and saves only counts, times and MB. No paths, symbol names, module or package names, or server text. Symbols are picked automatically (an interface with implementors in several modules, one method, one widely used class); pass `--sym kind:file:line:col` (0-based, repeatable) to choose.
-- Other env: `S7_JDTLS` (the `jdtls` command), `S7_NBCODE` (`nbcode.sh`), `S7_LONG_MS` (cap for the first answer, default 10 min).
-- Each run starts with a new data folder under `spikes/.cache/s7-data/`, so the Maven or Gradle import is part of "cold". The first ever run on a repo may also download dependencies; run it once before the measured runs. jdtls writes `.project`, `.classpath` and `.settings/` into the repo; delete them after (`git clean -n` first).
-- It needs `rg`. Run it with nothing else heavy running. The first symbol takes the longest to answer on a big repo.
-
-S7b and the Java benchmark use mockito at tag `v5.25.0`:
-
-```sh
-git clone https://github.com/mockito/mockito spikes/.cache/mockito && git -C spikes/.cache/mockito checkout 32938e6e79f1a650fff2ffe099a10b2c5cd7aee8
-```
-
-Extras (provider-interface checks: readiness timeline, file watching, server requests, `jdt://`, rename file operations, roots):
-
-```sh
-bun spikes/s7-extras.ts all all        # phases: timeline (log4j), edit, rename, roots; writes results/s7-extras-<phase>.json
-```
+The mixed spikes S8 and S12 keep their Python and Java branches as history. `basedpyright` is no longer a dev dependency: to run them with `all`, install it by hand (`bun add -d basedpyright`, not committed) and have jdtls on PATH, or name a TS server.
 
 ## S8 (file-rename): `workspace/willRenameFiles` per engine
 
@@ -154,7 +102,7 @@ bash spikes/s13/install-size.sh > spikes/results/s13-install-<os>-<cpu>.json   #
 bash spikes/s13/build-time.sh 3 spikes/.cache/hono spikes/.cache/tse spikes/.cache/vue > spikes/results/s13-build-time.jsonl
 bun spikes/s13/quality.ts spikes/.cache/<repo>...                               # parse errors, cut signatures, biggest files
 bun run build && bun spikes/s13-compare.ts outline hono src Router compose      # map vs outline per file vs lsp_workspace_symbol
-bun spikes/s13-compare.ts cold click src/click/core.py 3                        # time to the first outline; Java: add GROOT_JAVA_HOME=... XDG_CACHE_HOME=<scratch>
+bun spikes/s13-compare.ts cold hono src/hono-base.ts 3                         # time to the first outline
 bun bench/ab/run.ts --campaign codemap                                          # the A/B run: plain, groot, groot + map (spends money)
 ```
 

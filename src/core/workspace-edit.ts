@@ -1,5 +1,5 @@
-import { type BesideRule, ignoredSegment } from "./ignored";
-import { basename, extname, isInside, relative } from "./paths";
+import { ignoredSegment } from "./ignored";
+import { isInside, relative } from "./paths";
 import { isIdent } from "./position";
 
 // Pure handling of an LSP WorkspaceEdit: parse, validate, apply to text. No I/O.
@@ -17,8 +17,6 @@ export interface FileEdits {
   /** Absolute path. */
   path: string;
   edits: TextEdit[];
-  /** Set when the server also renames this file: the new absolute path. */
-  moveTo?: string;
 }
 
 export type Parsed =
@@ -36,15 +34,9 @@ export interface EditRules {
   shown?(path: string): string;
   /** Path segments that may never be edited. */
   protectedDirs: readonly string[];
-  /** Folders protected only next to a build file (needs `pathKind`). */
-  protectedBeside?: BesideRule;
   fromFileUri(uri: string): string;
   /** Realpath of an existing file (symlinks resolved); identity when unknown. */
   realpath(path: string): Promise<string>;
-  /** Accept file renames (the engine asked for them). */
-  fileRenames?: boolean;
-  /** What is at a path, for the file rename checks. */
-  pathKind?(path: string): Promise<"file" | "dir" | undefined>;
   /**
    * The file move the client itself makes (the move operation): edits that name the new path
    * (which does not exist yet) apply to the old one. Absolute paths.
@@ -64,17 +56,11 @@ const key = (e: TextEdit) =>
   `${e.range.start.line}:${e.range.start.character}-${e.range.end.line}:${e.range.end.character}`;
 
 /** Where a path may not be edited (outside the root, a protected dir), or undefined. */
-async function refusedPath(path: string, rules: EditRules): Promise<string | undefined> {
+function refusedPath(path: string, rules: EditRules): string | undefined {
   if (!isInside(path, rules.root)) {
     return `rename refused: edit outside the workspace root: ${path}`;
   }
-  const bad = await ignoredSegment(
-    rules.root,
-    path,
-    rules.protectedDirs,
-    rules.pathKind ? rules.protectedBeside : undefined,
-    async (p) => rules.pathKind?.(p) ?? Promise.resolve(undefined),
-  );
+  const bad = ignoredSegment(rules.root, path, rules.protectedDirs);
   if (bad !== undefined) {
     const what = rules.clientMove ? "the file is used in" : "the symbol is used in";
     return `rename refused: ${what} ${shown(rules, path)} (under ${bad}); groot does not edit that`;
@@ -83,9 +69,8 @@ async function refusedPath(path: string, rules: EditRules): Promise<string | und
 }
 
 /**
- * Groups the text edits of a WorkspaceEdit per file. Fails on resource operations (a file
- * rename is accepted under `rules.fileRenames`), paths outside the root or in a protected
- * directory, and overlapping edits. `documentChanges`, when present, wins over `changes`.
+ * Groups the text edits of a WorkspaceEdit per file. Fails on resource operations, paths outside
+ * the root or in a protected directory, and overlapping edits. `documentChanges`, when present, wins over `changes`.
  */
 export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promise<Parsed> {
   const raw = new Map<string, TextEdit[]>();
@@ -98,14 +83,9 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
     changes?: Record<string, TextEdit[]>;
     documentChanges?: Record<string, unknown>[];
   };
-  const renames: { oldUri: string; newUri: string }[] = [];
   if (!we.documentChanges?.length)
     for (const [uri, edits] of Object.entries(we.changes ?? {})) add(uri, edits);
   for (const dc of we.documentChanges ?? []) {
-    if (dc.kind === "rename" && rules.fileRenames) {
-      renames.push({ oldUri: String(dc.oldUri), newUri: String(dc.newUri) });
-      continue;
-    }
     if (typeof dc.kind === "string") {
       const what =
         dc.kind === "rename" ? `rename of ${dc.oldUri} to ${dc.newUri}` : `${dc.kind} of ${dc.uri}`;
@@ -130,56 +110,16 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
     }
   };
 
-  // File renames: new path -> old path, so edits that name either path meet in one file.
-  const movedFrom = new Map<string, string>();
-  const moveTo = new Map<string, string>();
-  for (const r of renames) {
-    const from = await toPath(r.oldUri);
-    const to = await toPath(r.newUri);
-    if (from === undefined || to === undefined) {
-      return { ok: false, error: `rename refused: file rename of a non-file target ${r.oldUri}` };
-    }
-    const refused = (await refusedPath(from, rules)) ?? (await refusedPath(to, rules));
-    if (refused) return { ok: false, error: refused };
-    const what = `the server wants to rename ${shown(rules, from)} to ${shown(rules, to)}`;
-    if ((await rules.pathKind?.(from)) !== "file") {
-      return {
-        ok: false,
-        error: `rename refused: ${what}, which is not an existing file (folder renames are not supported)`,
-      };
-    }
-    const toKind = await rules.pathKind?.(to);
-    if (toKind !== undefined) {
-      // The same file on a case-insensitive file system (macOS, Windows): Foo to FOO.
-      const caseOnly = toKind === "file" && from !== to && from.toLowerCase() === to.toLowerCase();
-      const name = basename(to);
-      const stem = name.slice(0, name.length - extname(name).length);
-      return {
-        ok: false,
-        error: caseOnly
-          ? `rename refused: ${what}, which changes only the letter case, and ${name} exists. On a case-insensitive file system (macOS, Windows) that is the same file. Nothing was written. Rename in two steps instead: first to a temporary name (for example ${stem}Tmp), then to the final name`
-          : `rename refused: ${what}, but ${shown(rules, to)} exists`,
-      };
-    }
-    if (moveTo.has(from) || movedFrom.has(to)) {
-      return { ok: false, error: `rename refused: ${what} more than once` };
-    }
-    moveTo.set(from, to);
-    movedFrom.set(to, from);
-  }
-
   const byPath = new Map<string, TextEdit[]>();
-  for (const from of moveTo.keys()) byPath.set(from, []);
   const droppedIn = new Set<string>();
   const droppedKeys = new Set<string>();
   let dropped = 0;
   for (const [uri, all] of raw) {
     const move = rules.clientMove;
-    let path = move && rules.fromFileUri(uri) === move.to ? move.from : await toPath(uri);
+    const path = move && rules.fromFileUri(uri) === move.to ? move.from : await toPath(uri);
     if (path === undefined) {
       return { ok: false, error: `rename refused: edit for a non-file target ${uri}` };
     }
-    path = movedFrom.get(path) ?? path;
     const edits: TextEdit[] = [];
     for (const e of all) {
       if (rules.dropEdit && (await rules.dropEdit(path, e))) {
@@ -190,7 +130,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
       } else edits.push(e);
     }
     if (edits.length === 0 && all.length > 0) continue;
-    const refused = await refusedPath(path, rules);
+    const refused = refusedPath(path, rules);
     if (refused) return { ok: false, error: refused };
     const list = byPath.get(path) ?? [];
     list.push(...edits);
@@ -221,8 +161,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
         };
       }
     }
-    const to = moveTo.get(path);
-    files.push({ path, edits, ...(to !== undefined ? { moveTo: to } : {}) });
+    files.push({ path, edits });
   }
   return dropped === 0
     ? { ok: true, files }

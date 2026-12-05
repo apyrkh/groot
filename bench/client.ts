@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 export const repoRoot = resolve(import.meta.dir, "..");
 export const cliPath = join(repoRoot, "dist/cli.js");
 
-export function copyFixture(name: "single" | "monorepo" | "python"): string {
+export function copyFixture(name: "single" | "monorepo"): string {
   const base = realpathSync(mkdtempSync(join(tmpdir(), `groot-bench-${name}-`)));
   cpSync(join(repoRoot, "test/fixtures", name), join(base, name), { recursive: true });
   return join(base, name);

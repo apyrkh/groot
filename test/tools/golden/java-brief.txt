@@ -1,4 +1,0 @@
-Base — class, core/src/main/java/demo/core/Base.java:4:23
-  demo.core.Base
-  Common code of the shapes.
-4 refs in 2 files · callers: app/src/main/java/demo/app/Circle.java:9 Circle(double)

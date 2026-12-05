@@ -1,4 +1,3 @@
-import type { BesideRule } from "../core/ignored";
 import type { Logger } from "../logger";
 import type { LspDiagnostic } from "../lsp/diagnostics";
 import type { Runtime } from "../runtime";
@@ -25,11 +24,6 @@ export type FileScopeTest = (relPath: string) => FileScope | undefined;
 export interface ReadinessConfig {
   quietMs: number;
   capMs: number;
-  /**
-   * With a ready signal (`EngineSetup.readySignal`): time after the start when a missing signal
-   * counts as a stuck import. Calls then stop waiting and get a "may be incomplete" note.
-   */
-  importCeilingMs?: number;
 }
 
 export interface EngineContext {
@@ -50,13 +44,6 @@ export interface DiagnosticsPullInput {
   uri: string;
   /** True when groot has this path open and synced (so the server got its text from us). */
   isOpen(path: string): boolean;
-}
-
-/** A file move that `EngineSetup.checkFileMove` may refuse. */
-export interface FileMoveInput {
-  from: string;
-  to: string;
-  pathKind(path: string): Promise<"file" | "dir" | undefined>;
 }
 
 /** Everything the lifecycle code needs to start one server. */
@@ -82,14 +69,6 @@ export interface EngineSetup {
   diagnosticsMayLag?(input: DiagnosticsPullInput): Promise<boolean>;
   /** Wait between those pulls when the server's file watcher is slower than the default. */
   diagnosticsSettleMs?: number;
-  /** Per-request timeout for a server that is slower than the default (`HandleTimeouts.requestMs`). */
-  requestMs?: number;
-  /**
-   * True for the title of a progress that belongs to one request (for example "Finding
-   * references"), not to loading. Readiness then ignores that progress, so a request does not
-   * make the next call wait for a quiet period.
-   */
-  ignoreProgress?(title: string | undefined): boolean;
   /** Short detail for `groot_status` (for example the TypeScript version and source). */
   statusDetail?: string;
   /**
@@ -98,13 +77,6 @@ export interface EngineSetup {
    * (used only when the server has the pull capability).
    */
   readiness?: "pull-diagnostics";
-  /**
-   * Ready-signal strategy: the server is ready once a notification `method` passes `test`
-   * (for example the end of a build import), and stays ready until a restart. Wins over
-   * `readiness`. A call that hits the cap before the signal gets the importing answer and sends
-   * nothing to the server.
-   */
-  readySignal?: { method: string; test(params: unknown): boolean };
   /**
    * True when the server finds implementations in other projects only when asked from a file
    * that uses the symbol. `lsp_definition` with `kind: implementation` then also asks from the
@@ -147,23 +119,6 @@ export interface EngineSetup {
    */
   workspaceSymbolCap?: number;
   /**
-   * Runs once per tool call before the call opens its file and waits: for example tell a server
-   * that has no file watcher of its own about disk changes (`input.notify`). Overlapping calls
-   * share one run. A number result is the file cap the step hit (the root has more files than
-   * that to scan): the answer then says file changes are not tracked.
-   */
-  beforeCall?(input: Pick<DiagnosticsPullInput, "notify" | "isOpen">): Promise<number | undefined>;
-  /**
-   * True to declare `documentChanges` and the resource operations; `lsp_rename` then applies a
-   * file rename the server adds to its edit (for example a class rename that renames its file).
-   */
-  fileRenames?: boolean;
-  /**
-   * Refuses a file move the server is known to get wrong: a one-line reason, or undefined to go
-   * on. Paths are absolute and real. Used by `lsp_move_file` before it asks the server.
-   */
-  checkFileMove?(input: FileMoveInput): Promise<string | undefined>;
-  /**
    * True for a text edit in a file move's answer that has nothing to do with the move, which
    * the server is known to add (for example a rewrite of a path into another form of the same
    * path). `lsp_move_file` does not apply it and says how many it left out. It is never asked
@@ -171,19 +126,6 @@ export interface EngineSetup {
    * `oldText` is the text the edit replaces.
    */
   unrelatedMoveEdit?(edit: { path: string; oldText: string; newText: string }): boolean;
-  /**
-   * Short label and text of a definition target that is not a `file:` URI (for example a
-   * library class), or undefined when the engine cannot read it. `request` talks to the server.
-   */
-  externalSource?(
-    uri: string,
-    request: (method: string, params: unknown) => Promise<unknown>,
-  ): Promise<{ label: string; text: string } | undefined>;
-  /**
-   * Rewrites a hover text before it is shown (for example a link to an absolute file path).
-   * Used by `lsp_hover` and `symbol_brief`.
-   */
-  cleanHover?(text: string): string;
   /**
    * Engine-specific notifications (for example a version notice), and
    * `textDocument/publishDiagnostics` for files groot did not open (for example a project
@@ -337,11 +279,6 @@ export interface LanguageProvider {
   /** Extensions with the dot, lower case. */
   readonly extensions: readonly string[];
   /**
-   * Frozen (D9): its files are still served, but its extensions are not named in the list of
-   * supported extensions.
-   */
-  readonly frozen?: boolean;
-  /**
    * Extensions (with the dot, lower case) of files that can use this language's code (an
    * import, a component tag) but that no server of groot reads, for example `.vue` for
    * TypeScript. Answers about a name or a path count its text mentions there as "not checked".
@@ -352,10 +289,8 @@ export interface LanguageProvider {
   /** Files whose directory is one project (for grouping dependents). */
   readonly projectMarkers: readonly string[];
   readonly ignoredDirs: readonly string[];
-  /** Folders ignored only next to a build file (see `BesideRule`), on top of `ignoredDirs`. */
-  readonly ignoredBesideBuildFile?: BesideRule;
   readonly readiness: ReadinessConfig;
-  /** Name shown in the instructions, for example `Java`. */
+  /** Name shown in the instructions, for example `TypeScript`. */
   readonly label: string;
   /** The servers that may serve this language, with their official links. */
   readonly engineLinks: readonly EngineLink[];
@@ -373,15 +308,9 @@ export interface LanguageProvider {
    * no project config owns), built once per step from the tree scan. The test gets a relative
    * path and answers `isolated`, or undefined for a file of its project group. An isolated file
    * is a group of its own, so the step opens every one that uses the name (bounded) and names
-   * the rest as not searched. `engineId` is the id of the engine that serves the root, when the
-   * rules differ between engines.
+   * the rest as not searched.
    */
-  fileScope?(
-    runtime: Runtime,
-    root: string,
-    scan: ScanView,
-    engineId?: string,
-  ): Promise<FileScopeTest>;
+  fileScope?(runtime: Runtime, root: string, scan: ScanView): Promise<FileScopeTest>;
   /**
    * True for a file that a project config often leaves out (a tool config, a declaration
    * file). Opening it may load no project, so the workspace warm-up opens it only when its

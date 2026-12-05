@@ -46,59 +46,6 @@ Start SHALL send `initialize` with the root as `rootUri` and the only workspace 
 - **WHEN** the server declares `workspace.fileOperations.willRename` with filters
 - **THEN** the parsed capabilities say `willRename` is supported, and `didRename` is not unless the server declared it
 
-### Requirement: Readiness
-Readiness SHALL follow the strategy of the engine that runs. The default strategy (A5) SHALL apply to every engine that asks for no other one: a server SHALL count as ready when at least one `$/progress` token began, every begun token has ended, and 500 ms passed with no progress message. A server that sends no progress SHALL count as ready 500 ms after its first `publishDiagnostics` for an opened document. A new progress begin after ready SHALL make the server not ready again until the rule holds again.
-
-With the pull-diagnostics strategy, and when the server has the `diagnosticProvider` capability, groot SHALL send `textDocument/diagnostic` for each document it opens, and the server SHALL count as ready when every such request has an answer (a result or an error). A "busy, ask again" error (`ServerCancelled` or `ContentModified`) SHALL be asked again, up to 3 times, before it counts. A pull with no answer after the readiness cap SHALL count as answered, so it does not hold up later calls. Opening a document SHALL make it not ready until its answer arrives. Progress and pushed diagnostics SHALL NOT change this strategy. Without the capability, the default strategy SHALL apply.
-
-With the ready-signal strategy, the engine names a server notification and a test of its params. The server SHALL count as ready once a notification passes the test, and SHALL stay ready until the server restarts. Progress, diagnostics and document opens SHALL NOT change this strategy. A signal that arrives before the strategy is set up SHALL still count.
-
-For every strategy the wait SHALL be capped at the provider's cap (15 s for TS and Python, 30 s for Java); after the cap, the call goes on in a "warming" state with the elapsed time, except for the ready-signal strategy (see "Importing answer").
-
-#### Scenario: Many progress tokens
-- **WHEN** the server begins three progress tokens and ends them at 1.0 s, 1.4 s and 2.0 s
-- **THEN** readiness is reached at about 2.5 s, not at 1.0 s
-
-#### Scenario: Token never ends
-- **WHEN** a progress token never ends
-- **THEN** the wait ends at 15 s in the warming state with the elapsed time
-
-#### Scenario: No progress support
-- **WHEN** the server sends no progress and publishes diagnostics for the opened file at 300 ms
-- **THEN** readiness is reached at about 800 ms
-
-#### Scenario: Real engine
-- **WHEN** `typescript-language-server` starts on a fixture workspace and a file is opened
-- **THEN** readiness is reached before the cap and a definition request returns the correct location
-
-#### Scenario: Pull-diagnostics strategy
-- **WHEN** an engine asks for the pull-diagnostics strategy, the server sends no progress and no push, and answers the pull for the opened file at 200 ms
-- **THEN** readiness is reached at about 200 ms
-
-#### Scenario: Dependents with the pull strategy
-- **WHEN** three dependent files are opened and their pulls are answered at 100, 150 and 300 ms
-- **THEN** the readiness wait after the opens ends at about 300 ms
-
-#### Scenario: Busy pull answer
-- **WHEN** the server answers the first two pulls for an opened file with `ServerCancelled`, then with a result
-- **THEN** groot pulls three times and readiness is reached after the result
-
-#### Scenario: Pull never answered
-- **WHEN** the pull for an opened file gets no answer
-- **THEN** the wait ends at the cap, and a later wait is not held up by that pull
-
-#### Scenario: Real tsgo
-- **WHEN** `tsgo` starts on the TS 7 single fixture and a file is opened
-- **THEN** readiness is reached well before the cap (under 5 s) and a definition request returns the correct location
-
-#### Scenario: Ready signal
-- **WHEN** an engine asks for the ready-signal strategy, the server sends progress that ends at 1 s and the signal at 4 s
-- **THEN** readiness is reached at about 4 s, and a later progress begin does not make it not ready
-
-#### Scenario: Ready signal after a restart
-- **WHEN** a server that had sent its signal crashes and restarts
-- **THEN** it is not ready until the new process sends the signal
-
 ### Requirement: Open dependent projects
 Before a cross-project query, the core SHALL offer one step that scans the server's root for a whole-word identifier in the provider's file types (skipping the provider's ignored directories), groups the matching files by the provider's project key, opens one file per group that has no open document yet (capped at 12), and then waits for readiness again. It SHALL report how many files it opened and whether the cap cut the list. A provider MAY mark files as isolated (a file the server sees only while it is open). Each isolated file SHALL be a group of its own, for any provider; the core SHALL NOT know why a file is isolated. The cap, the open-file limit and the `not searched` list SHALL treat isolated files the same way for every provider. When the provider marks every source file of the root as isolated (for TS: no project config at all), there is no project to load, so the 12-file cap SHALL NOT apply: the step SHALL open every file that uses the name, bounded only by the open-file limit; the rest SHALL be named as not searched, with the "too many" way on.
 
@@ -214,19 +161,8 @@ When the provider gives more than one engine for a root, a start that fails with
 - **WHEN** groot shuts down a server
 - **THEN** the `shutdown` and `exit` messages on the wire have no `params` key
 
-### Requirement: Request progress is not loading
-An engine MAY name the progress of a single request by its title (`EngineSetup.ignoreProgress`). Readiness SHALL ignore every message of such a progress token.
-
-#### Scenario: Progress of a request
-- **WHEN** a server begins an ignored progress after it was ready
-- **THEN** it stays ready
-
-#### Scenario: Other progress
-- **WHEN** the engine names no progress
-- **THEN** every progress counts, as before
-
 ### Requirement: Request timeout
-Every LSP request sent through the handle SHALL have a timeout (`HandleTimeouts.requestMs`, default 40 s, so that with the 15 s readiness cap it ends before the 60 s tool-call limit of many MCP clients; an engine MAY set `EngineSetup.requestMs`). The timer SHALL start when the request is sent, so server start and readiness waits do not count. On timeout groot SHALL send `$/cancelRequest` and fail the request with a one-line error that names the method and the time, which the tool returns as its answer; a tool SHALL NOT swallow it into a fallback or a partial answer. `requestMs: 0` turns the timeout off. A caller's own abort SHALL stay a cancel, not a timeout. The timeout SHALL NOT apply to the disk write of a rename. A readiness pull that gets no answer SHALL be cancelled at the readiness cap.
+Every LSP request sent through the handle SHALL have a timeout (`HandleTimeouts.requestMs`, default 40 s, so that with the 15 s readiness cap it ends before the 60 s tool-call limit of many MCP clients). The timer SHALL start when the request is sent, so server start and readiness waits do not count. On timeout groot SHALL send `$/cancelRequest` and fail the request with a one-line error that names the method and the time, which the tool returns as its answer; a tool SHALL NOT swallow it into a fallback or a partial answer. `requestMs: 0` turns the timeout off. A caller's own abort SHALL stay a cancel, not a timeout. The timeout SHALL NOT apply to the disk write of a rename. A readiness pull that gets no answer SHALL be cancelled at the readiness cap.
 
 #### Scenario: Hung method
 - **WHEN** the server never answers one method
@@ -236,42 +172,6 @@ Every LSP request sent through the handle SHALL have a timeout (`HandleTimeouts.
 - **WHEN** the server never answers the `textDocument/diagnostic` pull sent after an open
 - **THEN** at the readiness cap the server is no longer busy and the pull gets `$/cancelRequest`
 
-### Requirement: Importing answer
-When a call waits for a server with the ready-signal strategy and the cap passes without the signal, groot SHALL send no request for the call to that server and SHALL return a normal answer (not an error) instead of the tool's output:
-
-`<engine> is importing the project: <N> s so far. A first import downloads dependencies and can take minutes. Nothing was searched yet; repeat this call in <cap> s.`
-
-`<N>` is the time since the server started (or restarted); `<cap>` is the provider's cap in seconds. The server SHALL keep importing in the background, and a repeated call SHALL wait up to the cap again.
-
-A provider MAY set an import ceiling (5 minutes for Java). When the signal has not come by the ceiling, measured from the server's start (or restart), groot SHALL stop giving the importing answer: a call SHALL NOT wait past the ceiling, SHALL send its requests, and SHALL add one note line to its answer: `(<engine> has not finished importing after <M> min; results may be incomplete)`, with `<M>` in whole minutes. `lsp_rename` SHALL still write nothing in that state and SHALL say why with the note; with `dryRun=true` it SHALL show the edit. `lsp_rename` SHALL write nothing. In `lsp_diagnostics` with several files, a file of an importing server SHALL show this text in its section, and the call SHALL be an error only when every file failed for another reason. In `lsp_workspace_symbol`, an importing server SHALL be left out and the text added as a note; when every server is importing, the text SHALL be the whole answer. Tool and core code SHALL NOT name a language in this text.
-
-#### Scenario: First call during import
-- **WHEN** `lsp_references` is called on a server whose signal comes 50 s after start, with a 30 s cap
-- **THEN** after 30 s the answer is the importing text with `30 s so far`, it is not an error, and the server got no references request
-
-#### Scenario: Repeat call
-- **WHEN** the same call is repeated 30 s later and the signal comes 20 s into the wait
-- **THEN** the call returns the normal references answer
-
-#### Scenario: Call near the ceiling
-- **WHEN** a call starts 4 min 50 s after start, with a 30 s cap and a 5 min ceiling, and the signal never comes
-- **THEN** the call waits about 10 s, sends its request, and the answer ends with `(<engine> has not finished importing after 5 min; results may be incomplete)`
-
-#### Scenario: Stuck import
-- **WHEN** `lsp_references` is called 6 minutes after start and the signal never came
-- **THEN** the call does not wait, the server gets the references request, and the answer has the normal references output and the note with `after 6 min`
-
-#### Scenario: Workspace search with one importing server
-- **WHEN** `lsp_workspace_symbol` runs in a repo where the TS server is ready and the Java server is importing
-- **THEN** the TS symbols are listed, followed by the importing text as a note
-
-### Requirement: Disk changes before a call
-An engine MAY ask to tell its server about disk changes before each call. groot SHALL then run the engine's step once per tool call and server, before it opens the call's file and waits for readiness, with a way to send notifications and to tell whether a path is open. Calls that overlap SHALL share one run of the step.
-
-#### Scenario: Step runs before the open
-- **WHEN** an engine has the step and a tool call starts
-- **THEN** the step's notifications reach the server before the `didOpen` of the call's file
-
 ### Requirement: Start cleanup when readiness setup fails
 If the readiness setup after the handshake throws, the start SHALL fail with that error and the server SHALL be shut down, so no process is left.
 
@@ -279,16 +179,74 @@ If the readiness setup after the handshake throws, the start SHALL fail with tha
 - **WHEN** the engine setup makes the readiness setup throw after `initialize`
 - **THEN** the start rejects with the error and the server process has exited
 
-### Requirement: Server budget
+### Requirement: The tree scan skips what git ignores
+The scan of the root that the warm-up, the dependents step and the text mentions of a rename or move use SHALL skip what git ignores when the root is in a git work tree, on top of the provider's ignored directories. It SHALL take the files from `git ls-files --cached --others --exclude-standard`, run through the runtime adapter (the core SHALL NOT use `node:` or `Bun.*` for it): a folder is walked only when a listed file is below it; a nested repository or a submodule is walked whole; a tracked file is kept. When the root is not in a git work tree, git is missing or fails, or the list is empty, the scan SHALL be as before. The refusal of edits in ignored paths SHALL NOT change.
+
+#### Scenario: Ignored folder
+- **WHEN** `.gitignore` lists `generated/`, `generated/x.ts` holds the name of a rename, and `scripts/note.ts` mentions it in a comment
+- **THEN** the text mentions list `scripts/note.ts` and not `generated/x.ts`
+
+#### Scenario: No git
+- **WHEN** the root has no git work tree
+- **THEN** the same files are scanned as before
+
+#### Scenario: Nested repository
+- **WHEN** an untracked folder is a git repository of its own
+- **THEN** its files are scanned
+
+### Requirement: Readiness strategies
+Readiness SHALL follow the strategy of the engine that runs. The default strategy (A5) SHALL apply to every engine that asks for no other one: a server SHALL count as ready when at least one `$/progress` token began, every begun token has ended, and 500 ms passed with no progress message. A server that sends no progress SHALL count as ready 500 ms after its first `publishDiagnostics` for an opened document. A new progress begin after ready SHALL make the server not ready again until the rule holds again.
+
+With the pull-diagnostics strategy, and when the server has the `diagnosticProvider` capability, groot SHALL send `textDocument/diagnostic` for each document it opens, and the server SHALL count as ready when every such request has an answer (a result or an error). A "busy, ask again" error (`ServerCancelled` or `ContentModified`) SHALL be asked again, up to 3 times, before it counts. A pull with no answer after the readiness cap SHALL count as answered, so it does not hold up later calls. Opening a document SHALL make it not ready until its answer arrives. Progress and pushed diagnostics SHALL NOT change this strategy. Without the capability, the default strategy SHALL apply.
+
+For every strategy the wait SHALL be capped at the provider's cap (15 s for TS); after the cap, the call goes on in a "warming" state with the elapsed time.
+
+#### Scenario: Many progress tokens
+- **WHEN** the server begins three progress tokens and ends them at 1.0 s, 1.4 s and 2.0 s
+- **THEN** readiness is reached at about 2.5 s, not at 1.0 s
+
+#### Scenario: Token never ends
+- **WHEN** a progress token never ends
+- **THEN** the wait ends at 15 s in the warming state with the elapsed time
+
+#### Scenario: No progress support
+- **WHEN** the server sends no progress and publishes diagnostics for the opened file at 300 ms
+- **THEN** readiness is reached at about 800 ms
+
+#### Scenario: Real engine
+- **WHEN** `typescript-language-server` starts on a fixture workspace and a file is opened
+- **THEN** readiness is reached before the cap and a definition request returns the correct location
+
+#### Scenario: Pull-diagnostics strategy
+- **WHEN** an engine asks for the pull-diagnostics strategy, the server sends no progress and no push, and answers the pull for the opened file at 200 ms
+- **THEN** readiness is reached at about 200 ms
+
+#### Scenario: Dependents with the pull strategy
+- **WHEN** three dependent files are opened and their pulls are answered at 100, 150 and 300 ms
+- **THEN** the readiness wait after the opens ends at about 300 ms
+
+#### Scenario: Busy pull answer
+- **WHEN** the server answers the first two pulls for an opened file with `ServerCancelled`, then with a result
+- **THEN** groot pulls three times and readiness is reached after the result
+
+#### Scenario: Pull never answered
+- **WHEN** the pull for an opened file gets no answer
+- **THEN** the wait ends at the cap, and a later wait is not held up by that pull
+
+#### Scenario: Real tsgo
+- **WHEN** `tsgo` starts on the TS 7 single fixture and a file is opened
+- **THEN** readiness is reached well before the cap (under 5 s) and a definition request returns the correct location
+
+### Requirement: Server limits
 groot SHALL have two limits per process: a server cap (`GROOT_MAX_SERVERS`, default 8) and a memory budget (`GROOT_MEMORY_MB`, default a quarter of the machine's physical memory). `0` SHALL turn a limit off. A value that is not a whole number of 0 or more SHALL log a warning and use the default.
 
 Each time a new server has started (its start succeeded), groot SHALL stop other servers, least recently used first, while the number of servers (the new one counted, a crashed server not counted) is above the cap, or while the process-tree RSS of the other running servers, summed, is above the budget. The check SHALL NOT delay or refuse the call that starts the new server.
 
-A server SHALL NOT be stopped by this check when it is the new server, when it is still starting, when a call is using it, when its last use was less than 2 minutes ago, or when it is importing (its ready signal has not come). When no server can be stopped, the new server SHALL still start, and the limit is exceeded until a later check.
+A server SHALL NOT be stopped by this check when it is the new server, when it is still starting, when a call is using it, or when its last use was less than 2 minutes ago. When no server can be stopped, the new server SHALL still start, and the limit is exceeded until a later check.
 
 When the RSS cannot be measured (Windows, or `ps` fails), the memory budget SHALL be skipped for that check; the server cap SHALL still apply.
 
-A server stopped by this check SHALL be shut down like an idle server. The next call that needs it SHALL start it again and answer as on a first start (readiness wait, warming note, or the importing answer).
+A server stopped by this check SHALL be shut down like an idle server. The next call that needs it SHALL start it again and answer as on a first start (readiness wait or warming note).
 
 #### Scenario: Server cap
 - **WHEN** the cap is 2, servers for roots `/a` (last used 5 minutes ago) and `/b` (3 minutes ago) run with no call, and a call starts a server for `/c`
@@ -302,8 +260,8 @@ A server stopped by this check SHALL be shut down like an idle server. The next 
 - **WHEN** the cap is 1, the `/a` server was last used 30 seconds ago, and a call starts a server for `/b`
 - **THEN** the `/a` server keeps running, both servers run, and the `/b` call answers normally
 
-#### Scenario: Busy or importing server is kept
-- **WHEN** the cap is 1 and the only other server has a call in flight, or has not sent its ready signal
+#### Scenario: Busy server is kept
+- **WHEN** the cap is 1 and the only other server has a call in flight
 - **THEN** it keeps running and the new server starts
 
 #### Scenario: Limits off
@@ -325,29 +283,3 @@ A server stopped by this check SHALL be shut down like an idle server. The next 
 #### Scenario: Call to a stopped root
 - **WHEN** the `/a` server was stopped by the check and a call for a file in `/a` comes later
 - **THEN** a new server process starts for `/a`, the call waits for readiness as on a first start, and its answer has the normal shape
-
-### Requirement: The tree scan skips what git ignores
-The scan of the root that the warm-up, the dependents step and the text mentions of a rename or move use SHALL skip what git ignores when the root is in a git work tree, on top of the provider's ignored directories. It SHALL take the files from `git ls-files --cached --others --exclude-standard`, run through the runtime adapter (the core SHALL NOT use `node:` or `Bun.*` for it): a folder is walked only when a listed file is below it; a nested repository or a submodule is walked whole; a tracked file is kept. When the root is not in a git work tree, git is missing or fails, or the list is empty, the scan SHALL be as before. The refusal of edits in ignored paths SHALL NOT change.
-
-#### Scenario: Ignored folder
-- **WHEN** `.gitignore` lists `generated/`, `generated/x.ts` holds the name of a rename, and `scripts/note.ts` mentions it in a comment
-- **THEN** the text mentions list `scripts/note.ts` and not `generated/x.ts`
-
-#### Scenario: No git
-- **WHEN** the root has no git work tree
-- **THEN** the same files are scanned as before
-
-#### Scenario: Nested repository
-- **WHEN** an untracked folder is a git repository of its own
-- **THEN** its files are scanned
-
-### Requirement: Supported list without frozen languages
-The `(supported: <list>)` part of `no provider for .<ext>` SHALL list the extensions of the providers that are not frozen (since D9: TypeScript and JavaScript). A frozen provider (Python, Java) SHALL still serve its files; it is only left out of the list. When every provider is frozen, the list SHALL name all of them.
-
-#### Scenario: A Markdown file
-- **WHEN** `groot outline README.md` runs with the TS, Python and Java providers
-- **THEN** the error is `README.md — no provider for .md (supported: .ts .mts .cts .tsx .js .mjs .cjs .jsx)` and does not name `.py`, `.pyi` or `.java`
-
-#### Scenario: A Python file is still served
-- **WHEN** `groot outline app.py` runs and a Python server is installed
-- **THEN** the outline is printed as before

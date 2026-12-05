@@ -35,11 +35,11 @@ Lint SHALL forbid `console.log` and SHALL forbid imports of `node:*` and use of 
 - **THEN** lint fails
 
 ### Requirement: CI on Bun and Node
-CI SHALL run on pull requests and pushes to `main`. It SHALL run `bun run verify` on Bun, and the end-to-end tests and the core integration tests with Node as the runtime. A separate job SHALL run the Java tests with a JDK 25, a pinned jdtls release and `GROOT_TEST_JAVA=1`, with the Maven cache kept between runs.
+CI SHALL run on pull requests and pushes to `main`. It SHALL run `bun run verify` on Bun, and the end-to-end tests and the core integration tests with Node as the runtime.
 
 #### Scenario: Pull request
 - **WHEN** a pull request is opened
-- **THEN** the checks run on Bun, the e2e and core integration tests run on a supported Node version, and the Java tests run with jdtls
+- **THEN** the checks run on Bun, and the e2e and core integration tests run on a supported Node version
 
 ### Requirement: Repo runs groot on itself
 The repo SHALL have a project `.mcp.json` that starts the built server (`node dist/cli.js`) with a relative path and no local absolute paths or private data.

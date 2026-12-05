@@ -1,5 +1,0 @@
-area: 2 implementations
-area → app/src/main/java/demo/app/Circle.java:14:17
-  public double area() {
-area → app/src/main/java/demo/app/Square.java:13:17
-  public double area() {

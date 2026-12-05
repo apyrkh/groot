@@ -1,5 +1,5 @@
 import type { ArgSpec } from "../core/args";
-import { checkNotFinishedNote, ImportingError } from "../core/notes";
+import { checkNotFinishedNote } from "../core/notes";
 import { resolve } from "../core/paths";
 import type { ServerAccess, ToolSpec } from "../core/tool-core";
 import { CancelledError } from "../lsp/client";
@@ -19,7 +19,7 @@ export interface DiagnosticsData {
   errors: number;
   /**
    * One line for each file with no answer (not found, a failed server; `<path> — <reason>`),
-   * left out of the text. An importing server is not a failure.
+   * left out of the text.
    */
   failures: string[];
 }
@@ -55,7 +55,7 @@ export const diagnosticsTool: ToolSpec = {
     const filter = args.severity as SeverityFilter;
 
     // Sync every file first, so the version we wait for is the final one.
-    type Slot = { file: string; server?: ServerAccess; error?: string; importing?: boolean };
+    type Slot = { file: string; server?: ServerAccess; error?: string };
     const slots: Slot[] = [];
     const seen = new Set<string>();
     for (const file of files) {
@@ -72,9 +72,7 @@ export const diagnosticsTool: ToolSpec = {
         slots.push({ file, server });
       } catch (e) {
         if (e instanceof CancelledError) throw e;
-        // An importing server is not a failure: its text says when to ask again.
-        if (e instanceof ImportingError) slots.push({ file, error: e.message, importing: true });
-        else slots.push({ file, error: reasonOf(e, ctx.shown(file)) });
+        slots.push({ file, error: reasonOf(e, ctx.shown(file)) });
       }
     }
 
@@ -100,7 +98,7 @@ export const diagnosticsTool: ToolSpec = {
     const warming = Math.max(0, ...slots.map((s) => s.server?.warmingMs ?? 0));
     // A failed file is not part of the listing (the shell prints it on stderr), unless every
     // file failed: then the text is the failed lines.
-    const isFailed = (i: number) => sections[i]?.error !== undefined && !slots[i]?.importing;
+    const isFailed = (i: number) => sections[i]?.error !== undefined;
     const failures = sections.flatMap((s, i) => (isFailed(i) ? [`${s.path} — ${s.error}`] : []));
     const failed = failures.length === sections.length;
     const text = formatDiagnostics(

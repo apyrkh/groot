@@ -231,10 +231,10 @@ describe("writeAll", () => {
       const d = tmp();
       mkdirSync(join(d, "sub"));
       const a = {
-        ...entry(d, "Base.java", "old Base\r\n", true),
-        moveTo: join(d, "sub/Root.java"),
+        ...entry(d, "Base.ts", "old Base\r\n", true),
+        moveTo: join(d, "sub/Root.ts"),
       };
-      const b = entry(d, "Use.java", "old Base use\n");
+      const b = entry(d, "Use.ts", "old Base use\n");
       const order: string[] = [];
       const spy: Runtime = {
         ...rt,
@@ -248,29 +248,29 @@ describe("writeAll", () => {
         },
       };
       expect(await writeAll(spy, [a, b])).toEqual({ ok: true });
-      expect(readFileSync(join(d, "sub/Root.java"), "utf8")).toBe("\uFEFFnew Base\r\n");
+      expect(readFileSync(join(d, "sub/Root.ts"), "utf8")).toBe("\uFEFFnew Base\r\n");
       expect(readFileSync(b.path, "utf8")).toBe("new Base use\n");
-      expect(files(d)).toEqual(["Use.java", "sub"]);
-      expect(files(join(d, "sub"))).toEqual(["Root.java"]);
-      expect(order).toEqual(["write sub/tmp", "write tmp", "remove Base.java"]);
+      expect(files(d)).toEqual(["Use.ts", "sub"]);
+      expect(files(join(d, "sub"))).toEqual(["Root.ts"]);
+      expect(order).toEqual(["write sub/tmp", "write tmp", "remove Base.ts"]);
     });
 
     test("an existing target refuses before any write", async () => {
       const d = tmp();
-      const a = { ...entry(d, "Base.java"), moveTo: join(d, "Root.java") };
-      writeFileSync(join(d, "Root.java"), "mine\n");
+      const a = { ...entry(d, "Base.ts"), moveTo: join(d, "Root.ts") };
+      writeFileSync(join(d, "Root.ts"), "mine\n");
       const res = await writeAll(rt, [a]);
       expect(!res.ok && res.error).toBe(
-        `rename refused, nothing written: ${join(d, "Root.java")} exists (a file would be moved there)`,
+        `rename refused, nothing written: ${join(d, "Root.ts")} exists (a file would be moved there)`,
       );
-      expect(readFileSync(join(d, "Root.java"), "utf8")).toBe("mine\n");
-      expect(files(d)).toEqual(["Base.java", "Root.java"]);
+      expect(readFileSync(join(d, "Root.ts"), "utf8")).toBe("mine\n");
+      expect(files(d)).toEqual(["Base.ts", "Root.ts"]);
     });
 
     test("a later failure: old content back, no target, no temp", async () => {
       const d = tmp();
-      const a = { ...entry(d, "Base.java"), moveTo: join(d, "Root.java") };
-      const b = entry(d, "Use.java");
+      const a = { ...entry(d, "Base.ts"), moveTo: join(d, "Root.ts") };
+      const b = entry(d, "Use.ts");
       let n = 0;
       const bad: Runtime = {
         ...rt,
@@ -282,18 +282,18 @@ describe("writeAll", () => {
       const res = await writeAll(bad, [a, b]);
       expect(!res.ok && res.error).toContain("restored");
       expect(readFileSync(a.path, "utf8")).toBe("old\n");
-      expect(files(d)).toEqual(["Base.java", "Use.java"]);
+      expect(files(d)).toEqual(["Base.ts", "Use.ts"]);
     });
 
     test("a failure while removing old paths brings the removed ones back", async () => {
       const d = tmp();
-      const a = { ...entry(d, "A.java"), moveTo: join(d, "A2.java") };
-      const b = { ...entry(d, "B.java"), moveTo: join(d, "B2.java") };
+      const a = { ...entry(d, "A.ts"), moveTo: join(d, "A2.ts") };
+      const b = { ...entry(d, "B.ts"), moveTo: join(d, "B2.ts") };
       let n = 0;
       const bad: Runtime = {
         ...rt,
         remove: async (p) => {
-          if (p.endsWith("B.java") && ++n === 1) throw new Error("busy");
+          if (p.endsWith("B.ts") && ++n === 1) throw new Error("busy");
           return rt.remove(p);
         },
       };
@@ -301,7 +301,7 @@ describe("writeAll", () => {
       expect(!res.ok && res.error).toContain("restored");
       expect(readFileSync(a.path, "utf8")).toBe("old\n");
       expect(readFileSync(b.path, "utf8")).toBe("old\n");
-      expect(files(d)).toEqual(["A.java", "B.java"]);
+      expect(files(d)).toEqual(["A.ts", "B.ts"]);
     });
   });
 });

@@ -69,30 +69,14 @@ The token numbers of the tasks SHALL be measured again on the command API and co
 - **WHEN** the benchmark runs on the pinned clones with no change to `src/`
 - **THEN** the tokens of tasks 1-26 and the summary values equal those in the last committed results of the command API
 
-### Requirement: Java tasks
-The benchmark SHALL include Java tasks on `mockito/mockito` at commit `32938e6e79f1a650fff2ffe099a10b2c5cd7aee8` (tag `v5.25.0`, Gradle, the S7b repo), cloned into `spikes/.cache/mockito`:
-- references of the interface `MockMaker`, with the completeness oracle over every `.java` file of the repo;
-- references of the class `Mockito`, with the oracle limited to `mockito-integration-tests/junit-jupiter-parallel-tests` (where S7b found 2 real misses; the whole repo has about 650 files that name `Mockito` only in imports, Javadoc or strings).
-
-Before the tasks, the benchmark SHALL repeat an untimed call until the server is no longer importing; those calls SHALL NOT count in any flow. The tasks SHALL be skipped with a message when the clone or jdtls is missing, and fail when the clone is at another commit. Their tokens SHALL be summed in a new summary key only. The 3 real misses of S7b (`mockito-integration-tests/extensions-tests/src/test/java/org/mockitousage/plugins/donotmockenforcer/DoNotmockEnforcerTest.java` for `MockMaker`, `NestedParallelTest.java` and `ParallelBugTest.java` in `junit-jupiter-parallel-tests/src/test/java/org/mockito/` for `Mockito`) SHALL each end as `found`, `named`, or a `known-miss` whose reason names a checked cause.
-
-#### Scenario: Known S7b misses
-- **WHEN** the benchmark runs on the pinned mockito clone with jdtls
-- **THEN** none of the 3 files is `unexplained`, and the run exits 0
-
-#### Scenario: No jdtls
-- **WHEN** jdtls is not installed
-- **THEN** the Java tasks are skipped with a message and the other tasks run as before
-
 ### Requirement: One-call tasks
-The benchmark SHALL include tasks for the one-call options, on the pinned hono and click clones:
+The benchmark SHALL include tasks for the one-call options, on the pinned hono clone:
 
 - 33: body of `compose` from its call site in `src/hono-base.ts` (`lsp_definition` with `body`);
 - 34: body and users of `mergePath` in `src/utils/url.ts` (`symbol_brief` with `body`);
-- 35: body of `augment_usage_errors` from its call site in `src/click/core.py` (`lsp_definition` with `body`);
-- 37 and 38: the functions that use `mergePath` (hono) and `augment_usage_errors` (click) (`lsp_references`).
+- 37: the functions that use `mergePath` (`lsp_references`).
 
-Tasks 33-35 SHALL have a `groot-before` flow with the calls the agent needs without this change (the same groot call without `body`, plus a Read of the body's lines). Their baseline SHALL be `rg -n -w` and a Read by the bench's read rule. The baseline of tasks 37 and 38 SHALL be `git grep -n -p -w <name>`, which prints the enclosing function line of each hit. The tokens of these tasks SHALL be summed in a new summary key only.
+Tasks 33-34 SHALL have a `groot-before` flow with the calls the agent needs without this change (the same groot call without `body`, plus a Read of the body's lines). Their baseline SHALL be `rg -n -w` and a Read by the bench's read rule. The baseline of task 37 SHALL be `git grep -n -p -w <name>`, which prints the enclosing function line of each hit. The tokens of these tasks SHALL be summed in a new summary key only. The stored rows of the removed click tasks 35 and 38 stay in the results as history.
 
 The references flow SHALL page by the range in the answer's header, not by a fixed page size.
 
@@ -143,7 +127,7 @@ Each run SHALL start in a fresh copy of the task's pinned repo, outside the user
 - **THEN** it fails unless their first request holds the instructions block, and it fails if any other arm's request holds it
 
 ### Requirement: A/B tasks with automatic checks
-The A/B test SHALL have 5 to 15 tasks on the pinned clones (hono, typescript-eslint, click and mockito), including a real JS/TS project, covering find, explain, refactor and fix. Each task SHALL have a fixed prompt, an optional setup step (for example a committed bug to fix), an automatic check, and a committed reference solution. A check SHALL be one of: an expected answer read from a final `ANSWER:` block of the agent's reply, a script over the files the agent left, or the repo's own tests and typecheck. A self-test SHALL run every check, with no model, on the start state (it MUST fail) and on the reference solution (it MUST pass).
+The A/B test SHALL have 5 to 15 tasks on the pinned clones (hono and typescript-eslint), including a real JS/TS project, covering find, explain, refactor and fix. Each task SHALL have a fixed prompt, an optional setup step (for example a committed bug to fix), an automatic check, and a committed reference solution. A check SHALL be one of: an expected answer read from a final `ANSWER:` block of the agent's reply, a script over the files the agent left, or the repo's own tests and typecheck. A self-test SHALL run every check, with no model, on the start state (it MUST fail) and on the reference solution (it MUST pass). The click (Python) and mockito (Java) tasks were removed on 2026-12-05; their stored results stay as history.
 
 #### Scenario: Self-test
 - **WHEN** the self-test runs
@@ -186,23 +170,12 @@ The A/B report SHALL compare `plain+groot` and `plain+groot+instr` only with `pl
 - **WHEN** the committed results JSON is searched for the user's home path or git user name
 - **THEN** nothing is found
 
-### Requirement: Noisy A/B tasks
-The A/B test SHALL have noisy tasks: tasks where a text search for the symbol's name returns many lines that are not uses of that symbol (a common method name in several classes, overloads, aliased imports or re-exports, or a same-named symbol in another package). At least one noisy task SHALL be in Java on mockito. The plain-arm pilot result of every noisy task SHALL be recorded with its pass count, cost and agent version. The prompt SHALL state the goal like a user would and SHALL NOT name a tool. The reference answer of a find task SHALL be checked against groot's `lsp_references` output and read by hand.
-
-#### Scenario: Wrong overload
-- **WHEN** an agent's answer to the mockito task names a test class that calls only other `mock` overloads
-- **THEN** the check fails
-
-#### Scenario: Unrelated same-named function
-- **WHEN** an agent renames the `getTypeName` of `packages/type-utils` and also changes the `getTypeName` of `packages/website`
-- **THEN** the check fails
-
 ### Requirement: Rerun campaign against stored baselines
-The A/B harness SHALL have a `rerun` campaign: the `noisy` tasks plus `hono-rename`, `click-rename` and `hono-callers`, 5 repeats, one default arm `plain+groot+instr`, a campaign cap of $3. Without `--arms` it SHALL plan 40 runs. Its report SHALL take the plain baselines from the stored results files instead of re-running them, and SHALL show the groot use rate per task (runs with at least one groot call, and the tools called) before turns, tool calls, tokens, cost and wall time.
+The A/B harness SHALL have a `rerun` campaign: the `noisy` tasks plus `hono-rename` and `hono-callers`, 5 repeats, one default arm `plain+groot+instr`, a campaign cap of $3. Without `--arms` it SHALL plan 25 runs. Its report SHALL take the plain baselines from the stored results files instead of re-running them, and SHALL show the groot use rate per task (runs with at least one groot call, and the tools called) before turns, tool calls, tokens, cost and wall time.
 
 #### Scenario: Plan
 - **WHEN** the dry run of the `rerun` campaign runs with no `--arms`
-- **THEN** it lists 40 runs, all in the arm `plain+groot+instr`, with an estimate within the cap
+- **THEN** it lists 25 runs, all in the arm `plain+groot+instr`, with an estimate within the cap
 
 #### Scenario: Report order
 - **WHEN** the `rerun` report is built
@@ -255,3 +228,10 @@ Results that were measured with the typed tools SHALL be kept as dated history a
 #### Scenario: Old numbers stay apart
 - **WHEN** the benchmark docs are read
 - **THEN** every table measured before this change says so in its heading, and no total adds old and new rows
+
+### Requirement: Noisy A/B tasks (TS)
+The A/B test SHALL have noisy tasks: tasks where a text search for the symbol's name returns many lines that are not uses of that symbol (a common method name in several classes, overloads, aliased imports or re-exports, or a same-named symbol in another package). The plain-arm pilot result of every noisy task SHALL be recorded with its pass count, cost and agent version. The prompt SHALL state the goal like a user would and SHALL NOT name a tool. The reference answer of a find task SHALL be checked against groot's references output and read by hand.
+
+#### Scenario: Unrelated same-named function
+- **WHEN** an agent renames the `getTypeName` of `packages/type-utils` and also changes the `getTypeName` of `packages/website`
+- **THEN** the check fails

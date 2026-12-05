@@ -50,7 +50,7 @@ export interface SupervisorDeps {
 /** What the supervisor tells the other parts of a server handle. */
 export interface SupervisorHooks {
   /** New client, before `initialize`: add your handlers. */
-  attach(client: LspClient, setup: EngineSetup): void;
+  attach(client: LspClient): void;
   /** A failed start attempt was discarded, or a restart begins: drop the old server's state. */
   reset(): void;
   /** A restart's `initialize` is done: re-open the documents. */
@@ -98,22 +98,6 @@ const CLIENT_CAPABILITIES = {
     hover: { contentFormat: ["markdown", "plaintext"] },
     documentSymbol: { hierarchicalDocumentSymbolSupport: true },
     publishDiagnostics: { versionSupport: true },
-  },
-};
-
-/**
- * For an engine that asks for file renames. Some servers send a file rename only when all three
- * resource operations are declared; groot applies renames and refuses create and delete.
- */
-const FILE_RENAME_CAPABILITIES = {
-  ...CLIENT_CAPABILITIES,
-  workspace: {
-    ...CLIENT_CAPABILITIES.workspace,
-    workspaceEdit: {
-      documentChanges: true,
-      resourceOperations: ["create", "rename", "delete"],
-      failureHandling: "abort",
-    },
   },
 };
 
@@ -238,7 +222,7 @@ export class ServerSupervisor {
 
   async request<T = unknown>(method: string, params?: unknown, signal?: AbortSignal): Promise<T> {
     await this.usable();
-    const ms = this._setup?.requestMs ?? this.timeouts.requestMs;
+    const ms = this.timeouts.requestMs;
     // Our own abort drives the cancel: the client sends `$/cancelRequest` and rejects.
     const ac = new AbortController();
     const onAbort = () => ac.abort();
@@ -481,7 +465,7 @@ export class ServerSupervisor {
     );
     this._client = client;
     this.registerHandlers(client, setup);
-    this.hooks.attach(client, setup);
+    this.hooks.attach(client);
 
     const rootUri = runtime.toFileUri(root);
     const init = await this.race(
@@ -490,7 +474,7 @@ export class ServerSupervisor {
         clientInfo: { name: "groot-mcp" },
         rootUri,
         workspaceFolders: [{ uri: rootUri, name: "root" }],
-        capabilities: setup.fileRenames ? FILE_RENAME_CAPABILITIES : CLIENT_CAPABILITIES,
+        capabilities: CLIENT_CAPABILITIES,
         initializationOptions: setup.initializationOptions,
       }),
       this.timeouts.initMs,

@@ -2,6 +2,8 @@
 
 Since 2026-12-05 groot has one API: a command line, sent through the `groot` shell command or through the MCP tool `groot` (see `openspec/changes/archive/2026-12-05-mcp-sync`). The first sections below are measured on that API. Every section that was measured on the 10 typed MCP tools of 0.6 says so in its heading. Those numbers are history: they are kept as they were, and no total adds old and new rows.
 
+Python and Java support was removed on 2026-12-05 by the owner's decision (change `remove-frozen-languages`): the Python and Java rows and notes below are history, and the bench scripts no longer run those tasks.
+
 ## Session cost
 
 What an MCP client puts into the model's context once per session (`bun bench/tokens.ts`; gpt-tokenizer o200k_base, a proxy):
@@ -67,7 +69,7 @@ Notes:
 - Task 7 (the type of the third `getPath` on a line) needs two calls: the first answer is for the first match and names the columns of the others; the second call adds the column.
 - In tasks 14, 15 and 24 the "baseline" is groot itself: `def --no-body`, `hover` and `refs` against one `brief`.
 - Tasks 16, 17 and 20 stay near or below 1.0x, and task 4 below it, as before: `rg` or `tsc` already gives a short answer there.
-- Tasks 31-32 (Java, mockito) were not rerun: Java is frozen and its import takes minutes. `bun bench/tokens.ts` runs them only with `BENCH_JAVA=1`. Their numbers on the typed tools are in the history section.
+- Tasks 31-32 (Java, mockito) were not rerun: Java is frozen and its import takes minutes. `bun bench/tokens.ts` ran them only with `BENCH_JAVA=1` (removed with Java on 2026-12-05). Their numbers on the typed tools are in the history section.
 - Method (baseline flows, `Read` windows, the tokenizer) is unchanged; see the history section.
 
 ### One-call tasks (33-38)
@@ -360,7 +362,7 @@ A scan of a large tree costs about 100 ms, so a call that comes less than 2 s af
 
 ### Benchmark tasks (31-32) (measured on the 10 typed tools)
 
-`bun bench/tokens.ts` runs them only with `BENCH_JAVA=1`, when `spikes/.cache/mockito` is cloned (see `spikes/README.md`) and jdtls is found (`GROOT_JDTLS_PATH` or PATH). Without it the results hold no Java rows: rows of the typed tools are not carried into the results of the command API. The last Java rows are in `bench/results/tokens-typed-tools.json`. `GROOT_JAVA_HOME` is passed on (measured with JDK 25, jdtls 1.63.0). Before the tasks, a warm-up repeats a call until the answer is not "importing"; it is not counted. The first import of mockito took about 30 s here with a warm `~/.gradle`; a first run with an empty `~/.gradle` took 130 s in S7b. For Gradle builds jdtls starts a Gradle daemon; groot passes `-Dorg.gradle.daemon.idletimeout=60000`, so the daemon exits 1 minute after jdtls stops (Gradle's default is 3 h).
+Until Java was removed on 2026-12-05, `bun bench/tokens.ts` ran them only with `BENCH_JAVA=1`, when `spikes/.cache/mockito` is cloned (see `spikes/README.md`) and jdtls is found (`GROOT_JDTLS_PATH` or PATH). Without it the results hold no Java rows: rows of the typed tools are not carried into the results of the command API. The last Java rows are in `bench/results/tokens-typed-tools.json`. `GROOT_JAVA_HOME` is passed on (measured with JDK 25, jdtls 1.63.0). Before the tasks, a warm-up repeats a call until the answer is not "importing"; it is not counted. The first import of mockito took about 30 s here with a warm `~/.gradle`; a first run with an empty `~/.gradle` took 130 s in S7b. For Gradle builds jdtls starts a Gradle daemon; groot passes `-Dorg.gradle.daemon.idletimeout=60000`, so the daemon exits 1 minute after jdtls stops (Gradle's default is 3 h).
 
 ### Ready signal
 

@@ -1,11 +1,5 @@
 import type { Logger } from "../logger";
-import type {
-  Engine,
-  EngineContext,
-  EngineSetup,
-  FileMoveInput,
-  LanguageProvider,
-} from "../providers/types";
+import type { Engine, EngineContext, EngineSetup, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import type { ServerCaps } from "./caps";
 import { CancelledError, RequestTimeoutError } from "./client";
@@ -71,10 +65,6 @@ export interface ServerStatusInfo {
   pid: number | undefined;
   engine: string;
   detail?: string;
-  /** Set while a server with a ready signal has not sent it: ms since it started. */
-  importingMs?: number;
-  /** True when `importingMs` passed the provider's import ceiling. */
-  importStuck?: boolean;
 }
 
 /** One running language server: process, JSON-RPC client, readiness, open documents. */
@@ -92,7 +82,6 @@ export class ServerHandle {
   private readonly ready: ServerReadiness;
   private readonly docs: DocumentStore;
   private readonly diags: ServerDiagnostics;
-  private beforeRun: Promise<number | undefined> | undefined;
 
   private constructor(deps: ServerHandleDeps) {
     this.root = deps.root;
@@ -115,8 +104,8 @@ export class ServerHandle {
         ...(deps.engines ? { engines: deps.engines } : {}),
       },
       {
-        attach: (client, setup) => {
-          this.ready.attach(client, setup);
+        attach: (client) => {
+          this.ready.attach(client);
           this.diags.attach(client);
         },
         reset: () => {
@@ -228,26 +217,9 @@ export class ServerHandle {
     return engine ? engineName(engine) : "";
   }
 
-  /**
-   * Ms since the server started (or restarted) while its engine's ready signal has not come;
-   * undefined for a ready server or an engine with no signal.
-   */
-  importingMs(): number | undefined {
-    if (!this.ready.signalled || this.ready.tracker.isReady()) return undefined;
-    return Math.max(0, this.clock.now() - this.ready.tracker.busySince());
-  }
-
-  /** True when the import runs longer than the provider's import ceiling. */
-  get importStuck(): boolean {
-    const ms = this.importingMs();
-    const ceiling = this.provider.readiness.importCeilingMs;
-    return ms !== undefined && ceiling !== undefined && ms >= ceiling;
-  }
-
   /** Read-only view for `groot_status`. */
   statusInfo(): ServerStatusInfo {
     const { state, engine, setup } = this.sup;
-    const importingMs = state === "running" ? this.importingMs() : undefined;
     return {
       state,
       ready: this.ready.tracker.isReady(),
@@ -257,7 +229,6 @@ export class ServerHandle {
       pid: state === "running" ? this.sup.pid : undefined,
       engine: engine ? engineName(engine) : "",
       ...(setup?.statusDetail ? { detail: setup.statusDetail } : {}),
-      ...(importingMs !== undefined ? { importingMs, importStuck: this.importStuck } : {}),
     };
   }
 
@@ -298,42 +269,6 @@ export class ServerHandle {
     return this.sup.setup?.workspaceSymbolQueryProjects === true;
   }
 
-  /**
-   * Label and text of a non-file URI through the engine (see `EngineSetup.externalSource`);
-   * undefined when the engine cannot read it or the read fails.
-   */
-  async externalSource(
-    uri: string,
-    signal?: AbortSignal,
-  ): Promise<{ label: string; text: string } | undefined> {
-    const read = this.sup.setup?.externalSource;
-    if (!read) return undefined;
-    try {
-      return await read(uri, (m, p) => this.request(m, p, signal));
-    } catch (e) {
-      if (e instanceof CancelledError || signal?.aborted) throw e;
-      this.logger.debug(`[lsp:${this.provider.id}] external source failed for ${uri}: ${e}`);
-      return undefined;
-    }
-  }
-
-  /** A hover text after the engine's `EngineSetup.cleanHover`, if any. */
-  cleanHover(text: string): string {
-    const clean = this.sup.setup?.cleanHover;
-    return clean ? clean(text) : text;
-  }
-
-  /** See `EngineSetup.fileRenames`. */
-  get fileRenames(): boolean {
-    return this.sup.setup?.fileRenames === true;
-  }
-
-  /** See `EngineSetup.checkFileMove`: a refusal reason, or undefined. */
-  checkFileMove(input: FileMoveInput): Promise<string | undefined> {
-    const check = this.sup.setup?.checkFileMove;
-    return check ? check(input) : Promise.resolve(undefined);
-  }
-
   /** True when the engine names edits unrelated to a file move (`unrelatedMoveEdit`). */
   get hasUnrelatedMoveEdit(): boolean {
     return this.sup.setup?.unrelatedMoveEdit !== undefined;
@@ -347,32 +282,6 @@ export class ServerHandle {
   /** See `EngineSetup.implementationFromUseSites`. */
   get implementationFromUseSites(): boolean {
     return this.sup.setup?.implementationFromUseSites === true;
-  }
-
-  /**
-   * The engine's step before a call (see `EngineSetup.beforeCall`); calls that overlap share
-   * one run. A failing step is logged, not thrown: the call goes on without it. Gives the file
-   * cap the step hit (a number result), for the answer's note.
-   */
-  beforeCall(): Promise<number | undefined> {
-    const step = this.sup.setup?.beforeCall;
-    if (!step) return Promise.resolve(undefined);
-    this.beforeRun ??= (async () => {
-      try {
-        await this.sup.usable();
-        const r = await step({
-          notify: (m, p) => this.notify(m, p),
-          isOpen: (p) => this.isOpen(p),
-        });
-        return typeof r === "number" ? r : undefined;
-      } catch (e) {
-        this.logger.warn(`[lsp:${this.provider.id}] before-call step failed: ${e}`);
-        return undefined;
-      } finally {
-        this.beforeRun = undefined;
-      }
-    })();
-    return this.beforeRun;
   }
 
   openPaths(): string[] {
@@ -437,30 +346,10 @@ export class ServerHandle {
     return this.diags.read(path, version, signal);
   }
 
-  /**
-   * Waits for readiness up to the provider's cap, and never past the import ceiling while the
-   * ready signal is missing. Rejects with CancelledError on abort.
-   */
+  /** Waits for readiness up to the provider's cap. Rejects with CancelledError on abort. */
   async waitReady(signal?: AbortSignal): Promise<ReadinessResult> {
     await this.sup.usable();
-    const ms = this.importingMs();
-    const ceiling = this.provider.readiness.importCeilingMs;
-    if (ms === undefined || ceiling === undefined) return this.ready.wait(signal);
-    const { capMs } = this.provider.readiness;
-    const cut = Math.max(0, ceiling - ms);
-    if (cut >= capMs) return this.ready.wait(signal);
-    let r = await this.ready.wait(signal, cut);
-    // A timer can fire before the clock reaches the ceiling (timer ticks are whole ms, the clock
-    // is fractional): wait out the rest, so a wait cut at the ceiling ends stuck. Round the rest
-    // up to a whole ms: a sub-ms wait would fire early again. Each pass advances the clock, so the
-    // loop ends. A restart during the wait leaves a
-    // long rest: no wait.
-    while (!r.ready) {
-      const rest = ceiling - (this.importingMs() ?? ceiling);
-      if (rest <= 0 || rest > 20) break;
-      r = await this.ready.wait(signal, Math.ceil(rest));
-    }
-    return r;
+    return this.ready.wait(signal);
   }
 
   /** `shutdown`, `exit`, wait, then SIGKILL. Safe to call twice. */

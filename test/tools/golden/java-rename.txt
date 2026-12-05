@@ -1,5 +1,0 @@
-Renamed Base → Root: 6 edits in 3 files (applied)
-app/src/main/java/demo/app/Circle.java: 3:18, 5:29
-app/src/main/java/demo/app/Main.java: 3:18, 17:25
-core/src/main/java/demo/core/Base.java: 4:23, 7:13
-file core/src/main/java/demo/core/Base.java → core/src/main/java/demo/core/Root.java

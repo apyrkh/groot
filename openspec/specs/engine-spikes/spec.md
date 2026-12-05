@@ -71,7 +71,7 @@ The outcome of S7 SHALL be written into `docs/project-context.md` C3 as "Spike S
 A spike script that the user runs on a private repo SHALL accept the repo path, and SHALL have an output mode that prints only numbers and counts, with no paths, symbol names, module names or package names.
 
 #### Scenario: Anonymous run
-- **WHEN** `s7-java.ts` runs with the anonymous flag on any repo
+- **WHEN** such a spike script runs with its anonymous flag on any repo
 - **THEN** its output and saved file contain no path, symbol, module or package name
 
 ### Requirement: A move-symbol spike result is recorded with a recommendation

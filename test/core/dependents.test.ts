@@ -282,34 +282,13 @@ describe("openDependents: isolated files and the open-file limit", () => {
 });
 
 describe("openDependents: a one-group provider with isolated files", () => {
-  test("review: the hook gets the id of the engine that serves the root", async () => {
-    await start();
-    env.file("a.fake", "Widget");
-    const seen: (string | undefined)[] = [];
-    const provider: LanguageProvider = {
-      ...env.provider,
-      fileScope: async (_runtime, _root, _scan, engineId) => {
-        seen.push(engineId);
-        return () => undefined;
-      },
-    };
-    handle = await ServerHandle.start({
-      runtime: env.runtime,
-      logger: env.logger,
-      provider,
-      root: env.root,
-    });
-    await openDependents(env.runtime, handle, "Widget");
-    expect(seen).toEqual(["fake-engine"]);
-  });
-
   test("isolated files that use the name open although the group has an open document", async () => {
     await start({ progress: [{ beginMs: 10, endMs: 50 }] });
     env.file("a.fake", "Widget");
     env.file("t/b.fake", "Widget");
     env.file("t/c.fake", "use Widget");
     env.file("t/d.fake", "nothing");
-    // Every file is in one group (like Python); `t/` files are isolated.
+    // Every file is in one group (one project); `t/` files are isolated.
     const provider: LanguageProvider = {
       ...env.provider,
       projectKey: () => "",

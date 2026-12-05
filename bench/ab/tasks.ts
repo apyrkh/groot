@@ -10,7 +10,6 @@ import {
   checkPaths,
 } from "./checks/answer";
 import {
-  checkClickRename,
   checkHonoFix,
   checkHonoMoveUrl,
   checkHonoRename,
@@ -45,30 +44,6 @@ const patchRef = (id: string) => (dir: string) => {
   return "";
 };
 
-/** From groot's references (`groot refs`) and a hand review (bench/ab/truth.ts); see ref/ and the design. */
-const MOCKITO_ANSWER_CLASSES = [
-  "ReporterTest",
-  "DeepStubReturnsEnumJava11Test",
-  "ReturnsDeepStubsConcurrentTest",
-  "ReturnsGenericDeepStubsTest",
-  "ReturnsOptionalMocksTest",
-  "GenericArrayReturnTypeTest",
-  "MocksSerializationTest",
-  "ResetTest",
-  "ClassCastExOnVerifyZeroInteractionsTest",
-  "StubbingMocksThatAreConfiguredToReturnMocksTest",
-  "DeepStubFailingWhenGenericNestedAsRawTypeTest",
-  "DeepStubsAnswerFirstStubbingTest",
-  "DeepStubsWronglyReportsSerializationProblemsTest",
-  "ModellingDescriptiveMessagesTest",
-  "CallingRealMethodTest",
-  "CloningParameterTest",
-  "DeepStubbingTest",
-  "SmartNullsStubbingTest",
-  "StubbingReturnsSelfTest",
-  "StubbingWithDelegateTest",
-  "ThreadLocalTest",
-];
 const HONO_STATIC_FILES = [
   "src/adapter/bun/serve-static.ts",
   "src/adapter/deno/serve-static.ts",
@@ -141,32 +116,6 @@ export const TASKS: Task[] = [
     reference: patchRef("tse-rename"),
   },
   {
-    id: "click-callers",
-    repo: "click",
-    kind: "find",
-    prompt: `Which functions or methods call \`augment_usage_errors\`? Give qualified names. ${ANSWER_LINE}`,
-    check: (_dir, text) =>
-      checkNames(text, { required: ["Context.invoke", "Parameter.handle_parse_result"] }),
-    reference: answerRef("click-callers"),
-  },
-  {
-    id: "click-explain",
-    repo: "click",
-    kind: "explain",
-    prompt: `When a required option is missing, which exception does click raise, and in which method? ${ANSWER_LINE}`,
-    check: (_dir, text) =>
-      checkMentions(text, [/\bmissingparameter\b/, /(?<![\w.])(?:parameter\.)?process_value\b/]),
-    reference: answerRef("click-explain"),
-  },
-  {
-    id: "click-rename",
-    repo: "click",
-    kind: "refactor",
-    prompt: "Rename the method `Context.invoke` to `Context.run_command`, with all its callers.",
-    check: (dir) => checkClickRename(dir),
-    reference: patchRef("click-rename"),
-  },
-  {
     id: "hono-get-callers",
     repo: "hono",
     kind: "find",
@@ -176,31 +125,6 @@ export const TASKS: Task[] = [
         required: ["timing", "setMetric", "startTime", "endTime", "NONCE"],
       }),
     reference: answerRef("hono-get-callers"),
-  },
-  {
-    id: "click-invoke-callers",
-    repo: "click",
-    kind: "find",
-    prompt: `Which functions or methods in \`src/click\` call \`Context.invoke\`? Give qualified names (\`Class.method\`); for a call inside a nested function, name the outer function. ${ANSWER_LINE}`,
-    check: (_dir, text) =>
-      checkNames(text, {
-        required: [
-          "Context.forward",
-          "Command.invoke",
-          "Group.invoke",
-          "make_pass_decorator",
-          "pass_meta_key",
-        ],
-      }),
-    reference: answerRef("click-invoke-callers"),
-  },
-  {
-    id: "mockito-mock-answer",
-    repo: "mockito",
-    kind: "find",
-    prompt: `Which test classes in \`mockito-core/src/test\` call \`Mockito.mock\` with a default answer, the overload \`mock(Class<T>, Answer)\`? Include calls through static imports; ignore the other \`mock\` overloads. Give the class names. ${ANSWER_LINE}`,
-    check: (_dir, text) => checkNames(text, { required: MOCKITO_ANSWER_CLASSES }),
-    reference: answerRef("mockito-mock-answer"),
   },
   {
     id: "tse-typename-rename",

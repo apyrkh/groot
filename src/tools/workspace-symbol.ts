@@ -82,15 +82,6 @@ export async function searchWorkspaceSymbols(
     const raw = (await handle.workspaceSymbols(query, ctx.signal)) as WorkspaceSymbol[] | null;
     // Per file: its lines, and the same lines as the label rules see them.
     const texts = new Map<string, { lines: readonly string[]; rule: readonly string[] }>();
-    // Many symbols share a folder: one stat per sibling path and call.
-    const kinds = new Map<string, ReturnType<typeof ctx.pathKind>>();
-    const kindAt = (p: string) => {
-      const hit = kinds.get(p);
-      if (hit) return hit;
-      const r = ctx.pathKind(p);
-      kinds.set(p, r);
-      return r;
-    };
     const all = raw ?? [];
     const lower = query.toLowerCase();
     const isExactAnyCase = (s: WorkspaceSymbol) => s.name.toLowerCase() === lower;
@@ -114,16 +105,7 @@ export async function searchWorkspaceSymbols(
       } catch {
         continue; // not a file: URI
       }
-      if (
-        (await ignoredSegment(
-          handle.root,
-          path,
-          provider.ignoredDirs,
-          provider.ignoredBesideBuildFile,
-          kindAt,
-        )) !== undefined
-      )
-        continue;
+      if (ignoredSegment(handle.root, path, provider.ignoredDirs) !== undefined) continue;
       const index = s.location.range?.start.line;
       const key = `${path}:${index}:${s.name}`;
       if (seen.has(key)) continue;

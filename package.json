@@ -39,8 +39,7 @@
   "scripts": {
     "build": "bun build src/cli.ts src/groot.ts --target node --outdir dist --packages external",
     "lint": "biome check .",
-    "test": "bun test --parallel --path-ignore-patterns='test/tools/python.test.ts' --path-ignore-patterns='test/tools/java.test.ts'",
-    "test:frozen": "bun test test/tools/python.test.ts test/tools/java.test.ts",
+    "test": "bun test --parallel",
     "verify": "bun run build && bun check && bun run lint && bun run test",
     "prepack": "bun run build"
   },
@@ -55,7 +54,6 @@
     "@biomejs/biome": "^2.6.9",
     "@types/bun": "^1.4.5",
     "@types/node": "^22.20.7",
-    "basedpyright": "^1.40.2",
     "gpt-tokenizer": "^4.1.2",
     "typescript": "^7.0.2"
   }

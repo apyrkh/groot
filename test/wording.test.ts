@@ -59,9 +59,7 @@ describe("one wording", () => {
   });
 
   test("no answer of the one-shot shell command says repeat or retry", () => {
-    // The shell goldens are answers of a one-shot process. The importing answer of a frozen
-    // language (Java: "repeat this call in 30 s") is the one known exception; no shell golden
-    // holds it.
+    // The shell goldens are answers of a one-shot process.
     const found = filesIn("test/shell/golden", ".txt").flatMap((f) =>
       hits(f, readFileSync(join(root, f), "utf8").split("\n"), /\brepeat|\bretry/i),
     );

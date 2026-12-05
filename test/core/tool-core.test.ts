@@ -517,80 +517,7 @@ describe("ToolCore status", () => {
   });
 });
 
-describe("importing answer", () => {
-  /** Asks a request of the server and says whether the server saw it. */
-  const refs: ToolSpec = {
-    name: "refs",
-    args: [{ name: "file", type: "string", required: true }],
-    run: async (ctx, a) => {
-      const s = await ctx.server(String(a.file));
-      const st = await s.handle.request<{ received: string[] }>("fake/state");
-      return {
-        text: `refs ok, requests before: ${st.received.filter((m) => m === "fake/state").length - 1}`,
-      };
-    },
-  };
-  const seen: ToolSpec = {
-    name: "seen",
-    args: [],
-    run: async (ctx) => {
-      const s = await ctx.status();
-      return { text: JSON.stringify(s.servers.map((x) => x.state)) };
-    },
-  };
-  const signalAt = (ms: number): Scenario => ({
-    notifications: [{ method: "fake/ready", params: { ready: true }, ms }],
-  });
-
-  test("first call during the import: a normal answer, nothing sent; the repeat call works", async () => {
-    const core = make([refs, seen], signalAt(450), { readySignal: "fake/ready", capMs: 300 });
-    const f = env.file("a.fake");
-    const t0 = Date.now();
-    const r = await core.run("refs", { file: f }, { root: env.root });
-    expect(Date.now() - t0).toBeGreaterThanOrEqual(290);
-    expect(r.isError).toBeUndefined();
-    expect(r.text).toMatch(
-      /^fake-engine is importing the project: 0 s so far\. A first import downloads dependencies and can take minutes\. Nothing was searched yet; repeat this call in 0 s\.$/,
-    );
-    expect(JSON.parse((await core.run("seen", {}, { root: env.root })).text)).toEqual([
-      "importing",
-    ]);
-    // The signal comes during the repeat call's wait.
-    const again = await core.run("refs", { file: f }, { root: env.root });
-    expect(again).toEqual({ text: "refs ok, requests before: 0" });
-  });
-
-  test("a call past the import ceiling sends its request and adds the note", async () => {
-    const core = make(
-      [refs, seen],
-      {},
-      {
-        readySignal: "fake/ready",
-        capMs: 2000,
-        importCeilingMs: 400,
-      },
-    );
-    const f = env.file("a.fake");
-    const t0 = Date.now();
-    const r = await core.run("refs", { file: f }, { root: env.root });
-    // Started below the ceiling: waited only up to it, not the whole cap.
-    expect(Date.now() - t0).toBeLessThan(1500);
-    expect(r.isError).toBeUndefined();
-    expect(r.text).toBe(
-      "refs ok, requests before: 0\n(fake-engine has not finished importing after 0 min; results may be incomplete)",
-    );
-    const t1 = Date.now();
-    const again = await core.run("refs", { file: f }, { root: env.root });
-    expect(Date.now() - t1).toBeLessThan(300); // no wait past the ceiling
-    expect(again.text).toStartWith("refs ok, requests before: 1\n(fake-engine has not finished");
-    expect(JSON.parse((await core.run("seen", {}, { root: env.root })).text)).toEqual([
-      "importing",
-    ]);
-  });
-});
-
 describe("call to a root stopped by the server budget", () => {
-  const IMPORTING = /^fake-engine is importing the project: 0 s so far\./;
   /** Two roots: the env root and a git repo beside it, with one cap and a short idle minimum. */
   function budgetCore(scenario: Scenario, opts: FakeOptions) {
     env = makeEnv(scenario, { quietMs: 50, ...opts });
@@ -646,18 +573,6 @@ describe("call to a root stopped by the server budget", () => {
     expect(b.spawned).toHaveLength(3);
     expect(pidAlive(b.spawned[2])).toBe(true);
   });
-
-  test("with a ready signal: the importing answer, as on a first start", async () => {
-    const b = budgetCore(
-      { notifications: [{ method: "fake/ready", params: { ready: true }, ms: 450 }] },
-      { readySignal: "fake/ready", capMs: 300 },
-    );
-    expect((await b.call(b.a)).text).toMatch(IMPORTING);
-    expect(await b.call(b.a)).toEqual({ text: "docs=1" });
-    await b.evictA();
-    expect((await b.call(b.a)).text).toMatch(IMPORTING);
-    expect(b.spawned).toHaveLength(3);
-  });
 });
 
 describe("readiness level", () => {
@@ -701,70 +616,5 @@ describe("readiness level", () => {
     const r = await core.run("defLike", { file: f }, { root: env.root });
     expect(Date.now() - t0).toBeGreaterThanOrEqual(400);
     expect(r.text).toMatch(/^2 \(the language server was still loading after /);
-  });
-
-  test("a file tool on an importing server: the importing answer, no request sent", async () => {
-    const core = make([outlineLike, defLike], {}, { readySignal: "fake/ready", capMs: 300 });
-    const f = env.file("a.fake");
-    const t0 = Date.now();
-    const r = await core.run("outlineLike", { file: f }, { root: env.root });
-    expect(Date.now() - t0).toBeGreaterThanOrEqual(290);
-    expect(r.text).toMatch(/^fake-engine is importing the project: /);
-    expect(r.isError).toBeUndefined();
-  });
-});
-
-describe("engine step before a call", () => {
-  test("its notification reaches the server before the didOpen of the call's file, once per call", async () => {
-    let runs = 0;
-    const listed: ToolSpec = {
-      name: "listed",
-      args: [{ name: "file", type: "string", required: true }],
-      run: async (ctx, a) => {
-        await ctx.server(String(a.file));
-        const s = await ctx.server(String(a.file));
-        const st = await s.handle.request<{ received: string[] }>("fake/state");
-        return { text: st.received.filter((m) => m !== "fake/state").join(",") };
-      },
-    };
-    const core = make(
-      [listed],
-      { diagnosticsMs: 0 },
-      {
-        wrapSetup: (setup) => ({
-          ...setup,
-          beforeCall: async (input) => {
-            runs++;
-            expect(input.isOpen("/nope")).toBe(false);
-            input.notify("fake/before", {});
-          },
-        }),
-      },
-    );
-    const r = await core.run("listed", { file: env.file("a.fake") }, { root: env.root });
-    expect(r.text).toBe("initialize,initialized,fake/before,textDocument/didOpen");
-    expect(runs).toBe(1);
-  });
-
-  test("a step that returns its file cap adds one untracked-files note, once per call", async () => {
-    const listed: ToolSpec = {
-      name: "listed",
-      args: [{ name: "file", type: "string", required: true }],
-      run: async (ctx, a) => {
-        await ctx.server(String(a.file));
-        await ctx.server(String(a.file));
-        return { text: "ok" };
-      },
-    };
-    const core = make(
-      [listed],
-      { diagnosticsMs: 0 },
-      { wrapSetup: (setup) => ({ ...setup, beforeCall: async () => 1234 }) },
-    );
-    const r = await core.run("listed", { file: env.file("a.fake") }, { root: env.root });
-    expect(r.text.split("\n")[0]).toBe("ok");
-    expect(
-      r.text.match(/file changes are not tracked for this root: it has more than 1234 files/g),
-    ).toHaveLength(1);
   });
 });

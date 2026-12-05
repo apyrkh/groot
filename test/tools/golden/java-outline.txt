@@ -1,6 +1,0 @@
-core/src/main/java/demo/core/Base.java — 5 symbols
-  1  package demo.core
-  4  class Base
-    5  field label
-    7  constructor Base(String)
-    12  method name()
