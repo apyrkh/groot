@@ -70,12 +70,16 @@ export function tsOutlineLabel(sym: OutlineSymbol): string | null | undefined {
   if (!m) return sym.kind === VARIABLE || sym.kind === CONSTANT ? patternKeyword(sym) : undefined;
   const keyword = (m[1] as string).replace("*", "");
   if (keyword === "const" || keyword === "let" || keyword === "var")
-    return FUNCTION_VALUE.test(valueText(sym, m[2] as string)) ? "function" : keyword;
+    // `const X = wrap(function X() {…})`: the inner function shares the line and the name.
+    return sym.kind === FUNCTION || FUNCTION_VALUE.test(valueText(sym, m[2] as string))
+      ? "function"
+      : keyword;
   return keyword === "module" ? "namespace" : keyword;
 }
 
 /** LSP SymbolKind Variable and Constant: tsgo says variable for every `const`, ts-ls constant. */
 const VARIABLE = 13;
+const FUNCTION = 12;
 const CONSTANT = 14;
 
 /** A line that opens a destructuring pattern split over lines: `const {` or `const [a,`. */

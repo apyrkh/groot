@@ -26,6 +26,12 @@ The first line SHALL be `<file> — N symbols` (`1 symbol`, or `<file> — no sy
 ### Requirement: Locals are left out
 Inside a function, method or constructor, the outline SHALL list only what the provider keeps of the body, at any depth; every other symbol of the body, and everything below a symbol that is left out, SHALL NOT be listed. Without a provider rule, the named inner functions and methods are kept. A kept symbol's own body follows the same rule. The TS provider SHALL keep named inner functions (declarations and function-valued constants), a variable whose value is a call of a hook (a name `use` followed by an upper-case letter or a digit, also as `X.useY`), and a callback of a hook call made as a statement directly in a function body; it SHALL NOT keep anonymous callbacks (`<function>`, `items.map() callback`) or other locals.
 
+A symbol that is not a function, method or constructor and has exactly one listed child, a `function` on the symbol's own line (`const X = wrap((p) => {…})`), SHALL list that function's listed children as its own instead of the function.
+
+#### Scenario: A wrapped component
+- **WHEN** a TSX file declares `export const Filter = memo((props) => { const pick = …; … })` and `export const Field = forwardRef(function Field(props, ref) { const [open, setOpen] = useState(false); function toggle() {…} … })`
+- **THEN** with the default depth `pick` is listed one level under `const Filter`, and `const open, setOpen` and `function toggle` one level under `const Field`, with no line for the wrapped function, on both TS engines
+
 #### Scenario: Function with locals
 - **WHEN** a function declares a local function and a local constant
 - **THEN** the function and its local function are listed, the constant is not

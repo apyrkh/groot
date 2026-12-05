@@ -56,7 +56,12 @@ function memberLines(m: HoverMembers): string[] {
   const n = m.members.length;
   const out = [`${n} member${n === 1 ? "" : "s"}, ${m.file}:${m.line}`];
   for (const x of m.members.slice(0, HOVER_MAX_MEMBERS)) {
-    const flat = x.text.trim().replace(/\s+/g, " ");
+    // Lines joined as written: `f(\n  a: T,\n): void` reads `f(a: T): void`.
+    const flat = x.text
+      .trim()
+      .replace(/\s+/g, " ")
+      .replace(/([([]) /g, "$1")
+      .replace(/,? ([)\]])/g, "$1");
     const text = flat.length > MEMBER_MAX_CHARS ? `${flat.slice(0, MEMBER_MAX_CHARS - 1)}…` : flat;
     out.push(`  ${x.line}  ${text}${x.multiline ? " …" : ""}`);
   }

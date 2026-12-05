@@ -63,10 +63,13 @@ export function useRef<T>(current: T): { current: T } {
 export function memo<T>(c: T): T {
   return c;
 }
+export function forwardRef<T>(c: T): T {
+  return c;
+}
 `;
 
 /** A TSX component file: state, refs, memos, an effect, handlers, JSX arrows, a props interface. */
-export const COMPONENT = `import { memo, useCallback, useEffect, useMemo, useRef, useState } from "./react";
+export const COMPONENT = `import { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from "./react";
 
 export interface Todo {
   id: string;
@@ -127,4 +130,12 @@ export const Filter = memo(({ filter, setFilter }: FilterProps) => {
 export function Summary(props: TodoListProps) {
   return <p>{props.items.length}</p>;
 }
+
+export const Field = forwardRef(function Field(props: FilterProps, ref: unknown) {
+  const [open, setOpen] = useState(false);
+  function toggle() {
+    setOpen(!open);
+  }
+  return <input ref={ref as never} onFocus={toggle} value={props.filter} />;
+});
 `;

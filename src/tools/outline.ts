@@ -109,6 +109,12 @@ export function toNodes(
     const kindLabel = custom ?? SYMBOL_KINDS[kind] ?? "symbol";
     if (inBody && !keepLocals && !local(sym, kindLabel)) return undefined;
     const body = inBody || HAS_LOCALS.has(kindLabel);
+    const kids = inSource(children).flatMap((c) => one(c, kindLabel, body));
+    // A value made by a call around one function on its line (`const X = wrap((p) => {…})`):
+    // the function's kept symbols are the value's own, one level up.
+    const only = kids.length === 1 ? kids[0] : undefined;
+    const unwrap =
+      !HAS_LOCALS.has(kindLabel) && only?.label === "function" && only.line === index + 1;
     return {
       line: index + 1,
       // A server may send a range that does not hold the name: widen it.
@@ -116,7 +122,7 @@ export function toNodes(
       endLine: Math.max(range.end.line, index) + 1,
       label: kindLabel,
       name: shown,
-      children: inSource(children).flatMap((c) => one(c, kindLabel, body)),
+      children: unwrap ? only.children : kids,
     };
   };
   const one = (s: DocumentSymbol, parent?: string, inBody = false): OutlineNode[] => {

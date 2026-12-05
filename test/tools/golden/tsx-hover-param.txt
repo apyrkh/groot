@@ -3,4 +3,4 @@
   11  items: Todo[];
   12  title?: string;
   13  onToggle: (id: string) => void;
-  14  onRemove( id: string, ): void;
+  14  onRemove(id: string): void;

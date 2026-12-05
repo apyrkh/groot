@@ -210,3 +210,26 @@ describe("enclosingNamer with a multi-line const arrow", () => {
     expect(at(4)).toBe("setMetric");
   });
 });
+
+describe("toNodes: a value around one function on its line", () => {
+  const inner = (line: number) =>
+    sym("wrap() callback", 12, line, line, 8, [sym("onClick", 12, 3, 3, 4), sym("n", 13, 5, 5, 5)]);
+
+  test("the function's kept symbols move one level up", () => {
+    const [x] = toNodes([sym("X", 13, 1, 1, 8, [inner(1)])], LINES, undefined);
+    expect(x?.children.map((c) => `${c.line} ${c.label} ${c.name}`)).toEqual([
+      "4 function onClick",
+    ]);
+  });
+
+  test("a function on another line, or two children, stay as they are", () => {
+    const [x] = toNodes([sym("X", 13, 1, 1, 8, [inner(2)])], LINES, undefined);
+    expect(x?.children.map((c) => c.name)).toEqual(["wrap() callback"]);
+    const [y] = toNodes(
+      [sym("Y", 13, 1, 1, 8, [inner(1), sym("z", 13, 7, 7, 7)])],
+      LINES,
+      undefined,
+    );
+    expect(y?.children.map((c) => c.name)).toEqual(["wrap() callback", "z"]);
+  });
+});

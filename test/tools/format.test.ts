@@ -255,6 +255,27 @@ describe("formatHover", () => {
     expect(lines).toHaveLength(2 + HOVER_MAX_MEMBERS + 1);
     expect(lines[2]?.length).toBe(4 + 2 + MEMBER_MAX_CHARS);
     expect(lines.at(-1)).toBe("… 4 more members, from line 40");
+    const split = formatHover({
+      symbol: "P",
+      at,
+      text: "interface P",
+      members: {
+        file: "src/p.ts",
+        line: 4,
+        members: [
+          { line: 5, text: "  onRemove(\n    id: string,\n  ): void;", multiline: false },
+          {
+            line: 8,
+            text: "  pair: [\n    a: string,\n    b: { x: number },\n  ];",
+            multiline: false,
+          },
+        ],
+      },
+    });
+    expect(split.split("\n").slice(2)).toEqual([
+      "  5  onRemove(id: string): void;",
+      "  8  pair: [a: string, b: { x: number }];",
+    ]);
   });
   test("strip keeps inline backticks", () => {
     expect(stripMarkdownFences("a `b` c\n~~~\ncode\n~~~")).toBe("a `b` c\ncode");
