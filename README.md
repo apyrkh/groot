@@ -1,19 +1,64 @@
+# groot
+
 ```text
   ▄▀▀▄
  ▐█▀▀█▌  groot-mcp
   ▀▟▙▀   I am Groot.
 ```
 
-Compiler-grade code navigation and safe refactors for coding agents. One command line, sent in a shell or over MCP.
+Code navigation and safe renames for coding agents on the JS/TS web stack. A real language server answers; the agent sends one command line, in a shell or over MCP, and gets short plain text back. Smaller and more exact than `rg` + `cat`.
 
-## Quick start
+This page describes `main`. The npm release (0.7.0) does not have the CSS, HTML and JSON support, `groot status` and the CSS Modules server yet.
 
-In a shell, for agents that run commands. A global install puts `groot` and `groot-mcp` on your PATH:
+## What an agent gets
+
+Who uses a function, with its signature and doc line, in one call. Text mentions in files that no server reads (here a `.vue` file) are counted, not hidden:
+
+```text
+$ groot brief cartTotal
+cartTotal — function, src/cart.ts:4:17
+  function cartTotal(items: CartItem[]): number
+  Sum of price times quantity, in cents.
+4 refs in 2 files · callers: src/CartView.tsx:12 CartView, src/checkout.ts:3 checkout
+(also 1 text mention in 1 .vue file, not checked)
+```
+
+Text search where each hit sits under its function, CSS rule or media query:
+
+```text
+$ groot grep cart-total
+3 hits in 2 files
+src/CartView.tsx
+  function CartView (lines 5-16)
+    12: {open && <p className="cart-total">{cartTotal(items)}</p>}
+-- other files --
+src/cart.css
+  .cart .cart-total (lines 1-3)
+  …
+  .cart-total (lines 5-7) in @media (max-width: 600px)
+  …
+```
+
+From `styles.panel` in TSX to the CSS Modules rule (needs the optional CSS Modules server):
+
+```text
+$ groot def panel src/CartView.tsx:11
+panel → src/CartView.module.css:1:2 (lines 1-4)
+  .panel {
+    padding: 8px;
+    border: 1px solid #ccc;
+  }
+```
+
+## Install
+
+Needs Node 22+ or Bun. CI runs on Linux (Node 22 and 24); macOS is used every day; Windows is not tested.
+
+In a shell (the main way), for agents that run shell commands. A global install puts `groot` and `groot-mcp` on your PATH:
 
 ```sh
 npm i -g groot-mcp   # or: bun add -g groot-mcp
-groot refs mergePath
-groot rename mergePath joinPaths --dry-run
+groot --version
 ```
 
 Without an install: `npx -y -p groot-mcp groot …` or `bunx -p groot-mcp groot …`.
@@ -24,68 +69,23 @@ Over MCP, in Claude Code:
 claude mcp add groot -- npx -y groot-mcp
 ```
 
-Any MCP client:
+Any MCP client (with Bun: `"command": "bunx", "args": ["groot-mcp"]`):
 
 ```json
 { "mcpServers": { "groot": { "command": "npx", "args": ["-y", "groot-mcp"] } } }
 ```
 
-Built for TypeScript and JavaScript. CSS, HTML and JSON files get `outline`, `at` and `grep` context from a bundled parser (no language server). Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`).
-
-## One API, two ways to send it
-
-groot has one set of commands. The `groot` command runs them in a shell. The MCP server has one tool, `groot`, that takes the same command line in `command` and returns the same text. Its second tool, `groot_status`, shows the running language servers.
-
-```text
-groot def <name> [<place>] [<name> …] [--no-body] [--type]   the source of a function, class or type
-groot impl <name> [<place>]                                  the implementations of an interface or a method
-groot at <file>:<line> [<file>:<line> …] [--no-body]         the function or member around a line
-groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests]     text search, each hit under its function
-groot refs <name> [<place>] [--snippets] [--declaration]     every use, with its enclosing function
-groot hover <name> [<place>]                                 the type and the docs of a name
-groot brief <name> [<place>] [--body]                        signature, doc line, ref count, callers
-groot outline <file> [--depth N]                             the symbols of a file, with line numbers
-groot symbols <query> [--limit N]                            find symbols by a part of the name
-groot check <file> [<file> …] [--severity error|warning|all] errors and warnings of up to 20 files
-groot rename <old> <new> [<place>] [--dry-run]               rename the real symbol in every file
-groot mv <from> <to> [--dry-run]                             move a file and update every import
-groot status                                                 the language servers found here, and from where
-```
-
-- **By name.** Give a symbol name. Add a place (`<file>`, `<file>:<line>` or `<file>:<line>:<col>`) only when groot lists several matches.
-- **groot never guesses.** For several matches it prints one ready command per match (exit code 2 in a shell) and you run the right one.
-- **Paths** in the arguments and in the answers are relative to the working directory (over MCP: the client's workspace root).
-- **In a shell** each call starts the language server and stops it. **Over MCP** the server stays loaded between calls. The MCP tool is not a shell: no pipes, use `--limit`, `--offset` or `--depth`.
-- `groot --help` lists every command and flag. It works through the MCP tool too.
-
-Example output:
-
-```text
-$ groot def add
-add → src/math.ts:1:17 (lines 1-3)
-  export function add(a: number, b: number): number {
-    return a + b;
-  }
-```
-
-`groot refs` shows source lines for 10 refs or fewer, and positions only for more (`--snippets` or `--no-snippets` forces one form). Each position names the function or member it is in:
-
-```text
-src/hono-base.ts  31:36 · basePath 271:24 · #addRoute 406:12 409:39
-```
-
-## Numbers
-
-Measured on the command API ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)); token counts use o200k_base as a proxy.
-
-- **Session cost over MCP:** the tool list is 194 tokens and the server instructions 638 tokens on a TypeScript repo ([details](docs/BENCHMARKS.md#session-cost)).
-- **Tool output:** over 26 scripted tasks, groot printed 8807 tokens, the session cost included, against 49435 for `grep + read` (5.6x smaller). This is tool output only, not whole agent tasks ([details](docs/BENCHMARKS.md#tokens)).
-- **Against the shell way:** on 5 hono symbols, `groot refs` printed 8.2x fewer tokens than `rg -n`, and `groot def` 7.9x fewer than `cat` of the file ([details](docs/BENCHMARKS.md#output-size-against-the-shell-way)).
-- **Warm calls over MCP** on hono take 1-94 ms (p50) ([details](docs/BENCHMARKS.md#latency)). `groot check` in a shell is a cold type check: 0.12 s for one file on a TypeScript 7 repo, 1.7-1.9 s on a workspace below TypeScript 7, where a second server starts ([details](docs/BENCHMARKS.md#groot-check-cold)).
+The server has two tools. `groot` takes the same command line in `command` and returns the same text as the shell. `groot_status` shows the running language servers.
 
 ## Teach your agent
 
-Over MCP, groot sends its instructions block to every client as the server `instructions`. For a shell, paste this block into your `CLAUDE.md` or `AGENTS.md`, or append it with `groot instructions >> AGENTS.md` (`groot instructions --mcp` prints the form for the MCP tool):
+An agent uses groot only when it knows about it. `groot instructions` prints the block below. Put it where your agent and its subagents read instructions (for example `CLAUDE.md` or `AGENTS.md`):
+
+```sh
+groot instructions >> AGENTS.md
+```
+
+The MCP server also sends the block, in its MCP form, as its server instructions. `groot instructions --mcp` prints that form. Both texts ship in the package as `skills/groot/shell-instructions.md` and `skills/groot/mcp-instructions.md`. The shell block:
 
 ````md
 ## Code navigation: `groot` (on PATH)
@@ -112,45 +112,36 @@ Over MCP, groot sends its instructions block to every client as the server `inst
 - `groot --help` - all options
 ````
 
-## Writes and approval
+## How it works
 
-`rename` and `mv` write files. `--dry-run` shows the edits and writes nothing. A typo in a flag is an error and never a write, and a rename that would be incomplete refuses and writes nothing.
+- **By name.** Give a symbol name. Add a place (`<file>`, `<file>:<line>` or `<file>:<line>:<col>`) only when groot lists several matches. It never guesses: it prints one ready command per match (exit code 2 in a shell).
+- **Paths** are relative to the working directory (over MCP: the client's workspace root).
+- **Server lifetime.** In a shell, each call starts the language server and stops it. Over MCP, the server stays loaded between calls and stops after 10 idle minutes.
+- **Writes.** `rename` and `mv` write files; `--dry-run` writes nothing. A rename that would be incomplete refuses and writes nothing.
+- `groot --help` lists every command, flag and exit code. `groot status` shows the language servers groot found.
 
-Over MCP there is one tool for every command, so the `groot` tool is not marked read-only: a client that allows the tool also allows renames and moves.
+## Supported files
 
-Codex CLI: `codex exec` runs with the approval policy `never`, so every groot call fails until you approve the server's tools (this approves writes too):
+- **TypeScript and JavaScript, with TSX and JSX:** every command, by a language server. The default is `tsgo` (TypeScript 7: the project's, else the bundled one); `typescript-language-server` is the other engine and the fallback.
+- **CSS, HTML and JSON:** `outline`, `at` and `grep`, with the enclosing rule, element or key path, by a bundled tree-sitter parser.
+- **CSS Modules (optional):** with `cssmodules-language-server` in the project (`npm i -D cssmodules-language-server`), `def` and `hover` at a place also ask it, so `styles.card` leads to its CSS rule. When more than one server answers, each answer is labelled, for example `[typescript]` and `[cssmodules]`.
 
-```sh
-codex exec -c 'mcp_servers.groot.default_tools_approval_mode="approve"' "…"
-```
+groot runs the language server from your project's `node_modules`. That is as trusted as running your project.
 
-Or set `default_tools_approval_mode = "approve"` under `[mcp_servers.groot]` in `~/.codex/config.toml`.
+## Configuration
 
-## Configuration & limits
+- `GROOT_LOG`: `error`, `info` or `debug`. Logs go to stderr only. Over MCP the default is `info`; in a shell, logs are off unless it is set.
+- `GROOT_TS_ENGINE`: `tsgo` (default), `ts-ls` or `vtsls` (install vtsls yourself). On a project below TypeScript 7, `check` uses `ts-ls` with the project's TypeScript.
+- `GROOT_TS_SERVER_PATH`: the binary of the TypeScript engine.
+- `GROOT_EXTRA_SERVERS=off`: never start an extra server (CSS Modules).
+- `GROOT_MAX_SERVERS` (default 8) and `GROOT_MEMORY_MB` (default: a quarter of the machine's memory): soft limits. When a new server starts, groot stops idle servers above them. `0` turns a limit off.
 
-- `GROOT_LOG`: `error` | `info` (default) | `debug`. Logs go to stderr only.
-- `GROOT_TS_ENGINE`: `tsgo`, `ts-ls` or `vtsls` (install it yourself). Default: `tsgo` (the native TS 7 server: the workspace's TypeScript 7, else the bundled one), falling back to `ts-ls`. On a workspace below TypeScript 7, `groot check` comes from `ts-ls` with the workspace TypeScript (a second server, started on the first check), so it sees only the errors the project's own `tsc` reports; a `tsconfig.json` with an option TypeScript 7 removed (for example `baseUrl`) gets `ts-ls` for everything. `GROOT_TS_ENGINE=ts-ls` is the way back. `GROOT_TS_SERVER_PATH` sets the server binary.
-- CSS Modules: when the project has `cssmodules-language-server` (`npm i -D cssmodules-language-server`), `def` and `hover` at a place (`groot def card src/Card.tsx:9`) also ask it, so `styles.card` leads to its CSS rule; both answers are shown, labelled by server. `GROOT_EXTRA_SERVERS=off` turns it off.
-- Servers: one per repo root and language; a server stops after 10 minutes without a call, and the next call starts it again. When a new server starts, groot stops the least recently used servers that have been idle for 2+ minutes while there are more than `GROOT_MAX_SERVERS` (default 8) or the servers use more memory than `GROOT_MEMORY_MB` (default: a quarter of the machine's memory). `0` turns a limit off. The limits are soft: a call is never refused, and a busy server is never stopped. On Windows only the server count is checked. `groot_status` lists the last stopped servers and why.
-- `outline` does not wait for the project to load, so it answers at once on a new file.
-- Languages: TypeScript and JavaScript; CSS, HTML and JSON for `outline`, `at` and `grep`. Windows is not tested.
-- Rename writes nothing if a file changed since groot read it. It refuses file operations and edits outside the workspace or in `node_modules`.
-- groot runs the language server from your project's `node_modules`. That is as trusted as running your project.
+## Docs
 
-The full list of limits: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
-
-## What changed since 0.6.0
-
-- The MCP server has 2 tools: `groot` (one command line in `command`) and `groot_status`. The old tools are gone, with no alias: `lsp_definition`, `lsp_references`, `lsp_hover`, `lsp_diagnostics`, `lsp_rename`, `lsp_move_file`, `lsp_workspace_symbol`, `outline` and `symbol_brief`. Replace allow-lists and instructions that name them.
-- The same calls as commands: `def` (`--type`, and `impl` for implementations), `refs`, `hover`, `check`, `rename`, `mv`, `symbols`, `outline`, `brief`.
-- Symbols are addressed by name. A file and a line are needed only when groot lists several matches. `occurrence` is gone: use `<file>:<line>:<col>`.
-- New commands: `at` and `grep`. The package has a second bin, `groot`.
-- The `groot_guide` prompt, the `groot://guide` resource, `SKILL.md` and `agent-instructions.md` are gone. Use `groot instructions` or `groot instructions --mcp`.
-- Printed paths are relative to the working directory. Hints are flags (`--offset 30`, `--depth 2`).
-
-## Develop
-
-Run `/dev` in Claude Code. Plans live in [docs/project-context.md](docs/project-context.md), and agent rules in [CLAUDE.md](CLAUDE.md).
+- [docs/BENCHMARKS.md](docs/BENCHMARKS.md): tokens, latency and limits, measured.
+- [docs/smoke-test.md](docs/smoke-test.md): a manual test on a real project.
+- [docs/project-context.md](docs/project-context.md): decisions and plans.
+- [CLAUDE.md](CLAUDE.md): agent rules for developing groot (run `/dev` in Claude Code).
 
 ## License
 

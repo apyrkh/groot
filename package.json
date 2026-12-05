@@ -1,19 +1,25 @@
 {
   "name": "groot-mcp",
   "version": "0.7.0",
-  "description": "Low-token code navigation and safe refactors for CLI coding agents, by a real language server: one command line, in a shell or over MCP.",
+  "description": "Code navigation and safe refactors for coding agents on the JS/TS web stack, by a real language server: one command line, in a shell or over MCP.",
   "license": "MIT",
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
     "lsp",
-    "cli",
+    "language-server",
     "typescript",
+    "javascript",
+    "tsx",
+    "react",
+    "css",
     "code-navigation",
+    "refactoring",
     "coding-agent",
+    "ai-agent",
     "claude-code",
-    "rename",
-    "diagnostics"
+    "cli"
   ],
   "repository": {
     "type": "git",
