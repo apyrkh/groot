@@ -375,7 +375,10 @@ async function planAndWrite(
 
   const noEdits = listed.every((f) => f.positions.length === 0);
   const pattern = mentionPattern(root, from, to);
-  const near = noEdits ? noEditSearch(root, from, to) : undefined;
+  // On a pure move no server edits the files it does not read, so their imports from inside the
+  // old folder (`./math`) count too: those files are searched as `near` searches.
+  const wide = noEditSearch(root, from, to);
+  const near = noEdits ? wide : undefined;
   const found = await ctx.findMentions(
     handle,
     near?.pattern ?? pattern,
@@ -386,14 +389,9 @@ async function planAndWrite(
       positions: listed[i]?.positions ?? [],
       ranges: ranges.get(w.path) ?? [],
     })),
+    wide,
   );
-  // With the wider search of `near`, the files no server reads are counted on the path pattern.
-  let mentions = found;
-  if (near) {
-    const { unread: _wide, ...rest } = found;
-    const unread = await ctx.unreadMentions(handle, pattern);
-    mentions = { ...rest, lines: found.lines.filter(near.keep), ...(unread ? { unread } : {}) };
-  }
+  const mentions = near ? { ...found, lines: found.lines.filter(near.keep) } : found;
 
   // No edit while other files still name the old path: the server may be behind (jdtls just
   // after a move) or blind to those files. Writing would leave them broken, so stop.

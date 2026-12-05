@@ -138,7 +138,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     auxiliaryFile: (relPath) => AUXILIARY_FILE.test(relPath),
     outlineLabel: tsOutlineLabel,
     importLine: tsImportLine,
-    namelessImplementation: tsNamelessImplementation,
+    namelessImplementations: { label: "object literal", test: tsNamelessImplementation },
     identifierChars: "\\w$",
     // By syntax only: `export { a }` lists and barrels are not followed (tier 2).
     symbolTier({ relPath, inContainer, lineText }) {

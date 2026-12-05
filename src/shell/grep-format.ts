@@ -229,8 +229,7 @@ export function formatGrepFiles(input: GrepFilesInput): string {
 /** An invalid pattern: the engine's reason and how the flavor differs from ripgrep's. */
 export const invalidPattern = (pattern: string, reason: string) =>
   `invalid pattern ${JSON.stringify(pattern)}: ${reason}; groot grep takes a JavaScript regex (no (?i): use -i; no \\A or \\z: use ^ and $; -F for a literal)`;
-export const nothingToSearch = (path: string) =>
-  `no file to search under ${path} (git or groot ignores it)`;
+export const nothingToSearch = (path: string) => `no file to search under ${path}`;
 export const outsideWorkspace = (path: string) =>
   `${path} is outside the workspace; give a folder inside it, or a file`;
 /** The search ran past its time bound: most often a pattern that backtracks without end. */

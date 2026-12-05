@@ -206,9 +206,7 @@ describe("groot grep", () => {
       code: 1,
     });
     mkdirSync(join(fx.dir, "empty"));
-    expect((await grep("x", "empty")).stderr).toBe(
-      "no file to search under empty (git or groot ignores it)",
-    );
+    expect((await grep("x", "empty")).stderr).toBe("no file to search under empty");
     const outside = fromCwd(fx.dir, repo);
     expect((await grep("x", outside)).stderr).toBe(
       `${outside} is outside the workspace; give a folder inside it, or a file`,

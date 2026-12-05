@@ -350,12 +350,18 @@ export interface LanguageProvider {
    */
   outlineLabel?(symbol: OutlineSymbol): string | null | undefined;
   /**
-   * True when an implementation target is an object literal without a name (an argument, a
-   * returned value), not a declared implementation: `impl` leaves it out. `lines` are the
-   * source lines of the target file, `index` the 0-based line and `column` the 0-based UTF-16
-   * column of the target's start.
+   * Implementation targets without a name (in TS an object literal that is an argument or a
+   * returned value), not declared implementations: `impl` leaves them out, with a note that
+   * counts them by `label` (`object literal`).
    */
-  namelessImplementation?(lines: readonly string[], index: number, column: number): boolean;
+  readonly namelessImplementations?: {
+    readonly label: string;
+    /**
+     * True for such a target. `lines` are the source lines of the target file, `index` the
+     * 0-based line and `column` the 0-based UTF-16 column of the target's start.
+     */
+    test(lines: readonly string[], index: number, column: number): boolean;
+  };
   /**
    * True when the 0-based line `index` is part of an import statement. `symbol_brief` then
    * shows a later use of the file instead of its import.

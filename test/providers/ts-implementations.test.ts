@@ -19,6 +19,11 @@ describe("TS nameless implementations", () => {
     expect(nameless("  const s = cond ? { get() {} } : other;")).toBe(true);
     expect(nameless("  store: { get() {} },")).toBe(true);
     expect(nameless("  return (\n    {")).toBe(true);
+    // Default values: in an open `(`, or a parameter on its own line.
+    expect(nameless("export function make(\n  options: Opts = {")).toBe(true);
+    expect(nameless("export function make(\n  a: number,\n  options: Opts = {")).toBe(true);
+    expect(nameless("  create: (o: Opts = {")).toBe(true);
+    expect(nameless("const f: Fn = (o: Opts = {")).toBe(true);
   });
 
   test("bound to a name", () => {
@@ -29,6 +34,11 @@ describe("TS nameless implementations", () => {
     expect(nameless("  private readonly store: Store = {")).toBe(false);
     expect(nameless("  #cache?: Store = {")).toBe(false);
     expect(nameless("export default {")).toBe(false);
+    expect(nameless("class A {\n  store: Store = {")).toBe(false);
+    expect(nameless("    this.store = {")).toBe(false);
+    expect(nameless("    this.#store = {")).toBe(false);
+    expect(nameless("module.exports = {")).toBe(false);
+    expect(nameless("exports.nullStore = {")).toBe(false);
   });
 
   test("classes are never nameless", () => {

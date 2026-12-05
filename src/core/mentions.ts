@@ -98,6 +98,12 @@ export function mentionsInText(
 const byPathThenLine = (a: Mention, b: Mention) =>
   a.path < b.path ? -1 : a.path > b.path ? 1 : a.line - b.line;
 
+/** Another search for the files no server reads: `pattern`, only on the lines `keep` accepts. */
+export interface UnreadSearch {
+  pattern: MentionPattern;
+  keep: (m: Mention) => boolean;
+}
+
 /**
  * Lines under `root` that still use `needle` (an identifier as a whole word, or a pattern),
  * outside the places the edit changes. Files: what the provider claims (as the dependents step) plus the edited
@@ -110,6 +116,7 @@ export async function findMentions(
   needle: string | MentionPattern,
   edited: readonly EditedText[],
   signal?: AbortSignal,
+  unreadSearch?: UnreadSearch,
 ): Promise<MentionsResult> {
   const word = typeof needle === "string" ? wordRegex(needle) : needle.regex;
   const contains = typeof needle === "string" ? needle : needle.contains;
@@ -149,7 +156,18 @@ export async function findMentions(
     for (const ms of found) rest.push(...ms);
   }
   if (signal?.aborted) return { lines: [], walkCapped: scan.walkCapped };
-  const unread = await countUnread(runtime, root, scan.extra, word, contains, scan.walkCapped);
+  const unread = unreadSearch
+    ? await countUnread(
+        runtime,
+        root,
+        scan.extra,
+        unreadSearch.pattern.regex,
+        unreadSearch.pattern.contains,
+        scan.walkCapped,
+        signal,
+        unreadSearch.keep,
+      )
+    : await countUnread(runtime, root, scan.extra, word, contains, scan.walkCapped, signal);
   if (signal?.aborted) return { lines: [], walkCapped: scan.walkCapped };
   return {
     lines: [...first.sort(byPathThenLine), ...rest.sort(byPathThenLine)],
@@ -176,7 +194,7 @@ export async function findUnreadMentions(
   if (signal?.aborted) return undefined;
   const word = typeof needle === "string" ? wordRegex(needle) : needle.regex;
   const contains = typeof needle === "string" ? needle : needle.contains;
-  return countUnread(runtime, root, scan.extra, word, contains, scan.walkCapped);
+  return countUnread(runtime, root, scan.extra, word, contains, scan.walkCapped, signal);
 }
 
 async function countUnread(
@@ -186,10 +204,13 @@ async function countUnread(
   word: RegExp,
   contains: string,
   walkCapped: boolean,
+  signal?: AbortSignal,
+  keep?: (m: Mention) => boolean,
 ): Promise<UnreadMentions | undefined> {
   let lines = 0;
   const hit = new Set<string>();
   for (let i = 0; i < files.length; i += BATCH) {
+    if (signal?.aborted) return undefined;
     const counts = await Promise.all(
       files.slice(i, i + BATCH).map(async (rel) => {
         try {
@@ -197,7 +218,9 @@ async function countUnread(
           const st = await runtime.stat(path);
           if (!st || st.size > MAX_FILE_BYTES) return 0;
           const text = await runtime.readFile(path);
-          return text.includes(contains) ? mentionsInText(text, word).length : 0;
+          if (!text.includes(contains)) return 0;
+          const found = mentionsInText(text, word);
+          return keep ? found.filter((m) => keep({ path, ...m })).length : found.length;
         } catch {
           return 0;
         }

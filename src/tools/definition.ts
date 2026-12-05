@@ -160,11 +160,11 @@ export const definitionTool: ToolSpec = {
         if (same) break;
       }
     }
-    // Object literals without a name (`return {`) are not implementations an agent looks for.
+    // Targets without a name (a TS `return {`) are not implementations an agent looks for.
     let nameless = 0;
+    const rule = handle.provider.namelessImplementations;
     const keep = async (all: Place[]): Promise<Place[]> => {
-      const test = handle.provider.namelessImplementation;
-      if (kind !== "implementation" || !test) return all;
+      if (kind !== "implementation" || !rule) return all;
       const lines = new Map<string, readonly string[] | undefined>();
       const out: Place[] = [];
       nameless = 0;
@@ -178,7 +178,7 @@ export const definitionTool: ToolSpec = {
           lines.set(p.path, text === undefined ? undefined : splitLines(text));
         }
         const src = lines.get(p.path);
-        if (src && test(src, p.line - 1, p.column - 1)) nameless++;
+        if (src && rule.test(src, p.line - 1, p.column - 1)) nameless++;
         else out.push(p);
       }
       return out;
@@ -232,8 +232,8 @@ export const definitionTool: ToolSpec = {
         notes: trailer(
           [
             ...found.notes,
-            ...(nameless > 0
-              ? [`(${nameless} object literal${nameless === 1 ? "" : "s"} without a name left out)`]
+            ...(nameless > 0 && rule
+              ? [`(${nameless} ${rule.label}${nameless === 1 ? "" : "s"} without a name left out)`]
               : []),
           ],
           warmingMs,

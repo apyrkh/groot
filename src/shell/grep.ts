@@ -93,12 +93,12 @@ export interface GrepFiles {
 }
 
 /**
- * The provider with no ignored folders, for the walk of a folder named as an argument: a
- * package ships its code in `dist`.
+ * The provider with no ignored folders but `.git`, for the walk of a folder named as an
+ * argument: a package ships its code in `dist`.
  */
 function skipsNothing(provider: LanguageProvider): LanguageProvider {
   const { ignoredBesideBuildFile: _beside, ...rest } = provider;
-  return { ...rest, ignoredDirs: [] };
+  return { ...rest, ignoredDirs: [".git"] };
 }
 
 /** The files of `groot grep` from the tree scan of `provider`, whose files get symbols. */

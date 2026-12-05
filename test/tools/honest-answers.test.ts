@@ -61,6 +61,8 @@ const FILES: Record<string, string> = {
   "src/feed.ts": `import { formatDate } from "./lib/date";\nexport const stamp = () => formatDate(new Date());\n`,
   "src/pages/index.astro": `---\nimport { formatDate } from "../lib/date";\nconst today = formatDate(new Date());\n---\n<p>{today}</p>\n`,
   "src/components/Post.vue": `<script setup lang="ts">\nimport { formatDate } from "../lib/date";\n</script>\n`,
+  // A sibling: on a move, its import holds the old name alone.
+  "src/lib/Badge.svelte": `<script lang="ts">\nimport { formatDate } from "./date";\n</script>\n`,
   "dist/index.html": `<p>formatDate</p>\n`,
 };
 
