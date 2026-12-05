@@ -1,4 +1,4 @@
-import { spawn as cpSpawn, execFile } from "node:child_process";
+import { spawn as cpSpawn } from "node:child_process";
 import { Console } from "node:console";
 import { constants, statSync } from "node:fs";
 import {
@@ -16,6 +16,7 @@ import {
 } from "node:fs/promises";
 import { totalmem } from "node:os";
 import { delimiter, dirname, join } from "node:path";
+import type { Readable } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
 import { parsePs, treeRss } from "./ps";
@@ -161,49 +162,132 @@ function withoutGitRepoEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return out;
 }
 
-function gitFileList(root: string): Promise<string[] | undefined> {
-  return new Promise((resolve) => {
-    execFile(
-      "git",
-      ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-      {
-        cwd: root,
-        // A repository named by the environment (a hook, a dotfiles setup) is not the root's own.
-        env: withoutGitRepoEnv(process.env),
-        timeout: GIT_TIMEOUT_MS,
-        maxBuffer: 512 * 1024 * 1024,
-        encoding: "utf8",
-      },
-      (err, stdout) => {
-        if (err) return resolve(undefined);
-        const files = stdout.split("\0").filter((p) => p !== "");
-        resolve(files.length > 0 ? files : undefined);
-      },
-    );
+/** The part of a child process that `readStdout` uses; a `ChildProcess` fits it. */
+export interface StdoutChild {
+  readonly pid?: number | undefined;
+  readonly exitCode: number | null;
+  readonly stdout: Readable | null;
+  on(event: "exit", cb: (code: number | null) => void): unknown;
+  on(event: "error", cb: (err: Error) => void): unknown;
+  kill(signal?: NodeJS.Signals): boolean;
+}
+
+/** Starts of a child whose output was gone when spawn() returned, before `readStdout` gives up. */
+const READ_ATTEMPTS = 3;
+
+/**
+ * The stdout of a short child, or undefined: it failed, did not exit with code 0, wrote more
+ * than `maxBytes`, or ran past `timeoutMs`.
+ *
+ * Bun can run a fast child to its end inside spawn() and emit "exit" and the end of stdout
+ * before a listener is attached (seen under load): the output is lost and no event comes.
+ * Such a child is started again, and the timeout ends the wait by itself.
+ */
+export async function readStdout(
+  start: () => StdoutChild,
+  timeoutMs: number,
+  maxBytes: number,
+): Promise<string | undefined> {
+  for (let attempt = 0; attempt < READ_ATTEMPTS; attempt++) {
+    let child: StdoutChild;
+    try {
+      child = start();
+    } catch {
+      return undefined;
+    }
+    child.on("error", () => {});
+    if (child.pid === undefined) return undefined;
+    if (child.stdout?.readableEnded) {
+      child.stdout.destroy();
+      continue;
+    }
+    return collect(child, timeoutMs, maxBytes);
+  }
+  return undefined;
+}
+
+function collect(child: StdoutChild, timeoutMs: number, maxBytes: number) {
+  return new Promise<string | undefined>((resolve) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    // undefined: still running; null: ended by a signal. An exit already known has no event.
+    let code: number | null | undefined = child.exitCode ?? undefined;
+    let ended = false;
+    let settled = false;
+    const finish = (out: string | undefined) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      child.stdout?.destroy();
+      resolve(out);
+    };
+    const fail = () => {
+      if (code === undefined) child.kill();
+      finish(undefined);
+    };
+    const settle = () => {
+      if (ended && code !== undefined)
+        finish(code === 0 ? Buffer.concat(chunks).toString("utf8") : undefined);
+    };
+    const timer = setTimeout(fail, timeoutMs);
+    if (!child.stdout) return fail();
+    child.on("error", fail);
+    child.on("exit", (c) => {
+      code = c;
+      settle();
+    });
+    child.stdout.on("error", fail);
+    child.stdout.on("data", (c: Buffer) => {
+      size += c.length;
+      if (size > maxBytes) return fail();
+      chunks.push(c);
+    });
+    child.stdout.on("end", () => {
+      ended = true;
+      settle();
+    });
+    // Closed without an end: the output is cut.
+    child.stdout.on("close", () => {
+      if (!ended) fail();
+    });
   });
+}
+
+function pipeStdout(cmd: string, args: string[], opts: { cwd?: string; env?: NodeJS.ProcessEnv }) {
+  return () => cpSpawn(cmd, args, { ...opts, stdio: ["ignore", "pipe", "ignore"] });
+}
+
+async function gitFileList(root: string): Promise<string[] | undefined> {
+  const stdout = await readStdout(
+    pipeStdout("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+      cwd: root,
+      // A repository named by the environment (a hook, a dotfiles setup) is not the root's own.
+      env: withoutGitRepoEnv(process.env),
+    }),
+    GIT_TIMEOUT_MS,
+    512 * 1024 * 1024,
+  );
+  const files = stdout?.split("\0").filter((p) => p !== "");
+  return files && files.length > 0 ? files : undefined;
 }
 
 const PS_TIMEOUT_MS = 2000;
 
-function processTreeRss(pids: readonly number[]): Promise<Map<number, number>> {
+async function processTreeRss(pids: readonly number[]): Promise<Map<number, number>> {
   const out = new Map<number, number>();
-  if (process.platform === "win32" || pids.length === 0) return Promise.resolve(out);
-  return new Promise((resolve) => {
-    execFile(
-      "ps",
-      ["-A", "-o", "pid=,ppid=,rss="],
-      { timeout: PS_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024 },
-      (err, stdout) => {
-        if (err) return resolve(out);
-        const rows = parsePs(stdout);
-        for (const pid of pids) {
-          const bytes = treeRss(rows, pid);
-          if (bytes !== undefined) out.set(pid, bytes);
-        }
-        resolve(out);
-      },
-    );
-  });
+  if (process.platform === "win32" || pids.length === 0) return out;
+  const stdout = await readStdout(
+    pipeStdout("ps", ["-A", "-o", "pid=,ppid=,rss="], {}),
+    PS_TIMEOUT_MS,
+    16 * 1024 * 1024,
+  );
+  if (stdout === undefined) return out;
+  const rows = parsePs(stdout);
+  for (const pid of pids) {
+    const bytes = treeRss(rows, pid);
+    if (bytes !== undefined) out.set(pid, bytes);
+  }
+  return out;
 }
 
 let stderrGuarded = false;

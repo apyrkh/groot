@@ -1,10 +1,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PassThrough } from "node:stream";
 import { detectRuntime } from "../src/runtime";
 import { createBunRuntime } from "../src/runtime/bun";
-import { createNodeRuntime } from "../src/runtime/node";
+import { createNodeRuntime, readStdout } from "../src/runtime/node";
 
 const rt = detectRuntime();
 const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-rt-")));
@@ -177,6 +180,107 @@ describe("runtime adapter: spawn", () => {
     });
     await new Promise((r) => p.onExit(() => r(null)));
     expect(out).toContain("done");
+  });
+});
+
+describe("runtime adapter: git file list", () => {
+  /** A child driven by the test: events come only when the test emits them. */
+  class FakeChild extends EventEmitter {
+    pid: number | undefined = 1;
+    stdout = new PassThrough();
+    exitCode: number | null = null;
+    killed = false;
+    kill() {
+      this.killed = true;
+      return true;
+    }
+  }
+
+  test("a child that ended inside spawn, before any listener, is started again", async () => {
+    // Bun under load: the exit and the end of stdout are already gone when spawn returns.
+    const ended = async () => {
+      const c = new FakeChild();
+      c.exitCode = 128;
+      c.stdout.resume().end();
+      await new Promise((r) => setTimeout(r, 0));
+      return c;
+    };
+    const live = new FakeChild();
+    const children = [await ended(), live];
+    let started = 0;
+    const out = readStdout(() => children[started++] as FakeChild, 5000, 1024);
+    live.stdout.end("a.ts\0");
+    live.emit("exit", 0);
+    expect(await out).toBe("a.ts\0");
+    expect(started).toBe(2);
+    // Three times in a row: no list, without a wait.
+    const gone = [await ended(), await ended(), await ended()];
+    let n = 0;
+    expect(await readStdout(() => gone[n++] as FakeChild, 5000, 1024)).toBeUndefined();
+    expect(n).toBe(3);
+  });
+
+  test("an exit known at spawn return, with stdout still open: the output is read", async () => {
+    const child = new FakeChild();
+    child.exitCode = 0;
+    let started = 0;
+    const out = readStdout(
+      () => {
+        started++;
+        return child;
+      },
+      5000,
+      1024,
+    );
+    child.stdout.end("a.ts\0");
+    expect(await out).toBe("a.ts\0");
+    expect(started).toBe(1);
+  });
+
+  test("the exit event waits for the end of stdout; a non-zero code is no output", async () => {
+    const child = new FakeChild();
+    const out = readStdout(() => child, 5000, 1024);
+    child.stdout.write("a.ts\0");
+    child.emit("exit", 0);
+    child.stdout.end("b.ts\0");
+    expect(await out).toBe("a.ts\0b.ts\0");
+    const failed = new FakeChild();
+    const none = readStdout(() => failed, 5000, 1024);
+    failed.stdout.end("fatal");
+    failed.emit("exit", 128);
+    expect(await none).toBeUndefined();
+  });
+
+  test("no exit event, too much output, no process or a broken pipe: undefined, the child is killed", async () => {
+    const silent = new FakeChild();
+    expect(await readStdout(() => silent, 50, 1024)).toBeUndefined();
+    expect(silent.killed).toBe(true);
+    const big = new FakeChild();
+    const out = readStdout(() => big, 5000, 4);
+    big.stdout.write("12345");
+    expect(await out).toBeUndefined();
+    expect(big.killed).toBe(true);
+    const missing = new FakeChild();
+    missing.pid = undefined;
+    expect(await readStdout(() => missing, 5000, 1024)).toBeUndefined();
+    const thrown = () => {
+      throw new Error("spawn failed");
+    };
+    expect(await readStdout(thrown, 5000, 1024)).toBeUndefined();
+    const broken = new FakeChild();
+    const cut = readStdout(() => broken, 5000, 1024);
+    broken.stdout.destroy(new Error("EIO"));
+    expect(await cut).toBeUndefined();
+    expect(broken.killed).toBe(true);
+  });
+
+  test("a folder outside any repository has no list; a repository lists its files", async () => {
+    const dir = join(base, "git");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "a.ts"), "");
+    expect(await rt.gitFileList(dir)).toBeUndefined();
+    expect(spawnSync("git", ["init", "-q"], { cwd: dir }).status).toBe(0);
+    expect(await rt.gitFileList(dir)).toEqual(["a.ts"]);
   });
 });
 
