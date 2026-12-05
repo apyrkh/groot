@@ -9,7 +9,7 @@ Low-token code navigation for CLI coding agents, by a real language server. One 
   - The top names the current build order (C8 for v0.2).
   - Part A has the v0.1 scope (done), with its build order in A8.
   - Part C has the locked v0.2 scope.
-  - Part B has the future vision, which is not committed.
+  - Part B has the roadmap after v0.7: a proposed order, not locked.
 - **`openspec/` (OpenSpec): how, and the state.**
   - Each build-order item is one change, on a branch with the same name.
   - An archived change is a done item.
