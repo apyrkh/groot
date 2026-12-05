@@ -1,0 +1,15 @@
+5 hits in 3 files
+src/Button.tsx
+  function Button (lines 3-5)
+    4: return <button className="btn-primary px-4">{formatTitle(props.title)}</button>;
+-- other files --
+index.html
+  div#cta (lines 17-17) in section.hero
+    17: <div id="cta"><button class="btn-primary">Go</button></div>
+src/app.css
+  .btn-primary (lines 9-12) in @layer components
+    9: .btn-primary {
+  .btn-primary:hover, .btn-primary:focus-visible (lines 27-30) in @media (min-width: 640px)
+    27: .btn-primary:hover,
+    28: .btn-primary:focus-visible {
+

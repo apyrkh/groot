@@ -1,0 +1,15 @@
+src/app.css — 13 symbols
+  1  @import "tailwindcss"
+  3  @theme
+    4  --color-brand
+    5  --font-display
+  8  @layer components
+    9  .btn-primary
+  15  @utility tab-4
+  19  .card
+    20  --card-gap
+    21  & .title
+  26  @media (min-width: 640px)
+    27  .btn-primary:hover, .btn-primary:focus-visible
+  33  @keyframes spin
+

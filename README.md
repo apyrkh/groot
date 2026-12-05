@@ -30,7 +30,7 @@ Any MCP client:
 { "mcpServers": { "groot": { "command": "npx", "args": ["-y", "groot-mcp"] } } }
 ```
 
-Built for TypeScript and JavaScript. Python and Java still work, but are frozen at their 0.6 level, with no new features. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`).
+Built for TypeScript and JavaScript. CSS, HTML and JSON files get `outline`, `at` and `grep` context from a bundled parser (no language server). Python and Java still work, but are frozen at their 0.6 level, with no new features. Needs Node 22+ or Bun (`"command": "bunx", "args": ["groot-mcp"]`).
 
 ## One API, two ways to send it
 
@@ -89,7 +89,7 @@ Over MCP, groot sends its instructions block to every client as the server `inst
 
 ````md
 ## Code navigation: `groot` (on PATH)
-`groot`: TypeScript and JavaScript code navigation by a real language server. Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.
+`groot`: TypeScript and JavaScript code navigation by a real language server (CSS, HTML, JSON: outline, at, grep). Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.
 - `groot def <name>` - the source of a function, class or type, not the whole file (instead of `cat`)
 - `groot def <name> --no-body` - only where it is defined
 - `groot def <name> <name> …` - several definitions in one call

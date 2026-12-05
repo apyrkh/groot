@@ -1,0 +1,6 @@
+src/app.css:11 → .btn-primary (lines 9-12) in @layer components (lines 8-13)
+    .btn-primary {
+      @apply px-4 py-2;
+      color: var(--color-brand);
+    }
+

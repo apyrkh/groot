@@ -1,0 +1,27 @@
+@import "tailwindcss" source("../src");
+@plugin "@tailwindcss/typography";
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark;
+}
+@source "../node_modules/@acme/ui";
+@source inline("{hover:,}bg-red-{50,{100..900..100},950}");
+@custom-variant dark (&:where(.dark, .dark *));
+.after-source { color: green; }
+
+@theme inline {
+  --*: initial;
+  --color-background: var(--background);
+  --font-sans: var(--font-geist-sans);
+}
+
+@utility content-auto {
+  content-visibility: auto;
+}
+
+.btn {
+  @variant hover {
+    color: red;
+  }
+}
+
+.last { color: blue; }

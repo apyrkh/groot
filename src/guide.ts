@@ -8,7 +8,7 @@ import type { LanguageProvider } from "./providers/types";
 export type InstructionsForm = "shell" | "mcp";
 
 /** Most tokens of one form (o200k_base as a proxy). */
-export const INSTRUCTIONS_BUDGET = 600;
+export const INSTRUCTIONS_BUDGET = 620;
 /** Most characters of the server's `instructions`: some clients cut longer ones. */
 export const SERVER_INSTRUCTIONS_MAX_CHARS = 3500;
 
@@ -20,8 +20,8 @@ export const INSTRUCTIONS_HEADER: Record<InstructionsForm, string> = {
 /** What groot is and when to use it: the line under the header. */
 export const INSTRUCTIONS_INTRO: Record<InstructionsForm, string> = {
   shell:
-    "`groot`: TypeScript and JavaScript code navigation by a real language server. Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.",
-  mcp: "The `groot` tool: TypeScript and JavaScript code navigation by a real language server. Use it when you know a symbol name, in subagents too. Put one of these command lines into `command`. It is not a shell: no pipes. `rename` and `mv` write files unless `--dry-run` is given.",
+    "`groot`: TypeScript and JavaScript code navigation by a real language server (CSS, HTML, JSON: outline, at, grep). Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.",
+  mcp: "The `groot` tool: TypeScript and JavaScript code navigation by a real language server (CSS, HTML, JSON: outline, at, grep). Use it when you know a symbol name, in subagents too. Put one of these command lines into `command`. It is not a shell: no pipes. `rename` and `mv` write files unless `--dry-run` is given.",
 };
 
 /** One line per usage form, `` `groot <form>` - what it does ``; then several matches; `--help` last. */

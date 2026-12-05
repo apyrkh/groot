@@ -3,7 +3,12 @@ import { CancelledError } from "../lsp/client";
 import { MissingFileError } from "../lsp/document-store";
 import type { Clock } from "../lsp/readiness";
 import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
-import type { EngineLocation, LanguageProvider } from "../providers/types";
+import type {
+  EngineLocation,
+  LanguageProvider,
+  StructureOutline,
+  StructureProvider,
+} from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
 import { type LoadBudget, SERVER_LOAD, SHELL_LOAD } from "./budget";
@@ -24,11 +29,12 @@ import {
   unknownToolText,
   untrackedNote,
 } from "./notes";
-import { join, type PathBase, resolve, shownPath } from "./paths";
+import { extname, join, type PathBase, resolve, shownPath } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry, type ServerPurpose } from "./registry";
 import { realFilePath } from "./root-key";
 import type { ProviderFound, ServerStatus, StatusSnapshot, StoppedStatus } from "./status";
+import { hasLongLine, STRUCTURE_MAX_BYTES } from "./text-files";
 import { anchorFile, type WarmResult, warmProjects } from "./workspace";
 import { type FileWrite, type WriteResult, writeAll } from "./write-files";
 
@@ -62,6 +68,15 @@ export interface ServerAccess {
   locate(input: PositionInput): Resolution;
 }
 
+/**
+ * A file of a structure-only language (see `StructureProvider`), read and parsed by groot, or
+ * why it got no structure: over `STRUCTURE_MAX_BYTES`, or a line over `LONG_LINE_CHARS`
+ * (minified or bundled, the rule of `grep` and `at`).
+ */
+export type StructureAccess =
+  | { path: string; text: string; outline: StructureOutline }
+  | { path: string; refused: { large: number } | { longLine: true } };
+
 /** A server for a whole workspace (no file given), with its projects warmed up. */
 export interface WorkspaceAccess {
   handle: ServerHandle;
@@ -82,6 +97,11 @@ export interface ToolContext {
    * holds diagnostics gets the server the provider names for them (it may be a second server).
    */
   server(file: string, opts?: { purpose?: ServerPurpose }): Promise<ServerAccess>;
+  /**
+   * The structure of a file that only a structure-only language reads, from groot's own parse;
+   * undefined when a language provider claims the file, or no structure provider does.
+   */
+  structure(file: string): Promise<StructureAccess | undefined>;
   /** Reads a UTF-8 file from disk without opening it in a server. Undefined if unreadable. */
   readText(path: string): Promise<string | undefined>;
   /** Decoded absolute path of a `file://` URI (compare paths, never URI strings). */
@@ -168,6 +188,8 @@ export interface ToolCoreDeps {
   runtime: Runtime;
   logger: Logger;
   providers: readonly LanguageProvider[];
+  /** Languages groot reads only the structure of, with no server. */
+  structures?: readonly StructureProvider[];
   /** The tool table. */
   tools: readonly ToolSpec[];
   idleMs?: number;
@@ -222,6 +244,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     runtime: deps.runtime,
     logger,
     providers: deps.providers,
+    ...(deps.structures ? { structures: deps.structures } : {}),
     ...(deps.idleMs !== undefined ? { idleMs: deps.idleMs } : {}),
     ...(deps.restartBackoffMs !== undefined ? { restartBackoffMs: deps.restartBackoffMs } : {}),
     ...(deps.clock ? { clock: deps.clock } : {}),
@@ -330,6 +353,15 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         engines: list,
       });
     }
+    for (const s of deps.structures ?? []) {
+      const { name, ...loc } = s.locate(deps.runtime);
+      out.push({
+        label: s.label,
+        settings: [],
+        structureOnly: true,
+        engines: [loc.found ? { name, role: "parser", ...loc } : { name, ...loc }],
+      });
+    }
     return out;
   }
 
@@ -369,6 +401,23 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       before.set(handle, run);
       return run;
     };
+    const readStructure = async (file: string): Promise<StructureAccess | undefined> => {
+      const abs = resolve(opts.root, file);
+      if (deps.providers.some((p) => p.languageIdFor(abs) !== undefined)) return undefined;
+      const ext = extname(abs);
+      const provider = deps.structures?.find((s) => s.extensions.includes(ext));
+      if (!provider) return undefined;
+      const path = await realFilePath(deps.runtime, abs);
+      const st = await deps.runtime.stat(path).catch(() => null);
+      const shown =
+        opts.cwd === undefined ? file : shownPath({ cwd: opts.cwd, root: opts.root }, abs);
+      if (!st) throw new Error(`file not found: ${shown}`);
+      if (!st.isFile) throw new Error(`not a file: ${shown}`);
+      if (st.size > STRUCTURE_MAX_BYTES) return { path, refused: { large: st.size } };
+      const text = await deps.runtime.readFile(path);
+      if (hasLongLine(text)) return { path, refused: { longLine: true } };
+      return { path, text, outline: await provider.outline(text, deps.runtime) };
+    };
     const settle = (handle: ServerHandle, ready: { ready: boolean; ms: number }) => {
       try {
         const state = ready.ready ? {} : notReady(handle, ready.ms);
@@ -390,6 +439,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         root: opts.root,
         signal,
         logger,
+        structure: (file) => readStructure(file),
         readText: (path) => deps.runtime.readFile(path).catch(() => undefined),
         fromFileUri: (uri) => deps.runtime.fromFileUri(uri),
         toFileUri: (path) => deps.runtime.toFileUri(path),

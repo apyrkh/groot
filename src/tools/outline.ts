@@ -1,9 +1,14 @@
 import { fileArg } from "../core/args";
 import { splitLines } from "../core/position";
 import type { ToolSpec } from "../core/tool-core";
-import type { LanguageProvider, OutlineSymbol } from "../providers/types";
+import type { LanguageProvider, OutlineSymbol, StructureNode } from "../providers/types";
 import type { LspRange } from "./common";
-import { formatOutline, OUTLINE_MAX_DEPTH, type OutlineNode } from "./format/outline";
+import {
+  formatOutline,
+  OUTLINE_MAX_DEPTH,
+  type OutlineNode,
+  structureRefused,
+} from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
 
 export interface DocumentSymbol {
@@ -201,6 +206,19 @@ export function toNodes(
   return sort(nodes);
 }
 
+/** Nodes of groot's own parse as outline nodes: no label, the name is the whole entry. */
+const fromStructure = (nodes: readonly StructureNode[]): OutlineNode[] =>
+  nodes.map((n) => ({
+    line: n.line,
+    startLine: n.startLine,
+    endLine: n.endLine,
+    startColumn: n.startColumn,
+    endColumn: n.endColumn,
+    label: "",
+    name: n.name,
+    children: fromStructure(n.children),
+  }));
+
 export const outlineTool: ToolSpec = {
   name: "outline",
   // documentSymbol needs only the file: measured equal without the readiness wait.
@@ -217,6 +235,23 @@ export const outlineTool: ToolSpec = {
     },
   ],
   async run(ctx, args) {
+    // A file only groot's own parser reads (CSS, HTML, JSON): no server.
+    const parsed = await ctx.structure(args.file as string);
+    if (parsed) {
+      const file = displayPath(ctx.base(await ctx.realpath(ctx.root)), parsed.path);
+      if ("refused" in parsed)
+        return { text: structureRefused(file, parsed.refused), isError: true };
+      const nodes = fromStructure(parsed.outline.nodes);
+      const places = parsed.outline.places;
+      return {
+        text: formatOutline({ file, nodes, depth: args.depth as number }),
+        data: {
+          path: parsed.path,
+          lines: splitLines(parsed.text),
+          nodes: places ? fromStructure(places) : nodes,
+        } satisfies OutlineData,
+      };
+    }
     const server = await ctx.server(args.file as string);
     if (!server.handle.caps.documentSymbol)
       return { text: "this language server has no outline support; read the file", isError: true };

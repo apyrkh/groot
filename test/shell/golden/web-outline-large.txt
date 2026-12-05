@@ -1,0 +1,1 @@
+big.json is over 2 MB (2.1 MB): no structure for it; find the place with groot grep, or read it in parts

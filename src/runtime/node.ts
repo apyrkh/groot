@@ -336,7 +336,28 @@ export function createNodeRuntime(): Runtime {
         dir = parent;
       }
     },
+    packageFile: (rel) => {
+      // Walk up from this file to the package root (`dist/..` or `src/runtime/../..`, the first
+      // folder with a package.json), never past it.
+      let dir = dirname(fileURLToPath(import.meta.url));
+      for (;;) {
+        const candidate = join(dir, rel);
+        if (existsSyncFile(candidate)) return candidate;
+        if (existsSyncFile(join(dir, "package.json"))) return undefined;
+        const parent = dirname(dir);
+        if (parent === dir) return undefined;
+        dir = parent;
+      }
+    },
   };
+}
+
+function existsSyncFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
 }
 
 function existsSyncDir(path: string): boolean {

@@ -1,0 +1,7 @@
+src/broken.css — 4 symbols
+  1  .header
+    4  .nav a
+    8  @media (max-width: 400px)
+    12  .footer
++1 nested → --depth 3
+

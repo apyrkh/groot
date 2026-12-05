@@ -1,7 +1,7 @@
 // Pure formatters of `groot grep`. Locked by golden tests.
 
 import { LONG_LINE_CHARS } from "../core/text-files";
-import { headOf } from "../tools/format/shared";
+import { headOf, symbolText as text } from "../tools/format/shared";
 import type { AtSymbol } from "./format";
 
 /** A source line is cut to this many characters around its first match, as `refs` snippets. */
@@ -81,8 +81,11 @@ const pathList = (paths: readonly string[]) =>
     ? paths.join(", ")
     : `${paths.slice(0, NOTE_PATHS).join(", ")} and ${paths.length - NOTE_PATHS} more`;
 
-/** The separator line before the files that are not TS/JS. */
-export const OTHER_FILES = "-- not TS/JS: text only --";
+/**
+ * The separator line before the files the code provider does not claim: the order starts again
+ * there (code files come first). Neutral text: some of those files have symbols too.
+ */
+export const OTHER_FILES = "-- other files --";
 
 /** A source line, trimmed and cut to `HIT_TEXT_MAX` around its first match. */
 export function hitText(hit: GrepHit): string {
@@ -100,8 +103,7 @@ export function hitText(hit: GrepHit): string {
   return `…${s.length > HIT_TEXT_MAX ? `${headOf(s, HIT_TEXT_MAX)}…` : s}`;
 }
 
-const symbolText = (s: AtSymbol) =>
-  `${s.label}${s.label === "constructor" && s.name === s.label ? "" : ` ${s.name}`}`;
+const symbolText = (s: AtSymbol) => text(s.label, s.name);
 
 function header(g: GrepGroup): string {
   if (!g.symbol) return "top level";
@@ -137,9 +139,7 @@ function noteLines(notes: GrepNotes): string[] {
       `(symbols for the first ${notes.unstructured.bound} TS/JS files only: hits in ${plural(notes.unstructured.files, "more file")} are shown without them)`,
     );
   if (notes.failed)
-    out.push(
-      `(no symbols for ${plural(notes.failed, "file")}: the language server gave none; their hits are shown without them)`,
-    );
+    out.push(`(no symbols for ${plural(notes.failed, "file")}; their hits are shown without them)`);
   if (notes.longLines && notes.longLines.length > 0)
     out.push(
       `(no symbols for ${plural(notes.longLines.length, "file")} with a line over ${LONG_LINE_CHARS} characters (minified or bundled): ${pathList(notes.longLines)}; their hits are shown without them)`,

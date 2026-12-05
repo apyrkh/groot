@@ -4,7 +4,7 @@ src/page.ts (3)
 src/router/path.ts (1)
 src/store.ts (2)
 src/utils/url.ts (1)
--- not TS/JS: text only --
+-- other files --
 docs/notes.md (1)
 +2 hits in 1 test file left out: add --tests
 

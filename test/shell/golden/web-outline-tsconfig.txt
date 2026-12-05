@@ -1,0 +1,8 @@
+tsconfig.json — 6 symbols
+  3  compilerOptions
+    4  jsx
+    5  strict
+    6  paths
+      7  @/*
+  10  include
+

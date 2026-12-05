@@ -286,6 +286,51 @@ export interface EngineLink {
   url: string;
 }
 
+/** One place of a file's structure, from groot's own parse (see `StructureProvider`). */
+export interface StructureNode {
+  /** The whole entry as shown (`.btn`, `@media (min-width: 640px)`, `main#app`, `scripts`). */
+  name: string;
+  /** 1-based line where the entry starts. */
+  line: number;
+  /** 1-based first and last line of the entry's whole range. */
+  startLine: number;
+  endLine: number;
+  /**
+   * 0-based UTF-16 column where the entry starts on `startLine`, and where it ends on `endLine`
+   * (exclusive): a grep hit on a line with several entries goes to the one around the match.
+   */
+  startColumn: number;
+  endColumn: number;
+  children: StructureNode[];
+}
+
+/** The structure of one file. */
+export interface StructureOutline {
+  /** The outline, nested. */
+  nodes: StructureNode[];
+  /**
+   * The places for `at` and `grep`, when they differ from `nodes` (for example a flat list of
+   * JSON keys named by their whole path). Missing: `nodes`.
+   */
+  places?: StructureNode[];
+}
+
+/**
+ * A language groot reads only the structure of: its own parser, no language server. Its files
+ * get `outline`, `at` and `grep` context; every other command says it is not available.
+ */
+export interface StructureProvider {
+  readonly id: string;
+  /** Display name, for example `CSS`. */
+  readonly label: string;
+  /** Extensions with the dot, lower case. */
+  readonly extensions: readonly string[];
+  /** Where its grammar is, for `groot status`. Loads nothing and never throws. */
+  locate(runtime: Runtime): EngineLocation & { name: string };
+  /** The structure of a file's text. Loads the parser on first use. */
+  outline(text: string, runtime: Runtime): Promise<StructureOutline>;
+}
+
 export interface LanguageProvider {
   /** Short id, used in the registry key and in the `[lsp:<id>]` log prefix. */
   readonly id: string;

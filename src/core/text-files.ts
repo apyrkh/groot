@@ -65,6 +65,12 @@ export async function readTextFile(
  */
 export const LONG_LINE_CHARS = 50_000;
 
+/**
+ * No structure from groot's own parse (CSS, HTML, JSON) for a file over this size: a parse of
+ * 8 MB costs about 1 s and 160 MB.
+ */
+export const STRUCTURE_MAX_BYTES = 2 * 1024 * 1024;
+
 /** True when some line of `text` is longer than `LONG_LINE_CHARS`. Linear in the text length. */
 export function hasLongLine(text: string): boolean {
   if (text.length <= LONG_LINE_CHARS) return false;
