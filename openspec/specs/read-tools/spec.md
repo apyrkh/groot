@@ -216,3 +216,29 @@ When a definition target of `lsp_definition` or `symbol_brief` is not a `file:` 
 #### Scenario: Engine without the hook
 - **WHEN** a TS engine returns a non-file URI
 - **THEN** the URI is shown as is, with no source line
+
+### Requirement: Text mentions in files no server reads
+When the provider of the server names extensions of files that can use its code but that no server of groot reads (see ts-provider "Files that use TS code and no server reads"), `lsp_references` SHALL scan those files of the root for the symbol name as a whole word (the same rule as the dependents step), with the file set of the text search (in a git work tree what git keeps; without the provider's ignored folders; up to the 1 MB file size limit). When at least one line matches, the answer SHALL end with one note `(also <N> text mentions in <M> <exts> files, not checked)` before the warming note, where `N` counts lines, `M` counts files, `<exts>` are the extensions of those files in alphabetical order joined by `/`, and `mention`/`file` are singular for 1. When the walk limit cut the scan, the note SHALL say `at least <N>`. The note SHALL NOT list the files or claim that the mentions are references. Without matches, or without such extensions, nothing SHALL be printed and no extra scan SHALL run.
+
+#### Scenario: A component used in Astro pages
+- **WHEN** `formatDate` is declared in `src/lib/date.ts`, used in `src/lib/feed.ts`, and named in 3 lines of 2 `.astro` files
+- **THEN** `groot refs formatDate` lists the reference in `src/lib/feed.ts` and ends with `(also 3 text mentions in 2 .astro files, not checked)`
+
+#### Scenario: No such files
+- **WHEN** the root has no `.astro`, `.vue`, `.svelte`, `.mdx` or `.html` file that holds the name
+- **THEN** the output is unchanged
+
+#### Scenario: Ignored folder
+- **WHEN** the only `.html` file with the name is under a gitignored folder or under `dist`
+- **THEN** no note is printed
+
+### Requirement: Implementations without nameless object literals
+`lsp_definition` with `kind: implementation` SHALL leave out a target that the provider names a nameless object literal (see ts-provider "Nameless object literals"), before paging and counting, and SHALL add one note `(<n> object literals without a name left out)` (`1 object literal`) when it left any out. A target in a file it cannot read, or outside a `file:` URI, SHALL stay. When every target was left out, the answer SHALL be `no implementations found for <symbol> at <line>:<col>` with the note.
+
+#### Scenario: A factory and a class
+- **WHEN** `Store` is implemented by `class MemoryStore implements Store` and by `return { get, set }` in `makeStore(): Store`
+- **THEN** `groot impl Store` prints `Store: 1 implementation`, the class, and `(1 object literal without a name left out)`
+
+#### Scenario: A typed constant
+- **WHEN** `export const nullStore: Store = { … }` implements `Store`
+- **THEN** it stays in the list
