@@ -3,7 +3,7 @@ import { CancelledError } from "../lsp/client";
 import { MissingFileError } from "../lsp/document-store";
 import type { Clock } from "../lsp/readiness";
 import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
-import type { LanguageProvider } from "../providers/types";
+import type { EngineLocation, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
 import { type LoadBudget, SERVER_LOAD, SHELL_LOAD } from "./budget";
@@ -25,7 +25,7 @@ import { join, type PathBase, resolve, shownPath } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry, type ServerPurpose } from "./registry";
 import { realFilePath } from "./root-key";
-import type { ServerStatus, StatusSnapshot, StoppedStatus } from "./status";
+import type { ProviderFound, ServerStatus, StatusSnapshot, StoppedStatus } from "./status";
 import { anchorFile, type WarmResult, warmProjects } from "./workspace";
 import { type FileWrite, type WriteResult, writeAll } from "./write-files";
 
@@ -104,6 +104,8 @@ export interface ToolContext {
   writeFiles(files: readonly FileWrite[]): Promise<WriteResult>;
   /** Read-only view of this process and its servers. Starts nothing and is not a use. */
   status(): Promise<StatusSnapshot>;
+  /** The engines of each language for the root, found on disk. Starts nothing. */
+  found(): Promise<ProviderFound[]>;
   /**
    * One server per language that has source files in the root. Each has the files open that
    * a workspace-wide query needs (see `warmProjects`) and is ready, or warming at the cap.
@@ -283,6 +285,39 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     };
   }
 
+  async function foundEngines(root: string): Promise<ProviderFound[]> {
+    const out: ProviderFound[] = [];
+    for (const provider of deps.providers) {
+      const ctx = { root, runtime: deps.runtime, logger };
+      const engines = await provider.engines(ctx).catch(() => []);
+      // Only engines that can tell where they are; a language without any is not listed.
+      if (!engines.some((e) => e.locate)) continue;
+      const list: ProviderFound["engines"] = [];
+      let served = false;
+      for (const e of engines) {
+        if (!e.locate) continue;
+        const name = e.name ?? e.id;
+        const loc = await e.locate(ctx).catch(
+          (err: unknown): EngineLocation => ({
+            found: false,
+            checked: [err instanceof Error ? err.message : String(err)],
+          }),
+        );
+        if (!loc.found) list.push({ name, ...loc });
+        else {
+          list.push({ name, role: served ? "fallback" : "first", ...loc });
+          served = true;
+        }
+      }
+      out.push({
+        label: provider.label,
+        settings: [...(provider.envSettings ?? [])],
+        engines: list,
+      });
+    }
+    return out;
+  }
+
   async function run(name: string, rawArgs: unknown, opts: RunOptions): Promise<ToolResult> {
     const signal = opts.signal ?? never;
     const leases: Lease[] = [];
@@ -349,6 +384,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           return st?.isDirectory ? "dir" : st ? "file" : undefined;
         },
         status,
+        found: () => foundEngines(opts.root),
         async uncancellable(phase) {
           if (signal.aborted) throw new CancelledError();
           shielded++;

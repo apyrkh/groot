@@ -1,4 +1,11 @@
-import type { ServerStatus, StatusSnapshot, StoppedStatus, StopReason } from "../../core/status";
+import type {
+  EngineFound,
+  ProviderFound,
+  ServerStatus,
+  StatusSnapshot,
+  StoppedStatus,
+  StopReason,
+} from "../../core/status";
 import { joinLines } from "./shared";
 
 const MB = 1024 * 1024;
@@ -8,6 +15,21 @@ function showRoot(root: string, home: string | undefined): string {
   if (!home) return root;
   if (root === home) return "~";
   return root.startsWith(`${home}/`) ? `~${root.slice(home.length)}` : root;
+}
+
+/**
+ * Paths in a text: below the root they are relative to it, else the home directory is `~`.
+ * Works inside a longer text (`GROOT_TS_SERVER_PATH=/a (does not exist)`).
+ */
+function showPath(text: string, root: string | undefined, home: string | undefined): string {
+  // Only where a path starts (text start, `=`, space or `(`), never in the middle of one.
+  const at = (dir: string, to: string, s: string) =>
+    s.replace(
+      new RegExp(`(^|[=\\s(])${dir.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")}/`, "g"),
+      `$1${to}`,
+    );
+  const rel = root && root !== "/" ? at(root, "", text) : text;
+  return home && home !== "/" ? at(home, "~/", rel) : rel;
 }
 
 function showRss(bytes: number | undefined): string {
@@ -66,19 +88,50 @@ function stoppedLine(s: StoppedStatus, home: string | undefined): string {
 
 const NONE = "no language servers running (one starts on the first call for a file)";
 
+function foundLine(e: EngineFound, root: string | undefined, home: string | undefined): string {
+  if (!e.found) {
+    const head = `  ${e.name}  not found · checked ${e.checked.map((c) => showPath(c, root, home)).join(", ")}`;
+    return e.install ? `${head} · get it: ${e.install}` : head;
+  }
+  const parts = [e.role ?? "found", ...(e.detail ? [e.detail] : []), e.source];
+  return `  ${e.name}  ${parts.join(" · ")} · ${showPath(e.path, root, home)}`;
+}
+
+function foundLines(
+  p: ProviderFound,
+  root: string | undefined,
+  home: string | undefined,
+): string[] {
+  const head = p.settings.length > 0 ? `${p.label} (set: ${p.settings.join(" ")})` : p.label;
+  return [head, ...p.engines.map((e) => foundLine(e, root, home))];
+}
+
 export function formatStatus(snap: StatusSnapshot): string {
   const lines = [
-    `groot-mcp ${snap.version} · pid ${snap.pid} · ${snap.runtime} ${snap.runtimeVersion}`,
+    snap.oneShot
+      ? `groot ${snap.version} · ${snap.runtime} ${snap.runtimeVersion}`
+      : `groot-mcp ${snap.version} · pid ${snap.pid} · ${snap.runtime} ${snap.runtimeVersion}`,
   ];
-  if (snap.servers.length === 0) lines.push(NONE);
-  else {
-    const sorted = [...snap.servers].sort(
-      (a, b) =>
-        (a.root < b.root ? -1 : a.root > b.root ? 1 : 0) || a.language.localeCompare(b.language),
-    );
-    for (const s of sorted) lines.push(serverLine(s, snap.home));
+  // A one-shot process has no running servers to show: it starts none for this call.
+  if (!snap.oneShot) {
+    if (snap.servers.length === 0) lines.push(NONE);
+    else {
+      const sorted = [...snap.servers].sort(
+        (a, b) =>
+          (a.root < b.root ? -1 : a.root > b.root ? 1 : 0) || a.language.localeCompare(b.language),
+      );
+      for (const s of sorted) lines.push(serverLine(s, snap.home));
+    }
+    const stopped = [...(snap.stopped ?? [])].sort((a, b) => a.ageMs - b.ageMs);
+    for (const s of stopped) lines.push(stoppedLine(s, snap.home));
   }
-  const stopped = [...(snap.stopped ?? [])].sort((a, b) => a.ageMs - b.ageMs);
-  for (const s of stopped) lines.push(stoppedLine(s, snap.home));
+  if (snap.found) {
+    lines.push(
+      snap.found.length === 0
+        ? "no language server is known for this project"
+        : `language servers for ${showRoot(snap.root ?? "?", snap.home)} (found, not started):`,
+    );
+    for (const p of snap.found) lines.push(...foundLines(p, snap.root, snap.home));
+  }
   return joinLines(lines);
 }

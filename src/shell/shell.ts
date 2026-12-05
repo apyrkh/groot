@@ -204,6 +204,7 @@ export const COMMANDS: Record<string, CommandSpec> = {
     flags: ["dry-run"],
   },
   mv: { required: 2, optional: 0, usage: "groot mv <from> <to> [--dry-run]", flags: ["dry-run"] },
+  status: { required: 0, optional: 0, usage: "groot status", flags: [] },
   instructions: { required: 0, optional: 0, usage: "groot instructions [--mcp]", flags: ["mcp"] },
 };
 
@@ -825,6 +826,8 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
         dryRun: p.flags.has("dry-run"),
       });
     }
+    case "status":
+      return run("groot_status", {});
     case "mv": {
       const [from, to] = rest as [string, string];
       const f = await file(from);

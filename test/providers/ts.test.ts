@@ -129,6 +129,93 @@ describe("TS provider: files", () => {
   });
 });
 
+describe("TS engines: locate", () => {
+  /** The `locate` answer of each engine the provider lists for a root. */
+  async function locateAll(
+    opts: { engine?: string; serverPath?: string },
+    root: string,
+    over: Partial<Runtime> = {},
+  ) {
+    const p = createTsProvider({ logger: quiet, ...opts });
+    const c = ctxFor(root, over);
+    const out: Record<string, unknown> = {};
+    for (const e of await p.engines(c.ctx)) out[e.id] = await e.locate?.(c.ctx);
+    return out;
+  }
+
+  test("project TypeScript 7 and project ts-ls: where from, which TypeScript", async () => {
+    const root = newRoot();
+    putTs(root, "7.0.2", false);
+    put(join(root, "node_modules/typescript/bin/tsc"), "");
+    const bin = join(root, "node_modules/.bin/typescript-language-server");
+    put(bin, "", 0o755);
+    const got = await locateAll({}, root);
+    expect(got.tsgo).toMatchObject({ found: true, source: "project", detail: "TS 7.0.2" });
+    // No platform package in the fixture: the script runs under groot's own runtime.
+    expect((got.tsgo as { path: string }).path).toBe(join(root, "node_modules/typescript/bin/tsc"));
+    expect(got["ts-ls"]).toEqual({
+      found: true,
+      source: "project",
+      path: bin,
+      detail: expect.stringMatching(/^TS 6\.\d+\.\d+ \(bundled\)$/),
+    });
+  });
+
+  test("PATH and bundled", async () => {
+    const onPath = join(base, "ls-on-path");
+    const root = newRoot();
+    expect(
+      (await locateAll({ engine: "ts-ls" }, root, { which: async () => onPath }))["ts-ls"],
+    ).toMatchObject({ found: true, source: "PATH", path: onPath });
+    const bundled = (await locateAll({ engine: "ts-ls" }, root))["ts-ls"] as {
+      source: string;
+      path: string;
+    };
+    expect(bundled.source).toBe("bundled");
+    // The script, not the runtime that starts it.
+    expect(bundled.path).toContain("node_modules/typescript-language-server");
+    const tsgo = (await locateAll({}, root)).tsgo as { source: string; detail: string };
+    expect(tsgo).toMatchObject({ source: "bundled", detail: expect.stringMatching(/^TS 7\./) });
+  });
+
+  test("an override variable is the source, and a wrong one is not found without an install hint", async () => {
+    const override = join(base, "ls-override");
+    put(override, "", 0o755);
+    expect((await locateAll({ serverPath: override }, newRoot()))["ts-ls"]).toMatchObject({
+      found: true,
+      source: "env",
+      path: override,
+    });
+    const wrong = join(base, "no-such-server");
+    expect((await locateAll({ serverPath: wrong }, newRoot()))["ts-ls"]).toEqual({
+      found: false,
+      checked: [`GROOT_TS_SERVER_PATH=${wrong} (does not exist)`],
+    });
+  });
+
+  test("not found: the places checked and how to get it", async () => {
+    const root = newRoot();
+    expect((await locateAll({ engine: "vtsls" }, root)).vtsls).toEqual({
+      found: false,
+      checked: ["GROOT_TS_SERVER_PATH (unset)", `${root}/node_modules/.bin`, "PATH"],
+      install: "npm i -D @vtsls/language-server",
+    });
+    const none = { resolvePackageDir: () => undefined };
+    expect((await locateAll({}, root, none)).tsgo).toEqual({
+      found: false,
+      checked: [`node_modules/typescript in and under ${root}`, "PATH", "bundled typescript-7"],
+      install: "npm i -D typescript@7",
+    });
+  });
+
+  test("environment settings are listed, and only the set ones", () => {
+    expect(createTsProvider({ logger: quiet }).envSettings).toEqual([]);
+    expect(
+      createTsProvider({ logger: quiet, engine: "vtsls", serverPath: "/x/y" }).envSettings,
+    ).toEqual(["GROOT_TS_ENGINE=vtsls", "GROOT_TS_SERVER_PATH=/x/y"]);
+  });
+});
+
 describe("TS engines", () => {
   test("default is tsgo with the ts-ls fallback, vtsls is opt-in, unknown warns and uses the default", async () => {
     const lines: string[] = [];

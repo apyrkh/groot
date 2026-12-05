@@ -211,10 +211,34 @@ export interface StartCheckInput {
   startFile?: string;
 }
 
+/**
+ * Where an engine's server binary is for a root, found without starting it (`Engine.locate`):
+ * what `groot status` shows.
+ */
+export type EngineLocation =
+  | {
+      found: true;
+      /** Where it came from: `project`, `PATH`, `bundled` or `env` (an override variable). */
+      source: string;
+      /** The file that starts (the script, when it runs under groot's own runtime). */
+      path: string;
+      /** Version and more, for example `TS 7.0.2`; missing when it is not cheap to know. */
+      detail?: string;
+    }
+  | {
+      found: false;
+      /** The places looked at, in order. */
+      checked: string[];
+      /** One line: how to get it. */
+      install?: string;
+    };
+
 export interface Engine {
   readonly id: string;
   /** Display name for `groot_status`; the id is shown when missing. */
   readonly name?: string;
+  /** Finds the binary like `prepare` does, but starts nothing and never throws. */
+  locate?(ctx: EngineContext): Promise<EngineLocation>;
   /** Finds the binary and settings. Throws an Error with a one-line message if it cannot. */
   prepare(ctx: EngineContext): Promise<EngineSetup>;
 }
@@ -273,6 +297,8 @@ export interface LanguageProvider {
   readonly label: string;
   /** The servers that may serve this language, with their official links. */
   readonly engineLinks: readonly EngineLink[];
+  /** Settings from the environment that change the engine choice, as `NAME=value`, for `groot status`. */
+  readonly envSettings?: readonly string[];
   /** LSP languageId for a file path, or undefined if the provider does not claim it. */
   languageIdFor(path: string): string | undefined;
   /**

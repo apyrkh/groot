@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import type { ServerStatus, StatusSnapshot, StoppedStatus } from "../../src/core/status";
+import type {
+  ProviderFound,
+  ServerStatus,
+  StatusSnapshot,
+  StoppedStatus,
+} from "../../src/core/status";
 import { formatDefinition } from "../../src/tools/format/definition";
 import {
   type FileSection,
@@ -581,6 +586,83 @@ describe("formatStatus", () => {
           ts({ root: "/Users/me/a", state: "restarting", rssBytes: 100 * MB, idleMs: 3_700_000 }),
         ),
       ),
+    ));
+  const foundTs: ProviderFound = {
+    label: "TypeScript",
+    settings: [],
+    engines: [
+      {
+        name: "tsgo",
+        role: "first",
+        found: true,
+        source: "project",
+        path: "/Users/me/repo/node_modules/@typescript/typescript-darwin-arm64/lib/tsc",
+        detail: "TS 7.0.2",
+      },
+      {
+        name: "typescript-language-server",
+        role: "fallback",
+        found: true,
+        source: "bundled",
+        path: "/Users/me/.npm/groot-mcp/node_modules/typescript-language-server/lib/cli.mjs",
+        detail: "TS 6.0.3 (bundled)",
+      },
+    ],
+  };
+  const shellSnap = (found: ProviderFound[]): StatusSnapshot => ({
+    ...head,
+    servers: [],
+    oneShot: true,
+    root: "/Users/me/repo",
+    found,
+  });
+  test("a root name inside another path is not cut out of it", () => {
+    const p = {
+      ...foundTs,
+      engines: [
+        { name: "tsgo", found: true as const, source: "project", path: "/home/u/proj/x/tsc" },
+      ],
+    };
+    const out = formatStatus({ ...shellSnap([p]), root: "/proj", home: "/Users/me" });
+    expect(out).toContain("/home/u/proj/x/tsc");
+  });
+  test("one-shot: no pid, no session, the found engines", () =>
+    expectGolden("fmt-status-found", formatStatus(shellSnap([foundTs]))));
+  test("one-shot: a missing engine, a setting, a wrong override", () =>
+    expectGolden(
+      "fmt-status-found-missing",
+      formatStatus(
+        shellSnap([
+          {
+            label: "TypeScript",
+            settings: ["GROOT_TS_ENGINE=vtsls"],
+            engines: [
+              {
+                name: "vtsls",
+                found: false,
+                checked: [
+                  "GROOT_TS_SERVER_PATH (unset)",
+                  "/Users/me/repo/node_modules/.bin",
+                  "PATH",
+                ],
+                install: "npm i -D @vtsls/language-server",
+              },
+              {
+                name: "other",
+                found: false,
+                checked: ["GROOT_TS_SERVER_PATH=/Users/me/x (does not exist)"],
+              },
+            ],
+          },
+        ]),
+      ),
+    ));
+  test("one-shot: no language server known", () =>
+    expectGolden("fmt-status-found-none", formatStatus(shellSnap([]))));
+  test("a session shows the running servers, then the found engines", () =>
+    expectGolden(
+      "fmt-status-session-found",
+      formatStatus({ ...snap(ts()), root: "/Users/me/repo", found: [foundTs] }),
     ));
   const stopped = (over: Partial<StoppedStatus>): StoppedStatus => ({
     language: "ts",

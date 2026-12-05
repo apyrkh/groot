@@ -1,0 +1,5 @@
+groot 0.2.0 · node 24.11.0
+language servers for ~/repo (found, not started):
+TypeScript (set: GROOT_TS_ENGINE=vtsls)
+  vtsls  not found · checked GROOT_TS_SERVER_PATH (unset), node_modules/.bin, PATH · get it: npm i -D @vtsls/language-server
+  other  not found · checked GROOT_TS_SERVER_PATH=~/x (does not exist)

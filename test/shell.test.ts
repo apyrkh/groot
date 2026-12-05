@@ -52,6 +52,33 @@ describe("groot bin", () => {
     expect(run("--version")).toEqual({ out: `groot ${pkg.version}\n`, err: "", code: 0 });
   });
 
+  test("status resolves the engines and starts no server", () => {
+    const res = run("status");
+    expect(res.code).toBe(0);
+    expect(res.err).toBe("");
+    const lines = res.out.split("\n");
+    // One-shot header: no pid, and no running-server part.
+    expect(lines[0]).toMatch(/^groot \d+\.\d+\.\d+ · (node|bun) \S+$/);
+    expect(lines[1]).toMatch(/^language servers for .* \(found, not started\):$/);
+    expect(lines[2]).toBe("TypeScript");
+    expect(lines[3]).toMatch(/^ {2}tsgo {2}first · TS 7\.\d+\.\d+ · (project|PATH|bundled) · \S+$/);
+    expect(lines[4]).toMatch(/^ {2}typescript-language-server {2}fallback · TS \d/);
+    expect(res.out).not.toContain("pid");
+    expect(res.out).not.toContain("running");
+  });
+
+  test("status names a wrong override and does not suggest an install", () => {
+    const res = spawnSync("node", [groot, "status"], {
+      cwd: fx.dir,
+      encoding: "utf8",
+      env: { ...process.env, GROOT_TS_SERVER_PATH: "/no/such/server" },
+    });
+    expect(res.stdout).toContain("TypeScript (set: GROOT_TS_SERVER_PATH=/no/such/server)");
+    expect(res.stdout).toContain(
+      "not found · checked GROOT_TS_SERVER_PATH=/no/such/server (does not exist)\n",
+    );
+  });
+
   test("a reader that stops early is not a crash", () => {
     // `true` exits before groot writes, so the write hits a closed pipe.
     const res = spawnSync("sh", ["-c", `node "${groot}" --help | true`], {

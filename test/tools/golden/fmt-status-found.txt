@@ -1,0 +1,5 @@
+groot 0.2.0 · node 24.11.0
+language servers for ~/repo (found, not started):
+TypeScript
+  tsgo  first · TS 7.0.2 · project · node_modules/@typescript/typescript-darwin-arm64/lib/tsc
+  typescript-language-server  fallback · TS 6.0.3 (bundled) · bundled · ~/.npm/groot-mcp/node_modules/typescript-language-server/lib/cli.mjs
