@@ -606,6 +606,7 @@ async function atCommand(
   };
   const items: (ShellOutput | AtFound)[] = [];
   const byKey = new Map<string, AtFound>();
+  const longLines = new Map<string, boolean>();
   for (const arg of args) {
     if (deps.signal?.aborted) break; // a cancelled call stops between targets
     const m = FILE_LINE.exec(arg);
@@ -621,7 +622,12 @@ async function atCommand(
       continue;
     }
     // No symbols for a minified or bundled file (see `LONG_LINE_CHARS`).
-    if (hasLongLine((await deps.readText(abs)) ?? "")) {
+    let long = longLines.get(abs);
+    if (long === undefined) {
+      long = hasLongLine((await deps.readText(abs)) ?? "");
+      longLines.set(abs, long);
+    }
+    if (long) {
       items.push(fail(atLongLine(q(typed), LONG_LINE_CHARS)));
       continue;
     }

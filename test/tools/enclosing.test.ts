@@ -297,11 +297,26 @@ describe("toNodes on a very long line", () => {
     expect(labelLines([line])).toEqual([line]);
   });
 
-  test("the window is LABEL_LINE_CHARS long at both ends of a long line", () => {
-    const line = `const a = 1;${"x".repeat(5000)}const z = 2;`;
+  test("the window holds the name at both ends of a long line", () => {
+    const line = `const a = 1; ${"x".repeat(5000)} const z = 2;`;
     expect(labelLine(line, 6).startsWith("const a = 1;")).toBe(true);
     expect(labelLine(line, line.length - 6).endsWith("const z = 2;")).toBe(true);
     expect(labelLine(line, 6)).toHaveLength(LABEL_LINE_CHARS);
-    expect(labelLine(line, line.length - 6)).toHaveLength(LABEL_LINE_CHARS);
+    expect(labelLine(line, line.length - 6).length).toBeLessThanOrEqual(LABEL_LINE_CHARS);
+  });
+});
+
+describe("labelLine: a cut inside a word", () => {
+  test("moves to the word's end, so the cut part does not start the window", () => {
+    // The window starts at LABEL_LINE_CHARS / 2 before the name: inside `xconst`.
+    const half = LABEL_LINE_CHARS / 2;
+    const head = `${"y".repeat(half - 1)}x`;
+    const pattern = `const { ${"b".repeat(half - "const { ".length - 1)},f } = g;`;
+    const line = `${head}${pattern}${"y".repeat(LABEL_LINE_CHARS)}`;
+    const column = line.indexOf(",f }") + 1;
+    expect(column - half).toBe(head.length);
+    const window = labelLine(line, column);
+    expect(window.startsWith("const")).toBe(false);
+    expect(window.startsWith("{ ")).toBe(true);
   });
 });
