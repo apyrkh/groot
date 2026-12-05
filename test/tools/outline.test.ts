@@ -34,6 +34,19 @@ const n = (
   children: OutlineNode[] = [],
 ): OutlineNode => ({ line, startLine: line, endLine: line, label, name, children });
 
+/** An interface that extends two others, its head over several lines. */
+const CARD = `interface Base { label: string }
+interface Themed<T> { theme: T }
+export interface CardProps
+  extends Base,
+    Themed<string> {
+  title: string;
+}
+export function card(props: CardProps) {
+  return props.title;
+}
+`;
+
 describe("formatOutline", () => {
   const tree = [
     n(12, "interface", "ParseOptions"),
@@ -337,6 +350,7 @@ describe("outline on the TS fixtures", () => {
       const fx = copyFixture("single");
       writeFileSync(`${fx.dir}/src/react.ts`, REACT_STUB);
       writeFileSync(`${fx.dir}/src/TodoList.tsx`, COMPONENT);
+      writeFileSync(`${fx.dir}/src/card.ts`, CARD);
       const core = createToolCore({
         runtime,
         logger,
@@ -355,15 +369,21 @@ describe("outline on the TS fixtures", () => {
         await call("lsp_hover", { file, line: 59, symbol: "props" }),
         await call("lsp_hover", { file, line: 19, symbol: "FilterProps" }),
         await call("lsp_hover", { file, line: 3, symbol: "Todo" }),
+        await call("lsp_hover", { file: "src/card.ts", line: 8, symbol: "props" }),
       ];
     }
-    const [outline, depth3, hoverName, hoverParam, hoverAlias, hoverTodo] = texts.tsgo as string[];
+    const [outline, depth3, hoverName, hoverParam, hoverAlias, hoverTodo, hoverCard] =
+      texts.tsgo as string[];
     expectGolden("tsx-outline", outline as string);
     expectGolden("tsx-outline-depth3", depth3 as string);
     expectGolden("tsx-hover-interface", hoverName as string);
     expectGolden("tsx-hover-param", hoverParam as string);
     expect(hoverAlias).not.toContain("member");
     expect(hoverTodo).toContain("2 members of Todo, src/TodoList.tsx:3");
+    // An interface that extends others: its own members, and the head says what it extends.
+    expect(hoverCard).toBe(
+      "(parameter) props: CardProps\n1 own member of CardProps extends Base, Themed<string>, src/card.ts:3\n  6  title: string;",
+    );
     expect(texts["ts-ls"]).toEqual(texts.tsgo as string[]);
   }, 90_000);
 

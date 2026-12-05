@@ -10,6 +10,8 @@ export const MEMBER_MAX_CHARS = 120;
 export interface HoverMembers {
   /** The interface's name (the type of a value may not say it), its file as shown to the agent, and the 1-based line of its name. */
   name: string;
+  /** The declaration text between the name and the body (`extends A, B`), when there is one. */
+  head?: string;
   file: string;
   line: number;
   /** `text` is the member's declaration; `multiline` when it goes on past `text`. */
@@ -68,7 +70,12 @@ export function formatHover(input: HoverInput): string {
 
 function memberLines(m: HoverMembers): string[] {
   const n = m.members.length;
-  const out = [`${n} member${n === 1 ? "" : "s"} of ${m.name}, ${m.file}:${m.line}`];
+  // With a head (`extends A, B`) the list is not all: "own" members, and the head says where
+  // the others come from.
+  const of = m.head
+    ? `own member${n === 1 ? "" : "s"} of ${m.name}${m.head.startsWith("<") ? "" : " "}${m.head}`
+    : `member${n === 1 ? "" : "s"} of ${m.name}`;
+  const out = [`${n} ${of}, ${m.file}:${m.line}`];
   let last = 0;
   for (const x of m.members.slice(0, HOVER_MAX_MEMBERS)) {
     // Members on one line (`{ x: number; y: number }`): the line once.
