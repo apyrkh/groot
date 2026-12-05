@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
-import { tsOutlineLabel } from "../../src/providers/ts/outline";
+import { tsOutlineLabel, tsOutlineLocal } from "../../src/providers/ts/outline";
 import { detectRuntime } from "../../src/runtime";
 import { readTools } from "../../src/tools";
 import {
@@ -17,7 +17,7 @@ import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
 import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
-import { SHAPES } from "./outline-shapes";
+import { COMPONENT, REACT_STUB, SHAPES } from "./outline-shapes";
 
 const runtime = { ...detectRuntime(), writeStderr: () => {} };
 const logger = createLogger(runtime, "error");
@@ -86,6 +86,83 @@ describe("formatOutline", () => {
       formatOutline({ file: "a.ts", nodes: [], depth: 2, notes: ["(server warming up)"] }),
     ).toBe("a.ts — no symbols\n(server warming up)");
   });
+  test("siblings declared on one line share a line; the count and the cap count symbols", () => {
+    const tree = [
+      n(1, "function", "List", [
+        n(2, "const", "a"),
+        n(2, "const", "setA"),
+        n(3, "const", "b"),
+        n(3, "function", "onB"),
+      ]),
+    ];
+    expect(formatOutline({ file: "a.tsx", nodes: tree, depth: 2 })).toBe(
+      "a.tsx — 5 symbols\n  1  function List\n    2  const a, setA\n    3  const b\n    3  function onB",
+    );
+    // With children listed, a symbol keeps its own line.
+    const kids = [n(4, "const", "x", [n(5, "property", "p")]), n(4, "const", "y")];
+    expect(formatOutline({ file: "a.ts", nodes: kids, depth: 2 }).split("\n")).toHaveLength(4);
+    // At the last level the children are not listed: the two share a line and are counted.
+    expect(formatOutline({ file: "a.ts", nodes: kids, depth: 1 })).toBe(
+      "a.ts — 2 symbols\n  4  const x, y\n+1 nested → --depth 2",
+    );
+    const pairs = Array.from({ length: OUTLINE_MAX_LINES + 5 }, (_, i) => [
+      n(i + 1, "const", `a${i}`),
+      n(i + 1, "const", `b${i}`),
+    ]).flat();
+    const text = formatOutline({ file: "big.ts", nodes: pairs, depth: 1 }).split("\n");
+    expect(text[0]).toBe(`big.ts — ${2 * (OUTLINE_MAX_LINES + 5)} symbols`);
+    expect(text.at(-1)).toBe("+10 more symbols from line 301 → read from there");
+  });
+});
+
+describe("tsOutlineLocal", () => {
+  const keep = (line: string, name: string, label: string, parent = "function", more = []) =>
+    tsOutlineLocal({ kind: 13, name, line, lines: [line, ...more], index: 0, parent }, label);
+  test("named inner functions stay, made-up callback names do not", () => {
+    expect(keep("  function handleSubmit(e) {", "handleSubmit", "function")).toBe(true);
+    expect(keep("  const onKey = (e) => {", "onKey", "function")).toBe(true);
+    expect(keep("  handleClick = () => {", "handleClick", "method", "method")).toBe(true);
+    expect(keep("  {items.map((t) => (", "items.map() callback", "function")).toBe(false);
+    expect(keep("  <b onClick={() => 1} />", "<function>", "function")).toBe(false);
+    expect(keep("  fetch(u).then(() => {", "then() callback", "function")).toBe(false);
+  });
+  test("hook values and statement hook callbacks stay", () => {
+    expect(keep('  const [query, setQuery] = useState("");', "setQuery", "const")).toBe(true);
+    expect(keep("  const ref = React.useRef<T>(null);", "ref", "const")).toBe(true);
+    expect(keep("  const data = await use3d(x);", "data", "const")).toBe(true);
+    expect(keep("  useEffect(() => {", "useEffect() callback", "function")).toBe(true);
+    expect(
+      keep("  React.useLayoutEffect(() => {", "React.useLayoutEffect() callback", "function"),
+    ).toBe(true);
+    // A hook callback under a hook value: the value is the target.
+    expect(
+      keep("  const v = useMemo(() => 1, []);", "useMemo() callback", "function", "const"),
+    ).toBe(false);
+    const at = (lines: string[], index: number, name: string) =>
+      tsOutlineLocal(
+        { kind: 13, name, line: lines[index] as string, lines, index, parent: "function" },
+        "const",
+      );
+    expect(at(["  const {", "    current,", "  } = useRef(null);"], 1, "current")).toBe(true);
+    expect(at(["  const {", "    size = 1,", "    page,", "  } = useX();"], 2, "page")).toBe(true);
+    // Review cases: a default value, a type with an arrow, a chain of names.
+    expect(keep("  const { data = [], isLoading } = useQuery(q);", "data", "const")).toBe(true);
+    expect(keep("  const cb: Ref<() => void> = useRef(noop);", "cb", "const")).toBe(true);
+    expect(keep("  const { data } = trpc.post.list.useQuery();", "data", "const")).toBe(true);
+  });
+  test("other locals stay out", () => {
+    expect(keep("  const total = items.length;", "total", "const")).toBe(false);
+    expect(keep("  const user = useful(x);", "user", "const")).toBe(false);
+    expect(keep("  let n;", "n", "let", "function", ["  n = useFoo();"] as never)).toBe(false);
+    expect(keep("  class Local {}", "Local", "class")).toBe(false);
+    // No semicolons: a hook on the next statement is not this name's value.
+    expect(
+      keep("  let timer", "timer", "let", "function", ["  const r = useRef(0)"] as never),
+    ).toBe(false);
+    expect(
+      keep("  const { a } = props", "a", "const", "function", ["  const [b] = useX()"] as never),
+    ).toBe(false);
+  });
 });
 
 describe("tsOutlineLabel", () => {
@@ -118,6 +195,11 @@ describe("tsOutlineLabel", () => {
       "function",
     );
   });
+  test("a name of a pattern with default values is labelled by its keyword", () => {
+    expect(label("  const { data = [], isLoading } = useQuery();", "isLoading")).toBe("const");
+    expect(labelIn(["  let {", "    size = 1,", "    page,"], "page")).toBe("let");
+    expect(labelIn(["  const { a } = b", "    page,"], "page")).toBeUndefined();
+  });
   test("a function value whose parameters span lines is a function", () => {
     const lines = [
       "export const setMetric: SetMetric = (",
@@ -144,6 +226,13 @@ describe("tsOutlineLabel", () => {
     expect(label("  static count = 0;", "count", 7)).toBeUndefined();
     expect(label("  onKey: (e: Event) => void;", "onKey", 7)).toBeUndefined();
     expect(label("  constructor(public msg: string) {", "msg", 7)).toBeUndefined();
+  });
+  test("names of a destructuring pattern take its keyword (tsgo says var, ts-ls const)", () => {
+    expect(label('  const [query, setQuery] = useState("");', "setQuery")).toBe("const");
+    expect(label("  let { a: renamed, b } = obj;", "renamed", 14)).toBe("let");
+    expect(labelIn(["  const {", "    data,", "    error"], "error")).toBe("const");
+    expect(labelIn(["  x = 1;", "    data,"], "data")).toBeUndefined();
+    expect(label("  const total = [a, b];", "b")).toBeUndefined();
   });
   test("a property named like a label keeps its name", () => {
     expect(formatOutline({ file: "a.ts", nodes: [n(1, "property", "property")], depth: 2 })).toBe(
@@ -242,6 +331,42 @@ describe("outline on the TS fixtures", () => {
     expectGolden("single-outline-shapes-depth3", (await call({ file, depth: 3 })).text);
   }, 60_000);
 
+  test("a TSX component file: handlers and hooks, and props members on hover, equal on both engines", async () => {
+    const texts: Record<string, string[]> = {};
+    for (const engine of ["tsgo", "ts-ls"] as const) {
+      const fx = copyFixture("single");
+      writeFileSync(`${fx.dir}/src/react.ts`, REACT_STUB);
+      writeFileSync(`${fx.dir}/src/TodoList.tsx`, COMPONENT);
+      const core = createToolCore({
+        runtime,
+        logger,
+        providers: [createTsProvider({ logger, engine })],
+        tools: [outlineTool, ...readTools],
+      });
+      cleanups.push(() => fx.cleanup());
+      cleanups.push(() => core.dispose());
+      const call = async (tool: string, args: Record<string, unknown>) =>
+        (await core.run(tool, args, { root: fx.dir })).text;
+      const file = "src/TodoList.tsx";
+      texts[engine] = [
+        await call("outline", { file }),
+        await call("outline", { file, depth: 3 }),
+        await call("lsp_hover", { file, line: 9, symbol: "TodoListProps" }),
+        await call("lsp_hover", { file, line: 59, symbol: "props" }),
+        await call("lsp_hover", { file, line: 19, symbol: "FilterProps" }),
+        await call("lsp_hover", { file, line: 3, symbol: "Todo" }),
+      ];
+    }
+    const [outline, depth3, hoverName, hoverParam, hoverAlias, hoverTodo] = texts.tsgo as string[];
+    expectGolden("tsx-outline", outline as string);
+    expectGolden("tsx-outline-depth3", depth3 as string);
+    expectGolden("tsx-hover-interface", hoverName as string);
+    expectGolden("tsx-hover-param", hoverParam as string);
+    expect(hoverAlias).not.toContain("member");
+    expect(hoverTodo).toContain("2 members of Todo, src/TodoList.tsx:3");
+    expect(texts["ts-ls"]).toEqual(texts.tsgo as string[]);
+  }, 90_000);
+
   test("errors are one line", async () => {
     const { call } = setup("single");
     const missing = await call({ file: "src/nope.ts" });
@@ -274,7 +399,7 @@ describe("outline with the fake server", () => {
     end: { line, character: 3 },
   });
 
-  test("a tree: sorted by line, kind names, locals of functions left out", async () => {
+  test("a tree: sorted by line, kind names, only inner functions of a body kept", async () => {
     const sym = (name: string, kind: number, line: number, children: unknown[] = []) => ({
       name,
       kind,
@@ -284,12 +409,16 @@ describe("outline with the fake server", () => {
     });
     const res = await run({
       documentSymbol: [
-        sym("late", 12, 3, [sym("local", 13, 3)]),
+        sym("late", 12, 3, [
+          sym("local", 13, 3, [sym("deep", 12, 3)]),
+          sym("inner", 12, 3, [sym("x", 13, 3)]),
+        ]),
         sym("Box", 5, 0, [sym("size", 7, 2), sym("grow", 6, 1, [sym("tmp", 13, 1)])]),
       ],
     });
     expect(res.text).toBe(
-      "a.fake — 4 symbols\n  1  class Box\n    2  method grow\n    3  property size\n  4  function late",
+      // Without a provider rule: named inner functions stay, other locals go with their subtree.
+      "a.fake — 5 symbols\n  1  class Box\n    2  method grow\n    3  property size\n  4  function late\n    4  function inner",
     );
   });
 

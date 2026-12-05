@@ -184,11 +184,7 @@ export const symbolBriefTool: ToolSpec = {
       parts.signature !== "" ? parts.signature : clip(lineAt(declText, def.line - 1), 200);
     const declName = identifierAt(lineAt(declText, def.line - 1), def.column - 1, found.symbol);
     const kind = symbols
-      ? pickKind(
-          toNodes(symbols, splitLines(declText), found.server.provider.outlineLabel),
-          def,
-          declName,
-        )
+      ? pickKind(toNodes(symbols, splitLines(declText), found.server.provider), def, declName)
       : undefined;
 
     return {

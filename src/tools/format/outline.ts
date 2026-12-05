@@ -30,18 +30,31 @@ const count = (nodes: readonly OutlineNode[]): number =>
 export function formatOutline(input: OutlineInput): string {
   const { depth } = input;
   const lines: string[] = [];
-  /** Line of the symbol of each entry in `lines`. */
+  /** Line of the symbol of each entry in `lines`, and how many symbols the entry holds. */
   const at: number[] = [];
+  const held: number[] = [];
   let hidden = 0;
   const walk = (nodes: readonly OutlineNode[], level: number) => {
-    for (const n of nodes) {
-      if (level > depth) hidden++;
-      else {
-        lines.push(
-          `${"  ".repeat(level)}${n.line}  ${n.label}${n.label === "constructor" && n.name === n.label ? "" : ` ${n.name}`}`,
-        );
-        at.push(n.line);
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i] as OutlineNode;
+      if (level > depth) {
+        hidden++;
+        walk(n.children, level + 1);
+        continue;
       }
+      // Siblings declared on one line (`const [a, setA] = …`) share one output line.
+      const leaf = (x: OutlineNode) => x.children.length === 0 || level >= depth;
+      const names = [n.label === "constructor" && n.name === n.label ? "" : ` ${n.name}`];
+      while (leaf(n)) {
+        const next = nodes[i + 1];
+        if (!next || next.line !== n.line || next.label !== n.label || !leaf(next)) break;
+        names.push(next.name);
+        hidden += level >= depth ? count(next.children) : 0;
+        i++;
+      }
+      lines.push(`${"  ".repeat(level)}${n.line}  ${n.label}${names.join(", ")}`);
+      at.push(n.line);
+      held.push(names.length);
       walk(n.children, level + 1);
     }
   };
@@ -50,12 +63,13 @@ export function formatOutline(input: OutlineInput): string {
   const out: string[] = [];
   if (total === 0) out.push(`${input.file} — no symbols`);
   else {
-    const shown = lines.length;
+    const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+    const shown = sum(held);
     out.push(`${input.file} — ${shown} symbol${shown === 1 ? "" : "s"}`);
     out.push(...lines.slice(0, OUTLINE_MAX_LINES));
-    if (shown > OUTLINE_MAX_LINES)
+    if (lines.length > OUTLINE_MAX_LINES)
       out.push(
-        `+${shown - OUTLINE_MAX_LINES} more symbols from line ${at[OUTLINE_MAX_LINES]} → read from there${depth > 1 ? `, or --depth ${depth - 1} for fewer` : ""}`,
+        `+${sum(held.slice(OUTLINE_MAX_LINES))} more symbols from line ${at[OUTLINE_MAX_LINES]} → read from there${depth > 1 ? `, or --depth ${depth - 1} for fewer` : ""}`,
       );
     if (hidden > 0)
       out.push(

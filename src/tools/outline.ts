@@ -1,7 +1,7 @@
 import { fileArg } from "../core/args";
 import { splitLines } from "../core/position";
 import type { ToolSpec } from "../core/tool-core";
-import type { LanguageProvider } from "../providers/types";
+import type { LanguageProvider, OutlineSymbol } from "../providers/types";
 import type { LspRange } from "./common";
 import { formatOutline, OUTLINE_MAX_DEPTH, type OutlineNode } from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
@@ -63,14 +63,38 @@ export interface OutlineData {
 /** Bodies of these hold locals, which are not part of a file's shape. */
 export const HAS_LOCALS = new Set(["function", "method", "constructor"]);
 
-type Labeler = NonNullable<LanguageProvider["outlineLabel"]>;
+/** What `toNodes` asks the provider. */
+export type OutlineRules = Pick<LanguageProvider, "outlineLabel" | "outlineLocal">;
 
+/** Without a provider rule, a function body shows its named inner functions and methods. */
+const defaultLocal = (_: OutlineSymbol, label: string) =>
+  label === "function" || label === "method";
+
+/** A name as written in the source; the server makes up others (`<function>`, `f() callback`). */
+const PLAIN_NAME = /^[\p{L}\p{N}_$#]+$/u;
+
+const startOf = (s: DocumentSymbol | SymbolInformation) =>
+  "location" in s ? s.location.range.start : s.selectionRange.start;
+
+/** Symbols in source order: the final sort is by line only, and ts-ls sends children by name. */
+const inSource = <T extends DocumentSymbol | SymbolInformation>(xs: readonly T[]): T[] =>
+  [...xs].sort((a, b) => {
+    const p = startOf(a);
+    const q = startOf(b);
+    return p.line - q.line || p.character - q.character;
+  });
+
+/**
+ * Outline nodes of a documentSymbol answer. Inside a function body only what the provider's
+ * `outlineLocal` keeps is listed, at any depth; `keepLocals` keeps every symbol (for `at`).
+ */
 export function toNodes(
   raw: readonly (DocumentSymbol | SymbolInformation)[],
   lines: readonly string[],
-  label: Labeler | undefined,
+  rules: OutlineRules | undefined,
   keepLocals = false,
 ): OutlineNode[] {
+  const local = rules?.outlineLocal ?? defaultLocal;
   const make = (
     name: string,
     shown: string,
@@ -79,11 +103,26 @@ export function toNodes(
     range: LspRange,
     children: readonly DocumentSymbol[],
     parent: string | undefined,
+    inBody = false,
   ): OutlineNode | undefined => {
     const line = lines[index] ?? "";
-    const custom = label?.({ kind, name, line, lines, index, parent });
+    const sym: OutlineSymbol = { kind, name, line, lines, index, parent };
+    const custom = rules?.outlineLabel?.(sym);
     if (custom === null) return undefined;
     const kindLabel = custom ?? SYMBOL_KINDS[kind] ?? "symbol";
+    if (inBody && !keepLocals && !local(sym, kindLabel)) return undefined;
+    const body = inBody || HAS_LOCALS.has(kindLabel);
+    const kids = inSource(children).flatMap((c) => one(c, kindLabel, body));
+    // A value made by a call around one function on its line (`const X = wrap((p) => {…})`,
+    // `wrap(function X…)`): the function's kept symbols are the value's own, one level up.
+    // Not for `at` (keepLocals), which wants the function's own range.
+    const only = kids.length === 1 ? kids[0] : undefined;
+    const unwrap =
+      !keepLocals &&
+      !HAS_LOCALS.has(kindLabel) &&
+      only?.label === "function" &&
+      only.line === index + 1 &&
+      (only.name === name || !PLAIN_NAME.test(only.name));
     return {
       line: index + 1,
       // A server may send a range that does not hold the name: widen it.
@@ -91,11 +130,10 @@ export function toNodes(
       endLine: Math.max(range.end.line, index) + 1,
       label: kindLabel,
       name: shown,
-      children:
-        HAS_LOCALS.has(kindLabel) && !keepLocals ? [] : children.flatMap((c) => one(c, kindLabel)),
+      children: unwrap ? only.children : kids,
     };
   };
-  const one = (s: DocumentSymbol, parent?: string): OutlineNode[] => {
+  const one = (s: DocumentSymbol, parent?: string, inBody = false): OutlineNode[] => {
     const n = make(
       s.name,
       s.name,
@@ -104,11 +142,12 @@ export function toNodes(
       s.range ?? s.selectionRange,
       s.children ?? [],
       parent,
+      inBody,
     );
     return n ? [n] : [];
   };
   // A flat answer (SymbolInformation) has no tree: every symbol is top level.
-  const nodes = raw.flatMap((s) => {
+  const nodes = inSource(raw).flatMap((s) => {
     if ("location" in s) {
       const shown = s.containerName ? `${s.containerName}.${s.name}` : s.name;
       const n = make(
@@ -154,7 +193,7 @@ export const outlineTool: ToolSpec = {
       ctx.signal,
     );
     const lines = splitLines(server.text);
-    const nodes = toNodes(raw ?? [], lines, server.provider.outlineLabel);
+    const nodes = toNodes(raw ?? [], lines, server.provider);
     let all: OutlineNode[] | undefined;
     return {
       text: formatOutline({
@@ -168,7 +207,7 @@ export const outlineTool: ToolSpec = {
         lines,
         // Built on first read: the MCP server never reads data, so it pays nothing for locals.
         get nodes() {
-          all ??= toNodes(raw ?? [], lines, server.provider.outlineLabel, true);
+          all ??= toNodes(raw ?? [], lines, server.provider, true);
           return all;
         },
       } satisfies OutlineData,

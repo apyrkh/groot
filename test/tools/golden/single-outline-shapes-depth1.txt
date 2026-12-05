@@ -10,4 +10,4 @@ src/shapes.ts — 11 symbols
   28  namespace NS
   31  const doubled
   35  class Handlers
-+11 nested → --depth 2
++12 nested → --depth 2

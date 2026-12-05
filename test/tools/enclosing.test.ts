@@ -206,7 +206,47 @@ describe("enclosingNamer with a multi-line const arrow", () => {
     const raw = [sym("setMetric", 14, 0, 0, 4, [sym("metrics", 14, 3, 3, 3)])];
     const label = (l: { name: string; line: string; index: number; lines: readonly string[] }) =>
       l.name === "setMetric" ? tsOutlineLabel({ kind: 14, ...l }) : undefined;
-    const at = enclosingNamer(toNodes(raw, lines, label));
+    const at = enclosingNamer(toNodes(raw, lines, { outlineLabel: label }));
     expect(at(4)).toBe("setMetric");
+  });
+});
+
+describe("toNodes: a value around one function on its line", () => {
+  const inner = (line: number) =>
+    sym("wrap() callback", 12, line, line, 8, [sym("onClick", 12, 3, 3, 4), sym("n", 13, 5, 5, 5)]);
+
+  test("the function's kept symbols move one level up", () => {
+    const [x] = toNodes([sym("X", 13, 1, 1, 8, [inner(1)])], LINES, undefined);
+    expect(x?.children.map((c) => `${c.line} ${c.label} ${c.name}`)).toEqual([
+      "4 function onClick",
+    ]);
+  });
+
+  test("a function on another line, or two children, stay as they are", () => {
+    const [x] = toNodes([sym("X", 13, 1, 1, 8, [inner(2)])], LINES, undefined);
+    expect(x?.children.map((c) => c.name)).toEqual(["wrap() callback"]);
+    const [y] = toNodes(
+      [sym("Y", 13, 1, 1, 8, [inner(1), sym("z", 13, 7, 7, 7)])],
+      LINES,
+      undefined,
+    );
+    expect(y?.children.map((c) => c.name)).toEqual(["wrap() callback", "z"]);
+  });
+
+  test("a named function of another name, and every symbol for `at`, stay as they are", () => {
+    const named = sym("validate", 12, 1, 1, 8, [sym("check", 12, 3, 3, 4)]);
+    const [x] = toNodes([sym("X", 13, 1, 1, 8, [named])], LINES, undefined);
+    expect(x?.children.map((c) => c.name)).toEqual(["validate"]);
+    const [y] = toNodes([sym("Y", 13, 1, 1, 8, [inner(1)])], LINES, undefined, true);
+    expect(y?.children.map((c) => c.name)).toEqual(["wrap() callback"]);
+  });
+});
+
+describe("enclosingNamer in a body", () => {
+  test("a kept local does not name a use; the function around it does", () => {
+    const raw = [sym("List", 12, 0, 0, 10, [sym("query", 13, 1, 1, 2), sym("onKey", 12, 3, 3, 5)])];
+    const at = enclosingNamer(toNodes(raw, LINES, { outlineLocal: () => true }));
+    expect(at(2)).toBe("List");
+    expect(at(4)).toBe("onKey");
   });
 });

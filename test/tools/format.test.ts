@@ -11,7 +11,12 @@ import {
   formatDiagnostics,
   toDiagItem,
 } from "../../src/tools/format/diagnostics";
-import { formatHover, stripMarkdownFences } from "../../src/tools/format/hover";
+import {
+  formatHover,
+  HOVER_MAX_MEMBERS,
+  MEMBER_MAX_CHARS,
+  stripMarkdownFences,
+} from "../../src/tools/format/hover";
 import { formatReferences, type RefItem } from "../../src/tools/format/references";
 import { clip, identifierAt } from "../../src/tools/format/shared";
 import { formatStatus } from "../../src/tools/format/status";
@@ -218,6 +223,79 @@ describe("formatHover", () => {
         text: "  \n",
         notes: ["(resolved at line 3)"],
       }),
+    );
+  });
+  test("interface members: one, many with a cap, long and split ones", () => {
+    const at = { line: 1, column: 1 };
+    const one = formatHover({
+      symbol: "P",
+      at,
+      text: "interface P",
+      members: {
+        name: "P",
+        file: "src/p.ts",
+        line: 4,
+        members: [{ line: 5, text: "  a:   string;", multiline: false }],
+      },
+      notes: ["(resolved at line 2)"],
+    });
+    expect(one).toBe(
+      "interface P\n1 member of P, src/p.ts:4\n  5  a: string;\n(resolved at line 2)",
+    );
+    const members = Array.from({ length: 34 }, (_, i) => ({
+      line: 10 + i,
+      text: i === 0 ? `  style: ${"x".repeat(200)}` : `  m${i}: number;`,
+      multiline: i === 1,
+    }));
+    const many = formatHover({
+      symbol: "P",
+      at,
+      text: "interface P",
+      members: { name: "P", file: "src/p.ts", line: 9, members },
+    });
+    expectGolden("fmt-hover-members-cap", many);
+    const lines = many.split("\n");
+    expect(lines).toHaveLength(2 + HOVER_MAX_MEMBERS + 1);
+    expect(lines[2]?.length).toBe(4 + 2 + MEMBER_MAX_CHARS);
+    expect(lines.at(-1)).toBe("… 4 more members, from line 40");
+    const split = formatHover({
+      symbol: "P",
+      at,
+      text: "interface P",
+      members: {
+        name: "P",
+        file: "src/p.ts",
+        line: 4,
+        members: [
+          { line: 5, text: "  onRemove(\n    id: string,\n  ): void;", multiline: false },
+          {
+            line: 8,
+            text: "  pair: [\n    a: string,\n    b: { x: number },\n  ];",
+            multiline: false,
+          },
+        ],
+      },
+    });
+    expect(split.split("\n").slice(2)).toEqual([
+      "  5  onRemove(id: string): void;",
+      "  8  pair: [a: string, b: { x: number }];",
+    ]);
+    const oneLine = formatHover({
+      symbol: "P",
+      at,
+      text: "interface P",
+      members: {
+        name: "P",
+        file: "src/p.ts",
+        line: 4,
+        members: [
+          { line: 4, text: "interface P { x: number; y: number }", multiline: false },
+          { line: 4, text: "interface P { x: number; y: number }", multiline: false },
+        ],
+      },
+    });
+    expect(oneLine).toBe(
+      "interface P\n2 members of P, src/p.ts:4\n  4  interface P { x: number; y: number }",
     );
   });
   test("strip keeps inline backticks", () => {
