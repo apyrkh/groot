@@ -2,7 +2,7 @@
 
 > Status: v0.7.0 built, 2026-12-05, with one API since the change `mcp-sync` (done, PR #91; the command line is the API; the MCP server has two tools, `groot` and `groot_status`, and takes the same command lines; see "One API (mcp-sync, 2026-12-04)" in D9). Before that change: (D9 items 1-5 and 8, and the fixes #81, #82, #83, #87, plus the release change `release-v0-7`, PR #86; published on npm and tagged `v0.7.0` on 2026-12-05). D9 item 6 (`dogfood-rescan`) is still open. v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
-> **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is vision only — nothing in Part B is committed.**
+> **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is the roadmap after v0.7: a proposed order, nothing in it is locked.**
 > **Current build order: D9** (v0.7, planned on 2026-12-04 with the user. D8 is closed; D7 is done, version 0.6.0)
 > **Judgement reset (2026-12-04):** the verdicts on groot's value from spikes S13-S18, from the D7 and D8 A/B tasks and from the session scans are provisional, not decisions. The numbers stay. Read "Judgement reset (2026-12-04)" in D9 before D8 and D9.
 
@@ -1370,110 +1370,110 @@ Question: can `groot def` or `groot outline` replace the code that agents read w
 
 **Provisional (see Judgement reset, 2026-12-04):** Recommendation: no reading helper in the build order. Go on with `dogfood-rescan` (item 6): it shows whether agents call `groot` at all in normal work. `map-recheck` (item 5) is the only idea aimed at the main pattern (several whole files after `ls`), but S13 showed agents did not call a map; run it only if the rescan shows `groot` in use.
 
-### Ideas under consideration (not findings, 2026-12-04)
-
-No verdicts here. Nothing in this list is measured.
-
-- `groot grep <pattern>`: text hits shown with their enclosing function. The owner approved it to build as an experiment before the usage day.
-- `groot tests <file or symbol>`: the tests that reach a symbol.
-- Exact pointers (`file:line` ranges) in subagent briefs.
-- `groot diff`: which symbols changed.
-- The owner's guiding idea: "groot is an IDE for agents". An outside research pass found another tool that uses this slogan; this is not verified.
-- Open question (the owner, 2026-12-04): reduce the MCP server's tools to status (and help), or give the MCP side the same API as the shell command.
-
 ---
 
-# PART B — Future Vision (v0.2 → v1.0+, not committed)
+# PART B — Roadmap after v0.7: groot for full-stack web on the JS/TS stack (proposed 2026-12-05, not locked)
 
-Each item shows its value and effort for agents: H = high, M = medium, L = low.
-Order is a proposal. Re-plan after the v0.1 token benchmark (done: see A6 results).
+This part replaces the earlier "Future Vision" (v0.2 to v1.0+ ideas and the gated note on a shared daemon) and the list "Ideas under consideration" in D9. Both were removed on 2026-12-05 and are in the git history. Older parts still refer to "the gated note in Part B"; that note is gone, and spike S16 (D8) found that no daemon is needed.
 
-Version labels in Part B shifted by one because Part D took v0.3. Version labels in Parts A and C use the old numbering: old v0.3 = now v0.4, old v0.4 = v0.5, old v0.5 = v0.6. Java moved to D3 (`java-provider`).
+**Status: a proposed order with its evidence. Not locked.** Each step still gets its own proposal and the owner's "go". The real-usage day and the rescan (D9 item 6) stay open and can change the order.
 
-## v0.2 — "Agent-native" (compound tools + proof of polyglot)
+## Goal
 
-> Planned and locked in Part C. The list below is the original idea, kept for history.
+Make groot ready for full-stack web work on the JS/TS stack: TypeScript, TSX, and the CSS, HTML and JSON files around them.
 
-- **`symbol_brief`** [H/M]: one call returns:
-  - the definition location and signature,
-  - the hover type,
-  - the first doc line,
-  - the reference count,
-  - the top 5 callers (call hierarchy, falling back to references).
-  It replaces 3–4 tool calls.
-- **`outline`** [H/L]: a compact `documentSymbol` tree with line numbers. It lets the agent skip reading a whole file.
-- **`lsp_workspace_symbol`** [M/L]: find a symbol by name when the agent has no file yet.
-- **`lsp_implementations`, `lsp_type_definition`** [M/L].
-- **`groot_status`** [M/L]: running servers, roots, TS version and source, warm-up state.
-- **Python provider** [H/M]: basedpyright or pyright. It proves the `LanguageProvider` interface with a second language.
-- **Bundled `SKILL.md`** [H/L]: a routing guide.
-  - When to use groot instead of grep or read.
-  - How to address symbols.
-  - How to page results.
-  - Installed with `groot-mcp skill install` into `.claude/skills/`. Exposed as an MCP prompt or resource for other clients.
+## The view
 
-## v0.4 — "Fix loop"
+groot is a layer on top of standard LSP. A language server answers small editor questions: one position, one request, raw data. groot composes standard requests into one answer shaped for a model (`brief` already does this). Where a server does not support a request, the answer is "not available for this language". Where no server has the structure of a file, a parser (tree-sitter) gives it.
 
-- **`lsp_code_action`** [H/M]: list and apply quick fixes, auto-imports, `organizeImports`, `fixAll`. Same disk-apply and guard rules as rename.
-- **Diagnostics delta** [H/M]: after any groot edit, return only *new* and *fixed* diagnostics. This closes the edit → verify loop in one turn.
-- **File/module rename** [M/M]: `willRenameFiles` / `_typescript.applyRenameFile`, which updates imports. This needs resource operations.
-- **Go (gopls), Rust (rust-analyzer)** [H/M].
-- **Polyglot auto-detect** [M/L]: root markers (`go.mod`, `Cargo.toml`, `pyproject.toml`, `pom.xml` / `build.gradle`) map to providers. One root can have many languages.
-- **Native TS 7 engine** [M/M]: `tsc --lsp --stdio`. Make it the default when the workspace is on TS 7 and S1-style benchmarks agree. Moved to v0.2 as `tsgo-engine` (C8). Left for v0.4: tsgo as the default for TS 6 workspaces, after Linux CI.
-- **`offset` for `lsp_diagnostics`** [L/L]: page past the 50-per-file cap, the same way as `lsp_references` (one sorted list, errors first). Only if real use shows agents hitting the cap; the diagnostics delta covers most noisy files.
+## Evidence (2026-12-05)
 
-## v0.5 — "Hybrid discovery"
+- **Three models** (Gemini, ChatGPT, Fable) got one prompt: "you are a coding agent; where do you waste tool calls, and which `groot` command would help?" None saw the project or the other answers. The raw answers are kept by the owner, outside the repo.
+- **A fact-check** of the 18 ideas on groot 0.7.0: what groot does today, which request has the data (probed on typescript-language-server 6.1.0 and tsgo 7.0.2), what this project tried before.
+- **Two scans of the owner's session logs** (2026-11-03 to 2026-12-05, without this repo): 35 TS/JS sessions with 13,267 tool calls, and the web part of 50 sessions. groot was not offered to agents in those projects, so the scans show work without groot. One project has about 80% of the calls. Patterns are rough regex proxies; sizes are characters of tool results.
+- **A probe of ten web language servers** on a scratch project (CSS, HTML, JSON, CSS Modules, CSS variables, Tailwind, Astro, emmet, biome, GraphQL).
+- **A tree-sitter discovery** with measurements.
+- **groot 0.7.0 run on three real web projects** of the owner.
 
-- **Tree-sitter layer** [H/H]: instant outline and symbol candidates with no warm-up. Used when the LSP server is cold or missing, or for languages without a good LSP.
-- **`find_symbol`** [H/M]: tree-sitter finds candidates fast, then LSP confirms them semantically. One tool, two engines, with a `source: syntax | semantic` tag in the output.
-- **Java (jdtls)** [M/H]: heavy JVM start. Needs the readiness and memory work from v0.6. Moved to v0.3 as `java-provider` (D3).
+The models' own frequency claims are not used. Earlier results of this project stay provisional (see "Judgement reset").
 
-## v0.6 — "Scale & isolation"
+## What agents do today
 
-- **Multi-worktree isolation** [H/M]: parallel agents on `git worktree`s get separate servers keyed by realpath. Add a memory budget and LRU eviction of whole servers.
-- **File watcher** [M/M]: `didChangeWatchedFiles` for created and deleted files. It removes the stat cost on big open sets.
-- **Optional shared daemon** [M/H]: one warm server pool for many agent sessions over a local socket. It needs clear ownership and security rules. See the gated note below; it may move to v0.4.
+- **Subagents do the work:** 85% of the calls, almost all through the shell (`cat`, `sed`, `rg`); 0 calls of the Grep and Glob tools.
+- **Reading and searching are the cost:** reading is 49% of the returned text, searching 27%, all verification (typecheck, lint, tests) about 3%.
+- **Agents already work with care:** 59% of TS/JS reads are ranged, tests name their files in 72% of runs, a failed typecheck has a median of 2 errors.
+- **The largest pattern that only a language server answers** is "which matches of this name are the same symbol": 1,192 identifier searches, 24% followed by a read of a hit file, 20% by another search for the same name. `def`, `refs`, `brief`, `at` and `grep` already answer it.
+- **Re-reads across agents:** 39% of read text is a file that another agent of the same session already read. This is orchestration, not a missing command.
+- **The web layer is TSX:** 923 calls touch TSX, 161 HTML, 46 CSS. Styling is Tailwind classes inside TSX (7 projects, all Tailwind 4); CSS files had 7 edit calls in a month. TSX goes with TS (412 chains), rarely with CSS (27).
+- **After a TSX edit the browser is the second check:** 70 of 114 edit bursts; browser automation is 22% of all calls. This is runtime, outside a language server.
 
-### Gated note: shared daemon + CLI (research 2026-11-29)
+## What the servers can do
 
-Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS over ~500 MB per server instance, or duplicate servers seen in real parallel-agent use. Otherwise it stays here.
+- **groot on TSX works today:** `def`, `refs`, `brief`, `grep` and `rename --dry-run` gave correct answers for components and hooks in 0.1-0.4 s; counts matched `rg`.
+- **The standard CSS and HTML servers know little:** the CSS server knows one file at a time; the HTML server has no link from a class or an id to a rule and reports no HTML errors. Both give the structure of a file.
+- **No server links a `className` string to a global CSS rule.** It is a text match.
+- **Three links have a server:** `styles.x` to its CSS Module rule; a CSS variable to its definition across files; `.astro` and `.ts` in both directions. Tailwind's server gives the generated CSS of a utility by hover only.
+- **tsgo cannot load plugins yet** (TypeScript 7.0 has no plugin API; a new one is expected in 7.1), so the default engine knows nothing about CSS Modules or Astro.
+- **tree-sitter:** about 3.6 MB for JS, TS and TSX and about 0.4 MB for CSS, HTML or JSON each; no compile step; ran on Node 22, Node 24 and Bun. It knows syntax, not meaning. It gives no speed gain for TypeScript (`outline` takes 0.11 s on tsgo) and recovers worse than the TypeScript parser on broken code. The ready-made queries are thin, so groot would own one query per language.
 
-**Gate open:** RSS (S1: 0.8–1.4 GB per server, cold start ~1.1–1.3 s). The token benchmark is in (A6 and C7 results): the largest wins on definition, rename, outline and symbol_brief in big files, ties or small losses on references and diagnostics in small projects.
+## The order
 
-**Data from S4 and S5 (C7 results, v0.2.0):** tsgo cuts cold start 10x but RSS only to 19% (hono) and 67% (typescript-eslint) of ts-ls, so "halves RSS" fails on one repo. S5 saw no same-root duplicates and subagents share the parent's process. The C2 trigger needs both, so it is not met and the daemon stays in v0.6.
+**Step 1. Say when the answer is incomplete, and fix what is wrong.** No new dependency.
 
-**Decided at the post-v0.1 re-plan (C2): measure first.** No daemon and no CLI in v0.2. Spikes S4 and S5 (C3) give the data. The daemon moves to v0.4 (opt-in, MCP only) only on the C2 reopen trigger. The CLI is not planned. S5 is done (C3): Claude Code subagents share one groot process and no same-root duplicates were seen, so the trigger is not met.
+- `refs`, `brief`, `rename` and `mv` add a note when the name or the path also appears in files that no provider reads (`.astro`, `.vue`, `.svelte`, `.mdx`, `.html`): "also N text mentions in M files, not checked". Found in an Astro project: `refs` said 2 refs in 1 file for a name used in 8 `.astro` files; `rename --dry-run` showed 1 edit and no warning; `mv --dry-run` updated 2 of 4 importers.
+- `impl <interface>` lists object literals (`return {`) as implementations, tests included.
+- `grep` refuses a path under `node_modules`; `def`, `outline` and `refs` accept it.
+- The "no provider" message lists `.py`, `.pyi` and `.java`, which are frozen.
 
-- **Why:** a warm LSP shared by parallel sessions and subagents. Schema tokens are not the reason: the 5 v0.1 schemas cost ~1.0–1.3k tokens once per session, and Claude Code, Codex and Cursor already defer MCP schemas.
-- **If the gate opens (b):** move "Shared daemon + CLI" to v0.4.
-  - gopls `-remote=auto` model: one daemon per user, with roots keyed by realpath inside it.
-  - A short socket path, mode 0700 (`$XDG_RUNTIME_DIR` or `$TMPDIR/groot-$UID/`; macOS allows at most 104 bytes), or a named pipe on Windows.
-  - Version handshake: on a mismatch, start a version-suffixed daemon.
-  - Liveness check by connecting, not by PID file. Exit after an idle time with no clients.
-  - `groot status | stop`, and `GROOT_DAEMON=off|auto` (opt-in first).
-  - Fall back to in-process when the socket is blocked. Codex and Claude Code Linux sandboxes block Unix sockets from Bash.
-  - MCP stays the primary path. A CLI + bundled `SKILL.md` is the Bash-first option. Measured on macOS: a CLI call over a socket costs ~19 ms on Bun and ~32 ms on Node. `npx` per call is too slow.
-- **Needs the user (c):**
-  - moving the daemon earlier than v0.6;
-  - a second bin or CLI front-end, which changes §1 Positioning, Distribution, and "stdout is MCP only";
-  - any daemon in v0.1 (not recommended).
+**Step 2. Richer answers for TSX.** Standard requests only.
 
-## v1.0 — "Stable contract"
+- `outline` of a component file: a 568-line file gives 6 lines; hook calls (40 in one file) and inner handlers (11) are not shown, also with `--depth 3`, though the servers return a component's inner functions.
+- Props: `hover` on a named props interface prints only its name. A composition can add the members (go to the type, list its members). The same composition is the standard part of "expanded type", which all three models asked for.
+- Open: a page that nothing imports (`refs` on a Next.js default-exported page says "no references found"); the JSX element as context for `at` and `grep`.
 
-- Tool schemas and output formats are versioned under semver. Golden tests are the contract.
-- Config file `groot.config.json`: roots, engines, limits, per-language overrides.
-- A public `LanguageProvider` plugin API, so third parties can ship providers as npm packages.
-- A published benchmark suite: tokens, turns, and latency against grep/read and against other MCP servers.
+**Step 3. `groot status` in the shell.** Which servers groot found for this project, and from where. The MCP server has `groot_status`; the shell has nothing.
 
-## v1.0+ — ideas backlog
+**Step 4. Structure for CSS, HTML and JSON files, by tree-sitter.** Today `outline`, `at` and `check` answer "no provider" there and `grep` shows hits without context.
 
-- **`change_impact`** [H/H]: "if I change this signature, what breaks?" It uses references, the type checker, and dry-run diagnostics.
-- **`related_tests`** [H/M]: tests that cover a symbol, found through references from test files and naming rules.
-- **Edit-with-verify** [H/M]: apply a text edit through groot and get the diagnostics delta back in the same call.
-- **Semantic grep** [M/H]: type-aware search, such as "all calls passing a `Config`".
-- **Dead-code / unused-export report** [M/M].
-- **Token budget hint** [M/L]: a global `budget` parameter, so formatters pick the right detail level.
-- **Remote or sandbox LSP** [L/H]: run servers in a container next to the agent's sandbox.
+- `outline`: rules and at-rules; elements with id and classes; keys.
+- The enclosing rule or element for `at` and for `grep` hits. With it, `grep <class>` shows both sides of the `className` to CSS link with their context.
+- Decided against the standard servers for this step: one 93 MB package, last published in 2024-05, that adds little beyond structure.
+
+**Step 5. Spike: one extra server through a generic path.** CSS Modules is the smallest (3.8 MB, 97 ms; `def` and `hover` on `styles.x`; 5 of the owner's projects use CSS Modules). Questions for the spike:
+
+- How good are the answers of a server that gets standard requests only, with no tuning per language?
+- How does groot combine several servers on one file without guessing? For `def styles.card`, tsgo answers with a type file and the CSS Modules server with the rule.
+
+**Step 6. Extra servers and custom servers.** After the spike.
+
+- Known extra servers (CSS Modules, CSS variables, Tailwind) are found, not bundled: the project's `node_modules/.bin`, then PATH, as for TypeScript today. Missing: "not available: install `<package>`".
+- Custom servers by config, for example `groot server add <name> --ext css,tsx -- <command>` and `groot server list`.
+- `groot server install <name>` as an explicit command; never an automatic download during a call.
+- **This changes a locked decision** (§1: "No config file. Only env vars."). It needs the owner's explicit decision at that point.
+
+## Candidates without a place in the order yet
+
+- **Call tree with depth** (`callers <name> --depth N`): the standard callers request, repeated per level; both engines answered two levels. Named by all three models. `brief` shows one level today. Logs: 72 searches shaped `name(`.
+- **`ctx <name>`**: a function body, then definition and hover for each name used in it. One model's first choice. Many requests per call.
+- **Library symbol by name**: `def` and `outline` reach `.d.ts` files with a file place; by name the standard symbol search returns no dependency symbols. Logs: 47 searches into `node_modules`.
+- **Add a missing import** (compiler quick fixes): standard code actions. `lsp_fix_imports` was built and removed in 0.7 (same pass rate and cost in the A/B task; tsgo's edits were not usable on a TypeScript 6 project).
+- **Server results labelled by tree-sitter**: `calls <name>` (call sites grouped by argument shape), marks on references (write, call, import, type position), `cases <Type>`, `exports <file>`. Possible after step 4 brings the parser in. Rare in the logs (26 to 224 searches). Today `refs <name> --snippets` prints the source line of every use.
+- **Tailwind hover and CSS variables** as extra servers, after step 6.
+
+## Not planned now
+
+- **An existing tool does it:** `unused` (`knip`), `tests <name>` (`vitest related`, `jest --findRelatedTests`), `diff` (`git`, `difftastic`), `workspace` (`package.json`), lint and format fixes (`biome`, `eslint`), structural search (`ast-grep`), `check --affected` (`tsc`; workspace diagnostics are not supported by either TypeScript engine).
+- **Only a private extension of one server has it:** the fully expanded type (`Omit<…> & X`), move one symbol to a chosen file, write or read kind across files.
+- **Astro:** skipped by the owner. The Astro server could answer for `.astro` and `.ts` files, at about 500 MB. Step 1 still adds the "not checked" note.
+- **Browser checks after an edit:** runtime, not code knowledge.
+- **Vue and Svelte:** none in the owner's projects.
+- Rare, with own analysis: `test-context`, change signature, `impact` to entry points, `path <A> <B>`.
+
+## Still open
+
+1. The usage day and the rescan (D9 item 6), with groot offered to the agents. Subagents make 85% of the calls, so the instructions must reach subagents.
+2. Adoption and trust: no model was asked "what makes you call `groot` instead of `grep`?" and "when do you check a tool's answer again?".
+3. The config file (step 6) against the locked decision in §1.
 
 ---
 
@@ -1481,5 +1481,4 @@ Revisit only if spike S1 (A7) shows painful costs: cold start over ~5 s, or RSS 
 
 - Use the BMAD skills (e.g. `bmad-brainstorming`) to think about vision, scope or architecture. Write the outcome here.
 - Implementation details do not go here. They live in OpenSpec: the open changes, and `openspec/specs/` after they ship.
-- After a version ships, pick the next slice from Part B and add it as a new part with its own build order, in the same format as A8. Update "Current build order" at the top.
-- When Part B versions shift because a new part takes a version number, change only the labels in Part B and the new part. Do not change labels in locked parts; add a mapping note at the top of Part B instead.
+- Part B is the one roadmap. When a step is agreed, add it to a build order in Part D in the same format as A8, and update "Current build order" at the top. When the roadmap changes, rewrite Part B; do not keep an old roadmap next to the new one.
