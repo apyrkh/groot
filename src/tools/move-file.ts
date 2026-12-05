@@ -124,6 +124,10 @@ export const moveFileTool: ToolSpec = {
     }
     if (kind === undefined) return err(`file not found: ${ctx.shown(args.file as string)}`);
 
+    if (!isInside(fileAbs, ctx.root)) {
+      return err(`the source is outside the workspace root: ${ctx.shown(args.file as string)}`);
+    }
+
     const server = await ctx.server(args.file as string);
     const { handle } = server;
     const from = server.path;

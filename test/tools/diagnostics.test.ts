@@ -55,7 +55,12 @@ describe("diagnostics on the single-package fixture", () => {
       files: ["src/math.ts", "src/bad.ts", "src/nope.ts", "./src/math.ts", "src/other.ts"],
     });
     await golden(call, "diag-single-notfound", { files: ["src/nope.ts"] }, true);
+    writeFileSync(path("README.md"), "# readme\n");
     await golden(call, "diag-single-noprovider", { files: ["README.md"] }, true);
+    // A missing file is not found whatever its extension; an existing non-source file is not.
+    await golden(call, "diag-single-notfound-txt", { files: ["nope.txt"] }, true);
+    const mixed = await call({ files: ["src/bad.ts", "src/nope.ts"] });
+    expect(mixed.data).toMatchObject({ errors: 2, failures: ["src/nope.ts — file not found"] });
   }, 60_000);
 
   test("truncation with counts", async () => {

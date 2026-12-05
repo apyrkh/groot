@@ -231,6 +231,23 @@ describe("lsp_move_file refusals", () => {
     });
   }
 
+  test("a source outside the workspace says the source is outside", async () => {
+    const { env, run } = setup({ willRenameEdit: importEdit });
+    const other = makeEnv();
+    cleanups.push(() => other.cleanup());
+    other.file("src/x.fake", "export x\n");
+    const r = await run("lsp_move_file", {
+      file: `${other.root}/src/x.fake`,
+      newPath: "src/x.fake",
+    });
+    expect(r).toEqual({
+      text: `the source is outside the workspace root: ${other.root}/src/x.fake`,
+      isError: true,
+    });
+    expect(existsSync(`${other.root}/src/x.fake`)).toBe(true);
+    expect(existsSync(`${env.root}/src/x.fake`)).toBe(false);
+  });
+
   test("a symbolic link", async () => {
     const { env, run } = setup({ willRenameEdit: importEdit });
     symlinkSync(`${env.root}/src/util/math.fake`, `${env.root}/src/link.fake`);

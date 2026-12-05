@@ -57,6 +57,11 @@ describe("drifted lines", () => {
     expect(msg).toContain("; try: groot symbols target\n");
   });
 
+  test("the symbols hint quotes a name the shell would change", () => {
+    const msg = err(text, { line: 9, symbol: "$state" });
+    expect(msg).toContain("; try: groot symbols '$state'\n");
+  });
+
   test("nearest line wins, later line wins a tie", () => {
     const t = "f()\nx\nx\nf()\nx\nf()";
     expect(ok(t, { line: 2, symbol: "f" }).line).toBe(1); // 1 above, 2 below

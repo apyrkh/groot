@@ -7,7 +7,7 @@ import {
   unsearchedNotes,
   unsearchedRefusal,
 } from "../core/notes";
-import { isInside } from "../core/paths";
+import { isInside, resolve } from "../core/paths";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
   applyEdits,
@@ -77,6 +77,9 @@ export const renameTool: ToolSpec = {
     const dryRun = args.dryRun === true;
     if (newName === "" || /\s/.test(newName)) {
       return err("bad new name: must not be empty or contain whitespace");
+    }
+    if (!isInside(resolve(ctx.root, args.file as string), ctx.root)) {
+      return err(`the file is outside the workspace root: ${ctx.shown(args.file as string)}`);
     }
     const found = await locate(ctx, args);
     if (isResult(found)) return found;

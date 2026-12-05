@@ -105,6 +105,32 @@ describe("writeAll", () => {
     expect(readFileSync(a.path, "utf8")).toBe("old\n");
   });
 
+  test("an OS error names the file, not its temp file", async () => {
+    const d = tmp();
+    const a = entry(d, "a.ts");
+    const failing = (over: Partial<Runtime>): Runtime => ({ ...rt, ...over });
+    const onWrite = await writeAll(
+      failing({
+        writeFile: async (p) => {
+          throw new Error(`ENOSPC: no space left on device, open '${p}'`);
+        },
+      }),
+      [a],
+    );
+    expect(!onWrite.ok && onWrite.error).toContain(`open '${a.path}'`);
+    expect(!onWrite.ok && onWrite.error).not.toContain(".groot-rename-");
+    const onRename = await writeAll(
+      failing({
+        rename: async (f, t) => {
+          throw new Error(`EIO: rename '${f}' -> '${t}'`);
+        },
+      }),
+      [a],
+    );
+    expect(!onRename.ok && onRename.error).toContain(`rename '${a.path}' -> '${a.path}'`);
+    expect(files(d)).toEqual(["a.ts"]);
+  });
+
   test("a failed rename restores the files already replaced", async () => {
     const d = tmp();
     const list = [entry(d, "a.ts"), entry(d, "b.ts"), entry(d, "c.ts")];

@@ -188,6 +188,7 @@ export const workspaceSymbolTool: ToolSpec = {
     { name: "query", type: "string", required: true },
     {
       name: "limit",
+      flag: "limit",
       type: "integer",
       default: 20,
       min: 1,

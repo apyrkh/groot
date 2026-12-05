@@ -1,5 +1,9 @@
 import { moreOnLineNote, resolvedAtNote } from "./notes";
 
+/** A word for a ready command, single-quoted when the shell would change it (`$state`, spaces). */
+export const q = (word: string) =>
+  /^[\w./:@+-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`;
+
 // Pure A2 resolution: loose `line + symbol` input to one LSP position. No I/O.
 
 export interface PositionInput {
@@ -148,6 +152,6 @@ export function resolvePosition(text: string, input: PositionInput): Resolution 
   }
   return {
     ok: false,
-    error: `symbol "${symbol}" not found on line ${line} (searched ±${SEARCH_RADIUS} lines); try: groot symbols ${symbol}\nline ${line}: ${shown(given)}`,
+    error: `symbol "${symbol}" not found on line ${line} (searched ±${SEARCH_RADIUS} lines); try: groot symbols ${q(symbol)}\nline ${line}: ${shown(given)}`,
   };
 }

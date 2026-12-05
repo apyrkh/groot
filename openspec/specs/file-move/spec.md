@@ -10,7 +10,7 @@
 - `file` is not an existing file, or is a folder (folder moves are not supported);
 - `file` is a symbolic link (the write would move its target);
 - a folder of `newPath` is an existing file;
-- `file` or `newPath` is outside the workspace root, or under `.git` or an ignored directory of the provider;
+- `file` is outside the workspace root (`the source is outside the workspace root: <path>`), `newPath` is outside it (`the target is outside the workspace root: <path>`), or either is under `.git` or an ignored directory of the provider;
 - `newPath` equals `file`, or already exists;
 - the provider of `file` does not claim `newPath` (the new name keeps a source extension of the same language);
 - the move changes only the letter case of an existing path (the same two-step advice as `lsp_rename`).

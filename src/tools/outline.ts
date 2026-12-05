@@ -137,6 +137,7 @@ export const outlineTool: ToolSpec = {
     fileArg,
     {
       name: "depth",
+      flag: "depth",
       type: "integer",
       default: 2,
       min: 1,

@@ -9,6 +9,8 @@ export interface ArgSpec {
   min?: number;
   max?: number;
   enum?: readonly string[];
+  /** The shell flag of this argument (without `--`): errors name it as the user typed it. */
+  flag?: string;
 }
 
 export type ValidationResult =
@@ -30,6 +32,8 @@ function typeMatches(type: ArgType, v: unknown): boolean {
   }
 }
 
+const label = (a: ArgSpec) => (a.flag ? `--${a.flag}` : `bad argument "${a.name}"`);
+
 /** Checks `raw` against the spec and fills defaults. Errors are one line. */
 export function validateArgs(args: readonly ArgSpec[], raw: unknown): ValidationResult {
   const input = raw === undefined || raw === null ? {} : raw;
@@ -46,31 +50,35 @@ export function validateArgs(args: readonly ArgSpec[], raw: unknown): Validation
     const v = given[a.name];
     if (v === undefined || v === null) {
       if (a.default !== undefined) value[a.name] = a.default;
-      else if (a.required)
-        return { ok: false, error: `bad argument "${a.name}": expected ${a.type}` };
+      else if (a.required) return { ok: false, error: `${label(a)}: expected ${a.type}` };
       continue;
     }
     if (!typeMatches(a.type, v)) {
-      return { ok: false, error: `bad argument "${a.name}": expected ${a.type}` };
+      return { ok: false, error: `${label(a)}: expected ${a.type}` };
     }
     if (typeof v === "number") {
-      if (a.min !== undefined && v < a.min) {
-        return { ok: false, error: `bad argument "${a.name}": must be at least ${a.min}` };
-      }
-      if (a.max !== undefined && v > a.max) {
-        return { ok: false, error: `bad argument "${a.name}": must be at most ${a.max}` };
+      const low = a.min !== undefined && v < a.min;
+      const high = a.max !== undefined && v > a.max;
+      if (low || high) {
+        const range =
+          a.min !== undefined && a.max !== undefined
+            ? `from ${a.min} to ${a.max}`
+            : low
+              ? `at least ${a.min}`
+              : `at most ${a.max}`;
+        return { ok: false, error: `${label(a)}: must be ${range}` };
       }
     }
     if (Array.isArray(v)) {
       if (a.min !== undefined && v.length < a.min) {
-        return { ok: false, error: `bad argument "${a.name}": needs at least ${a.min} item(s)` };
+        return { ok: false, error: `${label(a)}: needs at least ${a.min} item(s)` };
       }
       if (a.max !== undefined && v.length > a.max) {
-        return { ok: false, error: `bad argument "${a.name}": at most ${a.max} items` };
+        return { ok: false, error: `${label(a)}: at most ${a.max} items` };
       }
     }
     if (a.enum && typeof v === "string" && !a.enum.includes(v)) {
-      return { ok: false, error: `bad argument "${a.name}": must be one of ${a.enum.join(", ")}` };
+      return { ok: false, error: `${label(a)}: must be one of ${a.enum.join(", ")}` };
     }
     value[a.name] = v;
   }
