@@ -101,6 +101,8 @@ export interface Scenario {
    * becomes the root URI.
    */
   definitionUri?: string;
+  /** Answer `textDocument/hover` with this markdown (else null). */
+  hoverText?: string;
 }
 
 interface Params {
@@ -410,6 +412,14 @@ async function onRequest(id: number | string, method: string, params: Params): P
           symbolUris,
           pid: process.pid,
         },
+      });
+      break;
+    case "textDocument/hover":
+      await send({
+        id,
+        result: scenario.hoverText
+          ? { contents: { kind: "markdown", value: scenario.hoverText } }
+          : null,
       });
       break;
     default:

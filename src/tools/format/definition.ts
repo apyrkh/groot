@@ -22,6 +22,10 @@ export interface DefinitionTarget {
   lineText: string;
   /** The symbol's source (`body: true`), printed instead of the source line. */
   body?: Body;
+  /** True when `path` is not a file path (a library URI). */
+  external?: boolean;
+  /** The servers that gave this place; set only when more than one server is in the answer. */
+  servers?: readonly string[];
 }
 
 export interface DefinitionInput {
@@ -66,7 +70,7 @@ export function formatDefinition(input: DefinitionInput): string {
   }
   for (const t of page) {
     out.push(
-      `${symbol === "" ? "" : `${symbol} `}→ ${displayPath(root, t.path)}:${t.line}:${t.column}${t.body ? bodySpan(t.body) : ""}`,
+      `${symbol === "" ? "" : `${symbol} `}→ ${displayPath(root, t.path)}:${t.line}:${t.column}${t.body ? bodySpan(t.body) : ""}${t.servers ? `  [${t.servers.join(", ")}]` : ""}`,
     );
     if (t.body) {
       out.push(...bodyLines(t.body));

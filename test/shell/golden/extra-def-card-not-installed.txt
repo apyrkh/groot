@@ -1,0 +1,4 @@
+card → src/env.d.ts:2:20
+  const classes: { readonly [key: string]: string };
+(no body: the server has no symbol at the definition)
+

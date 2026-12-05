@@ -1,5 +1,6 @@
-import type { StructureProvider } from "../types";
+import type { ExtraServer, StructureProvider } from "../types";
 import { cssProvider } from "./css";
+import { cssModulesServer } from "./css-modules";
 import { htmlProvider } from "./html";
 import { jsonProvider } from "./json";
 
@@ -9,3 +10,6 @@ export const webStructures: readonly StructureProvider[] = [
   htmlProvider,
   jsonProvider,
 ];
+
+/** The known servers asked next to the language server, for `def` and `hover` at a place. */
+export const extraServers: readonly ExtraServer[] = [cssModulesServer];

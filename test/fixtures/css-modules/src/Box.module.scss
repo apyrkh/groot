@@ -1,0 +1,10 @@
+// Sass: groot's own CSS parse does not read it.
+$c: red;
+.wrap {
+  .inner {
+    color: $c;
+  }
+}
+.box {
+  color: blue;
+}

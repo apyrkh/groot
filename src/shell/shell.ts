@@ -760,7 +760,8 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     case "impl":
       return one("lsp_definition", { kind: "implementation", ...(offset ? { offset } : {}) });
     case "hover":
-      return one("lsp_hover");
+      // A place the agent gave: the extra servers are asked too (they have no name search).
+      return one("lsp_hover", rest[1] === undefined ? {} : { extra: true });
     case "brief":
       return one("symbol_brief", { body: p.flags.has("body") });
     case "def": {
@@ -783,6 +784,8 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
                 body,
                 ...kind,
                 ...(offset ? { offset } : {}),
+                // A place the agent gave: the extra servers are asked too (no name search).
+                ...(g.where === undefined || p.flags.has("type") ? {} : { extra: true }),
               }),
             true,
           ),

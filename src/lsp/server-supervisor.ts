@@ -293,6 +293,15 @@ export class ServerSupervisor {
     client.close();
   }
 
+  /** SIGKILL now, with no `shutdown` request and no restart: for a server that missed a deadline. */
+  kill(): Promise<void> {
+    this.stopPromise ??= (async () => {
+      this._state = "stopped";
+      await this.killNow();
+    })();
+    return this.stopPromise;
+  }
+
   private async killNow(): Promise<void> {
     this.stopping = true;
     this.proc?.kill("SIGKILL");
@@ -442,6 +451,8 @@ export class ServerSupervisor {
   private async launch(signal?: AbortSignal): Promise<void> {
     const { provider, runtime, logger, root } = this;
     if (signal?.aborted) throw new Error("groot is shutting down");
+    // Killed or shut down meanwhile (a restart or an engine switch in flight): spawn nothing.
+    if (this.stopping) throw new Error(`${provider.id} server is shut down`);
     const setup = this._setup;
     if (!setup) throw new Error(`${provider.id}: no engine prepared`);
     this.launchAt = this.clock.now();

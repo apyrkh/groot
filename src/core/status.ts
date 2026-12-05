@@ -52,6 +52,8 @@ export interface ProviderFound {
   engines: EngineFound[];
   /** True for a language groot reads only the structure of, with its own parser. */
   structureOnly?: boolean;
+  /** Set for an extra server: the requests it is asked for, and whether the env turned it off. */
+  extra?: { requests: string[]; off: boolean };
 }
 
 export interface StatusSnapshot {

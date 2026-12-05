@@ -1,0 +1,4 @@
+card → a.fake:1:1  [fake]
+  card STYLE
+card → styles.css:2:2  [fake-extra]
+  .card {

@@ -199,7 +199,7 @@ describe("the ports of the MCP-only capabilities", () => {
     await sh("refs", "a", "src/a.ts:3", "--no-snippets");
     await sh("check", "src/a.ts", "b.ts", "--severity", "error");
     expect(calls).toEqual([
-      { tool: "lsp_hover", args: at },
+      { tool: "lsp_hover", args: { ...at, extra: true } },
       { tool: "symbol_brief", args: { ...at, body: true } },
       { tool: "lsp_definition", args: { ...at, kind: "implementation", offset: 20 } },
       { tool: "lsp_definition", args: { ...at, body: true, kind: "type", offset: 5 } },

@@ -56,6 +56,8 @@ export class ServerReadiness {
     if (setup.readiness === "pull-diagnostics" && caps.pullDiagnostics) {
       this.pullReadiness = new PullReadiness(this.clock);
       this._tracker = this.pullReadiness;
+    } else if (setup.readiness === "initialize") {
+      this._tracker = new InitializedReadiness(this.clock.now());
     }
   }
 
@@ -134,5 +136,23 @@ export class ServerReadiness {
       signal.addEventListener("abort", onAbort, { once: true });
       wait.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
     });
+  }
+}
+
+/** Ready once `initialize` returned: a server that sends neither progress nor diagnostics. */
+class InitializedReadiness implements ReadinessTracker {
+  constructor(private readonly since: number) {}
+  busySince(): number {
+    return this.since;
+  }
+  reset(): void {}
+  onProgress(): void {}
+  onDiagnostics(): void {}
+  noteOpen(): void {}
+  isReady(): boolean {
+    return true;
+  }
+  waitReady(): Promise<ReadinessResult> {
+    return Promise.resolve({ ready: true, ms: 0 });
   }
 }

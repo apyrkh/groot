@@ -357,6 +357,11 @@ export class ServerHandle {
     return this.sup.shutdown();
   }
 
+  /** SIGKILL now, no polite shutdown. Safe to call twice, and after `shutdown`. */
+  kill(): Promise<void> {
+    return this.sup.kill();
+  }
+
   private sendDidOpen(path: string, doc: SyncedDoc): void {
     this.diags.noteChange(path);
     this.sup.notify("textDocument/didOpen", {

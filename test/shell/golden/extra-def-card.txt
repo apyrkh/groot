@@ -1,0 +1,8 @@
+card → src/env.d.ts:2:20  [typescript]
+  const classes: { readonly [key: string]: string };
+card → src/Card.module.css:2:2 (lines 2-5)  [cssmodules]
+  .card {
+    padding: var(--space);
+    border: 1px solid var(--brand);
+  }
+

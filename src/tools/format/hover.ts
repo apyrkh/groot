@@ -22,6 +22,10 @@ export interface HoverInput {
   /** Hover text with markdown still in it ("" when the server had none). */
   text: string;
   members?: HoverMembers;
+  /** Name of the server of `text`; printed only when another server gave a text too. */
+  server?: string;
+  /** Hover texts of extra servers, after `text`. */
+  others?: readonly { server: string; text: string }[];
   notes?: readonly string[];
 }
 
@@ -43,12 +47,21 @@ function cut(text: string): string {
 }
 
 export function formatHover(input: HoverInput): string {
-  const body = stripMarkdownFences(input.text);
-  const out =
-    body === ""
-      ? [`no hover info ${forSymbol(input.symbol)}at ${input.at.line}:${input.at.column}`]
-      : [cut(body)];
-  if (input.members) out.push(...memberLines(input.members));
+  const texts = [
+    { server: input.server ?? "", text: input.text, own: true },
+    ...(input.others ?? []).map((o) => ({ ...o, own: false })),
+  ]
+    .map((t) => ({ ...t, body: stripMarkdownFences(t.text) }))
+    .filter((t) => t.body !== "");
+  const out: string[] = [];
+  if (texts.length === 0)
+    out.push(`no hover info ${forSymbol(input.symbol)}at ${input.at.line}:${input.at.column}`);
+  for (const t of texts) {
+    // A label only when several servers gave a text: one text reads as it always did.
+    if (texts.length > 1) out.push(`[${t.server}]`);
+    out.push(cut(t.body));
+    if (t.own && input.members) out.push(...memberLines(input.members));
+  }
   out.push(...(input.notes ?? []));
   return joinLines(out);
 }

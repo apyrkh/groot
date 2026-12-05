@@ -1,10 +1,14 @@
-import { positionArgs } from "../core/args";
+import { type ArgSpec, positionArgs } from "../core/args";
 import { isInside, relative } from "../core/paths";
 import { isIdent, type ResolvedPosition } from "../core/position";
 import type { ServerAccess, ToolContext, ToolResult } from "../core/tool-core";
+import type { ExtraRequest } from "../providers/types";
 import { identifierAt, lineAt } from "./format/shared";
 
 export { positionArgs };
+
+/** True when the agent gave the file of the place: extra servers may be asked too. */
+export const extraArg: ArgSpec = { name: "extra", type: "boolean", default: false };
 
 export interface LspPosition {
   line: number;
@@ -45,7 +49,8 @@ export function toPlace(ctx: ToolContext, loc: LspLocation | LspLocationLink): P
     path = ctx.fromFileUri(uri);
   } catch {
     path = uri; // not a file: URI (zip, untitled, a library): shown as the URI
-    external = true;
+    // A bare absolute path where a URI belongs (a server's slip) is still a file.
+    external = !uri.startsWith("/");
   }
   return {
     path,
@@ -72,12 +77,16 @@ export interface Located {
   notes: string[];
 }
 
-/** resolve → sync for a position tool. Returns an error result when resolution fails. */
+/**
+ * resolve → sync for a position tool. Returns an error result when resolution fails. With
+ * `extra`, the extra servers for that request start too (see `ServerAccess.askExtra`).
+ */
 export async function locate(
   ctx: ToolContext,
   args: Record<string, unknown>,
+  extra?: ExtraRequest,
 ): Promise<Located | ToolResult> {
-  const server = await ctx.server(args.file as string);
+  const server = await ctx.server(args.file as string, extra ? { extra } : undefined);
   const res = server.locate({
     line: args.line as number,
     ...(args.symbol !== undefined ? { symbol: args.symbol as string } : {}),

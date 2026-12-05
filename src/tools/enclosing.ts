@@ -3,6 +3,7 @@ import { splitLines } from "../core/position";
 import type { ToolContext } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
+import type { StructureNode } from "../providers/types";
 import type { LspPosition, LspRange, Place } from "./common";
 import type { Body } from "./format/body";
 import type { OutlineNode } from "./format/outline";
@@ -297,4 +298,31 @@ function nameAt(
   while (i >= 0 && (ident.test(text[i - 1] ?? "") || ident.test(text[i + name.length] ?? "")))
     i = text.indexOf(name, i + 1);
   return { line: start.line + 1, column: (i >= 0 ? i : start.character) + 1 };
+}
+
+/**
+ * The smallest entry of groot's own parse that holds a 1-based line, as a body: for a place in
+ * a file that only a structure provider reads (a CSS rule). Undefined for any other file, a
+ * file the guards refuse, or a line outside every entry.
+ */
+export async function structureBody(
+  ctx: ToolContext,
+  path: string,
+  line: number,
+): Promise<Body | undefined> {
+  const parsed = await ctx.structure(path).catch(() => undefined);
+  if (!parsed || !("outline" in parsed)) return undefined;
+  let best: StructureNode | undefined;
+  const walk = (nodes: readonly StructureNode[]) => {
+    for (const n of nodes) {
+      if (n.startLine > line || n.endLine < line) continue;
+      if (!best || n.endLine - n.startLine <= best.endLine - best.startLine) best = n;
+      walk(n.children);
+    }
+  };
+  walk(parsed.outline.places ?? parsed.outline.nodes);
+  if (!best) return undefined;
+  const { startLine, endLine } = best;
+  const lines = splitLines(parsed.text).slice(startLine - 1, endLine);
+  return { startLine, endLine, lines, members: false };
 }

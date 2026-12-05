@@ -1,10 +1,12 @@
 import type { Logger } from "../logger";
 import { CancelledError } from "../lsp/client";
 import { MissingFileError } from "../lsp/document-store";
-import type { Clock } from "../lsp/readiness";
+import { type Clock, systemClock } from "../lsp/readiness";
 import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
 import type {
   EngineLocation,
+  ExtraRequest,
+  ExtraServer,
   LanguageProvider,
   StructureOutline,
   StructureProvider,
@@ -13,6 +15,7 @@ import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
 import { type LoadBudget, SERVER_LOAD, SHELL_LOAD } from "./budget";
 import { type DependentsResult, openDependents, scanTree } from "./dependents";
+import { type ExtraAnswers, extraEntry, locateExtra, NO_EXTRA, startExtras } from "./extra-servers";
 import {
   type EditedText,
   findMentions,
@@ -55,6 +58,11 @@ export interface ServerAccess {
   version: number;
   /** Resolves a position on exactly this text. */
   locate(input: PositionInput): Resolution;
+  /**
+   * Asks the extra servers started for this file (`server(file, { extra })`) with the request's
+   * params; nothing when none was started.
+   */
+  askExtra(params: unknown): Promise<ExtraAnswers>;
 }
 
 /**
@@ -83,7 +91,10 @@ export interface ToolContext {
    * The server for a file, open and ready. With `purpose: "diagnostics"`, a tool whose answer
    * holds diagnostics gets the server the provider names for them (it may be a second server).
    */
-  server(file: string, opts?: { purpose?: ServerPurpose }): Promise<ServerAccess>;
+  server(
+    file: string,
+    opts?: { purpose?: ServerPurpose; extra?: ExtraRequest },
+  ): Promise<ServerAccess>;
   /**
    * The structure of a file that only a structure-only language reads, from groot's own parse;
    * undefined when a language provider claims the file, or no structure provider does.
@@ -177,6 +188,12 @@ export interface ToolCoreDeps {
   providers: readonly LanguageProvider[];
   /** Languages groot reads only the structure of, with no server. */
   structures?: readonly StructureProvider[];
+  /** Known servers asked next to the language server for a request at a place. */
+  extraServers?: readonly ExtraServer[];
+  /** True when `GROOT_EXTRA_SERVERS=off`: none is looked up or started. */
+  extraServersOff?: boolean;
+  /** See `EXTRA_DEADLINE_MS`; for tests. */
+  extraDeadlineMs?: number;
   /** The tool table. */
   tools: readonly ToolSpec[];
   idleMs?: number;
@@ -232,6 +249,16 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     maxDocs: load.maxDocs,
   });
   const table = new Map(tools.map((t) => [t.name, t]));
+  const languageIdOf = (path: string) => {
+    for (const p of deps.providers) {
+      const id = p.languageIdFor(path);
+      if (id !== undefined) return id;
+    }
+    return undefined;
+  };
+  const extras = (deps.extraServersOff ? [] : (deps.extraServers ?? [])).map((d) =>
+    extraEntry(d, languageIdOf),
+  );
 
   async function status(): Promise<StatusSnapshot> {
     const now = registry.now();
@@ -329,12 +356,23 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         engines: [loc.found ? { name, role: "parser", ...loc } : { name, ...loc }],
       });
     }
+    for (const d of deps.extraServers ?? []) {
+      const loc = await locateExtra({ root, runtime: deps.runtime }, d);
+      out.push({
+        label: d.label,
+        settings: [],
+        extra: { requests: [...d.requests], off: deps.extraServersOff === true },
+        engines: [{ name: d.command, ...loc }],
+      });
+    }
     return out;
   }
 
   async function run(name: string, rawArgs: unknown, opts: RunOptions): Promise<ToolResult> {
     const signal = opts.signal ?? never;
     const leases: Lease[] = [];
+    /** Set when the call ended: a lease that comes later (an extra server) is released at once. */
+    let ended = false;
     let onAbort: (() => void) | undefined;
     let shielded = 0;
     /**
@@ -464,6 +502,26 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
             // Name the file as the agent gave it, not as a realpath.
             throw e instanceof MissingFileError ? new Error(`${e.reason}: ${ctx.shown(file)}`) : e;
           });
+          // Extra servers start now, while the language server may still be loading.
+          const askExtra =
+            how?.extra && extras.length > 0 && !how.purpose
+              ? startExtras({
+                  registry,
+                  runtime: deps.runtime,
+                  logger,
+                  clock: deps.clock ?? systemClock,
+                  entries: extras,
+                  request: how.extra,
+                  root: lease.handle.root,
+                  path,
+                  text: doc.text,
+                  signal,
+                  onLease: (l) => (ended ? l.release() : leases.push(l)),
+                  ...(deps.extraDeadlineMs !== undefined
+                    ? { deadlineMs: deps.extraDeadlineMs }
+                    : {}),
+                })
+              : async () => NO_EXTRA;
           const access = {
             handle: lease.handle,
             provider: lease.provider,
@@ -471,6 +529,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
             text: doc.text,
             version: doc.version,
             locate: (input: PositionInput) => resolvePosition(doc.text, input),
+            askExtra,
           };
           // A file-level tool needs no project loading.
           if (tool.readiness === "file") return access;
@@ -497,6 +556,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       return { text: message, isError: true };
     } finally {
       if (onAbort) signal.removeEventListener("abort", onAbort);
+      ended = true;
       for (const l of leases) l.release();
     }
   }
