@@ -9,6 +9,17 @@ Store → src/store.ts:25:20
   const StoreClass = class implements Store {
 (2 object literals without a name left out)
 ---
+get: 4 implementations
+get → src/store.ts:6:3
+  get(_key: string) {
+get → src/store.ts:18:3
+  get: () => undefined,
+get → src/store.ts:22:3
+  get: (_k: string) => undefined,
+get → src/store.ts:26:3
+  get() {
+(2 object literals without a name left out)
+---
 formatDate: 2 refs in 1 file
 src/feed.ts
   1:10  import { formatDate } from "./lib/date";

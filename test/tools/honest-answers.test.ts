@@ -93,6 +93,12 @@ async function answers(engine: "ts-ls" | "tsgo") {
       symbol: "Store",
       kind: "implementation",
     }),
+    await call("lsp_definition", {
+      file: "src/store.ts",
+      line: 2,
+      symbol: "get",
+      kind: "implementation",
+    }),
     await call("lsp_references", date),
     await call("symbol_brief", date),
     await call("lsp_rename", { ...date, newName: "formatDay", dryRun: true }),
@@ -105,7 +111,7 @@ async function answers(engine: "ts-ls" | "tsgo") {
 }
 
 describe("honest answers on the real engines", () => {
-  test("ts-ls: impl without nameless literals; notes for .astro and .vue files", async () => {
+  test("ts-ls: impl without nameless literals and their members; notes for .astro and .vue files", async () => {
     expectGolden("ts-ls-honest", await answers("ts-ls"));
   }, 90_000);
 

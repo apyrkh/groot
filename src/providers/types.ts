@@ -358,8 +358,8 @@ export interface LanguageProvider {
   outlineLabel?(symbol: OutlineSymbol): string | null | undefined;
   /**
    * Implementation targets without a name (in TS an object literal that is an argument or a
-   * returned value), not declared implementations: `impl` leaves them out, with a note that
-   * counts them by `label` (`object literal`).
+   * returned value, or a method inside one), not declared implementations: `impl` leaves them
+   * out, with a note that counts them by `label` (`object literal`).
    */
   readonly namelessImplementations?: {
     readonly label: string;
