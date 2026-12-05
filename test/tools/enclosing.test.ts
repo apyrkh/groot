@@ -232,4 +232,21 @@ describe("toNodes: a value around one function on its line", () => {
     );
     expect(y?.children.map((c) => c.name)).toEqual(["wrap() callback", "z"]);
   });
+
+  test("a named function of another name, and every symbol for `at`, stay as they are", () => {
+    const named = sym("validate", 12, 1, 1, 8, [sym("check", 12, 3, 3, 4)]);
+    const [x] = toNodes([sym("X", 13, 1, 1, 8, [named])], LINES, undefined);
+    expect(x?.children.map((c) => c.name)).toEqual(["validate"]);
+    const [y] = toNodes([sym("Y", 13, 1, 1, 8, [inner(1)])], LINES, undefined, true);
+    expect(y?.children.map((c) => c.name)).toEqual(["wrap() callback"]);
+  });
+});
+
+describe("enclosingNamer in a body", () => {
+  test("a kept local does not name a use; the function around it does", () => {
+    const raw = [sym("List", 12, 0, 0, 10, [sym("query", 13, 1, 1, 2), sym("onKey", 12, 3, 3, 5)])];
+    const at = enclosingNamer(toNodes(raw, LINES, { outlineLocal: () => true }));
+    expect(at(2)).toBe("List");
+    expect(at(4)).toBe("onKey");
+  });
 });

@@ -122,7 +122,10 @@ export function enclosingNamer(
       chain.push(best);
       level = best.children;
     }
-    const named = chain.flatMap((n) => plainName(n) ?? []);
+    // In a body only a function names a use, not a kept local (a hook's state).
+    const named = chain.flatMap((n, i) =>
+      !callable(n) && chain.slice(0, i).some(callable) ? [] : (plainName(n) ?? []),
+    );
     const own = named.at(-1);
     if (own === undefined) return undefined;
     return (counts.get(own) ?? 0) > 1 ? named.join(".") : own;

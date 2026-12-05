@@ -232,13 +232,16 @@ describe("formatHover", () => {
       at,
       text: "interface P",
       members: {
+        name: "P",
         file: "src/p.ts",
         line: 4,
         members: [{ line: 5, text: "  a:   string;", multiline: false }],
       },
       notes: ["(resolved at line 2)"],
     });
-    expect(one).toBe("interface P\n1 member, src/p.ts:4\n  5  a: string;\n(resolved at line 2)");
+    expect(one).toBe(
+      "interface P\n1 member of P, src/p.ts:4\n  5  a: string;\n(resolved at line 2)",
+    );
     const members = Array.from({ length: 34 }, (_, i) => ({
       line: 10 + i,
       text: i === 0 ? `  style: ${"x".repeat(200)}` : `  m${i}: number;`,
@@ -248,7 +251,7 @@ describe("formatHover", () => {
       symbol: "P",
       at,
       text: "interface P",
-      members: { file: "src/p.ts", line: 9, members },
+      members: { name: "P", file: "src/p.ts", line: 9, members },
     });
     expectGolden("fmt-hover-members-cap", many);
     const lines = many.split("\n");
@@ -260,6 +263,7 @@ describe("formatHover", () => {
       at,
       text: "interface P",
       members: {
+        name: "P",
         file: "src/p.ts",
         line: 4,
         members: [
@@ -276,6 +280,23 @@ describe("formatHover", () => {
       "  5  onRemove(id: string): void;",
       "  8  pair: [a: string, b: { x: number }];",
     ]);
+    const oneLine = formatHover({
+      symbol: "P",
+      at,
+      text: "interface P",
+      members: {
+        name: "P",
+        file: "src/p.ts",
+        line: 4,
+        members: [
+          { line: 4, text: "interface P { x: number; y: number }", multiline: false },
+          { line: 4, text: "interface P { x: number; y: number }", multiline: false },
+        ],
+      },
+    });
+    expect(oneLine).toBe(
+      "interface P\n2 members of P, src/p.ts:4\n  4  interface P { x: number; y: number }",
+    );
   });
   test("strip keeps inline backticks", () => {
     expect(stripMarkdownFences("a `b` c\n~~~\ncode\n~~~")).toBe("a `b` c\ncode");

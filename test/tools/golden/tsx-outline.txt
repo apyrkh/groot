@@ -1,4 +1,4 @@
-src/TodoList.tsx — 25 symbols
+src/TodoList.tsx — 33 symbols
   3  interface Todo
     4  property id
     5  property title
@@ -22,3 +22,10 @@ src/TodoList.tsx — 25 symbols
   63  const Field
     64  const open, setOpen
     65  function toggle
+  71  function Posts
+    72  const data, isLoading
+    74  const rows
+    75  const busy
+    77  const onPick
+    79  const ref
+    80  const index

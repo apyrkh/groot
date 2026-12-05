@@ -66,10 +66,14 @@ export function memo<T>(c: T): T {
 export function forwardRef<T>(c: T): T {
   return c;
 }
+export function useQuery(_q: string): { data?: string[]; isLoading: boolean } {
+  return { isLoading: false };
+}
+export const api = { post: { list: { useQuery } } };
 `;
 
 /** A TSX component file: state, refs, memos, an effect, handlers, JSX arrows, a props interface. */
-export const COMPONENT = `import { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from "./react";
+export const COMPONENT = `import { api, forwardRef, memo, useQuery, useCallback, useEffect, useMemo, useRef, useState } from "./react";
 
 export interface Todo {
   id: string;
@@ -138,4 +142,20 @@ export const Field = forwardRef(function Field(props: FilterProps, ref: unknown)
   }
   return <input ref={ref as never} onFocus={toggle} value={props.filter} />;
 });
+
+export function Posts() {
+  const { data = [], isLoading } = useQuery("posts");
+  const {
+    data: rows = [],
+    isLoading: busy,
+  } = api.post.list.useQuery("rows");
+  const onPick: (id: string) => void = useCallback((id: string) => id, []);
+  let timer
+  const ref = useRef(0)
+  const index = useMemo(() => {
+    const seen = useRef(1);
+    return seen.current + ref.current;
+  }, [])
+  return <p onClick={() => timer}>{isLoading || busy ? data.length : rows.length + index}{String(onPick)}</p>;
+}
 `;

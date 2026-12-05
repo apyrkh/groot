@@ -138,26 +138,30 @@ describe("tsOutlineLocal", () => {
     expect(
       keep("  const v = useMemo(() => 1, []);", "useMemo() callback", "function", "const"),
     ).toBe(false);
-    const split = ["    current,", "  } = useRef(null);"];
-    expect(
+    const at = (lines: string[], index: number, name: string) =>
       tsOutlineLocal(
-        {
-          kind: 13,
-          name: "current",
-          line: split[0] as string,
-          lines: split,
-          index: 0,
-          parent: "function",
-        },
+        { kind: 13, name, line: lines[index] as string, lines, index, parent: "function" },
         "const",
-      ),
-    ).toBe(true);
+      );
+    expect(at(["  const {", "    current,", "  } = useRef(null);"], 1, "current")).toBe(true);
+    expect(at(["  const {", "    size = 1,", "    page,", "  } = useX();"], 2, "page")).toBe(true);
+    // Review cases: a default value, a type with an arrow, a chain of names.
+    expect(keep("  const { data = [], isLoading } = useQuery(q);", "data", "const")).toBe(true);
+    expect(keep("  const cb: Ref<() => void> = useRef(noop);", "cb", "const")).toBe(true);
+    expect(keep("  const { data } = trpc.post.list.useQuery();", "data", "const")).toBe(true);
   });
   test("other locals stay out", () => {
     expect(keep("  const total = items.length;", "total", "const")).toBe(false);
     expect(keep("  const user = useful(x);", "user", "const")).toBe(false);
     expect(keep("  let n;", "n", "let", "function", ["  n = useFoo();"] as never)).toBe(false);
     expect(keep("  class Local {}", "Local", "class")).toBe(false);
+    // No semicolons: a hook on the next statement is not this name's value.
+    expect(
+      keep("  let timer", "timer", "let", "function", ["  const r = useRef(0)"] as never),
+    ).toBe(false);
+    expect(
+      keep("  const { a } = props", "a", "const", "function", ["  const [b] = useX()"] as never),
+    ).toBe(false);
   });
 });
 
@@ -190,6 +194,11 @@ describe("tsOutlineLabel", () => {
     expect(label("const w = async ({ a }: { a: (n: number) => void }) => a;", "w")).toBe(
       "function",
     );
+  });
+  test("a name of a pattern with default values is labelled by its keyword", () => {
+    expect(label("  const { data = [], isLoading } = useQuery();", "isLoading")).toBe("const");
+    expect(labelIn(["  let {", "    size = 1,", "    page,"], "page")).toBe("let");
+    expect(labelIn(["  const { a } = b", "    page,"], "page")).toBeUndefined();
   });
   test("a function value whose parameters span lines is a function", () => {
     const lines = [
@@ -354,7 +363,7 @@ describe("outline on the TS fixtures", () => {
     expectGolden("tsx-hover-interface", hoverName as string);
     expectGolden("tsx-hover-param", hoverParam as string);
     expect(hoverAlias).not.toContain("member");
-    expect(hoverTodo).toContain("2 members, src/TodoList.tsx:3");
+    expect(hoverTodo).toContain("2 members of Todo, src/TodoList.tsx:3");
     expect(texts["ts-ls"]).toEqual(texts.tsgo as string[]);
   }, 90_000);
 

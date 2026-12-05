@@ -8,7 +8,8 @@ export const MEMBER_MAX_CHARS = 120;
 
 /** The members of the interface that is the type of the hovered name. */
 export interface HoverMembers {
-  /** Path of the interface's file as shown to the agent, and the 1-based line of its name. */
+  /** The interface's name (the type of a value may not say it), its file as shown to the agent, and the 1-based line of its name. */
+  name: string;
   file: string;
   line: number;
   /** `text` is the member's declaration; `multiline` when it goes on past `text`. */
@@ -54,8 +55,12 @@ export function formatHover(input: HoverInput): string {
 
 function memberLines(m: HoverMembers): string[] {
   const n = m.members.length;
-  const out = [`${n} member${n === 1 ? "" : "s"}, ${m.file}:${m.line}`];
+  const out = [`${n} member${n === 1 ? "" : "s"} of ${m.name}, ${m.file}:${m.line}`];
+  let last = 0;
   for (const x of m.members.slice(0, HOVER_MAX_MEMBERS)) {
+    // Members on one line (`{ x: number; y: number }`): the line once.
+    if (x.line === last) continue;
+    last = x.line;
     // Lines joined as written: `f(\n  a: T,\n): void` reads `f(a: T): void`.
     const flat = x.text
       .trim()
@@ -66,6 +71,7 @@ function memberLines(m: HoverMembers): string[] {
     out.push(`  ${x.line}  ${text}${x.multiline ? " …" : ""}`);
   }
   const next = m.members[HOVER_MAX_MEMBERS];
-  if (next) out.push(`… ${n - HOVER_MAX_MEMBERS} more members, from line ${next.line}`);
+  const more = n - HOVER_MAX_MEMBERS;
+  if (next) out.push(`… ${more} more member${more === 1 ? "" : "s"}, from line ${next.line}`);
   return out;
 }

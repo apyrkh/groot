@@ -70,6 +70,9 @@ export type OutlineRules = Pick<LanguageProvider, "outlineLabel" | "outlineLocal
 const defaultLocal = (_: OutlineSymbol, label: string) =>
   label === "function" || label === "method";
 
+/** A name as written in the source; the server makes up others (`<function>`, `f() callback`). */
+const PLAIN_NAME = /^[\p{L}\p{N}_$#]+$/u;
+
 const startOf = (s: DocumentSymbol | SymbolInformation) =>
   "location" in s ? s.location.range.start : s.selectionRange.start;
 
@@ -110,11 +113,16 @@ export function toNodes(
     if (inBody && !keepLocals && !local(sym, kindLabel)) return undefined;
     const body = inBody || HAS_LOCALS.has(kindLabel);
     const kids = inSource(children).flatMap((c) => one(c, kindLabel, body));
-    // A value made by a call around one function on its line (`const X = wrap((p) => {…})`):
-    // the function's kept symbols are the value's own, one level up.
+    // A value made by a call around one function on its line (`const X = wrap((p) => {…})`,
+    // `wrap(function X…)`): the function's kept symbols are the value's own, one level up.
+    // Not for `at` (keepLocals), which wants the function's own range.
     const only = kids.length === 1 ? kids[0] : undefined;
     const unwrap =
-      !HAS_LOCALS.has(kindLabel) && only?.label === "function" && only.line === index + 1;
+      !keepLocals &&
+      !HAS_LOCALS.has(kindLabel) &&
+      only?.label === "function" &&
+      only.line === index + 1 &&
+      (only.name === name || !PLAIN_NAME.test(only.name));
     return {
       line: index + 1,
       // A server may send a range that does not hold the name: widen it.

@@ -83,7 +83,10 @@ const FUNCTION = 12;
 const CONSTANT = 14;
 
 /** A line that opens a destructuring pattern split over lines: `const {` or `const [a,`. */
-const PATTERN_OPEN = /(?:^|[\s(])(const|let|var)\s*[[{][^=;]*$/;
+const PATTERN_OPEN = /(?:^|[\s(])(const|let|var)\s*[[{][^;]*$/;
+/** The end of a destructuring pattern, with an optional type: `} =`, `]: T =` (not `=>`). */
+const PATTERN_END = String.raw`[\]}]\s*(?::[^=;]*)?=(?![=>])`;
+const PATTERN_CLOSE = new RegExp(`;|${PATTERN_END}`);
 
 /**
  * Keyword of a name in a destructuring pattern (`const [a, setA] = …`), on the name's line or
@@ -91,22 +94,27 @@ const PATTERN_OPEN = /(?:^|[\s(])(const|let|var)\s*[[{][^=;]*$/;
  */
 function patternKeyword(sym: OutlineSymbol): string | undefined {
   const name = escapeRegExp(sym.name);
-  const same = new RegExp(`(?:^|[\\s(])(const|let|var)\\s*[[{][^=]*?(?<![\\w$])${name}(?![\\w$])`);
+  const same = new RegExp(`(?:^|[\\s(])(const|let|var)\\s*[[{][^;]*?(?<![\\w$])${name}(?![\\w$])`);
   const m = same.exec(sym.line);
   if (m) return m[1];
   for (let i = sym.index - 1; i >= 0 && i >= sym.index - VALUE_LOOKAHEAD; i--) {
     const text = sym.lines[i] as string;
+    // A line that ends a statement or a pattern comes before this pattern's start.
+    if (PATTERN_CLOSE.test(text)) return undefined;
     const open = PATTERN_OPEN.exec(text);
     if (open) return open[1];
-    if (/[;=]/.test(text)) return undefined;
   }
   return undefined;
 }
 
 /** A hook by React's naming rule: `use` and then an upper-case letter or a digit. */
-const HOOK = String.raw`(?:[\w$]+\.)?use[A-Z0-9][\w$]*`;
-/** A value that is a hook call: `= useState(…)`, `= React.useMemo<T>(…)`, before any `;`. */
-const HOOK_VALUE = new RegExp(String.raw`^[^;=]*?=\s*(?:await\s+)?${HOOK}\s*[<(]`);
+const HOOK = String.raw`(?:[\w$]+\.)*use[A-Z0-9][\w$]*`;
+const HOOK_CALL = String.raw`\s*(?:await\s+)?${HOOK}\s*[<(]`;
+/** A value that is a hook call: `= useState(…)`, `: T = React.useMemo<T>(…)`, on the name's line. */
+const HOOK_VALUE = new RegExp(String.raw`^[^;\n]*?=(?![=>])${HOOK_CALL}`);
+/** For a name in a pattern: the first end of a pattern (`{ a = 1, b } =`), then a hook call. */
+const PATTERN_HOOK_VALUE = new RegExp(String.raw`^[^;]*?${PATTERN_END}`);
+const HOOK_AFTER = new RegExp(String.raw`^${HOOK_CALL}`);
 /** The server's name of a callback passed to a hook: `useEffect() callback`. */
 const HOOK_CALLBACK = new RegExp(String.raw`^${HOOK}\(.*\) callback$`);
 /** A name the server made up for an anonymous function: `<function>`, `xs.map() callback`. */
@@ -127,5 +135,8 @@ export function tsOutlineLocal(sym: OutlineSymbol, label: string): boolean {
   if (label !== "const" && label !== "let" && label !== "var") return false;
   const at = sym.line.search(new RegExp(`(?<![\\w$])${escapeRegExp(sym.name)}(?![\\w$])`));
   if (at < 0) return false;
-  return HOOK_VALUE.test(valueText(sym, sym.line.slice(at + sym.name.length)));
+  const value = valueText(sym, sym.line.slice(at + sym.name.length));
+  if (patternKeyword(sym) === undefined) return HOOK_VALUE.test(value);
+  const end = PATTERN_HOOK_VALUE.exec(value);
+  return end !== null && HOOK_AFTER.test(value.slice(end[0].length));
 }

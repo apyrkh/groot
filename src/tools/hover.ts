@@ -1,6 +1,5 @@
 import { splitLines } from "../core/position";
 import type { ToolContext, ToolSpec } from "../core/tool-core";
-import { RequestTimeoutError } from "../lsp/client";
 import { isResult, type Located, locate, positionArgs, toLocations, toPlace } from "./common";
 import { fileSymbols } from "./enclosing";
 import { formatHover, type HoverMembers } from "./format/hover";
@@ -29,7 +28,7 @@ export function hoverText(result: HoverResult | null): string {
 /**
  * The members of the interface that is the type of the hovered name: the type definition must
  * be one place, and the outline symbol there an interface. Undefined otherwise, and when a
- * request fails (the hover stays as it is); a cancel and a timeout throw.
+ * request fails or times out (the hover stays as it is); a cancel throws.
  */
 async function interfaceMembers(
   ctx: ToolContext,
@@ -62,6 +61,7 @@ async function interfaceMembers(
     const node = find(toNodes(syms.raw, lines, handle.provider));
     if (!node || node.children.length === 0) return undefined;
     return {
+      name: node.name,
       file: displayPath(ctx.base(handle.root), place.path),
       line: node.line,
       // A member split over lines is joined; the formatter cuts a long one.
@@ -72,7 +72,7 @@ async function interfaceMembers(
       })),
     };
   } catch (e) {
-    if (ctx.signal.aborted || e instanceof RequestTimeoutError) throw e;
+    if (ctx.signal.aborted) throw e;
     return undefined;
   }
 }

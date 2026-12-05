@@ -1,5 +1,5 @@
 interface P
-34 members, src/p.ts:9
+34 members of P, src/p.ts:9
   10  style: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
   11  m1: number; …
   12  m2: number;
