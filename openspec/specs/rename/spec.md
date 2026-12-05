@@ -6,7 +6,7 @@
 ## Requirements
 
 ### Requirement: Input
-`lsp_rename` SHALL take the common position input (`file`, `line`, `symbol`, `column`), `newName` (required, not empty, no whitespace) and `dryRun` (default false). The symbol SHALL be resolved by the A2 rules. A `file` outside the workspace root SHALL be refused, also with `dryRun`, before any server is asked, with the one line `the file is outside the workspace root: <path>`, and nothing SHALL be written.
+`lsp_rename` SHALL take the common position input (`file`, `line`, `symbol`, `column`), `newName` (required, not empty, no whitespace) and `dryRun` (default false). The symbol SHALL be resolved by the A2 rules. A `file` whose real path (symlinks resolved) is outside the workspace root SHALL be refused, also with `dryRun`, before any server is asked, with the one line `the file is outside the workspace root: <path>`, and nothing SHALL be written.
 
 #### Scenario: Bad new name
 - **WHEN** `newName` is empty or has whitespace

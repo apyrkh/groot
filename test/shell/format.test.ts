@@ -12,7 +12,7 @@ import {
   type InstructionsForm,
   renderInstructions,
 } from "../../src/guide";
-import { formatList, HELP, type ListedMatch } from "../../src/shell/format";
+import { formatList, HELP, type ListedMatch, noSymbol, noSymbolCut } from "../../src/shell/format";
 import {
   COMMANDS,
   FLAGS,
@@ -491,5 +491,14 @@ describe("the instructions block", () => {
   test("no line names a tool of the old API or a path", () => {
     for (const form of forms)
       expect(renderInstructions(form)).not.toMatch(/lsp_|symbol_brief|groot_guide|\/Users\//);
+  });
+});
+
+describe("ready commands are quoted", () => {
+  test("the symbols hint quotes a name the shell would change", () => {
+    expect(noSymbol("$state", "$state")).toBe(
+      `no symbol named "$state"; try: groot symbols '$state'`,
+    );
+    expect(noSymbolCut("a b", "a b")).toEndWith("try: groot symbols 'a b'");
   });
 });

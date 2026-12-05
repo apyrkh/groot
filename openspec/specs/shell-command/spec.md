@@ -101,7 +101,7 @@ stdout SHALL carry the answer only. An error SHALL go to stderr, as every line o
 
 #### Scenario: Check with a missing file
 - **WHEN** `groot check src/broken.ts src/nope.ts` runs, the first file has one type error and the second does not exist
-- **THEN** stdout lists the error and ends with `src/nope.ts — file not found`, and the exit code is 1
+- **THEN** stdout lists the error, stderr is one line `groot: src/nope.ts — file not found`, and the exit code is 1
 
 ### Requirement: Flags
 Every argument that starts with `-` and is longer than one character SHALL be read as a flag, except after `--`: every later argument SHALL be positional (a `grep` pattern may start with `-`). Known flags: `-h`, `--help`, `--version`, `--no-body`, `--body`, `--type`, `--dry-run`, `--snippets`, `--no-snippets`, `--declaration`, `--mcp`, `--depth N`, `--limit N`, `--offset N`, `--severity <error|warning|all>`, and for `grep` only `-F`/`--fixed`, `-i`/`--ignore-case`, `-w`/`--word`, `-n`/`--line-number` (accepted, no effect: lines are always numbered), `--tests`, `--files` (a value also as `--flag=value`). A short flag of `grep` given to another command SHALL be `unknown flag "<flag>"`, as typed. `--offset` takes an integer of 0 or more (0 is the first page, as no offset); the other integer flags take a positive one. A value outside the range a command allows (`--depth`, `--limit`) SHALL be an error that names the flag as typed and the range, for example `--depth: must be from 1 to 6`. A flag that the command does not take, an unknown flag, a missing or invalid value, or `--snippets` together with `--no-snippets` SHALL be an error (exit 1), so a typo never turns a dry run into a write.

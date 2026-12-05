@@ -1,6 +1,7 @@
 // Pure formatters of the shell command's own text: help, the list of matches, errors.
 // Locked by golden tests, like the tool output.
 
+import { q } from "../core/notes";
 import { type Body, bodyLines } from "../tools/format/body";
 import { clip } from "../tools/format/shared";
 
@@ -138,7 +139,7 @@ export const takesNoValue = (flag: string) => `--${flag} takes no value`;
 export const unknownCommand = (cmd: string) => `unknown command "${cmd}"; run groot --help`;
 export const fileNotFound = (path: string) => `file not found: ${path}`;
 export const noSymbol = (name: string, symbol: string, file?: string) =>
-  `no symbol named "${name}"; try: groot symbols ${symbol}${file === undefined ? "" : `; for the file, write ./${file}`}`;
+  `no symbol named "${name}"; try: groot symbols ${q(symbol)}${file === undefined ? "" : `; for the file, write ./${file}`}`;
 export const needsWord = (flag: string, words: readonly string[]) =>
   `--${flag} needs one of: ${words.join(", ")}`;
 export const notBoth = (a: string, b: string) => `--${a} and --${b} cannot be used together`;
@@ -155,7 +156,7 @@ export const notAtColumn = (
 export const notResolvedInFile = (symbol: string, file: string) =>
   `no declaration or use of "${symbol}" in ${file}; give ${file}:<line>`;
 export const noSymbolCut = (name: string, symbol: string) =>
-  `no symbol named "${name}" in the part of the search that ran (the search was cut); give a file, or try: groot symbols ${symbol}`;
+  `no symbol named "${name}" in the part of the search that ran (the search was cut); give a file, or try: groot symbols ${q(symbol)}`;
 export const cutInFile = (name: string, file: string) =>
   `the search for "${name}" was cut, so its declarations in ${file} are not known; give ${file}:<line>`;
 export const atNeedsLine = (arg: string) => `give a line: groot at ${arg}:<line>`;

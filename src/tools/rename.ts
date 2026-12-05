@@ -78,7 +78,9 @@ export const renameTool: ToolSpec = {
     if (newName === "" || /\s/.test(newName)) {
       return err("bad new name: must not be empty or contain whitespace");
     }
-    if (!isInside(resolve(ctx.root, args.file as string), ctx.root)) {
+    // Real paths: a symlink to a file outside is outside, a symlinked spelling of the root is not.
+    const realFile = await ctx.realpath(resolve(ctx.root, args.file as string));
+    if (!isInside(realFile, await ctx.realpath(ctx.root))) {
       return err(`the file is outside the workspace root: ${ctx.shown(args.file as string)}`);
     }
     const found = await locate(ctx, args);

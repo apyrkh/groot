@@ -248,6 +248,20 @@ describe("lsp_move_file refusals", () => {
     expect(existsSync(`${env.root}/src/x.fake`)).toBe(false);
   });
 
+  test("a source typed through a symlinked folder of the root is inside", async () => {
+    const { env, run } = setup({ willRenameEdit: importEdit });
+    const other = makeEnv();
+    cleanups.push(() => other.cleanup());
+    symlinkSync(env.root, `${other.root}/alias`);
+    const r = await run("lsp_move_file", {
+      file: `${other.root}/alias/src/util/math.fake`,
+      newPath: "src/lib/sum.fake",
+      dryRun: true,
+    });
+    expect(r.isError).toBeUndefined();
+    expect(r.text).toContain("dry run, nothing written");
+  });
+
   test("a symbolic link", async () => {
     const { env, run } = setup({ willRenameEdit: importEdit });
     symlinkSync(`${env.root}/src/util/math.fake`, `${env.root}/src/link.fake`);

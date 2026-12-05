@@ -124,7 +124,9 @@ export const moveFileTool: ToolSpec = {
     }
     if (kind === undefined) return err(`file not found: ${ctx.shown(args.file as string)}`);
 
-    if (!isInside(fileAbs, ctx.root)) {
+    // Real paths on both sides: a path typed through a symlinked folder is still inside.
+    const realFile = `${await ctx.realpath(dirname(fileAbs))}/${basename(fileAbs)}`;
+    if (!isInside(realFile, await ctx.realpath(ctx.root))) {
       return err(`the source is outside the workspace root: ${ctx.shown(args.file as string)}`);
     }
 

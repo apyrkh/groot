@@ -1,5 +1,5 @@
+import { q } from "../core/notes";
 import { dirname, fromCwd, join, resolve } from "../core/paths";
-import { q } from "../core/position";
 import type { ToolCore, ToolResult } from "../core/tool-core";
 import { renderInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";

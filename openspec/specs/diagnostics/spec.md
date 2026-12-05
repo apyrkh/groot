@@ -17,7 +17,7 @@
 - **THEN** the result is an input error
 
 ### Requirement: Output format
-The output SHALL list first, in the given order, every file that has something to report: a file with diagnostics of the chosen severity, a file that failed (see "Errors per file"), and a file whose type check did not finish within the wait (it keeps its note). Each such file section SHALL start with `<path> — <counts>` where counts is `N error(s)` and/or `N warning(s)` (and `N info`, `N hint` for `all`), or `not finished` for a file with no diagnostics whose type check did not finish, and be followed by one line per listed diagnostic: `<S> <line>:<col>  <code> <message>`. `S` is `E`, `W`, `I` or `H`. Positions are 1-based. Diagnostics are ordered by severity, then position. Messages are one line. Paths are relative to the working directory (see shell-command "Output and exit codes"). `severity` keeps its meaning: `error` lists errors, `warning` (default) errors and warnings, `all` also info and hints. A file with no diagnostics of the chosen severity is clean.
+The output SHALL list first, in the given order, every file that has something to report: a file with diagnostics of the chosen severity, a file that failed when every file failed (see "Errors per file"), and a file whose type check did not finish within the wait (it keeps its note). Each such file section SHALL start with `<path> — <counts>` where counts is `N error(s)` and/or `N warning(s)` (and `N info`, `N hint` for `all`), or `not finished` for a file with no diagnostics whose type check did not finish, and be followed by one line per listed diagnostic: `<S> <line>:<col>  <code> <message>`. `S` is `E`, `W`, `I` or `H`. Positions are 1-based. Diagnostics are ordered by severity, then position. Messages are one line. Paths are relative to the working directory (see shell-command "Output and exit codes"). `severity` keeps its meaning: `error` lists errors, `warning` (default) errors and warnings, `all` also info and hints. A file with no diagnostics of the chosen severity is clean.
 
 All other clean files SHALL be in one line after the file sections, before any trailing notes. With 1 to 5 clean files, the line names them in the given order: `clean: <path>, <path>`. With more than 5, it is only a count: `clean: <N> files`. When no file is clean, there is no clean line.
 
@@ -31,7 +31,7 @@ All other clean files SHALL be in one line after the file sections, before any t
 
 #### Scenario: Noisy files first
 - **WHEN** the files are a clean file, a file with errors and a missing file, in this order
-- **THEN** the file with errors comes first, then the missing file, then `clean: <path>` for the clean file
+- **THEN** the file with errors comes first, then `clean: <path>` for the clean file; the missing file is not in the text, only in the data
 
 #### Scenario: Up to 5 clean files
 - **WHEN** one file has an error and two files are clean
@@ -94,4 +94,4 @@ A file that does not exist (whatever its extension: `file not found`), is not a 
 
 #### Scenario: One missing file
 - **WHEN** one of two files does not exist
-- **THEN** the other file is still reported, and the missing one says `file not found`
+- **THEN** the other file is still reported in the text, and the data carries `<path> — file not found` for the missing one

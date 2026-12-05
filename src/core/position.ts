@@ -1,8 +1,4 @@
-import { moreOnLineNote, resolvedAtNote } from "./notes";
-
-/** A word for a ready command, single-quoted when the shell would change it (`$state`, spaces). */
-export const q = (word: string) =>
-  /^[\w./:@+-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`;
+import { moreOnLineNote, q, resolvedAtNote } from "./notes";
 
 // Pure A2 resolution: loose `line + symbol` input to one LSP position. No I/O.
 
