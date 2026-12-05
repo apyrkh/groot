@@ -11,7 +11,12 @@ import {
   formatDiagnostics,
   toDiagItem,
 } from "../../src/tools/format/diagnostics";
-import { formatHover, stripMarkdownFences } from "../../src/tools/format/hover";
+import {
+  formatHover,
+  HOVER_MAX_MEMBERS,
+  MEMBER_MAX_CHARS,
+  stripMarkdownFences,
+} from "../../src/tools/format/hover";
 import { formatReferences, type RefItem } from "../../src/tools/format/references";
 import { clip, identifierAt } from "../../src/tools/format/shared";
 import { formatStatus } from "../../src/tools/format/status";
@@ -219,6 +224,37 @@ describe("formatHover", () => {
         notes: ["(resolved at line 3)"],
       }),
     );
+  });
+  test("interface members: one, many with a cap, long and split ones", () => {
+    const at = { line: 1, column: 1 };
+    const one = formatHover({
+      symbol: "P",
+      at,
+      text: "interface P",
+      members: {
+        file: "src/p.ts",
+        line: 4,
+        members: [{ line: 5, text: "  a:   string;", multiline: false }],
+      },
+      notes: ["(resolved at line 2)"],
+    });
+    expect(one).toBe("interface P\n1 member, src/p.ts:4\n  5  a: string;\n(resolved at line 2)");
+    const members = Array.from({ length: 34 }, (_, i) => ({
+      line: 10 + i,
+      text: i === 0 ? `  style: ${"x".repeat(200)}` : `  m${i}: number;`,
+      multiline: i === 1,
+    }));
+    const many = formatHover({
+      symbol: "P",
+      at,
+      text: "interface P",
+      members: { file: "src/p.ts", line: 9, members },
+    });
+    expectGolden("fmt-hover-members-cap", many);
+    const lines = many.split("\n");
+    expect(lines).toHaveLength(2 + HOVER_MAX_MEMBERS + 1);
+    expect(lines[2]?.length).toBe(4 + 2 + MEMBER_MAX_CHARS);
+    expect(lines.at(-1)).toBe("… 4 more members, from line 40");
   });
   test("strip keeps inline backticks", () => {
     expect(stripMarkdownFences("a `b` c\n~~~\ncode\n~~~")).toBe("a `b` c\ncode");

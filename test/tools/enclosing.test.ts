@@ -206,7 +206,7 @@ describe("enclosingNamer with a multi-line const arrow", () => {
     const raw = [sym("setMetric", 14, 0, 0, 4, [sym("metrics", 14, 3, 3, 3)])];
     const label = (l: { name: string; line: string; index: number; lines: readonly string[] }) =>
       l.name === "setMetric" ? tsOutlineLabel({ kind: 14, ...l }) : undefined;
-    const at = enclosingNamer(toNodes(raw, lines, label));
+    const at = enclosingNamer(toNodes(raw, lines, { outlineLabel: label }));
     expect(at(4)).toBe("setMetric");
   });
 });

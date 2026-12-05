@@ -23,10 +23,10 @@ See proposal.md for why. Probe (2026-12-05) on a TSX fixture (a component with `
 - **One line for same-line siblings.** `const [a, setA] = useState()` is one line in the output (`const a, setA`); the header still counts symbols. Generic (same line, same label, no listed children); it also joins enum members on one line.
 - **Source order within a line.** Children are sorted by line and then column before labelling, so ts-ls's name order no longer leaks.
 - **Destructuring label.** The TS labeler takes the keyword before a `[`/`{` pattern that holds the name, also for a pattern split over lines, so tsgo and ts-ls both say `const`.
-- **Enclosing names follow the outline.** `enclosingNamer` and `brief`'s kind use the same nodes: a use inside `handleSubmit` is now named `handleSubmit` (qualified `TodoList.handleSubmit` when the name is declared twice), not `TodoList`. More precise for the same cost; goldens updated.
+- **Enclosing names follow the outline.** `enclosingNamer` and `brief`'s kind use the same nodes: a use inside `handleSubmit` is now named `handleSubmit` (qualified `TodoList.handleSubmit` when the name is declared twice), not `TodoList`. More precise for the same cost; no existing golden changed.
 - **Members on hover by composition.** `typeDefinition` → exactly one place → `documentSymbol` of that file (borrowed, as `enclosingNames` does) → the node on that line labelled `interface` → its children. Generic for every interface, no name rule (owner). Text is the member's own first source line, not a hover per member (one request instead of N). Own members only: inherited members need the expanded type, which no standard request gives. Any failure leaves the plain hover (soft, as `brief`).
 - **Cap 30 members.** Measured on the owner's local TS/TSX code: 1,724 interfaces, p50 4, p95 12, p99 24 members, max 38; props interfaces in TSX files: p99 15, max 17. 30 covers more than 99.5% in full; the rest gets `… N more members, from line L`.
-- **Member line width 120.** A member line is a declaration; long function types are cut with `…`.
+- **Member line width 120.** A member line is its declaration, a member split over lines joined into one (up to 10 lines; ` …` after a longer one); long function types are cut with `…`.
 
 ### Decisions without the user
 
@@ -37,11 +37,11 @@ See proposal.md for why. Probe (2026-12-05) on a TSX fixture (a component with `
 - Mine: hover members also for a value whose type is one interface (`props: TodoListProps`), since `typeDefinition` gives it for free and that is the common way to reach props; several type places (arrays, merged declarations) give no members rather than a guess.
 - Mine: a library interface (in `node_modules` inside the root) is listed like any other; files outside the root are not read.
 - Mine: `memo(...)`/`forwardRef(...)` components show their handlers at `--depth 3`; no unwrapping rule (it needs syntax or a naming rule; revisit with tree-sitter).
-- Mine: Python and Java (frozen) get the generic default (named inner functions); their goldens change only where they have such functions.
+- Mine: Python and Java (frozen) get the generic default (named inner functions); the frozen Python tests pass unchanged; the Java goldens have no inner functions (its tests need a JDK and were skipped here).
 
 ## Risks / Trade-offs
 
-- [Plain TS files get longer outlines where functions have inner functions] → named inner functions only; measured on this repo's `src/` (see task 4.3).
+- [Plain TS files get longer outlines where functions have inner functions] → named inner functions only. Measured on this repo's `src/` (94 files, default depth): 2,440 output lines before, 2,520 after (+3%); the largest growth in one file is 8 lines (`src/shell/shell.ts`, 126 to 134).
 - [A local named like a hook but not one (`useful()`)] → the rule needs an upper-case letter or digit after `use`; a false hit costs one line.
 - [Enclosing names change in `refs`/`grep`] → more precise; the duplicate-name rule qualifies repeated handler names.
 - [`typeDefinition` adds one request and one borrowed file to each hover] → only on success of the hover; soft failure.

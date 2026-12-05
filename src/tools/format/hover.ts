@@ -1,12 +1,26 @@
 import { forSymbol, headOf, joinLines } from "./shared";
 
 export const HOVER_MAX_CHARS = 1500;
+/** Most members of an interface listed after a hover; real props interfaces have far fewer. */
+export const HOVER_MAX_MEMBERS = 30;
+/** Widest member line, in characters of the declaration. */
+export const MEMBER_MAX_CHARS = 120;
+
+/** The members of the interface that is the type of the hovered name. */
+export interface HoverMembers {
+  /** Path of the interface's file as shown to the agent, and the 1-based line of its name. */
+  file: string;
+  line: number;
+  /** `text` is the member's declaration; `multiline` when it goes on past `text`. */
+  members: readonly { line: number; text: string; multiline: boolean }[];
+}
 
 export interface HoverInput {
   symbol: string;
   at: { line: number; column: number };
   /** Hover text with markdown still in it ("" when the server had none). */
   text: string;
+  members?: HoverMembers;
   notes?: readonly string[];
 }
 
@@ -33,6 +47,20 @@ export function formatHover(input: HoverInput): string {
     body === ""
       ? [`no hover info ${forSymbol(input.symbol)}at ${input.at.line}:${input.at.column}`]
       : [cut(body)];
+  if (input.members) out.push(...memberLines(input.members));
   out.push(...(input.notes ?? []));
   return joinLines(out);
+}
+
+function memberLines(m: HoverMembers): string[] {
+  const n = m.members.length;
+  const out = [`${n} member${n === 1 ? "" : "s"}, ${m.file}:${m.line}`];
+  for (const x of m.members.slice(0, HOVER_MAX_MEMBERS)) {
+    const flat = x.text.trim().replace(/\s+/g, " ");
+    const text = flat.length > MEMBER_MAX_CHARS ? `${flat.slice(0, MEMBER_MAX_CHARS - 1)}…` : flat;
+    out.push(`  ${x.line}  ${text}${x.multiline ? " …" : ""}`);
+  }
+  const next = m.members[HOVER_MAX_MEMBERS];
+  if (next) out.push(`… ${n - HOVER_MAX_MEMBERS} more members, from line ${next.line}`);
+  return out;
 }

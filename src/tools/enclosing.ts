@@ -155,9 +155,7 @@ export async function enclosingNames(
   await untilTimeout(ctx, byFile, async ([path, list]) => {
     const syms = await fileSymbols(ctx, handle, path);
     if (!syms) return;
-    const nameOf = enclosingNamer(
-      toNodes(syms.raw, splitLines(syms.text), handle.provider.outlineLabel),
-    );
+    const nameOf = enclosingNamer(toNodes(syms.raw, splitLines(syms.text), handle.provider));
     for (const p of list) {
       const name = nameOf(p.line);
       if (name !== undefined) out.set(placeKey(p), name);

@@ -363,6 +363,13 @@ export interface LanguageProvider {
     test(lines: readonly string[], index: number, column: number): boolean;
   };
   /**
+   * True when a symbol inside a function body (`parent` is the final label of its direct
+   * container) is part of the `outline`; `label` is its own final label. The body's other
+   * symbols are left out with everything below them. Without this hook, named inner functions
+   * and methods stay.
+   */
+  outlineLocal?(symbol: OutlineSymbol, label: string): boolean;
+  /**
    * True when the 0-based line `index` is part of an import statement. `symbol_brief` then
    * shows a later use of the file instead of its import.
    */

@@ -43,3 +43,88 @@ export class Handlers {
   }
 }
 `;
+
+/** Stand-in for React's hooks, so the TSX fixture type-checks without a dependency. */
+export const REACT_STUB = `export function useState<T>(init: T): [T, (v: T) => void] {
+  return [init, () => {}];
+}
+export function useEffect(fn: () => void | (() => void), deps?: unknown[]): void {
+  fn();
+}
+export function useMemo<T>(fn: () => T, _deps: unknown[]): T {
+  return fn();
+}
+export function useCallback<T>(fn: T, _deps: unknown[]): T {
+  return fn;
+}
+export function useRef<T>(current: T): { current: T } {
+  return { current };
+}
+export function memo<T>(c: T): T {
+  return c;
+}
+`;
+
+/** A TSX component file: state, refs, memos, an effect, handlers, JSX arrows, a props interface. */
+export const COMPONENT = `import { memo, useCallback, useEffect, useMemo, useRef, useState } from "./react";
+
+export interface Todo {
+  id: string;
+  title: string;
+}
+
+/** Props of the list. */
+export interface TodoListProps {
+  /** The items to show. */
+  items: Todo[];
+  title?: string;
+  onToggle: (id: string) => void;
+  onRemove(
+    id: string,
+  ): void;
+}
+
+export type FilterProps = { filter: string; setFilter: (f: string) => void };
+
+export function TodoList({ items, title, onToggle, onRemove }: TodoListProps) {
+  const [query, setQuery] = useState("");
+  const {
+    current,
+  } = useRef<string | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(""), 10);
+    return () => clearTimeout(t);
+  }, []);
+  const visible = useMemo(() => items.filter((t) => t.title.includes(query)), [items, query]);
+  const handleToggle = useCallback((id: string) => onToggle(id), [onToggle]);
+  const handleKeyDown = (e: { key: string }) => {
+    if (e.key === "Escape") setQuery("");
+  };
+  function handleSubmit(e: { preventDefault(): void }) {
+    const trimmed = query.trim();
+    if (trimmed) e.preventDefault();
+  }
+  const total = items.length;
+  return (
+    <form onSubmit={handleSubmit}>
+      <h1>{title ?? current}</h1>
+      <input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={handleKeyDown} />
+      {visible.map((t) => (
+        <li key={t.id} onClick={() => handleToggle(t.id)}>
+          {t.title}
+          <button onClick={() => onRemove(t.id)}>{total}</button>
+        </li>
+      ))}
+    </form>
+  );
+}
+
+export const Filter = memo(({ filter, setFilter }: FilterProps) => {
+  const pick = (f: string) => setFilter(f);
+  return <button onClick={() => pick("all")}>{filter}</button>;
+});
+
+export function Summary(props: TodoListProps) {
+  return <p>{props.items.length}</p>;
+}
+`;

@@ -1,0 +1,22 @@
+src/TodoList.tsx — 22 symbols
+  3  interface Todo
+    4  property id
+    5  property title
+  9  interface TodoListProps
+    11  property items
+    12  property title
+    13  property onToggle
+    14  method onRemove
+  19  type FilterProps
+  21  function TodoList
+    22  const query, setQuery
+    24  const current
+    26  function useEffect() callback
+    30  const visible
+    31  const handleToggle
+    32  function handleKeyDown
+    35  function handleSubmit
+  54  const Filter
+    54  function memo() callback
+      55  function pick
+  59  function Summary

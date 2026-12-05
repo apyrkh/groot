@@ -1,0 +1,33 @@
+interface P
+34 members, src/p.ts:9
+  10  style: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+  11  m1: number; …
+  12  m2: number;
+  13  m3: number;
+  14  m4: number;
+  15  m5: number;
+  16  m6: number;
+  17  m7: number;
+  18  m8: number;
+  19  m9: number;
+  20  m10: number;
+  21  m11: number;
+  22  m12: number;
+  23  m13: number;
+  24  m14: number;
+  25  m15: number;
+  26  m16: number;
+  27  m17: number;
+  28  m18: number;
+  29  m19: number;
+  30  m20: number;
+  31  m21: number;
+  32  m22: number;
+  33  m23: number;
+  34  m24: number;
+  35  m25: number;
+  36  m26: number;
+  37  m27: number;
+  38  m28: number;
+  39  m29: number;
+… 4 more members, from line 40

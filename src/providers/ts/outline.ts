@@ -67,9 +67,61 @@ export function tsOutlineLabel(sym: OutlineSymbol): string | null | undefined {
       : undefined;
   }
   const m = new RegExp(`${DECLARATION.source}${name}(?![\\w$])(.*)`).exec(sym.line);
-  if (!m) return undefined;
+  if (!m) return sym.kind === VARIABLE || sym.kind === CONSTANT ? patternKeyword(sym) : undefined;
   const keyword = (m[1] as string).replace("*", "");
   if (keyword === "const" || keyword === "let" || keyword === "var")
     return FUNCTION_VALUE.test(valueText(sym, m[2] as string)) ? "function" : keyword;
   return keyword === "module" ? "namespace" : keyword;
+}
+
+/** LSP SymbolKind Variable and Constant: tsgo says variable for every `const`, ts-ls constant. */
+const VARIABLE = 13;
+const CONSTANT = 14;
+
+/** A line that opens a destructuring pattern split over lines: `const {` or `const [a,`. */
+const PATTERN_OPEN = /(?:^|[\s(])(const|let|var)\s*[[{][^=;]*$/;
+
+/**
+ * Keyword of a name in a destructuring pattern (`const [a, setA] = …`), on the name's line or
+ * on the line that opens a pattern split over lines; undefined for any other name.
+ */
+function patternKeyword(sym: OutlineSymbol): string | undefined {
+  const name = escapeRegExp(sym.name);
+  const same = new RegExp(`(?:^|[\\s(])(const|let|var)\\s*[[{][^=]*?(?<![\\w$])${name}(?![\\w$])`);
+  const m = same.exec(sym.line);
+  if (m) return m[1];
+  for (let i = sym.index - 1; i >= 0 && i >= sym.index - VALUE_LOOKAHEAD; i--) {
+    const text = sym.lines[i] as string;
+    const open = PATTERN_OPEN.exec(text);
+    if (open) return open[1];
+    if (/[;=]/.test(text)) return undefined;
+  }
+  return undefined;
+}
+
+/** A hook by React's naming rule: `use` and then an upper-case letter or a digit. */
+const HOOK = String.raw`(?:[\w$]+\.)?use[A-Z0-9][\w$]*`;
+/** A value that is a hook call: `= useState(…)`, `= React.useMemo<T>(…)`, before any `;`. */
+const HOOK_VALUE = new RegExp(String.raw`^[^;=]*?=\s*(?:await\s+)?${HOOK}\s*[<(]`);
+/** The server's name of a callback passed to a hook: `useEffect() callback`. */
+const HOOK_CALLBACK = new RegExp(String.raw`^${HOOK}\(.*\) callback$`);
+/** A name the server made up for an anonymous function: `<function>`, `xs.map() callback`. */
+const MADE_UP_NAME = /[(<\s]/;
+
+const BODY = new Set(["function", "method", "constructor"]);
+
+/**
+ * Which symbols of a function body the outline shows: named inner functions (handlers), a
+ * variable whose value is a hook call (state, refs, memos), and a hook callback made as a
+ * statement right in a body (an effect). Anonymous callbacks and other locals stay out.
+ */
+export function tsOutlineLocal(sym: OutlineSymbol, label: string): boolean {
+  if (label === "function" || label === "method") {
+    if (!MADE_UP_NAME.test(sym.name)) return true;
+    return HOOK_CALLBACK.test(sym.name) && sym.parent !== undefined && BODY.has(sym.parent);
+  }
+  if (label !== "const" && label !== "let" && label !== "var") return false;
+  const at = sym.line.search(new RegExp(`(?<![\\w$])${escapeRegExp(sym.name)}(?![\\w$])`));
+  if (at < 0) return false;
+  return HOOK_VALUE.test(valueText(sym, sym.line.slice(at + sym.name.length)));
 }
