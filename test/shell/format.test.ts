@@ -161,6 +161,25 @@ describe("flags", () => {
   });
 });
 
+describe("exit code of check", () => {
+  const code = async (answer: ToolResult) =>
+    (await fake(["/w/a.ts"], answer).sh("check", "a.ts", "--severity", "all")).code;
+
+  test("0 without errors (also with warnings), 3 with errors, 1 wins over 3", async () => {
+    expect(await code({ text: "clean: a.ts", data: { errors: 0, failed: 0 } })).toBe(0);
+    expect(await code({ text: "a.ts — 2 warnings", data: { errors: 0, failed: 0 } })).toBe(0);
+    expect(await code({ text: "a.ts — not finished", data: { errors: 0, failed: 0 } })).toBe(0);
+    expect(await code({ text: "a.ts — 1 error", data: { errors: 1, failed: 0 } })).toBe(3);
+    expect(await code({ text: "a.ts — nope", isError: true, data: { errors: 0, failed: 1 } })).toBe(
+      1,
+    );
+    // One file failed, another has errors: exit 1, as `def a b` with one failed name.
+    expect(
+      await code({ text: "a.ts — 1 error\nb.ts — nope", data: { errors: 1, failed: 1 } }),
+    ).toBe(1);
+  });
+});
+
 describe("the ports of the MCP-only capabilities", () => {
   const at = { file: "/w/src/a.ts", line: 3, symbol: "a" };
 

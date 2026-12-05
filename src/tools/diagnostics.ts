@@ -12,6 +12,14 @@ import { displayPath, trailer } from "./format/shared";
 
 export const MAX_FILES = 20;
 
+/** The answer as data for the shell command's exit code. */
+export interface DiagnosticsData {
+  /** Errors the text lists (counted or shown), in all files. */
+  errors: number;
+  /** Files with no answer (not found, a failed server); an importing server is not counted. */
+  failed: number;
+}
+
 const diagnosticsArgs: readonly ArgSpec[] = [
   {
     name: "files",
@@ -85,7 +93,18 @@ export const diagnosticsTool: ToolSpec = {
       filter,
       trailer([], warming > 0 ? warming : undefined, ctx.oneShot),
     );
+    const failedFiles = sections.filter(
+      (s, i) => s.error !== undefined && !slots[i]?.importing,
+    ).length;
     const failed = sections.every((s) => s.error !== undefined) && !slots.some((s) => s.importing);
-    return { text, ...(failed ? { isError: true } : {}) };
+    const errors = sections.reduce(
+      (n, s) => n + (s.items ?? []).filter((i) => i.level === 1).length,
+      0,
+    );
+    return {
+      text,
+      ...(failed ? { isError: true } : {}),
+      data: { errors, failed: failedFiles } satisfies DiagnosticsData,
+    };
   },
 };

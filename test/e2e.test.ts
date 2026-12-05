@@ -89,9 +89,11 @@ for (const runtime of runtimesUnderTest()) {
         );
         expect(await ok("hover add src/index.ts:3")).toContain("add(a: number, b: number): number");
         expect(await ok("refs add")).toContain("add: 4 refs in 2 files\n");
-        expect(await ok("check src/index.ts src/nope.ts")).toBe(
-          "src/nope.ts — file not found\nclean: src/index.ts\n",
-        );
+        // One file failed: exit 1 in the shell, so `isError`, as with several targets elsewhere.
+        expect(await call("check src/index.ts src/nope.ts")).toEqual({
+          text: "src/nope.ts — file not found\nclean: src/index.ts\n",
+          isError: true,
+        });
         expect(await ok("rename add plus --dry-run")).toBe(
           "Would rename add → plus: 5 edits in 3 files (dry run, nothing written)\nsrc/index.ts: 1:10, 3:22\nsrc/math.ts: 1:17\nsrc/other.ts: 1:10, 3:21\n",
         );

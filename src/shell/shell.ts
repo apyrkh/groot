@@ -3,6 +3,7 @@ import type { ToolCore, ToolResult } from "../core/tool-core";
 import { renderInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
+import type { DiagnosticsData } from "../tools/diagnostics";
 import type { Body } from "../tools/format/body";
 import { HAS_LOCALS, type OutlineData } from "../tools/outline";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
@@ -81,6 +82,9 @@ export function stderrText(out: ShellOutput): string {
 
 /** Exit code when a name matches several symbols: the ready commands are on stdout. */
 export const AMBIGUOUS_EXIT = 2;
+
+/** Exit code when `groot check` lists at least one error: an answer, not a failure of groot. */
+export const CHECK_ERRORS_EXIT = 3;
 
 /** Word matches in a file that groot asks the server about, when the file has no declaration. */
 export const MAX_WORD_MATCHES = 200;
@@ -798,10 +802,16 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     }
     case "check": {
       const severity = p.flags.get("severity");
-      return run("lsp_diagnostics", {
+      const res = await call("lsp_diagnostics", {
         files: rest.map((f) => resolve(deps.cwd, f)),
         ...(typeof severity === "string" ? { severity } : {}),
       });
+      const out = print(res);
+      if (out.code !== 0) return out;
+      // As with several targets elsewhere: a failed file gives exit 1, and 1 wins over 3.
+      const data = res.data as DiagnosticsData | undefined;
+      if ((data?.failed ?? 0) > 0) return { ...out, code: 1 };
+      return (data?.errors ?? 0) > 0 ? { ...out, code: CHECK_ERRORS_EXIT } : out;
     }
     case "rename": {
       const [from, to, where] = rest as [string, string, string | undefined];

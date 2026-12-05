@@ -436,18 +436,25 @@ describe("shell fixture: the commands that came from the MCP-only tools", () => 
     expect(next.stdout).toContain("(showing 6-10)");
   });
 
-  test("check: clean files in one line; errors are listed and the exit code is 0", async () => {
+  test("check: clean files in one line; errors are listed and the exit code is 3", async () => {
     expect(await sh("check", "src/store.ts", "src/run.ts")).toEqual({
       stdout: "clean: src/store.ts, src/run.ts\n",
       stderr: "",
       code: 0,
     });
     const broken = await sh("check", "src/broken.ts", "src/store.ts");
-    expect(broken.code).toBe(0);
+    expect(broken.code).toBe(3);
     expect(broken.stdout).toStartWith("src/broken.ts — 1 error\nE 1:14  TS2322 ");
     expect(broken.stdout).toEndWith("clean: src/store.ts\n");
     const errorsOnly = await sh("check", "src/broken.ts", "--severity", "error");
     expect(errorsOnly.stdout).toStartWith("src/broken.ts — 1 error\n");
+    expect(errorsOnly.code).toBe(3);
+    // A missing file next to others: listed with its reason, exit 1 as with several targets
+    // elsewhere; 1 wins over 3.
+    const mixed = await sh("check", "src/broken.ts", "src/nope.ts");
+    expect(mixed.code).toBe(1);
+    expect(mixed.stdout).toEndWith("src/nope.ts — file not found\n");
+    expect((await sh("check", "src/store.ts", "src/nope.ts")).code).toBe(1);
     const missing = await sh("check", "src/nope.ts");
     expect(missing).toEqual({ stdout: "", stderr: "src/nope.ts — file not found", code: 1 });
   });
