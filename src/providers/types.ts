@@ -256,6 +256,11 @@ export interface StructureOutline {
    * JSON keys named by their whole path). Missing: `nodes`.
    */
   places?: StructureNode[];
+  /**
+   * 1-based line of the first syntax error of the parse, when there is one: the parser's
+   * recovery may have dropped or moved the entries near it.
+   */
+  errorLine?: number;
 }
 
 /**

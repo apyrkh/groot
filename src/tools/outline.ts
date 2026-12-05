@@ -7,6 +7,7 @@ import {
   formatOutline,
   OUTLINE_MAX_DEPTH,
   type OutlineNode,
+  parseErrorNote,
   structureRefused,
 } from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
@@ -63,6 +64,8 @@ export interface OutlineData {
   lines: readonly string[];
   /** Every symbol, the locals of functions kept. */
   nodes: readonly OutlineNode[];
+  /** For a file of groot's own parse: the line of its first syntax error, when it has one. */
+  errorLine?: number;
 }
 
 /** Bodies of these hold locals, which are not part of a file's shape. */
@@ -242,13 +245,19 @@ export const outlineTool: ToolSpec = {
       if ("refused" in parsed)
         return { text: structureRefused(file, parsed.refused), isError: true };
       const nodes = fromStructure(parsed.outline.nodes);
-      const places = parsed.outline.places;
+      const { places, errorLine } = parsed.outline;
       return {
-        text: formatOutline({ file, nodes, depth: args.depth as number }),
+        text: formatOutline({
+          file,
+          nodes,
+          depth: args.depth as number,
+          ...(errorLine === undefined ? {} : { notes: [parseErrorNote(errorLine)] }),
+        }),
         data: {
           path: parsed.path,
           lines: splitLines(parsed.text),
           nodes: places ? fromStructure(places) : nodes,
+          ...(errorLine === undefined ? {} : { errorLine }),
         } satisfies OutlineData,
       };
     }
