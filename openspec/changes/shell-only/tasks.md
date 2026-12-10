@@ -7,7 +7,7 @@ Written for the owner's decisions of 2026-12-10 (D11 plan, items 3-5): remove th
 ## 0b. Languages (commit 0)
 
 - [x] 0.2 Add the owner's rule of 2026-12-10 to this change: JS/TS only for now (design decision 8, the `Languages` requirement in the `shell-command` delta). Verify: `openspec validate shell-only --strict` passes.
-- [ ] 0.3 Measure the cold time of one call that starts the extra CSS Modules server next to TypeScript: 5 runs, median. Verify: the number is in the report (not in the docs).
+- [x] 0.3 Measure the cold time of one call that starts the extra CSS Modules server next to TypeScript: 5 runs, median. Verify: the number is in the report (not in the docs).
 
 ## 1. Bench off the MCP client (commit 1)
 
