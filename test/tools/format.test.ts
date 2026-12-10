@@ -505,6 +505,24 @@ describe("formatDiagnostics", () => {
     );
   });
 
+  test("a file that was not checked: its own section, not in the clean line", () =>
+    expectGolden(
+      "fmt-diag-not-checked",
+      formatDiagnostics(
+        [
+          {
+            path: "test/a.test.ts",
+            notChecked: {
+              config: "tsconfig.test.json",
+              why: "which tsgo cannot load; run the project's own check for that config",
+            },
+          },
+          { path: "src/lib.ts", items: [] },
+        ],
+        "warning",
+      ),
+    ));
+
   test("severity all and error", () => {
     expectGolden("fmt-diag-all", formatDiagnostics([{ path: "a.ts", items: mixed }], "all"));
     expectGolden("fmt-diag-error", formatDiagnostics([{ path: "a.ts", items: mixed }], "error"));

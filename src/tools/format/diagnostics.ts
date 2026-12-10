@@ -21,6 +21,8 @@ export interface FileSection {
   items?: readonly DiagItem[];
   /** One-line reason the file has no answer (for example "file not found"). */
   error?: string;
+  /** The engine could not check the file in its own project: the config (as shown) and why. */
+  notChecked?: { config: string; why: string };
   notes?: readonly string[];
 }
 
@@ -89,6 +91,14 @@ export function formatDiagnostics(
   for (const s of sections) {
     if (s.error !== undefined) {
       out.push(`${s.path} — ${s.error}`);
+      continue;
+    }
+    // Neither clean nor an error: no answer, and why.
+    if (s.notChecked) {
+      out.push(
+        `${s.path} — not checked`,
+        `(it belongs to ${s.notChecked.config}, ${s.notChecked.why})`,
+      );
       continue;
     }
     const items = (s.items ?? [])

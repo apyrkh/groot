@@ -9,11 +9,11 @@ Every other file SHALL be checked as before.
 
 #### Scenario: Test file with its own types
 - **WHEN** `tsconfig.json` sets `types: []` and excludes `test`, `tsconfig.test.json` extends it, adds the types of a test runner and includes `test`, and `groot check test/a.test.ts` runs on a workspace below TypeScript 7
-- **THEN** stdout is `clean: test/a.test.ts` and the exit code is 0 (today: `TS2307` for the runner module and `TS7006`)
+- **THEN** stdout is `clean: test/a.test.ts` and the exit code is 0 (today: `TS2304` for the runner's global, `TS2307` for an import through the test config's `paths`, and `TS7006`)
 
 #### Scenario: Real error in a test file
 - **WHEN** the same test file also assigns a string to a `number` constant
-- **THEN** the answer lists that one `TS2322` error and no `TS2307`, and the exit code is 3
+- **THEN** the answer lists that one `TS2322` error and nothing else, and the exit code is 3
 
 #### Scenario: Paths of the test config
 - **WHEN** `tsconfig.test.json` maps `#lib/*` to `./src/*` in `paths` and the test file imports `#lib/lib`

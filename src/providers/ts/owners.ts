@@ -166,3 +166,34 @@ export async function unownedTsFiles(
 
   return (relPath) => !configsFor(parentOf(relPath)).some((c) => c.owns(relPath));
 }
+
+/**
+ * True when the config at `configRel` (root-relative), or a config it links in `references`
+ * (followed further) whose folder holds the file, owns `relPath`, by the clear-case rules of
+ * `compile` (an unclear case owns it).
+ */
+export async function configOwns(
+  runtime: Runtime,
+  root: string,
+  configRel: string,
+  relPath: string,
+): Promise<boolean> {
+  const ignoreCase = caseInsensitivePlatform(runtime.platform);
+  const seen = new Set<string>();
+  const todo = [configRel];
+  for (let path = todo.pop(); path !== undefined; path = todo.pop()) {
+    if (seen.has(path)) continue;
+    seen.add(path);
+    let data: unknown;
+    try {
+      data = parseJsonc(await runtime.readFile(join(root, path)));
+    } catch {
+      // Missing or broken: owns everything under its folder.
+    }
+    const cfg = compile(path, data, ignoreCase);
+    if (!holds(cfg.dir, relPath)) continue;
+    if (cfg.owns(relPath)) return true;
+    todo.push(...cfg.refs);
+  }
+  return false;
+}

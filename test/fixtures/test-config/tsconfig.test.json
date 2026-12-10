@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "typeRoots": ["./types"],
+    "types": ["runner"],
+    "paths": { "#lib/*": ["./src/*"] }
+  },
+  "include": ["src", "test"]
+}

@@ -1,5 +1,5 @@
 import type { Logger } from "../logger";
-import type { LspDiagnostic } from "../lsp/diagnostics";
+import type { LspDiagnostic, NotChecked } from "../lsp/diagnostics";
 import type { Runtime } from "../runtime";
 
 /** Entry names of one directory, from the tree scan. */
@@ -67,6 +67,12 @@ export interface EngineSetup {
    * before the pull, so the engine may first tell the server of such edits (`input.notify`).
    */
   diagnosticsMayLag?(input: DiagnosticsPullInput): Promise<boolean>;
+  /**
+   * Runs before the diagnostics of a file are read. A result means the engine cannot check the
+   * file in the project it belongs to: the file then gets no diagnostics, only that reason
+   * (false errors from a project that leaves the file out would be worse).
+   */
+  diagnosticsCheck?(input: DiagnosticsPullInput): Promise<NotChecked | undefined>;
   /** Wait between those pulls when the server's file watcher is slower than the default. */
   diagnosticsSettleMs?: number;
   /** Short detail for `groot_status` (for example the TypeScript version and source). */

@@ -2,8 +2,9 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isolatedTsDirs } from "../../src/providers/ts/test-configs";
+import { isolatedTsDirs, testConfigsOf } from "../../src/providers/ts/test-configs";
 import { detectRuntime } from "../../src/runtime";
+import { root as repoRoot } from "../helpers";
 
 const runtime = detectRuntime();
 const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-tscfg-")));
@@ -85,5 +86,49 @@ describe("isolatedTsDirs", () => {
 
   test("a broken tsconfig.json is a plain package", async () => {
     expect(await isolated(`{ "include": [`)).toBe(false);
+  });
+});
+
+describe("testConfigsOf: the test config that owns a file its tsconfig.json leaves out", () => {
+  const fixture = (name: string) => join(repoRoot, "test/fixtures", name);
+
+  test("a test file of the test-config fixture: tsconfig.test.json", async () => {
+    const dir = fixture("test-config");
+    expect(await testConfigsOf(runtime, dir, join(dir, "test/a.test.ts"))).toEqual([
+      join(dir, "tsconfig.test.json"),
+    ]);
+  });
+
+  test("a source file that tsconfig.json owns: none", async () => {
+    const dir = fixture("test-config");
+    expect(await testConfigsOf(runtime, dir, join(dir, "src/lib.ts"))).toEqual([]);
+  });
+
+  test("sep-tests: a spec file next to the source and a test folder file", async () => {
+    const dir = fixture("sep-tests");
+    const want = [join(dir, "tsconfig.test.json")];
+    expect(await testConfigsOf(runtime, dir, join(dir, "test/a.test.ts"))).toEqual(want);
+    expect(await testConfigsOf(runtime, dir, join(dir, "src/c.spec.ts"))).toEqual(want);
+    expect(await testConfigsOf(runtime, dir, join(dir, "src/lib.ts"))).toEqual([]);
+  });
+
+  test("a tsconfig.json that references the test config: none", async () => {
+    const root = join(base, `r${n++}`);
+    mkdirSync(join(root, "test"), { recursive: true });
+    writeFileSync(
+      join(root, "tsconfig.json"),
+      `{ "include": ["src"], "references": [{ "path": "./tsconfig.test.json" }] }`,
+    );
+    writeFileSync(join(root, "tsconfig.test.json"), `{ "include": ["test"] }`);
+    writeFileSync(join(root, "test/a.test.ts"), "");
+    expect(await testConfigsOf(runtime, root, join(root, "test/a.test.ts"))).toEqual([]);
+  });
+
+  test("no test config next to the nearest tsconfig.json: none", async () => {
+    const root = join(base, `r${n++}`);
+    mkdirSync(join(root, "test"), { recursive: true });
+    writeFileSync(join(root, "tsconfig.json"), `{ "include": ["src"] }`);
+    writeFileSync(join(root, "test/a.test.ts"), "");
+    expect(await testConfigsOf(runtime, root, join(root, "test/a.test.ts"))).toEqual([]);
   });
 });

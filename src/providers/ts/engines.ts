@@ -12,6 +12,7 @@ import type {
 import { configGuard } from "./config-guard";
 import { samePathRewrite } from "./move-edits";
 import { NAVTO_MAX_RESULTS, tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
+import { tsgoTestConfigCheck, tsserverTestProjects } from "./test-project";
 import {
   majorOf,
   pickTypeScript,
@@ -160,7 +161,10 @@ const TS_CATEGORY_SEVERITY: Record<string, number> = {
  * document state the server has now, so a clean file and an unchanged file need no wait.
  * The pushed ones carry no version and are skipped when a file stays clean.
  */
-async function tsserverDiagnostics(input: DiagnosticsPullInput): Promise<LspDiagnostic[]> {
+async function tsserverDiagnostics(
+  input: DiagnosticsPullInput,
+  projectFileName: string | undefined,
+): Promise<LspDiagnostic[]> {
   const out: LspDiagnostic[] = [];
   for (const command of [
     "syntacticDiagnosticsSync",
@@ -169,7 +173,7 @@ async function tsserverDiagnostics(input: DiagnosticsPullInput): Promise<LspDiag
   ]) {
     const res = (await input.request("workspace/executeCommand", {
       command: "typescript.tsserverRequest",
-      arguments: [command, { file: input.path }],
+      arguments: [command, { file: input.path, ...(projectFileName ? { projectFileName } : {}) }],
     })) as { success?: boolean; body?: TsDiagnostic[]; message?: string } | null;
     if (!res || res.success === false || !Array.isArray(res.body)) {
       throw new Error(res?.message ?? `${command} gave no result`);
@@ -201,10 +205,21 @@ const MAX_LAG_STATS = 2000;
  * (or a directory of a program file: a file created or deleted) changed just now. Files under
  * node_modules are not checked.
  */
-async function tsserverMayLag(input: DiagnosticsPullInput, runtime: Runtime): Promise<boolean> {
+async function tsserverMayLag(
+  input: DiagnosticsPullInput,
+  runtime: Runtime,
+  projectFileName: string | undefined,
+): Promise<boolean> {
   const res = (await input.request("workspace/executeCommand", {
     command: "typescript.tsserverRequest",
-    arguments: ["projectInfo", { file: input.path, needFileNameList: true }],
+    arguments: [
+      "projectInfo",
+      {
+        file: input.path,
+        needFileNameList: true,
+        ...(projectFileName ? { projectFileName } : {}),
+      },
+    ],
   })) as { success?: boolean; body?: { fileNames?: unknown } } | null;
   const names = res?.success === false ? undefined : res?.body?.fileNames;
   if (!Array.isArray(names)) return true;
@@ -218,6 +233,19 @@ async function tsserverMayLag(input: DiagnosticsPullInput, runtime: Runtime): Pr
   const since = Date.now() - RECENT_EDIT_MS;
   const stats = await Promise.all([...paths].map((p) => runtime.stat(p).catch(() => null)));
   return stats.some((st) => !st || st.mtimeMs >= since);
+}
+
+/** Diagnostics straight from tsserver, a test-config file in its own project (see test-project). */
+function tsserverPull(
+  ctx: EngineContext,
+  tsserverPath: string,
+): Pick<EngineSetup, "pullDiagnostics" | "diagnosticsMayLag" | "diagnosticsCheck"> {
+  const tests = tsserverTestProjects(ctx, tsserverPath);
+  return {
+    diagnosticsCheck: (input) => tests.check(input),
+    pullDiagnostics: (input) => tsserverDiagnostics(input, tests.projectOf(input.path)),
+    diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime, tests.projectOf(input.path)),
+  };
 }
 
 function tsLs(override: string | undefined): Engine {
@@ -246,8 +274,7 @@ function tsLs(override: string | undefined): Engine {
           preferences: { providePrefixAndSuffixTextForRename: true },
         },
         configuration: () => null,
-        pullDiagnostics: tsserverDiagnostics,
-        diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime),
+        ...tsserverPull(ctx, ts.tsserverPath),
         // tsserver answers implementations from the declaring project only.
         implementationFromUseSites: true,
         callHierarchyPerProject: true,
@@ -291,8 +318,7 @@ function vtsls(override: string | undefined): Engine {
         command: bin.command,
         args: [...bin.prefix, "--stdio"],
         configuration: (section) => getSection(settings, section),
-        pullDiagnostics: tsserverDiagnostics,
-        diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime),
+        ...tsserverPull(ctx, ts.tsserverPath),
         implementationFromUseSites: true,
         callHierarchyPerProject: true,
         // navto searches the loaded projects only; vtsls asks it for all of them (checked
@@ -462,6 +488,7 @@ function tsgo(override: string | undefined): Engine {
         configuration: () => null,
         readiness: "pull-diagnostics",
         diagnosticsMayLag: diskChangeNotifier(ctx, TSGO_SCAN),
+        diagnosticsCheck: (input) => tsgoTestConfigCheck(ctx, input),
         // Only for a root over the scan cap: its watcher saw back-to-back edits about 145 ms late.
         diagnosticsSettleMs: TSGO_SETTLE_MS,
         unrelatedMoveEdit: samePathRewrite,

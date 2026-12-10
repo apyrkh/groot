@@ -92,6 +92,9 @@ What the experiments showed (throwaway fixtures outside the repo, groot built fr
 - Mine: B's note shows at most 3 members, then `+N more → groot symbols <name>`.
 - Mine: C uses `tsc --showConfig` and a tsserver external project for typescript-language-server; tsgo gets the `not checked` section. A `not checked` file does not change the exit code.
 - Mine: D's soft cap is 20 lines on top of 60 (whole up to 80); `\|` gets a hint, not a rewrite; `--include` and the like stay exit 1 with a specific message; exit 2 stays.
+- Mine: C has one engine hook, `EngineSetup.diagnosticsCheck` (runs before the diagnostics of a file; a result means "not checked"). The ts-ls and vtsls hook opens the external project and remembers its name for the three requests and `projectInfo`; the tsgo hook only says "not checked". The result carries the config's absolute path and the rest of the reason (`NotChecked`), so the tool prints the path like every other path and adds no language word.
+- Mine: C's owner rule also asks the test config itself (the clear-case rules of `owners.ts`), so the reason names a config that includes the file, on tsgo too.
+- Mine: the C fixture finds the runner types through `typeRoots: ["./types"]`, not `node_modules/@types` (a `node_modules` folder is not committed), and they declare a global (`check`), not a module: `bun test` loads every `*.test.ts` under `test/`, so the fixture's test file must load without the runner. The cause is the same (`types: []` in `tsconfig.json`).
 - Owner: `def --body` and `grep --no-tests` are accepted. Mine: with their opposite flag they are the `cannot be used together` error.
 
 ## Risks / Trade-offs
