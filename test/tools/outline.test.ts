@@ -3,7 +3,12 @@ import { writeFileSync } from "node:fs";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
-import { tsOutlineLabel, tsOutlineLocal, tsOutlineTest } from "../../src/providers/ts/outline";
+import {
+  tsOutlineExports,
+  tsOutlineLabel,
+  tsOutlineLocal,
+  tsOutlineTest,
+} from "../../src/providers/ts/outline";
 import { detectRuntime } from "../../src/runtime";
 import { readTools } from "../../src/tools";
 import {
@@ -513,5 +518,68 @@ describe("outline with the fake server", () => {
     const res = await run({});
     expect(res.isError).toBe(true);
     expect(res.text).toBe("this language server has no outline support; read the file");
+  });
+});
+
+describe("tsOutlineExports", () => {
+  const exp = (text: string) => tsOutlineExports(text.split("\n"));
+
+  test("declarations with export, lists over lines with aliases, default by name", () => {
+    const e = exp(
+      [
+        "export const a = 1;",
+        "export default async function d() {}",
+        "export declare abstract class K {}",
+        "export type { T } from './t';",
+        "const b = 2;",
+        "export {",
+        "  parse,",
+        "  format as fmt,",
+        "  b as default,",
+        "};",
+        "export default Store;",
+        "export const { x, y } = obj;",
+      ].join("\n"),
+    );
+    expect([...e.declared]).toEqual([
+      [0, false],
+      [1, true],
+      [2, false],
+    ]);
+    expect(e.named).toEqual([
+      { name: "parse" },
+      { name: "format", alias: "fmt" },
+      { name: "b", isDefault: true },
+      { name: "Store", isDefault: true },
+    ]);
+    expect(e.reexports).toEqual([{ line: 3, endLine: 3, text: "type { T } from './t'" }]);
+    expect([...e.statementLines]).toEqual([3, 5, 6, 7, 8, 9, 10]);
+  });
+
+  test("re-exports: star, star as, a list over lines, `from` on the next line", () => {
+    const e = exp(
+      [
+        'export * from "./a";',
+        'export * as ns from "./b";',
+        "export {",
+        "  one,",
+        "  two as three,",
+        '} from "./c";',
+        "export { four }",
+        '  from "./d";',
+      ].join("\n"),
+    );
+    expect(e.reexports.map((r) => [r.line, r.endLine, r.text])).toEqual([
+      [0, 0, '* from "./a"'],
+      [1, 1, '* as ns from "./b"'],
+      [2, 5, '{ one, two as three } from "./c"'],
+      [6, 7, '{ four } from "./d"'],
+    ]);
+    expect(e.named).toEqual([]);
+  });
+
+  test("CommonJS is not export data", () => {
+    const e = exp("function run() {}\nmodule.exports = { run };\nexports.x = 1;");
+    expect(e.declared.size + e.named.length + e.reexports.length).toBe(0);
   });
 });

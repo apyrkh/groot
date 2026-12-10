@@ -212,6 +212,18 @@ export interface OutlineSymbol {
   parent?: string | undefined;
 }
 
+/** What a file exports (see `LanguageProvider.outlineExports`). Lines are 0-based. */
+export interface OutlineExports {
+  /** Lines that declare a symbol as exported; true for the default export. */
+  declared: ReadonlyMap<number, boolean>;
+  /** Names exported by a statement of their own (a list, a default by name), with an alias. */
+  named: readonly { name: string; alias?: string; isDefault?: boolean }[];
+  /** Statements that export from another file: first and last line, the text after `export`. */
+  reexports: readonly { line: number; endLine: number; text: string }[];
+  /** Every line of an export statement (a list, a default by name, a re-export). */
+  statementLines: ReadonlySet<number>;
+}
+
 /**
  * Rank of a workspace symbol match, for ordering a list of matches: 1 an exported top-level
  * declaration outside tests, 2 any other declaration outside tests, 3 a match in a test file.
@@ -405,6 +417,11 @@ export interface LanguageProvider {
    * range; its name is printed without a label word.
    */
   outlineTest?(symbol: OutlineSymbol): string | undefined;
+  /**
+   * What a file exports, read from its source lines (the servers do not say it): `outline`
+   * marks the exported top-level symbols and lists re-exports as entries of their own.
+   */
+  outlineExports?(lines: readonly string[]): OutlineExports;
   /**
    * True when the 0-based line `index` is part of an import statement. `symbol_brief` then
    * shows a later use of the file instead of its import.

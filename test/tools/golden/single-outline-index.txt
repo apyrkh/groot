@@ -1,2 +1,2 @@
 src/index.ts — 1 symbol
-  3  const total
+  3  export const total

@@ -27,8 +27,8 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot hover c src/context.ts:120
   groot brief <name> [<place>] [--body] - what a symbol is and who uses it
     groot brief mergePath
-  groot outline <file> [--depth N] - what a file holds, with line numbers (depth 1: top level)
-    groot outline src/context.ts --depth 1
+  groot outline <file> [<file> …] [--depth N | --exports] - what files hold, with line numbers and ranges
+    groot outline src/*.ts --exports
   groot symbols <query> [--limit N] - find symbols by a part of the name
     groot symbols Router
   groot check <file> [<file> …] [--severity error|warning|all] - errors and warnings of files, as saved on disk
@@ -238,3 +238,11 @@ export const checkedOnly = (symbol: string, file: string, n: number) =>
 /** A rename of a worktree symbol whose uses may bind to the main checkout's copy (`twin`). */
 export const renameMissesTwin = (twin: string) =>
   `not renamed: imports in this worktree resolve to the main checkout's copy, ${twin}, so a rename here would miss uses; install dependencies in this worktree so the package resolves here, then rename again`;
+/** `groot outline` of a folder: the agent names the files (a shell glob gives them). */
+export const outlineFolder = (folder: string) =>
+  `${folder} is a folder; pass its files, e.g. groot outline ${folder.replace(/\/+$/, "")}/*.ts`;
+/** The last line of an outline of several files when the next one does not fit the budget. */
+export const outlineRest = (count: number, from: string) =>
+  `+${count} more file${count === 1 ? "" : "s"} not shown, from ${from}; outline them in another call`;
+export const filesWithoutExports = (count: number) =>
+  `(${count} file${count === 1 ? "" : "s"} with no exports)`;

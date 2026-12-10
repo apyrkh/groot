@@ -6,6 +6,7 @@ import { extensionOf, LANGUAGE_IDS } from "./language";
 import {
   tsImportLine,
   tsInterfaceHead,
+  tsOutlineExports,
   tsOutlineLabel,
   tsOutlineLocal,
   tsOutlineTest,
@@ -145,6 +146,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     outlineLabel: tsOutlineLabel,
     outlineLocal: tsOutlineLocal,
     outlineTest: tsOutlineTest,
+    outlineExports: tsOutlineExports,
     importLine: tsImportLine,
     interfaceHead: tsInterfaceHead,
     namelessImplementations: { label: "object literal", test: tsNamelessImplementation },

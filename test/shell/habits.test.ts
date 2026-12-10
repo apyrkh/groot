@@ -1,6 +1,7 @@
 // Habits of agents on the `habits` fixture, on both TS engines: `at` windows in a long
 // component, and the same text from tsgo and typescript-language-server.
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
@@ -30,10 +31,17 @@ function shell(engine: "ts-ls" | "tsgo") {
     providers: [provider],
     tools: allTools,
   });
+  let outlines = 0;
+  const counted = {
+    run: (tool: string, args: Record<string, unknown>, o: Parameters<typeof core.run>[2]) => {
+      if (tool === "outline") outlines++;
+      return core.run(tool, args, o);
+    },
+  };
   const sh = (...argv: string[]) =>
     runShell(
       {
-        core,
+        core: counted,
         cwd: fx.dir,
         version: "0.0.0",
         exists: (p) => runtime.exists(p),
@@ -46,6 +54,13 @@ function shell(engine: "ts-ls" | "tsgo") {
     );
   return {
     sh,
+    dir: fx.dir,
+    /** Outline calls sent to the core since the last read. */
+    outlines: () => {
+      const n = outlines;
+      outlines = 0;
+      return n;
+    },
     dispose: async () => {
       await core.dispose();
       fx.cleanup();
@@ -109,5 +124,73 @@ describe("test entries", () => {
     );
     const grep = await both("grep", "toBe\\(5\\)", "src", "--tests");
     expect(grep).toContain('  it(name + " computed") (lines 22-24) in describe("cart")');
+  });
+});
+
+describe("exports and several files", () => {
+  test("export marks and re-exports, the same on both engines; no entry for export statements", async () => {
+    const out = await both("outline", "src/exp.ts", "src/defaults.ts", "src/index.ts");
+    golden("outline-exports", out);
+    expect(out).toContain("  4  export function c as cc\n");
+    expect(out).toContain("  2  export default class Store\n");
+    expect(out).toContain('  5  export { sharedSuite, sharedSuite as suite } from "./cart.test"\n');
+    expect(out).toContain("src/index.ts — 5 symbols\n");
+  });
+
+  test("--exports: exported entries only; a file without exports; with --depth an error", async () => {
+    const out = await both(
+      "outline",
+      "src/exp.ts",
+      "src/main.ts",
+      "src/x.cjs",
+      "src/index.ts",
+      "--exports",
+    );
+    golden("outline-exports-only", out);
+    expect(out).toContain("src/exp.ts — 10 exports\n");
+    expect(out).not.toContain("class E");
+    expect(out.trimEnd().split("\n").at(-1)).toBe("(2 files with no exports)");
+    expect(await both("outline", "src/main.ts", "--exports")).toBe("src/main.ts — no exports\n");
+    const err = await engines.tsls.sh("outline", "src/exp.ts", "--exports", "--depth", "2");
+    expect(err.stderr).toBe("--exports and --depth cannot be used together");
+    expect(err.code).toBe(1);
+  });
+
+  test("several files: depth 1, an empty line between; a folder and a missing file are errors", async () => {
+    const out = await engines.tsgo.sh(
+      "outline",
+      "src/nope.ts",
+      "src",
+      "src/main.ts",
+      "src/defaults.ts",
+    );
+    expect(out.stdout).toBe(
+      "src/main.ts — 2 symbols\n  2  const started\n  4  function run\n\nsrc/defaults.ts — 1 symbol\n  2  export default class Store\n",
+    );
+    expect(out.stderr).toBe(
+      "file not found: src/nope.ts\nsrc is a folder; pass its files, e.g. groot outline src/*.ts",
+    );
+    expect(out.code).toBe(1);
+  });
+
+  test("one budget of 300 entry lines; files after it are not asked", async () => {
+    const e = engines.tsgo;
+    mkdirSync(join(e.dir, "src/gen"), { recursive: true });
+    const files: string[] = [];
+    for (let f = 1; f <= 40; f++) {
+      const name = `src/gen/f${String(f).padStart(2, "0")}.ts`;
+      const fns = Array.from({ length: 12 }, (_, k) => `export function f${f}_${k}(): void {}`);
+      writeFileSync(join(e.dir, name), `${fns.join("\n")}\n`);
+      files.push(name);
+    }
+    e.outlines();
+    const out = await e.sh("outline", ...files);
+    expect(out.code).toBe(0);
+    expect(out.stdout.match(/ — 12 symbols/g)?.length).toBe(25);
+    expect(out.stdout.trimEnd().split("\n").at(-1)).toBe(
+      "+15 more files not shown, from src/gen/f26.ts; outline them in another call",
+    );
+    // 25 shown and the one that did not fit.
+    expect(e.outlines()).toBe(26);
   });
 });

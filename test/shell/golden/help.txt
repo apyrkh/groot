@@ -17,8 +17,8 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot hover c src/context.ts:120
   groot brief <name> [<place>] [--body] - what a symbol is and who uses it
     groot brief mergePath
-  groot outline <file> [--depth N] - what a file holds, with line numbers (depth 1: top level)
-    groot outline src/context.ts --depth 1
+  groot outline <file> [<file> …] [--depth N | --exports] - what files hold, with line numbers and ranges
+    groot outline src/*.ts --exports
   groot symbols <query> [--limit N] - find symbols by a part of the name
     groot symbols Router
   groot check <file> [<file> …] [--severity error|warning|all] - errors and warnings of files, as saved on disk

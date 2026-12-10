@@ -5,7 +5,7 @@
 ## 1. Fixtures (each test fails before its part is built)
 
 - [x] 1.1 `test/fixtures/habits/src/Page.tsx`: a component of about 240 lines with a 32-line `const columns = [...]`, a handler, a `.map` callback and long JSX (the shape in design A). Verify: `groot at src/Page.tsx:100` shows no line 100 today.
-- [ ] 1.2 `test/fixtures/habits/src/exp.ts` with every export form of ts-provider "Exports in the outline" (keyword, list over lines, alias, `export default <name>`, default function), `src/index.ts` with re-exports (also over lines, `export type`, `export * as`), `src/main.ts` with no exports, `src/x.cjs` with `module.exports`. Verify: today tsgo lists `b`, `cc` on the list line and ts-ls lists `default`.
+- [x] 1.2 `test/fixtures/habits/src/exp.ts` with every export form of ts-provider "Exports in the outline" (keyword, list over lines, alias, `export default <name>`, default function), `src/index.ts` with re-exports (also over lines, `export type`, `export * as`), `src/main.ts` with no exports, `src/x.cjs` with `module.exports`. Verify: today tsgo lists `b`, `cc` on the list line and ts-ls lists `default`.
 - [x] 1.3 `test/fixtures/habits/src/cart.test.ts` with the test forms of ts-provider "Test calls in the outline" (nested `describe`, `it.skip`, `test.only`, `test.describe`, `test.step`, hooks, `function () {}` callback, computed and 160-character titles, `.each`, `it.todo`). Verify: today `outline` shows only the top-level `describe(…) callback`.
 
 ## 2. A. at-window
@@ -23,12 +23,12 @@
 
 ## 4. B. outline-exports
 
-- [ ] 4.1 Provider hook `outlineExports(lines)` in `src/providers/types.ts` and the TS rules in `src/providers/ts/outline.ts`; `tsOutlineLabel` returns `null` for server symbols on export statement lines. Verify: unit tests per form, including multi-line lists and re-exports, and the CommonJS case.
-- [ ] 4.2 `OutlineNode` gets the export mark and alias; re-export entries (label `export`) join the nodes; the formatter prints the prefix, ` as <alias>`, and counts re-exports. Verify: goldens for `exp.ts` and `index.ts`, equal on tsgo and ts-ls (integration test).
-- [ ] 4.3 `--exports` view (header `N exports`, depth 1, no nested line, `no exports`) and the usage error with `--depth`. Verify: goldens for one file, one file with none, and the error.
-- [ ] 4.4 `outline` command: several file paths, a folder is an error line with the hint, default depth 1 with several files, sections joined by an empty line. Verify: shell tests on the habits fixture: shell expansion, a folder (error, others answered, exit 1), bad path among good ones (exit 1).
-- [ ] 4.5 Budget: 300 entry lines over all sections, first file always shown, the last line names the files not shown, files after the budget not asked. Verify: a shell test on a generated set of 40 files, and a count of the `documentSymbol` requests.
-- [ ] 4.6 `--exports` on several files: no section for a file without exports, `(N files with no exports)`. Verify: golden for the habits fixture files.
+- [x] 4.1 Provider hook `outlineExports(lines)` in `src/providers/types.ts` and the TS rules in `src/providers/ts/outline.ts`; `tsOutlineLabel` returns `null` for server symbols on export statement lines. Verify: unit tests per form, including multi-line lists and re-exports, and the CommonJS case.
+- [x] 4.2 `OutlineNode` gets the export mark and alias; re-export entries (label `export`) join the nodes; the formatter prints the prefix, ` as <alias>`, and counts re-exports. Verify: goldens for `exp.ts` and `index.ts`, equal on tsgo and ts-ls (integration test).
+- [x] 4.3 `--exports` view (header `N exports`, depth 1, no nested line, `no exports`) and the usage error with `--depth`. Verify: goldens for one file, one file with none, and the error.
+- [x] 4.4 `outline` command: several file paths, a folder is an error line with the hint, default depth 1 with several files, sections joined by an empty line. Verify: shell tests on the habits fixture: shell expansion, a folder (error, others answered, exit 1), bad path among good ones (exit 1).
+- [x] 4.5 Budget: 300 entry lines over all sections, first file always shown, the last line names the files not shown, files after the budget not asked. Verify: a shell test on a generated set of 40 files that counts the outline calls (26: 25 shown and the one that did not fit).
+- [x] 4.6 `--exports` on several files: no section for a file without exports, `(N files with no exports)`. Verify: golden for the habits fixture files.
 
 ## 5. D. instructions-v2 and E. line ranges
 

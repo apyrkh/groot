@@ -150,6 +150,8 @@ Every reading command (`def`, `def --no-body`, `brief`, `refs`, `impl`, `hover`,
 - B (owner): no folder form and no paging; a folder is an error with a hint to pass files.
 - B: default depth 1 with several files; one 300-line budget; the files over it are named in one last line and not asked.
 - B: `--exports` is a flag (the "what does this export" question); with `--depth` it is a usage error.
+- B: the provider hook is `outlineExports(lines)` and returns data (declaration lines, named exports, re-exports, statement lines); the outline tool applies it (`withExports`) with no language rule of its own: it drops top-level server symbols on statement lines, marks, and adds re-export entries.
+- B: the budget counts the entry lines of each printed section; the file that does not fit is asked (to know its size), the ones after it are not. The `outline` command answers a file with no data (a fake core in tests) by its text lines.
 - C: the server's callback names, label `test`, ranges only on test entries, titles cut at 100 by groot, hooks included, any depth without `--depth`; `.each` waits.
 - C: the hook is `outlineTest` (the shown name of a test entry, or undefined), beside `outlineLabel`; a test entry has locals like a function (`HAS_LOCALS`), so its plain locals and map callbacks stay out. tsgo cuts a long name and drops its end (`it("long tit...`, no `) callback`); the TS rule takes that form too, so both engines give the same name. The `.each` form gives `<function>` on both engines today (not "ts-ls drops it"); it stays out.
 - C: `outline` has no default depth in its arguments any more: the tool uses 2 and knows when no depth was asked for.
