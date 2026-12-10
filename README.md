@@ -8,7 +8,7 @@
 
 Code navigation for coding agents on JS/TS: a shell command backed by a real language server. One command line in, short plain text out. Smaller and more exact than `rg` + `cat`. TypeScript and JavaScript only for now (CSS, HTML and JSON: structure only).
 
-Up to 0.8.1 this package was `groot-mcp`, with an MCP server. 0.9.0 is the shell command only.
+Before 0.10.0 this package was named `groot-mcp`.
 
 ## What an agent gets
 

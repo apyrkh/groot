@@ -12,7 +12,8 @@ export function runtimesUnderTest(): RuntimeCmd[] {
   return raw.split(",").filter((r): r is RuntimeCmd => r === "bun" || r === "node");
 }
 
+/** Builds without cleaning `dist`: test files run in parallel and share it. */
 export function buildCli(): void {
-  const res = spawnSync("bun", ["run", "build"], { cwd: root, encoding: "utf8" });
+  const res = spawnSync("bun", ["run", "build:js"], { cwd: root, encoding: "utf8" });
   if (res.status !== 0) throw new Error(`build failed: ${res.stderr}`);
 }
