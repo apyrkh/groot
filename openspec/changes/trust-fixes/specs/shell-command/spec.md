@@ -4,6 +4,7 @@
 A name lookup SHALL use the workspace symbol search with the main checkout's copies left out (see workspace-symbol "Main checkout copies in a git worktree"), so one symbol seen through both checkouts is one match. When the name resolves to a file inside the root whose copy in the main checkout was left out (its twin):
 - `refs` and `brief` SHALL ask for the references at the worktree's declaration and at the twin, keep the twin's answers that are inside the root, merge both and remove duplicates. A use outside the root found through the twin (a file of the main checkout) SHALL not be listed. No note.
 - `rename` SHALL write nothing and exit 1 with the error `not renamed: imports in this worktree resolve to the main checkout's copy, <path>, so a rename here would miss uses; install dependencies in this worktree so the package resolves here, then rename again`, with `<path>` printed as every path outside the root. This holds with `--dry-run` too. A rename of a symbol with no twin SHALL work as before, in a worktree too.
+- The same SHALL hold when the agent gives a place (`<file>:<line>`) in a linked worktree: `refs`, `brief` and `rename` SHALL then run the name search too, to find the twin. In a checkout that is not a linked worktree, no search SHALL be added.
 - `def`, `hover` and `impl` SHALL answer as usual.
 
 #### Scenario: Definition from a worktree
@@ -18,6 +19,10 @@ A name lookup SHALL use the workspace symbol search with the main checkout's cop
 - **WHEN** `groot rename homeTitle titleOf` runs in that worktree
 - **THEN** no file changes, stderr is the `not renamed:` line, and the exit code is 1
 
+#### Scenario: A place in a worktree
+- **WHEN** `groot rename homeTitle titleOf packages/domain/src/home.ts:5 --dry-run` runs in that worktree
+- **THEN** no file changes, stderr is the `not renamed:` line, and the exit code is 1; `groot refs homeTitle packages/domain/src/home.ts:5` lists the worktree app's uses
+
 #### Scenario: Rename without a twin in a worktree
 - **WHEN** `groot rename page render` runs in that worktree (`page` has no copy loaded from the main checkout)
 - **THEN** the rename is done as in a plain checkout and the exit code is 0
@@ -27,7 +32,7 @@ A name lookup SHALL use the workspace symbol search with the main checkout's cop
 - **THEN** the uses in the worktree's app are listed, and `groot rename homeTitle titleOf` renames as in a plain checkout
 
 ### Requirement: Declaration first
-When the exact matches of a name (after "Worktree copies in name lookup", one per name and file, from a search that was not cut) are exactly one top-level declaration and one or more members, and no other match, `def` (also with `--type`), `refs`, `brief` and `hover` SHALL answer for the top-level declaration, as for one match, with exit code 0. A member is a match of kind method, property, field or enum member; a top-level declaration is a match that is not a member and has no container (see workspace-symbol "Member and top-level data"). The same rule SHALL hold for the declarations of a name in one given file. After the answer, one last line SHALL name the members by rank (see "Ranking and list"), at most 3, each as `<name as found> → <ready command>` with the user's flags kept, joined by `; `: `also members: <m1> → <cmd1>; <m2> → <cmd2>; <m3> → <cmd3>`, then `; +<n> more → groot symbols <name>` when more exist. With one member the line starts `also a member: `. `rename` and `impl` SHALL keep the list.
+When the exact matches of a name (after "Worktree copies in name lookup", one per name and file, from a search that was not cut) are exactly one top-level declaration of tier 1 (exported, outside test files; see "Ranking and list") and one or more members, and no other match, `def` (also with `--type`), `refs`, `brief` and `hover` SHALL answer for the top-level declaration, as for one match, with exit code 0. A member is a match of kind method, property, field or enum member; a top-level declaration is a match that is not a member and has no container (see workspace-symbol "Member and top-level data"). The same rule SHALL hold for the declarations of a name in one given file. After the answer, one last line SHALL name the members by rank (see "Ranking and list"), at most 3, each as `<name as found> → <ready command>` with the user's flags kept, joined by `; `: `also members: <m1> → <cmd1>; <m2> → <cmd2>; <m3> → <cmd3>`, then `; +<n> more → groot symbols <name>` when more exist. With one member the line starts `also a member: `. `rename` and `impl` SHALL keep the list.
 
 #### Scenario: Function and properties
 - **WHEN** `hiddenIds` is a top-level function in `src/a.ts`, and a property of the interfaces `Filters` (line 2) and `Prefs` (line 5) in `src/b.ts`, and `groot def hiddenIds` runs
@@ -44,6 +49,10 @@ When the exact matches of a name (after "Worktree copies in name lookup", one pe
 #### Scenario: Two top-level declarations
 - **WHEN** `hiddenIds` is a top-level function in two files and a property in a third, and `groot def hiddenIds` runs
 - **THEN** the list of 3 matches is printed and the exit code is 2
+
+#### Scenario: A local in a test is not the declaration
+- **WHEN** the matches are a `const exists` inside a `test(…)` callback (no container, tier 3) and two interface properties
+- **THEN** the list is printed and the exit code is 2
 
 #### Scenario: A namespace function is not a member
 - **WHEN** the matches are a top-level function and a function inside a namespace

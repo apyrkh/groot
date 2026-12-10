@@ -160,6 +160,9 @@ describe("groot grep", () => {
       );
       const fixed = await sh(ws, "grep", "-F", "x\\|y");
       expect(fixed.stdout).toBe("no hits\n");
+      // `\\|` is a literal backslash, then the alternation: nothing to suggest.
+      const escaped = await sh(ws, "grep", "x\\\\|zz");
+      expect(escaped.stdout).toBe("no hits\n");
     } finally {
       rmSync(ws, { recursive: true, force: true });
     }

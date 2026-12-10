@@ -322,7 +322,7 @@ describe("groot def with several names: which argument is a file", () => {
 });
 
 describe("declaration first", () => {
-  const fn = match("src/a.ts", 3, "hiddenIds");
+  const fn: SymbolMatch = { ...match("src/a.ts", 3, "hiddenIds"), tier: 1 };
   const filters = match("src/b.ts", 2, "Filters.hiddenIds", "member");
   const prefs = match("src/b.ts", 5, "Prefs.hiddenIds", "member");
 
@@ -381,6 +381,14 @@ describe("declaration first", () => {
     const out = await runShell(deps, ["def", "hiddenIds"]);
     expect(out.code).toBe(2);
     expect(out.stdout).toStartWith('3 matches for "hiddenIds"; run one:');
+  });
+
+  test("a declaration that is not exported or is in a test (a local in a callback) stays a list", async () => {
+    for (const tier of [2, 3] as const) {
+      const local: SymbolMatch = { ...match("test/a.test.ts", 9, "hiddenIds"), tier };
+      const { deps } = stub([local, filters], false);
+      expect((await runShell(deps, ["def", "hiddenIds"])).code).toBe(2);
+    }
   });
 
   test("a namespace function is not a member: the list", async () => {

@@ -49,7 +49,7 @@ What the experiments showed (throwaway fixtures outside the repo, groot built fr
 
 ### B. declaration-first
 
-- **Member.** A match is a member when its LSP symbol kind is Method (6), Property (7), Field (8) or EnumMember (22). **Top level**: not a member and no container name. Both come from the server's `SymbolInformation`; `SymbolMatch` gets two booleans, `member` and `topLevel`, and `Candidate` carries them. `label` is not used (a provider may relabel), and `tier` is not used (tier 2 mixes members and non-exported names).
+- **Member.** A match is a member when its LSP symbol kind is Method (6), Property (7), Field (8) or EnumMember (22). **Top level**: not a member and no container name. Both come from the server's `SymbolInformation`; `SymbolMatch` gets two booleans, `member` and `topLevel`, and `Candidate` carries them. `label` is not used (a provider may relabel). Review: the declaration must also be tier 1 (exported, outside tests): the server gives no container to a local inside a callback (`const exists` in a `test(…)` body), and on this repo `groot def exists` answered with such a local over the interface members.
 - **Rule.** On the exact, uncut candidates after `onePerFile` (and after A): when exactly one candidate is top level and every other one is a member, the answer is for the top-level one. Any other mix (two top-level declarations, a namespace or local function, a cut search) keeps the list. The same rule applies to the declarations of a name in one given file (`groot def x src/a.ts`).
 - **Commands.** `def` (also with `--type`), `refs`, `brief`, `hover`. Not `rename`: a write needs an exact target, so it keeps the list and exit 2, as the owner's rule says. Not `impl`: its targets are mostly interface methods, which are members, so the shortcut would point it away from them.
 - **Note**, one last line after the answer, at most 3 members by rank, then the rest by count. The commands carry the user's flags:
@@ -100,7 +100,7 @@ What the experiments showed (throwaway fixtures outside the repo, groot built fr
 ## Risks / Trade-offs
 
 - [A: a worktree outside the main checkout, such as `../repo-wt/x`, does not resolve upward into the main checkout, so there is nothing to drop; the rule only acts when a twin match is really present] → no risk of dropping a real second symbol: same file path relative to each checkout, same line, same name.
-- [A: `refs` at a place (no name search) in such a worktree still misses the uses that bind to the main copy] → out of scope; the name search is the common path, and the install fixes it.
+- [A: `refs`, `brief` or `rename` at a place (no name search) in such a worktree would miss the uses that bind to the main copy, and `rename` would write half] → review: with a place, these three run the name search too, only when the root is a linked worktree (a plain checkout reads only `.git`), and take the twin from it.
 - [A: the second request costs one more `textDocument/references`] → only when a twin was dropped.
 - [B: a top-level declaration in a test file plus members in source picks the test declaration] → rare; the note shows the members with commands.
 - [C: `tsc --showConfig` costs about 250 ms per test config per call] → only for files that match the owner rule; one run per config per process.

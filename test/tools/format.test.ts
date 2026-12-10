@@ -130,17 +130,19 @@ describe("formatDefinition", () => {
           targets: [{ ...t("/w/a.ts", 10, 1, "function run() {"), body: body(10, long) }],
         }),
       ));
-    test("a little over 60 lines: printed whole, no cut line", () => {
-      const text = formatDefinition({
-        root,
-        symbol: "run",
-        at,
-        targets: [
-          { ...t("/w/a.ts", 10, 1, "function run() {"), body: body(10, long.slice(0, 65)) },
-        ],
-      });
-      expect(text.split("\n").filter((l) => l.trim().startsWith("line"))).toHaveLength(65);
-      expect(text).not.toContain("more lines");
+    test("a little over 60 lines, up to 80: printed whole, no cut line", () => {
+      for (const n of [65, 80]) {
+        const text = formatDefinition({
+          root,
+          symbol: "run",
+          at,
+          targets: [
+            { ...t("/w/a.ts", 10, 1, "function run() {"), body: body(10, long.slice(0, n)) },
+          ],
+        });
+        expect(text.split("\n").filter((l) => l.trim().startsWith("line"))).toHaveLength(n);
+        expect(text).not.toContain("more lines");
+      }
     });
     test("just over the soft cap: 60 lines and a cut line that hides 21", () =>
       expectGolden(

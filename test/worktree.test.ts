@@ -77,6 +77,18 @@ for (const engine of ["tsgo", "ts-ls"]) {
       expect([page(), home()]).toEqual(before);
     });
 
+    test("a place given by the agent: refs at both copies, rename refuses", () => {
+      const at = "packages/domain/src/home.ts:5";
+      expect(run("refs", "homeTitle", at, "--no-snippets").out).toBe(
+        "homeTitle: 3 refs in 1 file\napps/web/src/page.ts  1:10 · page 4:10 4:37\n",
+      );
+      const before = [page(), home()];
+      const res = run("rename", "homeTitle", "titleOf", at, "--dry-run");
+      expect(res.code).toBe(1);
+      expect(res.err).toStartWith("groot: not renamed: imports in this worktree resolve");
+      expect([page(), home()]).toEqual(before);
+    });
+
     test("rename of a symbol with no twin works", () => {
       const res = run("rename", "page", "render");
       expect(res.code).toBe(0);

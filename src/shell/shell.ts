@@ -2,6 +2,7 @@ import { q } from "../core/notes";
 import { dirname, fromCwd, join, resolve } from "../core/paths";
 import { hasLongLine, LONG_LINE_CHARS } from "../core/text-files";
 import type { ToolCore, ToolResult } from "../core/tool-core";
+import { mainCheckout } from "../core/worktree";
 import { renderInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
@@ -408,13 +409,15 @@ async function symbolsNamed(r: Resolver): Promise<Named | ShellOutput> {
 
 /**
  * "Declaration first": exactly one top-level declaration, and every other candidate a member
- * (`Filters.hiddenIds` beside the function `hiddenIds`). Any other mix stays a list.
+ * (`Filters.hiddenIds` beside the function `hiddenIds`). Any other mix stays a list. The
+ * declaration must be tier 1 (exported, not in a test): a local in a callback (`const exists`
+ * in a `test(…)` body) has no container either, and must not win over the members.
  */
 function declarationFirst(candidates: readonly Candidate[]): { at: Target } | undefined {
   const top = candidates.filter((c) => c.topLevel);
   const decl = top[0];
-  if (top.length !== 1 || !decl || candidates.some((c) => !c.topLevel && !c.member))
-    return undefined;
+  if (top.length !== 1 || !decl || decl.tier !== 1) return undefined;
+  if (candidates.some((c) => !c.topLevel && !c.member)) return undefined;
   const members = candidates.filter((c) => c.member).sort(byRank);
   return { at: { file: decl.file, line: decl.line, members } };
 }
@@ -435,6 +438,9 @@ function withTwin(named: Named, t: Target): Target {
   const twin = named.twins.get(t.file);
   return twin === undefined ? t : { ...t, twin };
 }
+
+/** A `\|` whose backslash is not itself escaped (`\\|` is a literal backslash, then `|`). */
+const ESCAPED_BAR = /(?<!\\)((?:\\\\)*)\\\|/g;
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -823,31 +829,47 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   };
   const offset = num("offset");
 
+  /**
+   * A place the agent gave, in a linked worktree: the main checkout's copy of its file when the
+   * name search left one out (see `SymbolSearch.twins`). A plain checkout only reads `.git`.
+   */
+  const placeTwin = async (r: Resolver, t: Target): Promise<Target> => {
+    if (t.twin !== undefined || (await mainCheckout(root, deps)) === undefined) return t;
+    const found = await symbolsNamed(r);
+    return "entries" in found ? withTwin(found, t) : t;
+  };
   const named = async (
     name: string,
     where: string | undefined,
     answerAt: (t: Target) => Promise<ShellOutput>,
     fileHint = false,
+    twins = false,
   ) => {
     const command = (place: string) => `groot ${cmd} ${q(name)} ${place}${flags}`;
     const declarationFirst = cmd !== "impl";
     const r: Resolver = { deps, root, name, command, run: call, fileHint, declarationFirst };
     const found = await resolveName(r, where);
     if ("out" in found) return found.out;
-    const out = await answerAt(found.target);
-    const { members } = found.target;
+    const target = twins && where !== undefined ? await placeTwin(r, found.target) : found.target;
+    const out = await answerAt(target);
+    const { members } = target;
     if (out.code !== 0 || !members) return out;
     return { ...out, stdout: `${out.stdout}${membersNote(r, members)}\n` };
   };
   /** A command with one name and an optional place, answered by one core operation. */
   const one = (tool: string, args: Record<string, unknown> = {}, twin = false) => {
     const [name, where] = rest as [string, string | undefined];
-    return named(name, where, (t) =>
-      run(tool, {
-        ...at(t, lastSegment(name)),
-        ...args,
-        ...(twin && t.twin !== undefined ? { twin: t.twin } : {}),
-      }),
+    return named(
+      name,
+      where,
+      (t) =>
+        run(tool, {
+          ...at(t, lastSegment(name)),
+          ...args,
+          ...(twin && t.twin !== undefined ? { twin: t.twin } : {}),
+        }),
+      false,
+      twin,
     );
   };
 
@@ -906,9 +928,10 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     case "grep": {
       const [pattern, ...paths] = rest as [string, ...string[]];
       // A hint, not a rewrite: `\|\|` is a search for a literal `||`.
+      const bars = pattern.replace(ESCAPED_BAR, "$1|");
       const alternation =
-        !p.flags.has("fixed") && pattern.includes("\\|")
-          ? `groot grep ${q(pattern.replaceAll("\\|", "|"))}${paths.map((x) => ` ${q(x)}`).join("")}${flags}`
+        !p.flags.has("fixed") && bars !== pattern
+          ? `groot grep ${q(bars)}${paths.map((x) => ` ${q(x)}`).join("")}${flags}`
           : undefined;
       return grepCommand(deps, root, pattern, paths, {
         alternation,
@@ -948,12 +971,14 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     case "rename": {
       const [from, to, where] = rest as [string, string, string | undefined];
       const command = (place: string) => `groot rename ${q(from)} ${q(to)} ${place}${flags}`;
-      const r = await resolveName({ deps, root, name: from, command, run: call }, where);
+      const resolver: Resolver = { deps, root, name: from, command, run: call };
+      const r = await resolveName(resolver, where);
       if ("out" in r) return r.out;
-      if (r.target.twin !== undefined)
-        return fail(renameMissesTwin(q(fromCwd(deps.cwd, r.target.twin))));
+      const target = where === undefined ? r.target : await placeTwin(resolver, r.target);
+      if (target.twin !== undefined)
+        return fail(renameMissesTwin(q(fromCwd(deps.cwd, target.twin))));
       return run("lsp_rename", {
-        ...at(r.target, lastSegment(from)),
+        ...at(target, lastSegment(from)),
         newName: to,
         dryRun: p.flags.has("dry-run"),
       });
