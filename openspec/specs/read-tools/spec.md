@@ -28,7 +28,7 @@ The three read-only code intelligence tools: where a symbol is defined, what it 
 - The body target is the shown target whose symbol has the most lines; ties go to the first. A target's symbol is the deepest `textDocument/documentSymbol` entry of the target file (any depth) whose `selectionRange` holds the target position. The target file SHALL be synced without a second readiness wait.
 - When the symbol at a one-line target has same-name, same-kind siblings (an overload signature that the server lists beside the implementation), the largest of them (the implementation) is the target's symbol.
 - The body target's arrow line SHALL end with ` (lines <a>-<b>)`, the symbol's `range`, and its position SHALL be that of the symbol whose lines are shown (the implementation's name for an overload signature). Its source line SHALL be replaced by the lines of that range, each indented two spaces, with no line numbers, each cut at 200 characters with `…`.
-- At most 60 body lines SHALL be printed. When the range is longer, the next line SHALL be `  +<K> more lines → read lines <a>-<b>` for the lines not shown, with ` or groot outline` added when the symbol has members.
+- A body of at most 80 lines SHALL be printed whole. A longer body SHALL print its first 60 lines, and the next line SHALL be `  +<K> more lines → read lines <a>-<b>` for the lines not shown, with ` or groot outline` added when the symbol has members. So a cut always hides more than 20 lines. `brief --body` and `groot at` print bodies by the same rule.
 - The other targets SHALL keep the two-line form.
 - When no shown target has a symbol, the answer SHALL be the one without `body`, followed by `(no body: the server has no symbol at the definition)`. A target outside the workspace files (a non-file URI) SHALL get `(no body: library source)` instead.
 
@@ -53,6 +53,14 @@ The three read-only code intelligence tools: where a symbol is defined, what it 
 #### Scenario: Body over the cap
 - **WHEN** `body` is true and the definition is a class of 500 lines
 - **THEN** 60 lines are printed, then `+440 more lines → read lines <a>-<b> or groot outline`
+
+#### Scenario: Body a little over 60 lines
+- **WHEN** `body` is true and the definition is a function of 65 lines
+- **THEN** all 65 lines are printed and there is no cut line
+
+#### Scenario: Body just over the soft cap
+- **WHEN** `body` is true and the definition is a function of 81 lines
+- **THEN** 60 lines are printed, then `+21 more lines → read lines <a>-<b>`
 
 #### Scenario: Overloads
 - **WHEN** `body` is true and the server returns an overload signature and the implementation as targets
