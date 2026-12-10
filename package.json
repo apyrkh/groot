@@ -1,6 +1,6 @@
 {
   "name": "@apyrkh/groot",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Code navigation for coding agents on JS/TS: a shell command backed by a real language server.",
   "license": "MIT",
   "keywords": [

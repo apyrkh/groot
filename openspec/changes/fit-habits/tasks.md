@@ -53,6 +53,6 @@
 
 ## 7. Finish
 
-- [ ] 7.1 `package.json` version 0.10.0; "Release notes 0.10.0" above "Release notes 0.9.0" in `docs/project-context.md` (first release of `@apyrkh/groot`, holds 0.9.0 with a pointer to its notes, plus `trust-fixes` and `fit-habits`; New, Changed output, How to move: paste the new block of `groot instructions`); 0.9.0 marked built, not published; the top status line and D11 items 3 and 4 marked built; D11 item 4 text says `brief`, `hover` and `impl` stay, and the guiding idea. Verify: `node dist/groot.js --version` prints `0.10.0`.
-- [ ] 7.2 `FORCE_COLOR=1 bun run verify` is green.
-- [ ] 7.3 Dogfood on this repo from `dist/groot.js`: `at` in a long function, `outline src/tools/*.ts --exports`, `outline test/shell.test.ts`, `outline src/shell/*.ts`; stop the language servers started.
+- [x] 7.1 `package.json` version 0.10.0; "Release notes 0.10.0" above "Release notes 0.9.0" in `docs/project-context.md` (first release of `@apyrkh/groot`, holds 0.9.0 with a pointer to its notes, plus `trust-fixes` and `fit-habits`; New, Changed output, How to move: paste the new block of `groot instructions`); 0.9.0 marked built, not published; the top status line and D11 items 3 and 4 marked built; D11 item 4 text says `brief`, `hover` and `impl` stay, and the guiding idea. Verify: `node dist/groot.js --version` prints `0.10.0`.
+- [x] 7.2 `FORCE_COLOR=1 bun run verify` is green.
+- [x] 7.3 Dogfood on this repo from `dist/groot.js`: `at` in a long function, `outline src/tools/*.ts --exports`, `outline test/shell.test.ts`, `outline src/shell/*.ts`; stop the language servers started.
