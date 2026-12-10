@@ -484,7 +484,7 @@ export class ServerSupervisor {
     const init = await this.race(
       client.request("initialize", {
         processId: runtime.pid,
-        clientInfo: { name: "groot-mcp" },
+        clientInfo: { name: "groot" },
         rootUri,
         workspaceFolders: [{ uri: rootUri, name: "root" }],
         capabilities: CLIENT_CAPABILITIES,

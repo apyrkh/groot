@@ -118,7 +118,7 @@ export function formatStatus(snap: StatusSnapshot): string {
   const lines = [
     snap.oneShot
       ? `groot ${snap.version} · ${snap.runtime} ${snap.runtimeVersion}`
-      : `groot-mcp ${snap.version} · pid ${snap.pid} · ${snap.runtime} ${snap.runtimeVersion}`,
+      : `groot ${snap.version} · pid ${snap.pid} · ${snap.runtime} ${snap.runtimeVersion}`,
   ];
   // A one-shot process has no running servers to show: it starts none for this call.
   if (!snap.oneShot) {

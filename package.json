@@ -1,12 +1,9 @@
 {
-  "name": "groot-mcp",
+  "name": "@apyrkh/groot",
   "version": "0.8.1",
-  "description": "Code navigation and safe refactors for coding agents on the JS/TS web stack, by a real language server: one command line, in a shell or over MCP.",
+  "description": "Code navigation for coding agents on JS/TS: a shell command backed by a real language server.",
   "license": "MIT",
   "keywords": [
-    "mcp",
-    "mcp-server",
-    "model-context-protocol",
     "lsp",
     "language-server",
     "typescript",
@@ -23,11 +20,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/apyrkh/groot-mcp.git"
+    "url": "git+https://github.com/apyrkh/groot.git"
   },
-  "homepage": "https://github.com/apyrkh/groot-mcp#readme",
+  "homepage": "https://github.com/apyrkh/groot#readme",
   "bugs": {
-    "url": "https://github.com/apyrkh/groot-mcp/issues"
+    "url": "https://github.com/apyrkh/groot/issues"
   },
   "type": "module",
   "bin": {

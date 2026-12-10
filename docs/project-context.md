@@ -1,4 +1,4 @@
-# groot-mcp — Project Context & Roadmap
+# groot — Project Context & Roadmap
 
 > Status: D11 agreed and written down, 2026-12-10 (change `d11-baseline`: the usage scan v2 in `bench/usage-scan.ts`, and this plan; no product code changes). D10 items 1-7 are done and item 8 (`dogfood-rescan`) is closed by the usage scan of 2026-12-10 (counts in D10 item 8). The published version is 0.8.1. Before that: v0.8.1 built, 2026-12-05 (the fix #115 after 0.8.0, plus the release commit `release-v0-8-1`; published on npm and tagged `v0.8.1` on 2026-12-05; release notes: "Release notes 0.8.1", after "Release notes 0.8.0"). Before that: v0.8.0 built, 2026-12-05 (D10 items 1-7: PRs #99-#106 and the fixes #107-#110, plus the release commit `release-v0-8`, no OpenSpec change, as for 0.7.0; published on npm and tagged `v0.8.0` on 2026-12-05; release notes: "Release notes 0.8.0", after "Release notes 0.7.0"). D10 item 8 (`dogfood-rescan`) was still open then. Before that: Python and Java removed on 2026-12-05 by the owner's decision (D10 item 7, `remove-frozen-languages`, PR #105): groot serves TypeScript and JavaScript, plus structure for CSS, HTML and JSON; the code is in git history and the tag `v0.7.0`. v0.7.0 built, 2026-12-05, with one API since the change `mcp-sync` (done, PR #91; the command line is the API; the MCP server has two tools, `groot` and `groot_status`, and takes the same command lines; see "One API (mcp-sync, 2026-12-04)" in D9). Before that change: (D9 items 1-5 and 8, and the fixes #81, #82, #83, #87, plus the release change `release-v0-7`, PR #86; published on npm and tagged `v0.7.0` on 2026-12-05). D9 item 6 (`dogfood-rescan`) moved to D10 (now item 8): it comes after the D10 scope is built. v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
@@ -10,13 +10,13 @@
 
 ## 0. One-liner
 
-`groot-mcp` is low-token **code navigation by a real language server** for CLI coding agents.
-It has one API, a command line (`groot refs <name>`), sent in a shell, backed by real language servers (changed by `shell-only`, 2026-12-10; before: sent in a shell or over MCP, "one root interface"). The MCP server is removed. (Planned, from `shell-only`: the package is `@apyrkh/groot`; before: `groot-mcp`.)
+`groot` is low-token **code navigation by a real language server** for CLI coding agents.
+It has one API, a command line (`groot refs <name>`), sent in a shell, backed by real language servers (changed by `shell-only`, 2026-12-10; before: sent in a shell or over MCP, "one root interface"). The MCP server is removed, and the package is `@apyrkh/groot` (before: `groot-mcp`).
 
 ### Who it is for
 
 - **Primary users:** CLI coding agents (Claude Code, Codex CLI, Gemini CLI, Cursor agent, and others) running in a local repo.
-- **Secondary users:** the humans who install it with one line (`bunx groot-mcp` / `npx groot-mcp`).
+- **Secondary users:** the humans who install it with one line (`bunx @apyrkh/groot` / `npx -y @apyrkh/groot`).
 
 ### Why it wins (positioning)
 
@@ -47,7 +47,7 @@ It has one API, a command line (`groot refs <name>`), sent in a shell, backed by
 | Default TS engine | `typescript-language-server` (proposed, confirmed by spike S1). From v0.2, `tsgo` for workspaces with `typescript@>=7` (S4, C8 `tsgo-engine`). From v0.6 (decided 2026-12-03, S9, D7 `tsgo-default`): `tsgo` on every workspace, from a bundled TypeScript 7 when the workspace has none; on a workspace below TS 7, diagnostics come from `typescript-language-server` with the workspace TypeScript, and a config with an option TS 7 removed gets `typescript-language-server`. `GROOT_TS_ENGINE=ts-ls` is the way back |
 | Language | TypeScript strict, Bun-first, Node fallback via a runtime adapter |
 | Distribution | npm package with `bin`. Runs via `bunx` and `npx` |
-| Package | Planned, from `shell-only` (owner's decision, 2026-12-10): package `@apyrkh/groot`, repo `apyrkh/groot`, command `groot` unchanged. Until it ships the package is `groot-mcp` and the repo is `apyrkh/groot-mcp` |
+| Package | `@apyrkh/groot`, repo `apyrkh/groot`, command `groot` unchanged (owner's decision and change `shell-only`, 2026-12-10; before: package `groot-mcp`, repo `apyrkh/groot-mcp`). The first publish of the scoped package needs `npm publish --access public` |
 | Output | Plain text, not JSON. 1-based `line:col`. Paths relative to the working directory; a path outside the workspace root is absolute (changed by `mcp-sync`; before: relative to the workspace root; changed by `shell-only`, 2026-12-10: "(over MCP: the client's root)" is dropped) |
 | Scope from D9 | Decided 2026-12-04 (D9): TypeScript and JavaScript only; Python and Java were frozen, and on 2026-12-05 removed by the owner's decision (D10 item 7). CSS, HTML and JSON get structure only (`outline`, `at`, `grep`; D10 item 4). The command line is the one API, and the shell is the only way to send it (changed by `shell-only`, 2026-12-10; before: the MCP server took the same command lines through one tool, `groot`, by `mcp-sync`, 2026-12-04; before that: "new features go to the `groot` shell command; the MCP server stays as it is"). This reopens the line "the CLI is not planned" by the user's decision, and replaces the D7/D8 language rules. See D9 |
 | Logging | `stderr` for logs; `stdout` carries only the answer (changed by `shell-only`, 2026-12-10; before: `stdout` reserved for MCP JSON-RPC) |

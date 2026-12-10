@@ -333,7 +333,7 @@ describe("TypeScript pick", () => {
     const t = ts(root);
     const setup = await t.run();
     expect(setup.initializationOptions).toEqual({
-      hostInfo: "groot-mcp",
+      hostInfo: "groot",
       tsserver: { path: join(root, "node_modules/typescript/lib/tsserver.js") },
       preferences: { providePrefixAndSuffixTextForRename: true },
     });

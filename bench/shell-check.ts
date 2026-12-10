@@ -112,8 +112,8 @@ const own = [
   "src/groot.ts",
   "src/guide.ts",
 ];
-check("groot-mcp", repoRoot, own.slice(0, 1));
-check("groot-mcp", repoRoot, own);
+check("groot", repoRoot, own.slice(0, 1));
+check("groot", repoRoot, own);
 if (hasHono) {
   const files = [
     "src/hono-base.ts",

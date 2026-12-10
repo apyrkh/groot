@@ -681,7 +681,7 @@ describe("formatStatus", () => {
         role: "fallback",
         found: true,
         source: "bundled",
-        path: "/Users/me/.npm/groot-mcp/node_modules/typescript-language-server/lib/cli.mjs",
+        path: "/Users/me/.npm/groot/node_modules/typescript-language-server/lib/cli.mjs",
         detail: "TS 6.0.3 (bundled)",
       },
     ],

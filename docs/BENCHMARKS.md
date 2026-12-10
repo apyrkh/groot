@@ -160,8 +160,8 @@ A new `groot` process per call (5 runs each, `bun bench/shell-check.ts`): the ti
 
 | Repo | TypeScript of the workspace | Files | Median s | Min s | Max s |
 |---|---|---|---|---|---|
-| groot-mcp | 7.0.2 | 1 | 0.12 | 0.12 | 0.20 |
-| groot-mcp | 7.0.2 | 5 | 0.15 | 0.14 | 0.22 |
+| groot | 7.0.2 | 1 | 0.12 | 0.12 | 0.20 |
+| groot | 7.0.2 | 5 | 0.15 | 0.14 | 0.22 |
 | hono | 6.0.3 | 1 | 1.74 | 1.72 | 1.86 |
 | hono | 6.0.3 | 5 | 3.75 | 3.70 | 3.88 |
 | typescript-eslint | 6.0.2 | 1 | 1.87 | 1.73 | 1.91 |

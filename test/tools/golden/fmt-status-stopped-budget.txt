@@ -1,4 +1,4 @@
-groot-mcp 0.2.0 · pid 4121 · node 24.11.0
+groot 0.2.0 · pid 4121 · node 24.11.0
 ts  ~/repo  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB · 14 open · idle 2m
 ts  ~/wt-a  typescript-language-server · stopped 3m ago (memory budget 4.5 GB, GROOT_MEMORY_MB)
 ts  /work/b  tsgo · stopped 2h ago (server cap 8, GROOT_MAX_SERVERS)

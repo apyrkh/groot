@@ -1,4 +1,4 @@
-# groot-mcp
+# groot
 
 Low-token code navigation for CLI coding agents, by a real language server. One command line is the API: the `groot` shell command. TypeScript strict, Bun-first, runs via `bunx` and `npx`.
 

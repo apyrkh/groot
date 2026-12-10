@@ -2,7 +2,7 @@
 
 ```text
   ▄▀▀▄
- ▐█▀▀█▌  groot-mcp
+ ▐█▀▀█▌  @apyrkh/groot
   ▀▟▙▀   I am Groot.
 ```
 
@@ -55,11 +55,11 @@ Needs Node 22+ or Bun. CI runs on Linux (Node 22 and 24); macOS is used every da
 A global install puts `groot` on your PATH:
 
 ```sh
-npm i -g groot-mcp   # or: bun add -g groot-mcp
+npm i -g @apyrkh/groot   # or: bun add -g @apyrkh/groot
 groot --version
 ```
 
-Without an install: `npx -y -p groot-mcp groot …` or `bunx -p groot-mcp groot …`.
+Without an install: `npx -y @apyrkh/groot def <name>` or `bunx @apyrkh/groot def <name>`.
 
 ## Teach your agent
 

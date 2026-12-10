@@ -239,7 +239,7 @@ function tsLs(override: string | undefined): Engine {
         command: bin.command,
         args: [...bin.prefix, "--stdio"],
         initializationOptions: {
-          hostInfo: "groot-mcp",
+          hostInfo: "groot",
           tsserver: { path: ts.tsserverPath },
           // Keeps `{ x }` shorthand and re-export names valid on rename (`{ x: y }`).
           // lsp_rename starts at the declaration, so imports are renamed, not aliased.
@@ -359,7 +359,7 @@ async function findTsgo(ctx: EngineContext, override: string | undefined): Promi
   if ("command" in found) return found;
   if (override) throw new Error(`GROOT_TS_SERVER_PATH does not exist: ${override}`);
   throw new Error(
-    `tsc of TypeScript 7 not found (checked ${found.checked.join(", ")}); reinstall groot-mcp`,
+    `tsc of TypeScript 7 not found (checked ${found.checked.join(", ")}); reinstall @apyrkh/groot`,
   );
 }
 
