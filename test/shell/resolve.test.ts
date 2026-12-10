@@ -329,7 +329,7 @@ describe("plain JavaScript without a config", () => {
 });
 
 describe("shell fixture: the commands that came from the MCP-only tools", () => {
-  const { fx, core, sh } = shellOn("shell");
+  const { fx, sh } = shellOn("shell");
   writeFileSync(
     join(fx.dir, "src/shape.ts"),
     [

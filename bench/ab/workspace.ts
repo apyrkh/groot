@@ -1,14 +1,7 @@
 // Run workspaces: a copy-on-write copy of a pinned clone in a fresh temp folder, the task's setup
 // committed there, and cleanup (leftover processes, the folder) after the run.
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-  appendFileSync,
-  copyFileSync,
-  existsSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-} from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { repoRoot } from "../groot";
