@@ -98,6 +98,7 @@ What the experiments showed (throwaway fixtures outside the repo, groot built fr
 - Mine: C's owner rule also asks the test config itself (the clear-case rules of `owners.ts`), so the reason names a config that includes the file, on tsgo too.
 - Mine: the C fixture finds the runner types through `typeRoots: ["./types"]`, not `node_modules/@types` (a `node_modules` folder is not committed), and they declare a global (`check`), not a module: `bun test` loads every `*.test.ts` under `test/`, so the fixture's test file must load without the runner. The cause is the same (`types: []` in `tsconfig.json`).
 - Owner: `def --body` and `grep --no-tests` are accepted. Mine: with their opposite flag they are the `cannot be used together` error.
+- Review: B's declaration must be tier 1 (exported, outside tests); A's twin is also found for a place given by the agent (`refs`, `brief`, `rename`, in a linked worktree only); C makes the path options absolute, asks a test config for its own `include` or `files`, and checks as before a file that `tsc` lists in no test config; the help says that `check` exits 0 for a `not checked` file.
 
 ## Risks / Trade-offs
 
