@@ -84,6 +84,34 @@ export function grootShellLine(command: string): string | undefined {
   return /^groot(?:\s|$)/.test(rest) ? rest : undefined;
 }
 
+/** The parts of a shell line split at `&&`, `||` and `;` outside quotes. */
+function shellParts(command: string): string[] {
+  const out: string[] = [];
+  let cur = "";
+  let quote = "";
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i] as string;
+    if (quote) {
+      if (c === quote) quote = "";
+      cur += c;
+    } else if (c === "'" || c === '"') {
+      quote = c;
+      cur += c;
+    } else if (c === ";" || ((c === "&" || c === "|") && command[i + 1] === c)) {
+      out.push(cur);
+      cur = "";
+      if (c !== ";") i++;
+    } else cur += c;
+  }
+  out.push(cur);
+  return out.map((x) => x.trim()).filter((x) => x !== "");
+}
+
+/** Every `groot` command of a shell line chained with `&&`, `||` or `;`, in order. */
+export function grootShellLines(command: string): string[] {
+  return shellParts(command).flatMap((part) => grootShellLine(part) ?? []);
+}
+
 /**
  * The command of a `groot` call (a shell line, or the `command` of a stored `mcp__groot__groot` call): its first word (after an optional `groot`), its other
  * words, and the file of the first place among them (`<file>` or `<file>:<line>[:<col>]`).
@@ -183,26 +211,34 @@ export function parseStream(text: string): RunMetrics {
         if (block.type !== "tool_use") continue;
         const name = str(block.name);
         const input = obj(block.input);
-        const key = toolKey(name, input);
+        // A shell line may chain several groot commands (`groot a && groot b`): each counts.
+        const lines = name === "Bash" ? grootShellLines(str(input.command)) : [];
+        const parts: { input: Json; key: string }[] =
+          lines.length > 0
+            ? lines.map((line) => ({
+                input: { command: line },
+                key: toolKey(name, { command: line }),
+              }))
+            : [{ input, key: toolKey(name, input) }];
         const bucket = sub ? m.subCalls : m.calls;
-        bucket[key] = (bucket[key] ?? 0) + 1;
+        for (const p of parts) bucket[p.key] = (bucket[p.key] ?? 0) + 1;
         m.toolCalls++;
         if (sub) continue;
-        const g = grootCommand(
-          name === "Bash" ? { command: grootShellLine(str(input.command)) ?? "" } : input,
-        );
-        const flag = (f: string) => g.words.some((w) => w === f || w.startsWith(`${f}=`));
-        // A body: `def` prints it unless `--no-body`; `brief` only with `--body`.
-        if (key === "groot:def" ? !flag("--no-body") : key === "groot:brief" && flag("--body"))
-          m.traces.bodyTrue++;
-        if (
-          key === "groot:refs" &&
-          flag("--offset") &&
-          !/--offset[= ]0(?:\s|$)/.test(str(input.command))
-        )
-          m.traces.referencePages++;
-        if (key === "Read" && sameFile(str(input.file_path), navFile)) m.traces.readAfterNav++;
-        navFile = key === "groot:def" || key === "groot:brief" ? g.file : "";
+        for (const { key, input: part } of parts) {
+          const g = grootCommand(name === "Bash" && lines.length === 0 ? { command: "" } : part);
+          const flag = (f: string) => g.words.some((w) => w === f || w.startsWith(`${f}=`));
+          // A body: `def` prints it unless `--no-body`; `brief` only with `--body`.
+          if (key === "groot:def" ? !flag("--no-body") : key === "groot:brief" && flag("--body"))
+            m.traces.bodyTrue++;
+          if (
+            key === "groot:refs" &&
+            flag("--offset") &&
+            !/--offset[= ]0(?:\s|$)/.test(str(part.command))
+          )
+            m.traces.referencePages++;
+          if (key === "Read" && sameFile(str(part.file_path), navFile)) m.traces.readAfterNav++;
+          navFile = key === "groot:def" || key === "groot:brief" ? g.file : "";
+        }
       }
     } else if (e.type === "result") {
       const u = obj(e.usage);

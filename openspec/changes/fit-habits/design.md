@@ -158,6 +158,8 @@ Every reading command (`def`, `def --no-body`, `brief`, `refs`, `impl`, `hover`,
 - D (owner): the swaps remove guesses, no `sed -n` → `at` swap; one idea line; `Commands:` as one sub-header; the D11 text follows the owner's "keep every command" and the idea.
 - D: the block has 26 lines and 610 tokens (old: 22 lines, 584 tokens), within the 620 budget. The idea line is a plain line between the swaps and `Commands:`.
 - E: `hover` found by name gets one first line `<name> → <file>:<line>` (a new line: the answer had no place to add a range to); with a place it is unchanged. `grep` names the range of the symbol around a hit's symbol. `refs` keeps its form: each use has its line under its file, and a range per enclosing function would cost a few tokens on every line.
+- Bench: `tokens.json` is corrected in place, not rerun: a rerun needs the hono and typescript-eslint clones and would also change every answer to this version's output, which mixes two changes in one file. The `tokens.ts` code already counted the `groot` word once.
+- Bench: a range read is a read of part of a file not from line 1 (`sed -n a,bp` with a > 1, `head`, `tail`, the Read tool with `offset`); a groot answer names a file when its result text holds the path with a TS/JS extension.
 
 ## Risks / Trade-offs
 

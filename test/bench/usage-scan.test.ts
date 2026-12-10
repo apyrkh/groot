@@ -173,6 +173,52 @@ const result = (id: string, text: string, isError = false) =>
     },
   });
 
+describe("habits for the rescan", () => {
+  test("whole-file reads, range reads after a groot answer, bare-identifier searches", () => {
+    const st = newScanState();
+    const lines = [
+      use("1", "Bash", { command: "cat src/a.ts" }),
+      use("2", "Read", { file_path: "/w/src/b.tsx" }),
+      use("3", "Bash", { command: "sed -n 1,400p src/c.ts" }),
+      use("4", "Read", { file_path: "/w/src/d.ts", limit: 40 }),
+      use("5", "Bash", { command: "groot def mergePath" }),
+      result(
+        "5",
+        "mergePath → src/utils/url.ts:40:17 (lines 40-52)\n  export function mergePath() {",
+      ),
+      use("6", "Bash", { command: "ls" }),
+      use("7", "Bash", { command: "sed -n 30,60p src/utils/url.ts" }),
+      use("8", "Read", { file_path: "/w/src/utils/url.ts", offset: 80, limit: 20 }),
+      use("9", "Read", { file_path: "/w/src/other.ts", offset: 10 }),
+      use("10", "Bash", { command: "rg -n mergePath src" }),
+      use("11", "Bash", { command: 'rg "foo\\(" src/a.ts' }),
+    ];
+    for (const l of lines) processLine(l, "s1", st);
+    const s = finishProject(st);
+    expect(s.wholeTsJsReads).toBe(3);
+    // 7 and 8 read parts of the file that the answer of 5 named; 9 reads another file.
+    expect(s.follow.rangeAfterGroot).toBe(2);
+    expect(s.searches.shellBareFolder).toBe(1);
+    expect(formatStats("x", s)).toContain(
+      "habits for the rescan: whole-file TS/JS reads 3; range reads after a groot answer that names the file 2; rg/grep of one bare identifier over a folder 1",
+    );
+  });
+
+  test("a range read more than 3 calls after the answer does not count", () => {
+    const st = newScanState();
+    const lines = [
+      use("1", "Bash", { command: "groot outline src/a.ts" }),
+      result("1", "src/a.ts — 2 symbols\n  3  function a"),
+      use("2", "Bash", { command: "ls" }),
+      use("3", "Bash", { command: "ls" }),
+      use("4", "Bash", { command: "ls" }),
+      use("5", "Bash", { command: "sed -n 3,9p src/a.ts" }),
+    ];
+    for (const l of lines) processLine(l, "s1", st);
+    expect(finishProject(st).follow.rangeAfterGroot).toBe(0);
+  });
+});
+
 describe("processLine", () => {
   test("counts a synthetic session", () => {
     const st = newScanState();
@@ -252,11 +298,14 @@ describe("heredoc and groot segments", () => {
 describe("shell reads and searches", () => {
   test("TS/JS reads with their files, by segment", () => {
     expect(shellTsJsReads("cat a.ts && sed -n '1,9p' b.tsx; head -5 c.js | rg x")).toEqual([
-      { at: 0, files: ["a.ts"] },
-      { at: 1, files: ["b.tsx"] },
-      { at: 2, files: ["c.js"] },
+      { at: 0, files: ["a.ts"], whole: true },
+      { at: 1, files: ["b.tsx"], whole: true },
+      { at: 2, files: ["c.js"], whole: false },
     ]);
-    expect(shellTsJsReads("tail -n 20 a.ts")).toEqual([{ at: 0, files: ["a.ts"] }]);
+    expect(shellTsJsReads("tail -n 20 a.ts")).toEqual([{ at: 0, files: ["a.ts"], whole: false }]);
+    expect(shellTsJsReads("sed -n '30,60p' a.ts")).toEqual([
+      { at: 0, files: ["a.ts"], whole: false },
+    ]);
     expect(shellTsJsReads("cat README.md; cat > a.ts <<'EOF'\nx\nEOF")).toEqual([]);
   });
   test("a search aimed at docs is marked", () => {
@@ -266,6 +315,16 @@ describe("shell reads and searches", () => {
     expect(shellSearches("rg foo src")[0]?.noncode).toBe(false);
     expect(shellSearches("rg -g '*.ts' foo docs")[0]?.noncode).toBe(false);
     expect(shellSearches("rg foo a.ts")[0]?.noncode).toBe(false);
+  });
+  test("one bare identifier over a folder or no path: a search for uses by hand", () => {
+    const bare = (cmd: string) => shellSearches(cmd)[0]?.bareFolder;
+    expect(bare("rg -n mergePath src")).toBe(true);
+    expect(bare("rg mergePath")).toBe(true);
+    expect(bare("grep -rn mergePath src packages")).toBe(true);
+    expect(bare('rg "foo\\(" src/a.ts')).toBe(false);
+    expect(bare("rg mergePath src/a.ts")).toBe(false);
+    expect(bare("rg 'a|b' src")).toBe(false);
+    expect(bare("rg mergePath docs")).toBe(false);
   });
 });
 

@@ -48,8 +48,8 @@
 
 ## 6. Bench
 
-- [ ] 6.1 `bench/usage-scan*.ts`: the three counts of design F, with unit tests on made-up transcripts.
-- [ ] 6.2 `bench/results/tokens.json`: the 6 `groot groot` calls corrected; `bench/ab/stream.ts` counts each groot call of a chain (`&&`, `;`), with a test; `spikes/s13-compare.ts` deleted.
+- [x] 6.1 `bench/usage-scan*.ts`: the three counts of design F, with unit tests on made-up transcripts.
+- [x] 6.2 `bench/results/tokens.json`: the 6 `groot groot` calls corrected; `bench/ab/stream.ts` counts each groot call of a chain (`&&`, `;`), with a test; `spikes/s13-compare.ts` deleted (noted in `spikes/README.md`). The corrected `tokens.json` has 6 calls fixed (5 groot flows and 1 `before` flow), each 1 token less, and the sums and ratios recomputed from the stored steps.
 
 ## 7. Finish
 

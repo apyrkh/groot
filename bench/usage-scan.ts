@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import {
+  answerFiles,
   type CallRec,
   defResultFiles,
   type FollowStats,
@@ -219,6 +220,7 @@ const FLAGS_WITH_ARG = new Set([
 export interface ShellSearch {
   pattern: string;
   noncode: boolean; // aimed at docs, config or data files, not at code
+  bareFolder: boolean; // one bare identifier over a folder or no path: the uses of a symbol by hand
 }
 
 const NONCODE_EXT = new Set([
@@ -284,7 +286,12 @@ export function shellSearches(cmd: string): ShellSearch[] {
       (paths.length > 0 &&
         paths.every((p, k) => NONCODE_EXT.has(exts[k] as string) || NONCODE_DIR.test(p))) ||
       (pos.length > 0 && pos.every((g) => /\b(md|json|yaml|yml|txt)\b/.test(g)));
-    out.push({ pattern: pat, noncode: !tsjs && docs });
+    const folders = paths.length === 0 || paths.every((p) => extOf(p) === "");
+    out.push({
+      pattern: pat,
+      noncode: !tsjs && docs,
+      bareFolder: !docs && folders && /^[A-Za-z_$][\w$]*$/.test(pat),
+    });
   }
   return out;
 }
@@ -353,9 +360,14 @@ export function shellCodeRead(cmd: string): { whole: boolean } | null {
 
 const READERS = new Set(["cat", "nl", "head", "tail", "bat", "less"]);
 
+/** A `sed -n` script that prints from line 1: `1,400p`. */
+const SED_FROM_TOP = /^1(?:,\d+)?p$/;
+const WHOLE_READERS = new Set(["cat", "nl", "bat", "less"]);
+
 // Shell reads of TS/JS files: `cat`, `nl`, `head`, `tail`, `sed -n`, with the files they name.
-export function shellTsJsReads(cmd: string): { at: number; files: string[] }[] {
-  const out: { at: number; files: string[] }[] = [];
+// `whole`: the file from its first line (`cat`, `nl`, `sed -n 1,Np`); else a part of it.
+export function shellTsJsReads(cmd: string): { at: number; files: string[]; whole: boolean }[] {
+  const out: { at: number; files: string[]; whole: boolean }[] = [];
   splitCommand(cmd).forEach((s, at) => {
     if (s.sep === "|") return;
     const w = dropRedirs(head(s.words));
@@ -364,7 +376,8 @@ export function shellTsJsReads(cmd: string): { at: number; files: string[] }[] {
     if (!READERS.has(name) && !sed) return;
     const args = w.slice(1).filter((x) => !x.startsWith("-") && !/^\d+$/.test(x));
     const files = (sed ? args.slice(1) : args).filter(isTsJsFile);
-    if (files.length > 0) out.push({ at, files });
+    const whole = WHOLE_READERS.has(name) || (sed && SED_FROM_TOP.test(args[0] ?? ""));
+    if (files.length > 0) out.push({ at, files, whole });
   });
   return out;
 }
@@ -479,7 +492,14 @@ export interface Stats {
   grootMcp: Record<string, number>;
   grootMcpSessions: number;
   grootAnySessions: number;
-  searches: { shell: number; shellSymbol: number; grepTool: number; grepToolSymbol: number };
+  searches: {
+    shell: number;
+    shellSymbol: number;
+    shellBareFolder: number; // one bare identifier over a folder
+    grepTool: number;
+    grepToolSymbol: number;
+  };
+  wholeTsJsReads: number; // cat, nl, sed -n 1,Np, the Read tool without offset and limit
   reads: { shell: ReadStat; readTool: ReadStat; grootShell: ReadStat };
   renames: { total: number; multi: number };
   checks: Record<string, CheckStat>;
@@ -499,7 +519,8 @@ export const newStats = (): Stats => ({
   grootMcp: {},
   grootMcpSessions: 0,
   grootAnySessions: 0,
-  searches: { shell: 0, shellSymbol: 0, grepTool: 0, grepToolSymbol: 0 },
+  searches: { shell: 0, shellSymbol: 0, shellBareFolder: 0, grepTool: 0, grepToolSymbol: 0 },
+  wholeTsJsReads: 0,
   reads: { shell: readStat(), readTool: readStat(), grootShell: readStat() },
   renames: { total: 0, multi: 0 },
   checks: {},
@@ -556,6 +577,8 @@ export function mergeStats(into: Stats, s: Stats): void {
   l.ran += s.follow.lists.ran;
   l.byHand += s.follow.lists.byHand;
   l.none += s.follow.lists.none;
+  into.follow.rangeAfterGroot += s.follow.rangeAfterGroot;
+  into.wholeTsJsReads += s.wholeTsJsReads;
   for (const [k, v] of Object.entries(s.follow.sameFile)) {
     const c = slot(into.follow.sameFile, k, () => ({ calls: 0, known: 0, followed: 0 }));
     c.calls += v.calls;
@@ -647,6 +670,7 @@ export function processLine(line: string, sessionId: string, st: ScanState): voi
       if (!Number.isNaN(rts)) p.rec.rts = rts;
       if (p.grootCmds.length > 0) {
         p.rec.lists.push(...findLists(text));
+        p.rec.answerFiles = answerFiles(text);
         for (const it of p.rec.items)
           if (it.k === "groot" && it.cmd === "def") it.files.push(...defResultFiles(text, it.args));
         if (p.grootOnly && p.rec.rts !== undefined && !Number.isNaN(p.rec.ts)) {
@@ -714,8 +738,9 @@ export function processLine(line: string, sessionId: string, st: ScanState): voi
       if (isTsJsFile(filePath)) {
         flags.tsJs = true;
         nav.oldRead++;
+        if (!input.offset && !input.limit) stats.wholeTsJsReads++;
       }
-      if (filePath) rec.items.push({ k: "read", files: [filePath] });
+      if (filePath) rec.items.push({ k: "read", files: [filePath], range: Boolean(input.offset) });
       if (isCodeFile(filePath)) {
         stats.reads.readTool.calls++;
         if (!input.offset && !input.limit) stats.reads.readTool.whole++;
@@ -755,8 +780,9 @@ export function processLine(line: string, sessionId: string, st: ScanState): voi
         if (kind) nav[kind]++;
       }
       for (const r of shellTsJsReads(cmd)) {
-        items.push({ at: r.at, item: { k: "read", files: r.files } });
+        items.push({ at: r.at, item: { k: "read", files: r.files, range: !r.whole } });
         nav.oldRead++;
+        if (r.whole) stats.wholeTsJsReads += r.files.length;
       }
       rec.items.push(...items.sort((a, b) => a.at - b.at).map((x) => x.item));
       if (g.length > 0) {
@@ -775,6 +801,7 @@ export function processLine(line: string, sessionId: string, st: ScanState): voi
       for (const x of shellSearches(cmd)) {
         stats.searches.shell++;
         if (isSymbolPattern(x.pattern)) stats.searches.shellSymbol++;
+        if (x.bareFolder) stats.searches.shellBareFolder++;
         rec.items.push({ k: "search", pattern: x.pattern });
         if (!x.noncode) nav.oldSearch++;
       }
@@ -940,6 +967,9 @@ export function formatStats(label: string, s: Stats): string {
   const se = s.searches;
   L.push(
     `searches: shell ${se.shell} (symbol-name only ${se.shellSymbol}, ${pct(se.shellSymbol, se.shell)}), Grep tool ${se.grepTool} (symbol-name only ${se.grepToolSymbol}, ${pct(se.grepToolSymbol, se.grepTool)})`,
+  );
+  L.push(
+    `habits for the rescan: whole-file TS/JS reads ${s.wholeTsJsReads}; range reads after a groot answer that names the file ${s.follow.rangeAfterGroot}; rg/grep of one bare identifier over a folder ${se.shellBareFolder}`,
   );
   const r = (n: string, x: ReadStat, whole = true) =>
     `${n} ${x.calls} calls, ${tok(x.chars)} tokens${whole ? `, ${x.whole} whole files` : ""}`;
