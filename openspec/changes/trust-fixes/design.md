@@ -1,6 +1,6 @@
 ## Context
 
-See proposal.md for the why. This change is built after `shell-only`: it writes for the shell command only and does not touch `src/cli.ts`, `src/mcp/`, `src/shell/split.ts` or `src/core/present.ts`.
+See proposal.md for the why. This change is built on `shell-only` (the MCP server is gone, the package is `@apyrkh/groot` 0.9.0): it writes for the shell command only. The version stays 0.9.0.
 
 What the experiments showed (throwaway fixtures outside the repo, groot built from `main`, both engines):
 

@@ -1,6 +1,6 @@
 ## 0. Start
 
-- [ ] 0.1 Rebase on `main` after `shell-only` is merged; check that `src/cli.ts`, `src/mcp/` and `src/shell/split.ts` are gone and that the spec deltas here still apply to the specs as `shell-only` left them (`openspec validate trust-fixes --strict` passes).
+- [x] 0.1 Rebase on `main` after `shell-only` is merged; check that `src/cli.ts`, `src/mcp/` and `src/shell/split.ts` are gone and that the spec deltas here still apply to the specs as `shell-only` left them (`openspec validate trust-fixes --strict` passes).
 
 ## 1. Fixtures (each test fails before its part is built)
 
