@@ -5,7 +5,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { encode } from "gpt-tokenizer";
-import { repoRoot } from "./client";
+import { repoRoot } from "./groot";
 
 const repo = process.env.GROOT_BENCH_REPO;
 if (!repo) {

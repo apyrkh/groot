@@ -3,7 +3,7 @@
 // Usage: bun run build && bun bench/ab/truth.ts <hono-get|hono-static>
 import { spawnSync } from "node:child_process";
 import { extname, join } from "node:path";
-import { repoRoot, startClient } from "../client";
+import { answerOf, repoRoot } from "../groot";
 
 const cache = join(repoRoot, "spikes/.cache");
 const TARGETS: Record<string, { repo: string; file: string; line: number; symbol: string }> = {
@@ -47,31 +47,15 @@ function printUnlisted(
 const id = process.argv[2] ?? "";
 const t = TARGETS[id];
 if (!t) throw new Error(`usage: truth.ts <${Object.keys(TARGETS).join("|")}>`);
-const c = await startClient(join(cache, t.repo), "node");
-try {
-  const command = `refs ${t.symbol} ${t.file}:${t.line} --limit 200 --snippets`;
-  let done = false;
-  for (let i = 0; i < 40 && !done; i++) {
-    const out = await c.call("groot", { command }, 120_000);
-    if (/is importing the project/.test(out)) {
-      await new Promise((r) => setTimeout(r, 5_000));
-      continue;
-    }
-    // A partial answer: each repeat loads more files.
-    if (/repeat the command to load them/.test(out)) continue;
-    // More than one page (limit max 200): fetch the rest by offset.
-    let all = out;
-    for (let page = out; ; ) {
-      const next = /→ --offset (\d+)/.exec(page)?.[1];
-      if (!next) break;
-      page = await c.call("groot", { command: `${command} --offset ${next}` }, 120_000);
-      all += `\n${page}`;
-    }
-    console.log(all);
-    printUnlisted(t, all);
-    done = true;
-  }
-  if (!done) throw new Error("the project is still importing or partial after 40 tries");
-} finally {
-  c.close();
+const cwd = join(cache, t.repo);
+const command = `refs ${t.symbol} ${t.file}:${t.line} --limit 200 --snippets`;
+let all = await answerOf(cwd, command);
+// More than one page (limit max 200): fetch the rest by offset.
+for (let page = all; ; ) {
+  const next = /→ --offset (\d+)/.exec(page)?.[1];
+  if (!next) break;
+  page = await answerOf(cwd, `${command} --offset ${next}`);
+  all += `\n${page}`;
 }
+console.log(all);
+printUnlisted(t, all);

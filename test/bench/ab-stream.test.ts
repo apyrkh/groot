@@ -6,28 +6,18 @@ import {
   checkStart,
   hasGroot,
   hasInstr,
-  hasMap,
   parseStream,
   type StartInfo,
+  toolKey,
 } from "../../bench/ab/stream";
 
 describe("arms", () => {
   test("the default set stays the four original arms; the instr arms are extra", () => {
     expect(ARMS).toEqual(["plain", "plain+groot", "rich", "rich+groot"]);
-    expect(ALL_ARMS).toEqual([
-      ...ARMS,
-      "plain+groot+instr",
-      "rich+groot+instr",
-      "plain+groot+instr+map",
-    ]);
+    expect(ALL_ARMS).toEqual([...ARMS, "plain+groot+instr", "rich+groot+instr"]);
   });
   test("instr arms have groot and the block", () => {
-    expect(ALL_ARMS.filter(hasInstr)).toEqual([
-      "plain+groot+instr",
-      "rich+groot+instr",
-      "plain+groot+instr+map",
-    ]);
-    expect(ALL_ARMS.filter(hasMap)).toEqual(["plain+groot+instr+map"]);
+    expect(ALL_ARMS.filter(hasInstr)).toEqual(["plain+groot+instr", "rich+groot+instr"]);
     expect(hasGroot("plain+groot+instr")).toBe(true);
     expect(hasGroot("rich")).toBe(false);
   });
@@ -39,8 +29,8 @@ const init = (over: Record<string, unknown> = {}) => ({
   subtype: "init",
   model: "claude-sonnet-5-5",
   claude_code_version: "2.1.334",
-  tools: ["Bash", "Read", "Edit", "mcp__groot__groot"],
-  mcp_servers: [{ name: "groot", status: "connected" }],
+  tools: ["Bash", "Read", "Edit"],
+  mcp_servers: [],
   plugins: [{ name: "cc-plugin-verbs", source: "cc-plugin-verbs@builtin" }],
   skills: [],
   slash_commands: [],
@@ -79,9 +69,12 @@ describe("parseStream", () => {
         use("Bash", { command: "rg -n -w mergePath src" }),
         use("Bash", { command: "cd src && grep -rn x ." }),
         use("Bash", { command: "FOO=1 ls -la" }),
-        use("mcp__groot__groot", { command: "def run src/a.ts:3" }),
+        use("Bash", { command: "groot def run src/a.ts:3" }),
         use("Read", { file_path: "/tmp/x/repo/src/a.ts" }),
-        use("mcp__groot__groot", { command: "groot refs run src/a.ts:3 --offset 50" }),
+        use("Bash", {
+          command: "cd /tmp/x/repo && GROOT_LOG=error groot refs run src/a.ts:3 --offset 50",
+        }),
+        use("mcp__groot__groot", { command: "refs run src/a.ts:3 --offset 50" }),
         use("Read", { file_path: "/tmp/x/repo/src/a.ts" }),
         use("Task", { prompt: "look" }),
         use("Bash", { command: "rg foo" }, "toolu_parent"),
@@ -90,20 +83,20 @@ describe("parseStream", () => {
       ),
     );
     expect(m.start?.model).toBe("claude-sonnet-5-5");
-    expect(m.start?.mcpServers).toEqual([{ name: "groot", status: "connected" }]);
+    expect(m.start?.mcpServers).toEqual([]);
     expect(m.calls).toEqual({
       "Bash:rg": 1,
       "Bash:grep": 1,
       "Bash:other": 1,
       "groot:def": 1,
       Read: 2,
-      "groot:refs": 1,
+      "groot:refs": 2,
       Agent: 1,
       ToolSearch: 1,
     });
     expect(m.subCalls).toEqual({ "Bash:rg": 1 });
-    expect(m.toolCalls).toBe(10);
-    expect(m.traces).toEqual({ bodyTrue: 1, readAfterNav: 1, referencePages: 1 });
+    expect(m.toolCalls).toBe(11);
+    expect(m.traces).toEqual({ bodyTrue: 1, readAfterNav: 1, referencePages: 2 });
     expect(m.turns).toBe(7);
     expect(m.costUsd).toBe(0.31);
     expect(m.usage).toEqual({ input: 10, output: 900, cacheWrite: 20_000, cacheRead: 150_000 });
@@ -121,6 +114,13 @@ describe("parseStream", () => {
 
   test("skips lines that are not JSON", () => {
     expect(parseStream(`garbage\n${stream(result())}`).turns).toBe(7);
+  });
+
+  test("a Bash groot call is a groot command, also after cd and env words", () => {
+    expect(toolKey("Bash", { command: "groot refs run" })).toBe("groot:refs");
+    expect(toolKey("Bash", { command: "cd a && GROOT_LOG=error groot def x" })).toBe("groot:def");
+    expect(toolKey("Bash", { command: "echo groot refs" })).toBe("Bash:other");
+    expect(toolKey("mcp__groot__groot", { command: "outline a.ts" })).toBe("groot:outline");
   });
 
   test("bashKey", () => {
@@ -141,9 +141,9 @@ describe("checkStart", () => {
   };
 
   test("valid starts", () => {
-    expect(checkStart(start(), "plain+groot", "sonnet")).toEqual([]);
-    expect(checkStart(start(), "rich+groot", "sonnet")).toEqual([]);
-    expect(checkStart(start(plain), "plain", "sonnet")).toEqual([]);
+    expect(checkStart(start(), "sonnet")).toEqual([]);
+    expect(checkStart(start(), "sonnet")).toEqual([]);
+    expect(checkStart(start(plain), "sonnet")).toEqual([]);
   });
 
   test("a stray MCP server in a plain arm is invalid", () => {
@@ -152,17 +152,21 @@ describe("checkStart", () => {
       mcp_servers: [{ name: "context7", status: "connected" }],
       tools: ["Bash", "mcp__context7__query"],
     });
-    expect(checkStart(s, "plain", "sonnet")).toEqual([
+    expect(checkStart(s, "sonnet")).toEqual([
       "MCP servers: context7(connected)",
       "MCP tools: mcp__context7__query",
     ]);
   });
 
-  test("a missing groot server is invalid", () => {
-    const s = start({ ...plain });
-    expect(checkStart(s, "rich+groot", "sonnet")).toEqual(["MCP servers: ", "no groot tools"]);
-    const failed = start({ mcp_servers: [{ name: "groot", status: "failed" }] });
-    expect(checkStart(failed, "plain+groot", "sonnet")).toEqual(["MCP servers: groot(failed)"]);
+  test("a groot MCP server or tool is invalid in every arm", () => {
+    const s = start({
+      mcp_servers: [{ name: "groot", status: "connected" }],
+      tools: ["Bash", "mcp__groot__groot"],
+    });
+    expect(checkStart(s, "sonnet")).toEqual([
+      "MCP servers: groot(connected)",
+      "MCP tools: mcp__groot__groot",
+    ]);
   });
 
   test("a leftover user skill, plugin or slash command is invalid", () => {
@@ -173,7 +177,7 @@ describe("checkStart", () => {
       plugins: [{ name: "figma", source: "figma@marketplace" }],
       tools: ["Bash", "Skill", "WebFetch"],
     });
-    expect(checkStart(s, "plain", "sonnet")).toEqual([
+    expect(checkStart(s, "sonnet")).toEqual([
       "tools that must be off: Skill,WebFetch",
       "skills: 1",
       "slash commands: bmad-help",
@@ -182,12 +186,10 @@ describe("checkStart", () => {
   });
 
   test("sandbox off, other model, no start event", () => {
-    expect(checkStart(start({ ...plain, sandbox_enabled: false }), "plain", "sonnet")).toEqual([
+    expect(checkStart(start({ ...plain, sandbox_enabled: false }), "sonnet")).toEqual([
       "sandbox off",
     ]);
-    expect(checkStart(start(plain), "plain", "opus")).toEqual([
-      "model claude-sonnet-5-5, asked for opus",
-    ]);
-    expect(checkStart(null, "plain", "sonnet")).toEqual(["no start event"]);
+    expect(checkStart(start(plain), "opus")).toEqual(["model claude-sonnet-5-5, asked for opus"]);
+    expect(checkStart(null, "sonnet")).toEqual(["no start event"]);
   });
 });

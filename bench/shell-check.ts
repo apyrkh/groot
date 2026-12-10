@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { encode } from "gpt-tokenizer";
-import { repoRoot } from "./client";
+import { repoRoot } from "./groot";
 
 const runs = Number(process.argv[2] ?? 5);
 const groot = join(repoRoot, "dist/groot.js");

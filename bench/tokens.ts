@@ -1,5 +1,5 @@
 // Token benchmark: groot output vs a scripted `grep + read` baseline. A groot flow sends command
-// lines to the MCP `groot` tool, by name, as the baseline starts from the name; a place is used
+// lines to the `groot` shell command, by name, as the baseline starts from the name; a place is used
 // only when the task gives one, or after groot listed several matches (the list is counted).
 // Usage: bun run build && bun bench/tokens.ts   (writes bench/results/tokens.json)
 // Tokenizer: gpt-tokenizer o200k_base. A proxy, not Claude's tokenizer.
@@ -7,7 +7,6 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { encode } from "gpt-tokenizer";
-import { copyFixture, repoRoot, startClient } from "./client";
 import {
   type Completeness,
   classify,
@@ -20,6 +19,7 @@ import {
   rgFiles,
   type TaskNotes,
 } from "./completeness";
+import { answerOf, copyFixture, repoRoot } from "./groot";
 
 const honoDir = join(repoRoot, "spikes/.cache/hono");
 const tseDir = join(repoRoot, "spikes/.cache/tse");
@@ -113,7 +113,7 @@ function lineOf(cwd: string, file: string, re: RegExp): number {
 }
 
 /**
- * One tool call of a flow. `tool` is `groot` (the MCP tool), `rg`, `Read`, `Edit` or `tsc`. `turn`
+ * One tool call of a flow. `tool` is `groot` (the shell command), `rg`, `Read`, `Edit` or `tsc`. `turn`
  * is the round the call goes out in: a new turn only when the call needs an earlier output.
  */
 interface Step {
@@ -148,7 +148,10 @@ interface Result {
   flows: { groot: Flow; baseline: Flow; before?: Flow };
   completeness?: TaskCompleteness;
 }
-type Client = Awaited<ReturnType<typeof startClient>>;
+/** A workspace the groot commands run in. */
+interface Client {
+  cwd: string;
+}
 const sum = (steps: Step[]) => steps.reduce((n, s) => n + tok(s.call) + tok(s.output), 0);
 const step = ([call, output]: [string, string], tool: string, turn = 1): Step => ({
   call,
@@ -157,10 +160,10 @@ const step = ([call, output]: [string, string], tool: string, turn = 1): Step =>
   turn,
 });
 const TOOL = "groot";
-/** One command line through the `groot` tool. The call is counted as the client sends it. */
+/** One command line of the `groot` shell command. The call is counted as the line an agent types. */
 const gcmd = async (c: Client, command: string, turn = 1): Promise<Step> => ({
-  call: `${TOOL} ${JSON.stringify({ command })}`,
-  output: (await c.call(TOOL, { command })).trimEnd(),
+  call: `${TOOL} ${command}`,
+  output: (await answerOf(c.cwd, command)).trimEnd(),
   tool: TOOL,
   turn,
   command,
@@ -482,357 +485,333 @@ async function refsTask(
   record(id, task, repo, steps, baseline, answer, snippetsExtra);
 }
 
-let schemaTokens = 0;
-/** The server `instructions`: sent to the client once per session, like the tool list. */
-let instructions = "";
-const SCHEMA_BUDGET = 250;
+/** The instructions block (shell form): sent to the model once per session. */
+const instructions = readFileSync(join(repoRoot, "skills/groot/shell-instructions.md"), "utf8");
 
 async function fixtures() {
   const single = copyFixture("single");
   const mono = copyFixture("monorepo");
-  const cs = await startClient(single);
-  const cm = await startClient(mono).catch((e) => {
-    cs.close();
-    throw e;
-  });
+  const cs: Client = { cwd: single };
+  const cm: Client = { cwd: mono };
+  // 1. definition (single)
+  record(
+    1,
+    "definition of `add` from a call site",
+    "single",
+    // The task gives the call site, so the place is part of the first command.
+    [await gcmd(cs, "def add src/index.ts:3 --no-body")],
+    // The rg hit line already holds the declaration, which is all groot returns.
+    [step(rg(single, "add", "src"), "rg")],
+  );
+  // 2. hover / type
+  record(
+    2,
+    "type of `add` at a call site",
+    "single",
+    [await gcmd(cs, "hover add src/index.ts:3")],
+    [step(rg(single, "add", "src"), "rg"), step(read(single, "src/math.ts", 1), "Read", 2)],
+  );
+  // 3. references, cross-package
+  await refsTask(
+    3,
+    "all references of `computeTotal` across 3 packages",
+    "monorepo",
+    cm,
+    { name: "computeTotal", file: "packages/core/src/index.ts" },
+    { cwd: mono, globs: TS_GLOBS },
+    [step(rg(mono, "computeTotal", "packages"), "rg")],
+  );
+  // 4. diagnostics after an edit (the edit itself is not counted for either side)
+  const mathPath = join(single, "src/math.ts");
+  writeFileSync(mathPath, readFileSync(mathPath, "utf8").replace("): number {", "): string {"));
+  const tsc = join(repoRoot, "node_modules/typescript-6/bin/tsc");
+  let tscOut = "";
   try {
-    schemaTokens = tok(JSON.stringify(await cs.listTools()));
-    instructions = cs.instructions;
-    // 1. definition (single)
-    record(
-      1,
-      "definition of `add` from a call site",
-      "single",
-      // The task gives the call site, so the place is part of the first command.
-      [await gcmd(cs, "def add src/index.ts:3 --no-body")],
-      // The rg hit line already holds the declaration, which is all groot returns.
-      [step(rg(single, "add", "src"), "rg")],
-    );
-    // 2. hover / type
-    record(
-      2,
-      "type of `add` at a call site",
-      "single",
-      [await gcmd(cs, "hover add src/index.ts:3")],
-      [step(rg(single, "add", "src"), "rg"), step(read(single, "src/math.ts", 1), "Read", 2)],
-    );
-    // 3. references, cross-package
-    await refsTask(
-      3,
-      "all references of `computeTotal` across 3 packages",
-      "monorepo",
-      cm,
-      { name: "computeTotal", file: "packages/core/src/index.ts" },
-      { cwd: mono, globs: TS_GLOBS },
-      [step(rg(mono, "computeTotal", "packages"), "rg")],
-    );
-    // 4. diagnostics after an edit (the edit itself is not counted for either side)
-    const mathPath = join(single, "src/math.ts");
-    writeFileSync(mathPath, readFileSync(mathPath, "utf8").replace("): number {", "): string {"));
-    const tsc = join(repoRoot, "node_modules/typescript-6/bin/tsc");
-    let tscOut = "";
-    try {
-      execFileSync("node", [tsc, "--noEmit", "-p", "."], { cwd: single, encoding: "utf8" });
-    } catch (e) {
-      tscOut = ((e as { stdout?: string }).stdout ?? "").trimEnd();
-    }
-    record(
-      4,
-      "diagnostics after changing a return type (2 affected files)",
-      "single",
-      [await gcmd(cs, "check src/math.ts src/index.ts src/other.ts")],
-      [{ call: "tsc --noEmit -p .", output: tscOut, tool: "tsc", turn: 1 }],
-    );
-    // 11. diagnostics in a noisier small project: 7 extra clean files (9 clean in all) and three files with 21 old errors,
-    // plus the same return-type edit. The baseline counts calls the same way as task 4.
-    const noisy = copyFixture("single");
-    const writeSrc = (name: string, text: string) => writeFileSync(join(noisy, "src", name), text);
-    const cleanNames = Array.from({ length: 7 }, (_, i) => `util${i + 1}.ts`);
-    for (const [i, n] of cleanNames.entries())
-      writeSrc(n, `export const value${i + 1} = ${i + 1};\n`);
-    // Three old files with 7 type errors each (21 old errors in all).
-    const legacyNames = ["legacy1.ts", "legacy2.ts", "legacy3.ts"];
-    for (const n of legacyNames) {
-      const lines = ['import { add } from "./math";'];
-      for (let i = 0; i < 7; i++) {
-        lines.push(
-          [
-            `export const s${i}: number = "text";`,
-            `export const n${i}: string = ${i};`,
-            `export const b${i}: boolean = ${i + 1};`,
-            `export const c${i} = add("${i}", 2);`,
-            `export const l${i}: string[] = [${i}];`,
-            `export const u${i}: number = undefined;`,
-            `export const o${i}: { a: number } = { a: "x" };`,
-          ][i] as string,
-        );
-      }
-      writeSrc(n, `${lines.join("\n")}\n`);
-    }
-    const noisyMath = join(noisy, "src/math.ts");
-    writeFileSync(noisyMath, readFileSync(noisyMath, "utf8").replace("): number {", "): string {"));
-    let noisyOut = "";
-    try {
-      execFileSync("node", [tsc, "--noEmit", "-p", "."], { cwd: noisy, encoding: "utf8" });
-    } catch (e) {
-      noisyOut = ((e as { stdout?: string }).stdout ?? "").trimEnd();
-    }
-    const cn = await startClient(noisy);
-    try {
-      record(
-        11,
-        "diagnostics in a noisier small project (21 old errors, 9 clean files)",
-        "single+",
-        [
-          await gcmd(
-            cn,
-            `check ${["math.ts", "index.ts", "other.ts", ...legacyNames, ...cleanNames].map((n) => `src/${n}`).join(" ")}`,
-          ),
-        ],
-        [{ call: "tsc --noEmit -p .", output: noisyOut, tool: "tsc", turn: 1 }],
-      );
-    } finally {
-      cn.close();
-    }
-    // 5. rename across packages (applied). Baseline: rg + read each file + one edit per line.
-    const base = renameBaseline(
-      mono,
-      "computeTotal",
-      "sumItems",
-      rg(mono, "computeTotal", "packages"),
-    );
-    const ren = await follow(
-      cm,
-      {
-        cmd: "rename",
-        name: "computeTotal",
-        file: "packages/core/src/index.ts",
-        newName: "sumItems",
-      },
-      { cwd: mono, name: "computeTotal", globs: TS_GLOBS },
-    );
-    record(
-      5,
-      "rename `computeTotal` to `sumItems` across 3 packages",
-      "monorepo",
-      ren.steps,
-      base,
-      ren.answer,
-    );
-  } finally {
-    cs.close();
-    cm.close();
+    execFileSync("node", [tsc, "--noEmit", "-p", "."], { cwd: single, encoding: "utf8" });
+  } catch (e) {
+    tscOut = ((e as { stdout?: string }).stdout ?? "").trimEnd();
   }
+  record(
+    4,
+    "diagnostics after changing a return type (2 affected files)",
+    "single",
+    [await gcmd(cs, "check src/math.ts src/index.ts src/other.ts")],
+    [{ call: "tsc --noEmit -p .", output: tscOut, tool: "tsc", turn: 1 }],
+  );
+  // 11. diagnostics in a noisier small project: 7 extra clean files (9 clean in all) and three files with 21 old errors,
+  // plus the same return-type edit. The baseline counts calls the same way as task 4.
+  const noisy = copyFixture("single");
+  const writeSrc = (name: string, text: string) => writeFileSync(join(noisy, "src", name), text);
+  const cleanNames = Array.from({ length: 7 }, (_, i) => `util${i + 1}.ts`);
+  for (const [i, n] of cleanNames.entries())
+    writeSrc(n, `export const value${i + 1} = ${i + 1};\n`);
+  // Three old files with 7 type errors each (21 old errors in all).
+  const legacyNames = ["legacy1.ts", "legacy2.ts", "legacy3.ts"];
+  for (const n of legacyNames) {
+    const lines = ['import { add } from "./math";'];
+    for (let i = 0; i < 7; i++) {
+      lines.push(
+        [
+          `export const s${i}: number = "text";`,
+          `export const n${i}: string = ${i};`,
+          `export const b${i}: boolean = ${i + 1};`,
+          `export const c${i} = add("${i}", 2);`,
+          `export const l${i}: string[] = [${i}];`,
+          `export const u${i}: number = undefined;`,
+          `export const o${i}: { a: number } = { a: "x" };`,
+        ][i] as string,
+      );
+    }
+    writeSrc(n, `${lines.join("\n")}\n`);
+  }
+  const noisyMath = join(noisy, "src/math.ts");
+  writeFileSync(noisyMath, readFileSync(noisyMath, "utf8").replace("): number {", "): string {"));
+  let noisyOut = "";
+  try {
+    execFileSync("node", [tsc, "--noEmit", "-p", "."], { cwd: noisy, encoding: "utf8" });
+  } catch (e) {
+    noisyOut = ((e as { stdout?: string }).stdout ?? "").trimEnd();
+  }
+  const cn: Client = { cwd: noisy };
+  record(
+    11,
+    "diagnostics in a noisier small project (21 old errors, 9 clean files)",
+    "single+",
+    [
+      await gcmd(
+        cn,
+        `check ${["math.ts", "index.ts", "other.ts", ...legacyNames, ...cleanNames].map((n) => `src/${n}`).join(" ")}`,
+      ),
+    ],
+    [{ call: "tsc --noEmit -p .", output: noisyOut, tool: "tsc", turn: 1 }],
+  );
+  // 5. rename across packages (applied). Baseline: rg + read each file + one edit per line.
+  const base = renameBaseline(
+    mono,
+    "computeTotal",
+    "sumItems",
+    rg(mono, "computeTotal", "packages"),
+  );
+  const ren = await follow(
+    cm,
+    {
+      cmd: "rename",
+      name: "computeTotal",
+      file: "packages/core/src/index.ts",
+      newName: "sumItems",
+    },
+    { cwd: mono, name: "computeTotal", globs: TS_GLOBS },
+  );
+  record(
+    5,
+    "rename `computeTotal` to `sumItems` across 3 packages",
+    "monorepo",
+    ren.steps,
+    base,
+    ren.answer,
+  );
 }
 
 async function hono() {
-  const c = await startClient(honoDir);
-  try {
-    const base = "src/hono-base.ts";
-    const composeLine = lineOf(honoDir, base, /compose\(matchResult/);
-    record(
-      6,
-      "definition of `compose` from a call site",
-      "hono",
-      [await gcmd(c, `def compose ${base}:${composeLine} --no-body`)],
-      [step(rg(honoDir, "compose", "src", ["--glob", "!*.test.*"]), "rg")],
-    );
-    const gpLine = lineOf(honoDir, base, /this\.getPath = /);
-    // The line holds `getPath` three times. The first answer is for the first one and names the
-    // columns of the others; the imported function (the one the baseline reads) is the last.
-    const hover1 = await gcmd(c, `hover getPath ${base}:${gpLine}`);
-    const cols = /\(\d+ more on line: cols ([\d, ]+)\)/.exec(hover1.output)?.[1]?.split(", ");
-    if (!cols) throw new Error(`no "more on line" note in: ${hover1.output}`);
-    record(
-      7,
-      "type of the imported `getPath` function at a use site",
-      "hono",
-      [hover1, await gcmd(c, `hover getPath ${base}:${gpLine}:${cols.at(-1)}`, 2)],
-      [
-        step(rg(honoDir, "getPath", base), "rg"),
-        // The import points to utils/url.ts; find the declaration line there, then read it.
-        step(rg(honoDir, "getPath", "src/utils/url.ts"), "rg", 2),
-        step(
-          read(
-            honoDir,
-            "src/utils/url.ts",
-            lineOf(honoDir, "src/utils/url.ts", /export const getPath =/),
-          ),
-          "Read",
-          3,
+  const c: Client = { cwd: honoDir };
+  const base = "src/hono-base.ts";
+  const composeLine = lineOf(honoDir, base, /compose\(matchResult/);
+  record(
+    6,
+    "definition of `compose` from a call site",
+    "hono",
+    [await gcmd(c, `def compose ${base}:${composeLine} --no-body`)],
+    [step(rg(honoDir, "compose", "src", ["--glob", "!*.test.*"]), "rg")],
+  );
+  const gpLine = lineOf(honoDir, base, /this\.getPath = /);
+  // The line holds `getPath` three times. The first answer is for the first one and names the
+  // columns of the others; the imported function (the one the baseline reads) is the last.
+  const hover1 = await gcmd(c, `hover getPath ${base}:${gpLine}`);
+  const cols = /\(\d+ more on line: cols ([\d, ]+)\)/.exec(hover1.output)?.[1]?.split(", ");
+  if (!cols) throw new Error(`no "more on line" note in: ${hover1.output}`);
+  record(
+    7,
+    "type of the imported `getPath` function at a use site",
+    "hono",
+    [hover1, await gcmd(c, `hover getPath ${base}:${gpLine}:${cols.at(-1)}`, 2)],
+    [
+      step(rg(honoDir, "getPath", base), "rg"),
+      // The import points to utils/url.ts; find the declaration line there, then read it.
+      step(rg(honoDir, "getPath", "src/utils/url.ts"), "rg", 2),
+      step(
+        read(
+          honoDir,
+          "src/utils/url.ts",
+          lineOf(honoDir, "src/utils/url.ts", /export const getPath =/),
         ),
-      ],
-    );
-    await refsTask(
-      8,
-      "all references of class `HTTPException`",
-      "hono",
-      c,
-      { name: "HTTPException", file: "src/http-exception.ts" },
-      { cwd: honoDir, globs: TS_GLOBS },
-      [step(rg(honoDir, "HTTPException", "src"), "rg")],
-    );
-    const mpLine = lineOf(honoDir, "src/utils/url.ts", /export const mergePath/);
-    await refsTask(
-      9,
-      "all references of `mergePath` (two functions share the name)",
-      "hono",
-      c,
-      { name: "mergePath", file: "src/utils/url.ts" },
-      { cwd: honoDir, globs: TS_GLOBS },
-      [step(rg(honoDir, "mergePath", "src"), "rg")],
-    );
-    // 12-13. outline vs a Read of the whole file (what an agent does to learn the file's shape).
-    record(
-      12,
-      "outline of a 564-line file (`hono-base.ts`) vs Read of the whole file",
-      "hono",
-      [await gcmd(c, `outline ${base}`)],
-      [step(readAll(honoDir, base), "Read")],
-    );
-    record(
-      13,
-      "outline of a 798-line file (`context.ts`) vs Read of the whole file",
-      "hono",
-      [await gcmd(c, "outline src/context.ts")],
-      [step(readAll(honoDir, "src/context.ts"), "Read")],
-    );
-    // 14-15. `brief` vs the three commands an agent runs to learn a symbol: definition, hover and
-    // the first page of references (the count and some users). Both sides are groot flows.
-    /** One command for a symbol, with the list and the ready command when the name has several matches. */
-    const cmdFor = async (cmd: string, name: string, file: string, place?: string, flags = "") => {
-      const tail = flags === "" ? "" : ` ${flags}`;
-      if (place !== undefined) return [await gcmd(c, `${cmd} ${q(name)} ${place}${tail}`)];
-      return (await named(c, (p) => `${cmd} ${q(name)}${p ? ` ${p}` : ""}${tail}`, file)).steps;
-    };
-    const briefOf = async (id: number, task: string, name: string, file: string, place?: string) =>
-      record(id, task, "hono", await cmdFor("brief", name, file, place), [
-        ...(await cmdFor("def", name, file, place, "--no-body")),
-        ...(await cmdFor("hover", name, file, place)),
-        ...(await cmdFor("refs", name, file, place)),
-      ]);
-    // `compose` at its call site: the brief hovers at the declaration, the baseline at the call site.
-    await briefOf(
-      14,
-      "`brief` of `compose` vs definition + hover + references",
-      "compose",
-      base,
-      `${base}:${composeLine}`,
-    );
-    await briefOf(
-      15,
-      "`brief` of class `HTTPException` vs definition + hover + references",
-      "HTTPException",
-      "src/http-exception.ts",
-    );
-    // 16-17. `symbols` vs an rg for the declaration, when the agent has no file yet.
-    // The baseline already knows it is a declaration, and which keywords can start one.
-    const declRe = "(class|interface|type|enum|function|const|let|var|namespace) ";
-    const symbolOf = async (id: number, name: string, desc: string) =>
-      record(
-        id,
-        `find ${desc} \`${name}\` by name (no file known)`,
-        "hono",
-        [await gcmd(c, `symbols ${q(name)}`)],
-        [step(rg(honoDir, `${declRe}${escapeRe(name)}`, "src", [], true), "rg")],
-      );
-    await symbolOf(16, "HTTPException", "class");
-    await symbolOf(17, "mergePath", "function");
-    // 33-34, 37: the one-call options. `before` is the groot path without them: the same call,
-    // then a Read of exactly the body's lines (optimistic for it).
-    const composeAt = `def compose ${base}:${composeLine}`;
-    const body33 = await gcmd(c, composeAt);
-    const s33 = bodySpan(body33.output);
-    record(
-      33,
-      "body of `compose` from its call site",
-      "hono",
-      [body33],
-      [
-        step(rg(honoDir, "compose", "src", ["--glob", "!*.test.*"]), "rg"),
-        step(
-          read(honoDir, s33.file, lineOf(honoDir, s33.file, /export const compose =/)),
-          "Read",
-          2,
-        ),
-      ],
-      undefined,
-      0,
-      [
-        await gcmd(c, `${composeAt} --no-body`),
-        step(readLines(honoDir, s33.file, s33.from, s33.to), "Read", 2),
-      ],
-    );
-    const url = "src/utils/url.ts";
-    const brief34 = await cmdFor("brief", "mergePath", url, undefined, "--body");
-    const s34 = bodySpan(brief34.at(-1)?.output ?? "");
-    const before34 = await cmdFor("brief", "mergePath", url);
-    record(
-      34,
-      "body and users of `mergePath`",
-      "hono",
-      brief34,
-      [step(rg(honoDir, "mergePath", "src"), "rg"), step(read(honoDir, url, mpLine), "Read", 2)],
-      undefined,
-      0,
-      [
-        ...before34,
-        step(
-          readLines(honoDir, s34.file, s34.from, s34.to),
-          "Read",
-          (before34.at(-1)?.turn ?? 1) + 1,
-        ),
-      ],
-    );
-    record(37, "which functions use `mergePath`", "hono", await refPages(c, "mergePath", url), [
-      step(gitGrep(honoDir, "mergePath", "src"), "git grep"),
+        "Read",
+        3,
+      ),
+    ],
+  );
+  await refsTask(
+    8,
+    "all references of class `HTTPException`",
+    "hono",
+    c,
+    { name: "HTTPException", file: "src/http-exception.ts" },
+    { cwd: honoDir, globs: TS_GLOBS },
+    [step(rg(honoDir, "HTTPException", "src"), "rg")],
+  );
+  const mpLine = lineOf(honoDir, "src/utils/url.ts", /export const mergePath/);
+  await refsTask(
+    9,
+    "all references of `mergePath` (two functions share the name)",
+    "hono",
+    c,
+    { name: "mergePath", file: "src/utils/url.ts" },
+    { cwd: honoDir, globs: TS_GLOBS },
+    [step(rg(honoDir, "mergePath", "src"), "rg")],
+  );
+  // 12-13. outline vs a Read of the whole file (what an agent does to learn the file's shape).
+  record(
+    12,
+    "outline of a 564-line file (`hono-base.ts`) vs Read of the whole file",
+    "hono",
+    [await gcmd(c, `outline ${base}`)],
+    [step(readAll(honoDir, base), "Read")],
+  );
+  record(
+    13,
+    "outline of a 798-line file (`context.ts`) vs Read of the whole file",
+    "hono",
+    [await gcmd(c, "outline src/context.ts")],
+    [step(readAll(honoDir, "src/context.ts"), "Read")],
+  );
+  // 14-15. `brief` vs the three commands an agent runs to learn a symbol: definition, hover and
+  // the first page of references (the count and some users). Both sides are groot flows.
+  /** One command for a symbol, with the list and the ready command when the name has several matches. */
+  const cmdFor = async (cmd: string, name: string, file: string, place?: string, flags = "") => {
+    const tail = flags === "" ? "" : ` ${flags}`;
+    if (place !== undefined) return [await gcmd(c, `${cmd} ${q(name)} ${place}${tail}`)];
+    return (await named(c, (p) => `${cmd} ${q(name)}${p ? ` ${p}` : ""}${tail}`, file)).steps;
+  };
+  const briefOf = async (id: number, task: string, name: string, file: string, place?: string) =>
+    record(id, task, "hono", await cmdFor("brief", name, file, place), [
+      ...(await cmdFor("def", name, file, place, "--no-body")),
+      ...(await cmdFor("hover", name, file, place)),
+      ...(await cmdFor("refs", name, file, place)),
     ]);
-    // 10. diagnostics after an edit; the edit is reverted in finally.
-    const urlPath = join(honoDir, "src/utils/url.ts");
-    const orig = readFileSync(urlPath, "utf8");
-    // The clone is shared with spikes/: restore the file on Ctrl-C too.
-    const restore = () => {
-      writeFileSync(urlPath, orig);
-      process.exit(130);
-    };
-    process.once("SIGINT", restore);
-    process.once("SIGTERM", restore);
+  // `compose` at its call site: the brief hovers at the declaration, the baseline at the call site.
+  await briefOf(
+    14,
+    "`brief` of `compose` vs definition + hover + references",
+    "compose",
+    base,
+    `${base}:${composeLine}`,
+  );
+  await briefOf(
+    15,
+    "`brief` of class `HTTPException` vs definition + hover + references",
+    "HTTPException",
+    "src/http-exception.ts",
+  );
+  // 16-17. `symbols` vs an rg for the declaration, when the agent has no file yet.
+  // The baseline already knows it is a declaration, and which keywords can start one.
+  const declRe = "(class|interface|type|enum|function|const|let|var|namespace) ";
+  const symbolOf = async (id: number, name: string, desc: string) =>
+    record(
+      id,
+      `find ${desc} \`${name}\` by name (no file known)`,
+      "hono",
+      [await gcmd(c, `symbols ${q(name)}`)],
+      [step(rg(honoDir, `${declRe}${escapeRe(name)}`, "src", [], true), "rg")],
+    );
+  await symbolOf(16, "HTTPException", "class");
+  await symbolOf(17, "mergePath", "function");
+  // 33-34, 37: the one-call options. `before` is the groot path without them: the same call,
+  // then a Read of exactly the body's lines (optimistic for it).
+  const composeAt = `def compose ${base}:${composeLine}`;
+  const body33 = await gcmd(c, composeAt);
+  const s33 = bodySpan(body33.output);
+  record(
+    33,
+    "body of `compose` from its call site",
+    "hono",
+    [body33],
+    [
+      step(rg(honoDir, "compose", "src", ["--glob", "!*.test.*"]), "rg"),
+      step(read(honoDir, s33.file, lineOf(honoDir, s33.file, /export const compose =/)), "Read", 2),
+    ],
+    undefined,
+    0,
+    [
+      await gcmd(c, `${composeAt} --no-body`),
+      step(readLines(honoDir, s33.file, s33.from, s33.to), "Read", 2),
+    ],
+  );
+  const url = "src/utils/url.ts";
+  const brief34 = await cmdFor("brief", "mergePath", url, undefined, "--body");
+  const s34 = bodySpan(brief34.at(-1)?.output ?? "");
+  const before34 = await cmdFor("brief", "mergePath", url);
+  record(
+    34,
+    "body and users of `mergePath`",
+    "hono",
+    brief34,
+    [step(rg(honoDir, "mergePath", "src"), "rg"), step(read(honoDir, url, mpLine), "Read", 2)],
+    undefined,
+    0,
+    [
+      ...before34,
+      step(
+        readLines(honoDir, s34.file, s34.from, s34.to),
+        "Read",
+        (before34.at(-1)?.turn ?? 1) + 1,
+      ),
+    ],
+  );
+  record(37, "which functions use `mergePath`", "hono", await refPages(c, "mergePath", url), [
+    step(gitGrep(honoDir, "mergePath", "src"), "git grep"),
+  ]);
+  // 10. diagnostics after an edit; the edit is reverted in finally.
+  const urlPath = join(honoDir, "src/utils/url.ts");
+  const orig = readFileSync(urlPath, "utf8");
+  // The clone is shared with spikes/: restore the file on Ctrl-C too.
+  const restore = () => {
+    writeFileSync(urlPath, orig);
+    process.exit(130);
+  };
+  process.once("SIGINT", restore);
+  process.once("SIGTERM", restore);
+  try {
+    writeFileSync(
+      urlPath,
+      orig.replace(
+        "export const getPath = (request: Request): string =>",
+        "export const getPath = (request: Request): number =>",
+      ),
+    );
+    let out = "";
     try {
-      writeFileSync(
-        urlPath,
-        orig.replace(
-          "export const getPath = (request: Request): string =>",
-          "export const getPath = (request: Request): number =>",
-        ),
+      execFileSync(
+        join(honoDir, "node_modules/.bin/tsc"),
+        ["--noEmit", "-p", "tsconfig.build.json"],
+        {
+          cwd: honoDir,
+          encoding: "utf8",
+          maxBuffer: 1 << 26,
+        },
       );
-      let out = "";
-      try {
-        execFileSync(
-          join(honoDir, "node_modules/.bin/tsc"),
-          ["--noEmit", "-p", "tsconfig.build.json"],
-          {
-            cwd: honoDir,
-            encoding: "utf8",
-            maxBuffer: 1 << 26,
-          },
-        );
-      } catch (e) {
-        out = ((e as { stdout?: string }).stdout ?? "").trimEnd();
-      }
-      record(
-        10,
-        "diagnostics after changing `getPath` return type (1 changed file, 1 dependent)",
-        "hono",
-        [await gcmd(c, `check src/utils/url.ts ${base}`)],
-        [{ call: "tsc --noEmit -p tsconfig.build.json", output: out, tool: "tsc", turn: 1 }],
-      );
-    } finally {
-      writeFileSync(urlPath, orig);
-      process.off("SIGINT", restore);
-      process.off("SIGTERM", restore);
+    } catch (e) {
+      out = ((e as { stdout?: string }).stdout ?? "").trimEnd();
     }
+    record(
+      10,
+      "diagnostics after changing `getPath` return type (1 changed file, 1 dependent)",
+      "hono",
+      [await gcmd(c, `check src/utils/url.ts ${base}`)],
+      [{ call: "tsc --noEmit -p tsconfig.build.json", output: out, tool: "tsc", turn: 1 }],
+    );
   } finally {
-    c.close();
+    writeFileSync(urlPath, orig);
+    process.off("SIGINT", restore);
+    process.off("SIGTERM", restore);
   }
 }
 
@@ -883,67 +862,59 @@ async function testLayouts() {
   // A plain script.
   put("scripts/check.mjs", use("../packages/core/src/index.js", "fromScript"));
 
-  const c = await startClient(dir);
-  try {
-    const at = { name: "computeTotal", file: "packages/core/src/index.ts" };
-    const where = { cwd: dir, globs: TS_GLOBS };
-    // The baselines search the whole copy: the layouts are spread over the workspace.
-    await refsTask(
-      27,
-      "all references of `computeTotal`, tests in 4 unknown layouts",
-      "layouts",
-      c,
-      at,
-      where,
-      [step(rg(dir, "computeTotal", "."), "rg")],
-    );
-    // A dry run lists the edits; `rg` lists the same lines.
-    const dry = await follow(
-      c,
-      { cmd: "rename", ...at, newName: "sumItems", dryRun: true },
-      { ...where, name: "computeTotal" },
-    );
-    record(
-      28,
-      "rename `computeTotal` dry run, tests in 4 unknown layouts",
-      "layouts",
-      dry.steps,
-      [step(rg(dir, "computeTotal", "."), "rg")],
-      dry.answer,
-    );
-  } finally {
-    c.close();
-  }
+  const c: Client = { cwd: dir };
+  const at = { name: "computeTotal", file: "packages/core/src/index.ts" };
+  const where = { cwd: dir, globs: TS_GLOBS };
+  // The baselines search the whole copy: the layouts are spread over the workspace.
+  await refsTask(
+    27,
+    "all references of `computeTotal`, tests in 4 unknown layouts",
+    "layouts",
+    c,
+    at,
+    where,
+    [step(rg(dir, "computeTotal", "."), "rg")],
+  );
+  // A dry run lists the edits; `rg` lists the same lines.
+  const dry = await follow(
+    c,
+    { cmd: "rename", ...at, newName: "sumItems", dryRun: true },
+    { ...where, name: "computeTotal" },
+  );
+  record(
+    28,
+    "rename `computeTotal` dry run, tests in 4 unknown layouts",
+    "layouts",
+    dry.steps,
+    [step(rg(dir, "computeTotal", "."), "rg")],
+    dry.answer,
+  );
 }
 
 /** Tasks 29-30 on typescript-eslint (about 19 packages), the large monorepo of S1 and S4. */
 async function tse() {
-  const c = await startClient(tseDir);
-  try {
-    const where = { cwd: tseDir, globs: TS_GLOBS };
-    const gps = "packages/utils/src/eslint-utils/getParserServices.ts";
-    await refsTask(
-      29,
-      "all references of `getParserServices` (barrel re-export, 3 packages)",
-      "tse",
-      c,
-      { name: "getParserServices", file: gps },
-      where,
-      [step(rg(tseDir, "getParserServices", "packages", tsGlobArgs), "rg")],
-    );
-    const pred = "packages/type-utils/src/predicates.ts";
-    await refsTask(
-      30,
-      "all references of `isTypeAnyType` (2 packages)",
-      "tse",
-      c,
-      { name: "isTypeAnyType", file: pred },
-      where,
-      [step(rg(tseDir, "isTypeAnyType", "packages", tsGlobArgs), "rg")],
-    );
-  } finally {
-    c.close();
-  }
+  const c: Client = { cwd: tseDir };
+  const where = { cwd: tseDir, globs: TS_GLOBS };
+  const gps = "packages/utils/src/eslint-utils/getParserServices.ts";
+  await refsTask(
+    29,
+    "all references of `getParserServices` (barrel re-export, 3 packages)",
+    "tse",
+    c,
+    { name: "getParserServices", file: gps },
+    where,
+    [step(rg(tseDir, "getParserServices", "packages", tsGlobArgs), "rg")],
+  );
+  const pred = "packages/type-utils/src/predicates.ts";
+  await refsTask(
+    30,
+    "all references of `isTypeAnyType` (2 packages)",
+    "tse",
+    c,
+    { name: "isTypeAnyType", file: pred },
+    where,
+    [step(rg(tseDir, "isTypeAnyType", "packages", tsGlobArgs), "rg")],
+  );
 }
 
 const HONO_SHA = "717dc17cb80bff270ddc557614fe3c3e1b916a1f";
@@ -968,8 +939,8 @@ const tokensPath = join(repoRoot, "bench/results/tokens.json");
 results.sort((a, b) => a.id - b.id);
 const fresh = results;
 const instructionsTokens = tok(instructions);
-// Paid once per session: the tool list and the server instructions.
-const sessionTokens = schemaTokens + instructionsTokens;
+// Paid once per session: the instructions block.
+const sessionTokens = instructionsTokens;
 // The C7 task set: its token numbers and summary keys stay comparable with earlier runs.
 const C7_LAST = 26;
 const c7 = fresh.filter((r) => r.id <= C7_LAST);
@@ -1008,14 +979,12 @@ const orphanNotes = Object.keys(allNotes).filter(
 );
 
 const out = {
-  api: "command API: every groot step is a command line sent to the MCP tool `groot`, by name",
+  api: "command API: every groot step is a command line of the `groot` shell command, by name",
   tokenizer: "gpt-tokenizer o200k_base (proxy, not Claude's tokenizer)",
   honoSha: HONO_SHA,
   tseSha: TSE_SHA,
   // Paid once per session by groot, not per task. Not in the per-task counts.
-  schemaTokens,
-  schemaBudget: SCHEMA_BUDGET,
-  // The server `instructions` (the MCP form of the block and the language server lines).
+  // The instructions block (the shell form).
   instructionsTokens,
   instructionsChars: instructions.length,
   // Tasks 1-26 (the C7 set).
@@ -1024,7 +993,7 @@ const out = {
     baseline: c7.reduce((n, r) => n + r.baselineTokens, 0),
     grootSnippets: c7.reduce((n, r) => n + r.grootSnippetsTokens, 0),
   },
-  // C7 "overall ratio" over tasks 1-26, with the schema and the instructions paid once, in the current form and like for like (snippets form).
+  // C7 "overall ratio" over tasks 1-26, with the instructions paid once, in the current form and like for like (snippets form).
   summary: {
     ...summarize(),
     // Requests and turns per side, summed over tasks.
@@ -1032,7 +1001,7 @@ const out = {
       tasks1to26: { groot: calls(c7, "groot"), baseline: calls(c7, "baseline") },
       all: { groot: calls(main, "groot"), baseline: calls(main, "baseline") },
     },
-    // All tasks that ran but the one-call tasks; groot tokens with the schema and the instructions once.
+    // All tasks that ran but the one-call tasks; groot tokens with the instructions once.
     v2: (() => {
       const g = main.reduce((n, r) => n + r.grootTokens, 0) + sessionTokens;
       const b = main.reduce((n, r) => n + r.baselineTokens, 0);
@@ -1044,7 +1013,7 @@ const out = {
       };
     })(),
     // The one-call tasks (33-35, 37-38): groot, today's groot path (33-35) and the baseline,
-    // without the schema.
+    // without the instructions.
     oneCall: (() => {
       const flow = (side: "groot" | "baseline" | "before") => {
         const rs = oneCall.filter((r) => r.flows[side] !== undefined);
@@ -1093,12 +1062,9 @@ for (const r of results) {
   );
 }
 console.log(
-  `totals (tasks 1-${C7_LAST}): groot ${out.totals.groot}, baseline ${out.totals.baseline}; once per session: tool schema ${schemaTokens}, instructions ${instructionsTokens}`,
+  `totals (tasks 1-${C7_LAST}): groot ${out.totals.groot}, baseline ${out.totals.baseline}; once per session: instructions ${instructionsTokens}`,
 );
-console.log(
-  "with the schema and the instructions once (groot, baseline, ratio):",
-  JSON.stringify(summarize()),
-);
+console.log("with the instructions once (groot, baseline, ratio):", JSON.stringify(summarize()));
 console.log("requests and turns:", JSON.stringify(out.summary.requests));
 console.log("all tasks (v2):", JSON.stringify(out.summary.v2));
 console.log("one-call tasks:", JSON.stringify(out.summary.oneCall));
@@ -1107,7 +1073,6 @@ for (const r of oneCall) {
   if (b)
     console.log(`task ${r.id} before: ${b.tokens} tokens, ${b.requests} req, ${b.turns} turns`);
 }
-console.log(`tool schema: ${schemaTokens} / ${SCHEMA_BUDGET} tokens`);
 console.log(`instructions: ${instructionsTokens} tokens, ${instructions.length} characters`);
 
 // Completeness report.
@@ -1142,9 +1107,5 @@ for (const r of checked) {
 for (const id of orphanNotes) {
   failed = true;
   console.error(`task ${id}: has notes but no completeness check`);
-}
-if (schemaTokens > SCHEMA_BUDGET) {
-  console.error("tool schema is over the budget");
-  failed = true;
 }
 if (failed) process.exit(1);

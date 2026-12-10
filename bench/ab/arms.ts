@@ -1,23 +1,12 @@
 // Pure: the `claude -p` command, settings, MCP config and environment of one run in one arm
-// (design Decision 3). No I/O: the caller writes the JSON files and the shim folder.
-import { type Arm, hasGroot, hasMap, isRich } from "./stream";
+// (design Decision 3). No I/O: the caller writes the JSON files and the shim folders.
+import { type Arm, hasGroot, isRich } from "./stream";
 
 /** Harness settings: sandboxed shell, no auto memory. */
 export const SETTINGS = { sandbox: { enabled: true }, autoMemoryEnabled: false };
 
-/**
- * The arm's MCP config: groot as the only server, or none.
- */
-export function mcpConfig(arm: Arm, cliPath: string, mapServer = ""): object {
-  if (!hasGroot(arm)) return { mcpServers: {} };
-  const env = { GROOT_LOG: "error" };
-  // S13 map arm: the same groot, behind the spike proxy that adds one tool.
-  if (hasMap(arm)) {
-    if (!mapServer) throw new Error("map arm needs the S13 proxy path");
-    return { mcpServers: { groot: { command: "bun", args: [mapServer, cliPath], env } } };
-  }
-  return { mcpServers: { groot: { command: "node", args: [cliPath], env } } };
-}
+/** No arm has an MCP server: with `--strict-mcp-config`, a stray server makes the run invalid. */
+export const EMPTY_MCP_CONFIG = { mcpServers: {} };
 
 export interface ArmInput {
   arm: Arm;
@@ -31,6 +20,8 @@ export interface ArmInput {
   mcpPath: string;
   /** Folder with the `rg` and `fd` scripts that exit 127; first on PATH in plain arms. */
   shimDir: string;
+  /** Folder with a `groot` script that runs the built command; first on PATH in groot arms. */
+  grootDir: string;
   /** The PATH the harness itself has. */
   basePath: string;
 }
@@ -68,7 +59,6 @@ export function buildArm(o: ArmInput): ArmCommand {
     "acceptEdits",
     "--allowedTools",
     "Bash",
-    "mcp__groot",
     "--permission-prompts",
     "none",
     "--max-budget-usd",
@@ -80,13 +70,22 @@ export function buildArm(o: ArmInput): ArmCommand {
     ENABLE_CLAUDEAI_MCP_SERVERS: "false",
     DISABLE_AUTOUPDATER: "1",
   };
-  if (!isRich(o.arm)) env.PATH = `${o.shimDir}:${o.basePath}`;
+  const path = [
+    ...(hasGroot(o.arm) ? [o.grootDir] : []),
+    ...(isRich(o.arm) ? [] : [o.shimDir]),
+    o.basePath,
+  ];
+  if (path.length > 1) env.PATH = path.join(":");
   return { args, env };
 }
 
 /** The shim scripts for plain arms: `rg` and `fd` act as if not installed. */
 export const SHIM_SCRIPT = (name: string) =>
   `#!/bin/sh\necho "sh: ${name}: command not found" >&2\nexit 127\n`;
+
+/** The `groot` script of groot arms: runs the built command, as an installed `groot` would. */
+export const GROOT_SCRIPT = (grootPath: string) =>
+  `#!/bin/sh\nGROOT_LOG=error exec node '${grootPath}' "$@"\n`;
 
 /** The harness's env without the variables of a parent Claude Code session or API settings. */
 export function cleanEnv(env: Record<string, string | undefined>): Record<string, string> {
