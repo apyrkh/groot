@@ -14,8 +14,8 @@ A provider MAY say which top-level symbols of a file are exported, with an optio
 ### Requirement: Exports view
 With `--exports`, each file SHALL list only its exported top-level symbols and its re-export entries, with no nested symbols and no nested-count line, and the header SHALL be `<file> — N exports` (`1 export`), or `<file> — no exports`. When several files are outlined, a file with no exports SHALL print no section, and one last line `(<N> files with no exports)` SHALL count them.
 
-#### Scenario: A package folder
-- **WHEN** `groot outline packages/ui/src --exports` runs on 4 files, one of them with no exports
+#### Scenario: Files of a package
+- **WHEN** `groot outline packages/ui/src/*.ts --exports` runs on 4 files, one of them with no exports
 - **THEN** 3 sections with only exported entries are printed, then `(1 file with no exports)`
 
 #### Scenario: One file without exports

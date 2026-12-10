@@ -36,6 +36,7 @@ What the experiments showed (throwaway files outside the repo and test files of 
 
 ### A. at-window
 
+- **Goal (owner, 2026-12-10).** `at` no longer hides the asked line in a big symbol. It is not meant to replace `sed -n`: the window and its gap lines give exact ranges, and the agent may read more with `sed -n`.
 - **When.** Only when `bodyLines` would cut: the symbol has more than 80 lines (`BODY_MAX_LINES + BODY_SOFT_LINES` of `trust-fixes`). A smaller symbol is printed whole, as today. `--no-body` is unchanged (the name line only).
 - **Window.** For each asked line L:
   1. W = lines L-20 to L+20, inside the symbol (41 lines; the median `sed -n` window in the scan was 41 lines).
@@ -71,15 +72,14 @@ What the experiments showed (throwaway files outside the repo and test files of 
   - Alternative: reuse the `EXPORTED` line regex of `symbolTier`. Too weak alone (lists, default by name); `symbolTier` keeps it as is.
 - **Marks.** Only top-level entries. The label gets a prefix: `5  export function Page`, `4  export default function d`, `3  export function c as cc`. The servers' entries on export statement lines (tsgo's list names, ts-ls's `default`) are left out by the TS `outlineLabel` (`null`), so both engines agree.
 - **Re-export entries.** Label `export`, name the statement after `export`, cut at 120 characters with `…`: `12  export * from "./button"`, `13  export { a, b } from "./x"`. They count as entries. `at` on such a line answers with that entry instead of the "top level" error.
-- **Several files and folders.** `outline` takes any number of paths.
-  - A folder: its files at any depth that a provider with a language server claims (TS/JS), the provider's test files left out, ignored files left out (the file list of `grep`), in path order. A folder with none is an error line for that path. A test file can still be named.
-  - Is a folder form needed when the shell expands `src/*.ts`? Yes: the habit is `rg "^export" src` (a folder, any depth), `**` needs `globstar` in bash, and a folder keeps tests out.
+- **Several files.** `outline` takes any number of file paths; a shell glob gives them (`groot outline src/*.ts`, `src/**/*.ts` with `globstar`).
+  - A folder is not taken (owner, 2026-12-10): it is an error line for that path, `<folder> is a folder; pass its files, e.g. groot outline <folder>/*.ts`, with the other paths still answered (exit 1). Reason: the agent sees which files it asks for, and groot has no folder walk, no test filter and no paging to explain.
   - With more than one file the default depth is 1. `--depth` given wins.
   - Sections are separated by an empty line, each with its own header and notes.
-  - Budget: the sum of entry lines of all sections is at most 300 (`OUTLINE_MAX_LINES`). The first file is always shown (with its own cut). A file that does not fit whole ends the answer with `+K more files → --offset N` (N is the index of that file). Files after the budget are not asked, so a big folder costs only the files shown.
+  - Budget: the sum of entry lines of all sections is at most 300 (`OUTLINE_MAX_LINES`). The first file is always shown (with its own cut). When the next file does not fit whole, the answer ends with one honest line, `+<K> more files not shown, from <file>; outline them in another call`, and those files are not sent to the server. No `--offset`: the agent names the rest itself.
 - **`--exports`.** Each file shows only its exported top-level entries and its re-exports, depth 1, header `<file> — N exports`. In a several-file answer, files with no exports print no section; one last line counts them: `(N files with no exports)`. With one file: `<file> — no exports`. `--exports` with `--depth` is a usage error (`--exports and --depth cannot be used together`).
-  - Size: `src/tools` of this repo (26 files, 134 `^export` lines) gives about 160 lines, about 1,300 tokens, against about 2,500 tokens for `rg "^export" src/tools`.
-  - Alternative: no flag, `--depth 1` with marks. Rejected: on a folder the non-exported helpers double the output, and the question "what does this package export" is the habit (139 calls by 90 agents).
+  - Size: `src/tools/*.ts` of this repo (26 files, 134 `^export` lines) gives about 160 lines, about 1,300 tokens, against about 2,500 tokens for `rg "^export" src/tools`.
+  - Alternative: no flag, `--depth 1` with marks. Rejected: on many files the non-exported helpers double the output, and the question "what does this package export" is the habit (139 calls by 90 agents).
 
 ### C. outline-tests
 
@@ -109,58 +109,47 @@ What the experiments showed (throwaway files outside the repo and test files of 
 
 ### D. instructions-v2
 
-- **Block.** Same header. The intro drops "use it when you know a symbol name" and says to use groot in place of `cat`, `sed -n` and `rg` on code. Then five swap lines, the command lines (one per command; `def` folds `--no-body`, several names and `--type` into one line; `rename` and `mv` show `[--dry-run]`), then three fact lines and `--help`. Every command stays, also `brief`, `hover` and `impl` (owner's decision). No project names, no counts.
-- Old and new, side by side:
-  - Old: 22 lines, 584 tokens (o200k_base).
-  - New: 24 lines, about 596 tokens. Budget stays 620.
-- The old block is `skills/groot/shell-instructions.md` on `main` (after `shell-only` and `trust-fixes`). The new one:
-
-  ```
-  ## Code navigation: `groot` (on PATH)
-  `groot`: TypeScript and JavaScript code navigation by a real language server (CSS, HTML, JSON: outline, at, grep). Use it in place of `cat`, `sed -n` and `rg` on code, in subagents too:
-  - `rg -n X -A20 a.ts`, or `cat a.ts` for one function → `groot def X`
-  - `sed -n 120,160p a.ts` after a hit or a stack trace → `groot at a.ts:140`
-  - `rg "^export" src` → `groot outline src --exports`
-  - `rg "it\(|test\(" a.test.ts` → `groot outline a.test.ts`, then `groot at a.test.ts:<line>`
-  - `rg X src -g '!*.test.*'` → `groot grep X src` (tests are left out unless `--tests`)
-  Commands:
-  - `groot def <name> [<name> …]` - the source of a function, class or type; `--no-body`: only where; `--type`: the type of a value
-  - `groot impl <name>` - the implementations of an interface or a method
-  - `groot at <file>:<line>` - the function, member or test around a line; in a long one, a window
-  - `groot grep <pattern> [<path> …]` - text search; each hit under its function, with the line range
-  - `groot refs <name>` - every use, with its function
-  - `groot brief <name>` - signature, doc line, ref count and callers; `--body` adds the source
-  - `groot hover <name> <file>:<line>` - the type and the docs of a name, also a local
-  - `groot outline <file|folder> …` - symbols with line numbers, exports, test titles; `--exports`: exports only
-  - `groot symbols <query>` - symbols by a part of the name
-  - `groot check <file> …` - errors and warnings, after an edit (instead of `tsc`)
-  - `groot rename <old> <new> [--dry-run]` - rename the real symbol in every file
-  - `groot mv <from> <to> [--dry-run]` - move a file and update every import
-  - Output is already capped, and a cut says how to read the rest: no `| head`.
-  - Several matches: one ready command per match (exit code 2); run the right one.
-  - Several commands fit in one shell line: `groot def A; groot refs B`.
-  - `groot --help` - all options
-  ```
-- The swap for `rg -n X -A20` is the most frequent hand-made `def` (374 calls); `sed -n` after a hit is the largest habit; the test-exclusion glob was in 462 `rg` calls. The `| head` fact answers 346 of 866 groot commands that were piped.
-- **Source.** `src/guide.ts` gets `INSTRUCTION_SWAPS` and `INSTRUCTION_FACTS` beside `INSTRUCTION_LINES`; `renderInstructions` prints intro, swaps, `Commands:`, lines, facts, `--help`. The test that every line is a command that runs also takes the groot side of each swap.
+- **The idea (owner, 2026-12-10).** `sed` and `rg` are not the enemy; the guess is. groot finds the place and gives exact line ranges; the agent may then read exactly those lines with `sed -n`, or search in one file with `rg`. So the block has no swap `sed -n A,Bp file` → `groot at`, and it says the idea in one plain line.
+- **Block.** Same header. The intro says what groot is and that it finds the place, in subagents too. Then the swap lines that remove a guess, the idea line, `Commands:`, the command lines (one per command; `def` folds `--no-body`, several names and `--type` into one line; `rename` and `mv` show `[--dry-run]`), then three fact lines and `--help`. Every command stays, also `brief`, `hover` and `impl` (owner's decision). No project names, no counts.
+- The swaps:
+  - `cat a.ts` to find one function → `groot outline a.ts`, then read the lines it names;
+  - `rg -n X -A20 a.ts` → `groot def X`;
+  - `rg "^export" a.ts` → `groot outline a.ts --exports` (several files: `src/*.ts`);
+  - `rg "it\(|test\(" a.test.ts` → `groot outline a.test.ts`;
+  - `rg X src` for the uses of a symbol → `groot refs X`.
+- The facts: output is already capped and a cut says how to read the rest, so no `| head`; tests are left out of `grep` unless `--tests`; several commands fit in one shell line with `;`. The several-matches line stays.
+- Old and new: the old block has 22 lines and 584 tokens (o200k_base); the new one is measured by the budget test and stays at most 620.
+- **Source.** `src/guide.ts` gets `INSTRUCTION_SWAPS`, `INSTRUCTION_IDEA` and `INSTRUCTION_FACTS` beside `INSTRUCTION_LINES`; `renderInstructions` prints intro, swaps, the idea, `Commands:`, lines, facts, `--help`. The test that every line is a command that runs also takes the groot side of each swap.
 - **`--help`.** New usage of `at` and `outline`, and one footer line: `Output is capped: a cut line says how to read the rest, so | head is not needed. Several groot commands can share one line with ;.` Today's help is 41 lines; the limit is 45.
-- **D11 text.** Item 4 said `brief`, `hover` and `impl` leave the block and that the block gets shorter. The owner kept every command; with the swaps the block is about the same size. The item text is changed to say so, in this change.
+- **D11 text.** Item 4 said `brief`, `hover` and `impl` leave the block and that the block gets shorter. The owner kept every command and gave the guiding idea; the item text is changed to say so, in this change.
 - The groot block in the owner's global CLAUDE.md is updated by the owner after the release (it is not in the repo).
+
+### E. Line ranges everywhere
+
+Every reading command (`def`, `def --no-body`, `brief`, `refs`, `impl`, `hover`, `at`, `grep`, `outline`, `symbols`, `check`, the several-matches list, the "also members" note, the body-cut note) is run on this repo, and each answer is checked: it gives `file:line` or a line range that an agent can pass straight to `sed -n A,Bp` (the file as a path from the working directory, the lines as numbers, not only a symbol name). An answer that does not is fixed in the smallest way (a range added to an existing line, not a new line), with a golden. The findings are listed in `tasks.md`.
+
+### F. Bench
+
+- `bench/usage-scan.ts` gets three counts for the rescan, printed as counts only, with unit tests on made-up transcripts:
+  - whole-file reads of TS/JS files: `cat <file>`, the Read tool with no `offset`/`limit`, and `sed -n 1,Np <file>`;
+  - range reads (`sed -n A,Bp`, `head`/`tail -n`, Read with `offset`) that follow, within the next 3 tool calls of the same agent, a groot answer that names the same file;
+  - `rg`/`grep` over a folder (or no path) with one bare identifier as the pattern (the habit that `groot refs` replaces).
+- Leftovers: `bench/results/tokens.json` holds 6 calls counted twice as `groot groot` (corrected in place, as the rerun needs a private repo); `bench/ab/stream.ts` counts one groot call for `groot a && groot b` and `groot a; groot b` (it counts each); `spikes/s13-compare.ts` imports the deleted `bench/client.ts` (deleted, as other dead spike scripts were; its results stay in `spikes/results/`).
 
 ### Version
 
-`package.json` 0.10.0; "Release notes 0.10.0" above "Release notes 0.9.0" in `docs/project-context.md`, in the form of 0.9.0 (one line what, then New, Changed (breaking output), How to move). The status line at the top and D11 item 4 are marked built.
+`package.json` 0.10.0; "Release notes 0.10.0" above "Release notes 0.9.0" in `docs/project-context.md`, in the form of 0.9.0 (one line what, then New, Changed (breaking output), How to move). 0.9.0 was built but not published (owner): 0.10.0 is the first release of `@apyrkh/groot`, so its notes open with one line that it holds 0.9.0 (pointer to its notes) plus `trust-fixes` and `fit-habits`. The status line at the top, D11 item 3 and D11 item 4 are marked built.
 
 ### Decisions without the user
 
 - A: the window is 20 lines each side, widened to a whole inner block of at most 80 lines; no flag; window lines are numbered, whole bodies are not.
 - A: the head is at most 3 lines (first line to the name line).
 - B: export data from the source in the TS provider (the servers do not give it); re-exports are entries, not followed.
-- B: a folder means any depth, TS/JS only, tests and ignored files left out, no `--tests` for `outline` (a test file can be named).
-- B: default depth 1 with several files; one 300-line budget; paging by file with `--offset`.
+- B (owner): no folder form and no paging; a folder is an error with a hint to pass files.
+- B: default depth 1 with several files; one 300-line budget; the files over it are named in one last line and not asked.
 - B: `--exports` is a flag (the "what does this export" question); with `--depth` it is a usage error.
 - C: the server's callback names, label `test`, ranges only on test entries, titles cut at 100 by groot, hooks included, any depth without `--depth`; `.each` waits.
-- D: the intro and the facts as above; `Commands:` as one sub-header; the D11 text follows the owner's "keep every command".
+- D (owner): the swaps remove guesses, no `sed -n` → `at` swap; one idea line; `Commands:` as one sub-header; the D11 text follows the owner's "keep every command" and the idea.
 
 ## Risks / Trade-offs
 
@@ -168,16 +157,16 @@ What the experiments showed (throwaway files outside the repo and test files of 
 - [A: a window inside a JSX tree may start or end inside an element] → the gap lines give the ranges; another `at` or the cut line gets more.
 - [B: text rules miss `export` inside comments or strings, or odd forms (`export const { a, b } = obj`)] → those names are just not marked; a fixture lists the forms that are covered. The marks never change which symbol a command picks.
 - [B: dropping the servers' export-list entries is a visible output change] → alpha; both engines now agree.
-- [B: a folder of 500 files] → only files up to the budget are asked; the rest are paged.
+- [B: a glob of 500 files] → only files up to the budget are asked; one line names where the rest start.
 - [C: a call named `it`/`test` in application code is shown as a test entry] → rare, and still a real block with its range.
 - [C: the server cuts long titles at about 150 characters] → groot cuts at 100 first, so the text is the same on both engines.
 - [Spec deltas] → `shell-only` modified `Commands`, `Flags` and `agent-guide`; `trust-fixes` modified read-tools `lsp_definition output`. Both are archived on `main`; the deltas here were checked against `openspec/specs/` after the rebase and start from those texts.
 
 ## Size
 
-About 900 to 1,100 lines with tests.
+About 1,000 lines with tests.
 - A: about 120 in code (window choice, `formatAt`), goldens for TS and JSON windows.
-- B: about 300 (provider hook and TS rules, marks and re-export entries, several paths, folder listing, budget and paging, `--exports`), plus fixtures. B is the biggest part.
+- B: about 200 (provider hook and TS rules, marks and re-export entries, several files, budget, `--exports`), plus fixtures.
 - C: about 100 (keep rule, label and name, ranges, depth rule), goldens on both engines.
-- D: about 80 (guide source, help), plus the copies (skill file, README, CLAUDE.md).
-- No part needs a cut to ship. If one is needed, the cut line is the folder form and paging of B (several files by name still work): it is the largest piece.
+- D and E: about 100 (guide source, help, small range fixes), plus the copies (skill file, README, CLAUDE.md).
+- Bench: about 150 with tests.

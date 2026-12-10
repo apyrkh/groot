@@ -1,19 +1,19 @@
 ## ADDED Requirements
 
-### Requirement: Outline of several files and folders
-`groot outline` SHALL take one or more paths. A path that is a folder SHALL stand for its files at any depth that a provider with a language server claims, without the provider's test files and without files that `grep` leaves out (ignored files), in path order; a folder with no such file SHALL be an error line for that path (`no TS/JS files in <folder> (test files are left out; name one to outline it)`), with the other paths still answered. A test file named as a path SHALL be outlined. Each file SHALL get its own section in the form of outline "Output shape", sections in order and separated by one empty line. With more than one file and no `--depth`, the depth SHALL be 1. The sum of entry lines of all sections SHALL be at most 300: the first file is always shown (with its own line cap), and when the next file does not fit whole, the answer SHALL end with `+<K> more files → --offset <N>`, where N is the index of that file among all files (0-based) and K the files not shown. `--offset N` SHALL start the answer at file N. Files after the budget SHALL NOT be sent to the language server.
-
-#### Scenario: A folder
-- **WHEN** `groot outline src/tools` runs and the folder holds 3 TS files and one test file
-- **THEN** 3 sections are printed in path order, each at depth 1, and the test file has none
+### Requirement: Outline of several files
+`groot outline` SHALL take one or more file paths (a shell glob gives them). A path that is a folder SHALL be an error line for that path, `<folder> is a folder; pass its files, e.g. groot outline <folder>/*.ts`, with the other paths still answered. A test file SHALL be outlined like any file. Each file SHALL get its own section in the form of outline "Output shape", sections in the order given and separated by one empty line. With more than one file and no `--depth`, the depth SHALL be 1. The sum of entry lines of all sections SHALL be at most 300: the first file is always shown (with its own line cap), and when the next file does not fit whole, the answer SHALL end with `+<K> more files not shown, from <file>; outline them in another call`, where K is the count of files not shown and `<file>` the first of them. Files after the budget SHALL NOT be sent to the language server.
 
 #### Scenario: Shell expansion
 - **WHEN** `groot outline src/a.ts src/b.ts` runs
-- **THEN** two sections are printed, separated by an empty line, and the exit code is 0
+- **THEN** two sections are printed, each at depth 1, separated by an empty line, and the exit code is 0
+
+#### Scenario: A folder
+- **WHEN** `groot outline src src/a.ts` runs
+- **THEN** stdout holds the section of `src/a.ts`, stderr holds `groot: src is a folder; pass its files, e.g. groot outline src/*.ts`, and the exit code is 1
 
 #### Scenario: Over the budget
-- **WHEN** a folder of 40 files is outlined and the first 25 files fill 290 entry lines
-- **THEN** 25 sections are printed and the last line is `+15 more files → --offset 25`; running the same command with `--offset 25` prints the next files
+- **WHEN** 40 files are outlined and the first 25 files fill 290 entry lines, the 26th more than 10
+- **THEN** 25 sections are printed and the last line is `+15 more files not shown, from <26th file>; outline them in another call`
 
 #### Scenario: A bad path among good ones
 - **WHEN** `groot outline src/nope.ts src/a.ts` runs
@@ -30,7 +30,7 @@ The package SHALL ship one bin, `groot`. Its commands are the one API of groot. 
 - `groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N]`: a text search; hits in TS/JS files are shown under their enclosing symbol (see "Text search").
 - `groot hover <name> [<place>]`: the type and the docs of a name.
 - `groot brief <name> [<place>] [--body]`: what a symbol is and who uses it (see symbol-brief).
-- `groot outline <file|folder> [<file|folder> …] [--depth N | --exports] [--offset N]`: the symbols of files (see "Outline of several files and folders"); `--exports`: only what each file exports (see outline "Exports view").
+- `groot outline <file> [<file> …] [--depth N | --exports]`: the symbols of files (see "Outline of several files"); `--exports`: only what each file exports (see outline "Exports view").
 - `groot symbols <query> [--limit N]`: symbols by a part of the name.
 - `groot check <file> [<file> …] [--severity error|warning|all]`: the errors and warnings of 1 to 20 files (see "Check files").
 - `groot rename <old> <new> [<place>] [--dry-run]`: rename a symbol in every file.
@@ -109,7 +109,7 @@ Every argument that starts with `-` and is longer than one character SHALL be re
 - **THEN** the error names the three allowed words and the exit code is 1
 
 #### Scenario: Exports with depth
-- **WHEN** `groot outline src --exports --depth 2` runs
+- **WHEN** `groot outline src/a.ts --exports --depth 2` runs
 - **THEN** the error is `groot: --exports and --depth cannot be used together` and the exit code is 1
 
 ### Requirement: Symbol around a line
