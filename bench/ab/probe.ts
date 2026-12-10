@@ -2,12 +2,12 @@
 // fake Anthropic API, so no request can reach a model. The fake API records request bodies (never
 // headers), answers the first turn with one scripted Bash call and the second with "done".
 // The probe asserts what the model would have seen: no user instructions, memory or skills, only
-// the arm's tools, the rich text only in rich arms, groot's guide only in groot arms, and the
+// the arm's tools, the rich text only in rich arms, the instructions block only in +instr arms, and the
 // shell result (rg / fd hidden in plain arms; tsc and vitest work in the sandbox).
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { INSTRUCTIONS_HEADER, INSTRUCTIONS_INTRO } from "../../src/guide";
+import { INSTRUCTIONS_HEADER } from "../../src/guide";
 import { type Arm, checkStart, hasGroot, hasInstr, isRich, parseStream } from "./stream";
 
 export interface ProbeRequest {
@@ -83,6 +83,7 @@ export const PROBE_COMMAND = [
   "rg --version | head -1",
   "fd --version",
   'echo "write:$(touch .probe-write && echo ok)"',
+  'echo "groot:$(groot --version 2>&1)"',
   "node_modules/.bin/tsc -p tsconfig.build.json --noEmit && echo TSC_OK",
   "node_modules/.bin/vitest run --coverage.enabled=false src/utils/url.test.ts 2>&1 | grep -E 'Tests +[0-9]'",
   "echo PROBE_END",
@@ -189,7 +190,7 @@ export function judgeProbe(
   requests: ProbeRequest[],
   guidanceMarker: string,
 ): ProbeVerdict {
-  const problems = [...checkStart(parseStream(stream).start, arm, "sonnet")];
+  const problems = [...checkStart(parseStream(stream).start, "sonnet")];
   const main = requests.filter((r) => r.tools.includes("Bash"));
   if (main.length === 0) problems.push("no main-loop request reached the fake API");
   const all = requests.map((r) => r.text).join("\n");
@@ -200,18 +201,12 @@ export function judgeProbe(
   const tools = new Set(requests.flatMap((r) => r.tools));
   for (const t of tools) {
     if (t === "Skill" || t === "WebFetch" || t === "WebSearch") problems.push(`tool ${t} offered`);
-    if (t.startsWith("mcp__") && !(hasGroot(arm) && t.startsWith("mcp__groot__"))) {
-      problems.push(`tool ${t} offered`);
-    }
+    if (t.startsWith("mcp__")) problems.push(`tool ${t} offered`);
   }
-  // The server `instructions`: the MCP form of the block, told by its intro line.
-  const guide = all.includes(INSTRUCTIONS_INTRO.mcp);
-  if (guide !== hasGroot(arm)) problems.push(`groot guide ${guide ? "present" : "missing"}`);
   const rich = all.includes(guidanceMarker);
   if (rich !== isRich(arm)) problems.push(`rich guidance ${rich ? "present" : "missing"}`);
-  // The block in the copy's CLAUDE.md has the header; the server `instructions` have it too, so
-  // the header counts only once more than the guide.
-  const instr = all.split(INSTRUCTIONS_HEADER.mcp).length - 1 > (guide ? 1 : 0);
+  // The block (shell form) is in the copy's CLAUDE.md, and in no other arm.
+  const instr = all.includes(INSTRUCTIONS_HEADER);
   if (instr !== hasInstr(arm)) problems.push(`instructions block ${instr ? "present" : "missing"}`);
   const result = main.map((r) => r.toolResult).join("\n");
   if (!result.includes("PROBE_END")) problems.push("scripted shell command did not finish");
@@ -221,6 +216,11 @@ export function judgeProbe(
     problems.push(`rg/fd ${isRich(arm) ? "not available" : "not hidden"} in the shell`);
   }
   if (!result.includes("write:ok")) problems.push("shell cannot write in the copy");
+  // A groot arm runs the built command; any other arm has no `groot` on PATH.
+  const grootRuns = /groot:groot \d/.test(result);
+  if (grootRuns !== hasGroot(arm)) {
+    problems.push(`groot ${grootRuns ? "on PATH" : "does not run"} in the shell`);
+  }
   if (!result.includes("TSC_OK")) problems.push("tsc failed in the sandbox");
   if (!/Tests +\d+ passed/.test(result)) problems.push("vitest failed in the sandbox");
   return { arm, label, problems, requests: requests.length };

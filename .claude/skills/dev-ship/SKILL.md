@@ -1,6 +1,6 @@
 ---
 name: dev-ship
-description: Review and ship a finished groot-mcp change or small fix. Checks it against its OpenSpec change and with the code-review skill, fixes small problems, then archives the change, opens the pull request and merges when CI is green.
+description: Review and ship a finished groot change or small fix. Checks it against its OpenSpec change and with the code-review skill, fixes small problems, then archives the change, opens the pull request and merges when CI is green.
 ---
 
 Review the finished work on the current branch, then ship it.

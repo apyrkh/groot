@@ -496,11 +496,7 @@ export async function grepCommand(
   const outline = async (abs: string) => {
     // A call that throws (a server crash) is a file without symbols, as one that fails.
     const res = await deps.core
-      .run(
-        "outline",
-        { file: abs },
-        { root, cwd: deps.cwd, ...(deps.signal ? { signal: deps.signal } : {}) },
-      )
+      .run("outline", { file: abs }, { root, cwd: deps.cwd })
       .catch(() => undefined);
     outlines.set(abs, !res || res.isError ? undefined : (res.data as OutlineData | undefined));
   };

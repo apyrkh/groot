@@ -230,7 +230,7 @@ describe("stderr", () => {
     // Server stdout is consumed as JSON-RPC only; groot logs go through runtime.writeStderr.
     const h = await start({ stderrLines: ["noise"] });
     await state(h);
-    expect(env.logs.every((l) => l.startsWith("[groot-mcp]"))).toBe(true);
+    expect(env.logs.every((l) => l.startsWith("[groot]"))).toBe(true);
   });
 });
 

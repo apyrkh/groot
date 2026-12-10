@@ -7,23 +7,14 @@ export type Arm =
   | "rich"
   | "rich+groot"
   | "plain+groot+instr"
-  | "rich+groot+instr"
-  /** S13 spike only: groot through the spike proxy that adds `code_map` (spikes/s13/server.ts). */
-  | "plain+groot+instr+map";
+  | "rich+groot+instr";
 /** The default arms of a campaign. */
 export const ARMS: readonly Arm[] = ["plain", "plain+groot", "rich", "rich+groot"];
 /** Every arm: for validation, the probe and the report. */
-export const ALL_ARMS: readonly Arm[] = [
-  ...ARMS,
-  "plain+groot+instr",
-  "rich+groot+instr",
-  "plain+groot+instr+map",
-];
+export const ALL_ARMS: readonly Arm[] = [...ARMS, "plain+groot+instr", "rich+groot+instr"];
 export const hasGroot = (arm: Arm): boolean => arm.includes("+groot");
 /** The arm adds groot's instructions block as the project `CLAUDE.md`. */
 export const hasInstr = (arm: Arm): boolean => arm.includes("+instr");
-/** The arm runs groot through the S13 map proxy. */
-export const hasMap = (arm: Arm): boolean => arm.endsWith("+map");
 export const isRich = (arm: Arm): boolean => arm.startsWith("rich");
 
 export interface StartInfo {
@@ -48,7 +39,7 @@ export type StopReason = "done" | "budget" | "error" | "timeout" | "none";
 
 export interface RunMetrics {
   start: StartInfo | null;
-  /** Tool calls of the main agent by key: `Read`, `Bash:rg`, `groot:refs` (a command of the `groot` tool), ... */
+  /** Tool calls of the main agent by key: `Read`, `Bash:rg`, `groot:refs` (a `groot` command), ... */
   calls: Record<string, number>;
   /** Tool calls made inside subagents (assistant events with a parent tool id), by key. */
   subCalls: Record<string, number>;
@@ -81,8 +72,20 @@ export function bashKey(command: string): string {
   return `Bash:${SHELL_WORDS.has(first) ? first : "other"}`;
 }
 
+/** The words of a `groot` shell command after leading `cd <dir> &&` and env assignments, or undefined. */
+export function grootShellLine(command: string): string | undefined {
+  let rest = command.trim();
+  for (;;) {
+    const cd = /^cd\s+\S+\s*(?:&&|;)\s*/.exec(rest);
+    if (!cd) break;
+    rest = rest.slice(cd[0].length);
+  }
+  rest = rest.replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/, "");
+  return /^groot(?:\s|$)/.test(rest) ? rest : undefined;
+}
+
 /**
- * The command of a `groot` tool call: its first word (after an optional `groot`), its other
+ * The command of a `groot` call (a shell line, or the `command` of a stored `mcp__groot__groot` call): its first word (after an optional `groot`), its other
  * words, and the file of the first place among them (`<file>` or `<file>:<line>[:<col>]`).
  */
 export function grootCommand(input: Record<string, unknown>): {
@@ -101,7 +104,11 @@ export function grootCommand(input: Record<string, unknown>): {
 }
 
 export function toolKey(name: string, input: Record<string, unknown>): string {
-  if (name === "Bash") return bashKey(typeof input.command === "string" ? input.command : "");
+  if (name === "Bash") {
+    const line = grootShellLine(typeof input.command === "string" ? input.command : "");
+    if (line !== undefined) return `groot:${grootCommand({ command: line }).cmd || "?"}`;
+    return bashKey(typeof input.command === "string" ? input.command : "");
+  }
   if (name === "mcp__groot__groot") return `groot:${grootCommand(input).cmd || "?"}`;
   if (name.startsWith("mcp__groot__")) return `groot:${name.slice("mcp__groot__".length)}`;
   if (name === "Task") return "Agent";
@@ -181,7 +188,9 @@ export function parseStream(text: string): RunMetrics {
         bucket[key] = (bucket[key] ?? 0) + 1;
         m.toolCalls++;
         if (sub) continue;
-        const g = grootCommand(input);
+        const g = grootCommand(
+          name === "Bash" ? { command: grootShellLine(str(input.command)) ?? "" } : input,
+        );
         const flag = (f: string) => g.words.some((w) => w === f || w.startsWith(`${f}=`));
         // A body: `def` prints it unless `--no-body`; `brief` only with `--body`.
         if (key === "groot:def" ? !flag("--no-body") : key === "groot:brief" && flag("--body"))
@@ -216,25 +225,21 @@ export function parseStream(text: string): RunMetrics {
 }
 
 /**
- * Checks a session's start event against its arm. Returns the problems; empty means valid.
+ * Checks a session's start event: no arm has an MCP server or tool. Returns the problems; empty means valid.
  * `model` is the alias the run asked for (`sonnet`), matched inside the full model id.
  */
-export function checkStart(start: StartInfo | null, arm: Arm, model: string): string[] {
+export function checkStart(start: StartInfo | null, model: string): string[] {
   if (!start) return ["no start event"];
   const out: string[] = [];
-  const servers = start.mcpServers.map((s) => `${s.name}(${s.status})`);
-  if (hasGroot(arm)) {
-    if (servers.join(",") !== "groot(connected)") out.push(`MCP servers: ${servers.join(",")}`);
-    if (!start.tools.some((t) => t.startsWith("mcp__groot__"))) out.push("no groot tools");
-  } else if (servers.length > 0) out.push(`MCP servers: ${servers.join(",")}`);
-  const strayMcp = start.tools.filter(
-    (t) => t.startsWith("mcp__") && !(hasGroot(arm) && t.startsWith("mcp__groot__")),
-  );
+  if (start.mcpServers.length > 0) {
+    out.push(`MCP servers: ${start.mcpServers.map((s) => `${s.name}(${s.status})`).join(",")}`);
+  }
+  const strayMcp = start.tools.filter((t) => t.startsWith("mcp__"));
   if (strayMcp.length > 0) out.push(`MCP tools: ${strayMcp.join(",")}`);
   const blocked = start.tools.filter((t) => t === "WebFetch" || t === "WebSearch" || t === "Skill");
   if (blocked.length > 0) out.push(`tools that must be off: ${blocked.join(",")}`);
   if (start.skills > 0) out.push(`skills: ${start.skills}`);
-  const slash = start.slashCommands.filter((c) => !(hasGroot(arm) && c.startsWith("mcp__groot__")));
+  const slash = start.slashCommands;
   if (slash.length > 0) out.push(`slash commands: ${slash.join(",")}`);
   const userPlugins = start.plugins.filter((p) => !p.source.endsWith("@builtin"));
   if (userPlugins.length > 0) out.push(`plugins: ${userPlugins.map((p) => p.name).join(",")}`);

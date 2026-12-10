@@ -1,4 +1,4 @@
-groot-mcp 0.2.0 · pid 4121 · node 24.11.0
+groot 0.2.0 · pid 4121 · node 24.11.0
 ts  ~  typescript-language-server · TS 6.0.3 (workspace) · ready · 640 MB · 0 open · idle 0s
 ts  ~/a  typescript-language-server · TS 6.0.3 (workspace) · restarting · 100 MB · 14 open · idle 61m
 ts  /work/b  typescript-language-server · TS 6.0.3 (workspace) · ready · 1.2 GB · 3 open · idle 30s

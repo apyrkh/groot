@@ -20,7 +20,7 @@ interface Recorded {
   groot: { output: string }[];
 }
 const recorded = (
-  JSON.parse(readFileSync(join(root, "bench/results/tokens.json"), "utf8")) as {
+  JSON.parse(readFileSync(join(root, "bench/results/tokens-mcp.json"), "utf8")) as {
     results: Recorded[];
   }
 ).results;

@@ -71,8 +71,6 @@ export interface ShellDeps {
   realpath(path: string): Promise<string>;
   /** The files for `groot grep`; the command fails without it. */
   grep?: GrepFiles;
-  /** Stops the command (a cancelled MCP request). */
-  signal?: AbortSignal;
 }
 
 /** What the bin writes to stderr for an output: every error line with the `groot: ` prefix. */
@@ -108,7 +106,6 @@ export const FLAGS: Record<string, FlagKind> = {
   snippets: "bool",
   "no-snippets": "bool",
   declaration: "bool",
-  mcp: "bool",
   depth: "int",
   limit: "int",
   offset: "count",
@@ -141,7 +138,7 @@ export interface CommandSpec {
 /** Most files of one `groot check`. */
 const CHECK_MAX_FILES = 20;
 
-/** The command table: the one API of groot, for the shell and for the MCP tool. */
+/** The command table: the one API of groot. */
 export const COMMANDS: Record<string, CommandSpec> = {
   def: {
     required: 1,
@@ -208,7 +205,7 @@ export const COMMANDS: Record<string, CommandSpec> = {
   },
   mv: { required: 2, optional: 0, usage: "groot mv <from> <to> [--dry-run]", flags: ["dry-run"] },
   status: { required: 0, optional: 0, usage: "groot status", flags: [] },
-  instructions: { required: 0, optional: 0, usage: "groot instructions [--mcp]", flags: ["mcp"] },
+  instructions: { required: 0, optional: 0, usage: "groot instructions", flags: [] },
 };
 
 interface Parsed {
@@ -320,7 +317,7 @@ interface Resolver {
   fileHint?: boolean;
   /** The ready command for one place (`path:line`). */
   command(place: string): string;
-  /** A core call of this command (its root, working directory and cancel signal). */
+  /** A core call of this command (its root and working directory). */
   run(tool: string, args: Record<string, unknown>): Promise<ToolResult>;
 }
 
@@ -611,7 +608,6 @@ async function atCommand(
   const byKey = new Map<string, AtFound>();
   const longLines = new Map<string, boolean>();
   for (const arg of args) {
-    if (deps.signal?.aborted) break; // a cancelled call stops between targets
     const m = FILE_LINE.exec(arg);
     if (!m) {
       items.push(fail(atNeedsLine(q(arg))));
@@ -725,17 +721,12 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     return fail(`usage: ${spec.usage}`);
   if (p.flags.has("snippets") && p.flags.has("no-snippets"))
     return fail(notBoth("snippets", "no-snippets"));
-  if (cmd === "instructions")
-    return answer(renderInstructions(p.flags.has("mcp") ? "mcp" : "shell"));
+  if (cmd === "instructions") return answer(renderInstructions());
 
   const root = await findRoot(deps);
-  /** A core call: paths are printed from the working directory, and a cancel stops it. */
+  /** A core call: paths are printed from the working directory. */
   const call = (tool: string, args: Record<string, unknown>) =>
-    deps.core.run(tool, args, {
-      root,
-      cwd: deps.cwd,
-      ...(deps.signal ? { signal: deps.signal } : {}),
-    });
+    deps.core.run(tool, args, { root, cwd: deps.cwd });
   const run = async (tool: string, args: Record<string, unknown>) => print(await call(tool, args));
   /** A path argument, checked before the call so that the error names it as typed. */
   const file = async (typed: string): Promise<string | ShellOutput> => {
@@ -792,7 +783,6 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       const outs: ShellOutput[] = [];
       // One after another: one core, so one language server start for every name.
       for (const g of groups) {
-        if (deps.signal?.aborted) break; // a cancelled call stops between names
         outs.push(
           await named(
             g.name,

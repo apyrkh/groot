@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Drive groot-mcp development over the current build order in docs/project-context.md (named at the top). Reports status and what is next, and runs items through proposal, build, review and ship with subagents. Use for "status", "what is next", or to hand over work.
+description: Drive groot development over the current build order in docs/project-context.md (named at the top). Reports status and what is next, and runs items through proposal, build, review and ship with subagents. Use for "status", "what is next", or to hand over work.
 ---
 
 Drive the build order. Invoking this skill is the user's request to use subagents.

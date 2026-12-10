@@ -116,7 +116,7 @@ export async function pickTypeScript(ctx: EngineContext): Promise<TsPick> {
     }
   }
   const bundledDir = runtime.resolvePackageDir("typescript-6");
-  if (!bundledDir) throw new Error("bundled typescript-6 not found; reinstall groot-mcp");
+  if (!bundledDir) throw new Error("bundled typescript-6 not found; reinstall @apyrkh/groot");
   const version = (await readVersion(ctx, bundledDir)) ?? "6";
   logger.info(`typescript ${version} (bundled)`);
   return { tsserverPath: `${bundledDir}/lib/tsserver.js`, version, source: "bundled" };

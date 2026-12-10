@@ -1,12 +1,9 @@
 {
-  "name": "groot-mcp",
-  "version": "0.8.1",
-  "description": "Code navigation and safe refactors for coding agents on the JS/TS web stack, by a real language server: one command line, in a shell or over MCP.",
+  "name": "@apyrkh/groot",
+  "version": "0.9.0",
+  "description": "Code navigation for coding agents on JS/TS: a shell command backed by a real language server.",
   "license": "MIT",
   "keywords": [
-    "mcp",
-    "mcp-server",
-    "model-context-protocol",
     "lsp",
     "language-server",
     "typescript",
@@ -23,15 +20,14 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/apyrkh/groot-mcp.git"
+    "url": "git+https://github.com/apyrkh/groot.git"
   },
-  "homepage": "https://github.com/apyrkh/groot-mcp#readme",
+  "homepage": "https://github.com/apyrkh/groot#readme",
   "bugs": {
-    "url": "https://github.com/apyrkh/groot-mcp/issues"
+    "url": "https://github.com/apyrkh/groot/issues"
   },
   "type": "module",
   "bin": {
-    "groot-mcp": "dist/cli.js",
     "groot": "dist/groot.js"
   },
   "files": [
@@ -43,14 +39,13 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "bun build src/cli.ts src/groot.ts --target node --outdir dist --packages external",
+    "build": "bun build src/groot.ts --target node --outdir dist --packages external",
     "lint": "biome check .",
     "test": "bun test --parallel",
     "verify": "bun run build && bun check && bun run lint && bun run test",
     "prepack": "bun run build"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
     "typescript-6": "npm:typescript@6.0.3",
     "typescript-7": "npm:typescript@7.0.2",
     "typescript-language-server": "6.1.0",

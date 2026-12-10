@@ -27,8 +27,8 @@ import {
 import { homedir, tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { cliPath, repoRoot } from "../client";
-import { buildArm, cleanEnv, mcpConfig, SETTINGS, SHIM_SCRIPT } from "./arms";
+import { grootPath, repoRoot } from "../groot";
+import { buildArm, cleanEnv, EMPTY_MCP_CONFIG, GROOT_SCRIPT, SETTINGS, SHIM_SCRIPT } from "./arms";
 import { appendLedger, doneIds, MARGIN_USD, nextRunCap, readLedger, spentUsd } from "./budget";
 import { judgeProbe, probeEnv, runClaude, startFakeApi } from "./probe";
 import {
@@ -40,23 +40,13 @@ import {
   useRateTable,
 } from "./report";
 import { selfTest } from "./selftest";
-import {
-  ALL_ARMS,
-  ARMS,
-  type Arm,
-  checkStart,
-  hasGroot,
-  hasInstr,
-  hasMap,
-  parseStream,
-} from "./stream";
+import { ALL_ARMS, ARMS, type Arm, checkStart, hasGroot, hasInstr, parseStream } from "./stream";
 import { type Kind, TASKS, type Task, taskById } from "./tasks";
 import {
   addInstructions,
   checkClone,
   cleanup,
   git,
-  MAP_INSTRUCTION,
   makeCopy,
   type Repo,
   SHAS,
@@ -67,8 +57,6 @@ import {
 
 const abDir = import.meta.dir;
 const guidancePath = join(abDir, "rich-guidance.md");
-// S13 (code-map-spike): the spike proxy that adds `code_map` to groot, for the map arm only.
-const mapServerPath = join(repoRoot, "spikes/s13/server.ts");
 const RUN_TIMEOUT_MS = 15 * 60_000;
 
 interface Preset {
@@ -109,14 +97,6 @@ const PRESETS: Record<string, Preset> = {
     cap: 1.5,
     perRunCap: 0.5,
     arms: ["plain", "plain+groot+instr"],
-  },
-  // S13 code-map-spike (D8 item 4): exploration tasks; groot as shipped vs groot plus the map.
-  codemap: {
-    tasks: ["hono-request-flow", "tse-parser-option"],
-    repeats: 5,
-    cap: 3,
-    perRunCap: 0.4,
-    arms: ["plain", "plain+groot+instr", "plain+groot+instr+map"],
   },
   full: {
     tasks: TASKS.filter(
@@ -209,6 +189,15 @@ function makeShimDir(): string {
   return dir;
 }
 
+/** A folder with a `groot` script that runs the built command; first on PATH in groot arms. */
+function makeGrootDir(): string {
+  if (!existsSync(grootPath)) throw new Error(`${grootPath} is missing: run bun run build first`);
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "ab-groot-")));
+  writeFileSync(join(dir, "groot"), GROOT_SCRIPT(grootPath));
+  chmodSync(join(dir, "groot"), 0o755);
+  return dir;
+}
+
 function mulberry32(a: number): () => number {
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -265,12 +254,12 @@ function readRecords(path = recordsPath): RunRecord[] {
   return kept;
 }
 
-function armFiles(dir: string, arm: Arm): { settingsPath: string; mcpPath: string } {
+function armFiles(dir: string): { settingsPath: string; mcpPath: string } {
   mkdirSync(dir, { recursive: true });
   const settingsPath = join(dir, "settings.json");
   const mcpPath = join(dir, "mcp.json");
   writeFileSync(settingsPath, JSON.stringify(SETTINGS));
-  writeFileSync(mcpPath, JSON.stringify(mcpConfig(arm, cliPath, mapServerPath)));
+  writeFileSync(mcpPath, JSON.stringify(EMPTY_MCP_CONFIG));
   return { settingsPath, mcpPath };
 }
 
@@ -318,6 +307,7 @@ function estimate(items: PlanItem[]): string {
 
 interface RunCtx {
   shimDir: string;
+  grootDir: string;
   guidance: string;
   version: string;
 }
@@ -334,8 +324,8 @@ async function runOne(
   const ws = makeCopy(it.task.repo);
   try {
     it.task.setup?.(ws.dir);
-    if (hasInstr(it.arm)) addInstructions(ws.dir, hasMap(it.arm) ? MAP_INSTRUCTION : "");
-    const files = armFiles(runDir, it.arm);
+    if (hasInstr(it.arm)) addInstructions(ws.dir);
+    const files = armFiles(runDir);
     const cmd = buildArm({
       arm: it.arm,
       prompt: it.task.prompt,
@@ -345,6 +335,7 @@ async function runOne(
       guidance: ctx.guidance,
       ...files,
       shimDir: ctx.shimDir,
+      grootDir: ctx.grootDir,
       basePath: process.env.PATH ?? "",
     });
     const env = { ...cleanEnv(process.env), ...cmd.env };
@@ -368,7 +359,7 @@ async function runOne(
             const start = parseStream(stdout).start;
             if (start) {
               checked = true;
-              invalid = checkStart(start, it.arm, model);
+              invalid = checkStart(start, model);
               if (invalid.length > 0) child.kill("SIGTERM");
             }
           }
@@ -392,7 +383,7 @@ async function runOne(
           clearTimeout(timer);
           writeFileSync(join(runDir, "stream.jsonl"), stdout);
           writeFileSync(join(runDir, "stderr.txt"), stderr);
-          if (!checked) invalid = checkStart(parseStream(stdout).start, it.arm, model);
+          if (!checked) invalid = checkStart(parseStream(stdout).start, model);
           resolve({ stdout, invalid, timedOut });
         });
       },
@@ -586,6 +577,7 @@ async function probe(): Promise<boolean> {
   checkClone("hono");
   const ws = makeCopy("hono");
   const shimDir = makeShimDir();
+  const grootDir = makeGrootDir();
   const cfgDir = realpathSync(mkdtempSync(join(tmpdir(), "ab-probe-")));
   const api = startFakeApi();
   const guidance = readFileSync(guidancePath, "utf8");
@@ -598,8 +590,8 @@ async function probe(): Promise<boolean> {
     ];
     for (const c of cases) {
       api.requests.length = 0;
-      if (hasInstr(c.arm)) writeInstructions(ws.dir, hasMap(c.arm) ? MAP_INSTRUCTION : "");
-      const files = armFiles(join(cfgDir, c.label.replace(/\W+/g, "-")), c.arm);
+      if (hasInstr(c.arm)) writeInstructions(ws.dir);
+      const files = armFiles(join(cfgDir, c.label.replace(/\W+/g, "-")));
       const cmd = buildArm({
         arm: c.arm,
         prompt: "probe",
@@ -609,6 +601,7 @@ async function probe(): Promise<boolean> {
         guidance,
         ...files,
         shimDir,
+        grootDir,
         basePath: process.env.PATH ?? "",
       });
       let args = cmd.args;
@@ -640,6 +633,7 @@ async function probe(): Promise<boolean> {
     const killed = await cleanup(ws);
     if (killed > 0) console.error(`stopped ${killed} leftover process(es)`);
     rmSync(shimDir, { recursive: true, force: true });
+    rmSync(grootDir, { recursive: true, force: true });
     rmSync(cfgDir, { recursive: true, force: true });
   }
   console.error(ok ? "probe: isolation ok" : "probe: FAILED");
@@ -707,6 +701,7 @@ async function main(): Promise<number> {
         guidance: "<bench/ab/rich-guidance.md>",
         ...files,
         shimDir: "<shim>",
+        grootDir: "<groot>",
         basePath: "$PATH",
       });
       const envText = Object.entries(cmd.env)
@@ -716,12 +711,10 @@ async function main(): Promise<number> {
         `[${++n}] ${it.id}  (task ${it.task.id}, arm ${it.arm}, repeat ${it.repeat}, ${model}, ${effort})`,
       );
       console.log(
-        `    cwd: fresh copy of ${it.task.repo} @ ${SHAS[it.task.repo].slice(0, 7)}${it.task.setup ? " + setup commit" : ""}${hasInstr(it.arm) ? " + CLAUDE.md (mcp-instructions.md, committed)" : ""}`,
+        `    cwd: fresh copy of ${it.task.repo} @ ${SHAS[it.task.repo].slice(0, 7)}${it.task.setup ? " + setup commit" : ""}${hasInstr(it.arm) ? " + CLAUDE.md (shell-instructions.md, committed)" : ""}`,
       );
       console.log(`    env: ${envText}`);
-      if (hasGroot(it.arm)) {
-        console.log(`    mcp: ${JSON.stringify(mcpConfig(it.arm, cliPath, mapServerPath))}`);
-      }
+      if (hasGroot(it.arm)) console.log(`    PATH: a \`groot\` script that runs ${grootPath}`);
       console.log(`    claude ${cmd.args.map(quote).join(" ")}`);
     }
     console.log(`\n${estimate(todo)}`);
@@ -738,6 +731,7 @@ async function main(): Promise<number> {
   console.error(estimate(todo));
 
   const shimDir = makeShimDir();
+  const grootDir = makeGrootDir();
   const guidance = readFileSync(guidancePath, "utf8");
   const before = outsideState();
   let stopped = "";
@@ -750,7 +744,7 @@ async function main(): Promise<number> {
         break;
       }
       console.error(`run ${it.id}: per-run cap $${cap.toFixed(2)}`);
-      const { rec, bookedUsd } = await runOne(it, cap, { shimDir, guidance, version });
+      const { rec, bookedUsd } = await runOne(it, cap, { shimDir, grootDir, guidance, version });
       if (bookedUsd !== rec.costUsd) {
         console.error(`  no result event: booked the run's cap $${bookedUsd.toFixed(2)}`);
       }
@@ -776,6 +770,7 @@ async function main(): Promise<number> {
     }
   } finally {
     rmSync(shimDir, { recursive: true, force: true });
+    rmSync(grootDir, { recursive: true, force: true });
   }
   if (stopped) console.error(stopped);
   console.error(`spent $${spentUsd(readLedger(ledgerPath)).toFixed(2)} of $${capUsd.toFixed(2)}`);

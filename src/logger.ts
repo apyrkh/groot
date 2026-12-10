@@ -20,7 +20,7 @@ export interface Logger {
 
 export function createLogger(runtime: Runtime, level: LogLevel): Logger {
   const write = (at: WriteLevel, message: string) => {
-    if (RANK[at] <= RANK[level]) runtime.writeStderr(`[groot-mcp] ${at}: ${message}\n`);
+    if (RANK[at] <= RANK[level]) runtime.writeStderr(`[groot] ${at}: ${message}\n`);
   };
   return {
     error: (m) => write("error", m),

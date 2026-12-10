@@ -1,17 +1,10 @@
 // Run workspaces: a copy-on-write copy of a pinned clone in a fresh temp folder, the task's setup
 // committed there, and cleanup (leftover processes, the folder) after the run.
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-  appendFileSync,
-  copyFileSync,
-  existsSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-} from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { repoRoot } from "../client";
+import { repoRoot } from "../groot";
 
 export type Repo = "hono" | "tse" | "vue";
 
@@ -102,21 +95,16 @@ export function applyAndCommit(dir: string, patch: string, message: string): voi
 }
 
 /** The file groot ships for a user's `CLAUDE.md`. */
-export const instructionsPath = join(repoRoot, "skills/groot/mcp-instructions.md");
-
-/** The line a shipped `code_map` would add to the instructions block (S13 map arm only). */
-export const MAP_INSTRUCTION =
-  "- `code_map`: what a folder or the repo holds (files, symbols, signatures), before listing or reading files.\n";
+export const instructionsPath = join(repoRoot, "skills/groot/shell-instructions.md");
 
 /** Writes the instructions block as `CLAUDE.md` in the copy (not committed). */
-export function writeInstructions(dir: string, extra = ""): void {
+export function writeInstructions(dir: string): void {
   copyFileSync(instructionsPath, join(dir, "CLAUDE.md"));
-  if (extra) appendFileSync(join(dir, "CLAUDE.md"), extra);
 }
 
 /** As `writeInstructions`, and commits it, so `workDiff` shows only the agent's work. */
-export function addInstructions(dir: string, extra = ""): void {
-  writeInstructions(dir, extra);
+export function addInstructions(dir: string): void {
+  writeInstructions(dir);
   git(dir, ["add", "CLAUDE.md"]);
   git(dir, ["commit", "-q", "-m", "add agent instructions"]);
 }

@@ -4,7 +4,7 @@
 // It writes nothing: rename and mv run with --dry-run.
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { repoRoot } from "./client";
+import { repoRoot } from "./groot";
 
 const repo = process.env.GROOT_BENCH_REPO;
 if (!repo) {

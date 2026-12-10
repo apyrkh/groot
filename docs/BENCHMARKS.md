@@ -14,13 +14,15 @@ What an MCP client puts into the model's context once per session (`bun bench/to
 | server `instructions` (the MCP form of the block, plus the language server lines) | 638 | 2251 characters on a TypeScript workspace |
 | Sum | 832 | counted once in every total "with the session cost" below |
 
-The typed tools cost 1280 tokens for `tools/list`, plus a guide of about 290 tokens (history, see below).
+The typed tools cost 1280 tokens for `tools/list`, plus a guide of about 290 tokens (history, see below). Since 0.9.0 groot has no tool schema: the cost per session is the instructions block (`groot instructions`, 584 tokens on 2026-12-10).
 
 ## Tokens
 
 Question: how many tokens does an agent spend on one navigation task with groot, compared with `grep + read`?
 
-Each groot step is one command line sent to the MCP tool `groot`. A flow starts from the symbol name, as the baseline does. It uses a place (`<file>:<line>`) only when the task gives one (a call site), or after groot listed several matches: then the list and the second call are both counted (tasks 7, 9, 21, 29, 34, 37 have more than one request; in tasks 9, 29, 34 and 37 the first one is the list). Counted per step: the call as the client sends it (`groot {"command":"…"}`) and the answer text.
+Each groot step is one command line of the `groot` shell command (up to 0.8.1: sent to the MCP tool `groot`; the table rows below are from that MCP run). A flow starts from the symbol name, as the baseline does. It uses a place (`<file>:<line>`) only when the task gives one (a call site), or after groot listed several matches: then the list and the second call are both counted (tasks 7, 9, 21, 29, 34, 37 have more than one request; in tasks 9, 29, 34 and 37 the first one is the list). Counted per step: the call as the agent types it (`groot <command>`) and the answer text.
+
+Run of 2026-12-10 over the shell command (`bun bench/tokens.ts`, `bench/results/tokens.json`; the MCP run is kept as `tokens-mcp.json`): tasks 1-26 cost 3541 tokens for groot against 21892 for the baseline; with the instructions block once (584 tokens) that is 4125 against 21892 (5.31x fewer). All 21 tasks of the second set: 7118 tokens (25 requests) against 27816 (36 requests), 3.91x fewer. The one-call tasks: 894 against 3829. The numbers differ a little from the MCP run because a call is now a shell line, not MCP JSON.
 
 | # | Task | Repo | groot commands | groot | Baseline | Baseline / groot | groot req / turns | Baseline req / turns |
 |---|---|---|---|---|---|---|---|---|
@@ -92,6 +94,8 @@ The same check as before (see "Completeness" in the history section for the meth
 
 ## Latency
 
+*Measured over MCP (0.8.1 and earlier); the script `bench/latency.ts` was removed in 0.9.0. The shell cost of one cold call is in `bench/shell-speed.ts`.*
+
 Warm time of a command through the MCP tool `groot` (`bun bench/latency.ts`, 20 runs after one warm-up call, Node 24.18.1, Apple M3 Pro). A name alone is resolved first (a symbol search), then answered; both are in the time. A place after the name skips the search.
 
 | Repo | Command | p50 ms | p95 ms | max ms |
@@ -156,8 +160,8 @@ A new `groot` process per call (5 runs each, `bun bench/shell-check.ts`): the ti
 
 | Repo | TypeScript of the workspace | Files | Median s | Min s | Max s |
 |---|---|---|---|---|---|
-| groot-mcp | 7.0.2 | 1 | 0.12 | 0.12 | 0.20 |
-| groot-mcp | 7.0.2 | 5 | 0.15 | 0.14 | 0.22 |
+| groot | 7.0.2 | 1 | 0.12 | 0.12 | 0.20 |
+| groot | 7.0.2 | 5 | 0.15 | 0.14 | 0.22 |
 | hono | 6.0.3 | 1 | 1.74 | 1.72 | 1.86 |
 | hono | 6.0.3 | 5 | 3.75 | 3.70 | 3.88 |
 | typescript-eslint | 6.0.2 | 1 | 1.87 | 1.73 | 1.91 |
@@ -166,7 +170,7 @@ A new `groot` process per call (5 runs each, `bun bench/shell-check.ts`): the ti
 - On a TypeScript 7 workspace (this repo) the check comes from the one tsgo server.
 - hono and typescript-eslint are below TypeScript 7 (their own 6.0.x), so diagnostics come from a second server (`typescript-language-server` with the workspace TypeScript), which starts slower. Both rows are that case; no other workspace below TypeScript 7 was measured.
 - The longest run was 8.0 s, so the 30 s wait of a one-shot check is kept: it leaves room for a larger project, and a check that does not finish says so and never prints `clean`.
-- Over MCP the server stays loaded: `check` of 2 files takes 2-4 ms warm (the latency table).
+- Over MCP (0.8.1 and earlier) the server stayed loaded: `check` of 2 files took 2-4 ms warm (the latency table).
 
 ## Not measured again
 
@@ -603,7 +607,9 @@ The tool was removed in v0.7 (D8 item 3): the numbers above are the record; agen
 
 ## Duplicate servers (S5)
 
-Run `bun bench/procs.ts` while several sessions or subagents are busy. It lists each groot process with its client, its working directory and its language servers, with process-tree RSS, and marks a root that has 2 or more servers as `DUPLICATE`. To keep samples for a week, run `bun bench/procs.ts --json >> ~/groot-procs.jsonl` (one line per run). It needs `ps`, and `lsof` on macOS.
+*Measured over MCP (0.8.1 and earlier); the script `bench/procs.ts` was removed in 0.9.0: a shell call lives for one command, so no servers stay to survey.*
+
+The survey ran as `bun bench/procs.ts` (it listed each groot process with its client, its working directory and its language servers, and marked a root with 2 or more servers as `DUPLICATE`).
 
 ## Install smoke test
 

@@ -1,6 +1,6 @@
 ---
 name: dev-build
-description: Propose, build or continue a groot-mcp build-order item (the current build order in docs/project-context.md) through the OpenSpec skills, or make a small fix.
+description: Propose, build or continue a groot build-order item (the current build order in docs/project-context.md) through the OpenSpec skills, or make a small fix.
 ---
 
 Start or continue a build-order item from the current build order in `docs/project-context.md`, or make a small fix. The OpenSpec skills do the work. This skill adds the groot rules.

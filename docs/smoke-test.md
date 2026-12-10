@@ -8,9 +8,9 @@ A short manual test on real projects, done before a release. The goal is to see 
 
 ## Setup
 
-1. Use the published package (`npx -y groot-mcp@latest`), not a local build, unless you test a release candidate.
-2. Open the agent (for example Claude Code) in the repo and check that groot is connected (`/mcp` in Claude Code). The server lists two tools, `groot` and `groot_status`. For the shell command, check `groot --version` in the same repo.
-3. Ask the agent to call `groot_status`. It shows the running servers: root, readiness, memory and open files.
+1. Use the published package (`npx -y @apyrkh/groot@latest --version`), not a local build, unless you test a release candidate.
+2. Open the agent (for example Claude Code) in the repo and check `groot --version` in the same repo.
+3. Run `groot status`. It shows the language servers groot found for the project and where they come from.
 
 ## Tasks
 
@@ -18,7 +18,7 @@ Ask in normal words. Do not name the tools, so you see what the agent picks.
 
 1. "Who calls `<a real function>`?" Check the list against what you know about the code.
 2. "Rename `<symbol>` to `<new name>`, dry run first." Check the edits and the text mentions it lists.
-3. "What does `<a large file>` contain?" Expect `groot outline` (in a shell, or as the `command` of the `groot` tool).
+3. "What does `<a large file>` contain?" Expect `groot outline`.
 4. "Explain `<a class>`." Expect `groot brief` or `groot def`.
 5. Make a small edit with a type error, then "check the file". Expect `groot check`.
 6. "Where is `<a name>` defined?" with no file given. Expect `groot def` or `groot symbols`.

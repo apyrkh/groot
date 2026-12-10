@@ -1,6 +1,6 @@
-# groot-mcp — Project Context & Roadmap
+# groot — Project Context & Roadmap
 
-> Status: D11 agreed and written down, 2026-12-10 (change `d11-baseline`: the usage scan v2 in `bench/usage-scan.ts`, and this plan; no product code changes). D10 items 1-7 are done and item 8 (`dogfood-rescan`) is closed by the usage scan of 2026-12-10 (counts in D10 item 8). The published version is 0.8.1. Before that: v0.8.1 built, 2026-12-05 (the fix #115 after 0.8.0, plus the release commit `release-v0-8-1`; published on npm and tagged `v0.8.1` on 2026-12-05; release notes: "Release notes 0.8.1", after "Release notes 0.8.0"). Before that: v0.8.0 built, 2026-12-05 (D10 items 1-7: PRs #99-#106 and the fixes #107-#110, plus the release commit `release-v0-8`, no OpenSpec change, as for 0.7.0; published on npm and tagged `v0.8.0` on 2026-12-05; release notes: "Release notes 0.8.0", after "Release notes 0.7.0"). D10 item 8 (`dogfood-rescan`) was still open then. Before that: Python and Java removed on 2026-12-05 by the owner's decision (D10 item 7, `remove-frozen-languages`, PR #105): groot serves TypeScript and JavaScript, plus structure for CSS, HTML and JSON; the code is in git history and the tag `v0.7.0`. v0.7.0 built, 2026-12-05, with one API since the change `mcp-sync` (done, PR #91; the command line is the API; the MCP server has two tools, `groot` and `groot_status`, and takes the same command lines; see "One API (mcp-sync, 2026-12-04)" in D9). Before that change: (D9 items 1-5 and 8, and the fixes #81, #82, #83, #87, plus the release change `release-v0-7`, PR #86; published on npm and tagged `v0.7.0` on 2026-12-05). D9 item 6 (`dogfood-rescan`) moved to D10 (now item 8): it comes after the D10 scope is built. v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
+> Status: D11 item 2 (`shell-only`) built, 2026-12-10: the MCP server is removed, the package is `@apyrkh/groot`, version 0.9.0 (release notes: "Release notes 0.9.0"; npm publish pending: owner). D11 agreed and written down, 2026-12-10 (change `d11-baseline`: the usage scan v2 in `bench/usage-scan.ts`, and this plan; no product code changes). D10 items 1-7 are done and item 8 (`dogfood-rescan`) is closed by the usage scan of 2026-12-10 (counts in D10 item 8). The published version is 0.8.1 until the owner publishes 0.9.0. Before that: v0.8.1 built, 2026-12-05 (the fix #115 after 0.8.0, plus the release commit `release-v0-8-1`; published on npm and tagged `v0.8.1` on 2026-12-05; release notes: "Release notes 0.8.1", after "Release notes 0.8.0"). Before that: v0.8.0 built, 2026-12-05 (D10 items 1-7: PRs #99-#106 and the fixes #107-#110, plus the release commit `release-v0-8`, no OpenSpec change, as for 0.7.0; published on npm and tagged `v0.8.0` on 2026-12-05; release notes: "Release notes 0.8.0", after "Release notes 0.7.0"). D10 item 8 (`dogfood-rescan`) was still open then. Before that: Python and Java removed on 2026-12-05 by the owner's decision (D10 item 7, `remove-frozen-languages`, PR #105): groot serves TypeScript and JavaScript, plus structure for CSS, HTML and JSON; the code is in git history and the tag `v0.7.0`. v0.7.0 built, 2026-12-05, with one API since the change `mcp-sync` (done, PR #91; the command line is the API; the MCP server has two tools, `groot` and `groot_status`, and takes the same command lines; see "One API (mcp-sync, 2026-12-04)" in D9). Before that change: (D9 items 1-5 and 8, and the fixes #81, #82, #83, #87, plus the release change `release-v0-7`, PR #86; published on npm and tagged `v0.7.0` on 2026-12-05). D9 item 6 (`dogfood-rescan`) moved to D10 (now item 8): it comes after the D10 scope is built. v0.7 (D9) planned on 2026-12-04 with the user. D8 is closed: items 2, 3, 4, 8, 9 done; item 1 closed without a merge (PR #72); items 5-7 dropped; item 10 moved to D9 item 7. D8 was planned on 2026-12-04. v0.6.0 built, 2026-12-03 (all D7 items, PRs #63-#67, plus the release change, PR #68; published on npm on 2026-12-04). Before: v0.5.0 built, 2026-12-03 (all D6 items, PRs #52, #53, #57, plus fixes #54, #55, #58, #59; published on npm on 2026-12-03). Before: v0.4.0 (all D5 items, PRs #39-#46, plus fixes #45, #47-#49; published on npm on 2026-12-02). Before: v0.3.0 (all D3 items, PRs #28-#35; first npm publish). Before: v0.2.1 built, 2026-11-30 (v0.2.0 plus all D2 trust fixes; version 0.2.1; npm publish and the real-world smoke test are the user's steps). v0.3 (D3) locked on 2026-11-30. The java-spike (S7) is done. v0.1.0 built earlier. Part A is v0.1, done.
 > This file is the single source of project context for humans and agents.
 > **Part A is the v0.1 scope (done). Part C is the locked v0.2 scope. Part D is v0.2.1 (done: bug fixes, no scope change) and v0.3 (locked on 2026-11-30). Part B is the roadmap after v0.7: a proposed order, nothing in it is locked.**
 > **Current build order: D11** (after D10, agreed on 2026-12-10 after the first real usage scan: one shell-only product, then fixes from real use, then a rescan. D10 is done: its item 8 is closed by that scan. D9 is done; its item 6 moved to D10)
@@ -10,21 +10,21 @@
 
 ## 0. One-liner
 
-`groot-mcp` is low-token **code navigation by a real language server** for CLI coding agents.
-It has one API, a command line (`groot refs <name>`), sent in a shell or over MCP ("one root interface"), backed by real language servers. (Planned, from `shell-only`, 2026-12-10: the command line is sent in a shell only, the MCP server is removed, and the package is `@apyrkh/groot`; before: sent in a shell or over MCP, package `groot-mcp`.)
+`groot` is low-token **code navigation by a real language server** for CLI coding agents.
+It has one API, a command line (`groot refs <name>`), sent in a shell, backed by real language servers (changed by `shell-only`, 2026-12-10; before: sent in a shell or over MCP, "one root interface"). The MCP server is removed, and the package is `@apyrkh/groot` (before: `groot-mcp`).
 
 ### Who it is for
 
 - **Primary users:** CLI coding agents (Claude Code, Codex CLI, Gemini CLI, Cursor agent, and others) running in a local repo.
-- **Secondary users:** the humans who install it with one line (`bunx groot-mcp` / `npx groot-mcp`).
+- **Secondary users:** the humans who install it with one line (`bunx @apyrkh/groot` / `npx -y @apyrkh/groot`).
 
 ### Why it wins (positioning)
 
-- **Works with any MCP client.** Claude Code's built-in `LSP` tool only works inside Claude Code. (Planned, from `shell-only`, 2026-12-10: this bullet goes. groot is a shell command that any agent with a shell can call; before: "works with any MCP client".)
+- **Works for any agent with a shell.** Claude Code's built-in `LSP` tool only works inside Claude Code; groot is a shell command that any agent can call (changed by `shell-only`, 2026-12-10; before: "works with any MCP client").
 - **Fewest tokens per answer.** Compact plain-text output, grouped and truncated with counts. Competitors return raw JSON or full source.
 - **Agent-friendly addressing.** By name. A place (`<file>[:<line>[:<col>]]`) only when groot lists several matches; `at <file>:<line>` for a line. (Until `mcp-sync`: `file + line + symbol`.)
 - **Zero-config for TS/JS.** It uses the project's TypeScript when it can and falls back to a bundled server.
-- **Small, stable tool surface.** Serena has a large surface that clashes with other servers' tool names. The MCP server has two tools (`groot`, `groot_status`); the surface that grows is the command list. (Planned, from `shell-only`, 2026-12-10: "small command surface", with no MCP tools; before: "small, stable tool surface".)
+- **Small, stable tool surface.** Serena has a large surface that clashes with other servers' tool names. groot has one command line and no MCP tools; the surface that grows is the command list (changed by `shell-only`, 2026-12-10: "small command surface"; before: "small, stable tool surface", with two MCP tools).
 
 ### Landscape (for reference)
 
@@ -39,18 +39,19 @@ It has one API, a command line (`groot refs <name>`), sent in a shell or over MC
 
 | Topic | Decision |
 |---|---|
-| Positioning | Client-agnostic MCP, tested first on Claude Code (planned, from `shell-only`, 2026-12-10: a shell command for agents, tested first on Claude Code; before: client-agnostic MCP). The main KPI is safe refactors and precise answers; tokens are second. Some extra tokens are fine when they buy precision (the user's decision, 2026-12-02, after the `ab-test` data). All capabilities stay, as commands (`mcp-sync`, 2026-12-04; before: "all tools stay"); the README leads with refactors and claims token savings only where measured (A/B rerun: renames and multi-site callers) or for tool output, never for small lookups (user, 2026-12-02). A number measured on the 10 typed tools is history, not a claim. Old KPI until then: fewest tokens per answer |
+| Positioning | A shell command for agents, tested first on Claude Code (changed by `shell-only`, 2026-12-10; before: client-agnostic MCP). The main KPI is safe refactors and precise answers; tokens are second. Some extra tokens are fine when they buy precision (the user's decision, 2026-12-02, after the `ab-test` data). All capabilities stay, as commands (`mcp-sync`, 2026-12-04; before: "all tools stay"); the README leads with refactors and claims token savings only where measured (A/B rerun: renames and multi-site callers) or for tool output, never for small lookups (user, 2026-12-02). A number measured on the 10 typed tools is history, not a claim. Old KPI until then: fewest tokens per answer |
 | Target | groot does not try to beat `rg`/`tsc` on tiny repos: there, built-in CLI tools are faster and cheaper. It pays off on medium and large repos with path aliases, barrel re-exports, overloaded names and multi-file refactors. Keep formatting and heuristics simple and tune them for those cases; never add tricks to save a few tokens on tiny outputs |
 | Symbol addressing | By name; a place (`<file>[:<line>[:<col>]]`) when groot lists several matches; `at <file>:<line>` for a line. groot never picks among several matches (changed by `mcp-sync`, 2026-12-04; before: `file + line + symbol`, optional `column` / `occurrence`). One exception (planned, from `trust-fixes` `declaration-first`, owner's decision 2026-12-10; before: no exception): when the matches are exactly one top-level declaration and the rest are only members (properties, methods), groot answers with the declaration and adds a note with the members and their ready commands. Two top-level matches stay a list. Evidence: agents chose the declaration 14 of 14 times |
-| `rename` | Applies edits to disk and returns a compact summary. `--dry-run` previews. The same over MCP, through the one `groot` tool (changed by `mcp-sync`; before: the tool `lsp_rename` with `dryRun: true`). Planned, from `shell-only`, 2026-12-10: "the same over MCP" is dropped; before: the same over MCP, through the one `groot` tool |
+| `rename` | Applies edits to disk and returns a compact summary. `--dry-run` previews (changed by `shell-only`, 2026-12-10; before: the same over MCP, through the one `groot` tool; before `mcp-sync`: the tool `lsp_rename` with `dryRun: true`) |
 | LSP binary | Project's server first (`node_modules/.bin`, PATH), then the bundled default |
 | Default TS engine | `typescript-language-server` (proposed, confirmed by spike S1). From v0.2, `tsgo` for workspaces with `typescript@>=7` (S4, C8 `tsgo-engine`). From v0.6 (decided 2026-12-03, S9, D7 `tsgo-default`): `tsgo` on every workspace, from a bundled TypeScript 7 when the workspace has none; on a workspace below TS 7, diagnostics come from `typescript-language-server` with the workspace TypeScript, and a config with an option TS 7 removed gets `typescript-language-server`. `GROOT_TS_ENGINE=ts-ls` is the way back |
 | Language | TypeScript strict, Bun-first, Node fallback via a runtime adapter |
 | Distribution | npm package with `bin`. Runs via `bunx` and `npx` |
-| Package | Planned, from `shell-only` (owner's decision, 2026-12-10): package `@apyrkh/groot`, repo `apyrkh/groot`, command `groot` unchanged. Until it ships the package is `groot-mcp` and the repo is `apyrkh/groot-mcp` |
-| Output | Plain text, not JSON. 1-based `line:col`. Paths relative to the working directory (over MCP: the client's root); a path outside the workspace root is absolute (changed by `mcp-sync`; before: relative to the workspace root). Planned, from `shell-only`, 2026-12-10: "(over MCP: the client's root)" is dropped; before: with it |
-| Scope from D9 | Decided 2026-12-04 (D9): TypeScript and JavaScript only; Python and Java were frozen, and on 2026-12-05 removed by the owner's decision (D10 item 7). CSS, HTML and JSON get structure only (`outline`, `at`, `grep`; D10 item 4). The command line is the one API; the MCP server takes the same command lines through one tool, `groot` (changed by `mcp-sync`, 2026-12-04; before: "new features go to the `groot` shell command; the MCP server stays as it is"). Planned, from `shell-only`, 2026-12-10: the MCP server is removed, and the shell is the only way to send the command line; before: the MCP server takes the same command lines through one tool. This reopens the line "the CLI is not planned" by the user's decision, and replaces the D7/D8 language rules. See D9 |
-| Logging | `stderr` only. `stdout` is reserved for MCP JSON-RPC (planned, from `shell-only`, 2026-12-10: `stderr` for logs, `stdout` is the answer; before: `stdout` reserved for MCP JSON-RPC) |
+| Package | `@apyrkh/groot`, repo `apyrkh/groot`, command `groot` unchanged (owner's decision and change `shell-only`, 2026-12-10; before: package `groot-mcp`, repo `apyrkh/groot-mcp`). The first publish of the scoped package needs `npm publish --access public` |
+| Output | Plain text, not JSON. 1-based `line:col`. Paths relative to the working directory; a path outside the workspace root is absolute (changed by `mcp-sync`; before: relative to the workspace root; changed by `shell-only`, 2026-12-10: "(over MCP: the client's root)" is dropped) |
+| Scope from D9 | Decided 2026-12-04 (D9): TypeScript and JavaScript only; Python and Java were frozen, and on 2026-12-05 removed by the owner's decision (D10 item 7). CSS, HTML and JSON get structure only (`outline`, `at`, `grep`; D10 item 4). The command line is the one API, and the shell is the only way to send it (changed by `shell-only`, 2026-12-10; before: the MCP server took the same command lines through one tool, `groot`, by `mcp-sync`, 2026-12-04; before that: "new features go to the `groot` shell command; the MCP server stays as it is"). This reopens the line "the CLI is not planned" by the user's decision, and replaces the D7/D8 language rules. See D9 |
+| Logging | `stderr` for logs; `stdout` carries only the answer (changed by `shell-only`, 2026-12-10; before: `stdout` reserved for MCP JSON-RPC) |
+| Languages | TypeScript and JavaScript only for now; CSS, HTML and JSON keep their structure commands (owner's decision, 2026-12-10). A shell command starts a fresh language server on every call, so a language fits only when its server answers a cold call in about 1-2 s; a slower server needs a daemon decision first |
 
 ---
 
@@ -159,7 +160,7 @@ src/cli.ts: 12, 48
 ## A3. Architecture (v0.1 shape, built for Part B)
 
 ````
-MCP stdio server (tools/*)  ──►  ToolCore (resolve → sync → request → format)
+groot shell command (one process per call)  ──►  ToolCore (resolve → sync → request → format)
                                      │
                      ProviderRegistry key = (workspaceRoot, languageId)
                                      │
@@ -172,7 +173,7 @@ MCP stdio server (tools/*)  ──►  ToolCore (resolve → sync → request �
                      Runtime adapter (Bun.* | node:*): spawn, fs, which
 ````
 
-Planned, from `shell-only` (2026-12-10): the top of the sketch is the `groot` shell command, one process per call; the MCP stdio server is removed. Before: the MCP stdio server on top (the shell command is the second front end).
+Changed by `shell-only` (2026-12-10): the top of the sketch is the `groot` shell command, one process per call; the MCP stdio server is removed. Before: the MCP stdio server on top (the shell command was the second front end).
 
 ### Extension points (keep them clean; do not build them out yet)
 
@@ -192,7 +193,7 @@ Planned, from `shell-only` (2026-12-10): the top of the sketch is the `groot` sh
 
 ### Transport-agnostic core (keeps the Part B daemon + CLI option open)
 
-**Required in v0.1** (built in `lsp-core`). The MCP stdio server is only one front-end. A later CLI or daemon front-end must reuse the core unchanged. v0.1 ships no CLI and no daemon.
+**Required in v0.1** (built in `lsp-core`). The MCP stdio server was one front-end; since `shell-only` (2026-12-10) the `groot` shell command is the only one, and the core stays free of any front end. A later CLI or daemon front-end must reuse the core unchanged. v0.1 ships no CLI and no daemon.
 
 - **`ToolCore.run(name, args, { root, signal }) → { text, isError }`:** no MCP SDK types inside the core. Only the MCP front-end maps this to `tools/call`.
 - **Neutral argument spec:** each operation declares its arguments once, in one table, and they are validated against it. Since `mcp-sync` no JSON schema is derived from it: the shell front end turns a command line into these arguments, for the shell and for MCP.
@@ -1359,6 +1360,22 @@ Upgrade notes:
 - The package has a new runtime dependency, `web-tree-sitter`, and a `grammars/` folder with three `.wasm` files.
 - A script that reads the `grep` separator line must use `-- other files --`.
 
+### Release notes 0.9.0
+
+groot is now one thing: the `groot` shell command. The MCP server is removed, and the package has a new name. Change `shell-only`, 2026-12-10.
+
+Breaking:
+- The MCP server is gone: the `groot-mcp` bin, the MCP tools `groot` and `groot_status`, and `groot instructions --mcp`. Use the `groot` shell command. `groot status` shows the language servers groot found.
+- The package is `@apyrkh/groot` (it was `groot-mcp`). The command name is still `groot`. Every `groot-mcp` text that groot prints now says `groot`.
+- The dependency `@modelcontextprotocol/sdk` is removed.
+
+How to move:
+- Remove the old package: `npm rm -g groot-mcp` (or `bun remove -g groot-mcp`), and install the new one: `npm i -g @apyrkh/groot` (or `bun add -g @apyrkh/groot`).
+- Put the block of `groot instructions` into your `AGENTS.md` or `CLAUDE.md`.
+- Remove the groot MCP entry from your agent (for Claude Code: `claude mcp remove groot`).
+
+Not changed: the command name and every answer. Languages: TypeScript and JavaScript only for now; CSS, HTML and JSON keep their structure commands.
+
 ### Release notes 0.8.1
 
 One fix after 0.8.0 (PR #115). The default install runs on Node and was not seen to hang; the hang was seen only with Bun as the runtime (`bunx --bun`, or the test suite), on a loaded machine.
@@ -1541,7 +1558,7 @@ The evidence is the usage scan of 2026-12-10 (see D10 item 8): agents call groot
 
 The owner's decisions of 2026-12-10:
 
-- Remove the MCP server, and rename the package to `@apyrkh/groot` (repo `apyrkh/groot`, command `groot` unchanged). The edits to the locked rows in §1 are marked in place, as "planned, from `shell-only`".
+- Remove the MCP server, and rename the package to `@apyrkh/groot` (repo `apyrkh/groot`, command `groot` unchanged). The edits to the locked rows in §1 were marked in place as planned; they are final since `shell-only` (built 2026-12-10).
 - "Declaration first": when the matches are one top-level declaration and the rest are only members, groot answers with the declaration. This narrows "groot never picks among several matches" in §1 (Symbol addressing). Two top-level matches stay a list.
 - The order below.
 
@@ -1557,7 +1574,7 @@ Rules for this build order:
 Items:
 
 1. `d11-baseline` (needs: —) — keep the evidence and write the plan. `bench/usage-scan.ts` counts per command (calls, calls piped into `head`, `tail`, `rg` or `grep`, calls with `2>/dev/null`), the share of TS/JS navigation (read-like, search-like, check-like, in total and per day), "several matches" lists and what the next calls do, same-file reads after a groot call, and the duration of groot-only calls; `--project` accepts the old and the new folder name. This file: D11, D10 item 8 closed, the §1 edits marked as planned. Bench and docs only. Done when: the scan prints these counts and nothing else (no paths, prompts or project names); the same period run through it matches the baseline in D10 item 8 within a few units; the docs name D11 as the current build order.
-2. `shell-only` (needs: 1) — one product, released as 0.9.0.
+2. `shell-only` (needs: 1) — one product, released as 0.9.0. **Built 2026-12-10 (OpenSpec change `shell-only`); npm publish is the owner's step.** As built, two points differ from the plan below (see the change's design): `SERVER_LOAD` stays with the other long-lived code for the later cleanup, and `bench/latency.ts` was deleted, not ported (`bench/shell-speed.ts` measures the shell).
    - Remove the MCP front end: `src/cli.ts`, `src/mcp/`, `src/shell/split.ts`, `src/core/present.ts`, the MCP form in `src/guide.ts`, the `--mcp` flag, `SERVER_LOAD` in `src/core/budget.ts`, `skills/groot/mcp-instructions.md`, `.mcp.json`, the `groot-mcp` bin and the `@modelcontextprotocol/sdk` dependency; their tests (`test/mcp/`, `test/e2e.test.ts`, the SDK cases in the lint and architecture tests). In `bench/`, move what the shell still needs out of `bench/client.ts`, port `latency.ts` and `tokens.ts` to the shell runner, and delete what only measures MCP. In `CLAUDE.md`, the dogfood block becomes the shell form and the "stdout only for JSON-RPC" rule goes. `src/core/registry.ts` stays; the long-lived branches (`oneShot` flags, idle and evict logic) go in a later cleanup.
    - Rename the package to `@apyrkh/groot` (repo `apyrkh/groot`, command `groot`). Change: `package.json`, `README.md`, `CLAUDE.md` title, the few lines in `src/` that carry the name (log prefix, client info, reinstall messages, the first line of `groot status`), the status goldens, `bench/` (the smoke-install tarball is `apyrkh-groot-*.tgz`), `openspec/specs/`, `docs/`, `.claude/skills/dev*`. Leave as history: archived changes, old release notes, `spikes/`, `bench/results/`. The repo is renamed on GitHub right before this pull request; old links redirect.
    - Rewrite the §1 rows marked "planned, from `shell-only`" as done. Version 0.9.0 and release notes.

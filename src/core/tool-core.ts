@@ -46,8 +46,7 @@ export interface ToolResult {
   text: string;
   isError?: boolean;
   /**
-   * The answer as data, for an in-process front end (the shell command). The MCP server sends
-   * only `text`. Each tool that sets it exports its type.
+   * The answer as data, for an in-process front end (the shell command). Each tool that sets it exports its type.
    */
   data?: unknown;
 }

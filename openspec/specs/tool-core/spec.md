@@ -1,12 +1,12 @@
 # tool-core Specification
 
 ## Purpose
-The tool core is the one entry point for every groot tool. It knows nothing about MCP, so the MCP server today and a CLI or daemon later can share it unchanged.
+The tool core is the one entry point for every groot tool. It knows nothing about a front end, so the shell command today and a daemon later can share it unchanged.
 
 ## Requirements
 
 ### Requirement: Transport-agnostic run contract
-The core SHALL expose `run(name, args, { root, signal })` that resolves to `{ text, isError }`. It SHALL NOT throw or reject for tool, argument, server or cancel errors; it SHALL return them as `isError: true` with a one- or two-line text. Core, LSP and provider code SHALL NOT import the MCP SDK.
+The core SHALL expose `run(name, args, { root, signal })` that resolves to `{ text, isError }`. It SHALL NOT throw or reject for tool, argument, server or cancel errors; it SHALL return them as `isError: true` with a one- or two-line text.
 
 #### Scenario: Unknown tool
 - **WHEN** `run` is called with a name that is not in the tool table
@@ -17,8 +17,8 @@ The core SHALL expose `run(name, args, { root, signal })` that resolves to `{ te
 - **THEN** `run` resolves to `isError: true` with the error message and the error is logged on stderr
 
 #### Scenario: No MCP types in the core
-- **WHEN** the repo check runs
-- **THEN** it fails if any file outside the MCP front-end imports `@modelcontextprotocol/*`
+- **WHEN** `package.json` is read
+- **THEN** it has no MCP SDK dependency, so no core, LSP or provider file can import one
 
 ### Requirement: Neutral argument spec
 Each tool SHALL declare its arguments once, in one table: name, type (`string`, `number`, `boolean`, `string[]`), required flag, default, and limits. Arguments SHALL be validated against the table before the tool runs. The table SHALL hold no description text and no JSON schema SHALL be derived from it: an agent never sees these arguments, only the command line (see shell-command and mcp-server).
@@ -61,11 +61,11 @@ The core SHALL get its logger, runtime adapter, providers and timing settings as
 - **THEN** each one starts its own servers and logs only to its own logger
 
 ### Requirement: Warming-up note
-When a tool's request runs before the server is ready (the readiness cap was hit), the core SHALL give the tool a note in the form `(the language server was still loading after 8.2 s; the answer may be incomplete)` with the real elapsed seconds, so no answer is silently empty. In a process that stays alive (the MCP server), where the server goes on loading, the note SHALL be `(the language server was still loading after 8.2 s; the answer may be incomplete; repeat the command)`.
+When a tool's request runs before the server is ready (the readiness cap was hit), the core SHALL give the tool a note in the form `(the language server was still loading after 8.2 s; the answer may be incomplete)` with the real elapsed seconds, so no answer is silently empty. In a long-lived core (not one-shot; no front end runs one), where the server goes on loading, the note SHALL be `(the language server was still loading after 8.2 s; the answer may be incomplete; repeat the command)`.
 
 #### Scenario: Cap hit
 - **WHEN** readiness hits its cap after 15.0 s and the tool still answers
-- **THEN** the tool can append `(the language server was still loading after 15.0 s; the answer may be incomplete)` to its text, with `; repeat the command` before the bracket closes in the MCP server
+- **THEN** the tool can append `(the language server was still loading after 15.0 s; the answer may be incomplete)` to its text, with `; repeat the command` before the bracket closes in a long-lived core
 
 ### Requirement: Workspace servers without a file
 The tool context SHALL offer `workspaces()` for tools that have no file. For each provider that has source files under the root (one walk of the root, bounded like the dependents scan) it SHALL start or reuse the server of the root, open the files the warm-up needs (see `workspace-symbol`), wait for readiness and return the handle, the provider, the warm-up result and a warming time when readiness hit its cap. A provider that fails to start SHALL be skipped with a log line while another succeeded; if none succeeded, the error SHALL be thrown. The servers SHALL be released at the end of the call like those of `server(file)`.

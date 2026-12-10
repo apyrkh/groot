@@ -48,6 +48,6 @@ describe("logger", () => {
   test("logs go to stderr only", () => {
     const lines: string[] = [];
     createLogger(fakeRuntime(lines), "info").info("x");
-    expect(lines).toEqual(["[groot-mcp] info: x\n"]);
+    expect(lines).toEqual(["[groot] info: x\n"]);
   });
 });

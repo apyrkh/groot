@@ -37,10 +37,8 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - name: E2E with Node as the server runtime
-        run: bun test test/e2e.test.ts
-        env:
-          GROOT_E2E_RUNTIMES: node
+      - name: The groot command as a process on this Node version
+        run: bun test test/shell.test.ts
       - name: Core lifecycle harness with Node as the runtime
         run: bun test test/integration/harness.test.ts
         env:

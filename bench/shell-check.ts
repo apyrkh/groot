@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { encode } from "gpt-tokenizer";
-import { repoRoot } from "./client";
+import { repoRoot } from "./groot";
 
 const runs = Number(process.argv[2] ?? 5);
 const groot = join(repoRoot, "dist/groot.js");
@@ -112,8 +112,8 @@ const own = [
   "src/groot.ts",
   "src/guide.ts",
 ];
-check("groot-mcp", repoRoot, own.slice(0, 1));
-check("groot-mcp", repoRoot, own);
+check("groot", repoRoot, own.slice(0, 1));
+check("groot", repoRoot, own);
 if (hasHono) {
   const files = [
     "src/hono-base.ts",

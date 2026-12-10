@@ -4,7 +4,7 @@
 # Date: 2026-11-28T20:39:57.489Z
 
 user_name: Alex
-project_name: groot-mcp
+project_name: groot
 communication_language: English
 document_output_language: English
 output_folder: "{project-root}/_bmad-output"

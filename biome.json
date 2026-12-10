@@ -38,10 +38,6 @@
               {
                 "group": ["node:*"],
                 "message": "Use the runtime adapter in src/runtime/."
-              },
-              {
-                "group": ["@modelcontextprotocol/**"],
-                "message": "Only src/mcp/ and src/cli.ts may import the MCP SDK."
               }
             ]
           }
@@ -86,26 +82,6 @@
           "style": {
             "noRestrictedImports": "off",
             "noRestrictedGlobals": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["src/mcp/**", "src/cli.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": ["node:*"],
-                    "message": "Use the runtime adapter in src/runtime/."
-                  }
-                ]
-              }
-            }
           }
         }
       }

@@ -3,11 +3,10 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { root } from "./helpers";
 
-// The core, LSP and provider code must be transport-agnostic and runtime-agnostic.
+// The core, LSP and provider code must be front-end-agnostic and runtime-agnostic.
 const FORBIDDEN: { name: string; re: RegExp }[] = [
   { name: "cwd(", re: /\bcwd\s*\(/ },
   { name: "process.", re: /\bprocess\./ },
-  { name: "@modelcontextprotocol", re: /@modelcontextprotocol/ },
 ];
 const DIRS = ["src/core", "src/lsp", "src/providers"];
 
@@ -51,16 +50,11 @@ describe("architecture scan", () => {
     mkdirSync(probeDir, { recursive: true });
     writeFileSync(
       join(probeDir, "bad.ts"),
-      [
-        "export const a = runtime.cwd();",
-        "export const b = process.env.HOME;",
-        'import x from "@modelcontextprotocol/sdk";',
-      ].join("\n"),
+      ["export const a = runtime.cwd();", "export const b = process.env.HOME;"].join("\n"),
     );
     const hits = scan(DIRS);
-    expect(hits).toHaveLength(3);
+    expect(hits).toHaveLength(2);
     expect(hits.some((h) => h.includes("cwd("))).toBe(true);
     expect(hits.some((h) => h.includes("process."))).toBe(true);
-    expect(hits.some((h) => h.includes("@modelcontextprotocol"))).toBe(true);
   });
 });

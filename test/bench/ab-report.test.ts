@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildArm, mcpConfig } from "../../bench/ab/arms";
+import { buildArm, EMPTY_MCP_CONFIG, GROOT_SCRIPT } from "../../bench/ab/arms";
 import {
   aggregate,
   baselineTable,
@@ -104,6 +104,7 @@ describe("buildArm", () => {
     settingsPath: "/s.json",
     mcpPath: "/m.json",
     shimDir: "/shim",
+    grootDir: "/groot",
     basePath: "/usr/bin",
   };
   const common = [
@@ -132,7 +133,6 @@ describe("buildArm", () => {
     "acceptEdits",
     "--allowedTools",
     "Bash",
-    "mcp__groot",
     "--permission-prompts",
     "none",
     "--max-budget-usd",
@@ -145,34 +145,32 @@ describe("buildArm", () => {
   };
 
   test("plain arms: shim first on PATH, no guidance", () => {
-    for (const arm of ["plain", "plain+groot"] as const) {
-      expect(buildArm({ ...base, arm })).toEqual({
-        args: common,
-        env: { ...env, PATH: "/shim:/usr/bin" },
-      });
-    }
+    expect(buildArm({ ...base, arm: "plain" })).toEqual({
+      args: common,
+      env: { ...env, PATH: "/shim:/usr/bin" },
+    });
+  });
+
+  test("groot arms: the groot folder is first on PATH", () => {
+    expect(buildArm({ ...base, arm: "plain+groot" }).env.PATH).toBe("/groot:/shim:/usr/bin");
+    expect(buildArm({ ...base, arm: "rich+groot" }).env.PATH).toBe("/groot:/usr/bin");
   });
 
   test("rich arms: guidance appended, PATH untouched", () => {
-    for (const arm of ["rich", "rich+groot"] as const) {
-      expect(buildArm({ ...base, arm })).toEqual({
-        args: [...common, "--append-system-prompt", "use rg"],
-        env,
-      });
-    }
+    expect(buildArm({ ...base, arm: "rich" })).toEqual({
+      args: [...common, "--append-system-prompt", "use rg"],
+      env,
+    });
   });
 
-  test("MCP config: groot only in groot arms", () => {
-    expect(mcpConfig("plain", "/g/cli.js")).toEqual({ mcpServers: {} });
-    expect(mcpConfig("rich", "/g/cli.js")).toEqual({ mcpServers: {} });
-    expect(mcpConfig("rich+groot", "/g/cli.js")).toEqual({
-      mcpServers: {
-        groot: {
-          command: "node",
-          args: ["/g/cli.js"],
-          env: { GROOT_LOG: "error" },
-        },
-      },
-    });
+  test("no arm has an MCP server", () => {
+    expect(EMPTY_MCP_CONFIG).toEqual({ mcpServers: {} });
+  });
+
+  test("the groot script runs the built command", () => {
+    expect(GROOT_SCRIPT("/g/dist/groot.js")).toBe(
+      `#!/bin/sh\nGROOT_LOG=error exec node '/g/dist/groot.js' "$@"\n`,
+    );
+    expect(GROOT_SCRIPT("/it's/groot.js")).toContain(`node '/it'\\''s/groot.js' "$@"`);
   });
 });
