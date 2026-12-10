@@ -31,7 +31,6 @@
   },
   "type": "module",
   "bin": {
-    "groot-mcp": "dist/cli.js",
     "groot": "dist/groot.js"
   },
   "files": [
@@ -43,14 +42,13 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "bun build src/cli.ts src/groot.ts --target node --outdir dist --packages external",
+    "build": "bun build src/groot.ts --target node --outdir dist --packages external",
     "lint": "biome check .",
     "test": "bun test --parallel",
     "verify": "bun run build && bun check && bun run lint && bun run test",
     "prepack": "bun run build"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
     "typescript-6": "npm:typescript@6.0.3",
     "typescript-7": "npm:typescript@7.0.2",
     "typescript-language-server": "6.1.0",

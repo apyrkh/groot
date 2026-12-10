@@ -494,22 +494,4 @@ describe("shell fixture: the commands that came from the MCP-only tools", () => 
     expect(readFileSync(file, "utf8")).toBe(before);
     expect((await sh("def", "Store", `${file}:6`, "--no-body")).code).toBe(0);
   });
-
-  test("a cancelled call stops between names", async () => {
-    const ac = new AbortController();
-    ac.abort();
-    const out = await runShell(
-      {
-        core,
-        cwd: fx.dir,
-        version: "0.0.0",
-        exists: (p) => runtime.exists(p),
-        readText: (p) => runtime.readFile(p).catch(() => undefined),
-        realpath: (p) => runtime.realpath(p).catch(() => p),
-        signal: ac.signal,
-      },
-      ["def", "Store", "run", "--no-body"],
-    );
-    expect(out).toEqual({ stdout: "", stderr: "", code: 0 });
-  });
 });

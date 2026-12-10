@@ -9,8 +9,7 @@ import type { ShellDeps } from "./shell";
 const STRUCTURE_PROVIDER = "ts";
 
 /**
- * What `runShell` needs from the host, for one working directory (a real path). The same for
- * the `groot` bin and for the MCP server, so both run the same command the same way.
+ * What `runShell` needs from the host, for one working directory (a real path), for the `groot` bin.
  */
 export function shellDeps(
   runtime: Runtime,

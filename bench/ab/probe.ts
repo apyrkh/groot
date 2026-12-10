@@ -205,7 +205,7 @@ export function judgeProbe(
   const rich = all.includes(guidanceMarker);
   if (rich !== isRich(arm)) problems.push(`rich guidance ${rich ? "present" : "missing"}`);
   // The block (shell form) is in the copy's CLAUDE.md, and in no other arm.
-  const instr = all.includes(INSTRUCTIONS_HEADER.shell);
+  const instr = all.includes(INSTRUCTIONS_HEADER);
   if (instr !== hasInstr(arm)) problems.push(`instructions block ${instr ? "present" : "missing"}`);
   const result = main.map((r) => r.toolResult).join("\n");
   if (!result.includes("PROBE_END")) problems.push("scripted shell command did not finish");

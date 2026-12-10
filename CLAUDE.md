@@ -1,6 +1,6 @@
 # groot-mcp
 
-Low-token code navigation for CLI coding agents, by a real language server. One command line is the API: the `groot` shell command, and the same command line through the one `groot` tool of the MCP server. TypeScript strict, Bun-first, runs via `bunx` and `npx`.
+Low-token code navigation for CLI coding agents, by a real language server. One command line is the API: the `groot` shell command. TypeScript strict, Bun-first, runs via `bunx` and `npx`.
 
 ## Where things live
 
@@ -34,7 +34,7 @@ These exist after the `scaffold` item:
 
 ## Rules
 
-- **stdout:** only for MCP JSON-RPC. Log to stderr through the logger. Never use `console.log`.
+- **stdout:** carries only the answer; logs go to stderr through the logger. Never use `console.log`.
 - **Runtime APIs:** `Bun.*` and `node:*` only inside the runtime adapter.
 - **Tool output:** plain text from pure formatters, locked by golden tests. Never return raw LSP JSON.
 - **Target:** tune for medium and large repos, not tiny ones. Do not add heuristics just to save a few tokens on small outputs (see §1 "Target" in `docs/project-context.md`).
@@ -44,14 +44,14 @@ These exist after the `scaffold` item:
 
 ## Dogfood
 
-groot runs on this repo in two ways: the `groot` shell command (`node dist/groot.js …`, or `groot` when it is on PATH) and the project `.mcp.json` (server `groot`, it overrides a user-scope `groot`). The MCP server starts `node dist/cli.js` and has two tools, `groot` (one command line) and `groot_status`. Both ways take the same commands and print the same text. Build first:
+groot runs on this repo through the `groot` shell command: `node dist/groot.js …`, or `groot` when it is on PATH. Build first:
 
-- Fresh clone: run `bun install && bun run verify` once, then restart Claude Code or reconnect with `/mcp`. Without `dist/cli.js` the server fails to start.
-- After code changes: run `bun run verify` and reconnect to use the new build.
-- The block below is `skills/groot/mcp-instructions.md`. After a change of `src/guide.ts`, write both files again (`node dist/groot.js instructions > skills/groot/shell-instructions.md`, and `--mcp` for `mcp-instructions.md`) and paste the MCP form here; a test compares them.
+- Fresh clone: run `bun install && bun run verify` once. Without `dist/groot.js` the command does not run.
+- After code changes: run `bun run verify` to use the new build.
+- The block below is `skills/groot/shell-instructions.md`. After a change of `src/guide.ts`, write the file again (`node dist/groot.js instructions > skills/groot/shell-instructions.md`) and paste it here; a test compares them.
 
-## Code navigation: the `groot` MCP tool
-The `groot` tool: TypeScript and JavaScript code navigation by a real language server (CSS, HTML, JSON: outline, at, grep). Use it when you know a symbol name, in subagents too. Put one of these command lines into `command`. It is not a shell: no pipes. `rename` and `mv` write files unless `--dry-run` is given.
+## Code navigation: `groot` (on PATH)
+`groot`: TypeScript and JavaScript code navigation by a real language server (CSS, HTML, JSON: outline, at, grep). Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.
 - `groot def <name>` - the source of a function, class or type, not the whole file (instead of `cat`)
 - `groot def <name> --no-body` - only where it is defined
 - `groot def <name> <name> …` - several definitions in one call

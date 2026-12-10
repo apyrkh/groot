@@ -88,6 +88,60 @@ describe("groot bin", () => {
     expect(res.stderr).toBe("");
   });
 
+  test("exit after the answer: a server that ignores shutdown is killed, groot exits within about 3 s", () => {
+    const dir = mkdtempSync(join(tmpdir(), "groot-fake-lsp-"));
+    try {
+      const pidFile = join(dir, "pid");
+      const server = join(dir, "fake-lsp.mjs");
+      // Answers `initialize`, then null to every request; ignores `shutdown` and `exit`.
+      writeFileSync(
+        server,
+        [
+          "#!/usr/bin/env node",
+          'import { writeFileSync } from "node:fs";',
+          "writeFileSync(process.env.FAKE_PID_FILE, String(process.pid));",
+          "let buf = Buffer.alloc(0);",
+          "const send = (m) => {",
+          '  const b = Buffer.from(JSON.stringify({ jsonrpc: "2.0", ...m }));',
+          "  process.stdout.write(`Content-Length: ${b.length}\\r\\n\\r\\n`);",
+          "  process.stdout.write(b);",
+          "};",
+          'process.stdin.on("data", (c) => {',
+          "  buf = Buffer.concat([buf, c]);",
+          "  for (;;) {",
+          '    const i = buf.indexOf("\\r\\n\\r\\n");',
+          "    if (i < 0) return;",
+          "    const n = Number(/Content-Length: (\\d+)/i.exec(buf.subarray(0, i).toString())[1]);",
+          "    if (buf.length < i + 4 + n) return;",
+          "    const msg = JSON.parse(buf.subarray(i + 4, i + 4 + n).toString());",
+          "    buf = buf.subarray(i + 4 + n);",
+          "    if (msg.id === undefined) continue;",
+          '    send({ id: msg.id, result: msg.method === "initialize" ? { capabilities: { documentSymbolProvider: true } } : null });',
+          "  }",
+          "});",
+          "setInterval(() => {}, 1000);",
+          "",
+        ].join("\n"),
+        { mode: 0o755 },
+      );
+      const start = performance.now();
+      const res = spawnSync("node", [groot, "outline", "src/app.ts"], {
+        cwd: fx.dir,
+        encoding: "utf8",
+        timeout: realProcessTimeoutMs,
+        env: { ...process.env, GROOT_TS_SERVER_PATH: server, FAKE_PID_FILE: pidFile },
+      });
+      const ms = performance.now() - start;
+      expect(res.status).toBe(0);
+      expect(res.stdout).toContain("src/app.ts");
+      expect(ms).toBeLessThan(5000);
+      const pid = Number(readFileSync(pidFile, "utf8"));
+      expect(() => process.kill(pid, 0)).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("instructions prints the shipped file", () => {
     const out = run("instructions");
     expect(out.code).toBe(0);
@@ -274,8 +328,8 @@ function importers(prefix: string, count: number) {
   return ws;
 }
 
-describe("groot bin: a name used in more packages than the MCP server loads at once", () => {
-  // 30 importing packages: over the MCP budget (16 projects, 12 dependents), far under the shell's.
+describe("groot bin: a name used in more packages than a long-lived core loads at once", () => {
+  // 30 importing packages: over the long-lived budget (16 projects, 12 dependents), far under the shell's.
   const ws = importers("groot-shell-30-", 30);
 
   test("refs by name answers instead of listing a cut search", () => {

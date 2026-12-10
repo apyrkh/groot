@@ -11,7 +11,7 @@
 ## 0. One-liner
 
 `groot-mcp` is low-token **code navigation by a real language server** for CLI coding agents.
-It has one API, a command line (`groot refs <name>`), sent in a shell or over MCP ("one root interface"), backed by real language servers. (Planned, from `shell-only`, 2026-12-10: the command line is sent in a shell only, the MCP server is removed, and the package is `@apyrkh/groot`; before: sent in a shell or over MCP, package `groot-mcp`.)
+It has one API, a command line (`groot refs <name>`), sent in a shell, backed by real language servers (changed by `shell-only`, 2026-12-10; before: sent in a shell or over MCP, "one root interface"). The MCP server is removed. (Planned, from `shell-only`: the package is `@apyrkh/groot`; before: `groot-mcp`.)
 
 ### Who it is for
 
@@ -20,11 +20,11 @@ It has one API, a command line (`groot refs <name>`), sent in a shell or over MC
 
 ### Why it wins (positioning)
 
-- **Works with any MCP client.** Claude Code's built-in `LSP` tool only works inside Claude Code. (Planned, from `shell-only`, 2026-12-10: this bullet goes. groot is a shell command that any agent with a shell can call; before: "works with any MCP client".)
+- **Works for any agent with a shell.** Claude Code's built-in `LSP` tool only works inside Claude Code; groot is a shell command that any agent can call (changed by `shell-only`, 2026-12-10; before: "works with any MCP client").
 - **Fewest tokens per answer.** Compact plain-text output, grouped and truncated with counts. Competitors return raw JSON or full source.
 - **Agent-friendly addressing.** By name. A place (`<file>[:<line>[:<col>]]`) only when groot lists several matches; `at <file>:<line>` for a line. (Until `mcp-sync`: `file + line + symbol`.)
 - **Zero-config for TS/JS.** It uses the project's TypeScript when it can and falls back to a bundled server.
-- **Small, stable tool surface.** Serena has a large surface that clashes with other servers' tool names. The MCP server has two tools (`groot`, `groot_status`); the surface that grows is the command list. (Planned, from `shell-only`, 2026-12-10: "small command surface", with no MCP tools; before: "small, stable tool surface".)
+- **Small, stable tool surface.** Serena has a large surface that clashes with other servers' tool names. groot has one command line and no MCP tools; the surface that grows is the command list (changed by `shell-only`, 2026-12-10: "small command surface"; before: "small, stable tool surface", with two MCP tools).
 
 ### Landscape (for reference)
 
@@ -39,18 +39,19 @@ It has one API, a command line (`groot refs <name>`), sent in a shell or over MC
 
 | Topic | Decision |
 |---|---|
-| Positioning | Client-agnostic MCP, tested first on Claude Code (planned, from `shell-only`, 2026-12-10: a shell command for agents, tested first on Claude Code; before: client-agnostic MCP). The main KPI is safe refactors and precise answers; tokens are second. Some extra tokens are fine when they buy precision (the user's decision, 2026-12-02, after the `ab-test` data). All capabilities stay, as commands (`mcp-sync`, 2026-12-04; before: "all tools stay"); the README leads with refactors and claims token savings only where measured (A/B rerun: renames and multi-site callers) or for tool output, never for small lookups (user, 2026-12-02). A number measured on the 10 typed tools is history, not a claim. Old KPI until then: fewest tokens per answer |
+| Positioning | A shell command for agents, tested first on Claude Code (changed by `shell-only`, 2026-12-10; before: client-agnostic MCP). The main KPI is safe refactors and precise answers; tokens are second. Some extra tokens are fine when they buy precision (the user's decision, 2026-12-02, after the `ab-test` data). All capabilities stay, as commands (`mcp-sync`, 2026-12-04; before: "all tools stay"); the README leads with refactors and claims token savings only where measured (A/B rerun: renames and multi-site callers) or for tool output, never for small lookups (user, 2026-12-02). A number measured on the 10 typed tools is history, not a claim. Old KPI until then: fewest tokens per answer |
 | Target | groot does not try to beat `rg`/`tsc` on tiny repos: there, built-in CLI tools are faster and cheaper. It pays off on medium and large repos with path aliases, barrel re-exports, overloaded names and multi-file refactors. Keep formatting and heuristics simple and tune them for those cases; never add tricks to save a few tokens on tiny outputs |
 | Symbol addressing | By name; a place (`<file>[:<line>[:<col>]]`) when groot lists several matches; `at <file>:<line>` for a line. groot never picks among several matches (changed by `mcp-sync`, 2026-12-04; before: `file + line + symbol`, optional `column` / `occurrence`). One exception (planned, from `trust-fixes` `declaration-first`, owner's decision 2026-12-10; before: no exception): when the matches are exactly one top-level declaration and the rest are only members (properties, methods), groot answers with the declaration and adds a note with the members and their ready commands. Two top-level matches stay a list. Evidence: agents chose the declaration 14 of 14 times |
-| `rename` | Applies edits to disk and returns a compact summary. `--dry-run` previews. The same over MCP, through the one `groot` tool (changed by `mcp-sync`; before: the tool `lsp_rename` with `dryRun: true`). Planned, from `shell-only`, 2026-12-10: "the same over MCP" is dropped; before: the same over MCP, through the one `groot` tool |
+| `rename` | Applies edits to disk and returns a compact summary. `--dry-run` previews (changed by `shell-only`, 2026-12-10; before: the same over MCP, through the one `groot` tool; before `mcp-sync`: the tool `lsp_rename` with `dryRun: true`) |
 | LSP binary | Project's server first (`node_modules/.bin`, PATH), then the bundled default |
 | Default TS engine | `typescript-language-server` (proposed, confirmed by spike S1). From v0.2, `tsgo` for workspaces with `typescript@>=7` (S4, C8 `tsgo-engine`). From v0.6 (decided 2026-12-03, S9, D7 `tsgo-default`): `tsgo` on every workspace, from a bundled TypeScript 7 when the workspace has none; on a workspace below TS 7, diagnostics come from `typescript-language-server` with the workspace TypeScript, and a config with an option TS 7 removed gets `typescript-language-server`. `GROOT_TS_ENGINE=ts-ls` is the way back |
 | Language | TypeScript strict, Bun-first, Node fallback via a runtime adapter |
 | Distribution | npm package with `bin`. Runs via `bunx` and `npx` |
 | Package | Planned, from `shell-only` (owner's decision, 2026-12-10): package `@apyrkh/groot`, repo `apyrkh/groot`, command `groot` unchanged. Until it ships the package is `groot-mcp` and the repo is `apyrkh/groot-mcp` |
-| Output | Plain text, not JSON. 1-based `line:col`. Paths relative to the working directory (over MCP: the client's root); a path outside the workspace root is absolute (changed by `mcp-sync`; before: relative to the workspace root). Planned, from `shell-only`, 2026-12-10: "(over MCP: the client's root)" is dropped; before: with it |
-| Scope from D9 | Decided 2026-12-04 (D9): TypeScript and JavaScript only; Python and Java were frozen, and on 2026-12-05 removed by the owner's decision (D10 item 7). CSS, HTML and JSON get structure only (`outline`, `at`, `grep`; D10 item 4). The command line is the one API; the MCP server takes the same command lines through one tool, `groot` (changed by `mcp-sync`, 2026-12-04; before: "new features go to the `groot` shell command; the MCP server stays as it is"). Planned, from `shell-only`, 2026-12-10: the MCP server is removed, and the shell is the only way to send the command line; before: the MCP server takes the same command lines through one tool. This reopens the line "the CLI is not planned" by the user's decision, and replaces the D7/D8 language rules. See D9 |
-| Logging | `stderr` only. `stdout` is reserved for MCP JSON-RPC (planned, from `shell-only`, 2026-12-10: `stderr` for logs, `stdout` is the answer; before: `stdout` reserved for MCP JSON-RPC) |
+| Output | Plain text, not JSON. 1-based `line:col`. Paths relative to the working directory; a path outside the workspace root is absolute (changed by `mcp-sync`; before: relative to the workspace root; changed by `shell-only`, 2026-12-10: "(over MCP: the client's root)" is dropped) |
+| Scope from D9 | Decided 2026-12-04 (D9): TypeScript and JavaScript only; Python and Java were frozen, and on 2026-12-05 removed by the owner's decision (D10 item 7). CSS, HTML and JSON get structure only (`outline`, `at`, `grep`; D10 item 4). The command line is the one API, and the shell is the only way to send it (changed by `shell-only`, 2026-12-10; before: the MCP server took the same command lines through one tool, `groot`, by `mcp-sync`, 2026-12-04; before that: "new features go to the `groot` shell command; the MCP server stays as it is"). This reopens the line "the CLI is not planned" by the user's decision, and replaces the D7/D8 language rules. See D9 |
+| Logging | `stderr` for logs; `stdout` carries only the answer (changed by `shell-only`, 2026-12-10; before: `stdout` reserved for MCP JSON-RPC) |
+| Languages | TypeScript and JavaScript only for now; CSS, HTML and JSON keep their structure commands (owner's decision, 2026-12-10). A shell command starts a fresh language server on every call, so a language fits only when its server answers a cold call in about 1-2 s; a slower server needs a daemon decision first |
 
 ---
 
@@ -159,7 +160,7 @@ src/cli.ts: 12, 48
 ## A3. Architecture (v0.1 shape, built for Part B)
 
 ````
-MCP stdio server (tools/*)  ──►  ToolCore (resolve → sync → request → format)
+groot shell command (one process per call)  ──►  ToolCore (resolve → sync → request → format)
                                      │
                      ProviderRegistry key = (workspaceRoot, languageId)
                                      │
@@ -172,7 +173,7 @@ MCP stdio server (tools/*)  ──►  ToolCore (resolve → sync → request �
                      Runtime adapter (Bun.* | node:*): spawn, fs, which
 ````
 
-Planned, from `shell-only` (2026-12-10): the top of the sketch is the `groot` shell command, one process per call; the MCP stdio server is removed. Before: the MCP stdio server on top (the shell command is the second front end).
+Changed by `shell-only` (2026-12-10): the top of the sketch is the `groot` shell command, one process per call; the MCP stdio server is removed. Before: the MCP stdio server on top (the shell command was the second front end).
 
 ### Extension points (keep them clean; do not build them out yet)
 
@@ -192,7 +193,7 @@ Planned, from `shell-only` (2026-12-10): the top of the sketch is the `groot` sh
 
 ### Transport-agnostic core (keeps the Part B daemon + CLI option open)
 
-**Required in v0.1** (built in `lsp-core`). The MCP stdio server is only one front-end. A later CLI or daemon front-end must reuse the core unchanged. v0.1 ships no CLI and no daemon.
+**Required in v0.1** (built in `lsp-core`). The MCP stdio server was one front-end; since `shell-only` (2026-12-10) the `groot` shell command is the only one, and the core stays free of any front end. A later CLI or daemon front-end must reuse the core unchanged. v0.1 ships no CLI and no daemon.
 
 - **`ToolCore.run(name, args, { root, signal }) → { text, isError }`:** no MCP SDK types inside the core. Only the MCP front-end maps this to `tools/call`.
 - **Neutral argument spec:** each operation declares its arguments once, in one table, and they are validated against it. Since `mcp-sync` no JSON schema is derived from it: the shell front end turns a command line into these arguments, for the shell and for MCP.

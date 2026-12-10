@@ -113,6 +113,12 @@ A shell command starts a fresh language server on every call, so a language only
 - **`_bmad` config `project_name` becomes `groot`**, and the dev skill descriptions say `groot`.
 - **CLAUDE.md's title becomes `# groot`**; its dogfood block becomes the shell form (`node dist/groot.js …`), and the rule "stdout only for MCP JSON-RPC" becomes "stdout carries only the answer; logs go to stderr through the logger".
 - **`openspec/config.yaml` context** drops "stdout only for MCP" in the same way.
+- **Old token results stay as `bench/results/tokens-mcp.json`** and the new shell run is `tokens.json`. The completeness test reads recorded outputs (also of Python tasks that the script no longer runs), so it reads the old file.
+- **`checkStart` loses its `arm` parameter** and `ARMS` plan helpers lose `hasMap`: no arm has an MCP server or tool, so the check is the same for every arm. The A/B `groot` script sets `GROOT_LOG=error` itself.
+- **The `docs/project-context.md` §0 and §1 rows about MCP are made final in commit 2** (with the code that removes MCP); the rows about the package name follow in commit 3 and the D11 mark in commit 4.
+- **Two shell tests that locked `ShellDeps.signal`** (abort of a running `refs`, a cancelled call stops between names) are removed with the field; the core keeps its own `RunOptions.signal` tests.
+- **A new test for "Exit after the answer"** in `test/shell.test.ts`: a fake engine (`GROOT_TS_SERVER_PATH`) that ignores `shutdown`; `groot` exits 0 and the server process is gone.
+- **Comment in `src/lsp/server-handle.ts`** no longer names MCP clients; the 40 s value and the spec requirement stay.
 
 ## Risks / Trade-offs
 

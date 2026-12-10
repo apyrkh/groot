@@ -8,7 +8,7 @@ import { extraServers, webStructures } from "./providers/web";
 import type { Runtime } from "./runtime";
 import { allTools } from "./tools";
 
-/** The providers and the tool core, shared by the MCP server and the shell front end. */
+/** The providers and the tool core, for the shell front end. */
 export function bootCore(
   runtime: Runtime,
   logger: Logger,

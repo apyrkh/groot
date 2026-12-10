@@ -27,9 +27,8 @@ export const DEFAULT_TIMEOUTS: HandleTimeouts = {
   diagCapMs: DIAGNOSTICS_CAP_MS,
   diagSettleMs: 120,
   // Measured on hono (433 TS files): the slowest request (cold references or prepareRename
-  // on `Context`) took 1.9 s. Many MCP clients cut a tool call at 60 s (Codex CLI, Claude
-  // Desktop and other TS-SDK clients); Claude Code CLI waits much longer. 40 s plus the 15 s
-  // readiness cap stays under 60 s, so the agent gets this error, not the client's.
+  // on `Context`) took 1.9 s. A call that waits longer is stuck. 40 s plus the 15 s
+  // readiness cap stays under a minute, so the agent gets this error, not a client timeout.
   requestMs: 40_000,
   // 5 minutes: long enough that a crash loop (seconds apart) never resets the count, short
   // enough that one crash an hour does not wear the server out.

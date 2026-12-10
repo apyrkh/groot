@@ -23,9 +23,7 @@ const TEXT_SOURCES = [
   "src/core/position.ts",
   "src/shell/format.ts",
   "src/shell/grep-format.ts",
-  "src/shell/split.ts",
   "src/guide.ts",
-  "src/mcp/server.ts",
 ];
 
 /** The string and template literals of a source file: the text it can print. */

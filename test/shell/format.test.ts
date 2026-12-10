@@ -9,7 +9,6 @@ import {
   INSTRUCTIONS_BUDGET,
   INSTRUCTIONS_HEADER,
   INSTRUCTIONS_INTRO,
-  type InstructionsForm,
   renderInstructions,
 } from "../../src/guide";
 import { formatList, HELP, type ListedMatch, noSymbol, noSymbolCut } from "../../src/shell/format";
@@ -209,9 +208,8 @@ describe("the ports of the MCP-only capabilities", () => {
     ]);
   });
 
-  test("every core call carries the working directory and the cancel signal", async () => {
+  test("every core call carries the root and the working directory", async () => {
     const seen: unknown[] = [];
-    const signal = new AbortController().signal;
     const out = await runShell(
       {
         core: {
@@ -225,38 +223,11 @@ describe("the ports of the MCP-only capabilities", () => {
         exists: async (p) => p === "/w/.git" || p === "/w/src/a.ts",
         readText: async () => undefined,
         realpath: async (p) => p,
-        signal,
       },
       ["outline", "a.ts"],
     );
     expect(out.code).toBe(0);
-    expect(seen).toEqual([{ root: "/w", cwd: "/w/src", signal }]);
-  });
-
-  test("an abort stops a running refs: the cancelled error, exit 1", async () => {
-    const ac = new AbortController();
-    const running = runShell(
-      {
-        core: {
-          // As the core does: it answers `cancelled` when the signal of the call aborts.
-          run: (_tool, _args, opts) =>
-            new Promise((done) =>
-              opts.signal?.addEventListener("abort", () =>
-                done({ text: "cancelled", isError: true }),
-              ),
-            ),
-        },
-        cwd: "/w",
-        version: "0",
-        exists: async (p) => p === "/w/.git" || p === "/w/src/a.ts",
-        readText: async () => undefined,
-        realpath: async (p) => p,
-        signal: ac.signal,
-      },
-      ["refs", "a", "src/a.ts:3"],
-    );
-    setTimeout(() => ac.abort(), 20);
-    expect(await running).toEqual({ stdout: "", stderr: "cancelled", code: 1 });
+    expect(seen).toEqual([{ root: "/w", cwd: "/w/src" }]);
   });
 
   test("a place with a column: that position, with no symbol search", async () => {
@@ -428,55 +399,40 @@ describe("the list", () => {
 
 describe("the instructions block", () => {
   const read = (rel: string) => readFileSync(join(root, rel), "utf8");
-  const forms: InstructionsForm[] = ["shell", "mcp"];
-  const listLines = (block: string) => block.split("\n").filter((l) => l.startsWith("- "));
+  const block = renderInstructions();
 
-  test("groot instructions prints the shipped files (node dist/groot.js instructions [--mcp] > skills/groot/…)", async () => {
-    const shell = await fake().sh("instructions");
-    expect(shell).toEqual({ stdout: renderInstructions("shell"), stderr: "", code: 0 });
-    expect(read("skills/groot/shell-instructions.md")).toBe(renderInstructions("shell"));
-    const mcp = await fake().sh("instructions", "--mcp");
-    expect(mcp).toEqual({ stdout: renderInstructions("mcp"), stderr: "", code: 0 });
-    expect(read("skills/groot/mcp-instructions.md")).toBe(renderInstructions("mcp"));
-    golden("instructions", renderInstructions("shell"));
-    golden("instructions-mcp", renderInstructions("mcp"));
+  test("groot instructions prints the shipped file (node dist/groot.js instructions > skills/groot/shell-instructions.md)", async () => {
+    expect(await fake().sh("instructions")).toEqual({ stdout: block, stderr: "", code: 0 });
+    expect(read("skills/groot/shell-instructions.md")).toBe(block);
+    golden("instructions", block);
   });
 
-  test("the README holds the shell form verbatim, CLAUDE.md the MCP form", () => {
-    expect(read("README.md")).toContain(renderInstructions("shell"));
-    expect(read("CLAUDE.md")).toContain(renderInstructions("mcp"));
+  test("there is no MCP form: --mcp is an unknown flag", async () => {
+    const res = await fake().sh("instructions", "--mcp");
+    expect(res.code).toBe(1);
+    expect(res.stderr).toContain('unknown flag "--mcp"');
+    expect(res.stdout).toBe("");
   });
 
-  test("both forms share every list line", () => {
-    expect(listLines(renderInstructions("shell"))).toEqual(listLines(renderInstructions("mcp")));
-    expect(listLines(renderInstructions("shell"))).toHaveLength(INSTRUCTION_LINES.length);
+  test("the README and CLAUDE.md hold the block verbatim", () => {
+    expect(read("README.md")).toContain(block);
+    expect(read("CLAUDE.md")).toContain(block);
   });
 
-  test("each form: header, one intro line, one line per form, several matches, then --help last", () => {
-    for (const form of forms) {
-      const block = renderInstructions(form);
-      const lines = block.trimEnd().split("\n");
-      expect(lines[0]).toBe(INSTRUCTIONS_HEADER[form]);
-      expect(lines[1]).toBe(INSTRUCTIONS_INTRO[form]);
-      // `status` is in --help only: the block is paid for in every session.
-      for (const c of Object.keys(COMMANDS).filter((c) => c !== "instructions" && c !== "status"))
-        expect(block).toContain(`- \`groot ${c} `);
-      for (const l of lines.slice(2, -2)) expect(l).toMatch(/^- `groot [^`]+`.* - \S/);
-      expect(lines.at(-2)).toStartWith(
-        "- Several matches: groot prints one ready command per match",
-      );
-      expect(lines.at(-2)).toContain("exit code 2");
-      expect(lines.at(-1)).toBe("- `groot --help` - all options");
-      expect(block).not.toContain("groot instructions");
-      expect(encode(block).length).toBeLessThanOrEqual(INSTRUCTIONS_BUDGET);
-    }
-  });
-
-  test("the MCP intro says what the tool takes and that it writes", () => {
-    const intro = INSTRUCTIONS_INTRO.mcp;
-    for (const part of ["`command`", "not a shell", "`rename` and `mv` write files", "`--dry-run`"])
-      expect(intro).toContain(part);
-    expect(renderInstructions("mcp")).not.toContain("groot_write");
+  test("header, one intro line, one line per form, several matches, then --help last", () => {
+    const lines = block.trimEnd().split("\n");
+    expect(lines[0]).toBe(INSTRUCTIONS_HEADER);
+    expect(lines[1]).toBe(INSTRUCTIONS_INTRO);
+    expect(lines.filter((l) => l.startsWith("- "))).toHaveLength(INSTRUCTION_LINES.length);
+    // `status` is in --help only: the block is paid for in every session.
+    for (const c of Object.keys(COMMANDS).filter((c) => c !== "instructions" && c !== "status"))
+      expect(block).toContain(`- \`groot ${c} `);
+    for (const l of lines.slice(2, -2)) expect(l).toMatch(/^- `groot [^`]+`.* - \S/);
+    expect(lines.at(-2)).toStartWith("- Several matches: groot prints one ready command per match");
+    expect(lines.at(-2)).toContain("exit code 2");
+    expect(lines.at(-1)).toBe("- `groot --help` - all options");
+    expect(block).not.toContain("groot instructions");
+    expect(encode(block).length).toBeLessThanOrEqual(INSTRUCTIONS_BUDGET);
   });
 
   test("every line is a command and flags that the table knows", () => {
@@ -492,8 +448,7 @@ describe("the instructions block", () => {
   });
 
   test("no line names a tool of the old API or a path", () => {
-    for (const form of forms)
-      expect(renderInstructions(form)).not.toMatch(/lsp_|symbol_brief|groot_guide|\/Users\//);
+    expect(block).not.toMatch(/lsp_|symbol_brief|groot_guide|\/Users\//);
   });
 });
 

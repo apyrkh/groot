@@ -61,28 +61,3 @@ describe("lint rules", () => {
     expect(res.status).toBe(0);
   });
 });
-
-describe("MCP SDK import rule", () => {
-  const code =
-    'import { Server } from "@modelcontextprotocol/sdk/server/index.js";\nexport const a = Server;\n';
-
-  test("MCP SDK import in src/core fails", () => {
-    const res = lint("core", code);
-    expect(res.status).not.toBe(0);
-    expect(res.out).toContain("noRestrictedImports");
-  });
-
-  test("MCP SDK import in src/lsp and src/providers fails", () => {
-    expect(lint("lsp", code).status).not.toBe(0);
-    expect(lint("providers", code).status).not.toBe(0);
-  });
-
-  test("MCP SDK import in src/mcp passes", () => {
-    expect(lint("mcp", code).status).toBe(0);
-  });
-
-  test("node:* import in src/mcp still fails", () => {
-    const res = lint("mcp", 'import fs from "node:fs";\nexport const a = fs;\n');
-    expect(res.status).not.toBe(0);
-  });
-});

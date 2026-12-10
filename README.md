@@ -6,7 +6,7 @@
   ▀▟▙▀   I am Groot.
 ```
 
-Code navigation and safe renames for coding agents on the JS/TS web stack. A real language server answers; the agent sends one command line, in a shell or over MCP, and gets short plain text back. Smaller and more exact than `rg` + `cat`.
+Code navigation and safe renames for coding agents on the JS/TS web stack. A real language server answers; the agent sends one command line in a shell and gets short plain text back. Smaller and more exact than `rg` + `cat`.
 
 ## What an agent gets
 
@@ -52,7 +52,7 @@ panel → src/CartView.module.css:1:2 (lines 1-4)
 
 Needs Node 22+ or Bun. CI runs on Linux (Node 22 and 24); macOS is used every day; Windows is not tested.
 
-In a shell (the main way), for agents that run shell commands. A global install puts `groot` and `groot-mcp` on your PATH:
+A global install puts `groot` on your PATH:
 
 ```sh
 npm i -g groot-mcp   # or: bun add -g groot-mcp
@@ -60,20 +60,6 @@ groot --version
 ```
 
 Without an install: `npx -y -p groot-mcp groot …` or `bunx -p groot-mcp groot …`.
-
-Over MCP, in Claude Code:
-
-```sh
-claude mcp add groot -- npx -y groot-mcp
-```
-
-Any MCP client (with Bun: `"command": "bunx", "args": ["groot-mcp"]`):
-
-```json
-{ "mcpServers": { "groot": { "command": "npx", "args": ["-y", "groot-mcp"] } } }
-```
-
-The server has two tools. `groot` takes the same command line in `command` and returns the same text as the shell. `groot_status` shows the running language servers.
 
 ## Teach your agent
 
@@ -83,7 +69,7 @@ An agent uses groot only when it knows about it. `groot instructions` prints the
 groot instructions >> AGENTS.md
 ```
 
-The MCP server also sends the block, in its MCP form, as its server instructions. `groot instructions --mcp` prints that form. Both texts ship in the package as `skills/groot/shell-instructions.md` and `skills/groot/mcp-instructions.md`. The shell block:
+The same text ships in the package as `skills/groot/shell-instructions.md`. The block:
 
 ````md
 ## Code navigation: `groot` (on PATH)
@@ -113,8 +99,8 @@ The MCP server also sends the block, in its MCP form, as its server instructions
 ## How it works
 
 - **By name.** Give a symbol name. Add a place (`<file>`, `<file>:<line>` or `<file>:<line>:<col>`) only when groot lists several matches. It never guesses: it prints one ready command per match (exit code 2 in a shell).
-- **Paths** are relative to the working directory (over MCP: the client's workspace root).
-- **Server lifetime.** In a shell, each call starts the language server and stops it. Over MCP, the server stays loaded between calls and stops after 10 idle minutes.
+- **Paths** are relative to the working directory.
+- **Server lifetime.** Each call starts the language server and stops it.
 - **Writes.** `rename` and `mv` write files; `--dry-run` writes nothing. A rename that would be incomplete refuses and writes nothing.
 - `groot --help` lists every command, flag and exit code. `groot status` shows the language servers groot found.
 
@@ -128,11 +114,10 @@ groot runs the language server from your project's `node_modules`. That is as tr
 
 ## Configuration
 
-- `GROOT_LOG`: `error`, `info` or `debug`. Logs go to stderr only. Over MCP the default is `info`; in a shell, logs are off unless it is set.
+- `GROOT_LOG`: `error`, `info` or `debug`. Logs go to stderr only. Logs are off unless it is set.
 - `GROOT_TS_ENGINE`: `tsgo` (default), `ts-ls` or `vtsls` (install vtsls yourself). On a project below TypeScript 7, `check` uses `ts-ls` with the project's TypeScript.
 - `GROOT_TS_SERVER_PATH`: the binary of the TypeScript engine.
 - `GROOT_EXTRA_SERVERS=off`: never start an extra server (CSS Modules).
-- `GROOT_MAX_SERVERS` (default 8) and `GROOT_MEMORY_MB` (default: a quarter of the machine's memory): soft limits. When a new server starts, groot stops idle servers above them. `0` turns a limit off.
 
 ## Docs
 

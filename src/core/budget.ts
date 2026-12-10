@@ -37,7 +37,7 @@ export function parseServerLimits(
 
 /**
  * What one call may load: open documents per server, projects opened by one workspace-wide
- * search, files opened by the dependents step. The MCP server's values hold memory down for a
+ * search, files opened by the dependents step. The long-lived values hold memory down for a
  * process that lives for hours (repeat calls load the rest). A one-shot shell process exits
  * after one call, so it uses larger ones.
  */
@@ -47,7 +47,7 @@ export interface LoadBudget {
   dependentFiles: number;
 }
 
-/** The MCP server's budget. */
+/** The budget of a long-lived core (no front end runs one). */
 export const SERVER_LOAD: LoadBudget = { maxDocs: 50, warmProjects: 16, dependentFiles: 12 };
 
 /** The shell command's budget: one process, one call. */

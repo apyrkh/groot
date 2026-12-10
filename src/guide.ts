@@ -1,28 +1,11 @@
-import type { LanguageProvider } from "./providers/types";
-
-/**
- * The instructions block: one list of lines, two forms. The shell form is for an agent that
- * has `groot` on PATH; the MCP form is for an agent that has the groot MCP server, and is also
- * the server's `instructions`. The forms differ only in the header and the intro line.
- */
-export type InstructionsForm = "shell" | "mcp";
-
-/** Most tokens of one form (o200k_base as a proxy). */
+/** Most tokens of the block (o200k_base as a proxy). */
 export const INSTRUCTIONS_BUDGET = 620;
-/** Most characters of the server's `instructions`: some clients cut longer ones. */
-export const SERVER_INSTRUCTIONS_MAX_CHARS = 3500;
 
-export const INSTRUCTIONS_HEADER: Record<InstructionsForm, string> = {
-  shell: "## Code navigation: `groot` (on PATH)",
-  mcp: "## Code navigation: the `groot` MCP tool",
-};
+export const INSTRUCTIONS_HEADER = "## Code navigation: `groot` (on PATH)";
 
 /** What groot is and when to use it: the line under the header. */
-export const INSTRUCTIONS_INTRO: Record<InstructionsForm, string> = {
-  shell:
-    "`groot`: TypeScript and JavaScript code navigation by a real language server (CSS, HTML, JSON: outline, at, grep). Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.",
-  mcp: "The `groot` tool: TypeScript and JavaScript code navigation by a real language server (CSS, HTML, JSON: outline, at, grep). Use it when you know a symbol name, in subagents too. Put one of these command lines into `command`. It is not a shell: no pipes. `rename` and `mv` write files unless `--dry-run` is given.",
-};
+export const INSTRUCTIONS_INTRO =
+  "`groot`: TypeScript and JavaScript code navigation by a real language server (CSS, HTML, JSON: outline, at, grep). Use it when you know a symbol name, in subagents too: smaller and more exact than `rg` or `cat`.";
 
 /** One line per usage form, `` `groot <form>` - what it does ``; then several matches; `--help` last. */
 export const INSTRUCTION_LINES: readonly string[] = [
@@ -48,31 +31,10 @@ export const INSTRUCTION_LINES: readonly string[] = [
   "`groot --help` - all options",
 ];
 
-/**
- * One form of the block: `groot instructions` prints the shell form (also
- * `skills/groot/shell-instructions.md` and the README), `groot instructions --mcp` the MCP form
- * (also `skills/groot/mcp-instructions.md`).
- */
-export function renderInstructions(form: InstructionsForm): string {
-  return `${INSTRUCTIONS_HEADER[form]}
-${INSTRUCTIONS_INTRO[form]}
+/** The block: `groot instructions` prints it (also `skills/groot/shell-instructions.md`, the README and CLAUDE.md). */
+export function renderInstructions(): string {
+  return `${INSTRUCTIONS_HEADER}
+${INSTRUCTIONS_INTRO}
 ${INSTRUCTION_LINES.map((l) => `- ${l}`).join("\n")}
 `;
-}
-
-/** One line per language: its server and the official link, so an agent can look up docs and issues. */
-export function renderEngines(
-  providers: readonly Pick<LanguageProvider, "label" | "engineLinks">[],
-): string {
-  return providers
-    .map((p) => `- ${p.label}: ${p.engineLinks.map((e) => `${e.name} (${e.url})`).join(", ")}`)
-    .join("\n");
-}
-
-/** The MCP `instructions`: the MCP form, plus the servers of the languages present in the workspace. */
-export function renderServerInstructions(
-  active: readonly Pick<LanguageProvider, "label" | "engineLinks">[],
-): string {
-  const block = renderInstructions("mcp");
-  return active.length === 0 ? block : `${block}Language servers:\n${renderEngines(active)}`;
 }

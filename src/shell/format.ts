@@ -39,8 +39,8 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot mv src/utils/url.ts src/utils/path.ts
   groot status - the language servers found for this project, and where from
     groot status
-  groot instructions [--mcp] - print the block for AGENTS.md or CLAUDE.md (--mcp: for the MCP tool)
-    groot instructions --mcp
+  groot instructions - print the block for AGENTS.md or CLAUDE.md
+    groot instructions
 
 grep: JavaScript regex, not ripgrep's (no (?i), \\A, \\z); -F literal; --files: counts; tests need --tests.
 Exit 0: answer (grep with no hits prints "no hits"; check found no errors).

@@ -18,7 +18,7 @@ const STDOUT_METHODS: readonly StdoutConsoleMethod[] = [
 ];
 
 /**
- * Stdout belongs to MCP JSON-RPC. Rebinds console methods that print to stdout
+ * Stdout carries only the answer. Rebinds console methods that print to stdout
  * to `stderrConsole`, which writes to stderr (from the runtime adapter).
  */
 export function redirectConsoleToStderr(

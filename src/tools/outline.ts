@@ -291,7 +291,7 @@ export const outlineTool: ToolSpec = {
       data: {
         path: server.path,
         lines,
-        // Built on first read: the MCP server never reads data, so it pays nothing for locals.
+        // Built on first read: a caller that reads only the text pays nothing for locals.
         get nodes() {
           all ??= toNodes(raw ?? [], lines, server.provider, true);
           return all;
