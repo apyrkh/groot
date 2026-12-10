@@ -37,11 +37,12 @@ export interface Segment {
 }
 
 // A heredoc with its body: the body is text, not commands.
-const HEREDOC = /<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\2[ \t]*(?=\n|$)/g;
+// Only the delimiter and the body go; the rest of the opening line (`| groot def x`) stays.
+const HEREDOC = /<<-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\2[ \t]*(?=\n|$)/g;
 
 // Splits a shell command on unquoted separators and unquotes the words. Not a full parser.
 export function splitCommand(command: string): Segment[] {
-  const cmd = command.replace(HEREDOC, "<<HEREDOC");
+  const cmd = command.replace(HEREDOC, "$3");
   const segs: Segment[] = [];
   let words: string[] = [];
   let cur = "";
@@ -131,10 +132,12 @@ function dropRedirs(words: string[]): string[] {
       skip = false;
       continue;
     }
-    if (/^\d?(>>?|<)|^&>/.test(x)) {
-      if (/^\d?(>>?|<)$/.test(x)) skip = true;
+    // A word like `<Button` is a search pattern, not a redirection: only `<` alone is one.
+    if (/^\d*(>>?|<)$/.test(x)) {
+      skip = true;
       continue;
     }
+    if (/^\d*>>?(?!=)\S/.test(x) || /^&>/.test(x)) continue;
     out.push(x);
   }
   return out;

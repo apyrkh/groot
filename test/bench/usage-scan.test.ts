@@ -223,6 +223,14 @@ describe("heredoc and groot segments", () => {
     expect(grootShellCommands(cmd)).toEqual(["def"]);
     expect(grootSegments(cmd)[0]?.args).toEqual(["Bar"]);
   });
+  test("the rest of the heredoc opening line stays", () => {
+    const cmd = "cat <<EOF | groot def Foo\nbody\nEOF";
+    expect(grootShellCommands(cmd)).toEqual(["def"]);
+  });
+  test("a search pattern that starts with < is not a redirection", () => {
+    expect(shellSearches('rg "<Button" src')[0]?.pattern).toBe("<Button");
+    expect(shellSearches("rg x src 2>/dev/null")[0]?.pattern).toBe("x");
+  });
   test("a pipe into head, tail, rg or grep, and 2>/dev/null", () => {
     for (const f of ["head -5", "tail -n 3", "rg x", "grep x"])
       expect(grootSegments(`groot def Foo | ${f}`)[0]?.piped).toBe(true);
