@@ -1,19 +1,35 @@
 import { describe, expect, test } from "bun:test";
 import {
   checkKinds,
+  endThread,
   finishProject,
+  formatStats,
   GROOT_COMMANDS,
   grootMcpKey,
+  grootSegments,
   grootShellCommands,
   isSymbolPattern,
   newScanState,
   processLine,
+  projectMatches,
   shellCodeRead,
   shellRename,
+  shellSearches,
   shellSearchPatterns,
   shellTouchesTsJs,
+  shellTsJsReads,
   splitCommand,
 } from "../../bench/usage-scan";
+import {
+  type CallRec,
+  findLists,
+  followUps,
+  grootFiles,
+  navShares,
+  newFollowStats,
+  quantile,
+  samePath,
+} from "../../bench/usage-scan-calls";
 import { COMMANDS } from "../../src/shell/shell";
 
 describe("splitCommand", () => {
@@ -182,8 +198,8 @@ describe("processLine", () => {
     expect(s.toolCalls).toBe(7);
     expect(s.subagentCalls).toBe(1);
     expect(s.tsJsSessions).toBe(1);
-    expect(s.grootShell.refs).toEqual({ main: 1, sub: 0, err: 1 });
-    expect(s.grootShell.def).toEqual({ main: 0, sub: 1, err: 0 });
+    expect(s.grootShell.refs).toEqual({ main: 1, sub: 0, err: 1, piped: 0, devnull: 0 });
+    expect(s.grootShell.def).toEqual({ main: 0, sub: 1, err: 0, piped: 0, devnull: 0 });
     expect(s.grootShellSessions).toBe(1);
     expect(s.grootMcp).toEqual({ lsp_references: 1 });
     expect(s.reads.shell).toEqual({ calls: 1, chars: 400, whole: 1 });
@@ -198,5 +214,285 @@ describe("processLine", () => {
     const st = newScanState(Date.parse("2026-12-06T00:00:00Z"));
     processLine(use("1", "Bash", { command: "groot refs a.ts 3 foo" }), "s1", st);
     expect(finishProject(st).sessions).toBe(0);
+  });
+});
+
+describe("heredoc and groot segments", () => {
+  test("a groot command inside a heredoc is not counted", () => {
+    const cmd = "cat > notes.md <<'EOF'\nrun groot def Foo\ngroot outline a.ts\nEOF\ngroot def Bar";
+    expect(grootShellCommands(cmd)).toEqual(["def"]);
+    expect(grootSegments(cmd)[0]?.args).toEqual(["Bar"]);
+  });
+  test("a pipe into head, tail, rg or grep, and 2>/dev/null", () => {
+    for (const f of ["head -5", "tail -n 3", "rg x", "grep x"])
+      expect(grootSegments(`groot def Foo | ${f}`)[0]?.piped).toBe(true);
+    expect(grootSegments("groot def Foo | wc -l")[0]?.piped).toBe(false);
+    expect(grootSegments("groot def Foo")[0]?.piped).toBe(false);
+    expect(grootSegments("groot def Foo 2>/dev/null | head")[0]).toMatchObject({
+      piped: true,
+      devnull: true,
+    });
+    expect(grootSegments("groot def Foo 2>&1")[0]).toMatchObject({ devnull: false });
+  });
+  test("redirections are not arguments; a loop body and a path to groot count", () => {
+    expect(grootSegments("groot outline a.ts > out.txt")[0]?.args).toEqual(["a.ts"]);
+    expect(grootShellCommands("for f in a b; do groot outline $f; done")).toEqual(["outline"]);
+    expect(grootShellCommands("./node_modules/.bin/groot refs Foo")).toEqual(["refs"]);
+  });
+});
+
+describe("shell reads and searches", () => {
+  test("TS/JS reads with their files, by segment", () => {
+    expect(shellTsJsReads("cat a.ts && sed -n '1,9p' b.tsx; head -5 c.js | rg x")).toEqual([
+      { at: 0, files: ["a.ts"] },
+      { at: 1, files: ["b.tsx"] },
+      { at: 2, files: ["c.js"] },
+    ]);
+    expect(shellTsJsReads("tail -n 20 a.ts")).toEqual([{ at: 0, files: ["a.ts"] }]);
+    expect(shellTsJsReads("cat README.md; cat > a.ts <<'EOF'\nx\nEOF")).toEqual([]);
+  });
+  test("a search aimed at docs is marked", () => {
+    expect(shellSearches("rg foo docs/")[0]?.noncode).toBe(true);
+    expect(shellSearches("rg foo README.md")[0]?.noncode).toBe(true);
+    expect(shellSearches("rg -g '*.md' foo")[0]?.noncode).toBe(true);
+    expect(shellSearches("rg foo src")[0]?.noncode).toBe(false);
+    expect(shellSearches("rg -g '*.ts' foo docs")[0]?.noncode).toBe(false);
+    expect(shellSearches("rg foo a.ts")[0]?.noncode).toBe(false);
+  });
+});
+
+describe("projectMatches", () => {
+  test("groot and groot-mcp select both folder keys, and only those", () => {
+    const old = "-Users-a-b-groot-mcp";
+    const now = "-Users-a-b-groot";
+    for (const f of ["groot", "groot-mcp"]) {
+      expect(projectMatches(old, [f])).toBe(true);
+      expect(projectMatches(now, [f])).toBe(true);
+      expect(projectMatches("-Users-a-b-groot-foo", [f])).toBe(false);
+      expect(projectMatches("-Users-a-groot-b", [f])).toBe(false);
+    }
+  });
+  test("other text is a substring; no filter selects all", () => {
+    expect(projectMatches("-Users-a-usage-app", ["usage"])).toBe(true);
+    expect(projectMatches("-Users-a-other", ["usage"])).toBe(false);
+    expect(projectMatches("-Users-a-other", [])).toBe(true);
+  });
+});
+
+const LIST =
+  '3 matches for "createItem"; run one:\n' +
+  "groot def createItem src/a.ts:12   # createItem\n" +
+  "groot def createItem ../x/src/a.ts:12   # createItem\n" +
+  "groot def createItem src/b.ts:7   # Box.createItem\n";
+
+describe("findLists", () => {
+  test("the list of today's answer, and the cut form", () => {
+    expect(findLists(`cd x\n${LIST}`)).toEqual([
+      { name: "createItem", files: ["src/a.ts", "../x/src/a.ts", "src/b.ts"] },
+    ]);
+    const cut =
+      'at least 12 matches for "run"; the search was cut, so more may exist; run one:\n' +
+      "groot def run src/c.ts:1   # run\n+9 more (0 in tests): add a file, e.g. groot def run <file>\n";
+    expect(findLists(cut)).toEqual([{ name: "run", files: ["src/c.ts"] }]);
+    expect(findLists("1 match for x")).toEqual([]);
+  });
+});
+
+const rec = (items: CallRec["items"], lists: CallRec["lists"] = []): CallRec => ({
+  ts: 0,
+  items,
+  lists,
+});
+const list = { name: "createItem", files: ["src/a.ts", "src/b.ts"] };
+
+describe("followUps: lists", () => {
+  test("ran a suggested command", () => {
+    const out = newFollowStats();
+    followUps(
+      [
+        rec([{ k: "groot", cmd: "def", args: ["createItem"], files: [] }], [list]),
+        rec([{ k: "search", pattern: "other" }]),
+        rec([{ k: "groot", cmd: "def", args: ["createItem", "src/a.ts:12"], files: ["src/a.ts"] }]),
+      ],
+      out,
+    );
+    expect(out.lists).toEqual({ total: 1, ran: 1, byHand: 0, none: 0 });
+  });
+  test("read or searched by hand", () => {
+    const a = newFollowStats();
+    followUps([rec([], [list]), rec([{ k: "search", pattern: "createItem" }])], a);
+    expect(a.lists).toEqual({ total: 1, ran: 0, byHand: 1, none: 0 });
+    const b = newFollowStats();
+    followUps([rec([], [list]), rec([{ k: "read", files: ["../x/src/b.ts"] }])], b);
+    expect(b.lists.byHand).toBe(1);
+  });
+  test("nothing related, also when the related call is the fourth", () => {
+    const out = newFollowStats();
+    const other = rec([{ k: "read", files: ["src/z.ts"] }]);
+    followUps(
+      [rec([], [list]), other, other, other, rec([{ k: "read", files: ["src/a.ts"] }])],
+      out,
+    );
+    expect(out.lists).toEqual({ total: 1, ran: 0, byHand: 0, none: 1 });
+  });
+});
+
+describe("followUps: same-file read", () => {
+  const outline = (f: string): CallRec["items"][number] => ({
+    k: "groot",
+    cmd: "outline",
+    args: [f],
+    files: [f],
+  });
+  test("outline then sed -n of the same file counts; another file does not", () => {
+    const out = newFollowStats();
+    followUps(
+      [
+        rec([outline("src/a.ts")]),
+        rec([{ k: "read", files: ["./src/a.ts"] }]),
+        rec([outline("src/b.ts")]),
+        rec([{ k: "read", files: ["src/c.ts"] }]),
+      ],
+      out,
+    );
+    expect(out.sameFile.outline).toEqual({ calls: 2, known: 2, followed: 1 });
+  });
+  test("a later part of the same call counts; an earlier part does not", () => {
+    const out = newFollowStats();
+    followUps(
+      [
+        rec([outline("src/a.ts"), { k: "read", files: ["src/a.ts"] }]),
+        rec([{ k: "read", files: ["src/b.ts"] }, outline("src/b.ts")]),
+      ],
+      out,
+    );
+    expect(out.sameFile.outline).toEqual({ calls: 2, known: 2, followed: 1 });
+  });
+  test("a call without a known file is not counted as known", () => {
+    const out = newFollowStats();
+    followUps([rec([{ k: "groot", cmd: "refs", args: ["Foo"], files: [] }])], out);
+    expect(out.sameFile.refs).toEqual({ calls: 1, known: 0, followed: 0 });
+  });
+  test("files from the arguments", () => {
+    expect(grootFiles("at", ["src/a.ts:10"])).toEqual(["src/a.ts"]);
+    expect(grootFiles("grep", ["Foo", "src/a.ts", "src"])).toEqual(["src/a.ts"]);
+    expect(grootFiles("def", ["Foo", "src/a.ts:3"])).toEqual(["src/a.ts"]);
+    expect(grootFiles("outline", ["--depth", "1", "a.ts"])).toEqual(["a.ts"]);
+    expect(samePath("../src/a.ts", "x/src/a.ts")).toBe(true);
+    expect(samePath("src/a.ts", "src/b.ts")).toBe(false);
+  });
+});
+
+describe("share, durations and a synthetic session", () => {
+  test("shares of a pair and of the total", () => {
+    const s = navShares({
+      grootRead: 1,
+      grootSearch: 1,
+      grootCheck: 2,
+      oldRead: 3,
+      oldSearch: 9,
+      oldCheck: 2,
+    });
+    expect(s.read).toEqual([1, 4]);
+    expect(s.search).toEqual([1, 10]);
+    expect(s.check).toEqual([2, 4]);
+    expect(s.total).toEqual([4, 18]);
+  });
+  test("quantiles", () => {
+    expect(quantile([], 0.5)).toBeUndefined();
+    expect(quantile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.5)).toBe(6);
+    expect(quantile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.9)).toBe(9);
+  });
+
+  const useAt = (id: string, ts: string, name: string, input: object, sub = false) =>
+    JSON.stringify({
+      type: "assistant",
+      timestamp: ts,
+      ...(sub ? { isSidechain: true } : {}),
+      message: { content: [{ type: "tool_use", id, name, input }] },
+    });
+  const resultAt = (id: string, ts: string, text: string) =>
+    JSON.stringify({
+      type: "user",
+      timestamp: ts,
+      message: { content: [{ type: "tool_result", tool_use_id: id, content: text }] },
+    });
+  const run = (lines: string[][]) => {
+    const st = newScanState();
+    for (const thread of lines) {
+      for (const l of thread) processLine(l, "s1", st);
+      endThread(st);
+    }
+    return finishProject(st);
+  };
+
+  test("a session over two days: counts, shares, lists, follow-ups, durations", () => {
+    const d1 = "2026-12-05T10:00:00.000Z";
+    const d1b = "2026-12-05T10:00:01.500Z";
+    const d2 = "2026-12-06T10:00:00.000Z";
+    const s = run([
+      [
+        useAt(
+          "1",
+          d1,
+          "Bash",
+          { command: "cd x && groot def createItem 2>/dev/null | head -5" },
+          true,
+        ),
+        resultAt("1", d1b, LIST),
+        useAt("2", d1, "Bash", { command: "rg createItem src" }, true),
+        resultAt("2", d1, "src/a.ts:1: x"),
+        useAt("3", d2, "Bash", { command: "groot outline src/a.ts; sed -n '1,9p' src/a.ts" }, true),
+        resultAt("3", d2, "src/a.ts — 3 symbols"),
+        useAt("4", d2, "Read", { file_path: "src/z.ts" }, true),
+        useAt("5", d2, "Bash", { command: "bun check; rg x docs/" }, true),
+        useAt("6", d2, "Bash", { command: "groot check a.ts && groot refs Foo && echo hi" }, true),
+      ],
+      [
+        // a subagent file is its own thread: the read here is not "next" to the call above
+        useAt("7", d2, "Bash", { command: "cat src/a.ts" }, true),
+      ],
+    ]);
+    expect(s.grootShell.def).toMatchObject({ sub: 1, piped: 1, devnull: 1 });
+    expect(s.nav["2026-12-05"]).toMatchObject({ grootRead: 1, oldSearch: 1, oldRead: 0 });
+    expect(s.nav["2026-12-06"]).toEqual({
+      grootRead: 1,
+      grootSearch: 1,
+      grootCheck: 1,
+      oldRead: 3,
+      oldSearch: 0,
+      oldCheck: 1,
+    });
+    expect(s.follow.lists).toEqual({ total: 1, ran: 0, byHand: 1, none: 0 });
+    expect(s.follow.sameFile.outline).toEqual({ calls: 1, known: 1, followed: 1 });
+    expect(s.grootOnly.callSecs).toEqual([1.5]);
+    expect(s.grootOnly.segSecs).toEqual([1.5]);
+  });
+
+  test("a mixed call is left out of the durations", () => {
+    const t = "2026-12-05T10:00:00.000Z";
+    const s = run([
+      [
+        useAt("1", t, "Bash", { command: "groot def Foo; bun test" }),
+        resultAt("1", "2026-12-05T10:00:09.000Z", "x"),
+        useAt("2", t, "Bash", { command: "groot def Foo; groot outline a.ts" }),
+        resultAt("2", "2026-12-05T10:00:02.000Z", "x"),
+      ],
+    ]);
+    expect(s.grootOnly.callSecs).toEqual([2]);
+    expect(s.grootOnly.segSecs).toEqual([1]);
+  });
+
+  test("the output of the report holds counts only", () => {
+    const t = "2026-12-05T10:00:00.000Z";
+    const s = run([
+      [
+        useAt("1", t, "Bash", { command: "groot outline src/secret-name.ts" }),
+        resultAt("1", t, "secret-name — 1 symbol"),
+      ],
+    ]);
+    const text = formatStats("p", s);
+    expect(text).not.toContain("secret-name");
+    expect(text).toContain("share of TS/JS navigation");
   });
 });
