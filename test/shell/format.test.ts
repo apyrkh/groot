@@ -75,8 +75,10 @@ describe("the command table", () => {
     for (const [c, spec] of Object.entries(COMMANDS)) {
       const [usage] = usageOf(c);
       expect(usageOf(c)).toHaveLength(1);
-      // `-n` of grep has no effect, so the help leaves it out.
-      for (const f of spec.flags.filter((x) => x !== "line-number")) {
+      // `-n` of grep has no effect, and `grep --no-tests` and `def --body` ask for the
+      // default, so the help leaves them out.
+      const silent = { grep: ["line-number", "no-tests"], def: ["body"] }[c] ?? [];
+      for (const f of spec.flags.filter((x) => !silent.includes(x))) {
         const short = Object.entries(SHORT).find(([, long]) => long === f)?.[0];
         expect(`${c}: ${usage?.includes(short ? `[${short}]` : `--${f}`)}`).toBe(`${c}: true`);
       }
@@ -127,6 +129,15 @@ describe("flags", () => {
       ["def", "a", "b", "--offset", "5"],
       ["def", "a", "src/a.ts", "src/b.ts"],
       ["check", ...Array.from({ length: 21 }, (_, i) => `f${i}.ts`)],
+      ["grep", "foo", "--include=*.ts"],
+      ["grep", "foo", "--exclude", "*.test.ts"],
+      ["grep", "foo", "--exclude-dir=dist"],
+      ["grep", "foo", "src", "-g", "!*.test.*"],
+      ["grep", "foo", "--glob", "*.ts"],
+      ["grep", "foo", "--tests", "--no-tests"],
+      ["def", "a", "--body", "--no-body"],
+      ["grep", "foo", "--colour"],
+      ["refs", "foo", "--include=src"],
     ]) {
       const out = await sh(...argv);
       expect(out.code).toBe(1);
@@ -147,6 +158,16 @@ describe("flags", () => {
         args: { file: "/w/src/a.ts", line: 3, symbol: "a", offset: 30, limit: 10 },
       },
     ]);
+  });
+
+  test("def --body asks for the default: the same call as without it", async () => {
+    const { sh, calls } = fake(["/w/src/a.ts"]);
+    const out = await sh("def", "a", "src/a.ts:3", "--body");
+    expect(out.code).toBe(0);
+    expect(out.stderr).toBe("");
+    await sh("def", "a", "src/a.ts:3");
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toEqual(calls[1]);
   });
 
   test("a dry run reaches the tool; without the flag it writes", async () => {

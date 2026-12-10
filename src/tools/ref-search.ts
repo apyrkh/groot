@@ -1,5 +1,8 @@
-import type { UnsearchedFile } from "../core/dependents";
+import type { ArgSpec } from "../core/args";
+import { escapeRegExp, type UnsearchedFile } from "../core/dependents";
 import type { UnreadMentions } from "../core/mentions";
+import { isInside } from "../core/paths";
+import { splitLines } from "../core/position";
 import type { ToolContext } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
 import {
@@ -13,6 +16,35 @@ import {
 import { fileLocal } from "./enclosing";
 
 const MAX_STABLE_TRIES = 3;
+
+/** The main checkout's copy of the declaration's file (see `SymbolSearch.twins`). */
+export const twinArg: ArgSpec = { name: "twin", type: "string" };
+
+/**
+ * The declaration's position in the twin file, asked in the same server (it loaded both
+ * copies). Undefined when there is no twin, or the twin's line does not hold the name: then
+ * only the worktree's own answer is given.
+ */
+export async function twinPosition(
+  ctx: ToolContext,
+  found: Located,
+  args: Record<string, unknown>,
+): Promise<Located["params"] | undefined> {
+  if (typeof args.twin !== "string" || found.symbol === "") return undefined;
+  const doc = await found.server.handle.sync(args.twin).catch(() => undefined);
+  const line = splitLines(doc?.text ?? "")[found.pos.lspLine];
+  if (line === undefined) return undefined;
+  // The name as a whole word: `homeTitle` must not land in `homeTitleSize` on an edited line.
+  const chars = found.server.handle.provider.identifierChars ?? "\\w";
+  const word = new RegExp(`(?<![${chars}])${escapeRegExp(found.symbol)}(?![${chars}])`);
+  const character =
+    line === found.pos.lineText ? found.pos.character : (word.exec(line)?.index ?? -1);
+  if (character < 0) return undefined;
+  return {
+    textDocument: { uri: ctx.toFileUri(args.twin) },
+    position: { line: found.pos.lspLine, character },
+  };
+}
 
 export const placeKey = (p: Place) => `${p.path}:${p.line}:${p.column}`;
 
@@ -69,12 +101,38 @@ async function definitions(ctx: ToolContext, found: Located): Promise<Place[]> {
 export async function searchReferences(
   ctx: ToolContext,
   found: Located,
-  opts: { withDeclaration: boolean },
+  opts: {
+    withDeclaration: boolean;
+    /**
+     * The main checkout's copy of the declaration, in a worktree whose imports resolve to it:
+     * its references inside the root are uses of this symbol too.
+     */
+    twin?: Located["params"] | undefined;
+  },
 ): Promise<RefSearch> {
   const { handle } = found.server;
   const params = { ...found.params, context: { includeDeclaration: true } };
+  const { twin } = opts;
+  const root = twin ? await ctx.realpath(ctx.root) : "";
+  const twinRefs = async () => {
+    if (!twin) return [];
+    // A failure here costs only the uses bound to the twin, not the whole answer.
+    const raw = await handle
+      .request<LspLocation[] | null>(
+        "textDocument/references",
+        { ...twin, context: { includeDeclaration: true } },
+        ctx.signal,
+      )
+      .catch((e) => {
+        if (ctx.signal?.aborted) throw e;
+        return null;
+      });
+    return toLocations(raw)
+      .map((l) => toPlace(ctx, l))
+      .filter((p) => isInside(p.path, root));
+  };
   const ask = async () => {
-    const [raw, rawDefs] = await Promise.all([
+    const [raw, rawDefs, viaTwin] = await Promise.all([
       handle.request<LspLocation[] | null>("textDocument/references", params, ctx.signal),
       opts.withDeclaration
         ? undefined
@@ -86,15 +144,16 @@ export async function searchReferences(
               if (ctx.signal?.aborted || e instanceof RequestTimeoutError) throw e;
               return undefined;
             }),
+      twinRefs(),
     ]);
     const defs = toLocations(rawDefs as LspLocation | LspLocationLink | null).map((l) =>
       toPlace(ctx, l),
     );
     const decl = new Set(defs.map(placeKey));
     const places = sortPlaces(
-      toLocations(raw)
-        .map((l) => toPlace(ctx, l))
-        .filter((p) => !decl.has(placeKey(p))),
+      [...toLocations(raw).map((l) => toPlace(ctx, l)), ...viaTwin].filter(
+        (p) => !decl.has(placeKey(p)),
+      ),
     );
     return { places, defs };
   };

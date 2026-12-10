@@ -1,7 +1,8 @@
-import { join } from "../../core/paths";
+import { dirname, isInside, join, relative } from "../../core/paths";
 import type { Runtime } from "../../runtime";
 import { parseJsonc, stringList } from "../config-files";
 import type { DirListing } from "../types";
+import { configOwns } from "./owners";
 
 /**
  * A sibling config that holds the tests: `tsconfig.test.json`, `tsconfig.lib.node.spec.json`,
@@ -82,4 +83,57 @@ export async function isolatedTsDirs(
     );
   }
   return out;
+}
+
+/**
+ * The test configs that own a file which its nearest tsconfig.json leaves out: sibling configs
+ * whose name marks tests (`TEST_CONFIG`), not linked by `references` or `extends` of that
+ * tsconfig.json, that list their own `include` or `files` and own the file by the clear-case
+ * rules (absolute paths, by name). Empty for every other file. tsserver loads only
+ * `tsconfig.json` and `jsconfig.json`, so such a file is checked in an inferred project, with
+ * false errors. Reads the folders up to the nearest tsconfig.json and, only when that folder
+ * has a test config, the configs.
+ */
+export async function testConfigsOf(
+  runtime: Runtime,
+  root: string,
+  file: string,
+): Promise<string[]> {
+  if (!isInside(file, root)) return [];
+  let dir = dirname(file);
+  while (!(await runtime.exists(join(dir, "tsconfig.json")))) {
+    // A nearer jsconfig.json is the file's project, as tsserver picks it.
+    if (dir === root || (await runtime.exists(join(dir, "jsconfig.json")))) return [];
+    dir = dirname(dir);
+  }
+  try {
+    const names = (await runtime.readdir(dir))
+      .filter((e) => !e.isDirectory && TEST_CONFIG.test(e.name))
+      .map((e) => e.name)
+      .sort();
+    if (names.length === 0) return [];
+    const main = parseJsonc(await runtime.readFile(join(dir, "tsconfig.json")));
+    if (main === null || typeof main !== "object" || Array.isArray(main)) return [];
+    const linked = linkedConfigs(main as Record<string, unknown>);
+    const unlinked = names.filter((n) => !linked.has(n));
+    if (unlinked.length === 0) return [];
+    const rel = relative(root, file);
+    const configRel = (name: string) => relative(root, join(dir, name));
+    if (await configOwns(runtime, root, configRel("tsconfig.json"), rel)) return [];
+    const out: string[] = [];
+    for (const n of unlinked) {
+      // Only a config that names its own files: one with `extends` and no `include` would
+      // claim every file that tsconfig.json leaves out (an unclear case owns the file).
+      const cfg = parseJsonc(await runtime.readFile(join(dir, n))) as Record<
+        string,
+        unknown
+      > | null;
+      if (!Array.isArray(cfg?.include) && !Array.isArray(cfg?.files)) continue;
+      if (await configOwns(runtime, root, configRel(n), rel)) out.push(join(dir, n));
+    }
+    return out;
+  } catch {
+    // An unreadable folder or config: checked as before.
+    return [];
+  }
 }

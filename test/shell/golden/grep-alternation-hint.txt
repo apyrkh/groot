@@ -1,0 +1,3 @@
+no hits
+(in groot grep | is the alternation and \| is a literal |; try: groot grep 'mergePathX|noSuchWord' src --word)
+

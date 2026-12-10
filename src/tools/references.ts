@@ -6,7 +6,7 @@ import { isResult, locate, type Place, positionArgs, staleFiles } from "./common
 import { enclosingNames } from "./enclosing";
 import { formatReferences, type RefItem } from "./format/references";
 import { displayPath, lineAt, trailer } from "./format/shared";
-import { placeKey, searchReferences } from "./ref-search";
+import { placeKey, searchReferences, twinArg, twinPosition } from "./ref-search";
 
 export const DEFAULT_LIMIT = 100;
 /** Auto snippets: on when the total reference count is at most this. */
@@ -41,13 +41,14 @@ const referenceArgs: readonly ArgSpec[] = [
 
 export const referencesTool: ToolSpec = {
   name: "lsp_references",
-  args: [...positionArgs, ...referenceArgs],
+  args: [...positionArgs, ...referenceArgs, twinArg],
   async run(ctx, args) {
     const found = await locate(ctx, args);
     if (isResult(found)) return found;
     const { handle } = found.server;
     const search = await searchReferences(ctx, found, {
       withDeclaration: args.includeDeclaration === true,
+      twin: await twinPosition(ctx, found, args),
     });
     let places = search.places;
     const warmingMs = search.warmingMs;

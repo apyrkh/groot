@@ -117,7 +117,7 @@ describe("formatDefinition", () => {
         }),
       ));
     const long = Array.from(
-      { length: 75 },
+      { length: 95 },
       (_, i) => `  line${i} ${"x".repeat(i === 2 ? 250 : 3)}`,
     );
     test("over the cap: 60 lines, then the cut line", () =>
@@ -128,6 +128,32 @@ describe("formatDefinition", () => {
           symbol: "run",
           at,
           targets: [{ ...t("/w/a.ts", 10, 1, "function run() {"), body: body(10, long) }],
+        }),
+      ));
+    test("a little over 60 lines, up to 80: printed whole, no cut line", () => {
+      for (const n of [65, 80]) {
+        const text = formatDefinition({
+          root,
+          symbol: "run",
+          at,
+          targets: [
+            { ...t("/w/a.ts", 10, 1, "function run() {"), body: body(10, long.slice(0, n)) },
+          ],
+        });
+        expect(text.split("\n").filter((l) => l.trim().startsWith("line"))).toHaveLength(n);
+        expect(text).not.toContain("more lines");
+      }
+    });
+    test("just over the soft cap: 60 lines and a cut line that hides 21", () =>
+      expectGolden(
+        "fmt-definition-body-cap-81",
+        formatDefinition({
+          root,
+          symbol: "run",
+          at,
+          targets: [
+            { ...t("/w/a.ts", 10, 1, "function run() {"), body: body(10, long.slice(0, 81)) },
+          ],
         }),
       ));
     test("a class over the cap: the cut line offers outline", () =>
@@ -480,6 +506,24 @@ describe("formatDiagnostics", () => {
       ),
     );
   });
+
+  test("a file that was not checked: its own section, not in the clean line", () =>
+    expectGolden(
+      "fmt-diag-not-checked",
+      formatDiagnostics(
+        [
+          {
+            path: "test/a.test.ts",
+            notChecked: {
+              config: "tsconfig.test.json",
+              why: "which tsgo cannot load; run the project's own check for that config",
+            },
+          },
+          { path: "src/lib.ts", items: [] },
+        ],
+        "warning",
+      ),
+    ));
 
   test("severity all and error", () => {
     expectGolden("fmt-diag-all", formatDiagnostics([{ path: "a.ts", items: mixed }], "all"));

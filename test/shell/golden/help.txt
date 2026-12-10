@@ -33,7 +33,7 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot instructions
 
 grep: JavaScript regex, not ripgrep's (no (?i), \A, \z); -F literal; --files: counts; tests need --tests.
-Exit 0: answer (grep with no hits prints "no hits"; check found no errors).
+Exit 0: answer (grep with no hits prints "no hits"; check found no errors, or says "not checked" for a file).
 Exit 1: error, each line on stderr; with several targets the others are still answered.
 Exit 2: several matches; groot prints one ready command per match, run the right one.
 Exit 3: check listed errors on stdout; a file it could not check gives 1 instead.

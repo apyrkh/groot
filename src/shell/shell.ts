@@ -2,6 +2,7 @@ import { q } from "../core/notes";
 import { dirname, fromCwd, join, resolve } from "../core/paths";
 import { hasLongLine, LONG_LINE_CHARS } from "../core/text-files";
 import type { ToolCore, ToolResult } from "../core/tool-core";
+import { mainCheckout } from "../core/worktree";
 import { renderInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
@@ -12,14 +13,17 @@ import { HAS_LOCALS, type OutlineData } from "../tools/outline";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
 import { enclosingSymbol } from "./at";
 import {
+  alsoMembers,
   atLongLine,
   atNeedsLine,
   atTopLevel,
   checkedOnly,
   cutInFile,
+  FOREIGN_GREP_FLAGS,
   fileNotFound,
   fileWithoutName,
   flagNotTaken,
+  foreignGrepFlag,
   formatAt,
   formatList,
   HELP,
@@ -33,6 +37,7 @@ import {
   notBoth,
   notResolvedInFile,
   offsetWithSeveralNames,
+  renameMissesTwin,
   takesNoValue,
   unknownCommand,
   unknownFlag,
@@ -115,6 +120,7 @@ export const FLAGS: Record<string, FlagKind> = {
   word: "bool",
   "line-number": "bool",
   tests: "bool",
+  "no-tests": "bool",
   files: "bool",
 };
 
@@ -144,7 +150,8 @@ export const COMMANDS: Record<string, CommandSpec> = {
     required: 1,
     optional: Number.POSITIVE_INFINITY,
     usage: "groot def <name> [<place>] [<name> [<place>] …] [--no-body] [--type] [--offset N]",
-    flags: ["no-body", "type", "offset"],
+    // `--body` asks for the default: accepted, as agents bring it from `brief`.
+    flags: ["no-body", "body", "type", "offset"],
   },
   impl: {
     required: 1,
@@ -163,7 +170,18 @@ export const COMMANDS: Record<string, CommandSpec> = {
     optional: Number.POSITIVE_INFINITY,
     usage:
       "groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N]",
-    flags: ["fixed", "ignore-case", "word", "line-number", "tests", "files", "limit", "offset"],
+    // `--no-tests` asks for the default: accepted.
+    flags: [
+      "fixed",
+      "ignore-case",
+      "word",
+      "line-number",
+      "tests",
+      "no-tests",
+      "files",
+      "limit",
+      "offset",
+    ],
   },
   refs: {
     required: 1,
@@ -247,8 +265,11 @@ function parseArgv(argv: readonly string[]): Parsed | string {
       positional.push(a);
       continue;
     }
-    if (!a.startsWith("--")) return unknownFlag(a);
     const eq = a.indexOf("=");
+    const typed = eq < 0 ? a : a.slice(0, eq);
+    if (positional[0] === "grep" && FOREIGN_GREP_FLAGS.includes(typed))
+      return foreignGrepFlag(typed);
+    if (!a.startsWith("--")) return unknownFlag(a);
     const key = eq < 0 ? a.slice(2) : a.slice(2, eq);
     const kind = Object.hasOwn(FLAGS, key) ? FLAGS[key] : undefined;
     if (kind === undefined) return unknownFlag(eq < 0 ? a : a.slice(0, eq));
@@ -297,6 +318,10 @@ interface Target {
   file: string;
   line: number;
   column?: number;
+  /** The main checkout's copy of the declaration, left out of the search (see `SymbolSearch.twins`). */
+  twin?: string;
+  /** "Declaration first": the same-named members that the answer is not for. */
+  members?: Candidate[];
 }
 
 /** One candidate place of a name, before it is shown as a ready command. */
@@ -305,6 +330,8 @@ interface Candidate {
   line: number;
   name: string;
   tier: SymbolTier;
+  member: boolean;
+  topLevel: boolean;
 }
 
 type Resolved = { target: Target } | { out: ShellOutput };
@@ -315,6 +342,8 @@ interface Resolver {
   name: string;
   /** True where a later argument may be a name or a place (`def`): the error then says how to write a file. */
   fileHint?: boolean;
+  /** True for the read commands that answer for one top-level declaration among members. */
+  declarationFirst?: boolean;
   /** The ready command for one place (`path:line`). */
   command(place: string): string;
   /** A core call of this command (its root and working directory). */
@@ -346,7 +375,15 @@ function onePerFile(entries: readonly SymbolMatch[]): Candidate[] {
   for (const e of entries) {
     if (e.line === undefined) continue;
     const key = `${e.name}\0${e.file}`;
-    if (!seen.has(key)) seen.set(key, { file: e.file, line: e.line, name: e.name, tier: e.tier });
+    if (!seen.has(key))
+      seen.set(key, {
+        file: e.file,
+        line: e.line,
+        name: e.name,
+        tier: e.tier,
+        member: e.member,
+        topLevel: e.topLevel,
+      });
   }
   return [...seen.values()];
 }
@@ -355,6 +392,8 @@ function onePerFile(entries: readonly SymbolMatch[]): Candidate[] {
 interface Named {
   entries: SymbolMatch[];
   cut: boolean;
+  /** The main checkout's copy, by file of the root. */
+  twins: Map<string, string>;
 }
 
 async function symbolsNamed(r: Resolver): Promise<Named | ShellOutput> {
@@ -365,8 +404,44 @@ async function symbolsNamed(r: Resolver): Promise<Named | ShellOutput> {
   return {
     entries: (data?.exact ?? []).filter((e) => sameName(e.name, r.name)),
     cut: data?.exactCut ?? false,
+    twins: new Map((data?.twins ?? []).map((t) => [t.file, t.copy])),
   };
 }
+
+/**
+ * "Declaration first": exactly one top-level declaration, and every other candidate a member
+ * (`Filters.hiddenIds` beside the function `hiddenIds`). Any other mix stays a list. The
+ * declaration must be tier 1 (exported, not in a test): a local in a callback (`const exists`
+ * in a `test(…)` body) has no container either, and must not win over the members.
+ */
+function declarationFirst(candidates: readonly Candidate[]): { at: Target } | undefined {
+  const top = candidates.filter((c) => c.topLevel);
+  const decl = top[0];
+  if (top.length !== 1 || !decl || decl.tier !== 1) return undefined;
+  if (candidates.some((c) => !c.topLevel && !c.member)) return undefined;
+  const members = candidates.filter((c) => c.member).sort(byRank);
+  return { at: { file: decl.file, line: decl.line, members } };
+}
+
+/** The note after an answer for a declaration with same-named members. */
+function membersNote(r: Resolver, members: readonly Candidate[]): string {
+  return alsoMembers(
+    members.map((m) => ({
+      name: m.name,
+      command: r.command(q(`${fromCwd(r.deps.cwd, m.file)}:${m.line}`)),
+    })),
+    lastSegment(r.name),
+  );
+}
+
+/** A target found by name, with the main checkout's copy of its file when it was left out. */
+function withTwin(named: Named, t: Target): Target {
+  const twin = named.twins.get(t.file);
+  return twin === undefined ? t : { ...t, twin };
+}
+
+/** A `\|` whose backslash is not itself escaped (`\\|` is a literal backslash, then `|`). */
+const ESCAPED_BAR = /(?<!\\)((?:\\\\)*)\\\|/g;
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -404,8 +479,10 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
     const declared = onePerFile(named.entries.filter((e) => e.file === file));
     if (declared.length === 1) {
       const d = declared[0] as Candidate;
-      return { target: { file, line: d.line } };
+      return { target: withTwin(named, { file, line: d.line }) };
     }
+    const first = r.declarationFirst ? declarationFirst(declared) : undefined;
+    if (first) return { target: withTwin(named, { ...first.at, file }) };
     if (declared.length > 1) return { out: list(r, declared) };
   }
   // A word match cannot tell `A.run` from `B.run`: ask for the line instead of choosing.
@@ -433,7 +510,14 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
     if (!byDefinition.has(key))
       byDefinition.set(key, {
         at: { file, line: m.line, column: m.column },
-        def: { file: first.path, line: first.line, name: symbol, tier: 2 },
+        def: {
+          file: first.path,
+          line: first.line,
+          name: symbol,
+          tier: 2,
+          member: false,
+          topLevel: false,
+        },
       });
   }
   const found = [...byDefinition.values()];
@@ -497,8 +581,10 @@ async function resolveName(r: Resolver, where: string | undefined): Promise<Reso
   if (named.cut) return { out: list(r, candidates, true) };
   if (candidates.length === 1) {
     const c = candidates[0] as Candidate;
-    return { target: { file: c.file, line: c.line } };
+    return { target: withTwin(named, { file: c.file, line: c.line }) };
   }
+  const first = r.declarationFirst ? declarationFirst(candidates) : undefined;
+  if (first) return { target: withTwin(named, first.at) };
   return { out: list(r, candidates) };
 }
 
@@ -719,8 +805,12 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   }
   if (rest.length < spec.required || rest.length > spec.required + spec.optional)
     return fail(`usage: ${spec.usage}`);
-  if (p.flags.has("snippets") && p.flags.has("no-snippets"))
-    return fail(notBoth("snippets", "no-snippets"));
+  for (const [a, b] of [
+    ["snippets", "no-snippets"],
+    ["body", "no-body"],
+    ["tests", "no-tests"],
+  ] as const)
+    if (p.flags.has(a) && p.flags.has(b)) return fail(notBoth(a, b));
   if (cmd === "instructions") return answer(renderInstructions());
 
   const root = await findRoot(deps);
@@ -740,32 +830,64 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   };
   const offset = num("offset");
 
+  /**
+   * A place the agent gave, in a linked worktree: the main checkout's copy of its file when the
+   * name search left one out (see `SymbolSearch.twins`). A plain checkout only reads `.git`.
+   */
+  const placeTwin = async (r: Resolver, t: Target): Promise<Target> => {
+    if (t.twin !== undefined || (await mainCheckout(root, deps)) === undefined) return t;
+    const found = await symbolsNamed(r);
+    return "entries" in found ? withTwin(found, t) : t;
+  };
   const named = async (
     name: string,
     where: string | undefined,
     answerAt: (t: Target) => Promise<ShellOutput>,
     fileHint = false,
+    twins = false,
   ) => {
     const command = (place: string) => `groot ${cmd} ${q(name)} ${place}${flags}`;
-    const r = await resolveName({ deps, root, name, command, run: call, fileHint }, where);
-    return "out" in r ? r.out : answerAt(r.target);
+    const declarationFirst = cmd !== "impl";
+    const r: Resolver = { deps, root, name, command, run: call, fileHint, declarationFirst };
+    const found = await resolveName(r, where);
+    if ("out" in found) return found.out;
+    const target = twins && where !== undefined ? await placeTwin(r, found.target) : found.target;
+    const out = await answerAt(target);
+    const { members } = target;
+    if (out.code !== 0 || !members) return out;
+    return { ...out, stdout: `${out.stdout}${membersNote(r, members)}\n` };
   };
   /** A command with one name and an optional place, answered by one core operation. */
-  const one = (tool: string, args: Record<string, unknown> = {}) => {
+  const one = (tool: string, args: Record<string, unknown> = {}, twin = false) => {
     const [name, where] = rest as [string, string | undefined];
-    return named(name, where, (t) => run(tool, { ...at(t, lastSegment(name)), ...args }));
+    return named(
+      name,
+      where,
+      (t) =>
+        run(tool, {
+          ...at(t, lastSegment(name)),
+          ...args,
+          ...(twin && t.twin !== undefined ? { twin: t.twin } : {}),
+        }),
+      false,
+      twin,
+    );
   };
 
   switch (cmd) {
     case "refs": {
       const limit = num("limit");
       const snippets = p.flags.has("snippets") ? true : p.flags.has("no-snippets") ? false : null;
-      return one("lsp_references", {
-        ...(offset ? { offset } : {}),
-        ...(limit ? { limit } : {}),
-        ...(snippets === null ? {} : { snippets }),
-        ...(p.flags.has("declaration") ? { includeDeclaration: true } : {}),
-      });
+      return one(
+        "lsp_references",
+        {
+          ...(offset ? { offset } : {}),
+          ...(limit ? { limit } : {}),
+          ...(snippets === null ? {} : { snippets }),
+          ...(p.flags.has("declaration") ? { includeDeclaration: true } : {}),
+        },
+        true,
+      );
     }
     case "impl":
       return one("lsp_definition", { kind: "implementation", ...(offset ? { offset } : {}) });
@@ -773,7 +895,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       // A place the agent gave: the extra servers are asked too (they have no name search).
       return one("lsp_hover", rest[1] === undefined ? {} : { extra: true });
     case "brief":
-      return one("symbol_brief", { body: p.flags.has("body") });
+      return one("symbol_brief", { body: p.flags.has("body") }, true);
     case "def": {
       const groups = nameGroups(rest);
       if ("stray" in groups) return fail(fileWithoutName(q(groups.stray), spec.usage));
@@ -806,7 +928,14 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       return atCommand(deps, call, rest, p.flags.has("no-body"));
     case "grep": {
       const [pattern, ...paths] = rest as [string, ...string[]];
+      // A hint, not a rewrite: `\|\|` is a search for a literal `||`.
+      const bars = pattern.replace(ESCAPED_BAR, "$1|");
+      const alternation =
+        !p.flags.has("fixed") && bars !== pattern
+          ? `groot grep ${q(bars)}${paths.map((x) => ` ${q(x)}`).join("")}${flags}`
+          : undefined;
       return grepCommand(deps, root, pattern, paths, {
+        alternation,
         fixed: p.flags.has("fixed"),
         ignoreCase: p.flags.has("ignore-case"),
         word: p.flags.has("word"),
@@ -843,10 +972,14 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     case "rename": {
       const [from, to, where] = rest as [string, string, string | undefined];
       const command = (place: string) => `groot rename ${q(from)} ${q(to)} ${place}${flags}`;
-      const r = await resolveName({ deps, root, name: from, command, run: call }, where);
+      const resolver: Resolver = { deps, root, name: from, command, run: call };
+      const r = await resolveName(resolver, where);
       if ("out" in r) return r.out;
+      const target = where === undefined ? r.target : await placeTwin(resolver, r.target);
+      if (target.twin !== undefined)
+        return fail(renameMissesTwin(q(fromCwd(deps.cwd, target.twin))));
       return run("lsp_rename", {
-        ...at(r.target, lastSegment(from)),
+        ...at(target, lastSegment(from)),
         newName: to,
         dryRun: p.flags.has("dry-run"),
       });

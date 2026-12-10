@@ -97,7 +97,7 @@ describe("formatWorkspaceSymbol", () => {
 });
 
 describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
-  function setup(name: "single" | "monorepo", ts7 = false) {
+  function setup(name: "single" | "monorepo" | "members", ts7 = false) {
     const fx = copyFixture(name, ts7 ? { ts7: true } : {});
     const core = createToolCore({
       runtime,
@@ -129,6 +129,23 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
           expect(res.isError).toBeUndefined();
           expectGolden(`${prefix(ts7)}-mono-wsym-${name}`, res.text);
         }
+      }, 60_000);
+
+      test("members: the data says what is a member and what is top level", async () => {
+        const { call } = setup("members", ts7);
+        const res = await call({ query: "hiddenIds" });
+        const data = res.data as SymbolSearch;
+        const kinds = data.exact
+          .map((m) => `${m.name} ${m.path}:${m.line} member=${m.member} top=${m.topLevel}`)
+          .sort();
+        expect(kinds).toEqual([
+          "Filters.hiddenIds src/b.ts:2 member=true top=false",
+          "Keys.hiddenIds src/b.ts:16 member=true top=false",
+          "Prefs.hiddenIds src/b.ts:5 member=true top=false",
+          "Store.hiddenIds src/b.ts:8 member=true top=false",
+          "hiddenIds src/a.ts:3 member=false top=true",
+          "hiddenIds src/b.ts:13 member=true top=false",
+        ]);
       }, 60_000);
 
       test("monorepo: matches as data, with the TS tiers", async () => {

@@ -1,7 +1,8 @@
 import { ignoredSegment } from "../core/ignored";
-import { relative } from "../core/paths";
+import { isInside, join, relative } from "../core/paths";
 import { splitLines } from "../core/position";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
+import { mainCheckout } from "../core/worktree";
 import type { SymbolTier } from "../providers/types";
 import type { LspRange } from "./common";
 import { displayPath, trailer } from "./format/shared";
@@ -32,7 +33,14 @@ export interface SymbolMatch extends WorkspaceSymbolEntry {
   lineText: string;
   /** From `LanguageProvider.symbolTier`; 2 when the provider has none. */
   tier: SymbolTier;
+  /** The LSP kind is a method, property, field or enum member. */
+  member: boolean;
+  /** Not a member, and the server gave no container. */
+  topLevel: boolean;
 }
+
+/** LSP symbol kinds of a member: Method, Property, Field, EnumMember. */
+const MEMBER_KINDS = new Set([6, 7, 8, 22]);
 
 export interface SymbolSearch {
   /** The matches to show (cut to the limit). */
@@ -52,6 +60,42 @@ export interface SymbolSearch {
    * root with no project config, or a per-project engine had projects the warm-up left unloaded.
    */
   exactCut: boolean;
+  /**
+   * Matches left out as the main checkout's copy of a worktree file (see `dropMainCopies`):
+   * the file inside the root, and the left-out file.
+   */
+  twins: { file: string; copy: string }[];
+}
+
+/**
+ * In a linked git worktree, the language server can load a package twice: from the worktree,
+ * and from the main checkout (module resolution walks up into it). A match in the main
+ * checkout is left out when the same name is on the same line of the same file of the root:
+ * one symbol seen twice, not a second symbol.
+ */
+async function dropMainCopies(
+  ctx: ToolContext,
+  found: Pick<SymbolSearch, "entries" | "exact" | "total">,
+): Promise<SymbolSearch["twins"]> {
+  const all = [...found.entries, ...found.exact];
+  const root = await ctx.realpath(ctx.root);
+  if (all.every((m) => isInside(m.file, root))) return [];
+  const main = await mainCheckout(root, ctx);
+  if (main === undefined) return [];
+  const keys = new Set(all.map((m) => `${m.file}\0${m.line}\0${m.name}`));
+  const dropped = new Set<SymbolMatch>();
+  const twins = new Map<string, string>();
+  for (const m of all) {
+    if (isInside(m.file, root) || !isInside(m.file, main)) continue;
+    const file = join(root, relative(main, m.file));
+    if (!keys.has(`${file}\0${m.line}\0${m.name}`)) continue;
+    dropped.add(m);
+    twins.set(m.file, file);
+  }
+  found.total -= dropped.size;
+  found.entries = found.entries.filter((m) => !dropped.has(m));
+  found.exact = found.exact.filter((m) => !dropped.has(m));
+  return [...twins].map(([copy, file]) => ({ file, copy }));
 }
 
 /** The workspace symbol search without the formatting: matches as data, or an error result. */
@@ -155,6 +199,8 @@ export async function searchWorkspaceSymbols(
         file: path,
         lineText,
         tier,
+        member: MEMBER_KINDS.has(s.kind),
+        topLevel: !MEMBER_KINDS.has(s.kind) && !s.containerName,
       };
       if (isExact) exact.push(match);
       if (entries.length < limit) entries.push(match);
@@ -167,7 +213,9 @@ export async function searchWorkspaceSymbols(
     if (note) notes.push(note);
     if (space.warmingMs !== undefined) warmingMs = Math.max(warmingMs ?? 0, space.warmingMs);
   }
-  return { entries, total, notes: trailer(notes, warmingMs, ctx.oneShot), exact, exactCut };
+  const found = { entries, total, exact };
+  const twins = await dropMainCopies(ctx, found);
+  return { ...found, notes: trailer(notes, warmingMs, ctx.oneShot), exactCut, twins };
 }
 
 export const workspaceSymbolTool: ToolSpec = {

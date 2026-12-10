@@ -43,7 +43,7 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot instructions
 
 grep: JavaScript regex, not ripgrep's (no (?i), \\A, \\z); -F literal; --files: counts; tests need --tests.
-Exit 0: answer (grep with no hits prints "no hits"; check found no errors).
+Exit 0: answer (grep with no hits prints "no hits"; check found no errors, or says "not checked" for a file).
 Exit 1: error, each line on stderr; with several targets the others are still answered.
 Exit 2: several matches; groot prints one ready command per match, run the right one.
 Exit 3: check listed errors on stdout; a file it could not check gives 1 instead.
@@ -88,6 +88,23 @@ export function formatList(input: ListInput): string {
     out.push(`+${rest.length} more (${tests} in tests): add a file, e.g. ${input.narrow}`);
   }
   return `${out.join("\n")}\n`;
+}
+
+/** Members named in the note of "declaration first"; one count line says the rest. */
+export const MEMBERS_SHOWN = 3;
+
+/**
+ * The last line of an answer for a top-level declaration that has same-named members: the
+ * members in rank order, each with its ready command.
+ */
+export function alsoMembers(
+  members: readonly { name: string; command: string }[],
+  symbol: string,
+): string {
+  const parts = members.slice(0, MEMBERS_SHOWN).map((m) => `${m.name} → ${m.command}`);
+  const rest = members.length - MEMBERS_SHOWN;
+  if (rest > 0) parts.push(`+${rest} more → groot symbols ${q(symbol)}`);
+  return `also ${members.length === 1 ? "a member" : "members"}: ${parts.join("; ")}`;
 }
 
 /** A symbol as `groot at` names it. */
@@ -136,6 +153,16 @@ export function formatAt(input: AtInput): string {
   return `${out.join("\n")}\n`;
 }
 
+/** Flags of other search tools (`grep`, `rg`) that groot grep answers in its own way. */
+export const FOREIGN_GREP_FLAGS: readonly string[] = [
+  "--include",
+  "--exclude",
+  "--exclude-dir",
+  "-g",
+  "--glob",
+];
+export const foreignGrepFlag = (flag: string) =>
+  `groot grep has no ${flag}: tests are left out unless --tests, and a path narrows the search: groot grep <pattern> <path>`;
 export const unknownFlag = (flag: string) => `unknown flag "${flag}"; run groot --help`;
 export const flagNotTaken = (cmd: string, flag: string) =>
   `${cmd} does not take --${flag}; run groot --help`;
@@ -177,3 +204,6 @@ export const fileWithoutName = (file: string, usage: string) =>
   `${file} is a file with no name before it; usage: ${usage}`;
 export const checkedOnly = (symbol: string, file: string, n: number) =>
   `checked only the first ${n} matches of "${symbol}" in ${file}; give ${file}:<line>`;
+/** A rename of a worktree symbol whose uses may bind to the main checkout's copy (`twin`). */
+export const renameMissesTwin = (twin: string) =>
+  `not renamed: imports in this worktree resolve to the main checkout's copy, ${twin}, so a rename here would miss uses; install dependencies in this worktree so the package resolves here, then rename again`;

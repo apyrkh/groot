@@ -135,6 +135,11 @@ export class ServerDiagnostics {
       isOpen: (p) => this.docs.has(p),
       notify: (m, p) => client?.notify(m, p),
     };
+    if (setup?.diagnosticsCheck) {
+      const start = this.clock.now();
+      const notChecked = await setup.diagnosticsCheck(input);
+      if (notChecked) return { items: [], fresh: true, ms: this.clock.now() - start, notChecked };
+    }
     const engineLag = async (lag: (i: DiagnosticsPullInput) => Promise<boolean>) => {
       try {
         return await lag(input);

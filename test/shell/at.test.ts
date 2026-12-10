@@ -63,20 +63,20 @@ describe("enclosingSymbol", () => {
 
 describe("formatAt", () => {
   test("header with the symbol around it; a long body is cut like def's", () => {
-    const lines = Array.from({ length: 70 }, (_, i) => `  line ${i + 1}`);
+    const lines = Array.from({ length: 90 }, (_, i) => `  line ${i + 1}`);
     golden(
       "at-format",
       formatAt({
         file: "src/a.ts",
         lines: [12, 40],
-        symbol: { label: "class", name: "Store", startLine: 1, endLine: 70 },
-        body: { startLine: 1, endLine: 70, lines, members: true },
+        symbol: { label: "class", name: "Store", startLine: 1, endLine: 90 },
+        body: { startLine: 1, endLine: 90, lines, members: true },
       }) +
         formatAt({
           file: "src/a.ts",
           lines: [3],
           symbol: { label: "constructor", name: "constructor", startLine: 3, endLine: 5 },
-          parent: { label: "class", name: "Store", startLine: 1, endLine: 70 },
+          parent: { label: "class", name: "Store", startLine: 1, endLine: 90 },
           nameLine: "  constructor(readonly raw: string) {",
         }),
     );

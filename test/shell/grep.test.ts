@@ -137,6 +137,37 @@ describe("groot grep", () => {
     expect(await grep("noSuchWordAnywhere")).toEqual({ stdout: "no hits\n", stderr: "", code: 0 });
   });
 
+  test("--no-tests asks for the default: the same answer as without it", async () => {
+    const plain = await grep("mergePath");
+    expect(await grep("mergePath", "--no-tests")).toEqual(plain);
+    expect(plain.stdout).toContain("left out: add --tests");
+  });
+
+  test("no hits for a pattern with \\|: a hint with the same command and |", async () => {
+    const out = await grep("mergePathX\\|noSuchWord", "src", "-w");
+    expect(out.code).toBe(0);
+    golden("grep-alternation-hint", out.stdout);
+  });
+
+  test("\\| with hits, or with -F: no hint", async () => {
+    const ws = realpathSync(mkdtempSync(join(tmpdir(), "groot-grep-bars-")));
+    try {
+      mkdirSync(join(ws, ".git"));
+      writeFileSync(join(ws, "notes.txt"), "keep a || b here\n");
+      const hits = await sh(ws, "grep", "a \\|\\| b");
+      expect(hits.stdout).toBe(
+        "1 hit in 1 file\n-- other files --\nnotes.txt\n  1: keep a || b here\n",
+      );
+      const fixed = await sh(ws, "grep", "-F", "x\\|y");
+      expect(fixed.stdout).toBe("no hits\n");
+      // `\\|` is a literal backslash, then the alternation: nothing to suggest.
+      const escaped = await sh(ws, "grep", "x\\\\|zz");
+      expect(escaped.stdout).toBe("no hits\n");
+    } finally {
+      rmSync(ws, { recursive: true, force: true });
+    }
+  });
+
   test("a folder groot skips: its hits are counted in a note; named as a path, it is searched", async () => {
     // `git ls-files` names what the walk skips: a real work tree of its own.
     mkdirSync(join(repo, "build"));

@@ -101,10 +101,13 @@ describe("shell fixture: several matches list, never a choice", () => {
     expect(out.stdout).toStartWith("HonoRequest: ");
   });
 
-  test("a method and a function with one name list; Container.member picks the member", async () => {
-    const both = await sh("def", "run");
-    expect(both.code).toBe(2);
-    expect(both.stdout).toContain("# Job.run");
+  test("a function and a method with one name: the function, with the member in a note; Container.member picks the member", async () => {
+    const both = await sh("def", "run", "--no-body");
+    expect(both.code).toBe(0);
+    expect(both.stdout).toStartWith("run → src/run.ts:5:");
+    expect(both.stdout).toEndWith(
+      "also a member: Job.run → groot def run src/job.ts:5 --no-body\n",
+    );
     const member = await sh("def", "Job.run", "--no-body");
     expect(member.code).toBe(0);
     expect(member.stdout).toStartWith("run → src/job.ts:5:");

@@ -21,12 +21,25 @@ interface Entry {
   seq: number;
 }
 
+/**
+ * A file the engine cannot check as its own project would (see `EngineSetup.diagnosticsCheck`):
+ * it gets no diagnostics, only this reason.
+ */
+export interface NotChecked {
+  /** Absolute path of the config that the file belongs to. */
+  config: string;
+  /** Why it was not checked, after the config's name: `which <server> cannot load; …`. */
+  why: string;
+}
+
 export interface DiagnosticsResult {
   items: LspDiagnostic[];
   /** False when the cap was hit and `items` may belong to an older document version. */
   fresh: boolean;
   /** Time spent waiting. */
   ms: number;
+  /** Set when the file was not checked: `items` is then empty. */
+  notChecked?: NotChecked;
 }
 
 /**

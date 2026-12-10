@@ -83,6 +83,10 @@ export const diagnosticsTool: ToolSpec = {
         const name = displayPath(ctx.base(handle.root), path);
         try {
           const r = await handle.diagnostics(path, ctx.signal);
+          if (r.notChecked) {
+            const config = displayPath(ctx.base(handle.root), r.notChecked.config);
+            return { path: name, notChecked: { config, why: r.notChecked.why } };
+          }
           return {
             path: name,
             items: r.items.map(toDiagItem),

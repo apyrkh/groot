@@ -1,7 +1,9 @@
 import { headOf } from "./shared";
 
-/** Body lines printed at most; the rest is named in a cut line. */
+/** Body lines printed at most when a body is cut; the rest is named in a cut line. */
 export const BODY_MAX_LINES = 60;
+/** A body at most this much over `BODY_MAX_LINES` is printed whole: a cut hides more lines. */
+export const BODY_SOFT_LINES = 20;
 const BODY_LINE_MAX = 200;
 
 /** Source of a symbol: its whole range, as whole lines. */
@@ -20,14 +22,18 @@ export type NoBody = "symbol" | "library";
 
 export const bodySpan = (b: Body): string => ` (lines ${b.startLine}-${b.endLine})`;
 
-/** Body lines indented two spaces, cut at the cap with a line that says what to Read. */
+/**
+ * Body lines indented two spaces. A body over `BODY_MAX_LINES + BODY_SOFT_LINES` is cut at
+ * `BODY_MAX_LINES` with a line that says what to Read.
+ */
 export function bodyLines(b: Body): string[] {
-  const shown = b.lines.slice(0, BODY_MAX_LINES).map((l) => {
+  const total = b.endLine - b.startLine + 1;
+  const cut = total > BODY_MAX_LINES + BODY_SOFT_LINES;
+  const shown = b.lines.slice(0, cut ? BODY_MAX_LINES : total).map((l) => {
     const t = l.trimEnd();
     return t === "" ? "" : `  ${t.length > BODY_LINE_MAX ? `${headOf(t, BODY_LINE_MAX)}…` : t}`;
   });
-  const total = b.endLine - b.startLine + 1;
-  if (total > BODY_MAX_LINES) {
+  if (cut) {
     const from = b.startLine + BODY_MAX_LINES;
     shown.push(
       `  +${total - BODY_MAX_LINES} more lines → read lines ${from}-${b.endLine}${b.members ? " or groot outline" : ""}`,

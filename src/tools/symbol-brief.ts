@@ -22,7 +22,7 @@ import type { OutlineNode } from "./format/outline";
 import { clip, identifierAt, lineAt, trailer } from "./format/shared";
 import { hoverText } from "./hover";
 import { type DocumentSymbol, type SymbolInformation, toNodes } from "./outline";
-import { placeKey, searchReferences } from "./ref-search";
+import { placeKey, searchReferences, twinArg, twinPosition } from "./ref-search";
 
 /** LSP SymbolKind File and Module. */
 const FILE = 1;
@@ -47,7 +47,7 @@ function flatten(nodes: readonly OutlineNode[]): OutlineNode[] {
 
 export const symbolBriefTool: ToolSpec = {
   name: "symbol_brief",
-  args: [...positionArgs, bodyArg],
+  args: [...positionArgs, bodyArg, twinArg],
   async run(ctx, args) {
     const found = await locate(ctx, args);
     if (isResult(found)) return found;
@@ -60,7 +60,10 @@ export const symbolBriefTool: ToolSpec = {
         return undefined;
       });
 
-    const search = await searchReferences(ctx, found, { withDeclaration: false });
+    const search = await searchReferences(ctx, found, {
+      withDeclaration: false,
+      twin: await twinPosition(ctx, found, args),
+    });
     let { places } = search;
     const def = search.defs[0];
     // The first files are shown as `uses`: send those edited on disk, then ask again (as in
