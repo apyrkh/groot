@@ -36,6 +36,6 @@
 
 ## 6. Finish
 
-- [ ] 6.1 `skills/groot/shell-instructions.md` and the help text: no change needed unless a test says so; check that `groot --help` still matches its golden.
-- [ ] 6.2 `FORCE_COLOR=1 bun run verify` is green.
-- [ ] 6.3 Dogfood on this repo from `dist/groot.js`: `def`, `refs`, `check` on a test file, `grep` with `\|`; stop the language servers started.
+- [x] 6.1 `skills/groot/shell-instructions.md` and the help text: no change needed unless a test says so; check that `groot --help` still matches its golden.
+- [x] 6.2 `FORCE_COLOR=1 bun run verify` is green.
+- [x] 6.3 Dogfood on this repo from `dist/groot.js`: `def`, `refs`, `check` on a test file, `grep` with `\|`; stop the language servers started.
