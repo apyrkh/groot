@@ -303,6 +303,16 @@ describe("shell reads and searches", () => {
       { at: 2, files: ["c.js"], whole: false },
     ]);
     expect(shellTsJsReads("tail -n 20 a.ts")).toEqual([{ at: 0, files: ["a.ts"], whole: false }]);
+    // A reader piped into a range is a range read; from line 1 to the end only with `sed -n 1,Np`.
+    expect(shellTsJsReads("nl -ba a.ts | sed -n '40,80p'")).toEqual([
+      { at: 0, files: ["a.ts"], whole: false },
+    ]);
+    expect(shellTsJsReads("cat -n a.ts | head -50")).toEqual([
+      { at: 0, files: ["a.ts"], whole: false },
+    ]);
+    expect(shellTsJsReads("nl -ba a.ts | sed -n 1,400p")).toEqual([
+      { at: 0, files: ["a.ts"], whole: true },
+    ]);
     expect(shellTsJsReads("sed -n '30,60p' a.ts")).toEqual([
       { at: 0, files: ["a.ts"], whole: false },
     ]);

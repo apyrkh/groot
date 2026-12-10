@@ -196,10 +196,18 @@ function firstArgument(line: string, callee: string): string | undefined {
   const at = line.search(new RegExp(`(?<![\\w$.])${escapeRegExp(callee)}\\s*\\(`));
   if (at < 0) return undefined;
   let depth = 0;
+  let quote = "";
   const start = line.indexOf("(", at + callee.length) + 1;
   for (let c = start; c < line.length; c++) {
     const ch = line[c] as string;
-    if ("([{".includes(ch)) depth++;
+    // A comma or a bracket inside a string is not the end of the argument.
+    if (quote) {
+      if (ch === "\\") c++;
+      else if (ch === quote) quote = "";
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if ("([{".includes(ch)) depth++;
     else if (")]}".includes(ch)) depth--;
     if (depth < 0) return undefined;
     if (ch === "," && depth === 0) {
@@ -228,34 +236,86 @@ export function tsOutlineTest(sym: OutlineSymbol): string | undefined {
   return `${callee}(${title})`;
 }
 
-/** `export` before a declaration keyword and a name: `export default async function f`. */
+/**
+ * `export` before a declaration keyword and a name (`export default async function f`), or
+ * before a destructuring `const` (`export const { a, b } = obj`).
+ */
 const EXPORT_DECLARATION =
-  /^\s*export\s+(default\s+)?(?:(?:declare|abstract|async)\s+)*(?:const|let|var|function|class|interface|type|enum|namespace|module)\s*\*?\s*[\p{L}_$]/u;
+  /^\s*export\s+(default\s+)?(?:(?:declare|abstract|async)\s+)*(?:(?:const|let|var|class|interface|type|enum|namespace|module)\s+[\p{L}_$]|function\s*\*?\s*[\p{L}_$]|(?:const|let|var)\s*[{[])/u;
 /** `export {` or `export type {`: a list, or a re-export when `from` follows the `}`. */
 const EXPORT_LIST = /^\s*export\s+(?:type\s+)?\{/;
 /** `export *` or `export * as ns`: always a re-export. */
 const EXPORT_STAR = /^\s*export\s+\*/;
 /** `export default name;` (not a declaration). */
 const EXPORT_DEFAULT_NAME = /^\s*export\s+default\s+([\p{L}_$][\p{L}\p{N}_$]*)\s*;?\s*$/u;
+/** Any other `export default …`: an anonymous function or class, or an expression. */
+const EXPORT_DEFAULT_OTHER = /^\s*export\s+default\s+(.*?)\s*;?\s*$/;
 const DECLARATION_WORD =
   /^(?:async|abstract|declare|function|class|interface|type|enum|namespace|module|const|let|var)$/;
+/** A CommonJS export: `module.exports =`, `exports.x =`. */
+const COMMONJS_EXPORT = /^\s*(?:module\.exports\b|exports\s*[.[])/;
 /** Lines one export statement may span. */
 const EXPORT_LINES = 50;
 
 /**
+ * For each line, true when the line starts in code, not inside a block comment or a template
+ * string. Strings, line comments and `${…}` in templates are followed; regex literals are not.
+ */
+function codeLineStarts(lines: readonly string[]): boolean[] {
+  const out: boolean[] = [];
+  let comment = false;
+  // Open contexts: the file, templates, and `${` inside templates (with their brace depth).
+  const ctx: { template: boolean; depth: number }[] = [{ template: false, depth: 0 }];
+  for (const line of lines) {
+    out.push(!comment && !(ctx.at(-1) as { template: boolean }).template);
+    for (let c = 0; c < line.length; c++) {
+      const ch = line[c] as string;
+      const top = ctx.at(-1) as { template: boolean; depth: number };
+      if (comment) {
+        if (ch === "*" && line[c + 1] === "/") {
+          comment = false;
+          c++;
+        }
+      } else if (top.template) {
+        if (ch === "\\") c++;
+        else if (ch === "`") ctx.pop();
+        else if (ch === "$" && line[c + 1] === "{") {
+          ctx.push({ template: false, depth: 0 });
+          c++;
+        }
+      } else if (ch === "/" && line[c + 1] === "/") break;
+      else if (ch === "/" && line[c + 1] === "*") {
+        comment = true;
+        c++;
+      } else if (ch === '"' || ch === "'") {
+        // A string ends on its line.
+        for (c++; c < line.length && line[c] !== ch; c++) if (line[c] === "\\") c++;
+      } else if (ch === "`") ctx.push({ template: true, depth: 0 });
+      else if (ch === "{") top.depth++;
+      else if (ch === "}") {
+        if (top.depth === 0 && ctx.length > 1) ctx.pop();
+        else top.depth--;
+      }
+    }
+  }
+  return out;
+}
+
+/**
  * Export data of a TS/JS file from its lines: declarations with `export`, `export { … }` lists,
- * `export default <name>`, and re-exports (`export *`, `export { … } from`), also over several
- * lines. Block comments and template strings are not skipped (a rare false mark). CommonJS
- * exports are not read.
+ * `export default <name>`, other default exports, and re-exports (`export *`, `export { … }
+ * from`), also over several lines. Lines inside block comments and template strings are skipped.
+ * CommonJS exports are not read; a file that has only those says so.
  */
 export function tsOutlineExports(lines: readonly string[]): OutlineExports {
   const declared = new Map<number, boolean>();
-  const named: { name: string; alias?: string; isDefault?: boolean }[] = [];
+  const named: OutlineExports["named"][number][] = [];
   const reexports: { line: number; endLine: number; text: string }[] = [];
   const statementLines = new Set<number>();
+  const code = codeLineStarts(lines);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] as string;
-    if (!line.includes("export")) continue;
+    if (!line.includes("export") || !code[i]) continue;
     const decl = EXPORT_DECLARATION.exec(line);
     if (decl) {
       declared.set(i, decl[1] !== undefined);
@@ -263,8 +323,14 @@ export function tsOutlineExports(lines: readonly string[]): OutlineExports {
     }
     const byName = EXPORT_DEFAULT_NAME.exec(line);
     if (byName && !DECLARATION_WORD.test(byName[1] as string)) {
-      named.push({ name: byName[1] as string, isDefault: true });
+      named.push({ name: byName[1] as string, isDefault: true, line: i });
       statementLines.add(i);
+      continue;
+    }
+    const other = EXPORT_DEFAULT_OTHER.exec(line);
+    if (other) {
+      // The servers name such a symbol `default`, when they list one at all.
+      named.push({ name: "default", isDefault: true, line: i, text: `default ${other[1]}` });
       continue;
     }
     const list = EXPORT_LIST.test(line);
@@ -296,10 +362,18 @@ export function tsOutlineExports(lines: readonly string[]): OutlineExports {
         );
       if (!m) continue;
       const alias = m[2];
-      if (alias === "default") named.push({ name: m[1] as string, isDefault: true });
-      else named.push({ name: m[1] as string, ...(alias ? { alias } : {}) });
+      if (alias === "default") named.push({ name: m[1] as string, isDefault: true, line: i });
+      else named.push({ name: m[1] as string, ...(alias ? { alias } : {}), line: i });
     }
     i = end;
   }
-  return { declared, named, reexports, statementLines };
+  const commonjs = lines.some((l, i) => code[i] === true && COMMONJS_EXPORT.test(l));
+  const none = declared.size + named.length + reexports.length === 0;
+  return {
+    declared,
+    named,
+    reexports,
+    statementLines,
+    ...(none && commonjs ? { unread: "CommonJS exports are not read" } : {}),
+  };
 }

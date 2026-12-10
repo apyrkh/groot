@@ -833,7 +833,8 @@ async function outlineCommand(
       continue;
     }
     const data = res.data as OutlineData | undefined;
-    if (several && exports && data?.exports === 0) {
+    // A file with exports groot does not read keeps its section, which says so.
+    if (several && exports && data?.exports === 0 && !data.exportsUnread) {
       noExports++;
       continue;
     }

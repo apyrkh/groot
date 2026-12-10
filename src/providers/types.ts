@@ -216,12 +216,24 @@ export interface OutlineSymbol {
 export interface OutlineExports {
   /** Lines that declare a symbol as exported; true for the default export. */
   declared: ReadonlyMap<number, boolean>;
-  /** Names exported by a statement of their own (a list, a default by name), with an alias. */
-  named: readonly { name: string; alias?: string; isDefault?: boolean }[];
+  /**
+   * Names exported by a statement of their own (a list, a default by name, an anonymous default
+   * named `default`), with an alias, the statement's first line, and the entry text to show when
+   * no top-level symbol has the name (an imported name, an expression).
+   */
+  named: readonly {
+    name: string;
+    alias?: string;
+    isDefault?: boolean;
+    line: number;
+    text?: string;
+  }[];
   /** Statements that export from another file: first and last line, the text after `export`. */
   reexports: readonly { line: number; endLine: number; text: string }[];
   /** Every line of an export statement (a list, a default by name, a re-export). */
   statementLines: ReadonlySet<number>;
+  /** Exports of the file that this data leaves out, said where it shows no exports. */
+  unread?: string;
 }
 
 /**

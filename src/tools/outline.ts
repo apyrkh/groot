@@ -76,6 +76,8 @@ export interface OutlineData {
   entries: number;
   /** Exported top-level symbols and re-exports of the file. */
   exports: number;
+  /** Exports that the provider does not read (see `OutlineExports.unread`). */
+  exportsUnread?: string;
 }
 
 /** Label of a test entry (see `LanguageProvider.outlineTest`): printed as its name alone. */
@@ -234,6 +236,8 @@ export function toNodes(
 
 /** Longest re-export statement shown; a longer one is cut with `…`. */
 const REEXPORT_MAX = 120;
+const cut = (text: string) =>
+  text.length > REEXPORT_MAX ? `${text.slice(0, REEXPORT_MAX)}…` : text;
 
 /**
  * Top-level nodes with the provider's export data: exported symbols marked, the servers' own
@@ -244,6 +248,7 @@ export function withExports(
   exp: OutlineExports | undefined,
 ): OutlineNode[] {
   if (!exp) return [...nodes];
+  const used = new Set<OutlineExports["named"][number]>();
   const marked = nodes
     .filter((n) => !exp.statementLines.has(n.line - 1))
     .map((n): OutlineNode => {
@@ -251,23 +256,36 @@ export function withExports(
       if (byLine !== undefined) return { ...n, exported: byLine ? "default" : "export" };
       const named = exp.named.find((x) => x.name === n.name);
       if (!named) return n;
+      used.add(named);
+      // A symbol the server named for an anonymous default: shown as the statement, as written.
+      if (named.text !== undefined) return { ...n, label: REEXPORT_LABEL, name: cut(named.text) };
       return {
         ...n,
         exported: named.isDefault ? "default" : "export",
         ...(named.alias ? { alias: named.alias } : {}),
       };
     });
-  const reexports = exp.reexports.map(
-    (r): OutlineNode => ({
-      line: r.line + 1,
-      startLine: r.line + 1,
-      endLine: r.endLine + 1,
-      label: REEXPORT_LABEL,
-      name: r.text.length > REEXPORT_MAX ? `${r.text.slice(0, REEXPORT_MAX)}…` : r.text,
-      children: [],
-    }),
-  );
-  return [...marked, ...reexports].sort((a, b) => a.line - b.line);
+  const entry = (line: number, endLine: number, text: string): OutlineNode => ({
+    line: line + 1,
+    startLine: line + 1,
+    endLine: endLine + 1,
+    label: REEXPORT_LABEL,
+    name: cut(text),
+    children: [],
+  });
+  const reexports = exp.reexports.map((r) => entry(r.line, r.endLine, r.text));
+  // A name with no top-level symbol (an import exported again, an expression): an entry of its own.
+  const others = exp.named
+    .filter((x) => !used.has(x))
+    .map((x) =>
+      entry(
+        x.line,
+        x.line,
+        x.text ??
+          (x.isDefault ? `default ${x.name}` : x.alias ? `${x.name} as ${x.alias}` : x.name),
+      ),
+    );
+  return [...marked, ...reexports, ...others].sort((a, b) => a.line - b.line);
 }
 
 /** Nodes of groot's own parse as outline nodes: no label, the name is the whole entry. */
@@ -349,8 +367,10 @@ export const outlineTool: ToolSpec = {
       file: displayPath(ctx.base(server.handle.root), server.path),
       nodes,
       depth,
-      testsAnyDepth: asked === undefined,
+      // A depth asked for to see more (the `--depth N` hint) keeps every test entry.
+      testsAnyDepth: asked === undefined || asked >= OUTLINE_DEFAULT_DEPTH,
       exportsOnly,
+      exportsUnread: exp?.unread,
       notes: trailer([], server.warmingMs, ctx.oneShot),
     });
     return {
@@ -360,6 +380,7 @@ export const outlineTool: ToolSpec = {
         lines,
         entries: out.entries,
         exports: nodes.filter((n) => n.exported !== undefined || n.label === REEXPORT_LABEL).length,
+        ...(exp?.unread ? { exportsUnread: exp.unread } : {}),
         // Built on first read: a caller that reads only the text pays nothing for locals.
         get nodes() {
           all ??= withExports(toNodes(raw ?? [], lines, server.provider, true), exp);

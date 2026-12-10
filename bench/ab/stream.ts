@@ -84,7 +84,7 @@ export function grootShellLine(command: string): string | undefined {
   return /^groot(?:\s|$)/.test(rest) ? rest : undefined;
 }
 
-/** The parts of a shell line split at `&&`, `||` and `;` outside quotes. */
+/** The parts of a shell line split at `&&`, `||`, `;` and new lines outside quotes. */
 function shellParts(command: string): string[] {
   const out: string[] = [];
   let cur = "";
@@ -92,22 +92,30 @@ function shellParts(command: string): string[] {
   for (let i = 0; i < command.length; i++) {
     const c = command[i] as string;
     if (quote) {
+      if (c === "\\" && quote === '"') {
+        cur += c + (command[i + 1] ?? "");
+        i++;
+        continue;
+      }
       if (c === quote) quote = "";
       cur += c;
+    } else if (c === "\\") {
+      cur += c + (command[i + 1] ?? "");
+      i++;
     } else if (c === "'" || c === '"') {
       quote = c;
       cur += c;
-    } else if (c === ";" || ((c === "&" || c === "|") && command[i + 1] === c)) {
+    } else if (c === ";" || c === "\n" || ((c === "&" || c === "|") && command[i + 1] === c)) {
       out.push(cur);
       cur = "";
-      if (c !== ";") i++;
+      if (c !== ";" && c !== "\n") i++;
     } else cur += c;
   }
   out.push(cur);
   return out.map((x) => x.trim()).filter((x) => x !== "");
 }
 
-/** Every `groot` command of a shell line chained with `&&`, `||` or `;`, in order. */
+/** Every `groot` command of a shell line chained with `&&`, `||`, `;` or a new line, in order. */
 export function grootShellLines(command: string): string[] {
   return shellParts(command).flatMap((part) => grootShellLine(part) ?? []);
 }

@@ -46,6 +46,8 @@ export interface OutlineInput {
   testsAnyDepth?: boolean;
   /** Only the exported top-level entries and the re-exports (`--exports`). */
   exportsOnly?: boolean;
+  /** Exports that the provider does not read, said when the file shows none. */
+  exportsUnread?: string | undefined;
   notes?: readonly string[];
 }
 
@@ -91,7 +93,8 @@ export function outlineText(input: OutlineInput): OutlineText {
     const nodes = input.nodes.filter(isExport).map((n) => ({ ...n, children: [] }));
     const out = outlineText({ ...input, nodes, depth: 1, exportsOnly: false });
     const k = nodes.length;
-    const head = `${input.file} — ${k === 0 ? "no exports" : `${k} export${k === 1 ? "" : "s"}`}`;
+    const none = input.exportsUnread ? `no exports found (${input.exportsUnread})` : "no exports";
+    const head = `${input.file} — ${k === 0 ? none : `${k} export${k === 1 ? "" : "s"}`}`;
     return { text: [head, ...out.text.split("\n").slice(1)].join("\n"), entries: out.entries };
   }
   const { depth } = input;
@@ -127,7 +130,14 @@ export function outlineText(input: OutlineInput): OutlineText {
       const names = [entryText(n)];
       while (leaf(n)) {
         const next = nodes[i + 1];
-        if (!next || next.line !== n.line || next.label !== n.label || !leaf(next)) break;
+        if (
+          !next ||
+          next.line !== n.line ||
+          next.label !== n.label ||
+          next.exported !== n.exported ||
+          !leaf(next)
+        )
+          break;
         names.push(`${next.name}${next.alias ? ` as ${next.alias}` : ""}`);
         hidden += level >= depth ? count(next.children) : 0;
         i++;

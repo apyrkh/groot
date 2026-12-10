@@ -172,6 +172,8 @@ describe("test entries", () => {
       'it(name + " computed")',
     );
     expect(tsOutlineTest(sym("describe() callback", "  describe("))).toBe("describe(…)");
+    // A comma inside a string is not the end of the first argument.
+    expect(tsOutlineTest(sym("it() callback", '  it("x, " + y, () => {'))).toBe('it("x, " + y)');
     const title = `"${"t".repeat(158)}"`;
     const cut = `it(${title.slice(0, 100)}…)`;
     // tsgo cuts the name and drops its end; typescript-language-server keeps `) callback`.
@@ -545,12 +547,13 @@ describe("tsOutlineExports", () => {
       [0, false],
       [1, true],
       [2, false],
+      [11, false],
     ]);
     expect(e.named).toEqual([
-      { name: "parse" },
-      { name: "format", alias: "fmt" },
-      { name: "b", isDefault: true },
-      { name: "Store", isDefault: true },
+      { name: "parse", line: 5 },
+      { name: "format", alias: "fmt", line: 5 },
+      { name: "b", isDefault: true, line: 5 },
+      { name: "Store", isDefault: true, line: 10 },
     ]);
     expect(e.reexports).toEqual([{ line: 3, endLine: 3, text: "type { T } from './t'" }]);
     expect([...e.statementLines]).toEqual([3, 5, 6, 7, 8, 9, 10]);
@@ -578,8 +581,49 @@ describe("tsOutlineExports", () => {
     expect(e.named).toEqual([]);
   });
 
-  test("CommonJS is not export data", () => {
+  test("a name that starts with a keyword is a default by name, not a declaration", () => {
+    const e = exp("const typeDefs = 1;\nexport default typeDefs;");
+    expect(e.declared.size).toBe(0);
+    expect(e.named).toEqual([{ name: "typeDefs", isDefault: true, line: 1 }]);
+  });
+
+  test("anonymous and expression defaults are named `default`, with the text to show", () => {
+    const e = exp(
+      "export default function () {}\nexport default class {}\nexport default defineConfig({",
+    );
+    expect(e.named).toEqual([
+      { name: "default", isDefault: true, line: 0, text: "default function () {}" },
+      { name: "default", isDefault: true, line: 1, text: "default class {}" },
+      { name: "default", isDefault: true, line: 2, text: "default defineConfig({" },
+    ]);
+  });
+
+  test("lines in block comments and template strings are not export data", () => {
+    const e = exp(
+      [
+        "/*",
+        "export const inComment = 1;",
+        "*/",
+        "const src = `",
+        'export * from "./x";',
+        "export { hidden };",
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: the source text of a template
+        "${`export const nested = 1;`}",
+        "export const stillInside = 1;",
+        "`;",
+        'const s = "`"; // `',
+        "export const real = 1;",
+      ].join("\n"),
+    );
+    expect([...e.declared]).toEqual([[10, false]]);
+    expect(e.named).toEqual([]);
+    expect(e.reexports).toEqual([]);
+  });
+
+  test("CommonJS is not export data; a file with only CommonJS exports says so", () => {
     const e = exp("function run() {}\nmodule.exports = { run };\nexports.x = 1;");
     expect(e.declared.size + e.named.length + e.reexports.length).toBe(0);
+    expect(e.unread).toBe("CommonJS exports are not read");
+    expect(exp("export const a = 1;\nexports.x = 1;").unread).toBeUndefined();
   });
 });

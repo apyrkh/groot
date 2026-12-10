@@ -368,7 +368,8 @@ const WHOLE_READERS = new Set(["cat", "nl", "bat", "less"]);
 // `whole`: the file from its first line (`cat`, `nl`, `sed -n 1,Np`); else a part of it.
 export function shellTsJsReads(cmd: string): { at: number; files: string[]; whole: boolean }[] {
   const out: { at: number; files: string[]; whole: boolean }[] = [];
-  splitCommand(cmd).forEach((s, at) => {
+  const segs = splitCommand(cmd);
+  segs.forEach((s, at) => {
     if (s.sep === "|") return;
     const w = dropRedirs(head(s.words));
     const name = w[0] as string;
@@ -376,7 +377,15 @@ export function shellTsJsReads(cmd: string): { at: number; files: string[]; whol
     if (!READERS.has(name) && !sed) return;
     const args = w.slice(1).filter((x) => !x.startsWith("-") && !/^\d+$/.test(x));
     const files = (sed ? args.slice(1) : args).filter(isTsJsFile);
-    const whole = WHOLE_READERS.has(name) || (sed && SED_FROM_TOP.test(args[0] ?? ""));
+    // `nl -ba a.ts | sed -n 40,80p`: the pipe reads a part of the file.
+    const next = segs[at + 1];
+    const piped = next?.sep === "|" ? dropRedirs(head(next.words)) : [];
+    const cut = piped[0] === "sed" || piped[0] === "head" || piped[0] === "tail";
+    const fromTop =
+      piped[0] === "sed" && SED_FROM_TOP.test(piped.filter((x) => !x.startsWith("-"))[1] ?? "");
+    const whole = cut
+      ? fromTop
+      : WHOLE_READERS.has(name) || (sed && SED_FROM_TOP.test(args[0] ?? ""));
     if (files.length > 0) out.push({ at, files, whole });
   });
   return out;

@@ -23,7 +23,7 @@ With `--exports`, each file SHALL list only its exported top-level symbols and i
 - **THEN** the output is `src/main.ts — no exports`
 
 ### Requirement: Test entries
-A provider MAY mark symbols as test entries (a test, a group of tests or a test hook), with a shown name. A test entry SHALL be printed with its name alone (no label word) and with its range in place of its line: `<start>-<end>  <name>`. When `--depth` is not given, a test entry SHALL be listed at any depth when its parent is listed; its other children follow the depth. When `--depth` is given, it SHALL hold for every entry.
+A provider MAY mark symbols as test entries (a test, a group of tests or a test hook), with a shown name. A test entry SHALL be printed with its name alone (no label word) and with its range in place of its line: `<start>-<end>  <name>`. When `--depth` is not given, or is 2 (the default) or more, a test entry SHALL be listed at any depth when its parent is listed; its other children follow the depth. So the `--depth N` hint never hides a test entry. A `--depth 1` (also the default with several files) SHALL hold for every entry.
 
 #### Scenario: Nested groups
 - **WHEN** a test file has `describe("cart")` on lines 3-46 holding `it("adds an item")` on lines 7-9 and `describe("nested")` on lines 16-20 holding `it("works")` on lines 17-19, and `groot outline` runs without `--depth`
@@ -32,6 +32,10 @@ A provider MAY mark symbols as test entries (a test, a group of tests or a test 
 #### Scenario: Depth given
 - **WHEN** the same file is outlined with `--depth 1`
 - **THEN** only `3-46  describe("cart")` is listed of the tests, and the nested-count line counts the rest
+
+#### Scenario: More depth asked for
+- **WHEN** the same file is outlined with `--depth 2` or `--depth 3`
+- **THEN** every test entry is listed, as without `--depth`
 
 ## MODIFIED Requirements
 

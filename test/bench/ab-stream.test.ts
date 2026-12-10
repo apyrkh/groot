@@ -62,25 +62,27 @@ const result = (over: Record<string, unknown> = {}) => ({
 const stream = (...events: object[]) => events.map((e) => JSON.stringify(e)).join("\n");
 
 describe("parseStream", () => {
-  test("each groot command of a chained shell line counts (&&, ;)", () => {
+  test("each groot command of a chained shell line counts (&&, ;, a new line)", () => {
     const m = parseStream(
       stream(
         init(),
         use("Bash", { command: "groot def a && groot refs b src/x.ts:3 --offset 30" }),
         use("Bash", { command: "cd /r; groot outline src/a.ts; groot at 'src/a;b.ts:4'" }),
         use("Bash", { command: "rg x src && cat a.ts" }),
+        use("Bash", { command: 'groot def c\ngroot grep "a\\"; b" src' }),
         result(),
       ),
     );
     expect(m.calls).toEqual({
-      "groot:def": 1,
+      "groot:def": 2,
       "groot:refs": 1,
       "groot:outline": 1,
       "groot:at": 1,
+      "groot:grep": 1,
       "Bash:rg": 1,
     });
-    expect(m.toolCalls).toBe(3);
-    expect(m.traces.bodyTrue).toBe(1);
+    expect(m.toolCalls).toBe(4);
+    expect(m.traces.bodyTrue).toBe(2);
     expect(m.traces.referencePages).toBe(1);
   });
 

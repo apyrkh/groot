@@ -115,6 +115,11 @@ describe("test entries", () => {
     const top = await both("outline", "src/cart.test.ts", "--depth", "1");
     expect(top).toContain('  3-35  describe("cart")\n  37-43');
     expect(top).toContain("+13 nested → --depth 2");
+    // A depth asked for to see more (the hint) never hides a test entry.
+    expect(await both("outline", "src/cart.test.ts", "--depth", "2")).toBe(out);
+    expect(await both("outline", "src/cart.test.ts", "--depth", "3")).toContain(
+      '\n      17-19  it("works in a function expression")\n',
+    );
   });
 
   test("at and grep name the enclosing test the same way", async () => {
@@ -149,11 +154,33 @@ describe("exports and several files", () => {
     golden("outline-exports-only", out);
     expect(out).toContain("src/exp.ts — 10 exports\n");
     expect(out).not.toContain("class E");
-    expect(out.trimEnd().split("\n").at(-1)).toBe("(2 files with no exports)");
+    // The CommonJS file keeps its section: it says why it shows no exports.
+    expect(out).toContain("src/x.cjs — no exports found (CommonJS exports are not read)\n");
+    expect(out.trimEnd().split("\n").at(-1)).toBe("(1 file with no exports)");
     expect(await both("outline", "src/main.ts", "--exports")).toBe("src/main.ts — no exports\n");
     const err = await engines.tsls.sh("outline", "src/exp.ts", "--exports", "--depth", "2");
     expect(err.stderr).toBe("--exports and --depth cannot be used together");
     expect(err.code).toBe(1);
+  });
+
+  test("odd forms: template text and comments are not exports; imported names, destructuring and an anonymous default are", async () => {
+    expect(await both("outline", "src/forms.ts", "--exports")).toBe(
+      [
+        "src/forms.ts — 5 exports",
+        "  9  export const left, right",
+        "  10  export a, a as again",
+        "  11  export default function () {",
+        "",
+      ].join("\n"),
+    );
+    // `export default typeDefs;` is a default by name, not a `type` declaration.
+    writeFileSync(
+      join(engines.tsgo.dir, "src/td.ts"),
+      "const typeDefs = 1;\nexport default typeDefs;\n",
+    );
+    expect((await engines.tsgo.sh("outline", "src/td.ts")).stdout).toBe(
+      "src/td.ts — 1 symbol\n  1  export default const typeDefs\n",
+    );
   });
 
   test("several files: depth 1, an empty line between; a folder and a missing file are errors", async () => {
