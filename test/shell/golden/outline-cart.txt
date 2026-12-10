@@ -1,0 +1,20 @@
+src/cart.test.ts — 18 symbols
+  3-35  describe("cart")
+    4-6  beforeEach()
+    7-9  it("adds an item")
+    10-12  it.skip("skipped one")
+    13-15  test.only("only one")
+    16-20  describe("nested")
+      17-19  it("works in a function expression")
+    22-24  it(name + " computed")
+    25-27  it("keeps a very long test title keeps a very long test title keeps a very long test title keeps a very…)
+    32-34  it("uses a map")
+  37-43  test.describe("playwright style")
+    38-42  test("pw test")
+      39-41  test.step("open the page")
+  45-47  afterAll()
+  49  function reset
+  51  function sharedSuite
+    52-56  describe(title)
+      53-55  it("works for every store")
+

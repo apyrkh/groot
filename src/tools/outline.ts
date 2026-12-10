@@ -68,11 +68,14 @@ export interface OutlineData {
   errorLine?: number;
 }
 
+/** Label of a test entry (see `LanguageProvider.outlineTest`): printed as its name alone. */
+export const TEST_LABEL = "test";
+
 /** Bodies of these hold locals, which are not part of a file's shape. */
-export const HAS_LOCALS = new Set(["function", "method", "constructor"]);
+export const HAS_LOCALS = new Set(["function", "method", "constructor", TEST_LABEL]);
 
 /** What `toNodes` asks the provider. */
-export type OutlineRules = Pick<LanguageProvider, "outlineLabel" | "outlineLocal">;
+export type OutlineRules = Pick<LanguageProvider, "outlineLabel" | "outlineLocal" | "outlineTest">;
 
 /** Without a provider rule, a function body shows its named inner functions and methods. */
 const defaultLocal = (_: OutlineSymbol, label: string) =>
@@ -155,10 +158,11 @@ export function toNodes(
   ): OutlineNode | undefined => {
     const line = labelLine(lines[index] ?? "", column);
     const sym: OutlineSymbol = { kind, name, line, lines: ruleLines, index, parent };
-    const custom = rules?.outlineLabel?.(sym);
+    const testName = rules?.outlineTest?.(sym);
+    const custom = testName === undefined ? rules?.outlineLabel?.(sym) : TEST_LABEL;
     if (custom === null) return undefined;
     const kindLabel = custom ?? SYMBOL_KINDS[kind] ?? "symbol";
-    if (inBody && !keepLocals && !local(sym, kindLabel)) return undefined;
+    if (inBody && !keepLocals && testName === undefined && !local(sym, kindLabel)) return undefined;
     const body = inBody || HAS_LOCALS.has(kindLabel);
     const kids = inSource(children).flatMap((c) => one(c, kindLabel, body));
     // A value made by a call around one function on its line (`const X = wrap((p) => {…})`,
@@ -177,7 +181,7 @@ export function toNodes(
       startLine: Math.min(range.start.line, index) + 1,
       endLine: Math.max(range.end.line, index) + 1,
       label: kindLabel,
-      name: shown,
+      name: testName ?? shown,
       children: unwrap ? only.children : kids,
     };
   };
@@ -231,6 +235,9 @@ const fromStructure = (nodes: readonly StructureNode[]): OutlineNode[] =>
     children: fromStructure(n.children),
   }));
 
+/** Depth of an outline when none is asked for. */
+export const OUTLINE_DEFAULT_DEPTH = 2;
+
 export const outlineTool: ToolSpec = {
   name: "outline",
   // documentSymbol needs only the file: measured equal without the readiness wait.
@@ -241,12 +248,14 @@ export const outlineTool: ToolSpec = {
       name: "depth",
       flag: "depth",
       type: "integer",
-      default: 2,
+      // No default: without one, test entries are listed at any depth (see `testsAnyDepth`).
       min: 1,
       max: OUTLINE_MAX_DEPTH,
     },
   ],
   async run(ctx, args) {
+    const asked = args.depth as number | undefined;
+    const depth = asked ?? OUTLINE_DEFAULT_DEPTH;
     // A file only groot's own parser reads (CSS, HTML, JSON): no server.
     const parsed = await ctx.structure(args.file as string);
     if (parsed) {
@@ -259,7 +268,7 @@ export const outlineTool: ToolSpec = {
         text: formatOutline({
           file,
           nodes,
-          depth: args.depth as number,
+          depth,
           ...(errorLine === undefined ? {} : { notes: [parseErrorNote(errorLine)] }),
         }),
         data: {
@@ -285,7 +294,8 @@ export const outlineTool: ToolSpec = {
       text: formatOutline({
         file: displayPath(ctx.base(server.handle.root), server.path),
         nodes,
-        depth: args.depth as number,
+        depth,
+        testsAnyDepth: asked === undefined,
         notes: trailer([], server.warmingMs, ctx.oneShot),
       }),
       data: {

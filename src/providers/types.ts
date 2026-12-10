@@ -400,6 +400,12 @@ export interface LanguageProvider {
    */
   outlineLocal?(symbol: OutlineSymbol, label: string): boolean;
   /**
+   * The shown name of a test entry (a test, a group of tests or a test hook), or undefined for
+   * any other symbol. A test entry is listed at any depth, also inside a function body, with its
+   * range; its name is printed without a label word.
+   */
+  outlineTest?(symbol: OutlineSymbol): string | undefined;
+  /**
    * True when the 0-based line `index` is part of an import statement. `symbol_brief` then
    * shows a later use of the file instead of its import.
    */

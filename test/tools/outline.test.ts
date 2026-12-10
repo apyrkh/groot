@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
-import { tsOutlineLabel, tsOutlineLocal } from "../../src/providers/ts/outline";
+import { tsOutlineLabel, tsOutlineLocal, tsOutlineTest } from "../../src/providers/ts/outline";
 import { detectRuntime } from "../../src/runtime";
 import { readTools } from "../../src/tools";
 import {
@@ -125,6 +125,56 @@ describe("formatOutline", () => {
     const text = formatOutline({ file: "big.ts", nodes: pairs, depth: 1 }).split("\n");
     expect(text[0]).toBe(`big.ts — ${2 * (OUTLINE_MAX_LINES + 5)} symbols`);
     expect(text.at(-1)).toBe("+10 more symbols from line 301 → read from there");
+  });
+});
+
+describe("test entries", () => {
+  const t = (startLine: number, endLine: number, name: string, children: OutlineNode[] = []) => ({
+    line: startLine,
+    startLine,
+    endLine,
+    label: "test",
+    name,
+    children,
+  });
+  const tree = [
+    t(3, 46, 'describe("cart")', [
+      t(4, 6, "beforeEach()"),
+      t(7, 9, 'it("adds an item")', [n(8, "const", "x")]),
+      t(16, 20, 'describe("nested")', [t(17, 19, 'it("works")')]),
+    ]),
+    n(48, "function", "handler"),
+  ];
+
+  test("ranges in place of lines, names alone; at any depth when no depth was asked", () => {
+    expectGolden(
+      "outline-tests",
+      `${formatOutline({ file: "src/cart.test.ts", nodes: tree, depth: 2, testsAnyDepth: true })}\n---\n${formatOutline({ file: "src/cart.test.ts", nodes: tree, depth: 1 })}`,
+    );
+    const deep = formatOutline({ file: "a.test.ts", nodes: tree, depth: 2, testsAnyDepth: true });
+    expect(deep).toContain('\n      17-19  it("works")');
+    // A local of a test follows the depth.
+    expect(deep).toContain("+1 nested → --depth 3");
+  });
+
+  test("tsOutlineTest: the shown name from the server's callback name, the same for both engines", () => {
+    const sym = (name: string, line = "") => ({ kind: 12, name, line, lines: [line], index: 0 });
+    expect(tsOutlineTest(sym('it("adds an item") callback'))).toBe('it("adds an item")');
+    expect(tsOutlineTest(sym('test.describe.only("x") callback'))).toBe('test.describe.only("x")');
+    expect(tsOutlineTest(sym('test.step("open") callback'))).toBe('test.step("open")');
+    expect(tsOutlineTest(sym("beforeEach() callback"))).toBe("beforeEach()");
+    expect(tsOutlineTest(sym("it() callback", '  it(name + " computed", () => {'))).toBe(
+      'it(name + " computed")',
+    );
+    expect(tsOutlineTest(sym("describe() callback", "  describe("))).toBe("describe(…)");
+    const title = `"${"t".repeat(158)}"`;
+    const cut = `it(${title.slice(0, 100)}…)`;
+    // tsgo cuts the name and drops its end; typescript-language-server keeps `) callback`.
+    expect(tsOutlineTest(sym(`it(${title.slice(0, 140)}...`))).toBe(cut);
+    expect(tsOutlineTest(sym(`it(${title.slice(0, 140)}...) callback`))).toBe(cut);
+    expect(tsOutlineTest(sym(`it(${title}) callback`))).toBe(cut);
+    for (const other of ["<function>", "items.map() callback", "useEffect() callback", "iterate"])
+      expect(tsOutlineTest(sym(other))).toBeUndefined();
   });
 });
 

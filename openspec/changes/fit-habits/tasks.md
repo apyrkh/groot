@@ -6,7 +6,7 @@
 
 - [x] 1.1 `test/fixtures/habits/src/Page.tsx`: a component of about 240 lines with a 32-line `const columns = [...]`, a handler, a `.map` callback and long JSX (the shape in design A). Verify: `groot at src/Page.tsx:100` shows no line 100 today.
 - [ ] 1.2 `test/fixtures/habits/src/exp.ts` with every export form of ts-provider "Exports in the outline" (keyword, list over lines, alias, `export default <name>`, default function), `src/index.ts` with re-exports (also over lines, `export type`, `export * as`), `src/main.ts` with no exports, `src/x.cjs` with `module.exports`. Verify: today tsgo lists `b`, `cc` on the list line and ts-ls lists `default`.
-- [ ] 1.3 `test/fixtures/habits/src/cart.test.ts` with the test forms of ts-provider "Test calls in the outline" (nested `describe`, `it.skip`, `test.only`, `test.describe`, `test.step`, hooks, `function () {}` callback, computed and 160-character titles, `.each`, `it.todo`). Verify: today `outline` shows only the top-level `describe(…) callback`.
+- [x] 1.3 `test/fixtures/habits/src/cart.test.ts` with the test forms of ts-provider "Test calls in the outline" (nested `describe`, `it.skip`, `test.only`, `test.describe`, `test.step`, hooks, `function () {}` callback, computed and 160-character titles, `.each`, `it.todo`). Verify: today `outline` shows only the top-level `describe(…) callback`.
 
 ## 2. A. at-window
 
@@ -16,10 +16,10 @@
 
 ## 3. C. outline-tests
 
-- [ ] 3.1 TS provider: keep test-call callbacks in bodies (`tsOutlineLocal`), label `test` and the shown name (strip ` callback`, cut the title at 100, computed title from the call line, hooks as `beforeEach()`). Verify: unit tests on names from both engines (`…,...` and `…...)` cuts give the same name).
-- [ ] 3.2 Formatter: a `test` entry prints its name alone and `<start>-<end>` in place of the line; `symbolText` prints a `test` label as the name. Verify: formatter goldens.
-- [ ] 3.3 Depth rule: without `--depth`, test entries are listed at any depth under a listed test entry; the tool knows whether `--depth` was given. Verify: goldens for the cart fixture without `--depth` and with `--depth 1`.
-- [ ] 3.4 Verify: integration test, cart fixture outlined on tsgo and ts-ls gives equal text; `groot at src/cart.test.ts:8` gives `it("adds an item") (lines 7-9) in describe("cart") (lines 3-46)`; `groot grep` with `--tests` shows a hit under its `it(...)`.
+- [x] 3.1 TS provider: keep test-call callbacks in bodies (`tsOutlineLocal`), label `test` and the shown name (strip ` callback`, cut the title at 100, computed title from the call line, hooks as `beforeEach()`). Verify: unit tests on names from both engines (`…,...` and `…...)` cuts give the same name).
+- [x] 3.2 Formatter: a `test` entry prints its name alone and `<start>-<end>` in place of the line; `symbolText` prints a `test` label as the name. Verify: formatter goldens.
+- [x] 3.3 Depth rule: without `--depth`, test entries are listed at any depth under a listed test entry; the tool knows whether `--depth` was given. Verify: goldens for the cart fixture without `--depth` and with `--depth 1`.
+- [x] 3.4 Verify: integration test, cart fixture outlined on tsgo and ts-ls gives equal text; `groot at src/cart.test.ts:8` gives `it("adds an item") (lines 7-9) in describe("cart") (lines 3-46)`; `groot grep` with `--tests` shows a hit under its `it(...)`.
 
 ## 4. B. outline-exports
 

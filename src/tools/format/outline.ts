@@ -32,6 +32,11 @@ export interface OutlineInput {
   nodes: readonly OutlineNode[];
   /** 1 = top level only. */
   depth: number;
+  /**
+   * True when no depth was asked for: a test entry is then listed at any depth when its parent
+   * is listed (a deep `describe` tree is the common case).
+   */
+  testsAnyDepth?: boolean;
   notes?: readonly string[];
 }
 
@@ -60,16 +65,30 @@ export function formatOutline(input: OutlineInput): string {
   const at: number[] = [];
   const held: number[] = [];
   let hidden = 0;
-  const walk = (nodes: readonly OutlineNode[], level: number) => {
+  const isTest = (n: OutlineNode) => n.label === "test";
+  /** Whether the child of an entry at `level` is listed (its parent was). */
+  const listed = (n: OutlineNode, level: number) =>
+    level <= depth || (input.testsAnyDepth === true && isTest(n));
+  const walk = (nodes: readonly OutlineNode[], level: number, parentListed: boolean) => {
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i] as OutlineNode;
-      if (level > depth) {
+      if (!parentListed || !listed(n, level)) {
         hidden++;
-        walk(n.children, level + 1);
+        walk(n.children, level + 1, false);
+        continue;
+      }
+      // A test entry shows its range: the agent sees its size and can read it at once.
+      if (isTest(n)) {
+        lines.push(`${"  ".repeat(level)}${n.startLine}-${n.endLine}  ${n.name}`);
+        at.push(n.line);
+        held.push(1);
+        walk(n.children, level + 1, true);
         continue;
       }
       // Siblings declared on one line (`const [a, setA] = …`) share one output line.
-      const leaf = (x: OutlineNode) => x.children.length === 0 || level >= depth;
+      const leaf = (x: OutlineNode) =>
+        x.children.length === 0 ||
+        (level >= depth && !x.children.some((c) => listed(c, level + 1)));
       const names = [symbolText(n.label, n.name)];
       while (leaf(n)) {
         const next = nodes[i + 1];
@@ -81,10 +100,10 @@ export function formatOutline(input: OutlineInput): string {
       lines.push(`${"  ".repeat(level)}${n.line}  ${names.join(", ")}`);
       at.push(n.line);
       held.push(names.length);
-      walk(n.children, level + 1);
+      walk(n.children, level + 1, true);
     }
   };
-  walk(input.nodes, 1);
+  walk(input.nodes, 1, true);
   const total = count(input.nodes);
   const out: string[] = [];
   if (total === 0) out.push(`${input.file} — no symbols`);

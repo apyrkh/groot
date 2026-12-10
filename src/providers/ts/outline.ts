@@ -178,3 +178,52 @@ export function tsInterfaceHead(
   }
   return undefined;
 }
+
+/** Test runners' calls (Vitest, Jest, Mocha, Bun, node:test, Playwright) and their modifiers. */
+const TEST_CALLEE = String.raw`((?:describe|it|test|suite|context|bench)(?:\.(?:only|skip|todo|concurrent|sequential|fails|fixme|serial|describe|step))*)`;
+const TEST_CALL = new RegExp(String.raw`^${TEST_CALLEE}\((.*)\) callback$`, "s");
+/** A name the server cut (a long title): tsgo drops the end, `it("long tit...`. */
+const TEST_CALL_CUT = new RegExp(String.raw`^${TEST_CALLEE}\((.*)\.\.\.\)?$`, "s");
+const TEST_HOOK = /^(beforeAll|beforeEach|afterAll|afterEach)\(\) callback$/;
+/** Most characters of a test title that the outline shows; the servers cut at about 150. */
+const TEST_TITLE_MAX = 100;
+
+/**
+ * The first argument of the call `callee(` on the line, when the callback starts on that line
+ * too (`it(name + " x", () => {`); undefined when it is not all on one line.
+ */
+function firstArgument(line: string, callee: string): string | undefined {
+  const at = line.search(new RegExp(`(?<![\\w$.])${escapeRegExp(callee)}\\s*\\(`));
+  if (at < 0) return undefined;
+  let depth = 0;
+  const start = line.indexOf("(", at + callee.length) + 1;
+  for (let c = start; c < line.length; c++) {
+    const ch = line[c] as string;
+    if ("([{".includes(ch)) depth++;
+    else if (")]}".includes(ch)) depth--;
+    if (depth < 0) return undefined;
+    if (ch === "," && depth === 0) {
+      const rest = line.slice(c + 1);
+      return /=>|\bfunction\b/.test(rest) ? line.slice(start, c).trim() : undefined;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The shown name of a test entry: a callback that the server names after a test call
+ * (`it("adds an item") callback` becomes `it("adds an item")`), or after a hook (`beforeEach()`).
+ * A title the server leaves out (computed) is read from the call's line when it can be, else
+ * `…`. The title is cut at `TEST_TITLE_MAX` characters, so the servers' own cuts never show.
+ */
+export function tsOutlineTest(sym: OutlineSymbol): string | undefined {
+  const hook = TEST_HOOK.exec(sym.name);
+  if (hook) return `${hook[1]}()`;
+  const m = TEST_CALL.exec(sym.name) ?? TEST_CALL_CUT.exec(sym.name);
+  if (!m) return undefined;
+  const callee = m[1] as string;
+  let title = m[2] as string;
+  if (title === "") title = firstArgument(sym.line, callee) ?? "…";
+  if (title.length > TEST_TITLE_MAX) title = `${title.slice(0, TEST_TITLE_MAX)}…`;
+  return `${callee}(${title})`;
+}
