@@ -39,11 +39,11 @@ Written for the owner's decisions of 2026-12-10 (D11 plan, items 3-5): remove th
 
 ## 4. Version 0.9.0, release notes, project context (commit 4)
 
-- [ ] 4.1 `package.json` version `0.9.0`. Verify: `node dist/groot.js --version` prints `0.9.0` after the build; the status goldens that hold the version still pass (they use a fixed version).
-- [ ] 4.2 README: the first line says JS/TS only for now (plain phrase, design decision 8), and the first line and the "was `groot-mcp` up to 0.8.1" line (design decision 6). Verify: the README tests pass; the README has `npm i -g @apyrkh/groot` and no `claude mcp add`.
-- [ ] 4.3 `docs/project-context.md`: the §0 bullets, the §1 rows (Positioning, `rename`, Output, Scope from D9, Logging, Package) and A3 that `d11-baseline` wrote as planned "from `shell-only`" become done text ("changed by `shell-only`, 2026-12-10; before: …"); the status line at the top says 0.9.0 is built (publish pending: owner); the D11 item `shell-only` is marked done. Verify: `rg -n "from .shell-only." docs/project-context.md` finds no planned wording left.
-- [ ] 4.4 Add "Release notes 0.9.0" above "Release notes 0.8.1" (design decision 7). Verify: it names the three breaking points, the move steps and "command name and answers unchanged".
-- [ ] 4.5 `FORCE_COLOR=1 bun run verify`. Verify: green; commit.
+- [x] 4.1 `package.json` version `0.9.0`. Verify: `node dist/groot.js --version` prints `0.9.0` after the build; the status goldens that hold the version still pass (they use a fixed version).
+- [x] 4.2 README: the first line says JS/TS only for now (plain phrase, design decision 8), and the first line and the "was `groot-mcp` up to 0.8.1" line (design decision 6). Verify: the README tests pass; the README has `npm i -g @apyrkh/groot` and no `claude mcp add`.
+- [x] 4.3 `docs/project-context.md`: the §0 bullets, the §1 rows (Positioning, `rename`, Output, Scope from D9, Logging, Package) and A3 that `d11-baseline` wrote as planned "from `shell-only`" become done text ("changed by `shell-only`, 2026-12-10; before: …"); the status line at the top says 0.9.0 is built (publish pending: owner); the D11 item `shell-only` is marked done. Verify: `rg -n "from .shell-only." docs/project-context.md` finds no planned wording left.
+- [x] 4.4 Add "Release notes 0.9.0" above "Release notes 0.8.1" (design decision 7). Verify: it names the three breaking points, the move steps and "command name and answers unchanged".
+- [x] 4.5 `FORCE_COLOR=1 bun run verify`. Verify: green; commit.
 
 ## 5. Specs, checks, hand-off
 

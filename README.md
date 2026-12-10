@@ -6,7 +6,9 @@
   ▀▟▙▀   I am Groot.
 ```
 
-Code navigation and safe renames for coding agents on the JS/TS web stack. A real language server answers; the agent sends one command line in a shell and gets short plain text back. Smaller and more exact than `rg` + `cat`.
+Code navigation for coding agents on JS/TS: a shell command backed by a real language server. One command line in, short plain text out. Smaller and more exact than `rg` + `cat`. TypeScript and JavaScript only for now (CSS, HTML and JSON: structure only).
+
+Up to 0.8.1 this package was `groot-mcp`, with an MCP server. 0.9.0 is the shell command only.
 
 ## What an agent gets
 
