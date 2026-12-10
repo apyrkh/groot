@@ -42,7 +42,7 @@ For a Bash call whose segments are all groot commands (output filters allowed), 
 
 ### 7. Project filter
 
-Folder names are the path with `/` and `.` turned into `-`. The repository folder will be renamed from `groot-mcp` to `groot`. The filters `groot-mcp` and `groot` both become the substring `-groot`, which matches both keys and their worktree folders. Any other filter stays a plain substring.
+Folder names are the path with `/` and `.` turned into `-`. The repository folder will be renamed from `groot-mcp` to `groot`. The filters `groot` and `groot-mcp` select a folder whose name ENDS with `-groot` or `-groot-mcp`. So an unrelated folder such as `…-groot-foo` is not selected. Worktree and scratchpad folders are not selected: the existing code has no rule for them. Any other filter stays a plain substring.
 
 ### 8. Baseline
 
@@ -67,7 +67,11 @@ Part B is the roadmap after v0.7. D10 built its steps 1-6. Part B gets a short b
 
 ## Decisions without the user
 
-- **The project filter maps both names to `-groot`.** The smallest rule that matches both folder keys. It also matches an unrelated folder `-groot-foo`; accepted for a local tool.
+- **The project filter matches a folder name that ends with `-groot` or `-groot-mcp`** (owner's change to the proposal). Both keys, no unrelated folder, no worktree folders.
+- **Same-file read counts two places:** a later part of the same Bash call, and the next 1-3 tool calls. The scratch scan did the same, and its 53% after `outline` needs both.
+- **Search-like old way ignores searches aimed at docs or data** (by extension, a glob, or a `docs`, `.claude` or `node_modules` folder), as the scratch scan did. The scratch scan also skipped some folders of its own project by name; the TS script has no such list, so its search-like count can differ by a few units.
+- **A `groot` path ending, `do`/`then` words and `\`-newline** are read by the command parser, as in the scratch parser.
+- **The code is in two files:** `bench/usage-scan-calls.ts` holds the pure follow-up, share and duration functions.
 - **A thread is one transcript file.** The brief does not define "the next tool calls". Subagent calls live in their own files.
 - **Same-file read counts a groot call that names a file** (argument or result text). The brief says "per command" only.
 - **The §1 edits are planned text, not done text.** The brief says "plan the edits". Each row stays true for 0.8.1 until `shell-only` ships.
@@ -79,3 +83,4 @@ Part B is the roadmap after v0.7. D10 built its steps 1-6. Part B gets a short b
 
 - `bench/usage-scan.ts` is 723 lines. New logic goes in pure functions (`followUps`, share, durations), each with a unit test. If the file passes about 1,100 lines, move the new functions to a second file in `bench/`.
 - `spikes/s17-read-classify.ts` imports from the scan: keep the exported names stable.
+- "Several matches" outcomes: the TS rule for "by hand" needs a read of a file named in the list or a search for the name. The scratch scan counted any fallback, so the two numbers differ (see D10 item 8 in the docs).

@@ -15,7 +15,7 @@ This change is items 1 and 2 of the D11 plan. It changes no product code.
   - "several matches" lists found in the output text, and what the next 1-3 tool calls of the same agent do: ran a suggested command, read or searched by hand, or nothing related;
   - same-file read (Read, `cat`, `sed -n`) within the next 1-3 tool calls after a groot call, per command;
   - duration of groot-only Bash calls (tool_use to tool_result), median and p90, labelled as an estimate;
-  - `--project` matches the old repo folder key (`…-groot-mcp`) and the future one (`…-groot`).
+  - `--project groot` and `--project groot-mcp` match a folder name that ends with `-groot-mcp` (the old repo key) or `-groot` (the future one), and no other folder, such as `…-groot-foo`.
 - **Docs only: `docs/project-context.md`.**
   - The top: current build order D11, new Status line.
   - A new `## D11` section after D10, in the form of D10: the four changes (`d11-baseline`, `shell-only`, `trust-fixes`, `fit-habits`) and the rescan.
