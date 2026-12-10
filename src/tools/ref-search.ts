@@ -1,5 +1,5 @@
 import type { ArgSpec } from "../core/args";
-import type { UnsearchedFile } from "../core/dependents";
+import { escapeRegExp, type UnsearchedFile } from "../core/dependents";
 import type { UnreadMentions } from "../core/mentions";
 import { isInside } from "../core/paths";
 import { splitLines } from "../core/position";
@@ -34,7 +34,11 @@ export async function twinPosition(
   const doc = await found.server.handle.sync(args.twin).catch(() => undefined);
   const line = splitLines(doc?.text ?? "")[found.pos.lspLine];
   if (line === undefined) return undefined;
-  const character = line === found.pos.lineText ? found.pos.character : line.indexOf(found.symbol);
+  // The name as a whole word: `homeTitle` must not land in `homeTitleSize` on an edited line.
+  const chars = found.server.handle.provider.identifierChars ?? "\\w";
+  const word = new RegExp(`(?<![${chars}])${escapeRegExp(found.symbol)}(?![${chars}])`);
+  const character =
+    line === found.pos.lineText ? found.pos.character : (word.exec(line)?.index ?? -1);
   if (character < 0) return undefined;
   return {
     textDocument: { uri: ctx.toFileUri(args.twin) },
@@ -112,11 +116,17 @@ export async function searchReferences(
   const root = twin ? await ctx.realpath(ctx.root) : "";
   const twinRefs = async () => {
     if (!twin) return [];
-    const raw = await handle.request<LspLocation[] | null>(
-      "textDocument/references",
-      { ...twin, context: { includeDeclaration: true } },
-      ctx.signal,
-    );
+    // A failure here costs only the uses bound to the twin, not the whole answer.
+    const raw = await handle
+      .request<LspLocation[] | null>(
+        "textDocument/references",
+        { ...twin, context: { includeDeclaration: true } },
+        ctx.signal,
+      )
+      .catch((e) => {
+        if (ctx.signal?.aborted) throw e;
+        return null;
+      });
     return toLocations(raw)
       .map((l) => toPlace(ctx, l))
       .filter((p) => isInside(p.path, root));

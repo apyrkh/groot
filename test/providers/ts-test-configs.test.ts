@@ -124,6 +124,25 @@ describe("testConfigsOf: the test config that owns a file its tsconfig.json leav
     expect(await testConfigsOf(runtime, root, join(root, "test/a.test.ts"))).toEqual([]);
   });
 
+  test("a test config with extends and no include of its own (ts-jest style): none", async () => {
+    const root = join(base, `r${n++}`);
+    mkdirSync(join(root, "scripts"), { recursive: true });
+    writeFileSync(join(root, "tsconfig.json"), `{ "include": ["src"] }`);
+    writeFileSync(join(root, "tsconfig.jest.json"), `{ "extends": "./tsconfig.json" }`);
+    writeFileSync(join(root, "scripts/build.ts"), "");
+    expect(await testConfigsOf(runtime, root, join(root, "scripts/build.ts"))).toEqual([]);
+  });
+
+  test("a nearer jsconfig.json is the file's project: none", async () => {
+    const root = join(base, `r${n++}`);
+    mkdirSync(join(root, "app"), { recursive: true });
+    writeFileSync(join(root, "tsconfig.json"), `{ "include": ["src"] }`);
+    writeFileSync(join(root, "tsconfig.test.json"), `{ "include": ["src", "app"] }`);
+    writeFileSync(join(root, "app/jsconfig.json"), `{}`);
+    writeFileSync(join(root, "app/x.js"), "");
+    expect(await testConfigsOf(runtime, root, join(root, "app/x.js"))).toEqual([]);
+  });
+
   test("no test config next to the nearest tsconfig.json: none", async () => {
     const root = join(base, `r${n++}`);
     mkdirSync(join(root, "test"), { recursive: true });

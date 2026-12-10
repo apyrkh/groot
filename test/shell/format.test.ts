@@ -137,6 +137,7 @@ describe("flags", () => {
       ["grep", "foo", "--tests", "--no-tests"],
       ["def", "a", "--body", "--no-body"],
       ["grep", "foo", "--colour"],
+      ["refs", "foo", "--include=src"],
     ]) {
       const out = await sh(...argv);
       expect(out.code).toBe(1);

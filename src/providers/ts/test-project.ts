@@ -27,6 +27,44 @@ interface ShownConfig {
   files: string[];
 }
 
+/** Compiler options that hold a path (`--showConfig` prints them relative to the config). */
+const PATH_OPTIONS = [
+  "baseUrl",
+  "rootDir",
+  "outDir",
+  "outFile",
+  "declarationDir",
+  "tsBuildInfoFile",
+];
+const PATH_LIST_OPTIONS = ["typeRoots", "rootDirs"];
+
+/**
+ * The options with every path made absolute: an external project has no config file, so
+ * tsserver would read a relative path from its own working directory, not the config's folder.
+ */
+export function absoluteOptions(
+  options: Record<string, unknown>,
+  dir: string,
+): Record<string, unknown> {
+  const out = { ...options };
+  const abs = (v: unknown) => (typeof v === "string" ? resolve(dir, v) : v);
+  for (const k of PATH_OPTIONS) if (k in out) out[k] = abs(out[k]);
+  for (const k of PATH_LIST_OPTIONS)
+    if (Array.isArray(out[k])) out[k] = (out[k] as unknown[]).map(abs);
+  // `paths` targets are relative to `baseUrl` when it is set, else to the config's folder.
+  const paths = out.paths;
+  if (paths && typeof paths === "object" && !Array.isArray(paths)) {
+    const base = typeof out.baseUrl === "string" ? out.baseUrl : dir;
+    out.paths = Object.fromEntries(
+      Object.entries(paths).map(([k, v]) => [
+        k,
+        Array.isArray(v) ? v.map((t) => (typeof t === "string" ? resolve(base, t) : t)) : v,
+      ]),
+    );
+  }
+  return out;
+}
+
 /** `tsc -p <config> --showConfig` with the TypeScript the server runs; undefined on a failure. */
 function showConfig(
   ctx: EngineContext,
@@ -59,7 +97,10 @@ function showConfig(
           ? cfg.files.filter((f) => typeof f === "string")
           : [];
         done({
-          options: (cfg.compilerOptions ?? {}) as Record<string, unknown>,
+          options: absoluteOptions(
+            (cfg.compilerOptions ?? {}) as Record<string, unknown>,
+            dirname(config),
+          ),
           files: files.map((f) => resolve(dirname(config), f)),
         });
       } catch {
@@ -103,18 +144,23 @@ export function tsserverTestProjects(ctx: EngineContext, tsserverPath: string) {
     async check(input: DiagnosticsPullInput): Promise<NotChecked | undefined> {
       const configs = await testConfigsOf(ctx.runtime, ctx.root, input.path);
       if (configs.length === 0) return undefined;
+      let failed: string | undefined;
       for (const config of configs) {
-        let files = opened.get(config);
-        if (!files) {
-          files = open(input, config);
-          opened.set(config, files);
+        let pending = opened.get(config);
+        if (!pending) {
+          pending = open(input, config);
+          opened.set(config, pending);
         }
-        if ((await files)?.has(input.path)) {
+        const files = await pending;
+        if (!files) failed ??= config;
+        else if (files.has(input.path)) {
           projects.set(input.path, config);
           return undefined;
         }
       }
-      return { config: configs[0] as string, why: `which groot could not load; ${OWN_CHECK}` };
+      // tsc read every config and none lists the file: it is not theirs, so checked as before.
+      if (failed === undefined) return undefined;
+      return { config: failed, why: `which groot could not load; ${OWN_CHECK}` };
     },
   };
 }

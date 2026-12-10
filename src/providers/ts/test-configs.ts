@@ -88,10 +88,11 @@ export async function isolatedTsDirs(
 /**
  * The test configs that own a file which its nearest tsconfig.json leaves out: sibling configs
  * whose name marks tests (`TEST_CONFIG`), not linked by `references` or `extends` of that
- * tsconfig.json, that own the file by the clear-case rules (absolute paths, by name). Empty for
- * every other file. tsserver loads only `tsconfig.json` and `jsconfig.json`, so such a file is
- * checked in an inferred project, with false errors. Reads the folders up to the nearest
- * tsconfig.json and, only when that folder has a test config, the configs.
+ * tsconfig.json, that list their own `include` or `files` and own the file by the clear-case
+ * rules (absolute paths, by name). Empty for every other file. tsserver loads only
+ * `tsconfig.json` and `jsconfig.json`, so such a file is checked in an inferred project, with
+ * false errors. Reads the folders up to the nearest tsconfig.json and, only when that folder
+ * has a test config, the configs.
  */
 export async function testConfigsOf(
   runtime: Runtime,
@@ -101,7 +102,8 @@ export async function testConfigsOf(
   if (!isInside(file, root)) return [];
   let dir = dirname(file);
   while (!(await runtime.exists(join(dir, "tsconfig.json")))) {
-    if (dir === root) return [];
+    // A nearer jsconfig.json is the file's project, as tsserver picks it.
+    if (dir === root || (await runtime.exists(join(dir, "jsconfig.json")))) return [];
     dir = dirname(dir);
   }
   try {
@@ -119,8 +121,16 @@ export async function testConfigsOf(
     const configRel = (name: string) => relative(root, join(dir, name));
     if (await configOwns(runtime, root, configRel("tsconfig.json"), rel)) return [];
     const out: string[] = [];
-    for (const n of unlinked)
+    for (const n of unlinked) {
+      // Only a config that names its own files: one with `extends` and no `include` would
+      // claim every file that tsconfig.json leaves out (an unclear case owns the file).
+      const cfg = parseJsonc(await runtime.readFile(join(dir, n))) as Record<
+        string,
+        unknown
+      > | null;
+      if (!Array.isArray(cfg?.include) && !Array.isArray(cfg?.files)) continue;
       if (await configOwns(runtime, root, configRel(n), rel)) out.push(join(dir, n));
+    }
     return out;
   } catch {
     // An unreadable folder or config: checked as before.

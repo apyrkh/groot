@@ -267,7 +267,8 @@ function parseArgv(argv: readonly string[]): Parsed | string {
     }
     const eq = a.indexOf("=");
     const typed = eq < 0 ? a : a.slice(0, eq);
-    if (FOREIGN_GREP_FLAGS.includes(typed)) return foreignGrepFlag(typed);
+    if (positional[0] === "grep" && FOREIGN_GREP_FLAGS.includes(typed))
+      return foreignGrepFlag(typed);
     if (!a.startsWith("--")) return unknownFlag(a);
     const key = eq < 0 ? a.slice(2) : a.slice(2, eq);
     const kind = Object.hasOwn(FLAGS, key) ? FLAGS[key] : undefined;

@@ -26,3 +26,4 @@ grep foo --glob *.ts  →  groot grep has no --glob: tests are left out unless -
 grep foo --tests --no-tests  →  --tests and --no-tests cannot be used together
 def a --body --no-body  →  --body and --no-body cannot be used together
 grep foo --colour  →  unknown flag "--colour"; run groot --help
+refs foo --include=src  →  unknown flag "--include"; run groot --help

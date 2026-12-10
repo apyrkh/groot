@@ -2,8 +2,8 @@
 // project on typescript-language-server, "not checked" on tsgo, never the false errors.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { copyFixture, realProcessTimeoutMs } from "./fixture-helpers";
 import { buildCli, root } from "./helpers";
 
@@ -53,6 +53,21 @@ describe("test file of a test config, below TypeScript 7 (typescript-language-se
       out: "test/a.test.ts — 1 error\nE 9:14  TS2322 Type 'string' is not assignable to type 'number'.\n",
       err: "",
       code: 3,
+    });
+  });
+});
+
+describe("test config in a folder below the root (typescript-language-server)", () => {
+  // Relative paths of the config (`typeRoots`, `paths`) are read from its folder, not the root.
+  const fx = copyFixture("test-config");
+  afterAll(() => fx.cleanup());
+
+  test("no false errors", () => {
+    mkdirSync(join(dirname(fx.dir), ".git"));
+    expect(runIn(fx.dir, "check", "test/a.test.ts")).toEqual({
+      out: "clean: test/a.test.ts\n",
+      err: "",
+      code: 0,
     });
   });
 });
