@@ -1,26 +1,30 @@
 ## ADDED Requirements
 
 ### Requirement: Worktree copies in name lookup
-A name lookup SHALL use the workspace symbol search with the main checkout's copies left out (see workspace-symbol "Main checkout copies in a git worktree"), so one symbol seen through both checkouts is one match. When the name resolves to a file inside the root whose copy in the main checkout was left out:
-- `refs` and `brief` SHALL answer as usual and add one last line: `(imports here resolve to the main checkout's copy, <path>, so uses through the package may be missing; install dependencies in this worktree)`, with `<path>` printed as every path outside the root.
-- `rename` SHALL write nothing and exit 1 with the error `not renamed: imports here resolve to the main checkout's copy, <path>, so a rename here would miss uses; install dependencies in this worktree, then rename again`. This holds with `--dry-run` too.
-- `def`, `hover` and `impl` SHALL answer as usual, with no note.
+A name lookup SHALL use the workspace symbol search with the main checkout's copies left out (see workspace-symbol "Main checkout copies in a git worktree"), so one symbol seen through both checkouts is one match. When the name resolves to a file inside the root whose copy in the main checkout was left out (its twin):
+- `refs` and `brief` SHALL ask for the references at the worktree's declaration and at the twin, keep the twin's answers that are inside the root, merge both and remove duplicates. A use outside the root found through the twin (a file of the main checkout) SHALL not be listed. No note.
+- `rename` SHALL write nothing and exit 1 with the error `not renamed: imports in this worktree resolve to the main checkout's copy, <path>, so a rename here would miss uses; install dependencies in this worktree so the package resolves here, then rename again`, with `<path>` printed as every path outside the root. This holds with `--dry-run` too. A rename of a symbol with no twin SHALL work as before, in a worktree too.
+- `def`, `hover` and `impl` SHALL answer as usual.
 
 #### Scenario: Definition from a worktree
 - **WHEN** a worktree at `<main>/.claude/worktrees/x` has no own install, the main checkout links the workspace package `@acme/domain`, and `groot def homeTitle` runs in the worktree
 - **THEN** the answer is the definition in `packages/domain/src/home.ts`, with no list, and the exit code is 0, on tsgo and on typescript-language-server
 
 #### Scenario: References from a worktree
-- **WHEN** `groot refs homeTitle` runs in that worktree
-- **THEN** the last line is the note that names `../../../packages/domain/src/home.ts` (as the path is printed) and says to install dependencies in this worktree, and the exit code is 0
+- **WHEN** `groot refs homeTitle` runs in that worktree, and the main checkout's own app uses `homeTitle` too
+- **THEN** the uses in the worktree's app are listed, no file of the main checkout is listed, there is no note, and the exit code is 0, on tsgo and on typescript-language-server
 
 #### Scenario: Rename from a worktree
 - **WHEN** `groot rename homeTitle titleOf` runs in that worktree
 - **THEN** no file changes, stderr is the `not renamed:` line, and the exit code is 1
 
+#### Scenario: Rename without a twin in a worktree
+- **WHEN** `groot rename page render` runs in that worktree (`page` has no copy loaded from the main checkout)
+- **THEN** the rename is done as in a plain checkout and the exit code is 0
+
 #### Scenario: Worktree with its own install
 - **WHEN** the worktree links the package in its own `node_modules` and `groot refs homeTitle` runs
-- **THEN** the uses in the worktree's app are listed and there is no note
+- **THEN** the uses in the worktree's app are listed, and `groot rename homeTitle titleOf` renames as in a plain checkout
 
 ### Requirement: Declaration first
 When the exact matches of a name (after "Worktree copies in name lookup", one per name and file, from a search that was not cut) are exactly one top-level declaration and one or more members, and no other match, `def` (also with `--type`), `refs`, `brief` and `hover` SHALL answer for the top-level declaration, as for one match, with exit code 0. A member is a match of kind method, property, field or enum member; a top-level declaration is a match that is not a member and has no container (see workspace-symbol "Member and top-level data"). The same rule SHALL hold for the declarations of a name in one given file. After the answer, one last line SHALL name the members by rank (see "Ranking and list"), at most 3, each as `<name as found> → <ready command>` with the user's flags kept, joined by `; `: `also members: <m1> → <cmd1>; <m2> → <cmd2>; <m3> → <cmd3>`, then `; +<n> more → groot symbols <name>` when more exist. With one member the line starts `also a member: `. `rename` and `impl` SHALL keep the list.
@@ -50,10 +54,9 @@ When the exact matches of a name (after "Worktree copies in name lookup", one pe
 - **THEN** nothing is written, the list is printed and the exit code is 2
 
 ### Requirement: Answers for flags of other tools
-A flag that agents bring from other tools SHALL get a specific error that names the groot way, instead of `unknown flag "<flag>"; run groot --help`. Still an error (exit 1), so nothing runs:
-- `--include`, `--exclude`, `--exclude-dir`, `-g`, `--glob` (with or without `=<value>`): `groot grep has no <flag>: tests are left out unless --tests, and a path narrows the search: groot grep <pattern> <path>`.
-- `--no-tests`: `tests are left out of groot grep by default; --tests adds them`.
-- `--body` given to `def`: `def prints the body by default; --no-body leaves it out`.
+Flags that agents bring from other tools SHALL get the groot answer, instead of `unknown flag "<flag>"; run groot --help`:
+- `--include`, `--exclude`, `--exclude-dir`, `-g`, `--glob` (with or without `=<value>`) SHALL be an error (exit 1, nothing runs): `groot grep has no <flag>: tests are left out unless --tests, and a path narrows the search: groot grep <pattern> <path>`.
+- `--no-tests` given to `grep`, and `--body` given to `def`, ask for what groot does by default. They SHALL be accepted with no error and no note, and the answer SHALL be the one without them. Given together with their opposite (`--tests`, `--no-body`), they SHALL be the error `--<a> and --<b> cannot be used together`.
 Any other unknown flag SHALL keep the current error.
 
 #### Scenario: Include glob
@@ -66,11 +69,11 @@ Any other unknown flag SHALL keep the current error.
 
 #### Scenario: No tests
 - **WHEN** `groot grep foo --no-tests` runs
-- **THEN** stderr is `groot: tests are left out of groot grep by default; --tests adds them` and the exit code is 1
+- **THEN** the answer is that of `groot grep foo`, stderr is empty, and the exit code is that of `groot grep foo`
 
 #### Scenario: Body for def
 - **WHEN** `groot def compose --body` runs
-- **THEN** stderr is `groot: def prints the body by default; --no-body leaves it out` and the exit code is 1
+- **THEN** the answer is that of `groot def compose` and stderr is empty
 
 #### Scenario: Other unknown flag
 - **WHEN** `groot grep foo --colour` runs

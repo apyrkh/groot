@@ -12,7 +12,8 @@
 
 - [ ] 2.1 Core helper in `src/core/` that returns the main checkout of a linked worktree root (reads `<root>/.git` and `commondir` through the tool context), else undefined. Unit tests: plain checkout, worktree, broken `.git` file, common dir not named `.git`.
 - [ ] 2.2 In `searchWorkspaceSymbols`, drop a match outside the root and inside the main checkout when a match with the same name and line exists in the twin file inside the root; keep `twins` (worktree file → dropped path) in `SymbolSearch`; `total` counts it out. Verify: `groot symbols homeTitle` in the worktree fixture prints one line on tsgo and ts-ls.
-- [ ] 2.3 In the shell: `refs` and `brief` add the note line when the resolved file has a twin; `rename` refuses with the `not renamed:` error (exit 1, nothing written, also with `--dry-run`). Wording in `src/shell/format.ts`. Verify: goldens for `def` (single answer), `refs` (note), `rename` (refusal, files unchanged) in the worktree fixture, both engines; with a `node_modules` link inside the worktree, `refs` lists the app's uses and has no note.
+- [ ] 2.3 `refs` and `brief`: when the resolved file has a twin, the shell passes it (`twin`); `searchReferences` also asks at the twin and keeps its answers inside the root. Verify: in the worktree fixture, both engines, `refs homeTitle` lists the worktree app's uses and no main checkout file; `brief` counts them.
+- [ ] 2.4 `rename` refuses with the `not renamed:` error when the target has a twin (exit 1, nothing written, also with `--dry-run`); wording in `src/shell/format.ts`. Verify: the refusal with files unchanged; `rename page render` in the same worktree (no twin) works; with a `node_modules` link inside the worktree, `refs` lists the app's uses and `rename homeTitle` works.
 
 ## 3. B. declaration-first
 
@@ -31,7 +32,7 @@
 
 - [ ] 5.1 Body soft cap in `src/tools/format/body.ts` (`BODY_SOFT_LINES = 20`: whole up to 80 lines, else 60 and the cut line). Verify: new goldens for a 65-line and an 81-line function; the four body-cap goldens (`fmt-definition-body-cap*`, `fmt-brief-body-cap`, `at-format`) get inputs over 80 lines so they still show a cut.
 - [ ] 5.2 `grep` hint: regex pattern with `\|` and no hits → the note line with the ready command (`\|` → `|`, paths and flags kept). Verify: goldens for the no-hit case, a `\|\|` case with hits (no hint) and `-F` (no hint).
-- [ ] 5.3 Foreign flags: one table in `src/shell/format.ts`, used in `parseArgv` and the "does not take" check. Verify: shell tests for `--include=*.ts`, `--exclude '*.test.ts'`, `-g '!*.test.*'`, `--glob`, `--no-tests`, `def --body`, and an unknown flag that keeps the old error; all exit 1.
+- [ ] 5.3 Foreign flags: one table in `src/shell/format.ts`, used in `parseArgv`; `grep --no-tests` and `def --body` accepted. Verify: shell tests for `--include=*.ts`, `--exclude '*.test.ts'`, `-g '!*.test.*'`, `--glob` (exit 1), `--no-tests` and `def --body` (same answer as without), `--tests --no-tests` (error), and an unknown flag that keeps the old error.
 
 ## 6. Finish
 

@@ -40,12 +40,12 @@ What the experiments showed (throwaway fixtures outside the repo, groot built fr
 - **Where the copy is dropped.** In `searchWorkspaceSymbols`, after the matches are collected: a match whose file is outside the root and inside the main checkout is dropped when the root holds a match with the same name and line in the file `join(root, relative(main, file))`. The rule needs no disk read: the twin must be among the matches. It covers the shown entries and `exact`. One symbol seen twice is one symbol, so this is not a guess. `total` counts the dropped copy out.
   - Alternative: drop in `resolveName` only (the D11 text). Rejected: `symbols` prints the same double, and one place is simpler.
   - Alternative: compare relative paths without git (any ancestor of the root). Rejected: git names the main checkout exactly.
-- **The note and the refusal.** `SymbolSearch` gets `twins`: for each dropped copy, the worktree file and the dropped path. When `resolveName` resolves a name to a worktree file that has a dropped twin:
-  - `refs` and `brief` add one last line: `(imports here resolve to the main checkout's copy, <path>, so uses through the package may be missing; install dependencies in this worktree)`.
-  - `rename` writes nothing and exits 1: `not renamed: imports here resolve to the main checkout's copy, <path>, so a rename here would miss uses; install dependencies in this worktree, then rename again`. Without this, A would turn today's list (exit 2) into a direct half rename.
-  - `def`, `hover`, `impl`: no note (the declaration text is right).
-  - `<path>` is printed as every other path (absolute, as it is outside the root).
-  - Wording is in `src/shell/format.ts` and locked by goldens.
+- **`refs` and `brief`: ask at both copies (the owner's change: the real fix before a note).** `SymbolSearch` gets `twins`: for each dropped copy, the worktree file and the dropped path. When `resolveName` resolves a name to a worktree file with a dropped twin, the shell passes the twin's path to `lsp_references` and `symbol_brief` (arg `twin`). `searchReferences` then also asks `textDocument/references` at the same line and name in the twin, keeps only the twin's answers inside the root, merges them with the worktree's answers and removes duplicates.
+  - Why no path mapping: the twin's answers in the main checkout are either its own package files (their worktree copies bind to the worktree's declaration, so the first request finds them) or the main checkout's own app files (not part of the worktree). The uses that the first request misses are worktree files whose imports bind to the main copy, and those are inside the root already. So "inside the root" is the whole filter, and a main checkout file never appears.
+  - Measured on the fixture (both engines): the request at the main copy lists the worktree's app, the main checkout's app and the main checkout's package; the filter keeps the worktree's app only.
+- **`rename`: a refusal in exactly this case.** When the target has a dropped twin, `rename` writes nothing and exits 1: `not renamed: imports in this worktree resolve to the main checkout's copy, <path>, so a rename here would miss uses; install dependencies in this worktree so the package resolves here, then rename again`. Without this, A would turn today's list (exit 2) into a direct half rename. Every other rename in a worktree works as today (a test covers one).
+- `def`, `hover`, `impl`: as usual (the declaration text is right).
+- `<path>` is printed as every other path (absolute, as it is outside the root). Wording is in `src/shell/format.ts` and locked by goldens.
 
 ### B. declaration-first
 
@@ -78,26 +78,27 @@ What the experiments showed (throwaway fixtures outside the repo, groot built fr
 
 - **Body cut.** `BODY_SOFT_LINES = 20`. A body of at most `BODY_MAX_LINES + BODY_SOFT_LINES` (80) lines is printed whole. A longer body prints 60 lines and the cut line, as today, so the cut line always hides more than 20 lines. One function (`bodyLines`) serves `def`, `brief --body` and `at`, so all three follow. Evidence: 13 of 32 cuts hid 12 lines or fewer.
 - **`\|` in `grep`.** A hint, not a rewrite. Rewriting `\|` to `|` would make a search for a literal `||` (`\|\|`) match every line. When the pattern is a regex (no `-F`), holds `\|`, and the search has no hits, one note line follows `no hits`: `(in groot grep | is the alternation and \| is a literal |; try: groot grep '<pattern with | for \|>' <paths> <flags>)`. Only `\|` is changed in the suggestion. `\(` and `\)` are left alone: they are not in the evidence, and in a JS regex they are a literal paren that a search may really want.
-- **Foreign flags.** One table in `src/shell/format.ts`, checked in `parseArgv` before "unknown flag" and in the "does not take" check. Still exit 1, as every unknown flag, so the parser keeps one rule:
+- **Foreign flags (the owner's change).** `def --body` and `grep --no-tests` ask for what groot does by default, so they are accepted with no error and no note (`body` is already a flag of `brief`; `no-tests` becomes a flag of `grep`). With their opposite (`--no-body`, `--tests`) they are the `cannot be used together` error. The others stay errors (exit 1), from one table in `src/shell/format.ts`, checked in `parseArgv` before "unknown flag":
   - `--include`, `--exclude`, `--exclude-dir`, `-g`, `--glob` (also with `=value`): `groot grep has no <flag>: tests are left out unless --tests, and a path narrows the search: groot grep <pattern> <path>`.
-  - `--no-tests`: `tests are left out of groot grep by default; --tests adds them`.
-  - `def --body`: `def prints the body by default; --no-body leaves it out`.
-  - Accepting `--no-tests` and `def --body` as no-ops would save one call, but it starts a list of synonyms; rejected.
 - **Exit code 2 stays.** Of the 109 lists, A removes 35 and B removes 39, so about 35 remain (31 of them real ambiguity). A list still means "no answer yet, pick one". A `&&` chain that stops there stops at the right place, and an exit 0 would hide that the step did not run. A multi-name `def` with one list keeps exit 2, as one failed name keeps exit 1. The broken `&&` chains (2 cases) and the "failed" mark drop with the number of lists.
 
 ### Decisions without the user
 
-- Mine: A also adds the `refs`/`brief` note and the `rename` refusal (not in the D11 text). Without the refusal, the dedupe turns a list into a half rename.
+- Mine: A adds the `rename` refusal (not in the D11 text). Without it, the dedupe turns a list into a half rename.
+- Owner: `refs` and `brief` ask at both copies instead of a note; `rename` refuses only for a symbol with a twin.
+- Mine: the twin's answers are filtered to the root, with no path mapping (see A).
 - Mine: A drops the copy in the workspace symbol search, not only in `resolveName`, so `symbols` is fixed too.
 - Mine: B uses the LSP kind for "member" (Method, Property, Field, EnumMember) and excludes `impl` as well as `rename`.
 - Mine: B's note shows at most 3 members, then `+N more → groot symbols <name>`.
 - Mine: C uses `tsc --showConfig` and a tsserver external project for typescript-language-server; tsgo gets the `not checked` section. A `not checked` file does not change the exit code.
-- Mine: D's soft cap is 20 lines on top of 60 (whole up to 80); `\|` gets a hint, not a rewrite; foreign flags stay exit 1 with a specific message; exit 2 stays.
+- Mine: D's soft cap is 20 lines on top of 60 (whole up to 80); `\|` gets a hint, not a rewrite; `--include` and the like stay exit 1 with a specific message; exit 2 stays.
+- Owner: `def --body` and `grep --no-tests` are accepted. Mine: with their opposite flag they are the `cannot be used together` error.
 
 ## Risks / Trade-offs
 
 - [A: a worktree outside the main checkout, such as `../repo-wt/x`, does not resolve upward into the main checkout, so there is nothing to drop; the rule only acts when a twin match is really present] → no risk of dropping a real second symbol: same file path relative to each checkout, same line, same name.
-- [A: `refs` at a place (no name search) in such a worktree still says `no references found`] → out of scope; the install fixes it.
+- [A: `refs` at a place (no name search) in such a worktree still misses the uses that bind to the main copy] → out of scope; the name search is the common path, and the install fixes it.
+- [A: the second request costs one more `textDocument/references`] → only when a twin was dropped.
 - [B: a top-level declaration in a test file plus members in source picks the test declaration] → rare; the note shows the members with commands.
 - [C: `tsc --showConfig` costs about 250 ms per test config per call] → only for files that match the owner rule; one run per config per process.
 - [C: an external project stays open in the one-shot server] → the process exits after the call; no long-lived server after `shell-only`.
