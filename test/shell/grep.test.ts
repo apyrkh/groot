@@ -66,7 +66,9 @@ describe("groot grep", () => {
     expect(out.code).toBe(0);
     expect(out.stderr).toBe("");
     golden("grep-one-hit", out.stdout);
-    expect(out.stdout).toContain("  function clean (lines 11-11) in method add\n    11: ");
+    expect(out.stdout).toContain(
+      "  function clean (lines 11-11) in method add (lines 9-13)\n    11: ",
+    );
   });
 
   test("many hits in one symbol: one header with its range, the hit lines under it", async () => {
@@ -74,7 +76,7 @@ describe("groot grep", () => {
     expect(out.code).toBe(0);
     golden("grep-one-symbol", out.stdout);
     expect(out.stdout).toBe(
-      "2 hits in 1 file\nsrc/store.ts\n  method add (lines 9-13) in class Store\n    10: const full = mergePath(this.base, path);\n    12: return clean(full);\n",
+      "2 hits in 1 file\nsrc/store.ts\n  method add (lines 9-13) in class Store (lines 6-14)\n    10: const full = mergePath(this.base, path);\n    12: return clean(full);\n",
     );
   });
 

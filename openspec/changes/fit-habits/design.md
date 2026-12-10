@@ -156,6 +156,8 @@ Every reading command (`def`, `def --no-body`, `brief`, `refs`, `impl`, `hover`,
 - C: the hook is `outlineTest` (the shown name of a test entry, or undefined), beside `outlineLabel`; a test entry has locals like a function (`HAS_LOCALS`), so its plain locals and map callbacks stay out. tsgo cuts a long name and drops its end (`it("long tit...`, no `) callback`); the TS rule takes that form too, so both engines give the same name. The `.each` form gives `<function>` on both engines today (not "ts-ls drops it"); it stays out.
 - C: `outline` has no default depth in its arguments any more: the tool uses 2 and knows when no depth was asked for.
 - D (owner): the swaps remove guesses, no `sed -n` → `at` swap; one idea line; `Commands:` as one sub-header; the D11 text follows the owner's "keep every command" and the idea.
+- D: the block has 26 lines and 610 tokens (old: 22 lines, 584 tokens), within the 620 budget. The idea line is a plain line between the swaps and `Commands:`.
+- E: `hover` found by name gets one first line `<name> → <file>:<line>` (a new line: the answer had no place to add a range to); with a place it is unchanged. `grep` names the range of the symbol around a hit's symbol. `refs` keeps its form: each use has its line under its file, and a range per enclosing function would cost a few tokens on every line.
 
 ## Risks / Trade-offs
 

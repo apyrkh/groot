@@ -5,7 +5,10 @@ import { join } from "node:path";
 import { encode } from "gpt-tokenizer";
 import type { ToolResult } from "../../src/core/tool-core";
 import {
+  INSTRUCTION_FACTS,
+  INSTRUCTION_IDEA,
   INSTRUCTION_LINES,
+  INSTRUCTION_SWAPS,
   INSTRUCTIONS_BUDGET,
   INSTRUCTIONS_HEADER,
   INSTRUCTIONS_INTRO,
@@ -440,25 +443,45 @@ describe("the instructions block", () => {
     expect(read("CLAUDE.md")).toContain(block);
   });
 
-  test("header, one intro line, one line per form, several matches, then --help last", () => {
+  test("header, intro, swaps, the idea, Commands:, one line per command, facts, --help last", () => {
     const lines = block.trimEnd().split("\n");
+    const swaps = INSTRUCTION_SWAPS.length;
+    const cmds = INSTRUCTION_LINES.length;
     expect(lines[0]).toBe(INSTRUCTIONS_HEADER);
     expect(lines[1]).toBe(INSTRUCTIONS_INTRO);
-    expect(lines.filter((l) => l.startsWith("- "))).toHaveLength(INSTRUCTION_LINES.length);
+    expect(swaps).toBe(5);
+    for (const l of lines.slice(2, 2 + swaps)) expect(l).toMatch(/^- `[^`]+`.* → `groot [^`]+`/);
+    expect(lines[2 + swaps]).toBe(INSTRUCTION_IDEA);
+    expect(INSTRUCTION_IDEA).toContain("line ranges");
+    expect(lines[3 + swaps]).toBe("Commands:");
+    const commandLines = lines.slice(4 + swaps, 4 + swaps + cmds);
+    for (const l of commandLines) expect(l).toMatch(/^- `groot [^`]+` - \S/);
     // `status` is in --help only: the block is paid for in every session.
     for (const c of Object.keys(COMMANDS).filter((c) => c !== "instructions" && c !== "status"))
-      expect(block).toContain(`- \`groot ${c} `);
-    for (const l of lines.slice(2, -2)) expect(l).toMatch(/^- `groot [^`]+`.* - \S/);
-    expect(lines.at(-2)).toStartWith("- Several matches: groot prints one ready command per match");
-    expect(lines.at(-2)).toContain("exit code 2");
+      expect(commandLines.filter((l) => l.startsWith(`- \`groot ${c} `))).toHaveLength(1);
+    expect(lines.slice(4 + swaps + cmds)).toEqual(INSTRUCTION_FACTS.map((f) => `- ${f}`));
+    expect(block).toContain("no `| head`");
+    expect(block).toContain("unless `--tests`");
+    expect(block).toContain("exit code 2");
+    expect(block).toContain("`groot def A; groot refs B`");
     expect(lines.at(-1)).toBe("- `groot --help` - all options");
     expect(block).not.toContain("groot instructions");
     expect(encode(block).length).toBeLessThanOrEqual(INSTRUCTIONS_BUDGET);
   });
 
-  test("every line is a command and flags that the table knows", () => {
-    for (const l of INSTRUCTION_LINES.slice(0, -2)) {
-      const code = [...l.matchAll(/`([^`]+)`/g)].map((m) => m[1] as string);
+  test("every command is kept, also brief, hover and impl; no swap replaces a sed -n range read", () => {
+    for (const c of ["brief", "hover", "impl"]) expect(block).toContain(`- \`groot ${c} `);
+    for (const l of INSTRUCTION_SWAPS) expect(l.split("→")[0]).not.toContain("sed -n");
+  });
+
+  test("every command line and the groot side of every swap is a command and flags that the table knows", () => {
+    const groot = [
+      ...INSTRUCTION_LINES.map((l) => [...l.matchAll(/`([^`]+)`/g)].map((m) => m[1] as string)),
+      ...INSTRUCTION_SWAPS.map((l) =>
+        [...(l.split("→")[1] ?? "").matchAll(/`([^`]+)`/g)].map((m) => m[1] as string),
+      ),
+    ];
+    for (const code of groot) {
       const cmd = /^groot ([a-z]+)/.exec(code[0] ?? "")?.[1] as string;
       const spec = COMMANDS[cmd];
       expect(`${cmd}: ${spec !== undefined}`).toBe(`${cmd}: true`);

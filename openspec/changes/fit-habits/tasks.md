@@ -32,10 +32,19 @@
 
 ## 5. D. instructions-v2 and E. line ranges
 
-- [ ] 5.1 `src/guide.ts`: swap lines that remove a guess (no `sed -n` → `at`), the idea line, command lines (folded `def`, `rename`, `mv`; new `at` and `outline` text), fact lines, new intro; `renderInstructions` in the order of agent-guide "Block shape". Verify: the shape test, the "every line runs" test (also the swap side), budget at most 620.
-- [ ] 5.2 Write `skills/groot/shell-instructions.md` (`node dist/groot.js instructions > …`), the README block and the CLAUDE.md dogfood block. Verify: the copy tests pass.
-- [ ] 5.3 `HELP`: new usage of `at` and `outline` (`<file> …`, `--exports`), and the footer line about capped output and `;`. Verify: help golden, at most 45 lines, the help-names-every-command test.
-- [ ] 5.4 Line-range audit: run every reading command on this repo; list here what gives no `file:line` or range; fix each in the smallest way, with a golden that fails before.
+- [x] 5.1 `src/guide.ts`: swap lines that remove a guess (no `sed -n` → `at`), the idea line, command lines (folded `def`, `rename`, `mv`; new `at` and `outline` text), fact lines, new intro; `renderInstructions` in the order of agent-guide "Block shape". Verify: the shape test, the "every line runs" test (also the swap side), budget at most 620.
+- [x] 5.2 Write `skills/groot/shell-instructions.md` (`node dist/groot.js instructions > …`), the README block and the CLAUDE.md dogfood block. Verify: the copy tests pass.
+- [x] 5.3 `HELP`: new usage of `at` and `outline` (`<file> …`, `--exports`), and the footer line about capped output and `;`. Verify: help golden, at most 45 lines, the help-names-every-command test.
+- [x] 5.4 Line-range audit: run every reading command on this repo; list here what gives no `file:line` or range; fix each in the smallest way, with a golden that fails before.
+  - Findings (run on this repo, 2026-12-10):
+    - `def`, `def --no-body`, `impl`, `symbols`, the several-matches list, the "also members" note: `file:line` (and `(lines a-b)` with a body). Fine.
+    - `def` body cut: `+K more lines → read lines a-b`, the file in the header line. Fine.
+    - `brief`: `file:line:col` in the header, callers as `file:line name`. Fine.
+    - `refs`, `check`: a file line, then `line:col` per use or error under it. Fine.
+    - `at`: header `(lines a-b)` and the parent `(lines c-d)`; windows number each line and name each gap. Fine.
+    - `outline`: the file in the header, a line per entry, a range per test entry. Fine.
+    - `hover` by name: no place at all. Fixed: one line `<name> → <file>:<line>` first (golden in `read-helpers.test.ts`).
+    - `grep`: the symbol had its range, the symbol around it had none (`in method add`). Fixed: `in method add (lines 9-13)`, as `at` says it (goldens `grep-one-hit`, `grep-one-symbol`, `grep-workspace`, `web-grep-class`).
 
 ## 6. Bench
 

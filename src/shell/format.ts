@@ -17,7 +17,7 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot def compose HonoRequest src/request.ts
   groot impl <name> [<place>] [--offset N] - the implementations of an interface or a method
     groot impl Router
-  groot at <file>:<line> [<file>:<line> …] [--no-body] - the function or member around a line
+  groot at <file>:<line> [<file>:<line> …] [--no-body] - the function, member or test around a line; a window in a long one
     groot at src/hono-base.ts:120
   groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N] - text search, hits under their function
     groot grep 'basePath' src --limit 20
@@ -48,6 +48,7 @@ Exit 1: error, each line on stderr; with several targets the others are still an
 Exit 2: several matches; groot prints one ready command per match, run the right one.
 Exit 3: check listed errors on stdout; a file it could not check gives 1 instead.
 def and hover at a place also ask the extra servers the project has (groot status lists them; GROOT_EXTRA_SERVERS=off: never).
+Output is capped: a cut line says how to read the rest, so | head is not needed. Several groot commands can share one line with ;.
 A flag value is written --flag N or --flag=N. groot --version prints the version.`;
 
 /** One match of a name, ready to print as a command. */
@@ -246,3 +247,5 @@ export const outlineRest = (count: number, from: string) =>
   `+${count} more file${count === 1 ? "" : "s"} not shown, from ${from}; outline them in another call`;
 export const filesWithoutExports = (count: number) =>
   `(${count} file${count === 1 ? "" : "s"} with no exports)`;
+/** The first line of a hover found by name: where the name is, as `def --no-body` says it. */
+export const hoverPlace = (name: string, place: string) => `${name} → ${place}`;

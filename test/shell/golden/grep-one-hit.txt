@@ -1,5 +1,5 @@
 1 hit in 1 file
 src/store.ts
-  function clean (lines 11-11) in method add
+  function clean (lines 11-11) in method add (lines 9-13)
     11: const clean = (p: string) => p.replace(/\/+/g, "/");
 

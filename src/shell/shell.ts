@@ -28,6 +28,7 @@ import {
   formatAt,
   formatList,
   HELP,
+  hoverPlace,
   type ListedMatch,
   needsInteger,
   needsWord,
@@ -955,9 +956,18 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     }
     case "impl":
       return one("lsp_definition", { kind: "implementation", ...(offset ? { offset } : {}) });
-    case "hover":
+    case "hover": {
       // A place the agent gave: the extra servers are asked too (they have no name search).
-      return one("lsp_hover", rest[1] === undefined ? {} : { extra: true });
+      if (rest[1] !== undefined) return one("lsp_hover", { extra: true });
+      // Found by name: the answer says where, as `def --no-body` does.
+      const [name] = rest as [string];
+      return named(name, undefined, async (t) => {
+        const out = await run("lsp_hover", at(t, lastSegment(name)));
+        if (out.code !== 0) return out;
+        const where = `${fromCwd(deps.cwd, t.file)}:${t.line}${t.column === undefined ? "" : `:${t.column}`}`;
+        return { ...out, stdout: `${hoverPlace(name, where)}\n${out.stdout}` };
+      });
+    }
     case "brief":
       return one("symbol_brief", { body: p.flags.has("body") }, true);
     case "def": {
