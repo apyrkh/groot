@@ -191,6 +191,7 @@ function makeShimDir(): string {
 
 /** A folder with a `groot` script that runs the built command; first on PATH in groot arms. */
 function makeGrootDir(): string {
+  if (!existsSync(grootPath)) throw new Error(`${grootPath} is missing: run bun run build first`);
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "ab-groot-")));
   writeFileSync(join(dir, "groot"), GROOT_SCRIPT(grootPath));
   chmodSync(join(dir, "groot"), 0o755);

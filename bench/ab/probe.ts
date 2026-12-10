@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { INSTRUCTIONS_HEADER } from "../../src/guide";
-import { type Arm, checkStart, hasInstr, isRich, parseStream } from "./stream";
+import { type Arm, checkStart, hasGroot, hasInstr, isRich, parseStream } from "./stream";
 
 export interface ProbeRequest {
   path: string;
@@ -83,6 +83,7 @@ export const PROBE_COMMAND = [
   "rg --version | head -1",
   "fd --version",
   'echo "write:$(touch .probe-write && echo ok)"',
+  'echo "groot:$(groot --version 2>&1)"',
   "node_modules/.bin/tsc -p tsconfig.build.json --noEmit && echo TSC_OK",
   "node_modules/.bin/vitest run --coverage.enabled=false src/utils/url.test.ts 2>&1 | grep -E 'Tests +[0-9]'",
   "echo PROBE_END",
@@ -215,6 +216,11 @@ export function judgeProbe(
     problems.push(`rg/fd ${isRich(arm) ? "not available" : "not hidden"} in the shell`);
   }
   if (!result.includes("write:ok")) problems.push("shell cannot write in the copy");
+  // A groot arm runs the built command; any other arm has no `groot` on PATH.
+  const grootRuns = /groot:groot \d/.test(result);
+  if (grootRuns !== hasGroot(arm)) {
+    problems.push(`groot ${grootRuns ? "on PATH" : "does not run"} in the shell`);
+  }
   if (!result.includes("TSC_OK")) problems.push("tsc failed in the sandbox");
   if (!/Tests +\d+ passed/.test(result)) problems.push("vitest failed in the sandbox");
   return { arm, label, problems, requests: requests.length };

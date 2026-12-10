@@ -85,7 +85,7 @@ export const SHIM_SCRIPT = (name: string) =>
 
 /** The `groot` script of groot arms: runs the built command, as an installed `groot` would. */
 export const GROOT_SCRIPT = (grootPath: string) =>
-  `#!/bin/sh\nGROOT_LOG=error exec node '${grootPath}' "$@"\n`;
+  `#!/bin/sh\nGROOT_LOG=error exec node '${grootPath.replaceAll("'", "'\\''")}' "$@"\n`;
 
 /** The harness's env without the variables of a parent Claude Code session or API settings. */
 export function cleanEnv(env: Record<string, string | undefined>): Record<string, string> {

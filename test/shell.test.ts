@@ -112,7 +112,7 @@ describe("groot bin", () => {
     try {
       const pidFile = join(dir, "pid");
       const server = join(dir, "fake-lsp.mjs");
-      // Answers `initialize`, then null to every request; ignores `shutdown` and `exit`.
+      // Answers `initialize`, then null to every request; never answers `shutdown`, ignores `exit`.
       writeFileSync(
         server,
         [
@@ -134,7 +134,7 @@ describe("groot bin", () => {
           "    if (buf.length < i + 4 + n) return;",
           "    const msg = JSON.parse(buf.subarray(i + 4, i + 4 + n).toString());",
           "    buf = buf.subarray(i + 4 + n);",
-          "    if (msg.id === undefined) continue;",
+          '    if (msg.id === undefined || msg.method === "shutdown") continue;',
           '    send({ id: msg.id, result: msg.method === "initialize" ? { capabilities: { documentSymbolProvider: true } } : null });',
           "  }",
           "});",
@@ -143,12 +143,19 @@ describe("groot bin", () => {
         ].join("\n"),
         { mode: 0o755 },
       );
+      const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        GROOT_TS_SERVER_PATH: server,
+        FAKE_PID_FILE: pidFile,
+      };
+      delete env.GROOT_LOG;
+      delete env.GROOT_TS_ENGINE;
       const start = performance.now();
       const res = spawnSync("node", [groot, "outline", "src/app.ts"], {
         cwd: fx.dir,
         encoding: "utf8",
         timeout: realProcessTimeoutMs,
-        env: { ...process.env, GROOT_TS_SERVER_PATH: server, FAKE_PID_FILE: pidFile },
+        env,
       });
       const ms = performance.now() - start;
       expect(res.status).toBe(0);

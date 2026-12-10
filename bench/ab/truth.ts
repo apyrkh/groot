@@ -3,7 +3,7 @@
 // Usage: bun run build && bun bench/ab/truth.ts <hono-get|hono-static>
 import { spawnSync } from "node:child_process";
 import { extname, join } from "node:path";
-import { answerOf, repoRoot } from "../groot";
+import { answerOf, repoRoot, runGroot } from "../groot";
 
 const cache = join(repoRoot, "spikes/.cache");
 const TARGETS: Record<string, { repo: string; file: string; line: number; symbol: string }> = {
@@ -49,12 +49,23 @@ const t = TARGETS[id];
 if (!t) throw new Error(`usage: truth.ts <${Object.keys(TARGETS).join("|")}>`);
 const cwd = join(cache, t.repo);
 const command = `refs ${t.symbol} ${t.file}:${t.line} --limit 200 --snippets`;
-let all = await answerOf(cwd, command);
+
+/** A cold call on a large repo may end with the "still loading" note: try a few times. */
+async function answer(line: string): Promise<string> {
+  for (let i = 1; i < 5; i++) {
+    const r = await runGroot(cwd, line);
+    if (r.code !== null && r.code !== 1 && !r.stdout.includes("was still loading after"))
+      return r.stdout;
+  }
+  return answerOf(cwd, line);
+}
+
+let all = await answer(command);
 // More than one page (limit max 200): fetch the rest by offset.
 for (let page = all; ; ) {
   const next = /→ --offset (\d+)/.exec(page)?.[1];
   if (!next) break;
-  page = await answerOf(cwd, `${command} --offset ${next}`);
+  page = await answer(`${command} --offset ${next}`);
   all += `\n${page}`;
 }
 console.log(all);

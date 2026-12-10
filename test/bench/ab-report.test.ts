@@ -171,5 +171,6 @@ describe("buildArm", () => {
     expect(GROOT_SCRIPT("/g/dist/groot.js")).toBe(
       `#!/bin/sh\nGROOT_LOG=error exec node '/g/dist/groot.js' "$@"\n`,
     );
+    expect(GROOT_SCRIPT("/it's/groot.js")).toContain(`node '/it'\\''s/groot.js' "$@"`);
   });
 });

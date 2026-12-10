@@ -161,13 +161,17 @@ const step = ([call, output]: [string, string], tool: string, turn = 1): Step =>
 });
 const TOOL = "groot";
 /** One command line of the `groot` shell command. The call is counted as the line an agent types. */
-const gcmd = async (c: Client, command: string, turn = 1): Promise<Step> => ({
-  call: `${TOOL} ${command}`,
-  output: (await answerOf(c.cwd, command)).trimEnd(),
-  tool: TOOL,
-  turn,
-  command,
-});
+const gcmd = async (c: Client, line: string, turn = 1): Promise<Step> => {
+  // A ready command from a list already starts with `groot`: count the word once.
+  const command = line.replace(/^groot\s+/, "");
+  return {
+    call: `${TOOL} ${command}`,
+    output: (await answerOf(c.cwd, command)).trimEnd(),
+    tool: TOOL,
+    turn,
+    command,
+  };
+};
 
 /** A word of a command line, quoted as groot quotes a word of a ready command. */
 const q = (word: string) =>
