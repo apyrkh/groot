@@ -113,7 +113,7 @@ What the experiments showed (throwaway files outside the repo and test files of 
 - Old and new, side by side:
   - Old: 22 lines, 584 tokens (o200k_base).
   - New: 24 lines, about 596 tokens. Budget stays 620.
-- The old block is `skills/groot/shell-instructions.md` on `shell-only`. The new one:
+- The old block is `skills/groot/shell-instructions.md` on `main` (after `shell-only` and `trust-fixes`). The new one:
 
   ```
   ## Code navigation: `groot` (on PATH)
@@ -171,7 +171,7 @@ What the experiments showed (throwaway files outside the repo and test files of 
 - [B: a folder of 500 files] → only files up to the budget are asked; the rest are paged.
 - [C: a call named `it`/`test` in application code is shown as a test entry] → rare, and still a real block with its range.
 - [C: the server cuts long titles at about 150 characters] → groot cuts at 100 first, so the text is the same on both engines.
-- [Spec deltas] → `shell-only` modifies `Commands`, `Flags` and `agent-guide`; `trust-fixes` modifies read-tools `lsp_definition output`. The deltas here start from those versions. Before archive, check them against the specs as those changes left them.
+- [Spec deltas] → `shell-only` modified `Commands`, `Flags` and `agent-guide`; `trust-fixes` modified read-tools `lsp_definition output`. Both are archived on `main`; the deltas here were checked against `openspec/specs/` after the rebase and start from those texts.
 
 ## Size
 

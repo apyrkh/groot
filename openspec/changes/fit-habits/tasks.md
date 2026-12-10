@@ -1,6 +1,6 @@
 ## 0. Start
 
-- [ ] 0.1 Rebase on `main` after `shell-only` and `trust-fixes` are merged. Check that `bodyLines` has the 80/60 rule and that the deltas here still match the specs as those changes left them (`Commands`, `Flags`, agent-guide, read-tools `lsp_definition output`). Verify: `openspec validate fit-habits --strict` passes.
+- [x] 0.1 Rebase on `main` after `shell-only` and `trust-fixes` are merged. Check that `bodyLines` has the 80/60 rule and that the deltas here still match the specs as those changes left them (`Commands`, `Flags`, agent-guide, read-tools `lsp_definition output`). Verify: `openspec validate fit-habits --strict` passes. Checked 2026-12-10: `bodyLines` prints whole up to 80 lines, else 60 and a cut line; the four requirements on `main` equal the start of the deltas.
 
 ## 1. Fixtures (each test fails before its part is built)
 
