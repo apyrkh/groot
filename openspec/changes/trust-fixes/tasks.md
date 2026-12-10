@@ -30,9 +30,9 @@
 
 ## 5. D. small-traps
 
-- [ ] 5.1 Body soft cap in `src/tools/format/body.ts` (`BODY_SOFT_LINES = 20`: whole up to 80 lines, else 60 and the cut line). Verify: new goldens for a 65-line and an 81-line function; the four body-cap goldens (`fmt-definition-body-cap*`, `fmt-brief-body-cap`, `at-format`) get inputs over 80 lines so they still show a cut.
-- [ ] 5.2 `grep` hint: regex pattern with `\|` and no hits → the note line with the ready command (`\|` → `|`, paths and flags kept). Verify: goldens for the no-hit case, a `\|\|` case with hits (no hint) and `-F` (no hint).
-- [ ] 5.3 Foreign flags: one table in `src/shell/format.ts`, used in `parseArgv`; `grep --no-tests` and `def --body` accepted. Verify: shell tests for `--include=*.ts`, `--exclude '*.test.ts'`, `-g '!*.test.*'`, `--glob` (exit 1), `--no-tests` and `def --body` (same answer as without), `--tests --no-tests` (error), and an unknown flag that keeps the old error.
+- [x] 5.1 Body soft cap in `src/tools/format/body.ts` (`BODY_SOFT_LINES = 20`: whole up to 80 lines, else 60 and the cut line). Verify: new goldens for a 65-line and an 81-line function; the four body-cap goldens (`fmt-definition-body-cap*`, `fmt-brief-body-cap`, `at-format`) get inputs over 80 lines so they still show a cut.
+- [x] 5.2 `grep` hint: regex pattern with `\|` and no hits → the note line with the ready command (`\|` → `|`, paths and flags kept). Verify: goldens for the no-hit case, a `\|\|` case with hits (no hint) and `-F` (no hint).
+- [x] 5.3 Foreign flags: one table in `src/shell/format.ts`, used in `parseArgv`; `grep --no-tests` and `def --body` accepted. Verify: shell tests for `--include=*.ts`, `--exclude '*.test.ts'`, `-g '!*.test.*'`, `--glob` (exit 1), `--no-tests` and `def --body` (same answer as without), `--tests --no-tests` (error), and an unknown flag that keeps the old error.
 
 ## 6. Finish
 

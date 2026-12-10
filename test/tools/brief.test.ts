@@ -106,7 +106,7 @@ describe("formatBrief", () => {
   test("body: span, doc line, body instead of the signature", () =>
     expectGolden("fmt-brief-body", formatBrief({ ...base, body: body(12) })));
   test("body over the cap", () =>
-    expectGolden("fmt-brief-body-cap", formatBrief({ ...base, body: body(70) })));
+    expectGolden("fmt-brief-body-cap", formatBrief({ ...base, body: body(90) })));
   test("no body", () =>
     expectGolden("fmt-brief-body-none", formatBrief({ ...base, noBody: "symbol" })));
   test("no definition", () =>

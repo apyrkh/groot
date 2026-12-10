@@ -40,6 +40,8 @@ export interface GrepFile {
 }
 
 export interface GrepNotes {
+  /** No hits for a pattern with `\|`: the same command with `|` (alternation in a JS regex). */
+  alternation?: string | undefined;
   /** Hits and files left out because they are in tests (without `--tests`). */
   tests?: { hits: number; files: number } | undefined;
   /** Code files on the page shown without symbols because the structure bound was reached. */
@@ -122,6 +124,10 @@ function summary(input: { total: number; files: number; offset: number; shown: n
 
 function noteLines(notes: GrepNotes): string[] {
   const out: string[] = [];
+  if (notes.alternation)
+    out.push(
+      `(in groot grep | is the alternation and \\| is a literal |; try: ${notes.alternation})`,
+    );
   if (notes.skipped && notes.skipped.hits > 0)
     out.push(
       `+${plural(notes.skipped.hits, "hit")} in ${plural(notes.skipped.files, "file")} under ${pathList(notes.skipped.dirs)} left out (a folder groot skips): add it as a path`,

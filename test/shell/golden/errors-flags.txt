@@ -18,3 +18,11 @@ hover a --body  →  hover does not take --body; run groot --help
 def a b --offset 5  →  --offset pages the targets of one name; give one name: groot def <name> --offset N
 def a src/a.ts src/b.ts  →  src/b.ts is a file with no name before it; usage: groot def <name> [<place>] [<name> [<place>] …] [--no-body] [--type] [--offset N]
 check f0.ts f1.ts f2.ts f3.ts f4.ts f5.ts f6.ts f7.ts f8.ts f9.ts f10.ts f11.ts f12.ts f13.ts f14.ts f15.ts f16.ts f17.ts f18.ts f19.ts f20.ts  →  usage: groot check <file> [<file> …] [--severity error|warning|all] (at most 20 files)
+grep foo --include=*.ts  →  groot grep has no --include: tests are left out unless --tests, and a path narrows the search: groot grep <pattern> <path>
+grep foo --exclude *.test.ts  →  groot grep has no --exclude: tests are left out unless --tests, and a path narrows the search: groot grep <pattern> <path>
+grep foo --exclude-dir=dist  →  groot grep has no --exclude-dir: tests are left out unless --tests, and a path narrows the search: groot grep <pattern> <path>
+grep foo src -g !*.test.*  →  groot grep has no -g: tests are left out unless --tests, and a path narrows the search: groot grep <pattern> <path>
+grep foo --glob *.ts  →  groot grep has no --glob: tests are left out unless --tests, and a path narrows the search: groot grep <pattern> <path>
+grep foo --tests --no-tests  →  --tests and --no-tests cannot be used together
+def a --body --no-body  →  --body and --no-body cannot be used together
+grep foo --colour  →  unknown flag "--colour"; run groot --help

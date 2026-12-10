@@ -144,6 +144,8 @@ export interface GrepFlags {
   files: boolean;
   limit?: number | undefined;
   offset?: number | undefined;
+  /** The command to suggest when nothing is found: the pattern held `\|` (see `alternationHint`). */
+  alternation?: string | undefined;
 }
 
 /** The pattern, ready for `searchTexts`: plain data, so it can go to a worker. */
@@ -449,6 +451,7 @@ export async function grepCommand(
     if (left.length > 0) notes.tests = { hits: count(left), files: left.length };
   }
   const total = count(kept);
+  if (total === 0 && flags.alternation) notes.alternation = flags.alternation;
   const limit = flags.limit ?? GREP_LIMIT;
   const offset = flags.offset ?? 0;
   const exit = (stdout: string): ShellOutput => ({ stdout, stderr: "", code: 0 });

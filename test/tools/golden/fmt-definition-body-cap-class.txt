@@ -1,4 +1,4 @@
-Box → a.ts:10:7 (lines 10-84)
+Box → a.ts:10:7 (lines 10-104)
     line0 xxx
     line1 xxx
     line2 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
@@ -59,4 +59,4 @@ Box → a.ts:10:7 (lines 10-84)
     line57 xxx
     line58 xxx
     line59 xxx
-  +15 more lines → read lines 70-84 or groot outline
+  +35 more lines → read lines 70-104 or groot outline

@@ -117,7 +117,7 @@ describe("formatDefinition", () => {
         }),
       ));
     const long = Array.from(
-      { length: 75 },
+      { length: 95 },
       (_, i) => `  line${i} ${"x".repeat(i === 2 ? 250 : 3)}`,
     );
     test("over the cap: 60 lines, then the cut line", () =>
@@ -128,6 +128,30 @@ describe("formatDefinition", () => {
           symbol: "run",
           at,
           targets: [{ ...t("/w/a.ts", 10, 1, "function run() {"), body: body(10, long) }],
+        }),
+      ));
+    test("a little over 60 lines: printed whole, no cut line", () => {
+      const text = formatDefinition({
+        root,
+        symbol: "run",
+        at,
+        targets: [
+          { ...t("/w/a.ts", 10, 1, "function run() {"), body: body(10, long.slice(0, 65)) },
+        ],
+      });
+      expect(text.split("\n").filter((l) => l.trim().startsWith("line"))).toHaveLength(65);
+      expect(text).not.toContain("more lines");
+    });
+    test("just over the soft cap: 60 lines and a cut line that hides 21", () =>
+      expectGolden(
+        "fmt-definition-body-cap-81",
+        formatDefinition({
+          root,
+          symbol: "run",
+          at,
+          targets: [
+            { ...t("/w/a.ts", 10, 1, "function run() {"), body: body(10, long.slice(0, 81)) },
+          ],
         }),
       ));
     test("a class over the cap: the cut line offers outline", () =>

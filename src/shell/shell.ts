@@ -18,9 +18,11 @@ import {
   atTopLevel,
   checkedOnly,
   cutInFile,
+  FOREIGN_GREP_FLAGS,
   fileNotFound,
   fileWithoutName,
   flagNotTaken,
+  foreignGrepFlag,
   formatAt,
   formatList,
   HELP,
@@ -117,6 +119,7 @@ export const FLAGS: Record<string, FlagKind> = {
   word: "bool",
   "line-number": "bool",
   tests: "bool",
+  "no-tests": "bool",
   files: "bool",
 };
 
@@ -146,7 +149,8 @@ export const COMMANDS: Record<string, CommandSpec> = {
     required: 1,
     optional: Number.POSITIVE_INFINITY,
     usage: "groot def <name> [<place>] [<name> [<place>] …] [--no-body] [--type] [--offset N]",
-    flags: ["no-body", "type", "offset"],
+    // `--body` asks for the default: accepted, as agents bring it from `brief`.
+    flags: ["no-body", "body", "type", "offset"],
   },
   impl: {
     required: 1,
@@ -165,7 +169,18 @@ export const COMMANDS: Record<string, CommandSpec> = {
     optional: Number.POSITIVE_INFINITY,
     usage:
       "groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N]",
-    flags: ["fixed", "ignore-case", "word", "line-number", "tests", "files", "limit", "offset"],
+    // `--no-tests` asks for the default: accepted.
+    flags: [
+      "fixed",
+      "ignore-case",
+      "word",
+      "line-number",
+      "tests",
+      "no-tests",
+      "files",
+      "limit",
+      "offset",
+    ],
   },
   refs: {
     required: 1,
@@ -249,8 +264,10 @@ function parseArgv(argv: readonly string[]): Parsed | string {
       positional.push(a);
       continue;
     }
-    if (!a.startsWith("--")) return unknownFlag(a);
     const eq = a.indexOf("=");
+    const typed = eq < 0 ? a : a.slice(0, eq);
+    if (FOREIGN_GREP_FLAGS.includes(typed)) return foreignGrepFlag(typed);
+    if (!a.startsWith("--")) return unknownFlag(a);
     const key = eq < 0 ? a.slice(2) : a.slice(2, eq);
     const kind = Object.hasOwn(FLAGS, key) ? FLAGS[key] : undefined;
     if (kind === undefined) return unknownFlag(eq < 0 ? a : a.slice(0, eq));
@@ -781,8 +798,12 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   }
   if (rest.length < spec.required || rest.length > spec.required + spec.optional)
     return fail(`usage: ${spec.usage}`);
-  if (p.flags.has("snippets") && p.flags.has("no-snippets"))
-    return fail(notBoth("snippets", "no-snippets"));
+  for (const [a, b] of [
+    ["snippets", "no-snippets"],
+    ["body", "no-body"],
+    ["tests", "no-tests"],
+  ] as const)
+    if (p.flags.has(a) && p.flags.has(b)) return fail(notBoth(a, b));
   if (cmd === "instructions") return answer(renderInstructions());
 
   const root = await findRoot(deps);
@@ -884,7 +905,13 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       return atCommand(deps, call, rest, p.flags.has("no-body"));
     case "grep": {
       const [pattern, ...paths] = rest as [string, ...string[]];
+      // A hint, not a rewrite: `\|\|` is a search for a literal `||`.
+      const alternation =
+        !p.flags.has("fixed") && pattern.includes("\\|")
+          ? `groot grep ${q(pattern.replaceAll("\\|", "|"))}${paths.map((x) => ` ${q(x)}`).join("")}${flags}`
+          : undefined;
       return grepCommand(deps, root, pattern, paths, {
+        alternation,
         fixed: p.flags.has("fixed"),
         ignoreCase: p.flags.has("ignore-case"),
         word: p.flags.has("word"),

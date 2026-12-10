@@ -153,6 +153,16 @@ export function formatAt(input: AtInput): string {
   return `${out.join("\n")}\n`;
 }
 
+/** Flags of other search tools (`grep`, `rg`) that groot grep answers in its own way. */
+export const FOREIGN_GREP_FLAGS: readonly string[] = [
+  "--include",
+  "--exclude",
+  "--exclude-dir",
+  "-g",
+  "--glob",
+];
+export const foreignGrepFlag = (flag: string) =>
+  `groot grep has no ${flag}: tests are left out unless --tests, and a path narrows the search: groot grep <pattern> <path>`;
 export const unknownFlag = (flag: string) => `unknown flag "${flag}"; run groot --help`;
 export const flagNotTaken = (cmd: string, flag: string) =>
   `${cmd} does not take --${flag}; run groot --help`;
