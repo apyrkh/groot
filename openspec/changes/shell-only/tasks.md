@@ -2,7 +2,12 @@ Written for the owner's decisions of 2026-12-10 (D11 plan, items 3-5): remove th
 
 ## 0. Start
 
-- [ ] 0.1 Wait until `d11-baseline` is merged, then rebase this branch on `origin/main`. Verify: `rg -n "Current build order" docs/project-context.md` shows D11, and `git log origin/main..HEAD` holds only this change.
+- [x] 0.1 Wait until `d11-baseline` is merged, then rebase this branch on `origin/main`. Verify: `rg -n "Current build order" docs/project-context.md` shows D11, and `git log origin/main..HEAD` holds only this change.
+
+## 0b. Languages (commit 0)
+
+- [x] 0.2 Add the owner's rule of 2026-12-10 to this change: JS/TS only for now (design decision 8, the `Languages` requirement in the `shell-command` delta). Verify: `openspec validate shell-only --strict` passes.
+- [ ] 0.3 Measure the cold time of one call that starts the extra CSS Modules server next to TypeScript: 5 runs, median. Verify: the number is in the report (not in the docs).
 
 ## 1. Bench off the MCP client (commit 1)
 
@@ -19,6 +24,7 @@ Written for the owner's decisions of 2026-12-10 (D11 plan, items 3-5): remove th
 - [ ] 2.3 `src/shell/shell.ts` and `src/shell/format.ts`: remove the `mcp` flag, `instructions [--mcp]` and the help lines for it; remove `ShellDeps.signal` and its three uses (the core's `RunOptions.signal` stays). Fix the comments that name MCP in `src/shell/deps.ts`, `src/boot.ts`, `src/stdio-guard.ts`, `src/core/tool-core.ts`, `src/core/budget.ts`, `src/tools/outline.ts`, `src/lsp/server-handle.ts`. Verify: `groot instructions --mcp` exits 1 with `unknown flag "--mcp"` (new test); the help golden is updated; `rg -in "\bmcp\b" src` finds nothing.
 - [ ] 2.4 Tests: remove the SDK cases from `test/lint-rules.test.ts` and `test/architecture.test.ts`, `src/mcp/server.ts` from `test/wording.test.ts`, the MCP form from `test/shell/format.test.ts` (the forms test, `instructions-mcp.txt` golden; CLAUDE.md is compared with the shell form), and `startServer`, `Session` and `cliPath` from `test/helpers.ts` (keep what other tests import). Add a test for "Exit after the answer" if none covers it (a fake server that ignores `shutdown`; `groot` exits within about 3 s and leaves no child). Verify: `bun run test` green.
 - [ ] 2.5 Config: in `package.json` remove the `groot-mcp` bin, `src/cli.ts` from the build script and `@modelcontextprotocol/sdk` from the dependencies (then `bun install` to update `bun.lock`); in `biome.json` remove the SDK import pattern and the `src/mcp/**` override; delete `.mcp.json` and `skills/groot/mcp-instructions.md`. Verify: `bun run build` makes only `dist/groot.js` (plus chunks); `rg -n "modelcontextprotocol" package.json bun.lock biome.json` finds nothing.
+- [ ] 2.9 `docs/project-context.md`: add the locked §1 row "Languages" (JS/TS only for now; a language fits when its server answers a cold call in about 1-2 s; slower needs a daemon decision first; owner, 2026-12-10). Verify: the row is in §1.
 - [ ] 2.6 `CLAUDE.md`: the dogfood section runs `node dist/groot.js …` or `groot`; no `.mcp.json` and no reconnect step; the block is the shell form (`skills/groot/shell-instructions.md`); the stdout rule becomes "stdout carries only the answer; logs go to stderr through the logger. Never use `console.log`." Same rule text in `openspec/config.yaml` context. Verify: the CLAUDE.md sync test passes.
 - [ ] 2.7 README: remove the MCP install lines, the MCP config, the two-tools paragraph, the MCP form text, "over MCP" in "How it works" and "Configuration", and the `GROOT_MAX_SERVERS`/`GROOT_MEMORY_MB` line. Verify: `rg -n -i "mcp" README.md` finds nothing yet but the package name (renamed in group 3); the README sync test passes.
 - [ ] 2.8 Run `FORCE_COLOR=1 bun run verify`, then `node dist/groot.js def runShell`, `refs bootCore`, `check src/groot.ts`, `grep oneShot src`, `outline src/guide.ts` in this repo. Verify: all green and each command answers with exit 0 (or 2 for a list); commit.
@@ -34,7 +40,7 @@ Written for the owner's decisions of 2026-12-10 (D11 plan, items 3-5): remove th
 ## 4. Version 0.9.0, release notes, project context (commit 4)
 
 - [ ] 4.1 `package.json` version `0.9.0`. Verify: `node dist/groot.js --version` prints `0.9.0` after the build; the status goldens that hold the version still pass (they use a fixed version).
-- [ ] 4.2 README: the first line and the "was `groot-mcp` up to 0.8.1" line (design decision 6). Verify: the README tests pass; the README has `npm i -g @apyrkh/groot` and no `claude mcp add`.
+- [ ] 4.2 README: the first line says JS/TS only for now (plain phrase, design decision 8), and the first line and the "was `groot-mcp` up to 0.8.1" line (design decision 6). Verify: the README tests pass; the README has `npm i -g @apyrkh/groot` and no `claude mcp add`.
 - [ ] 4.3 `docs/project-context.md`: the §0 bullets, the §1 rows (Positioning, `rename`, Output, Scope from D9, Logging, Package) and A3 that `d11-baseline` wrote as planned "from `shell-only`" become done text ("changed by `shell-only`, 2026-12-10; before: …"); the status line at the top says 0.9.0 is built (publish pending: owner); the D11 item `shell-only` is marked done. Verify: `rg -n "from .shell-only." docs/project-context.md` finds no planned wording left.
 - [ ] 4.4 Add "Release notes 0.9.0" above "Release notes 0.8.1" (design decision 7). Verify: it names the three breaking points, the move steps and "command name and answers unchanged".
 - [ ] 4.5 `FORCE_COLOR=1 bun run verify`. Verify: green; commit.

@@ -12,6 +12,7 @@ The owner's decision (2026-12-10): remove the MCP server, rename the package to 
 - Tests of the MCP front end go away (`test/mcp/`, `test/e2e.test.ts`, the SDK cases of the lint and architecture tests). The guide test compares CLAUDE.md with the shell form.
 - Bench: the MCP client `bench/client.ts` is replaced by a small runner of the built `groot` command. `bench/tokens.ts` and `bench/ab/truth.ts` use it. The A/B harness gives its groot arms `groot` on PATH instead of an MCP server. `bench/latency.ts` (warm calls to a live server), `bench/smoke-client.mjs` and `bench/procs.ts` (a survey of running groot servers) are deleted. `bench/smoke-install.sh` runs the packed `groot` command.
 - Docs: README (new one-line story, install lines), CLAUDE.md (shell dogfood block; the stdout rule), `docs/project-context.md` (the §1 rows that name MCP become final; release notes 0.9.0), `docs/BENCHMARKS.md` (the MCP-only sections are marked as history).
+- Languages: the owner decided on 2026-12-10 that groot is for TypeScript and JavaScript only for now (CSS, HTML and JSON structure stays). A shell command starts a fresh server per call, so a language fits only if its server answers a cold call in about 1-2 s; slower needs a daemon decision first. A locked row in §1 of `docs/project-context.md` and a phrase in the README.
 - Version 0.9.0 and its release notes, in this change.
 
 Not in this change:
@@ -28,7 +29,7 @@ None.
 
 - `mcp-server`: every requirement removed. The logger, the runtime adapter and the console guard move to `shell-command` and `project-tooling`.
 - `server-survey`: every requirement removed (it surveyed running groot servers).
-- `shell-command`: no MCP transport; no `--mcp`; install of `@apyrkh/groot`; logs, console guard and exit after the answer; one-shot budget and wording without the MCP comparison.
+- `shell-command`: a Languages requirement (JS/TS only for now); no MCP transport; no `--mcp`; install of `@apyrkh/groot`; logs, console guard and exit after the answer; one-shot budget and wording without the MCP comparison.
 - `agent-guide`: one form of the instructions block (the shell form).
 - `server-status`: the status operation is reached through `groot status`; header of a long-lived core says `groot`.
 - `tool-core`: no MCP SDK rule; the warming note without the MCP server.

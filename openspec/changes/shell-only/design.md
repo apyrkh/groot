@@ -96,6 +96,10 @@ Outside the repo, in this order:
 
 The version bump and the notes are one task group here, not a separate release commit: one change per step (owner). The notes go to `docs/project-context.md` as "Release notes 0.9.0", above "Release notes 0.8.1", in the same form: what changed for a user (**BREAKING**: no MCP server, new package name, `groot instructions --mcp` gone), how to move (uninstall `groot-mcp`, install `@apyrkh/groot`, put `groot instructions` into AGENTS.md or CLAUDE.md, remove the MCP entry), and what did not change (the command name and every answer).
 
+### 8. Languages: JS/TS only for now (owner, 2026-12-10)
+
+A shell command starts a fresh language server on every call, so a language only fits when its server answers a cold call in about 1-2 s. Anything slower needs a daemon decision first. TypeScript and JavaScript stay; CSS, HTML and JSON keep their structure commands. This becomes a locked row in §1 of `docs/project-context.md` (commit 2) and one plain phrase in the README's first lines. Task 1.0 measures the cold time of one call that also starts the CSS Modules server; the number goes in the report, not in the docs.
+
 ## Decisions without the user
 
 - **Leave the long-lived code** (decision 1), as the approved plan says, with the list of what stays dead.

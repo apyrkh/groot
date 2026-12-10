@@ -33,6 +33,13 @@ After the answer is written, the command SHALL stop every language server and ex
 - **WHEN** a language server does not answer `shutdown`
 - **THEN** `groot` still exits within about 3 s after the answer, and the server process is killed
 
+### Requirement: Languages
+groot SHALL serve TypeScript and JavaScript, and read the structure of CSS, HTML and JSON files (`outline`, `at`, `grep`). A new language SHALL be added only if its language server answers a cold call (a fresh process per command) in about 1-2 s; a slower server needs a daemon decision first.
+
+#### Scenario: Slow server
+- **WHEN** a language server needs more than about 2 s to answer a cold call
+- **THEN** groot does not add that language until a daemon is decided
+
 ## MODIFIED Requirements
 
 ### Requirement: Commands
