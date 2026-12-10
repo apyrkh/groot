@@ -33,6 +33,7 @@ import {
   notBoth,
   notResolvedInFile,
   offsetWithSeveralNames,
+  renameMissesTwin,
   takesNoValue,
   unknownCommand,
   unknownFlag,
@@ -297,6 +298,8 @@ interface Target {
   file: string;
   line: number;
   column?: number;
+  /** The main checkout's copy of the declaration, left out of the search (see `SymbolSearch.twins`). */
+  twin?: string;
 }
 
 /** One candidate place of a name, before it is shown as a ready command. */
@@ -355,6 +358,8 @@ function onePerFile(entries: readonly SymbolMatch[]): Candidate[] {
 interface Named {
   entries: SymbolMatch[];
   cut: boolean;
+  /** The main checkout's copy, by file of the root. */
+  twins: Map<string, string>;
 }
 
 async function symbolsNamed(r: Resolver): Promise<Named | ShellOutput> {
@@ -365,7 +370,14 @@ async function symbolsNamed(r: Resolver): Promise<Named | ShellOutput> {
   return {
     entries: (data?.exact ?? []).filter((e) => sameName(e.name, r.name)),
     cut: data?.exactCut ?? false,
+    twins: new Map((data?.twins ?? []).map((t) => [t.file, t.copy])),
   };
+}
+
+/** A target found by name, with the main checkout's copy of its file when it was left out. */
+function withTwin(named: Named, t: Target): Target {
+  const twin = named.twins.get(t.file);
+  return twin === undefined ? t : { ...t, twin };
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -404,7 +416,7 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
     const declared = onePerFile(named.entries.filter((e) => e.file === file));
     if (declared.length === 1) {
       const d = declared[0] as Candidate;
-      return { target: { file, line: d.line } };
+      return { target: withTwin(named, { file, line: d.line }) };
     }
     if (declared.length > 1) return { out: list(r, declared) };
   }
@@ -497,7 +509,7 @@ async function resolveName(r: Resolver, where: string | undefined): Promise<Reso
   if (named.cut) return { out: list(r, candidates, true) };
   if (candidates.length === 1) {
     const c = candidates[0] as Candidate;
-    return { target: { file: c.file, line: c.line } };
+    return { target: withTwin(named, { file: c.file, line: c.line }) };
   }
   return { out: list(r, candidates) };
 }
@@ -751,21 +763,31 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     return "out" in r ? r.out : answerAt(r.target);
   };
   /** A command with one name and an optional place, answered by one core operation. */
-  const one = (tool: string, args: Record<string, unknown> = {}) => {
+  const one = (tool: string, args: Record<string, unknown> = {}, twin = false) => {
     const [name, where] = rest as [string, string | undefined];
-    return named(name, where, (t) => run(tool, { ...at(t, lastSegment(name)), ...args }));
+    return named(name, where, (t) =>
+      run(tool, {
+        ...at(t, lastSegment(name)),
+        ...args,
+        ...(twin && t.twin !== undefined ? { twin: t.twin } : {}),
+      }),
+    );
   };
 
   switch (cmd) {
     case "refs": {
       const limit = num("limit");
       const snippets = p.flags.has("snippets") ? true : p.flags.has("no-snippets") ? false : null;
-      return one("lsp_references", {
-        ...(offset ? { offset } : {}),
-        ...(limit ? { limit } : {}),
-        ...(snippets === null ? {} : { snippets }),
-        ...(p.flags.has("declaration") ? { includeDeclaration: true } : {}),
-      });
+      return one(
+        "lsp_references",
+        {
+          ...(offset ? { offset } : {}),
+          ...(limit ? { limit } : {}),
+          ...(snippets === null ? {} : { snippets }),
+          ...(p.flags.has("declaration") ? { includeDeclaration: true } : {}),
+        },
+        true,
+      );
     }
     case "impl":
       return one("lsp_definition", { kind: "implementation", ...(offset ? { offset } : {}) });
@@ -773,7 +795,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       // A place the agent gave: the extra servers are asked too (they have no name search).
       return one("lsp_hover", rest[1] === undefined ? {} : { extra: true });
     case "brief":
-      return one("symbol_brief", { body: p.flags.has("body") });
+      return one("symbol_brief", { body: p.flags.has("body") }, true);
     case "def": {
       const groups = nameGroups(rest);
       if ("stray" in groups) return fail(fileWithoutName(q(groups.stray), spec.usage));
@@ -845,6 +867,8 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       const command = (place: string) => `groot rename ${q(from)} ${q(to)} ${place}${flags}`;
       const r = await resolveName({ deps, root, name: from, command, run: call }, where);
       if ("out" in r) return r.out;
+      if (r.target.twin !== undefined)
+        return fail(renameMissesTwin(q(fromCwd(deps.cwd, r.target.twin))));
       return run("lsp_rename", {
         ...at(r.target, lastSegment(from)),
         newName: to,

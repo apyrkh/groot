@@ -177,3 +177,6 @@ export const fileWithoutName = (file: string, usage: string) =>
   `${file} is a file with no name before it; usage: ${usage}`;
 export const checkedOnly = (symbol: string, file: string, n: number) =>
   `checked only the first ${n} matches of "${symbol}" in ${file}; give ${file}:<line>`;
+/** A rename of a worktree symbol whose uses may bind to the main checkout's copy (`twin`). */
+export const renameMissesTwin = (twin: string) =>
+  `not renamed: imports in this worktree resolve to the main checkout's copy, ${twin}, so a rename here would miss uses; install dependencies in this worktree so the package resolves here, then rename again`;
