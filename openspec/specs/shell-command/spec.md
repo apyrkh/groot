@@ -1,7 +1,7 @@
 # shell-command Specification
 
 ## Purpose
-The `groot` command line is the one API of groot: find uses, read a definition, outline a file, find symbols, search text, check files, rename a symbol and move a file, addressed by a symbol name, with one short answer per call. An agent sends it in a shell (the `groot` bin) or over MCP (the `groot` tool); both give the same text.
+The `groot` command line is the one API of groot: find uses, read a definition, outline a file, find symbols, search text, check files, rename a symbol and move a file, addressed by a symbol name, with one short answer per call. An agent sends it in a shell (the `groot` bin).
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # agent-guide Specification
 
 ## Purpose
-One instructions block tells agents when and how to use the groot commands. One source in the code feeds its two forms: the shell form (`groot instructions`, the README) and the MCP form (`groot instructions --mcp`, the server's `instructions`), within a token budget.
+One instructions block tells agents when and how to use the groot commands. One source in the code feeds the block (`groot instructions`, the README, CLAUDE.md), within a token budget.
 
 ## Requirements
 

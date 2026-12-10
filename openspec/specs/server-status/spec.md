@@ -1,7 +1,7 @@
 # server-status Specification
 
 ## Purpose
-The `groot_status` tool shows what this groot process runs: its version and runtime, and for each language server its root, engine, readiness, memory, open documents and idle time.
+The `groot status` command shows what this groot process runs: its version and runtime, and for each language server its root, engine, readiness, memory, open documents and idle time.
 
 ## Requirements
 
