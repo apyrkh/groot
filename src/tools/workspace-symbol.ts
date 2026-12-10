@@ -33,7 +33,14 @@ export interface SymbolMatch extends WorkspaceSymbolEntry {
   lineText: string;
   /** From `LanguageProvider.symbolTier`; 2 when the provider has none. */
   tier: SymbolTier;
+  /** The LSP kind is a method, property, field or enum member. */
+  member: boolean;
+  /** Not a member, and the server gave no container. */
+  topLevel: boolean;
 }
+
+/** LSP symbol kinds of a member: Method, Property, Field, EnumMember. */
+const MEMBER_KINDS = new Set([6, 7, 8, 22]);
 
 export interface SymbolSearch {
   /** The matches to show (cut to the limit). */
@@ -192,6 +199,8 @@ export async function searchWorkspaceSymbols(
         file: path,
         lineText,
         tier,
+        member: MEMBER_KINDS.has(s.kind),
+        topLevel: !MEMBER_KINDS.has(s.kind) && !s.containerName,
       };
       if (isExact) exact.push(match);
       if (entries.length < limit) entries.push(match);

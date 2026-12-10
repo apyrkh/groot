@@ -39,7 +39,8 @@ export function copyFixture(
     | "plain-js"
     | "plain-js-bare"
     | "web"
-    | "css-modules",
+    | "css-modules"
+    | "members",
   opts: FixtureOptions = {},
 ): { dir: string; cleanup(): void } {
   const base = realpathSync(mkdtempSync(join(tmpdir(), `groot-fx-${name}-`)));

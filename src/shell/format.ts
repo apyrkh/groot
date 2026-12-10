@@ -90,6 +90,23 @@ export function formatList(input: ListInput): string {
   return `${out.join("\n")}\n`;
 }
 
+/** Members named in the note of "declaration first"; one count line says the rest. */
+export const MEMBERS_SHOWN = 3;
+
+/**
+ * The last line of an answer for a top-level declaration that has same-named members: the
+ * members in rank order, each with its ready command.
+ */
+export function alsoMembers(
+  members: readonly { name: string; command: string }[],
+  symbol: string,
+): string {
+  const parts = members.slice(0, MEMBERS_SHOWN).map((m) => `${m.name} → ${m.command}`);
+  const rest = members.length - MEMBERS_SHOWN;
+  if (rest > 0) parts.push(`+${rest} more → groot symbols ${q(symbol)}`);
+  return `also ${members.length === 1 ? "a member" : "members"}: ${parts.join("; ")}`;
+}
+
 /** A symbol as `groot at` names it. */
 export interface AtSymbol {
   label: string;

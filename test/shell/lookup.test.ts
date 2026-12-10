@@ -4,14 +4,21 @@ import type { ToolResult } from "../../src/core/tool-core";
 import { runShell, type ShellDeps } from "../../src/shell/shell";
 import type { SymbolMatch } from "../../src/tools/workspace-symbol";
 
-const match = (file: string, line: number, name = "get"): SymbolMatch => ({
+const match = (
+  file: string,
+  line: number,
+  name = "get",
+  kind: "top" | "member" | "nested" = name.includes(".") ? "nested" : "top",
+): SymbolMatch => ({
   name,
-  label: "function",
+  label: kind === "member" ? "property" : "function",
   path: file,
   line,
   file: `/w/${file}`,
   lineText: "",
   tier: 2,
+  member: kind === "member",
+  topLevel: kind === "top",
 });
 
 /** A core that answers the workspace search with `exact`, and records the other calls. */
@@ -311,5 +318,91 @@ describe("groot def with several names: which argument is a file", () => {
     const failed = await sh("def", "twice", "noName", "run");
     expect(failed.code).toBe(1);
     expect(failed.stderr).toBe('no symbol named "noName"; try: groot symbols noName');
+  });
+});
+
+describe("declaration first", () => {
+  const fn = match("src/a.ts", 3, "hiddenIds");
+  const filters = match("src/b.ts", 2, "Filters.hiddenIds", "member");
+  const prefs = match("src/b.ts", 5, "Prefs.hiddenIds", "member");
+
+  test("one function and two properties: the function's answer and the members note", async () => {
+    const { deps, calls } = stub([filters, fn, prefs], false);
+    const out = await runShell(deps, ["def", "hiddenIds"]);
+    expect(out).toEqual({
+      stdout:
+        "answer\nalso members: Filters.hiddenIds → groot def hiddenIds src/b.ts:2; Prefs.hiddenIds → groot def hiddenIds src/b.ts:5\n",
+      stderr: "",
+      code: 0,
+    });
+    expect(calls.at(-1)?.args).toMatchObject({ file: "/w/src/a.ts", line: 3 });
+  });
+
+  test("one member: the note says so; the user's flags are kept", async () => {
+    const { deps } = stub([fn, filters], false);
+    const out = await runShell(deps, ["refs", "hiddenIds", "--no-snippets"]);
+    expect(out.stdout).toBe(
+      "answer\nalso a member: Filters.hiddenIds → groot refs hiddenIds src/b.ts:2 --no-snippets\n",
+    );
+    expect(out.code).toBe(0);
+  });
+
+  test("brief and hover answer the same way", async () => {
+    for (const cmd of ["brief", "hover"]) {
+      const { deps } = stub([fn, filters], false);
+      const out = await runShell(deps, [cmd, "hiddenIds"]);
+      expect(out.code).toBe(0);
+      expect(out.stdout).toEndWith(
+        `also a member: Filters.hiddenIds → groot ${cmd} hiddenIds src/b.ts:2\n`,
+      );
+    }
+  });
+
+  test("more than three members: three by rank, then a count with the symbols command", async () => {
+    const members = [16, 2, 13, 8, 5].map((l) => match("src/b.ts", l, `M${l}.hiddenIds`, "member"));
+    const { deps } = stub([...members, fn], false);
+    const out = await runShell(deps, ["def", "hiddenIds"]);
+    expect(out.stdout.split("\n").at(-2)).toBe(
+      "also members: M2.hiddenIds → groot def hiddenIds src/b.ts:2; M5.hiddenIds → groot def hiddenIds src/b.ts:5; M8.hiddenIds → groot def hiddenIds src/b.ts:8; +2 more → groot symbols hiddenIds",
+    );
+  });
+
+  test("the rule holds for the declarations in one given file", async () => {
+    const inA = match("src/a.ts", 9, "Box.hiddenIds", "member");
+    const { deps, calls } = stub([fn, inA], false);
+    const out = await runShell(deps, ["def", "hiddenIds", "src/a.ts"]);
+    expect(out.code).toBe(0);
+    expect(out.stdout).toEndWith("also a member: Box.hiddenIds → groot def hiddenIds src/a.ts:9\n");
+    expect(calls.at(-1)?.args).toMatchObject({ file: "/w/src/a.ts", line: 3 });
+  });
+
+  test("two top-level declarations and a member stay a list", async () => {
+    const { deps } = stub([fn, match("src/c.ts", 1, "hiddenIds"), filters], false);
+    const out = await runShell(deps, ["def", "hiddenIds"]);
+    expect(out.code).toBe(2);
+    expect(out.stdout).toStartWith('3 matches for "hiddenIds"; run one:');
+  });
+
+  test("a namespace function is not a member: the list", async () => {
+    const { deps } = stub([fn, match("src/c.ts", 2, "NS.hiddenIds")], false);
+    expect((await runShell(deps, ["def", "hiddenIds"])).code).toBe(2);
+  });
+
+  test("a cut search stays a list", async () => {
+    const { deps } = stub([fn, filters], true);
+    expect((await runShell(deps, ["def", "hiddenIds"])).code).toBe(2);
+  });
+
+  test("rename and impl keep the list", async () => {
+    for (const argv of [
+      ["rename", "hiddenIds", "hiddenKeys"],
+      ["impl", "hiddenIds"],
+    ]) {
+      const { deps, calls } = stub([fn, filters], false);
+      const out = await runShell(deps, argv);
+      expect(out.code).toBe(2);
+      expect(out.stdout).toStartWith('2 matches for "hiddenIds"; run one:');
+      expect(calls.map((c) => c.tool)).toEqual(["lsp_workspace_symbol"]);
+    }
   });
 });

@@ -12,6 +12,7 @@ import { HAS_LOCALS, type OutlineData } from "../tools/outline";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
 import { enclosingSymbol } from "./at";
 import {
+  alsoMembers,
   atLongLine,
   atNeedsLine,
   atTopLevel,
@@ -300,6 +301,8 @@ interface Target {
   column?: number;
   /** The main checkout's copy of the declaration, left out of the search (see `SymbolSearch.twins`). */
   twin?: string;
+  /** "Declaration first": the same-named members that the answer is not for. */
+  members?: Candidate[];
 }
 
 /** One candidate place of a name, before it is shown as a ready command. */
@@ -308,6 +311,8 @@ interface Candidate {
   line: number;
   name: string;
   tier: SymbolTier;
+  member: boolean;
+  topLevel: boolean;
 }
 
 type Resolved = { target: Target } | { out: ShellOutput };
@@ -318,6 +323,8 @@ interface Resolver {
   name: string;
   /** True where a later argument may be a name or a place (`def`): the error then says how to write a file. */
   fileHint?: boolean;
+  /** True for the read commands that answer for one top-level declaration among members. */
+  declarationFirst?: boolean;
   /** The ready command for one place (`path:line`). */
   command(place: string): string;
   /** A core call of this command (its root and working directory). */
@@ -349,7 +356,15 @@ function onePerFile(entries: readonly SymbolMatch[]): Candidate[] {
   for (const e of entries) {
     if (e.line === undefined) continue;
     const key = `${e.name}\0${e.file}`;
-    if (!seen.has(key)) seen.set(key, { file: e.file, line: e.line, name: e.name, tier: e.tier });
+    if (!seen.has(key))
+      seen.set(key, {
+        file: e.file,
+        line: e.line,
+        name: e.name,
+        tier: e.tier,
+        member: e.member,
+        topLevel: e.topLevel,
+      });
   }
   return [...seen.values()];
 }
@@ -372,6 +387,30 @@ async function symbolsNamed(r: Resolver): Promise<Named | ShellOutput> {
     cut: data?.exactCut ?? false,
     twins: new Map((data?.twins ?? []).map((t) => [t.file, t.copy])),
   };
+}
+
+/**
+ * "Declaration first": exactly one top-level declaration, and every other candidate a member
+ * (`Filters.hiddenIds` beside the function `hiddenIds`). Any other mix stays a list.
+ */
+function declarationFirst(candidates: readonly Candidate[]): { at: Target } | undefined {
+  const top = candidates.filter((c) => c.topLevel);
+  const decl = top[0];
+  if (top.length !== 1 || !decl || candidates.some((c) => !c.topLevel && !c.member))
+    return undefined;
+  const members = candidates.filter((c) => c.member).sort(byRank);
+  return { at: { file: decl.file, line: decl.line, members } };
+}
+
+/** The note after an answer for a declaration with same-named members. */
+function membersNote(r: Resolver, members: readonly Candidate[]): string {
+  return alsoMembers(
+    members.map((m) => ({
+      name: m.name,
+      command: r.command(q(`${fromCwd(r.deps.cwd, m.file)}:${m.line}`)),
+    })),
+    lastSegment(r.name),
+  );
 }
 
 /** A target found by name, with the main checkout's copy of its file when it was left out. */
@@ -418,6 +457,8 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
       const d = declared[0] as Candidate;
       return { target: withTwin(named, { file, line: d.line }) };
     }
+    const first = r.declarationFirst ? declarationFirst(declared) : undefined;
+    if (first) return { target: withTwin(named, { ...first.at, file }) };
     if (declared.length > 1) return { out: list(r, declared) };
   }
   // A word match cannot tell `A.run` from `B.run`: ask for the line instead of choosing.
@@ -445,7 +486,14 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
     if (!byDefinition.has(key))
       byDefinition.set(key, {
         at: { file, line: m.line, column: m.column },
-        def: { file: first.path, line: first.line, name: symbol, tier: 2 },
+        def: {
+          file: first.path,
+          line: first.line,
+          name: symbol,
+          tier: 2,
+          member: false,
+          topLevel: false,
+        },
       });
   }
   const found = [...byDefinition.values()];
@@ -511,6 +559,8 @@ async function resolveName(r: Resolver, where: string | undefined): Promise<Reso
     const c = candidates[0] as Candidate;
     return { target: withTwin(named, { file: c.file, line: c.line }) };
   }
+  const first = r.declarationFirst ? declarationFirst(candidates) : undefined;
+  if (first) return { target: withTwin(named, first.at) };
   return { out: list(r, candidates) };
 }
 
@@ -759,8 +809,14 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     fileHint = false,
   ) => {
     const command = (place: string) => `groot ${cmd} ${q(name)} ${place}${flags}`;
-    const r = await resolveName({ deps, root, name, command, run: call, fileHint }, where);
-    return "out" in r ? r.out : answerAt(r.target);
+    const declarationFirst = cmd !== "impl";
+    const r: Resolver = { deps, root, name, command, run: call, fileHint, declarationFirst };
+    const found = await resolveName(r, where);
+    if ("out" in found) return found.out;
+    const out = await answerAt(found.target);
+    const { members } = found.target;
+    if (out.code !== 0 || !members) return out;
+    return { ...out, stdout: `${out.stdout}${membersNote(r, members)}\n` };
   };
   /** A command with one name and an optional place, answered by one core operation. */
   const one = (tool: string, args: Record<string, unknown> = {}, twin = false) => {

@@ -5,7 +5,7 @@
 ## 1. Fixtures (each test fails before its part is built)
 
 - [x] 1.1 Worktree fixture helper in `test/fixture-helpers.ts`: a main checkout with a real `.git/` folder, a workspace package `@acme/domain` (`homeTitle` on line 5), an app that imports it, `node_modules/@acme/domain` linked in the main checkout only, and a worktree copy at `.claude/worktrees/x` with a `.git` file (`gitdir: <main>/.git/worktrees/x`) and `<main>/.git/worktrees/x/commondir` (`../..`). No git binary needed. `packages/domain/package.json` exports `./src/home.ts` directly (a barrel re-export is its own match on typescript-language-server). Verify: `groot def homeTitle` from the worktree lists two matches on `main` today.
-- [ ] 1.2 Fixture `test/fixtures/members`: `hiddenIds` as a top-level function in `src/a.ts`; interface properties, a class method, a type-literal property and an enum member in `src/b.ts`; a second file with a namespace function for the "not a member" case. Verify: `groot def hiddenIds` lists today.
+- [x] 1.2 Fixture `test/fixtures/members`: `hiddenIds` as a top-level function in `src/a.ts`; interface properties, a class method, a type-literal property and an enum member in `src/b.ts`; a second file with a namespace function for the "not a member" case. Verify: `groot def hiddenIds` lists today.
 - [ ] 1.3 Fixture `test/fixtures/test-config`: `tsconfig.json` (`types: []`, tests excluded), `tsconfig.test.json` (extends it, `types: ["runner"]`, a `paths` entry, includes `test`), a small `node_modules/@types/runner` that declares `runner:test`, and a test file that uses it (callback parameter without a type). Verify: `groot check test/a.test.ts` gives `TS2307` and `TS7006` today on both engines, and `tsc -p tsconfig.test.json` is clean.
 
 ## 2. A. same-symbol-once
@@ -17,9 +17,9 @@
 
 ## 3. B. declaration-first
 
-- [ ] 3.1 `SymbolMatch` gets `member` (kind 6, 7, 8 or 22) and `topLevel` (not a member, no container); `Candidate` carries them. Verify: a unit test on the members fixture data.
-- [ ] 3.2 Rule in `resolveName` and `resolveInFile`: one top-level candidate plus only members, search not cut → resolve to it and return the members; not for `rename` and `impl`. Verify: `groot def hiddenIds` answers with exit 0; `rename` and `impl` still list (exit 2); two top-level matches and the namespace case still list.
-- [ ] 3.3 Note line formatter in `src/shell/format.ts` (`also members:` / `also a member:`, at most 3 by rank, `+N more → groot symbols <name>`, user's flags kept). Verify: goldens for `def`, `refs --no-snippets`, `brief`, `hover`, and the 5-member case.
+- [x] 3.1 `SymbolMatch` gets `member` (kind 6, 7, 8 or 22) and `topLevel` (not a member, no container); `Candidate` carries them. Verify: a unit test on the members fixture data.
+- [x] 3.2 Rule in `resolveName` and `resolveInFile`: one top-level candidate plus only members, search not cut → resolve to it and return the members; not for `rename` and `impl`. Verify: `groot def hiddenIds` answers with exit 0; `rename` and `impl` still list (exit 2); two top-level matches and the namespace case still list.
+- [x] 3.3 Note line formatter in `src/shell/format.ts` (`also members:` / `also a member:`, at most 3 by rank, `+N more → groot symbols <name>`, user's flags kept). Verify: goldens for `def`, `refs --no-snippets`, `brief`, `hover`, and the 5-member case.
 
 ## 4. C. check-test-config
 
