@@ -57,10 +57,11 @@ export { moreOnLineNote, resolvedAtNote };
 
 /**
  * A symbol as printed: its label and name, a constructor named once. A node with no label (from
- * groot's own parse of a CSS, HTML or JSON file) is its name alone.
+ * groot's own parse of a CSS, HTML or JSON file) and a test entry are their name alone.
  */
 export function symbolText(label: string, name: string): string {
-  if (label === "") return name;
+  // A test entry's name says what it is: `it("adds an item")`.
+  if (label === "" || label === "test") return name;
   return label === "constructor" && name === label ? label : `${label} ${name}`;
 }
 

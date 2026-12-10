@@ -1,6 +1,6 @@
 {
   "name": "@apyrkh/groot",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Code navigation for coding agents on JS/TS: a shell command backed by a real language server.",
   "license": "MIT",
   "keywords": [
@@ -41,7 +41,7 @@
   "scripts": {
     "build": "bun build src/groot.ts --target node --outdir dist --packages external",
     "lint": "biome check .",
-    "test": "bun test --parallel",
+    "test": "bun test --parallel --path-ignore-patterns='test/fixtures/**'",
     "verify": "bun run build && bun check && bun run lint && bun run test",
     "prepack": "bun run build"
   },

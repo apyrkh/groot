@@ -4,7 +4,7 @@
 
 export type Item =
   | { k: "groot"; cmd: string; args: string[]; files: string[] }
-  | { k: "read"; files: string[] }
+  | { k: "read"; files: string[]; range?: boolean } // range: a part of the file, not from line 1
   | { k: "search"; pattern: string };
 
 export interface GrootList {
@@ -18,6 +18,7 @@ export interface CallRec {
   rts?: number | undefined; // time of the tool result
   items: Item[]; // the parts of the call, in order
   lists: GrootList[];
+  answerFiles?: string[]; // TS/JS files named in the result text of a groot call
 }
 
 export interface ListStats {
@@ -34,10 +35,12 @@ export interface SameFileStat {
 export interface FollowStats {
   lists: ListStats;
   sameFile: Record<string, SameFileStat>;
+  rangeAfterGroot: number; // range reads of a file that a groot answer of the last 1-3 calls named
 }
 export const newFollowStats = (): FollowStats => ({
   lists: { total: 0, ran: 0, byHand: 0, none: 0 },
   sameFile: {},
+  rangeAfterGroot: 0,
 });
 
 // The number of tool calls after a call that count as "the next calls".
@@ -86,6 +89,14 @@ export function grootFiles(cmd: string, args: string[]): string[] {
   else if (cmd === "def")
     fs = a.filter((x) => x.includes("/") || /\.\w+(:\d+)?$/.test(x)).map(colon);
   return fs.filter((f) => f !== "");
+}
+
+const ANSWER_FILE =
+  /(?:^|[\s(])((?:\.{1,2}\/)*[\w@.-]+(?:\/[\w@.-]+)*\.(?:tsx?|jsx?|mjs|cjs|vue))(?=[:\s,)]|$)/gm;
+
+// TS/JS files named in the text of a groot answer (`src/a.ts:40`, `src/a.ts — 9 symbols`).
+export function answerFiles(text: string): string[] {
+  return [...new Set([...text.matchAll(ANSWER_FILE)].map((m) => m[1] as string))];
 }
 
 const DEF_HEAD = /^(\S+) → (\S+?):\d+:\d+ \(lines? \d+/gm;
@@ -147,6 +158,14 @@ export function followUps(recs: readonly CallRec[], out: FollowStats): void {
       if (ran) out.lists.ran++;
       else if (byHand) out.lists.byHand++;
       else out.lists.none++;
+    }
+    const before = recs.slice(Math.max(0, i - WINDOW), i);
+    for (const it of rec.items) {
+      if (it.k !== "read" || !it.range) continue;
+      const named = before.some((r) =>
+        (r.answerFiles ?? []).some((g) => it.files.some((f) => samePath(f, g))),
+      );
+      if (named) out.rangeAfterGroot++;
     }
     rec.items.forEach((it, j) => {
       if (it.k !== "groot") return;

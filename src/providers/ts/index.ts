@@ -3,7 +3,14 @@ import type { Engine, EngineContext, EngineLink, LanguageProvider } from "../typ
 import { createEngine, type TsEngineId } from "./engines";
 import { TS_TEXT_ONLY_EXTENSIONS, tsNamelessImplementation } from "./implementations";
 import { extensionOf, LANGUAGE_IDS } from "./language";
-import { tsImportLine, tsInterfaceHead, tsOutlineLabel, tsOutlineLocal } from "./outline";
+import {
+  tsImportLine,
+  tsInterfaceHead,
+  tsOutlineExports,
+  tsOutlineLabel,
+  tsOutlineLocal,
+  tsOutlineTest,
+} from "./outline";
 import { unownedTsFiles } from "./owners";
 import { isolatedTsDirs } from "./test-configs";
 import { majorOf, workspaceTypeScript } from "./typescript";
@@ -138,6 +145,8 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     auxiliaryFile: (relPath) => AUXILIARY_FILE.test(relPath),
     outlineLabel: tsOutlineLabel,
     outlineLocal: tsOutlineLocal,
+    outlineTest: tsOutlineTest,
+    outlineExports: tsOutlineExports,
     importLine: tsImportLine,
     interfaceHead: tsInterfaceHead,
     namelessImplementations: { label: "object literal", test: tsNamelessImplementation },

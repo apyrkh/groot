@@ -1,13 +1,13 @@
 src/shapes.ts — 11 symbols
-  3  interface ParseOptions
-  6  type Config
-  7  enum Color
-  11  const LIMIT
+  3  export interface ParseOptions
+  6  export type Config
+  7  export enum Color
+  11  export const LIMIT
   12  let counter
-  13  function parseConfig
-  18  function arrow
-  19  class ConfigError
-  28  namespace NS
-  31  const doubled
-  35  class Handlers
+  13  export function parseConfig
+  18  export function arrow
+  19  export class ConfigError
+  28  export namespace NS
+  31  export const doubled
+  35  export class Handlers
 +12 nested → --depth 2

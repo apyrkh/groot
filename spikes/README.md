@@ -101,10 +101,10 @@ Measures (results in `results/s13-*`):
 bash spikes/s13/install-size.sh > spikes/results/s13-install-<os>-<cpu>.json   # packed tarball via npx and bunx, empty caches
 bash spikes/s13/build-time.sh 3 spikes/.cache/hono spikes/.cache/tse spikes/.cache/vue > spikes/results/s13-build-time.jsonl
 bun spikes/s13/quality.ts spikes/.cache/<repo>...                               # parse errors, cut signatures, biggest files
-bun run build && bun spikes/s13-compare.ts outline hono src Router compose      # map vs outline per file vs lsp_workspace_symbol
-bun spikes/s13-compare.ts cold hono src/hono-base.ts 3                         # time to the first outline
 bun bench/ab/run.ts --campaign codemap                                          # the A/B run: plain, groot, groot + map (spends money)
 ```
+
+`spikes/s13-compare.ts` (map vs outline per file vs `lsp_workspace_symbol`, and the time to the first outline) was removed on 2026-12-10 (change `fit-habits`): it ran groot through the MCP client `bench/client.ts`, which `shell-only` removed. Its results stay in `results/s13-*`; the code is in the git history.
 
 The worktree needs `spikes/.cache` (a link to the main checkout's clones is fine).
 

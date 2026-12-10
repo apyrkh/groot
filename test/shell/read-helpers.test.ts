@@ -40,6 +40,15 @@ const sh = (...argv: string[]) =>
     argv,
   );
 
+describe("line ranges", () => {
+  test("hover found by name says where the name is; with a place it does not repeat it", async () => {
+    const byName = await sh("hover", "Store");
+    expect(byName.code).toBe(0);
+    expect(byName.stdout).toBe("Store → src/store.ts:6\nclass Store\n");
+    expect((await sh("hover", "Store", "src/store.ts:6")).stdout).toBe("class Store\n");
+  });
+});
+
 describe("groot at", () => {
   test("the smallest symbol around each line; two lines in one symbol print it once", async () => {
     // 10: a local in a method; 12: the method again; 11: a one-line arrow in it; 7: a field;

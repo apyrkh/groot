@@ -1,4 +1,4 @@
-import type { OutlineSymbol } from "../types";
+import type { OutlineExports, OutlineSymbol } from "../types";
 
 const DECLARATION =
   /(?:^|[\s(])(type|interface|enum|class|function\*?|namespace|module|const|let|var)\s+/;
@@ -177,4 +177,203 @@ export function tsInterfaceHead(
     else if ("})]".includes(ch) || (ch === ">" && text[c - 1] !== "=")) depth--;
   }
   return undefined;
+}
+
+/** Test runners' calls (Vitest, Jest, Mocha, Bun, node:test, Playwright) and their modifiers. */
+const TEST_CALLEE = String.raw`((?:describe|it|test|suite|context|bench)(?:\.(?:only|skip|todo|concurrent|sequential|fails|fixme|serial|describe|step))*)`;
+const TEST_CALL = new RegExp(String.raw`^${TEST_CALLEE}\((.*)\) callback$`, "s");
+/** A name the server cut (a long title): tsgo drops the end, `it("long tit...`. */
+const TEST_CALL_CUT = new RegExp(String.raw`^${TEST_CALLEE}\((.*)\.\.\.\)?$`, "s");
+const TEST_HOOK = /^(beforeAll|beforeEach|afterAll|afterEach)\(\) callback$/;
+/** Most characters of a test title that the outline shows; the servers cut at about 150. */
+const TEST_TITLE_MAX = 100;
+
+/**
+ * The first argument of the call `callee(` on the line, when the callback starts on that line
+ * too (`it(name + " x", () => {`); undefined when it is not all on one line.
+ */
+function firstArgument(line: string, callee: string): string | undefined {
+  const at = line.search(new RegExp(`(?<![\\w$.])${escapeRegExp(callee)}\\s*\\(`));
+  if (at < 0) return undefined;
+  let depth = 0;
+  let quote = "";
+  const start = line.indexOf("(", at + callee.length) + 1;
+  for (let c = start; c < line.length; c++) {
+    const ch = line[c] as string;
+    // A comma or a bracket inside a string is not the end of the argument.
+    if (quote) {
+      if (ch === "\\") c++;
+      else if (ch === quote) quote = "";
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if ("([{".includes(ch)) depth++;
+    else if (")]}".includes(ch)) depth--;
+    if (depth < 0) return undefined;
+    if (ch === "," && depth === 0) {
+      const rest = line.slice(c + 1);
+      return /=>|\bfunction\b/.test(rest) ? line.slice(start, c).trim() : undefined;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The shown name of a test entry: a callback that the server names after a test call
+ * (`it("adds an item") callback` becomes `it("adds an item")`), or after a hook (`beforeEach()`).
+ * A title the server leaves out (computed) is read from the call's line when it can be, else
+ * `…`. The title is cut at `TEST_TITLE_MAX` characters, so the servers' own cuts never show.
+ */
+export function tsOutlineTest(sym: OutlineSymbol): string | undefined {
+  const hook = TEST_HOOK.exec(sym.name);
+  if (hook) return `${hook[1]}()`;
+  const m = TEST_CALL.exec(sym.name) ?? TEST_CALL_CUT.exec(sym.name);
+  if (!m) return undefined;
+  const callee = m[1] as string;
+  let title = m[2] as string;
+  if (title === "") title = firstArgument(sym.line, callee) ?? "…";
+  if (title.length > TEST_TITLE_MAX) title = `${title.slice(0, TEST_TITLE_MAX)}…`;
+  return `${callee}(${title})`;
+}
+
+/**
+ * `export` before a declaration keyword and a name (`export default async function f`), or
+ * before a destructuring `const` (`export const { a, b } = obj`).
+ */
+const EXPORT_DECLARATION =
+  /^\s*export\s+(default\s+)?(?:(?:declare|abstract|async)\s+)*(?:(?:const|let|var|class|interface|type|enum|namespace|module)\s+[\p{L}_$]|function\s*\*?\s*[\p{L}_$]|(?:const|let|var)\s*[{[])/u;
+/** `export {` or `export type {`: a list, or a re-export when `from` follows the `}`. */
+const EXPORT_LIST = /^\s*export\s+(?:type\s+)?\{/;
+/** `export *` or `export * as ns`: always a re-export. */
+const EXPORT_STAR = /^\s*export\s+\*/;
+/** `export default name;` (not a declaration). */
+const EXPORT_DEFAULT_NAME = /^\s*export\s+default\s+([\p{L}_$][\p{L}\p{N}_$]*)\s*;?\s*$/u;
+/** Any other `export default …`: an anonymous function or class, or an expression. */
+const EXPORT_DEFAULT_OTHER = /^\s*export\s+default\s+(.*?)\s*;?\s*$/;
+const DECLARATION_WORD =
+  /^(?:async|abstract|declare|function|class|interface|type|enum|namespace|module|const|let|var)$/;
+/** A CommonJS export: `module.exports =`, `exports.x =`. */
+const COMMONJS_EXPORT = /^\s*(?:module\.exports\b|exports\s*[.[])/;
+/** Lines one export statement may span. */
+const EXPORT_LINES = 50;
+
+/**
+ * For each line, true when the line starts in code, not inside a block comment or a template
+ * string. Strings, line comments and `${…}` in templates are followed; regex literals are not.
+ */
+function codeLineStarts(lines: readonly string[]): boolean[] {
+  const out: boolean[] = [];
+  let comment = false;
+  // Open contexts: the file, templates, and `${` inside templates (with their brace depth).
+  const ctx: { template: boolean; depth: number }[] = [{ template: false, depth: 0 }];
+  for (const line of lines) {
+    out.push(!comment && !(ctx.at(-1) as { template: boolean }).template);
+    for (let c = 0; c < line.length; c++) {
+      const ch = line[c] as string;
+      const top = ctx.at(-1) as { template: boolean; depth: number };
+      if (comment) {
+        if (ch === "*" && line[c + 1] === "/") {
+          comment = false;
+          c++;
+        }
+      } else if (top.template) {
+        if (ch === "\\") c++;
+        else if (ch === "`") ctx.pop();
+        else if (ch === "$" && line[c + 1] === "{") {
+          ctx.push({ template: false, depth: 0 });
+          c++;
+        }
+      } else if (ch === "/" && line[c + 1] === "/") break;
+      else if (ch === "/" && line[c + 1] === "*") {
+        comment = true;
+        c++;
+      } else if (ch === '"' || ch === "'") {
+        // A string ends on its line.
+        for (c++; c < line.length && line[c] !== ch; c++) if (line[c] === "\\") c++;
+      } else if (ch === "`") ctx.push({ template: true, depth: 0 });
+      else if (ch === "{") top.depth++;
+      else if (ch === "}") {
+        if (top.depth === 0 && ctx.length > 1) ctx.pop();
+        else top.depth--;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Export data of a TS/JS file from its lines: declarations with `export`, `export { … }` lists,
+ * `export default <name>`, other default exports, and re-exports (`export *`, `export { … }
+ * from`), also over several lines. Lines inside block comments and template strings are skipped.
+ * CommonJS exports are not read; a file that has only those says so.
+ */
+export function tsOutlineExports(lines: readonly string[]): OutlineExports {
+  const declared = new Map<number, boolean>();
+  const named: OutlineExports["named"][number][] = [];
+  const reexports: { line: number; endLine: number; text: string }[] = [];
+  const statementLines = new Set<number>();
+  const code = codeLineStarts(lines);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] as string;
+    if (!line.includes("export") || !code[i]) continue;
+    const decl = EXPORT_DECLARATION.exec(line);
+    if (decl) {
+      declared.set(i, decl[1] !== undefined);
+      continue;
+    }
+    const byName = EXPORT_DEFAULT_NAME.exec(line);
+    if (byName && !DECLARATION_WORD.test(byName[1] as string)) {
+      named.push({ name: byName[1] as string, isDefault: true, line: i });
+      statementLines.add(i);
+      continue;
+    }
+    const other = EXPORT_DEFAULT_OTHER.exec(line);
+    if (other) {
+      // The servers name such a symbol `default`, when they list one at all.
+      named.push({ name: "default", isDefault: true, line: i, text: `default ${other[1]}` });
+      continue;
+    }
+    const list = EXPORT_LIST.test(line);
+    if (!list && !EXPORT_STAR.test(line)) continue;
+    // The statement: to the line with its `}` (a list) or its `from` / `;` (a star).
+    let end = i;
+    const done = (t: string) => (list ? t.includes("}") : /\bfrom\b|;/.test(t));
+    while (!done(lines.slice(i, end + 1).join("\n")) && end < i + EXPORT_LINES) end++;
+    // A `from` may be on the line after the `}`.
+    const joined = () => lines.slice(i, end + 1).join(" ");
+    if (list && !/\}\s*from\b/.test(joined()) && /^\s*from\b/.test(lines[end + 1] ?? "")) end++;
+    for (let k = i; k <= end; k++) statementLines.add(k);
+    const text = joined()
+      .replace(/\s+/g, " ")
+      .replace(/^\s*export\s+/, "")
+      .replace(/\{\s*/, "{ ")
+      .replace(/,?\s*\}/, " }")
+      .replace(/\s*;\s*$/, "");
+    if (/\}\s*from\b/.test(text) || !list) {
+      reexports.push({ line: i, endLine: end, text });
+      i = end;
+      continue;
+    }
+    const body = text.slice(text.indexOf("{") + 1, text.lastIndexOf("}"));
+    for (const item of body.split(",")) {
+      const m =
+        /^\s*(?:type\s+)?([\p{L}_$][\p{L}\p{N}_$]*)(?:\s+as\s+([\p{L}_$][\p{L}\p{N}_$]*))?\s*$/u.exec(
+          item,
+        );
+      if (!m) continue;
+      const alias = m[2];
+      if (alias === "default") named.push({ name: m[1] as string, isDefault: true, line: i });
+      else named.push({ name: m[1] as string, ...(alias ? { alias } : {}), line: i });
+    }
+    i = end;
+  }
+  const commonjs = lines.some((l, i) => code[i] === true && COMMONJS_EXPORT.test(l));
+  const none = declared.size + named.length + reexports.length === 0;
+  return {
+    declared,
+    named,
+    reexports,
+    statementLines,
+    ...(none && commonjs ? { unread: "CommonJS exports are not read" } : {}),
+  };
 }

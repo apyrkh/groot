@@ -1,13 +1,19 @@
 import { fileArg } from "../core/args";
 import { splitLines } from "../core/position";
 import type { ToolSpec } from "../core/tool-core";
-import type { LanguageProvider, OutlineSymbol, StructureNode } from "../providers/types";
+import type {
+  LanguageProvider,
+  OutlineExports,
+  OutlineSymbol,
+  StructureNode,
+} from "../providers/types";
 import type { LspRange } from "./common";
 import {
-  formatOutline,
   OUTLINE_MAX_DEPTH,
   type OutlineNode,
+  outlineText,
   parseErrorNote,
+  REEXPORT_LABEL,
   structureRefused,
 } from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
@@ -66,13 +72,22 @@ export interface OutlineData {
   nodes: readonly OutlineNode[];
   /** For a file of groot's own parse: the line of its first syntax error, when it has one. */
   errorLine?: number;
+  /** Entry lines of the printed text (for one budget over several files). */
+  entries: number;
+  /** Exported top-level symbols and re-exports of the file. */
+  exports: number;
+  /** Exports that the provider does not read (see `OutlineExports.unread`). */
+  exportsUnread?: string;
 }
 
+/** Label of a test entry (see `LanguageProvider.outlineTest`): printed as its name alone. */
+export const TEST_LABEL = "test";
+
 /** Bodies of these hold locals, which are not part of a file's shape. */
-export const HAS_LOCALS = new Set(["function", "method", "constructor"]);
+export const HAS_LOCALS = new Set(["function", "method", "constructor", TEST_LABEL]);
 
 /** What `toNodes` asks the provider. */
-export type OutlineRules = Pick<LanguageProvider, "outlineLabel" | "outlineLocal">;
+export type OutlineRules = Pick<LanguageProvider, "outlineLabel" | "outlineLocal" | "outlineTest">;
 
 /** Without a provider rule, a function body shows its named inner functions and methods. */
 const defaultLocal = (_: OutlineSymbol, label: string) =>
@@ -155,10 +170,11 @@ export function toNodes(
   ): OutlineNode | undefined => {
     const line = labelLine(lines[index] ?? "", column);
     const sym: OutlineSymbol = { kind, name, line, lines: ruleLines, index, parent };
-    const custom = rules?.outlineLabel?.(sym);
+    const testName = rules?.outlineTest?.(sym);
+    const custom = testName === undefined ? rules?.outlineLabel?.(sym) : TEST_LABEL;
     if (custom === null) return undefined;
     const kindLabel = custom ?? SYMBOL_KINDS[kind] ?? "symbol";
-    if (inBody && !keepLocals && !local(sym, kindLabel)) return undefined;
+    if (inBody && !keepLocals && testName === undefined && !local(sym, kindLabel)) return undefined;
     const body = inBody || HAS_LOCALS.has(kindLabel);
     const kids = inSource(children).flatMap((c) => one(c, kindLabel, body));
     // A value made by a call around one function on its line (`const X = wrap((p) => {…})`,
@@ -177,7 +193,7 @@ export function toNodes(
       startLine: Math.min(range.start.line, index) + 1,
       endLine: Math.max(range.end.line, index) + 1,
       label: kindLabel,
-      name: shown,
+      name: testName ?? shown,
       children: unwrap ? only.children : kids,
     };
   };
@@ -218,6 +234,60 @@ export function toNodes(
   return sort(nodes);
 }
 
+/** Longest re-export statement shown; a longer one is cut with `…`. */
+const REEXPORT_MAX = 120;
+const cut = (text: string) =>
+  text.length > REEXPORT_MAX ? `${text.slice(0, REEXPORT_MAX)}…` : text;
+
+/**
+ * Top-level nodes with the provider's export data: exported symbols marked, the servers' own
+ * symbols on export statements left out (they differ per server), re-exports added as entries.
+ */
+export function withExports(
+  nodes: readonly OutlineNode[],
+  exp: OutlineExports | undefined,
+): OutlineNode[] {
+  if (!exp) return [...nodes];
+  const used = new Set<OutlineExports["named"][number]>();
+  const marked = nodes
+    .filter((n) => !exp.statementLines.has(n.line - 1))
+    .map((n): OutlineNode => {
+      const byLine = exp.declared.get(n.line - 1);
+      if (byLine !== undefined) return { ...n, exported: byLine ? "default" : "export" };
+      const named = exp.named.find((x) => x.name === n.name);
+      if (!named) return n;
+      used.add(named);
+      // A symbol the server named for an anonymous default: shown as the statement, as written.
+      if (named.text !== undefined) return { ...n, label: REEXPORT_LABEL, name: cut(named.text) };
+      return {
+        ...n,
+        exported: named.isDefault ? "default" : "export",
+        ...(named.alias ? { alias: named.alias } : {}),
+      };
+    });
+  const entry = (line: number, endLine: number, text: string): OutlineNode => ({
+    line: line + 1,
+    startLine: line + 1,
+    endLine: endLine + 1,
+    label: REEXPORT_LABEL,
+    name: cut(text),
+    children: [],
+  });
+  const reexports = exp.reexports.map((r) => entry(r.line, r.endLine, r.text));
+  // A name with no top-level symbol (an import exported again, an expression): an entry of its own.
+  const others = exp.named
+    .filter((x) => !used.has(x))
+    .map((x) =>
+      entry(
+        x.line,
+        x.line,
+        x.text ??
+          (x.isDefault ? `default ${x.name}` : x.alias ? `${x.name} as ${x.alias}` : x.name),
+      ),
+    );
+  return [...marked, ...reexports, ...others].sort((a, b) => a.line - b.line);
+}
+
 /** Nodes of groot's own parse as outline nodes: no label, the name is the whole entry. */
 const fromStructure = (nodes: readonly StructureNode[]): OutlineNode[] =>
   nodes.map((n) => ({
@@ -231,6 +301,9 @@ const fromStructure = (nodes: readonly StructureNode[]): OutlineNode[] =>
     children: fromStructure(n.children),
   }));
 
+/** Depth of an outline when none is asked for. */
+export const OUTLINE_DEFAULT_DEPTH = 2;
+
 export const outlineTool: ToolSpec = {
   name: "outline",
   // documentSymbol needs only the file: measured equal without the readiness wait.
@@ -241,12 +314,16 @@ export const outlineTool: ToolSpec = {
       name: "depth",
       flag: "depth",
       type: "integer",
-      default: 2,
+      // No default: without one, test entries are listed at any depth (see `testsAnyDepth`).
       min: 1,
       max: OUTLINE_MAX_DEPTH,
     },
+    { name: "exports", flag: "exports", type: "boolean", default: false },
   ],
   async run(ctx, args) {
+    const asked = args.depth as number | undefined;
+    const depth = asked ?? OUTLINE_DEFAULT_DEPTH;
+    const exportsOnly = args.exports === true;
     // A file only groot's own parser reads (CSS, HTML, JSON): no server.
     const parsed = await ctx.structure(args.file as string);
     if (parsed) {
@@ -255,18 +332,22 @@ export const outlineTool: ToolSpec = {
         return { text: structureRefused(file, parsed.refused), isError: true };
       const nodes = fromStructure(parsed.outline.nodes);
       const { places, errorLine } = parsed.outline;
+      const out = outlineText({
+        file,
+        nodes,
+        depth,
+        exportsOnly,
+        ...(errorLine === undefined ? {} : { notes: [parseErrorNote(errorLine)] }),
+      });
       return {
-        text: formatOutline({
-          file,
-          nodes,
-          depth: args.depth as number,
-          ...(errorLine === undefined ? {} : { notes: [parseErrorNote(errorLine)] }),
-        }),
+        text: out.text,
         data: {
           path: parsed.path,
           lines: splitLines(parsed.text),
           nodes: places ? fromStructure(places) : nodes,
           ...(errorLine === undefined ? {} : { errorLine }),
+          entries: out.entries,
+          exports: 0,
         } satisfies OutlineData,
       };
     }
@@ -279,21 +360,30 @@ export const outlineTool: ToolSpec = {
       ctx.signal,
     );
     const lines = splitLines(server.text);
-    const nodes = toNodes(raw ?? [], lines, server.provider);
+    const exp = server.provider.outlineExports?.(lines);
+    const nodes = withExports(toNodes(raw ?? [], lines, server.provider), exp);
     let all: OutlineNode[] | undefined;
+    const out = outlineText({
+      file: displayPath(ctx.base(server.handle.root), server.path),
+      nodes,
+      depth,
+      // A depth asked for to see more (the `--depth N` hint) keeps every test entry.
+      testsAnyDepth: asked === undefined || asked >= OUTLINE_DEFAULT_DEPTH,
+      exportsOnly,
+      exportsUnread: exp?.unread,
+      notes: trailer([], server.warmingMs, ctx.oneShot),
+    });
     return {
-      text: formatOutline({
-        file: displayPath(ctx.base(server.handle.root), server.path),
-        nodes,
-        depth: args.depth as number,
-        notes: trailer([], server.warmingMs, ctx.oneShot),
-      }),
+      text: out.text,
       data: {
         path: server.path,
         lines,
+        entries: out.entries,
+        exports: nodes.filter((n) => n.exported !== undefined || n.label === REEXPORT_LABEL).length,
+        ...(exp?.unread ? { exportsUnread: exp.unread } : {}),
         // Built on first read: a caller that reads only the text pays nothing for locals.
         get nodes() {
-          all ??= toNodes(raw ?? [], lines, server.provider, true);
+          all ??= withExports(toNodes(raw ?? [], lines, server.provider, true), exp);
           return all;
         },
       } satisfies OutlineData,

@@ -79,3 +79,66 @@ export function enclosingSymbol(
   const around = chain.at(-2);
   return around ? { symbol, parent: around } : { symbol };
 }
+
+/** Lines shown before and after an asked line in a window. */
+export const WINDOW_AROUND = 20;
+/** Most lines of the inner block that a window grows to hold. */
+export const WINDOW_BLOCK_MAX = 80;
+/** Most lines of a symbol's head (its first line to the line of its name). */
+const HEAD_MAX = 3;
+
+/** 1-based, inclusive line ranges. */
+export type LineRange = readonly [from: number, to: number];
+
+const size = (r: LineRange) => r[1] - r[0] + 1;
+
+/** The largest node below `nodes` (any depth) that holds the line and has at most `max` lines. */
+function largestBlock(
+  nodes: readonly OutlineNode[],
+  line: number,
+  max: number,
+): LineRange | undefined {
+  let best: LineRange | undefined;
+  const walk = (xs: readonly OutlineNode[]) => {
+    for (const n of xs) {
+      if (line < n.startLine || line > n.endLine) continue;
+      const r: LineRange = [n.startLine, n.endLine];
+      if (size(r) <= max && (!best || size(r) > size(best))) best = r;
+      walk(n.children);
+    }
+  };
+  walk(nodes);
+  return best;
+}
+
+/**
+ * The parts of a long symbol that `groot at` shows: for each asked line, the lines around it,
+ * grown to hold the largest inner node of at most `WINDOW_BLOCK_MAX` lines that holds the line
+ * (that node alone when the grown window is over the limit); the symbol's head (first line to the
+ * name line); parts that overlap or touch merged, in order.
+ */
+export function atWindows(symbol: OutlineNode, asked: readonly number[]): LineRange[] {
+  const first = symbol.startLine;
+  const last = Math.max(symbol.startLine, symbol.endLine);
+  const parts: LineRange[] = [[first, Math.min(symbol.line, first + HEAD_MAX - 1)]];
+  for (const line of asked) {
+    let w: LineRange = [
+      Math.max(first, line - WINDOW_AROUND),
+      Math.min(last, line + WINDOW_AROUND),
+    ];
+    const block = largestBlock(symbol.children, line, WINDOW_BLOCK_MAX);
+    if (block && (block[0] < w[0] || block[1] > w[1])) {
+      w = [Math.min(w[0], block[0]), Math.max(w[1], block[1])];
+      if (size(w) > WINDOW_BLOCK_MAX) w = block;
+    }
+    parts.push(w);
+  }
+  parts.sort((a, b) => a[0] - b[0]);
+  const merged: [number, number][] = [];
+  for (const [a, b] of parts) {
+    const prev = merged.at(-1);
+    if (prev && a <= prev[1] + 1) prev[1] = Math.max(prev[1], b);
+    else merged.push([a, b]);
+  }
+  return merged;
+}

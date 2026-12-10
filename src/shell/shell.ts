@@ -7,11 +7,11 @@ import { renderInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
 import type { DiagnosticsData } from "../tools/diagnostics";
-import type { Body } from "../tools/format/body";
-import { parseErrorNote } from "../tools/format/outline";
+import { type Body, bodyIsCut } from "../tools/format/body";
+import { OUTLINE_MAX_LINES, parseErrorNote } from "../tools/format/outline";
 import { HAS_LOCALS, type OutlineData } from "../tools/outline";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
-import { enclosingSymbol } from "./at";
+import { atWindows, enclosingSymbol } from "./at";
 import {
   alsoMembers,
   atLongLine,
@@ -21,12 +21,14 @@ import {
   cutInFile,
   FOREIGN_GREP_FLAGS,
   fileNotFound,
+  filesWithoutExports,
   fileWithoutName,
   flagNotTaken,
   foreignGrepFlag,
   formatAt,
   formatList,
   HELP,
+  hoverPlace,
   type ListedMatch,
   needsInteger,
   needsWord,
@@ -37,6 +39,8 @@ import {
   notBoth,
   notResolvedInFile,
   offsetWithSeveralNames,
+  outlineFolder,
+  outlineRest,
   renameMissesTwin,
   takesNoValue,
   unknownCommand,
@@ -111,6 +115,7 @@ export const FLAGS: Record<string, FlagKind> = {
   snippets: "bool",
   "no-snippets": "bool",
   declaration: "bool",
+  exports: "bool",
   depth: "int",
   limit: "int",
   offset: "count",
@@ -199,9 +204,9 @@ export const COMMANDS: Record<string, CommandSpec> = {
   },
   outline: {
     required: 1,
-    optional: 0,
-    usage: "groot outline <file> [--depth N]",
-    flags: ["depth"],
+    optional: Number.POSITIVE_INFINITY,
+    usage: "groot outline <file> [<file> …] [--depth N | --exports]",
+    flags: ["depth", "exports"],
   },
   symbols: {
     required: 1,
@@ -779,12 +784,72 @@ async function atCommand(
           symbol,
           parent: it.parent,
           body,
+          // Over the body cap: windows around the asked lines, not a cut that may hide them.
+          ...(body && bodyIsCut(body.startLine, body.endLine)
+            ? { windows: atWindows(symbol, it.lines) }
+            : {}),
           nameLine: data.lines[symbol.line - 1] ?? "",
           ...(it.note ? { note: it.note } : {}),
         }),
       );
     }),
   );
+}
+
+/**
+ * `groot outline` of one or more files: one section each, in order, with one budget of entry
+ * lines over all of them. A folder is an error with a hint to pass its files. Files after the
+ * budget are not asked; one last line names where they start.
+ */
+async function outlineCommand(
+  deps: ShellDeps,
+  run: (tool: string, args: Record<string, unknown>) => Promise<ToolResult>,
+  paths: readonly string[],
+  depth: number | undefined,
+  exports: boolean,
+): Promise<ShellOutput> {
+  const several = paths.length > 1;
+  const sections: string[] = [];
+  const errors: string[] = [];
+  let left = OUTLINE_MAX_LINES;
+  let noExports = 0;
+  for (const [i, typed] of paths.entries()) {
+    const abs = resolve(deps.cwd, typed);
+    if (!(await deps.exists(abs))) {
+      errors.push(fileNotFound(q(typed)));
+      continue;
+    }
+    if (deps.isFile && !(await deps.isFile(abs))) {
+      errors.push(outlineFolder(q(typed)));
+      continue;
+    }
+    const res = await run("outline", {
+      file: abs,
+      ...(depth ? { depth } : several && !exports ? { depth: 1 } : {}),
+      ...(exports ? { exports } : {}),
+    });
+    if (res.isError) {
+      errors.push(res.text.trim() || "error");
+      continue;
+    }
+    const data = res.data as OutlineData | undefined;
+    // A file with exports groot does not read keeps its section, which says so.
+    if (several && exports && data?.exports === 0 && !data.exportsUnread) {
+      noExports++;
+      continue;
+    }
+    const entries = data?.entries ?? res.text.split("\n").length;
+    // The first file is always shown; a later one only when it fits whole.
+    if (sections.length > 0 && entries > left) {
+      sections.push(outlineRest(paths.length - i, q(typed)));
+      break;
+    }
+    left -= entries;
+    sections.push(res.text.trimEnd());
+  }
+  if (noExports > 0) sections.push(filesWithoutExports(noExports));
+  const stdout = sections.length > 0 ? `${sections.join("\n\n")}\n` : "";
+  return { stdout, stderr: errors.join("\n"), code: errors.length > 0 ? 1 : 0 };
 }
 
 /** Runs one shell command. Never throws. */
@@ -809,6 +874,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     ["snippets", "no-snippets"],
     ["body", "no-body"],
     ["tests", "no-tests"],
+    ["exports", "depth"],
   ] as const)
     if (p.flags.has(a) && p.flags.has(b)) return fail(notBoth(a, b));
   if (cmd === "instructions") return answer(renderInstructions());
@@ -891,9 +957,18 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     }
     case "impl":
       return one("lsp_definition", { kind: "implementation", ...(offset ? { offset } : {}) });
-    case "hover":
+    case "hover": {
       // A place the agent gave: the extra servers are asked too (they have no name search).
-      return one("lsp_hover", rest[1] === undefined ? {} : { extra: true });
+      if (rest[1] !== undefined) return one("lsp_hover", { extra: true });
+      // Found by name: the answer says where, as `def --no-body` does.
+      const [name] = rest as [string];
+      return named(name, undefined, async (t) => {
+        const out = await run("lsp_hover", at(t, lastSegment(name)));
+        if (out.code !== 0) return out;
+        const where = `${fromCwd(deps.cwd, t.file)}:${t.line}${t.column === undefined ? "" : `:${t.column}`}`;
+        return { ...out, stdout: `${hoverPlace(name, where)}\n${out.stdout}` };
+      });
+    }
     case "brief":
       return one("symbol_brief", { body: p.flags.has("body") }, true);
     case "def": {
@@ -945,12 +1020,8 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
         offset,
       });
     }
-    case "outline": {
-      const f = await file(rest[0] as string);
-      if (typeof f !== "string") return f;
-      const depth = num("depth");
-      return run("outline", { file: f, ...(depth ? { depth } : {}) });
-    }
+    case "outline":
+      return outlineCommand(deps, call, rest, num("depth"), p.flags.has("exports"));
     case "symbols": {
       const limit = num("limit");
       return run("lsp_workspace_symbol", { query: rest[0], ...(limit ? { limit } : {}) });

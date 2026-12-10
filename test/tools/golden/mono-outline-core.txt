@@ -1,2 +1,2 @@
 packages/core/src/index.ts — 1 symbol
-  1  function computeTotal
+  1  export function computeTotal

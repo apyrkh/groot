@@ -1,0 +1,13 @@
+src/cart.test.ts — 6 symbols
+  3-46  describe("cart")
+    4-6  beforeEach()
+    7-9  it("adds an item")
+    16-20  describe("nested")
+      17-19  it("works")
+  48  function handler
++1 nested → --depth 3
+---
+src/cart.test.ts — 2 symbols
+  3-46  describe("cart")
+  48  function handler
++5 nested → --depth 2

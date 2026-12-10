@@ -168,6 +168,8 @@ function stub(opts: {
           nodes: [
             { name: "run", label: "function", line: 2, startLine: 2, endLine: 2, children: [] },
           ] as unknown as OutlineData["nodes"],
+          entries: 1,
+          exports: 0,
         };
         return { text: "", data };
       },

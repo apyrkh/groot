@@ -1,7 +1,7 @@
 // The symbol around a line, from outline nodes, and its text: pure, no language server.
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { enclosingSymbol } from "../../src/shell/at";
+import { atWindows, enclosingSymbol } from "../../src/shell/at";
 import { formatAt } from "../../src/shell/format";
 import type { OutlineNode } from "../../src/tools/format/outline";
 import { expectGoldenIn } from "../tools/golden";
@@ -61,8 +61,64 @@ describe("enclosingSymbol", () => {
   });
 });
 
+describe("atWindows", () => {
+  // As the Page fixture: a component on lines 5-246, a handler on 7-9, `columns` on 11-42,
+  // a map callback on 46-48, JSX to the end.
+  const page = node("function", "Page", 5, 246, [
+    node("function", "onSave", 7, 9),
+    node("const", "columns", 11, 42, [node("property", "key", 12, 12)]),
+    node("function", "items.map() callback", 46, 48),
+  ]);
+
+  test("a JSX line: 20 lines each side, and the head", () => {
+    expect(atWindows(page, [100])).toEqual([
+      [5, 5],
+      [80, 120],
+    ]);
+  });
+
+  test("a line in a long local: the window grows to hold the whole local", () => {
+    expect(atWindows(page, [20])).toEqual([[5, 42]]);
+  });
+
+  test("a grown window over 80 lines is the inner block alone", () => {
+    const big = node("function", "Big", 1, 400, [node("const", "rows", 100, 179)]);
+    expect(atWindows(big, [178])).toEqual([
+      [1, 1],
+      [100, 179],
+    ]);
+  });
+
+  test("two far lines: two windows; two near lines: merged", () => {
+    expect(atWindows(page, [100, 200])).toEqual([
+      [5, 5],
+      [80, 120],
+      [180, 220],
+    ]);
+    expect(atWindows(page, [100, 130])).toEqual([
+      [5, 5],
+      [80, 150],
+    ]);
+  });
+
+  test("near the start the head is inside the window; near the end the window stops at the end", () => {
+    expect(atWindows(page, [6])).toEqual([[5, 26]]);
+    expect(atWindows(page, [240])).toEqual([
+      [5, 5],
+      [220, 246],
+    ]);
+  });
+
+  test("the head runs to the name line, at most 3 lines", () => {
+    const decorated = { ...node("class", "Svc", 1, 300), line: 3 };
+    expect(atWindows(decorated, [150])[0]).toEqual([1, 3]);
+    const far = { ...node("class", "Svc", 1, 300), line: 6 };
+    expect(atWindows(far, [150])[0]).toEqual([1, 3]);
+  });
+});
+
 describe("formatAt", () => {
-  test("header with the symbol around it; a long body is cut like def's", () => {
+  test("header with the symbol around it; a long body shows windows with line numbers", () => {
     const lines = Array.from({ length: 90 }, (_, i) => `  line ${i + 1}`);
     golden(
       "at-format",
@@ -71,6 +127,7 @@ describe("formatAt", () => {
         lines: [12, 40],
         symbol: { label: "class", name: "Store", startLine: 1, endLine: 90 },
         body: { startLine: 1, endLine: 90, lines, members: true },
+        windows: atWindows(node("class", "Store", 1, 90), [12, 40]),
       }) +
         formatAt({
           file: "src/a.ts",
@@ -79,6 +136,32 @@ describe("formatAt", () => {
           parent: { label: "class", name: "Store", startLine: 1, endLine: 90 },
           nameLine: "  constructor(readonly raw: string) {",
         }),
+    );
+  });
+
+  test("windows: numbered lines, gap lines, the last gap says how to ask for another place", () => {
+    const lines = Array.from({ length: 200 }, (_, i) => (i === 49 ? "" : `x${i + 1}`));
+    const out = formatAt({
+      file: "src/a.ts",
+      lines: [50],
+      symbol: { label: "function", name: "f", startLine: 1, endLine: 200 },
+      body: { startLine: 1, endLine: 200, lines, members: false },
+      windows: [
+        [1, 1],
+        [49, 51],
+      ],
+    });
+    expect(out).toBe(
+      [
+        "src/a.ts:50 → function f (lines 1-200)",
+        "  1  x1",
+        "  … lines 2-48",
+        "  49  x49",
+        "  50",
+        "  51  x51",
+        "  … lines 52-200; another place: groot at src/a.ts:<line>",
+        "",
+      ].join("\n"),
     );
   });
 

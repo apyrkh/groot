@@ -7,7 +7,7 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot def compose HonoRequest src/request.ts
   groot impl <name> [<place>] [--offset N] - the implementations of an interface or a method
     groot impl Router
-  groot at <file>:<line> [<file>:<line> …] [--no-body] - the function or member around a line
+  groot at <file>:<line> [<file>:<line> …] [--no-body] - the function, member or test around a line; a window in a long one
     groot at src/hono-base.ts:120
   groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N] - text search, hits under their function
     groot grep 'basePath' src --limit 20
@@ -17,8 +17,8 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot hover c src/context.ts:120
   groot brief <name> [<place>] [--body] - what a symbol is and who uses it
     groot brief mergePath
-  groot outline <file> [--depth N] - what a file holds, with line numbers (depth 1: top level)
-    groot outline src/context.ts --depth 1
+  groot outline <file> [<file> …] [--depth N | --exports] - what files hold, with line numbers and ranges
+    groot outline src/*.ts --exports
   groot symbols <query> [--limit N] - find symbols by a part of the name
     groot symbols Router
   groot check <file> [<file> …] [--severity error|warning|all] - errors and warnings of files, as saved on disk
@@ -38,4 +38,5 @@ Exit 1: error, each line on stderr; with several targets the others are still an
 Exit 2: several matches; groot prints one ready command per match, run the right one.
 Exit 3: check listed errors on stdout; a file it could not check gives 1 instead.
 def and hover at a place also ask the extra servers the project has (groot status lists them; GROOT_EXTRA_SERVERS=off: never).
+Output is capped: a cut line says how to read the rest, so | head is not needed. Several groot commands can share one line with ;.
 A flag value is written --flag N or --flag=N. groot --version prints the version.

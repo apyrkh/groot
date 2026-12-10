@@ -1,6 +1,6 @@
 2 hits in 1 file
 src/store.ts
-  method add (lines 9-13) in class Store
+  method add (lines 9-13) in class Store (lines 6-14)
     10: const full = mergePath(this.base, path);
     12: return clean(full);
 

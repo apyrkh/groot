@@ -105,12 +105,13 @@ export function hitText(hit: GrepHit): string {
   return `…${s.length > HIT_TEXT_MAX ? `${headOf(s, HIT_TEXT_MAX)}…` : s}`;
 }
 
-const symbolText = (s: AtSymbol) => text(s.label, s.name);
+/** A symbol with its range, as `groot at` names it. */
+const named = (s: AtSymbol) => `${text(s.label, s.name)} (lines ${s.startLine}-${s.endLine})`;
 
 function header(g: GrepGroup): string {
   if (!g.symbol) return "top level";
   const { symbol, parent } = g;
-  return `${symbolText(symbol)} (lines ${symbol.startLine}-${symbol.endLine})${parent ? ` in ${symbolText(parent)}` : ""}`;
+  return `${named(symbol)}${parent ? ` in ${named(parent)}` : ""}`;
 }
 
 const hitLine = (indent: string, h: GrepHit) => `${indent}${h.line}: ${hitText(h)}`.trimEnd();

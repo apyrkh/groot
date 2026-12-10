@@ -2,8 +2,8 @@
 // Locked by golden tests, like the tool output.
 
 import { q } from "../core/notes";
-import { type Body, bodyLines } from "../tools/format/body";
-import { clip, symbolText } from "../tools/format/shared";
+import { BODY_LINE_MAX, type Body, bodyLines } from "../tools/format/body";
+import { clip, headOf, symbolText } from "../tools/format/shared";
 
 /** At most this many ready commands in a list; one count line says the rest. */
 export const LIST_SIZE = 5;
@@ -17,7 +17,7 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot def compose HonoRequest src/request.ts
   groot impl <name> [<place>] [--offset N] - the implementations of an interface or a method
     groot impl Router
-  groot at <file>:<line> [<file>:<line> …] [--no-body] - the function or member around a line
+  groot at <file>:<line> [<file>:<line> …] [--no-body] - the function, member or test around a line; a window in a long one
     groot at src/hono-base.ts:120
   groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N] - text search, hits under their function
     groot grep 'basePath' src --limit 20
@@ -27,8 +27,8 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot hover c src/context.ts:120
   groot brief <name> [<place>] [--body] - what a symbol is and who uses it
     groot brief mergePath
-  groot outline <file> [--depth N] - what a file holds, with line numbers (depth 1: top level)
-    groot outline src/context.ts --depth 1
+  groot outline <file> [<file> …] [--depth N | --exports] - what files hold, with line numbers and ranges
+    groot outline src/*.ts --exports
   groot symbols <query> [--limit N] - find symbols by a part of the name
     groot symbols Router
   groot check <file> [<file> …] [--severity error|warning|all] - errors and warnings of files, as saved on disk
@@ -48,6 +48,7 @@ Exit 1: error, each line on stderr; with several targets the others are still an
 Exit 2: several matches; groot prints one ready command per match, run the right one.
 Exit 3: check listed errors on stdout; a file it could not check gives 1 instead.
 def and hover at a place also ask the extra servers the project has (groot status lists them; GROOT_EXTRA_SERVERS=off: never).
+Output is capped: a cut line says how to read the rest, so | head is not needed. Several groot commands can share one line with ;.
 A flag value is written --flag N or --flag=N. groot --version prints the version.`;
 
 /** One match of a name, ready to print as a command. */
@@ -125,6 +126,11 @@ export interface AtInput {
   parent?: AtSymbol | undefined;
   /** The symbol's source; undefined with `--no-body`. */
   body?: Body | undefined;
+  /**
+   * For a body over the cap: the parts of it to show (1-based, inclusive, in order), printed
+   * with line numbers and a gap line between them.
+   */
+  windows?: readonly (readonly [number, number])[] | undefined;
   /** With `--no-body`: the source line of the name. */
   nameLine?: string;
   /** One note line after the source. */
@@ -137,6 +143,31 @@ const atSymbol = (s: AtSymbol) =>
   `${symbolText(s.label, s.name)} (lines ${s.startLine}-${s.endLine})`;
 
 /**
+ * Parts of a long body, each line as `  <n>  <text>`; each run of lines not shown is one gap line,
+ * and the last one, when the symbol goes on, says how to ask for another place.
+ */
+function windowLines(
+  file: string,
+  body: Body,
+  windows: readonly (readonly [number, number])[],
+): string[] {
+  const out: string[] = [];
+  let next = body.startLine;
+  for (const [from, to] of windows) {
+    if (from > next) out.push(`  … lines ${next}-${from - 1}`);
+    for (let n = from; n <= to; n++) {
+      const t = (body.lines[n - body.startLine] ?? "").trimEnd();
+      const text = t.length > BODY_LINE_MAX ? `${headOf(t, BODY_LINE_MAX)}…` : t;
+      out.push(text === "" ? `  ${n}` : `  ${n}  ${text}`);
+    }
+    next = to + 1;
+  }
+  if (next <= body.endLine)
+    out.push(`  … lines ${next}-${body.endLine}; another place: groot at ${file}:<line>`);
+  return out;
+}
+
+/**
  * The symbol around one or more lines of a file: one header line (the asked place, the
  * symbol, the symbol around it), then the source in the form of `def`.
  */
@@ -144,7 +175,8 @@ export function formatAt(input: AtInput): string {
   const out = [
     `${input.file}:${input.lines.join(",")} → ${atSymbol(input.symbol)}${input.parent ? ` in ${atSymbol(input.parent)}` : ""}`,
   ];
-  if (input.body) out.push(...bodyLines(input.body));
+  if (input.body && input.windows) out.push(...windowLines(input.file, input.body, input.windows));
+  else if (input.body) out.push(...bodyLines(input.body));
   else {
     const sig = clip(input.nameLine ?? "", NAME_LINE_MAX);
     if (sig !== "") out.push(`  ${sig}`);
@@ -207,3 +239,13 @@ export const checkedOnly = (symbol: string, file: string, n: number) =>
 /** A rename of a worktree symbol whose uses may bind to the main checkout's copy (`twin`). */
 export const renameMissesTwin = (twin: string) =>
   `not renamed: imports in this worktree resolve to the main checkout's copy, ${twin}, so a rename here would miss uses; install dependencies in this worktree so the package resolves here, then rename again`;
+/** `groot outline` of a folder: the agent names the files (a shell glob gives them). */
+export const outlineFolder = (folder: string) =>
+  `${folder} is a folder; pass its files, e.g. groot outline ${folder.replace(/\/+$/, "")}/*.ts`;
+/** The last line of an outline of several files when the next one does not fit the budget. */
+export const outlineRest = (count: number, from: string) =>
+  `+${count} more file${count === 1 ? "" : "s"} not shown, from ${from}; outline them in another call`;
+export const filesWithoutExports = (count: number) =>
+  `(${count} file${count === 1 ? "" : "s"} with no exports)`;
+/** The first line of a hover found by name: where the name is, as `def --no-body` says it. */
+export const hoverPlace = (name: string, place: string) => `${name} → ${place}`;

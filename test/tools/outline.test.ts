@@ -3,7 +3,12 @@ import { writeFileSync } from "node:fs";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
-import { tsOutlineLabel, tsOutlineLocal } from "../../src/providers/ts/outline";
+import {
+  tsOutlineExports,
+  tsOutlineLabel,
+  tsOutlineLocal,
+  tsOutlineTest,
+} from "../../src/providers/ts/outline";
 import { detectRuntime } from "../../src/runtime";
 import { readTools } from "../../src/tools";
 import {
@@ -125,6 +130,58 @@ describe("formatOutline", () => {
     const text = formatOutline({ file: "big.ts", nodes: pairs, depth: 1 }).split("\n");
     expect(text[0]).toBe(`big.ts — ${2 * (OUTLINE_MAX_LINES + 5)} symbols`);
     expect(text.at(-1)).toBe("+10 more symbols from line 301 → read from there");
+  });
+});
+
+describe("test entries", () => {
+  const t = (startLine: number, endLine: number, name: string, children: OutlineNode[] = []) => ({
+    line: startLine,
+    startLine,
+    endLine,
+    label: "test",
+    name,
+    children,
+  });
+  const tree = [
+    t(3, 46, 'describe("cart")', [
+      t(4, 6, "beforeEach()"),
+      t(7, 9, 'it("adds an item")', [n(8, "const", "x")]),
+      t(16, 20, 'describe("nested")', [t(17, 19, 'it("works")')]),
+    ]),
+    n(48, "function", "handler"),
+  ];
+
+  test("ranges in place of lines, names alone; at any depth when no depth was asked", () => {
+    expectGolden(
+      "outline-tests",
+      `${formatOutline({ file: "src/cart.test.ts", nodes: tree, depth: 2, testsAnyDepth: true })}\n---\n${formatOutline({ file: "src/cart.test.ts", nodes: tree, depth: 1 })}`,
+    );
+    const deep = formatOutline({ file: "a.test.ts", nodes: tree, depth: 2, testsAnyDepth: true });
+    expect(deep).toContain('\n      17-19  it("works")');
+    // A local of a test follows the depth.
+    expect(deep).toContain("+1 nested → --depth 3");
+  });
+
+  test("tsOutlineTest: the shown name from the server's callback name, the same for both engines", () => {
+    const sym = (name: string, line = "") => ({ kind: 12, name, line, lines: [line], index: 0 });
+    expect(tsOutlineTest(sym('it("adds an item") callback'))).toBe('it("adds an item")');
+    expect(tsOutlineTest(sym('test.describe.only("x") callback'))).toBe('test.describe.only("x")');
+    expect(tsOutlineTest(sym('test.step("open") callback'))).toBe('test.step("open")');
+    expect(tsOutlineTest(sym("beforeEach() callback"))).toBe("beforeEach()");
+    expect(tsOutlineTest(sym("it() callback", '  it(name + " computed", () => {'))).toBe(
+      'it(name + " computed")',
+    );
+    expect(tsOutlineTest(sym("describe() callback", "  describe("))).toBe("describe(…)");
+    // A comma inside a string is not the end of the first argument.
+    expect(tsOutlineTest(sym("it() callback", '  it("x, " + y, () => {'))).toBe('it("x, " + y)');
+    const title = `"${"t".repeat(158)}"`;
+    const cut = `it(${title.slice(0, 100)}…)`;
+    // tsgo cuts the name and drops its end; typescript-language-server keeps `) callback`.
+    expect(tsOutlineTest(sym(`it(${title.slice(0, 140)}...`))).toBe(cut);
+    expect(tsOutlineTest(sym(`it(${title.slice(0, 140)}...) callback`))).toBe(cut);
+    expect(tsOutlineTest(sym(`it(${title}) callback`))).toBe(cut);
+    for (const other of ["<function>", "items.map() callback", "useEffect() callback", "iterate"])
+      expect(tsOutlineTest(sym(other))).toBeUndefined();
   });
 });
 
@@ -463,5 +520,110 @@ describe("outline with the fake server", () => {
     const res = await run({});
     expect(res.isError).toBe(true);
     expect(res.text).toBe("this language server has no outline support; read the file");
+  });
+});
+
+describe("tsOutlineExports", () => {
+  const exp = (text: string) => tsOutlineExports(text.split("\n"));
+
+  test("declarations with export, lists over lines with aliases, default by name", () => {
+    const e = exp(
+      [
+        "export const a = 1;",
+        "export default async function d() {}",
+        "export declare abstract class K {}",
+        "export type { T } from './t';",
+        "const b = 2;",
+        "export {",
+        "  parse,",
+        "  format as fmt,",
+        "  b as default,",
+        "};",
+        "export default Store;",
+        "export const { x, y } = obj;",
+      ].join("\n"),
+    );
+    expect([...e.declared]).toEqual([
+      [0, false],
+      [1, true],
+      [2, false],
+      [11, false],
+    ]);
+    expect(e.named).toEqual([
+      { name: "parse", line: 5 },
+      { name: "format", alias: "fmt", line: 5 },
+      { name: "b", isDefault: true, line: 5 },
+      { name: "Store", isDefault: true, line: 10 },
+    ]);
+    expect(e.reexports).toEqual([{ line: 3, endLine: 3, text: "type { T } from './t'" }]);
+    expect([...e.statementLines]).toEqual([3, 5, 6, 7, 8, 9, 10]);
+  });
+
+  test("re-exports: star, star as, a list over lines, `from` on the next line", () => {
+    const e = exp(
+      [
+        'export * from "./a";',
+        'export * as ns from "./b";',
+        "export {",
+        "  one,",
+        "  two as three,",
+        '} from "./c";',
+        "export { four }",
+        '  from "./d";',
+      ].join("\n"),
+    );
+    expect(e.reexports.map((r) => [r.line, r.endLine, r.text])).toEqual([
+      [0, 0, '* from "./a"'],
+      [1, 1, '* as ns from "./b"'],
+      [2, 5, '{ one, two as three } from "./c"'],
+      [6, 7, '{ four } from "./d"'],
+    ]);
+    expect(e.named).toEqual([]);
+  });
+
+  test("a name that starts with a keyword is a default by name, not a declaration", () => {
+    const e = exp("const typeDefs = 1;\nexport default typeDefs;");
+    expect(e.declared.size).toBe(0);
+    expect(e.named).toEqual([{ name: "typeDefs", isDefault: true, line: 1 }]);
+  });
+
+  test("anonymous and expression defaults are named `default`, with the text to show", () => {
+    const e = exp(
+      "export default function () {}\nexport default class {}\nexport default defineConfig({",
+    );
+    expect(e.named).toEqual([
+      { name: "default", isDefault: true, line: 0, text: "default function () {}" },
+      { name: "default", isDefault: true, line: 1, text: "default class {}" },
+      { name: "default", isDefault: true, line: 2, text: "default defineConfig({" },
+    ]);
+  });
+
+  test("lines in block comments and template strings are not export data", () => {
+    const e = exp(
+      [
+        "/*",
+        "export const inComment = 1;",
+        "*/",
+        "const src = `",
+        'export * from "./x";',
+        "export { hidden };",
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: the source text of a template
+        "${`export const nested = 1;`}",
+        "export const stillInside = 1;",
+        "`;",
+        'const s = "`"; // `',
+        "export const real = 1;",
+      ].join("\n"),
+    );
+    expect([...e.declared]).toEqual([[10, false]]);
+    expect(e.named).toEqual([]);
+    expect(e.reexports).toEqual([]);
+  });
+
+  test("CommonJS is not export data; a file with only CommonJS exports says so", () => {
+    const e = exp("function run() {}\nmodule.exports = { run };\nexports.x = 1;");
+    expect(e.declared.size + e.named.length + e.reexports.length).toBe(0);
+    expect(e.unread).toBe("CommonJS exports are not read");
+    expect(exp("export const a = 1;\nexports.x = 1;").unread).toBeUndefined();
   });
 });
