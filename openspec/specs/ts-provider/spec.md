@@ -83,11 +83,15 @@ For ts-ls and vtsls, the provider SHALL use the root's own `typescript` when its
 - **THEN** the engine is pointed at the bundled TypeScript 6, and no warning line is logged
 
 ### Requirement: Engine settings and signals
-For `typescript-language-server`, the provider SHALL pass `hostInfo: "groot-mcp"` and the chosen `tsserver.path` in `initializationOptions`. For `vtsls`, it SHALL answer `workspace/configuration` with the chosen TypeScript and `autoUseWorkspaceTsdk: false`. `$/typescriptVersion` SHALL be logged when it arrives and SHALL NOT be used for readiness.
+For `typescript-language-server`, the provider SHALL pass `hostInfo: "groot"` and the chosen `tsserver.path` in `initializationOptions`. For `vtsls`, it SHALL answer `workspace/configuration` with the chosen TypeScript and `autoUseWorkspaceTsdk: false`. `$/typescriptVersion` SHALL be logged when it arrives and SHALL NOT be used for readiness.
 
 #### Scenario: Version notice
 - **WHEN** `typescript-language-server` sends `$/typescriptVersion`
 - **THEN** its version and source are logged at info level and readiness does not change
+
+#### Scenario: Host name
+- **WHEN** `typescript-language-server` is started
+- **THEN** its `initializationOptions` hold `hostInfo: "groot"`
 
 ### Requirement: Project grouping for dependent projects
 For the "open dependent projects" step, the TS provider SHALL group files by their nearest directory with a `package.json`, a `tsconfig.json` or a `jsconfig.json`, and by kind (spec files such as `*.test.*`, `*.spec.*` or files under `test/`, `tests/`, `__tests__/`, against build files). It SHALL skip `node_modules`, `.git`, `dist`, `build` and `coverage`. Reason: tsserver finds a file's project by the nearest `tsconfig.json` or `jsconfig.json`, so a folder with its own config is its own project even without a `package.json`.

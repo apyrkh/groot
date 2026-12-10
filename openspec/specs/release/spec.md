@@ -6,7 +6,7 @@ Release evidence and packaging for v0.1: benchmark scripts with committed result
 ## Requirements
 
 ### Requirement: Release evidence
-The repo SHALL hold repeatable scripts for warm latency and for the token benchmark, outside the published package, and SHALL commit the raw benchmark results as JSON. The token benchmark SHALL also report the size of the tool schema (`tools/list`) with its 250-token budget and the size of the server `instructions`, and SHALL exit with an error when the schema is over the budget.
+The repo SHALL hold repeatable scripts for the token benchmark and for the time of a shell call, outside the published package, and SHALL commit the raw benchmark results as JSON. The token benchmark SHALL also report the size of the instructions block, counted once per session.
 
 #### Scenario: Benchmark rerun
 - **WHEN** `bun bench/tokens.ts` runs on a checkout with the fixtures
@@ -14,42 +14,29 @@ The repo SHALL hold repeatable scripts for warm latency and for the token benchm
 
 #### Scenario: Schema size reported
 - **WHEN** `bun bench/tokens.ts` runs
-- **THEN** it prints the schema tokens next to the 250 budget and the instructions tokens, writes them to the results JSON, and exits with an error when the schema is over the budget
+- **THEN** it prints no tool schema size (groot has no tool schema), and it prints the tokens of the instructions block and writes them to the results JSON
 
 ### Requirement: Clean package
-`npm pack` SHALL contain only `dist`, `package.json`, the README, the license file, `skills/groot/shell-instructions.md` and `skills/groot/mcp-instructions.md`. `package.json` SHALL have complete metadata and the version of the current release.
+The package SHALL be named `@apyrkh/groot`, with the one bin `groot`. `npm pack` SHALL contain only `dist`, the `grammars` folder, `package.json`, the README, the license file and `skills/groot/shell-instructions.md`. `package.json` SHALL have complete metadata (description, keywords, repository `apyrkh/groot`, homepage, bugs) and the version of the current release, 0.9.0. It SHALL NOT depend on an MCP SDK.
 
 #### Scenario: Pack contents
 - **WHEN** `npm pack --dry-run --json` runs after the build
-- **THEN** no `bench`, `test`, `spikes`, `openspec` or `docs` path is listed, and no `SKILL.md`
+- **THEN** no `bench`, `test`, `spikes`, `openspec` or `docs` path is listed, no `SKILL.md` and no `mcp-instructions.md`, and the tarball is named `apyrkh-groot-0.9.0.tgz`
 
-### Requirement: README for users
-The README SHALL show install lines for Claude Code, a generic MCP config and bunx, the env vars, the tool list with example output, a short benchmark table with the method, a link to the raw data and the main caveat, and the main known limits. Full method, caveats and limits live in `docs/BENCHMARKS.md`.
-
-#### Scenario: Install lines
-- **WHEN** a user reads the README
-- **THEN** it has `claude mcp add groot -- npx -y groot-mcp` and a JSON config
-
-### Requirement: v0.2.0 release evidence
-The repo SHALL record, per C7 bullet, whether it is met, not met or pending the user, with evidence, and SHALL keep the raw benchmark JSON committed.
-
-#### Scenario: Benchmark rerun
-- **WHEN** `bun bench/tokens.ts` runs
-- **THEN** the overall ratio with schemas is 1.8x or more and the tool schemas total 1800 tokens or less
-
-### Requirement: Version 0.2.1
-`package.json` and every place that reports the server version SHALL say 0.2.1. It is v0.2.0 plus the D2 trust fixes, and it is the first npm publish.
-
-#### Scenario: Server info
-- **WHEN** a client calls `initialize`
-- **THEN** `serverInfo.version` is 0.2.1
+#### Scenario: Version
+- **WHEN** `groot --version` runs from the packed package
+- **THEN** it prints `0.9.0`
 
 ### Requirement: README for the command API
-The README SHALL describe one API: the commands, once, with the two ways to send them (the `groot` command in a shell, the `groot` tool over MCP). It SHALL show the install lines for both ways, the shell form of the instructions block, the note on writes (the one `groot` tool also renames and moves, `--dry-run` previews, and the Codex CLI approval setting), the env vars and the main limits. Every number in it SHALL have been measured on the command API and SHALL appear in `docs/BENCHMARKS.md`; a number measured on the typed tools SHALL NOT be in the README. It SHALL hold a short list of what changed for a user of 0.6.0.
+The README SHALL describe one API: the `groot` command in a shell. It SHALL open with one line that says what groot is (code navigation for coding agents on JS/TS, by a real language server, one command line, short plain text). It SHALL show the install lines (`npm i -g @apyrkh/groot` or `bun add -g @apyrkh/groot`, and `npx -y @apyrkh/groot …` or `bunx @apyrkh/groot …` with no install), the instructions block, the note on writes (`rename` and `mv` write files, `--dry-run` previews), the env vars and the main limits. It SHALL NOT show an MCP setup. Every number in it SHALL have been measured on the command API and SHALL appear in `docs/BENCHMARKS.md`; a number measured on the typed tools SHALL NOT be in the README. It SHALL say in one line that the package was `groot-mcp` up to 0.8.1.
 
 #### Scenario: No old tool names
 - **WHEN** the tests run
-- **THEN** a test fails when the README names an `lsp_…` tool or `symbol_brief` outside the "what changed" list
+- **THEN** a test fails when the README names an `lsp_…` tool or `symbol_brief`
+
+#### Scenario: No MCP setup
+- **WHEN** a user reads the README
+- **THEN** it has no `claude mcp add` line and no MCP config, and it has `npm i -g @apyrkh/groot`
 
 #### Scenario: Numbers
 - **WHEN** a user reads a number in the README

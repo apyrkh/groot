@@ -21,7 +21,7 @@ Servers SHALL be keyed by `(realpath of the workspace root, languageId)`. A file
 - **THEN** the result is an error `no provider for .py (supported: ...)` and no server starts
 
 ### Requirement: Lazy start
-No server SHALL start at MCP initialize or core creation. A server SHALL start on the first call that needs its key. Concurrent first calls for one key SHALL share one start.
+No server SHALL start at process start or core creation. A server SHALL start on the first call that needs its key. Concurrent first calls for one key SHALL share one start.
 
 #### Scenario: Nothing at init
 - **WHEN** the core is created and no tool call needs a server
