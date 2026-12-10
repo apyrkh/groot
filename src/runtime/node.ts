@@ -322,14 +322,6 @@ export function createNodeRuntime(): Runtime {
         stdout: process.stderr,
         stderr: process.stderr,
       }) as unknown as StderrConsole,
-    onStdinClose: (cb) => {
-      process.stdin.once("end", cb);
-      process.stdin.once("close", cb);
-    },
-    onSignal: (cb) => {
-      process.once("SIGINT", cb);
-      process.once("SIGTERM", cb);
-    },
     exit: (code) => process.exit(code),
 
     spawn: spawnProcess,

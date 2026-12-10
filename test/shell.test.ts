@@ -88,6 +88,25 @@ describe("groot bin", () => {
     expect(res.stderr).toBe("");
   });
 
+  for (const bin of ["node", "bun"]) {
+    test(`GROOT_LOG=debug on ${bin}: logs go to stderr, stdout is the same answer`, () => {
+      const plain = run("outline", "src/app.ts");
+      expect(plain.code).toBe(0);
+      const env: NodeJS.ProcessEnv = { ...process.env, GROOT_LOG: "debug" };
+      delete env.GROOT_TS_ENGINE;
+      const res = spawnSync(bin, [groot, "outline", "src/app.ts"], {
+        cwd: fx.dir,
+        encoding: "utf8",
+        timeout: realProcessTimeoutMs,
+        env,
+      });
+      expect(res.status).toBe(0);
+      expect(res.stdout).toBe(plain.out);
+      expect(res.stderr).toMatch(/^\[groot\] (info|debug): /m);
+      expect(res.stdout).not.toContain("[groot]");
+    });
+  }
+
   test("exit after the answer: a server that ignores shutdown is killed, groot exits within about 3 s", () => {
     const dir = mkdtempSync(join(tmpdir(), "groot-fake-lsp-"));
     try {
@@ -103,7 +122,7 @@ describe("groot bin", () => {
           "let buf = Buffer.alloc(0);",
           "const send = (m) => {",
           '  const b = Buffer.from(JSON.stringify({ jsonrpc: "2.0", ...m }));',
-          "  process.stdout.write(`Content-Length: ${b.length}\\r\\n\\r\\n`);",
+          '  process.stdout.write("Content-Length: " + b.length + "\\r\\n\\r\\n");',
           "  process.stdout.write(b);",
           "};",
           'process.stdin.on("data", (c) => {',

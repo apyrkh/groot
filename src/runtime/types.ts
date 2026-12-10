@@ -67,10 +67,6 @@ export interface Runtime {
   getEnv(name: string): string | undefined;
   /** A console whose stdout and stderr both go to stderr. */
   createStderrConsole(): StderrConsole;
-  /** Calls `cb` once when stdin ends. */
-  onStdinClose(cb: () => void): void;
-  /** Calls `cb` on SIGINT or SIGTERM. */
-  onSignal(cb: () => void): void;
   exit(code: number): never;
 
   spawn(cmd: string, args: string[], opts?: SpawnOptions): SpawnedProcess;
