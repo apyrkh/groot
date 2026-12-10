@@ -160,9 +160,9 @@ Several places SHALL be answered in order; places inside the same symbol SHALL p
 - **WHEN** the symbol around the line has 70 lines
 - **THEN** it is printed whole, with no numbers and no gap line
 
-#### Scenario: A large JSON object
-- **WHEN** `groot at package.json:150` runs and line 150 is inside `dependencies` on lines 20-320
-- **THEN** the answer is line 20, `  … lines 21-129`, lines 130 to 170 with their numbers, and `  … lines 171-320; another place: groot at package.json:<line>`
+#### Scenario: A large JSON array
+- **WHEN** `groot at files.json:150` runs and line 150 is a string inside the array `files` on lines 20-322
+- **THEN** the answer is line 20, `  … lines 21-129`, lines 130 to 170 with their numbers, and `  … lines 171-322; another place: groot at files.json:<line>`
 
 #### Scenario: A line in a test
 - **WHEN** `groot at src/cart.test.ts:8` runs and line 8 is inside `it("adds an item", () => {…})` on lines 7-9 inside `describe("cart", …)` on lines 3-46

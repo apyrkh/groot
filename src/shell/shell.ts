@@ -7,11 +7,11 @@ import { renderInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
 import type { DiagnosticsData } from "../tools/diagnostics";
-import type { Body } from "../tools/format/body";
+import { type Body, bodyIsCut } from "../tools/format/body";
 import { parseErrorNote } from "../tools/format/outline";
 import { HAS_LOCALS, type OutlineData } from "../tools/outline";
 import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
-import { enclosingSymbol } from "./at";
+import { atWindows, enclosingSymbol } from "./at";
 import {
   alsoMembers,
   atLongLine,
@@ -779,6 +779,10 @@ async function atCommand(
           symbol,
           parent: it.parent,
           body,
+          // Over the body cap: windows around the asked lines, not a cut that may hide them.
+          ...(body && bodyIsCut(body.startLine, body.endLine)
+            ? { windows: atWindows(symbol, it.lines) }
+            : {}),
           nameLine: data.lines[symbol.line - 1] ?? "",
           ...(it.note ? { note: it.note } : {}),
         }),

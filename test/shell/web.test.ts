@@ -197,6 +197,25 @@ describe("at and grep", () => {
     expect(out.stdout).toContain('tsconfig.json:7 → compilerOptions.paths["@/*"] (lines 7-7)');
   });
 
+  test("at in a long JSON array: a window around the line, numbered", async () => {
+    const files = Array.from({ length: 300 }, (_, i) => `    "src/file-${i + 21}.ts",`);
+    const head = Array.from({ length: 18 }, (_, i) => `  "k${i + 2}": ${i},`);
+    // `files` on lines 20-321.
+    const text = ["{", ...head, '  "files": [', ...files, '    "last.ts"', "  ]", "}"];
+    writeFileSync(join(fx.dir, "files.json"), `${text.join("\n")}\n`);
+    const out = await sh("at", "files.json:150");
+    expect(out.code).toBe(0);
+    golden("web-at-window", out.stdout);
+    const lines = out.stdout.split("\n");
+    expect(lines.slice(0, 4)).toEqual([
+      "files.json:150 → files (lines 20-322)",
+      '  20    "files": [',
+      "  … lines 21-129",
+      '  130      "src/file-130.ts",',
+    ]);
+    expect(lines.at(-2)).toBe("  … lines 171-322; another place: groot at files.json:<line>");
+  });
+
   test("at with the source of a CSS rule", async () => {
     const out = await sh("at", "src/app.css:11");
     expect(out.code).toBe(0);

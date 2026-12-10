@@ -2,8 +2,8 @@
 // Locked by golden tests, like the tool output.
 
 import { q } from "../core/notes";
-import { type Body, bodyLines } from "../tools/format/body";
-import { clip, symbolText } from "../tools/format/shared";
+import { BODY_LINE_MAX, type Body, bodyLines } from "../tools/format/body";
+import { clip, headOf, symbolText } from "../tools/format/shared";
 
 /** At most this many ready commands in a list; one count line says the rest. */
 export const LIST_SIZE = 5;
@@ -125,6 +125,11 @@ export interface AtInput {
   parent?: AtSymbol | undefined;
   /** The symbol's source; undefined with `--no-body`. */
   body?: Body | undefined;
+  /**
+   * For a body over the cap: the parts of it to show (1-based, inclusive, in order), printed
+   * with line numbers and a gap line between them.
+   */
+  windows?: readonly (readonly [number, number])[] | undefined;
   /** With `--no-body`: the source line of the name. */
   nameLine?: string;
   /** One note line after the source. */
@@ -137,6 +142,31 @@ const atSymbol = (s: AtSymbol) =>
   `${symbolText(s.label, s.name)} (lines ${s.startLine}-${s.endLine})`;
 
 /**
+ * Parts of a long body, each line as `  <n>  <text>`; each run of lines not shown is one gap line,
+ * and the last one, when the symbol goes on, says how to ask for another place.
+ */
+function windowLines(
+  file: string,
+  body: Body,
+  windows: readonly (readonly [number, number])[],
+): string[] {
+  const out: string[] = [];
+  let next = body.startLine;
+  for (const [from, to] of windows) {
+    if (from > next) out.push(`  … lines ${next}-${from - 1}`);
+    for (let n = from; n <= to; n++) {
+      const t = (body.lines[n - body.startLine] ?? "").trimEnd();
+      const text = t.length > BODY_LINE_MAX ? `${headOf(t, BODY_LINE_MAX)}…` : t;
+      out.push(text === "" ? `  ${n}` : `  ${n}  ${text}`);
+    }
+    next = to + 1;
+  }
+  if (next <= body.endLine)
+    out.push(`  … lines ${next}-${body.endLine}; another place: groot at ${file}:<line>`);
+  return out;
+}
+
+/**
  * The symbol around one or more lines of a file: one header line (the asked place, the
  * symbol, the symbol around it), then the source in the form of `def`.
  */
@@ -144,7 +174,8 @@ export function formatAt(input: AtInput): string {
   const out = [
     `${input.file}:${input.lines.join(",")} → ${atSymbol(input.symbol)}${input.parent ? ` in ${atSymbol(input.parent)}` : ""}`,
   ];
-  if (input.body) out.push(...bodyLines(input.body));
+  if (input.body && input.windows) out.push(...windowLines(input.file, input.body, input.windows));
+  else if (input.body) out.push(...bodyLines(input.body));
   else {
     const sig = clip(input.nameLine ?? "", NAME_LINE_MAX);
     if (sig !== "") out.push(`  ${sig}`);

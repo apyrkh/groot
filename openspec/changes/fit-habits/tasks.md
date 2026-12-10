@@ -4,15 +4,15 @@
 
 ## 1. Fixtures (each test fails before its part is built)
 
-- [ ] 1.1 `test/fixtures/habits/src/Page.tsx`: a component of about 240 lines with a 32-line `const columns = [...]`, a handler, a `.map` callback and long JSX (the shape in design A). Verify: `groot at src/Page.tsx:100` shows no line 100 today.
+- [x] 1.1 `test/fixtures/habits/src/Page.tsx`: a component of about 240 lines with a 32-line `const columns = [...]`, a handler, a `.map` callback and long JSX (the shape in design A). Verify: `groot at src/Page.tsx:100` shows no line 100 today.
 - [ ] 1.2 `test/fixtures/habits/src/exp.ts` with every export form of ts-provider "Exports in the outline" (keyword, list over lines, alias, `export default <name>`, default function), `src/index.ts` with re-exports (also over lines, `export type`, `export * as`), `src/main.ts` with no exports, `src/x.cjs` with `module.exports`. Verify: today tsgo lists `b`, `cc` on the list line and ts-ls lists `default`.
 - [ ] 1.3 `test/fixtures/habits/src/cart.test.ts` with the test forms of ts-provider "Test calls in the outline" (nested `describe`, `it.skip`, `test.only`, `test.describe`, `test.step`, hooks, `function () {}` callback, computed and 160-character titles, `.each`, `it.todo`). Verify: today `outline` shows only the top-level `describe(…) callback`.
 
 ## 2. A. at-window
 
-- [ ] 2.1 Pure window choice in `src/shell/at.ts`: given the symbol, all nodes and the asked lines, return the head lines and the merged windows (±20, grown to the largest inner node of at most 80 lines, that node alone when over 80). Verify: unit tests for a JSX line, a line in `columns`, two far lines, two near lines (merged), a line near the start (head inside the window), a line near the end (no last gap).
-- [ ] 2.2 `formatAt`: when the body is over 80 lines, print the head, numbered window lines (cut at 200) and the gap lines with the `another place` hint on the last one; whole bodies unchanged. Verify: goldens `at-window-jsx`, `at-window-local`, `at-window-two`, and the existing `at-format` and `at-store` goldens unchanged except the cut case, which becomes a window.
-- [ ] 2.3 `atCommand` passes the window data for TS and structure-only files. Verify: integration test on the Page fixture on tsgo and ts-ls (same text), and a golden for a 300-line `dependencies` object in a JSON fixture (`web-at-window`).
+- [x] 2.1 Pure window choice in `src/shell/at.ts`: given the symbol, all nodes and the asked lines, return the head lines and the merged windows (±20, grown to the largest inner node of at most 80 lines, that node alone when over 80). Verify: unit tests for a JSX line, a line in `columns`, two far lines, two near lines (merged), a line near the start (head inside the window), a line near the end (no last gap).
+- [x] 2.2 `formatAt`: when the body is over 80 lines, print the head, numbered window lines (cut at 200) and the gap lines with the `another place` hint on the last one; whole bodies unchanged. Verify: golden `at-window-jsx` (a JSX line, a line in `columns`, two far lines), unit tests of the window text, and the existing `at-format` and `at-store` goldens unchanged except the cut case, which becomes a window.
+- [x] 2.3 `atCommand` passes the window data for TS and structure-only files. Verify: integration test on the Page fixture on tsgo and ts-ls (same text), and a golden for a 300-line array in a JSON file (`web-at-window`; see design, decisions).
 
 ## 3. C. outline-tests
 

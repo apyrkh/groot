@@ -1,0 +1,173 @@
+src/Page.tsx:100 → function Page (lines 5-246)
+  5  export function Page({ id, items }: Props) {
+  … lines 6-79
+  80        <p data-i="75">{open ? "a" : "b"} 75</p>
+  81        <p data-i="76">{open ? "a" : "b"} 76</p>
+  82        <p data-i="77">{open ? "a" : "b"} 77</p>
+  83        <p data-i="78">{open ? "a" : "b"} 78</p>
+  84        <p data-i="79">{open ? "a" : "b"} 79</p>
+  85        <p data-i="80">{open ? "a" : "b"} 80</p>
+  86        <p data-i="81">{open ? "a" : "b"} 81</p>
+  87        <p data-i="82">{open ? "a" : "b"} 82</p>
+  88        <p data-i="83">{open ? "a" : "b"} 83</p>
+  89        <p data-i="84">{open ? "a" : "b"} 84</p>
+  90        <p data-i="85">{open ? "a" : "b"} 85</p>
+  91        <p data-i="86">{open ? "a" : "b"} 86</p>
+  92        <p data-i="87">{open ? "a" : "b"} 87</p>
+  93        <p data-i="88">{open ? "a" : "b"} 88</p>
+  94        <p data-i="89">{open ? "a" : "b"} 89</p>
+  95        <p data-i="90">{open ? "a" : "b"} 90</p>
+  96        <p data-i="91">{open ? "a" : "b"} 91</p>
+  97        <p data-i="92">{open ? "a" : "b"} 92</p>
+  98        <p data-i="93">{open ? "a" : "b"} 93</p>
+  99        <p data-i="94">{open ? "a" : "b"} 94</p>
+  100        <p data-i="95">{open ? "a" : "b"} 95</p>
+  101        <p data-i="96">{open ? "a" : "b"} 96</p>
+  102        <p data-i="97">{open ? "a" : "b"} 97</p>
+  103        <p data-i="98">{open ? "a" : "b"} 98</p>
+  104        <p data-i="99">{open ? "a" : "b"} 99</p>
+  105        <p data-i="100">{open ? "a" : "b"} 100</p>
+  106        <p data-i="101">{open ? "a" : "b"} 101</p>
+  107        <p data-i="102">{open ? "a" : "b"} 102</p>
+  108        <p data-i="103">{open ? "a" : "b"} 103</p>
+  109        <p data-i="104">{open ? "a" : "b"} 104</p>
+  110        <p data-i="105">{open ? "a" : "b"} 105</p>
+  111        <p data-i="106">{open ? "a" : "b"} 106</p>
+  112        <p data-i="107">{open ? "a" : "b"} 107</p>
+  113        <p data-i="108">{open ? "a" : "b"} 108</p>
+  114        <p data-i="109">{open ? "a" : "b"} 109</p>
+  115        <p data-i="110">{open ? "a" : "b"} 110</p>
+  116        <p data-i="111">{open ? "a" : "b"} 111</p>
+  117        <p data-i="112">{open ? "a" : "b"} 112</p>
+  118        <p data-i="113">{open ? "a" : "b"} 113</p>
+  119        <p data-i="114">{open ? "a" : "b"} 114</p>
+  120        <p data-i="115">{open ? "a" : "b"} 115</p>
+  … lines 121-246; another place: groot at src/Page.tsx:<line>
+src/Page.tsx:20 → function Page (lines 5-246)
+  5  export function Page({ id, items }: Props) {
+  6    let open = false;
+  7    const onSave = async () => {
+  8      open = !open;
+  9    };
+  10
+  11    const columns = [
+  12      { key: "c1", title: "Column 1" },
+  13      { key: "c2", title: "Column 2" },
+  14      { key: "c3", title: "Column 3" },
+  15      { key: "c4", title: "Column 4" },
+  16      { key: "c5", title: "Column 5" },
+  17      { key: "c6", title: "Column 6" },
+  18      { key: "c7", title: "Column 7" },
+  19      { key: "c8", title: "Column 8" },
+  20      { key: "c9", title: "Column 9" },
+  21      { key: "c10", title: "Column 10" },
+  22      { key: "c11", title: "Column 11" },
+  23      { key: "c12", title: "Column 12" },
+  24      { key: "c13", title: "Column 13" },
+  25      { key: "c14", title: "Column 14" },
+  26      { key: "c15", title: "Column 15" },
+  27      { key: "c16", title: "Column 16" },
+  28      { key: "c17", title: "Column 17" },
+  29      { key: "c18", title: "Column 18" },
+  30      { key: "c19", title: "Column 19" },
+  31      { key: "c20", title: "Column 20" },
+  32      { key: "c21", title: "Column 21" },
+  33      { key: "c22", title: "Column 22" },
+  34      { key: "c23", title: "Column 23" },
+  35      { key: "c24", title: "Column 24" },
+  36      { key: "c25", title: "Column 25" },
+  37      { key: "c26", title: "Column 26" },
+  38      { key: "c27", title: "Column 27" },
+  39      { key: "c28", title: "Column 28" },
+  40      { key: "c29", title: "Column 29" },
+  41      { key: "c30", title: "Column 30" },
+  42    ];
+  … lines 43-246; another place: groot at src/Page.tsx:<line>
+src/Page.tsx:100,200 → function Page (lines 5-246)
+  5  export function Page({ id, items }: Props) {
+  … lines 6-79
+  80        <p data-i="75">{open ? "a" : "b"} 75</p>
+  81        <p data-i="76">{open ? "a" : "b"} 76</p>
+  82        <p data-i="77">{open ? "a" : "b"} 77</p>
+  83        <p data-i="78">{open ? "a" : "b"} 78</p>
+  84        <p data-i="79">{open ? "a" : "b"} 79</p>
+  85        <p data-i="80">{open ? "a" : "b"} 80</p>
+  86        <p data-i="81">{open ? "a" : "b"} 81</p>
+  87        <p data-i="82">{open ? "a" : "b"} 82</p>
+  88        <p data-i="83">{open ? "a" : "b"} 83</p>
+  89        <p data-i="84">{open ? "a" : "b"} 84</p>
+  90        <p data-i="85">{open ? "a" : "b"} 85</p>
+  91        <p data-i="86">{open ? "a" : "b"} 86</p>
+  92        <p data-i="87">{open ? "a" : "b"} 87</p>
+  93        <p data-i="88">{open ? "a" : "b"} 88</p>
+  94        <p data-i="89">{open ? "a" : "b"} 89</p>
+  95        <p data-i="90">{open ? "a" : "b"} 90</p>
+  96        <p data-i="91">{open ? "a" : "b"} 91</p>
+  97        <p data-i="92">{open ? "a" : "b"} 92</p>
+  98        <p data-i="93">{open ? "a" : "b"} 93</p>
+  99        <p data-i="94">{open ? "a" : "b"} 94</p>
+  100        <p data-i="95">{open ? "a" : "b"} 95</p>
+  101        <p data-i="96">{open ? "a" : "b"} 96</p>
+  102        <p data-i="97">{open ? "a" : "b"} 97</p>
+  103        <p data-i="98">{open ? "a" : "b"} 98</p>
+  104        <p data-i="99">{open ? "a" : "b"} 99</p>
+  105        <p data-i="100">{open ? "a" : "b"} 100</p>
+  106        <p data-i="101">{open ? "a" : "b"} 101</p>
+  107        <p data-i="102">{open ? "a" : "b"} 102</p>
+  108        <p data-i="103">{open ? "a" : "b"} 103</p>
+  109        <p data-i="104">{open ? "a" : "b"} 104</p>
+  110        <p data-i="105">{open ? "a" : "b"} 105</p>
+  111        <p data-i="106">{open ? "a" : "b"} 106</p>
+  112        <p data-i="107">{open ? "a" : "b"} 107</p>
+  113        <p data-i="108">{open ? "a" : "b"} 108</p>
+  114        <p data-i="109">{open ? "a" : "b"} 109</p>
+  115        <p data-i="110">{open ? "a" : "b"} 110</p>
+  116        <p data-i="111">{open ? "a" : "b"} 111</p>
+  117        <p data-i="112">{open ? "a" : "b"} 112</p>
+  118        <p data-i="113">{open ? "a" : "b"} 113</p>
+  119        <p data-i="114">{open ? "a" : "b"} 114</p>
+  120        <p data-i="115">{open ? "a" : "b"} 115</p>
+  … lines 121-179
+  180        <p data-i="175">{open ? "a" : "b"} 175</p>
+  181        <p data-i="176">{open ? "a" : "b"} 176</p>
+  182        <p data-i="177">{open ? "a" : "b"} 177</p>
+  183        <p data-i="178">{open ? "a" : "b"} 178</p>
+  184        <p data-i="179">{open ? "a" : "b"} 179</p>
+  185        <p data-i="180">{open ? "a" : "b"} 180</p>
+  186        <p data-i="181">{open ? "a" : "b"} 181</p>
+  187        <p data-i="182">{open ? "a" : "b"} 182</p>
+  188        <p data-i="183">{open ? "a" : "b"} 183</p>
+  189        <p data-i="184">{open ? "a" : "b"} 184</p>
+  190        <p data-i="185">{open ? "a" : "b"} 185</p>
+  191        <p data-i="186">{open ? "a" : "b"} 186</p>
+  192        <p data-i="187">{open ? "a" : "b"} 187</p>
+  193        <p data-i="188">{open ? "a" : "b"} 188</p>
+  194        <p data-i="189">{open ? "a" : "b"} 189</p>
+  195        <p data-i="190">{open ? "a" : "b"} 190</p>
+  196        <p data-i="191">{open ? "a" : "b"} 191</p>
+  197        <p data-i="192">{open ? "a" : "b"} 192</p>
+  198        <p data-i="193">{open ? "a" : "b"} 193</p>
+  199        <p data-i="194">{open ? "a" : "b"} 194</p>
+  200        <p data-i="195">{open ? "a" : "b"} 195</p>
+  201        <p data-i="196">{open ? "a" : "b"} 196</p>
+  202        <p data-i="197">{open ? "a" : "b"} 197</p>
+  203        <p data-i="198">{open ? "a" : "b"} 198</p>
+  204        <p data-i="199">{open ? "a" : "b"} 199</p>
+  205        <p data-i="200">{open ? "a" : "b"} 200</p>
+  206        <p data-i="201">{open ? "a" : "b"} 201</p>
+  207        <p data-i="202">{open ? "a" : "b"} 202</p>
+  208        <p data-i="203">{open ? "a" : "b"} 203</p>
+  209        <p data-i="204">{open ? "a" : "b"} 204</p>
+  210        <p data-i="205">{open ? "a" : "b"} 205</p>
+  211        <p data-i="206">{open ? "a" : "b"} 206</p>
+  212        <p data-i="207">{open ? "a" : "b"} 207</p>
+  213        <p data-i="208">{open ? "a" : "b"} 208</p>
+  214        <p data-i="209">{open ? "a" : "b"} 209</p>
+  215        <p data-i="210">{open ? "a" : "b"} 210</p>
+  216        <p data-i="211">{open ? "a" : "b"} 211</p>
+  217        <p data-i="212">{open ? "a" : "b"} 212</p>
+  218        <p data-i="213">{open ? "a" : "b"} 213</p>
+  219        <p data-i="214">{open ? "a" : "b"} 214</p>
+  220        <p data-i="215">{open ? "a" : "b"} 215</p>
+  … lines 221-246; another place: groot at src/Page.tsx:<line>
+

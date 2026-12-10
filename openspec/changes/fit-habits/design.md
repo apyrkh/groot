@@ -144,6 +144,8 @@ Every reading command (`def`, `def --no-body`, `brief`, `refs`, `impl`, `hover`,
 
 - A: the window is 20 lines each side, widened to a whole inner block of at most 80 lines; no flag; window lines are numbered, whole bodies are not.
 - A: the head is at most 3 lines (first line to the name line).
+- A: the JSON test uses a long array, not a long object: each key of a JSON object is a place of its own, so `at` on a line of `dependencies` answers with that one key (as today), and no window is needed. A long array of strings has no inner places, so it gets the window.
+- A: window line numbers are not padded to one width (`  5  …`, `  120  …`); the text keeps its own indentation.
 - B: export data from the source in the TS provider (the servers do not give it); re-exports are entries, not followed.
 - B (owner): no folder form and no paging; a folder is an error with a hint to pass files.
 - B: default depth 1 with several files; one 300-line budget; the files over it are named in one last line and not asked.
