@@ -327,6 +327,13 @@ describe("tsOutlineLabel", () => {
     expect(label('const s = (a = ")", b = `(x`) => a;', "s")).toBe("function");
     expect(label("const g = async function* () {};", "g")).toBe("function");
     expect(label("const c = (a) /* x */ => a;", "c")).toBe("function");
+    // Code without semicolons: a type with no value ends at its line, not at the next `=`.
+    const multi = (kind: number, name: string, lines: string[]) =>
+      tsOutlineLabel({ kind, name, line: lines[0] as string, lines, index: 0 });
+    expect(multi(8, "state", ["  state: State", "  handleClick = () => {}"])).toBeUndefined();
+    expect(multi(14, "x", ["let x: Foo", "const f = () => 1"])).toBe("let");
+    expect(multi(14, "u", ["const u:", "  | A", "  | B = () => 1"])).toBe("function");
+    expect(multi(14, "v", ["const v: A |", "  B = () => 1"])).toBe("function");
     const long = [
       "export const ChoiceRow = ({",
       ...Array.from({ length: 28 }, (_, i) => `  p${i},`),

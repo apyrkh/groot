@@ -81,9 +81,22 @@ function typeEnd(text: string, i: number, stops: RegExp): number {
       j = closeOf(text, j, true);
       if (j < 0) return -1;
     } else if (c === ";" || CLOSE.has(c)) return -1;
+    else if (c === "\n" && !continuesType(text, i, j)) return -1;
     else j++;
   }
   return -1;
+}
+
+/**
+ * True when a line break at `j`, outside brackets, is inside the type that starts at `i`: the
+ * line ends in `|`, `&`, `:`, `,` or `=>`, or the next line starts with `|`, `&` or `=`.
+ * Otherwise the statement ended there (code without semicolons: `state: State` then the next
+ * member).
+ */
+function continuesType(text: string, i: number, j: number): boolean {
+  const before = text.slice(i, j).trimEnd();
+  if (before === "" || /[|&:,]$|=>$/.test(before)) return true;
+  return /[|&=]/.test(text[skipSpace(text, j)] ?? "");
 }
 
 const SPACE = /\s/;
