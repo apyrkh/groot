@@ -159,3 +159,40 @@ export function Posts() {
   return <p onClick={() => timer}>{isLoading || busy ? data.length : rows.length + index}{String(onPick)}</p>;
 }
 `;
+
+/**
+ * An arrow component with typed, destructured props whose parameter list spans many lines,
+ * and a style object with more than 10 keys.
+ */
+export const ROW = `import { useState } from "./react";
+
+const make = (o: Record<string, Record<string, number>>) => o;
+
+export const Row = ({
+${Array.from({ length: 20 }, (_, i) => `  p${i},`).join("\n")}
+  onDone,
+}: {
+${Array.from({ length: 20 }, (_, i) => `  p${i}?: number;`).join("\n")}
+  onDone: (() => void) | undefined;
+}) => {
+  const [open, setOpen] = useState(false);
+  const handlePress = () => {
+    setOpen(!open);
+    onDone?.();
+  };
+  const sum = p0 ?? 0;
+  return <div onClick={() => handlePress()}>{sum}</div>;
+};
+
+export const styles = make({
+${Array.from({ length: 11 }, (_, i) => `  key${i}: { flex: ${i} },`).join("\n")}
+});
+
+export const small = {
+${Array.from({ length: 10 }, (_, i) => `  key${i}: ${i},`).join("\n")}
+};
+
+export interface Wide {
+${Array.from({ length: 20 }, (_, i) => `  f${i}: number;`).join("\n")}
+}
+`;

@@ -34,7 +34,7 @@ The first line SHALL be `<file> — N symbols` (`1 symbol`, or `<file> — no sy
 ## ADDED Requirements
 
 ### Requirement: Property groups
-When a listed symbol labelled `const`, `let` or `var` has more than 10 direct children labelled `property`, the outline SHALL show one entry for them in the place of the first, `<a>-<b>  <n> properties`, where `<a>` is the line of the first and `<b>` the last line of the last, with the properties under it (a larger `--depth` lists them). Its other children SHALL stay as they are. Members of an interface, class, type or enum SHALL NOT be grouped. `at` and `grep` SHALL still name the property.
+When a listed symbol labelled `const`, `let` or `var` has more than 10 direct children labelled `property`, the outline SHALL show one entry for them in the place of the first, `<a>-<b>  <n> properties`, where `<a>` is the line of the first and `<b>` the last line of the last, with the properties under it (a larger `--depth` lists them). Its other children SHALL stay as they are. Members of an interface, class, type or enum SHALL NOT be grouped. `at` and `grep` SHALL answer as they do without the group: they read every symbol (for a key of an object literal they name the variable, as before).
 
 #### Scenario: A style sheet
 - **WHEN** `const styles = StyleSheet.create({ … })` on lines 732-796 holds 24 keys on lines 733-795 and the outline runs with the default depth

@@ -10,9 +10,9 @@
 
 ## 3. Lighter component outlines
 
-- [ ] 3.1 Replace `FUNCTION_VALUE` with a bracket-counting scanner (design decision 3); unit tests: nested parentheses in a props type, a 30-line parameter list, a generic arrow, `async`, an object value, a call value, a member arrow
-- [ ] 3.2 Add a fixture component `const Row = ({ a, b }: { onDone: (() => void) | undefined; … }) => { … }` with a hook value, a handler, a plain local and a JSX arrow; an integration test on both TS engines lists only the hook value and the handler under `function Row`
-- [ ] 3.3 Group more than 10 direct `property` children of a `const`/`let`/`var` into `<n> properties` in `toNodes` (not with `keepLocals`); tests: 11 properties grouped, 10 not, an interface with 20 properties not grouped, `--depth 3` lists them, `groot at` on a property line still names the property
+- [x] 3.1 Replace `FUNCTION_VALUE` with a bracket-counting scanner (design decision 3); unit tests: nested parentheses in a props type, a 30-line parameter list, a generic arrow, `async`, an object value, a call value, a member arrow
+- [x] 3.2 Add a fixture component `const Row = ({ a, b }: { onDone: (() => void) | undefined; … }) => { … }` with a hook value, a handler, a plain local and a JSX arrow; an integration test on both TS engines lists only the hook value and the handler under `function Row`
+- [x] 3.3 Group more than 10 direct `property` children of a `const`/`let`/`var` into `<n> properties` in `toNodes` (not with `keepLocals`); tests: 11 properties grouped, 10 not, an interface with 20 properties not grouped, `--depth 3` lists them, `groot at` on a property line still names the property
 
 ## 4. Shell
 

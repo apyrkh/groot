@@ -10,6 +10,7 @@ import {
   tsOutlineTest,
 } from "../../src/providers/ts/outline";
 import { detectRuntime } from "../../src/runtime";
+import { enclosingSymbol } from "../../src/shell/at";
 import { readTools } from "../../src/tools";
 import {
   formatOutline,
@@ -17,12 +18,12 @@ import {
   OUTLINE_MAX_LINES,
   type OutlineNode,
 } from "../../src/tools/format/outline";
-import { outlineTool } from "../../src/tools/outline";
+import { type OutlineData, outlineTool } from "../../src/tools/outline";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
 import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
-import { COMPONENT, REACT_STUB, SHAPES } from "./outline-shapes";
+import { COMPONENT, REACT_STUB, ROW, SHAPES } from "./outline-shapes";
 
 const runtime = { ...detectRuntime(), writeStderr: () => {} };
 const logger = createLogger(runtime, "error");
@@ -310,6 +311,45 @@ describe("tsOutlineLabel", () => {
     expect(at(lines)).toBe("function");
     expect(at(["const setMetric = foo(", "  a,", ")", "const x = (y) => y"])).toBe("const");
   });
+  test("a function value with nested brackets or a long parameter list is a function", () => {
+    expect(
+      label(
+        "const Lead = ({ a, b }: { a: string; onDone: (() => void) | undefined }) => {",
+        "Lead",
+      ),
+    ).toBe("function");
+    expect(label("const k = <T extends () => void,>(f: T): ReturnType<T> => f;", "k")).toBe(
+      "function",
+    );
+    expect(
+      label("const r = async ({ x = [1, (2)] }: { x?: number[] }): Promise<void> => {", "r"),
+    ).toBe("function");
+    expect(label('const s = (a = ")", b = `(x`) => a;', "s")).toBe("function");
+    expect(label("const g = async function* () {};", "g")).toBe("function");
+    const long = [
+      "export const ChoiceRow = ({",
+      ...Array.from({ length: 28 }, (_, i) => `  p${i},`),
+      "}: Props) => {",
+    ];
+    expect(
+      tsOutlineLabel({
+        kind: 14,
+        name: "ChoiceRow",
+        line: long[0] as string,
+        lines: long,
+        index: 0,
+      }),
+    ).toBe("function");
+    expect(label("  onPress = ({ id }: { id: (() => string) | null }) => {", "onPress", 7)).toBe(
+      "method",
+    );
+    // Not functions: an object, a call, a parenthesised expression, a ternary.
+    expect(label("const a = (b + c) * 2;", "a", 14)).toBe("const");
+    expect(label("const o = { run: () => 1 };", "o", 14)).toBe("const");
+    expect(label("const r = make(() => 1);", "r", 14)).toBe("const");
+    expect(label("const t = (a) ? () => 1 : null;", "t", 14)).toBe("const");
+    expect(label("  static make = create((x: number) => x);", "make", 7)).toBeUndefined();
+  });
   test("a value that only holds an arrow is not a function", () => {
     expect(label("export const doubled = [1, 2].map((x) => x * 2);", "doubled", 14)).toBe("const");
     expect(label("const on = { click: () => 1 };", "on", 14)).toBe("const");
@@ -469,6 +509,42 @@ describe("outline on the TS fixtures", () => {
     expect(hoverCard).toBe(
       "(parameter) props: CardProps\n1 own member of CardProps extends Base, Themed<string>, src/card.ts:3\n  6  title: string;",
     );
+    expect(texts["ts-ls"]).toEqual(texts.tsgo as string[]);
+  }, 90_000);
+
+  test("an arrow component with a long, nested props list is a function; a big style object is one entry", async () => {
+    const texts: Record<string, string[]> = {};
+    for (const engine of ["tsgo", "ts-ls"] as const) {
+      const fx = copyFixture("single");
+      writeFileSync(`${fx.dir}/src/react.ts`, REACT_STUB);
+      writeFileSync(`${fx.dir}/src/Row.tsx`, ROW);
+      const core = createToolCore({
+        runtime,
+        logger,
+        providers: [createTsProvider({ logger, engine })],
+        tools: [outlineTool],
+      });
+      cleanups.push(() => fx.cleanup());
+      cleanups.push(() => core.dispose());
+      const file = "src/Row.tsx";
+      const result = await core.run("outline", { file }, { root: fx.dir });
+      const deep = await core.run("outline", { file, depth: 3 }, { root: fx.dir });
+      // `at` reads every symbol: the group does not change its answer on a style key.
+      const nodes = (result.data as OutlineData).nodes;
+      const at = enclosingSymbol(nodes, 65);
+      texts[engine] = [result.text, deep.text, `${at?.symbol.label} ${at?.symbol.name}`];
+    }
+    const [outline, depth3, at] = texts.tsgo as string[];
+    expectGolden("row-outline", outline as string);
+    expect(outline).toContain(
+      "\n  5-57  export function Row\n    50  const open, setOpen\n    51-54  function handlePress\n  59-71  export const styles\n    60-70  11 properties\n",
+    );
+    expect(outline).not.toMatch(/p0|onDone|sum|<function>|callback/);
+    // Ten properties and the members of an interface are listed one by one.
+    expect(outline).toContain("    74  property key0\n");
+    expect(outline).toContain("    87  property f0\n");
+    expect(depth3).toContain("\n      60  property key0\n");
+    expect(at).toBe("const styles");
     expect(texts["ts-ls"]).toEqual(texts.tsgo as string[]);
   }, 90_000);
 

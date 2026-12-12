@@ -231,7 +231,37 @@ export function toNodes(
   });
   const sort = (xs: OutlineNode[]): OutlineNode[] =>
     xs.map((x) => ({ ...x, children: sort([...x.children]) })).sort((a, b) => a.line - b.line);
-  return sort(nodes);
+  return keepLocals ? sort(nodes) : groupProperties(sort(nodes));
+}
+
+/** More properties than this right under a variable are one outline entry (as CSS does). */
+const MAX_PROPERTIES = 10;
+const VARIABLE_LABELS = new Set(["const", "let", "var"]);
+
+/**
+ * The outline: more than `MAX_PROPERTIES` properties right under a variable (a style sheet, a
+ * config object) become one entry that holds them (`733-795  24 properties`), listed under it
+ * at a larger depth. Members of a type, class or interface stay: they are its content.
+ */
+function groupProperties(nodes: readonly OutlineNode[]): OutlineNode[] {
+  return nodes.map((n) => {
+    const children = groupProperties(n.children);
+    const props = children.filter((c) => c.label === "property");
+    if (!VARIABLE_LABELS.has(n.label) || props.length <= MAX_PROPERTIES) return { ...n, children };
+    const first = props[0] as OutlineNode;
+    const group: OutlineNode = {
+      line: first.line,
+      startLine: first.startLine,
+      endLine: Math.max(...props.map((p) => p.endLine)),
+      label: "",
+      name: `${props.length} properties`,
+      children: props,
+    };
+    const rest = children.flatMap((c) =>
+      c === first ? [group] : c.label === "property" ? [] : [c],
+    );
+    return { ...n, children: rest };
+  });
 }
 
 /** Longest re-export statement shown; a longer one is cut with `…`. */

@@ -27,6 +27,13 @@ See proposal.md for the evidence. Relevant code today:
 
 All seven decisions above were made by Claude as product owner on the user's "continue in yolo" (2026-12-12). None changes a locked decision: shell only, TS/JS only, never guess, declaration first all stay.
 
+Made while building (Claude, 2026-12-12):
+
+- **Scanner limits.** The function-value scanner skips strings, template literals (without nesting inside `${…}`) and comments; `<…>` counts as brackets only in type parameters and types, and the `>` of `=>` never closes one. A member needs `=`: `run: () => 1` in an object literal stays a property, as before (the same text is a type in an interface). The 80-line read is only for function values; patterns and hook values keep 20 lines.
+- **Group entry.** The `<n> properties` entry counts as one symbol in the header, like the CSS group; its properties are in the `+N nested` line. Its range starts at the line of the first property's name and ends at the last line of any of them.
+- **`at` on a grouped key.** `at` reads every symbol and skips keys of an object literal (existing rule), so on a style key it names the variable (`const styles`), as before the group. The spec sentence says "as without the group" instead of "name the property".
+- **CSS test.** The fixture theme holds 12 custom properties, so the test checks `2-13  12 custom properties`; the spec scenario keeps the 98-property example.
+
 ## Risks / Trade-offs
 
 - [Every outline golden file changes] → regenerate, and read the diff: only ranges, the group lines and the fixed labels may change.

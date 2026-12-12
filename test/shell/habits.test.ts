@@ -138,7 +138,9 @@ describe("exports and several files", () => {
     golden("outline-exports", out);
     expect(out).toContain("  4-6  export function c as cc\n");
     expect(out).toContain("  2  export default class Store\n");
-    expect(out).toContain('  5-8  export { sharedSuite, sharedSuite as suite } from "./cart.test"\n');
+    expect(out).toContain(
+      '  5-8  export { sharedSuite, sharedSuite as suite } from "./cart.test"\n',
+    );
     expect(out).toContain("src/index.ts — 5 symbols\n");
   });
 
