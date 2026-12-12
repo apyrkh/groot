@@ -16,9 +16,9 @@
 
 ## 4. Shell
 
-- [ ] 4.1 `brief` reads its arguments like `def` (several names, each with an optional place); shell tests: two names give two answers, one missing name gives its error and the other answer with the exit code `def` uses, `--body` applies to all
-- [ ] 4.2 One-name error for `refs`, `impl`, `hover`, `rename` when the second argument is no place and no file; shell tests for `groot refs A B`; `groot refs A a.ts` with an existing file still works
-- [ ] 4.3 Update `--help` usage of `brief`; the help test passes
+- [x] 4.1 `brief` reads its arguments like `def` (several names, each with an optional place); shell tests: two names give two answers, one missing name gives its error and the other answer with the exit code `def` uses, `--body` applies to all
+- [x] 4.2 One-name error for `refs`, `impl`, `hover`, `rename` when the second argument is no place and no file; shell tests for `groot refs A B`; `groot refs A a.ts` with an existing file still works
+- [x] 4.3 Update `--help` usage of `brief`; the help test passes
 
 ## 5. Instructions and docs
 

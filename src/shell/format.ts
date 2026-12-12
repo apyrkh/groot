@@ -10,8 +10,8 @@ export const LIST_SIZE = 5;
 
 export const HELP = `groot: TypeScript and JavaScript code navigation by a real language server; outline, at and grep also read CSS, HTML and JSON files.
 Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) only when groot
-  lists several matches. In def, an argument after a name is its place when it has a / or ends
-  in :<line>; write a file of this folder as ./x.ts.
+  lists several matches. In def and brief, an argument after a name is its place when it has
+  a / or ends in :<line>; write a file of this folder as ./x.ts.
 
   groot def <name> [<place>] [<name> …] [--no-body] [--type] [--offset N] - the source of a function, class or type
     groot def compose HonoRequest src/request.ts
@@ -25,7 +25,7 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot refs mergePath
   groot hover <name> [<place>] - the type and the docs of a name
     groot hover c src/context.ts:120
-  groot brief <name> [<place>] [--body] - what a symbol is and who uses it
+  groot brief <name> [<place>] [<name> …] [--body] - what a symbol is and who uses it
     groot brief mergePath
   groot outline <file> [<file> …] [--depth N | --exports] - what files hold, with line numbers and ranges
     groot outline src/*.ts --exports
@@ -208,6 +208,9 @@ export const noSymbol = (name: string, symbol: string, file?: string) =>
 export const needsWord = (flag: string, words: readonly string[]) =>
   `--${flag} needs one of: ${words.join(", ")}`;
 export const notBoth = (a: string, b: string) => `--${a} and --${b} cannot be used together`;
+/** A one-target command got a second argument that is no place and no file. */
+export const oneNameOnly = (cmd: string, arg: string) =>
+  `groot ${cmd} takes one name, and ${arg} is no file or place; run groot ${cmd} once per name`;
 export const offsetWithSeveralNames = () =>
   "--offset pages the targets of one name; give one name: groot def <name> --offset N";
 export const notAtColumn = (

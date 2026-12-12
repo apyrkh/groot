@@ -39,6 +39,7 @@ import {
   notBoth,
   notResolvedInFile,
   offsetWithSeveralNames,
+  oneNameOnly,
   outlineFolder,
   outlineRest,
   renameMissesTwin,
@@ -198,8 +199,8 @@ export const COMMANDS: Record<string, CommandSpec> = {
   hover: { required: 1, optional: 1, usage: "groot hover <name> [<place>]", flags: [] },
   brief: {
     required: 1,
-    optional: 1,
-    usage: "groot brief <name> [<place>] [--body]",
+    optional: Number.POSITIVE_INFINITY,
+    usage: "groot brief <name> [<place>] [<name> [<place>] …] [--body]",
     flags: ["body"],
   },
   outline: {
@@ -635,6 +636,9 @@ function combine(outs: readonly ShellOutput[]): ShellOutput {
   };
 }
 
+/** Commands that answer for one name: a second name is an error of its own. */
+const ONE_TARGET = new Set(["refs", "impl", "hover", "rename"]);
+
 /** A `file:line` argument; an optional `:column` (a stack-trace place) is dropped. */
 const FILE_LINE = /^(.*?):(-?\d+)(?::\d+)?$/;
 
@@ -646,7 +650,7 @@ const FILE_LINE = /^(.*?):(-?\d+)(?::\d+)?$/;
  */
 const isPlace = (arg: string) => arg.includes("/") || arg.includes("\\") || PLACE.test(arg);
 
-/** The names of `groot def` with their files, or the argument that is a file without a name. */
+/** The names of `groot def` and `brief` with their files, or the argument that is a file without a name. */
 function nameGroups(
   args: readonly string[],
 ): { name: string; where?: string }[] | { stray: string } {
@@ -940,6 +944,16 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     );
   };
 
+  // A second name for a one-target command: the agent meant two calls, not a file.
+  const placeArg = cmd === "rename" ? rest[2] : rest[1];
+  if (
+    ONE_TARGET.has(cmd) &&
+    placeArg !== undefined &&
+    !isPlace(placeArg) &&
+    !(await deps.exists(resolve(deps.cwd, placeArg)))
+  )
+    return fail(oneNameOnly(cmd, placeArg));
+
   switch (cmd) {
     case "refs": {
       const limit = num("limit");
@@ -969,8 +983,29 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
         return { ...out, stdout: `${hoverPlace(name, where)}\n${out.stdout}` };
       });
     }
-    case "brief":
-      return one("symbol_brief", { body: p.flags.has("body") }, true);
+    case "brief": {
+      const groups = nameGroups(rest);
+      if ("stray" in groups) return fail(fileWithoutName(q(groups.stray), spec.usage));
+      const body = p.flags.has("body");
+      const outs: ShellOutput[] = [];
+      // One after another: one core, so one language server start for every name.
+      for (const g of groups)
+        outs.push(
+          await named(
+            g.name,
+            g.where,
+            (t) =>
+              run("symbol_brief", {
+                ...at(t, lastSegment(g.name)),
+                body,
+                ...(t.twin !== undefined ? { twin: t.twin } : {}),
+              }),
+            true,
+            true,
+          ),
+        );
+      return combine(outs);
+    }
     case "def": {
       const groups = nameGroups(rest);
       if ("stray" in groups) return fail(fileWithoutName(q(groups.stray), spec.usage));
