@@ -28,5 +28,5 @@
 
 ## 6. Verify
 
-- [ ] 6.1 `FORCE_COLOR=1 bun run verify` is green
-- [ ] 6.2 Dogfood on the components folder of the usage project (read-only): `node dist/groot.js outline ItemRow.tsx`, `SheetParts.tsx`, `EditSheet.tsx` show ranges, no `var <param>` and no `<function>` lines under arrow components, and one `properties` line under `const styles`; `node dist/groot.js brief useToggleFocus useCompleteUndo` gives two answers. Put the before and after entry counts in the pull request text
+- [x] 6.1 `FORCE_COLOR=1 bun run verify` is green
+- [x] 6.2 Dogfood on the components folder of the usage project (read-only): `node dist/groot.js outline ItemRow.tsx`, `SheetParts.tsx`, `EditSheet.tsx` show ranges, no `var <param>` and no `<function>` lines under arrow components, and one `properties` line under `const styles`; `node dist/groot.js brief useToggleFocus useCompleteUndo` gives two answers. Put the before and after entry counts in the pull request text
