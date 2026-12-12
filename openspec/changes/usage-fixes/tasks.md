@@ -23,8 +23,8 @@
 ## 5. Instructions and docs
 
 - [x] 5.1 Change the swap line and the `outline` line in `src/guide.ts`; run `node dist/groot.js instructions > skills/groot/shell-instructions.md` after a build and paste the block into `CLAUDE.md`; the copy test and the block budget test pass
-- [ ] 5.2 `docs/project-context.md`: record the rescan numbers (from proposal.md "Why") and the item `usage-fixes` where the current build order is named; README only if it shows an outline example
-- [ ] 5.3 Version 0.11.0 in `package.json` (and the changelog, if the repo has one)
+- [x] 5.2 `docs/project-context.md`: record the rescan numbers (from proposal.md "Why") and the item `usage-fixes` where the current build order is named; README only if it shows an outline example
+- [x] 5.3 Version 0.11.0 in `package.json` (and the changelog, if the repo has one)
 
 ## 6. Verify
 
