@@ -1,7 +1,27 @@
 ## MODIFIED Requirements
 
 ### Requirement: Output shape
-NOTE FOR THE BUILDER (task 1.1): copy the full requirement from `openspec/specs/outline/spec.md` and change it so that: an entry whose symbol ends on a line after the line of its name is printed as `<line>-<end>  <label> <name>`, where `<line>` is the line of the name and `<end>` the last line of the symbol; an entry on one line stays `<line>  <label> <name>`; siblings that share one output line print no range. Keep every other sentence and scenario.
+The first line SHALL be `<file> — N symbols` (`1 symbol`, or `<file> — no symbols`), where the file is relative to the root and N counts the listed symbols. Then one line per symbol in source order (by the line of its name, then by its column), siblings sorted the same way: the indent is two spaces per nesting level, then the 1-based line of the symbol's name, two spaces, the label and the name. An entry whose symbol ends on a line after the line of its name SHALL be printed as `<line>-<end>  <label> <name>`, where `<line>` is the line of the name and `<end>` the last line of the symbol; an entry on one line stays `<line>  <label> <name>`. A constructor named `constructor` is not named twice. Siblings next to each other with the same line and label and no listed children SHALL share one line, their names joined by `, ` (`36  const query, setQuery`); such a shared line SHALL print no range. Symbols deeper than `depth` SHALL NOT be listed; one last line `+N nested → --depth <depth+1>` SHALL say how many were cut, or `+N nested below --depth 6 → read the file for them` at the largest depth.
+
+#### Scenario: Two levels
+- **WHEN** a file has an interface, a type alias, a function, and a class with a constructor and a method, and `depth` is 2
+- **THEN** the output has the six symbols, the class members indented one level more than the class
+
+#### Scenario: Top level only
+- **WHEN** `depth` is 1 and a class has two members
+- **THEN** only top-level symbols are listed and the last line is `+2 nested → --depth 2`
+
+#### Scenario: Cut at the largest depth
+- **WHEN** `depth` is 6 and a symbol is nested seven levels deep
+- **THEN** the last line is `+1 nested below --depth 6 → read the file for them`, with no depth the tool would reject
+
+#### Scenario: No symbols
+- **WHEN** the server returns no symbols
+- **THEN** the output is `<file> — no symbols`
+
+#### Scenario: Names declared on one line
+- **WHEN** a component declares `const [query, setQuery] = useState("")` on line 36
+- **THEN** one line `36  const query, setQuery` is listed, the names in source order on both TS engines, and N counts two symbols
 
 #### Scenario: Range of a symbol
 - **WHEN** a file has a function `load` with its name on line 10 and its last line 42, and a constant `LIMIT` on line 5 only

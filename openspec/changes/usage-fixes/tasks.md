@@ -1,6 +1,6 @@
 ## 1. Specs
 
-- [ ] 1.1 Turn each "MODIFIED Requirements" note in `specs/*/spec.md` of this change into a full MODIFIED block: copy the whole requirement from `openspec/specs/<capability>/spec.md` and edit it; verify with `openspec validate usage-fixes --strict`
+- [x] 1.1 Turn each "MODIFIED Requirements" note in `specs/*/spec.md` of this change into a full MODIFIED block: copy the whole requirement from `openspec/specs/<capability>/spec.md` and edit it; verify with `openspec validate usage-fixes --strict`
 
 ## 2. Outline ranges
 
@@ -29,4 +29,4 @@
 ## 6. Verify
 
 - [ ] 6.1 `FORCE_COLOR=1 bun run verify` is green
-- [ ] 6.2 Dogfood on `~/@Projects/github.com/apyrkh/getede/apps/mobile/src/app/components/` (read-only): `node dist/groot.js outline ItemRow.tsx`, `SheetParts.tsx`, `EditSheet.tsx` show ranges, no `var <param>` and no `<function>` lines under arrow components, and one `properties` line under `const styles`; `node dist/groot.js brief useToggleFocus useCompleteUndo` gives two answers. Put the before and after entry counts in the pull request text
+- [ ] 6.2 Dogfood on the components folder of the usage project (read-only): `node dist/groot.js outline ItemRow.tsx`, `SheetParts.tsx`, `EditSheet.tsx` show ranges, no `var <param>` and no `<function>` lines under arrow components, and one `properties` line under `const styles`; `node dist/groot.js brief useToggleFocus useCompleteUndo` gives two answers. Put the before and after entry counts in the pull request text

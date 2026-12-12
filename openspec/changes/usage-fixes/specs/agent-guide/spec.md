@@ -1,7 +1,26 @@
 ## MODIFIED Requirements
 
 ### Requirement: Block shape
-NOTE FOR THE BUILDER (task 1.1): copy the full requirement from `openspec/specs/agent-guide/spec.md` and change: the swap of a hand-made definition names both forms of the habit, `` `rg -n X a.ts`, then `sed -n` around the hit (or `rg -n X -A20 a.ts`) → `groot def X` ``; the sentence "There SHALL be no swap of a `sed -n` range read" becomes "There SHALL be no swap of a `sed -n` range read alone: reading exact lines is the wanted way; only the search-then-read pair for one symbol is swapped"; the `outline` command line says that entries have line ranges. Keep the rest.
+After the header and the intro line, the block SHALL have, in this order:
+- Swap lines, each `` `<shell habit>` → `<groot command>` `` with at most a short note, one for each guess that groot removes: a whole-file `cat` to find one function → `groot outline <file>`, then read the lines it names; a hand-made definition (`` `rg -n X a.ts`, then `sed -n` around the hit (or `rg -n X -A20 a.ts`) ``) → `groot def X`; `rg "^export" <file>` → `groot outline <file> --exports`; listing the tests of a file → `groot outline <test file>`; `rg X <folder>` for the uses of a symbol → `groot refs X`. There SHALL be no swap of a `sed -n` range read alone: reading exact lines is the wanted way; only the search-then-read pair for one symbol is swapped.
+- One idea line, in plain words: every answer has line ranges; read exactly those lines (for example with `sed -n`), not the whole file.
+- A line `Commands:`, then at least one `` `groot <form>` - <description> `` line for every one of `def`, `impl`, `at`, `grep`, `refs`, `brief`, `hover`, `outline`, `symbols`, `check`, `rename` and `mv`. A command MAY fold its useful forms into one line (`def` with several names, `--no-body` and `--type`; `rename` and `mv` with `[--dry-run]`; `outline` with several files and `--exports`). The `outline` command line SHALL say that its entries have line ranges.
+- Fact lines: the output is already capped and a cut says how to read the rest, so no `| head`; tests are left out of `grep` unless `--tests`; for several matches groot prints one ready command per match (exit code 2) and the agent runs the right one; several groot commands fit in one shell line with `;`.
+- `groot --help` as the last line.
+
+`instructions` SHALL NOT be in the block. The block SHALL hold no paths, user names, project names, measured counts or repo facts.
+
+#### Scenario: Shape
+- **WHEN** the tests run
+- **THEN** a test checks the header, the intro line, the five swap lines, the idea line, the `Commands:` line, a command line for every command, the four fact lines, and `groot --help` as the last line
+
+#### Scenario: No range read is replaced
+- **WHEN** the tests run
+- **THEN** no swap line has a `sed -n` read alone on its shell side: the only swap line that names `sed -n` starts with an `rg -n` search
+
+#### Scenario: Every command kept
+- **WHEN** the tests run
+- **THEN** `brief`, `hover` and `impl` each have a command line in the block
 
 #### Scenario: The two-step habit
 - **WHEN** `groot instructions` runs
