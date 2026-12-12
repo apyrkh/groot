@@ -87,10 +87,16 @@ function typeEnd(text: string, i: number, stops: RegExp): number {
 }
 
 const SPACE = /\s/;
+/** Index after the white space and comments at `i`. */
 const skipSpace = (text: string, i: number) => {
   let j = i;
-  while (j < text.length && SPACE.test(text[j] as string)) j++;
-  return j;
+  for (;;) {
+    while (j < text.length && SPACE.test(text[j] as string)) j++;
+    if (text[j] !== "/") return j;
+    const skipped = skipQuoted(text, j);
+    if (skipped === j) return j;
+    j = skipped;
+  }
 };
 const IDENTIFIER = /^[\w$]+/;
 /** `=` of an assignment, not `=>` or `==`. */

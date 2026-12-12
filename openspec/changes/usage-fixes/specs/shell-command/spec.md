@@ -60,10 +60,6 @@ Each command SHALL print the text of the core operation it runs (read-tools, sym
 - **WHEN** `groot refs greet --declaration --snippets` runs on a name with 30 uses
 - **THEN** the declaration is in the list and every reference has its source line
 
-#### Scenario: Brief of one name
-- **WHEN** `groot brief mergePath` runs and one symbol has that name
-- **THEN** the answer is the header, the signature, the doc line and the refs and callers line of symbol-brief
-
 ## ADDED Requirements
 
 ### Requirement: Several names in brief

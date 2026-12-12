@@ -326,6 +326,7 @@ describe("tsOutlineLabel", () => {
     ).toBe("function");
     expect(label('const s = (a = ")", b = `(x`) => a;', "s")).toBe("function");
     expect(label("const g = async function* () {};", "g")).toBe("function");
+    expect(label("const c = (a) /* x */ => a;", "c")).toBe("function");
     const long = [
       "export const ChoiceRow = ({",
       ...Array.from({ length: 28 }, (_, i) => `  p${i},`),
