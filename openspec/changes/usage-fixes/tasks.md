@@ -4,9 +4,9 @@
 
 ## 2. Outline ranges
 
-- [ ] 2.1 Print `<line>-<end>  <entry>` for a multi-line symbol in `outlineText` (not for joined siblings, test entries unchanged); formatter unit tests cover a one-line symbol, a multi-line symbol, joined siblings, `--exports`
-- [ ] 2.2 CSS group name without `(lines a-b)`; the CSS outline tests show `4-101  98 custom properties`
-- [ ] 2.3 Regenerate the outline golden files and check the diff holds only the expected changes; `bun run test` passes
+- [x] 2.1 Print `<line>-<end>  <entry>` for a multi-line symbol in `outlineText` (not for joined siblings, test entries unchanged); formatter unit tests cover a one-line symbol, a multi-line symbol, joined siblings, `--exports`
+- [x] 2.2 CSS group name without `(lines a-b)`; the CSS outline tests show `4-101  98 custom properties`
+- [x] 2.3 Regenerate the outline golden files and check the diff holds only the expected changes; `bun run test` passes
 
 ## 3. Lighter component outlines
 

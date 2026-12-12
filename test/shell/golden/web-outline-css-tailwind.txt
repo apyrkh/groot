@@ -1,17 +1,17 @@
 src/tailwind.css — 15 symbols
   1  @import "tailwindcss" source("../src")
   2  @plugin "@tailwindcss/typography"
-  3  @plugin "daisyui"
+  3-5  @plugin "daisyui"
   6  @source "../node_modules/@acme/ui"
   7  @source inline("{hover:,}bg-red-{50,{100..900..100},950}")
   8  @custom-variant dark (&:where(.dark, .dark *))
   9  .after-source
-  11  @theme inline
+  11-15  @theme inline
     12  --*
     13  --color-background
     14  --font-sans
-  17  @utility content-auto
-  21  .btn
-    22  @variant hover
+  17-19  @utility content-auto
+  21-25  .btn
+    22-24  @variant hover
   27  .last
 

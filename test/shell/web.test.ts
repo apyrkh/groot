@@ -76,6 +76,7 @@ describe("outline of structure-only files", () => {
     const out = await sh("outline", "src/theme.css");
     expect(out.code).toBe(0);
     golden("web-outline-css-properties", out.stdout);
+    expect(out.stdout).toContain("\n    2-13  12 custom properties\n");
     const deep = await sh("outline", "src/theme.css", "--depth", "3");
     expect(deep.stdout).toContain("\n      13  --color-gray-12\n");
     // at and grep still name the property and its at-rule.

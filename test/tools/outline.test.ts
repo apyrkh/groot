@@ -131,6 +131,34 @@ describe("formatOutline", () => {
     expect(text[0]).toBe(`big.ts — ${2 * (OUTLINE_MAX_LINES + 5)} symbols`);
     expect(text.at(-1)).toBe("+10 more symbols from line 301 → read from there");
   });
+  test("a multi-line symbol shows its range; one-line symbols and joined siblings do not", () => {
+    const span = (node: OutlineNode, start: number, end: number): OutlineNode => ({
+      ...node,
+      startLine: start,
+      endLine: end,
+    });
+    const tree = [
+      n(5, "const", "LIMIT"),
+      // The doc comment starts the range; the entry starts at the name.
+      span(n(10, "function", "load", [n(12, "const", "a"), n(12, "const", "setA")]), 8, 42),
+      { ...span(n(50, "class", "Store"), 50, 90), exported: "export" as const },
+      span(n(95, "const", "x"), 95, 97),
+      span(n(95, "const", "y"), 95, 97),
+    ];
+    expect(formatOutline({ file: "a.ts", nodes: tree, depth: 2 })).toBe(
+      [
+        "a.ts — 7 symbols",
+        "  5  const LIMIT",
+        "  10-42  function load",
+        "    12  const a, setA",
+        "  50-90  export class Store",
+        "  95  const x, y",
+      ].join("\n"),
+    );
+    expect(formatOutline({ file: "a.ts", nodes: tree, depth: 2, exportsOnly: true })).toBe(
+      "a.ts — 1 export\n  50-90  export class Store",
+    );
+  });
 });
 
 describe("test entries", () => {

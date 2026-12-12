@@ -142,7 +142,9 @@ export function outlineText(input: OutlineInput): OutlineText {
         hidden += level >= depth ? count(next.children) : 0;
         i++;
       }
-      lines.push(`${"  ".repeat(level)}${n.line}  ${names.join(", ")}`);
+      // A multi-line symbol shows its range; siblings sharing a line show none.
+      const where = names.length === 1 && n.endLine > n.line ? `${n.line}-${n.endLine}` : n.line;
+      lines.push(`${"  ".repeat(level)}${where}  ${names.join(", ")}`);
       at.push(n.line);
       held.push(names.length);
       walk(n.children, level + 1, true);

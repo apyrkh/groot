@@ -14,7 +14,7 @@ src/cart.test.ts — 18 symbols
       39-41  test.step("open the page")
   45-47  afterAll()
   49  function reset
-  51  export function sharedSuite
+  51-57  export function sharedSuite
     52-56  describe(title)
       53-55  it("works for every store")
 
