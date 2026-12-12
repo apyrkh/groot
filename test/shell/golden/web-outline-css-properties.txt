@@ -1,7 +1,7 @@
 src/theme.css — 6 symbols
-  1  @theme
-    2  12 custom properties (lines 2-13)
-  16  :root
+  1-14  @theme
+    2-13  12 custom properties
+  16-18  :root
     17  --radius
   20  .a, .b
 +12 nested → --depth 3

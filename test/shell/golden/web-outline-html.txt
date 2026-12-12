@@ -1,9 +1,9 @@
 index.html — 10 symbols
-  6  style
-  11  header.site-header.flex.items-center…
+  6-8  style
+  11-13  header.site-header.flex.items-center…
     12  nav#main-nav
-  14  main#app.container
-    15  section.hero
+  14-20  main#app.container
+    15-18  section.hero
       17  div#cta
     19  form#search
       19  input#q

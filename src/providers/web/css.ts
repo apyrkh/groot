@@ -123,7 +123,7 @@ const isCustomProperty = (n: StructureNode) => n.name.startsWith("--");
 
 /**
  * The outline: more than `MAX_CUSTOM_PROPERTIES` custom properties of one block become one entry
- * that holds them (`4  98 custom properties (lines 4-101)`), listed under it at a larger depth.
+ * that holds them (`4-101  98 custom properties`), listed under it at a larger depth.
  */
 function collapse(nodes: readonly StructureNode[]): StructureNode[] {
   const kept = nodes.map((n) =>
@@ -134,7 +134,7 @@ function collapse(nodes: readonly StructureNode[]): StructureNode[] {
   const first = props[0] as StructureNode;
   const last = props.at(-1) as StructureNode;
   const summary: StructureNode = {
-    name: `${props.length} custom properties (lines ${first.startLine}-${last.endLine})`,
+    name: `${props.length} custom properties`,
     line: first.line,
     startLine: first.startLine,
     endLine: last.endLine,

@@ -5,20 +5,153 @@ const DECLARATION =
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/**
- * `= function` or `= <arrow function>` right after the name (and its type, if any). The arrow
- * must start the value, so `= xs.map((x) => x)` is not a function. Parameters may hold one
- * level of parentheses; deeper ones fall back to the keyword.
- */
-const FUNCTION_VALUE =
-  /^\s*(?::.*?)?=\s*(?:async\s+)?(?:function\b|(?:<[^>]*>\s*)?(?:\([^()]*(?:\([^()]*\)[^()]*)*\)|[\w$]+)\s*(?::[^=]*)?=>)/;
-
-/** Lines after the declaration line that a function value's parameters may span. */
+/** Lines after the declaration line that a pattern or a hook value may span. */
 const VALUE_LOOKAHEAD = 20;
+/** Lines after the declaration line that a function value's parameters may span. */
+const FUNCTION_LOOKAHEAD = 80;
 
-/** The rest of the declaration line plus the next lines, for a function value split over lines. */
-const valueText = (sym: OutlineSymbol, rest: string) =>
-  [rest, ...sym.lines.slice(sym.index + 1, sym.index + 1 + VALUE_LOOKAHEAD)].join("\n");
+/** The rest of the declaration line plus the next lines, for a value split over lines. */
+const valueText = (sym: OutlineSymbol, rest: string, lookahead = VALUE_LOOKAHEAD) =>
+  [rest, ...sym.lines.slice(sym.index + 1, sym.index + 1 + lookahead)].join("\n");
+
+const OPEN: Record<string, string> = { "(": ")", "[": "]", "{": "}", "<": ">" };
+const CLOSE = new Set([")", "]", "}", ">"]);
+
+/** Index after the string, template literal or comment that starts at `i`, or `i` if none. */
+function skipQuoted(text: string, i: number): number {
+  const c = text[i];
+  if (c === "/" && text[i + 1] === "/") {
+    const end = text.indexOf("\n", i);
+    return end < 0 ? text.length : end;
+  }
+  if (c === "/" && text[i + 1] === "*") {
+    const end = text.indexOf("*/", i + 2);
+    return end < 0 ? text.length : end + 2;
+  }
+  if (c !== '"' && c !== "'" && c !== "`") return i;
+  let j = i + 1;
+  while (j < text.length && text[j] !== c) j += text[j] === "\\" ? 2 : 1;
+  return Math.min(j + 1, text.length);
+}
+
+/**
+ * Index after the bracket that closes the one at `i`, or -1. Strings, template literals,
+ * comments and the `>` of `=>` are skipped; `<` counts only when `angles` (type parameters).
+ */
+function closeOf(text: string, i: number, angles: boolean): number {
+  const stack: string[] = [];
+  let j = i;
+  while (j < text.length) {
+    const skipped = skipQuoted(text, j);
+    if (skipped > j) {
+      j = skipped;
+      continue;
+    }
+    const c = text[j] as string;
+    if (c === "=" && text[j + 1] === ">") {
+      j += 2;
+      continue;
+    }
+    if (c in OPEN && (c !== "<" || angles)) stack.push(OPEN[c] as string);
+    else if (CLOSE.has(c) && (c !== ">" || angles)) {
+      if (stack.pop() !== c) return -1;
+      if (stack.length === 0) return j + 1;
+    }
+    j++;
+  }
+  return -1;
+}
+
+/**
+ * Index after a type that starts at `i`, at the first of `stops` outside brackets, or -1 when
+ * the text ends, a statement ends (`;`) or a bracket closes that the type did not open.
+ */
+function typeEnd(text: string, i: number, stops: RegExp): number {
+  let j = i;
+  while (j < text.length) {
+    const skipped = skipQuoted(text, j);
+    if (skipped > j) {
+      j = skipped;
+      continue;
+    }
+    if (stops.test(text.slice(j, j + 2))) return j;
+    const c = text[j] as string;
+    if (c === "=" && text[j + 1] === ">") j += 2;
+    else if (c in OPEN) {
+      j = closeOf(text, j, true);
+      if (j < 0) return -1;
+    } else if (c === ";" || CLOSE.has(c)) return -1;
+    else if (c === "\n" && !continuesType(text, i, j)) return -1;
+    else j++;
+  }
+  return -1;
+}
+
+/**
+ * True when a line break at `j`, outside brackets, is inside the type that starts at `i`: the
+ * line ends in `|`, `&`, `:`, `,` or `=>`, or the next line starts with `|`, `&` or `=`.
+ * Otherwise the statement ended there (code without semicolons: `state: State` then the next
+ * member).
+ */
+function continuesType(text: string, i: number, j: number): boolean {
+  const before = text.slice(i, j).trimEnd();
+  if (before === "" || /[|&:,]$|=>$/.test(before)) return true;
+  return /[|&=]/.test(text[skipSpace(text, j)] ?? "");
+}
+
+const SPACE = /\s/;
+/** Index after the white space and comments at `i`. */
+const skipSpace = (text: string, i: number) => {
+  let j = i;
+  for (;;) {
+    while (j < text.length && SPACE.test(text[j] as string)) j++;
+    if (text[j] !== "/") return j;
+    const skipped = skipQuoted(text, j);
+    if (skipped === j) return j;
+    j = skipped;
+  }
+};
+const IDENTIFIER = /^[\w$]+/;
+/** `=` of an assignment, not `=>` or `==`. */
+const ASSIGN = /^=[^=>]/;
+
+/**
+ * True when the text after a name (and its type, if any) gives it a function value: `= function`,
+ * or an arrow function that starts the value: `async`, type parameters, a parenthesised list
+ * nested to any depth, a return type, then `=>`; or one name and `=>`. `= xs.map((x) => x)` is
+ * no function.
+ */
+function isFunctionValue(text: string): boolean {
+  let i = skipSpace(text, 0);
+  if (text[i] === ":") {
+    i = typeEnd(text, i + 1, ASSIGN);
+    if (i < 0) return false;
+  }
+  if (text[i] !== "=" || text[i + 1] === "=" || text[i + 1] === ">") return false;
+  i = skipSpace(text, i + 1);
+  const word = (at: number) => IDENTIFIER.exec(text.slice(at))?.[0];
+  if (word(i) === "async") i = skipSpace(text, i + 5);
+  if (word(i) === "function") return true;
+  if (text[i] === "<") {
+    i = closeOf(text, i, true);
+    if (i < 0) return false;
+    i = skipSpace(text, i);
+  }
+  if (text[i] === "(") {
+    i = closeOf(text, i, false);
+    if (i < 0) return false;
+    i = skipSpace(text, i);
+    if (text[i] === ":") {
+      i = typeEnd(text, i + 1, /^=>/);
+      if (i < 0) return false;
+    }
+  } else {
+    const name = word(i);
+    if (name === undefined) return false;
+    i = skipSpace(text, i + name.length);
+  }
+  return text.startsWith("=>", i);
+}
 
 /** LSP SymbolKind Property and Field. */
 const PROPERTY = 7;
@@ -62,7 +195,7 @@ export function tsOutlineLabel(sym: OutlineSymbol): string | null | undefined {
     // tsgo says property for an accessor (ts-ls: method); an arrow-valued member is callable.
     if (new RegExp(`(?:^|\\s)(?:get|set)\\s+${name}\\s*\\(`).test(sym.line)) return "method";
     const member = new RegExp(`(?:^|\\s)${name}[?!]?(?![\\w$])(.*)`).exec(sym.line);
-    return member && FUNCTION_VALUE.test(valueText(sym, member[1] as string))
+    return member && isFunctionValue(valueText(sym, member[1] as string, FUNCTION_LOOKAHEAD))
       ? "method"
       : undefined;
   }
@@ -71,7 +204,8 @@ export function tsOutlineLabel(sym: OutlineSymbol): string | null | undefined {
   const keyword = (m[1] as string).replace("*", "");
   if (keyword === "const" || keyword === "let" || keyword === "var")
     // `const X = wrap(function X() {…})`: the inner function shares the line and the name.
-    return sym.kind === FUNCTION || FUNCTION_VALUE.test(valueText(sym, m[2] as string))
+    return sym.kind === FUNCTION ||
+      isFunctionValue(valueText(sym, m[2] as string, FUNCTION_LOOKAHEAD))
       ? "function"
       : keyword;
   return keyword === "module" ? "namespace" : keyword;

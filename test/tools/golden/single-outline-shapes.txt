@@ -1,24 +1,24 @@
 src/shapes.ts — 23 symbols
-  3  export interface ParseOptions
+  3-5  export interface ParseOptions
     4  property strict
   6  export type Config
-  7  export enum Color
+  7-10  export enum Color
     8  member Red
     9  member Green
   11  export const LIMIT
   12  let counter
-  13  export function parseConfig
+  13-17  export function parseConfig
     14  function inner
     15  function helper
   18  export function arrow
-  19  export class ConfigError
+  19-27  export class ConfigError
     20  property count
-    21  constructor
+    21-23  constructor
     21  property msg
-    24  method format
-  28  export namespace NS
+    24-26  method format
+  28-30  export namespace NS
     29  const z
   31  export const doubled
-  35  export class Handlers
-    36  method onClick
-    40  method size
+  35-43  export class Handlers
+    36-39  method onClick
+    40-42  method size

@@ -20,9 +20,9 @@ There SHALL be one form of the block and no other guide text: no MCP form, no se
 
 ### Requirement: Block shape
 After the header and the intro line, the block SHALL have, in this order:
-- Swap lines, each `` `<shell habit>` → `<groot command>` `` with at most a short note, one for each guess that groot removes: a whole-file `cat` to find one function → `groot outline <file>`, then read the lines it names; a hand-made definition (`rg -n X -A20 a.ts`) → `groot def X`; `rg "^export" <file>` → `groot outline <file> --exports`; listing the tests of a file → `groot outline <test file>`; `rg X <folder>` for the uses of a symbol → `groot refs X`. There SHALL be no swap of a `sed -n` range read: reading exact lines is the wanted way.
+- Swap lines, each `` `<shell habit>` → `<groot command>` `` with at most a short note, one for each guess that groot removes: a whole-file `cat` to find one function → `groot outline <file>`, then read the lines it names; a hand-made definition (`` `rg -n X a.ts`, then `sed -n` around the hit (or `rg -n X -A20 a.ts`) ``) → `groot def X`; `rg "^export" <file>` → `groot outline <file> --exports`; listing the tests of a file → `groot outline <test file>`; `rg X <folder>` for the uses of a symbol → `groot refs X`. There SHALL be no swap of a `sed -n` range read alone: reading exact lines is the wanted way; only the search-then-read pair for one symbol is swapped.
 - One idea line, in plain words: every answer has line ranges; read exactly those lines (for example with `sed -n`), not the whole file.
-- A line `Commands:`, then at least one `` `groot <form>` - <description> `` line for every one of `def`, `impl`, `at`, `grep`, `refs`, `brief`, `hover`, `outline`, `symbols`, `check`, `rename` and `mv`. A command MAY fold its useful forms into one line (`def` with several names, `--no-body` and `--type`; `rename` and `mv` with `[--dry-run]`; `outline` with several files and `--exports`).
+- A line `Commands:`, then at least one `` `groot <form>` - <description> `` line for every one of `def`, `impl`, `at`, `grep`, `refs`, `brief`, `hover`, `outline`, `symbols`, `check`, `rename` and `mv`. A command MAY fold its useful forms into one line (`def` with several names, `--no-body` and `--type`; `rename` and `mv` with `[--dry-run]`; `outline` with several files and `--exports`). The `outline` command line SHALL say that its entries have line ranges.
 - Fact lines: the output is already capped and a cut says how to read the rest, so no `| head`; tests are left out of `grep` unless `--tests`; for several matches groot prints one ready command per match (exit code 2) and the agent runs the right one; several groot commands fit in one shell line with `;`.
 - `groot --help` as the last line.
 
@@ -34,11 +34,15 @@ After the header and the intro line, the block SHALL have, in this order:
 
 #### Scenario: No range read is replaced
 - **WHEN** the tests run
-- **THEN** no swap line has `sed -n` on its shell side
+- **THEN** no swap line has a `sed -n` read alone on its shell side: the only swap line that names `sed -n` starts with an `rg -n` search
 
 #### Scenario: Every command kept
 - **WHEN** the tests run
 - **THEN** `brief`, `hover` and `impl` each have a command line in the block
+
+#### Scenario: The two-step habit
+- **WHEN** `groot instructions` runs
+- **THEN** one swap line names `rg -n X a.ts` followed by a `sed -n` read and gives `groot def X`
 
 ### Requirement: Block budget
 The block SHALL be at most 620 tokens, counted with the o200k_base tokenizer as a proxy.

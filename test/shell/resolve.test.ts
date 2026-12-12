@@ -294,6 +294,12 @@ describe("shell fixture: flags and paths from a subfolder", () => {
     expect((await sh(...ready)).code).toBe(0);
   });
 
+  test("a bare file name after a name of refs is a place, not a second name", async () => {
+    const out = await sh("refs", "greet", "greet.ts");
+    expect(out.code).toBe(0);
+    expect(out.stdout).toStartWith("greet");
+  });
+
   test("an error of a tool names paths from the working directory", async () => {
     const exists = await sh("mv", "greet.ts", "../body.ts");
     expect(exists.stderr).toBe("the target exists: ../body.ts");
@@ -387,6 +393,42 @@ describe("shell fixture: the commands that came from the MCP-only tools", () => 
     const body = await sh("brief", "collect", "--body");
     expect(body.stdout).toContain("  const out: string[] = [];");
     expect(out.stdout).not.toContain("  const out: string[] = [];");
+  });
+
+  test("brief of several names: one answer each, in order, --body for all; a miss as def gives it", async () => {
+    const one = await sh("brief", "collect");
+    const two = await sh("brief", "collect", "twice");
+    expect(two.code).toBe(0);
+    expect(two.stdout).toStartWith(`${one.stdout}\ntwice — `);
+    const body = await sh("brief", "collect", "twice", "--body");
+    expect(body.stdout).toContain("  const out: string[] = [];");
+    expect(body.stdout).toContain("n + n + unit.area()");
+    const miss = await sh("brief", "collect", "nopeName");
+    const missDef = await sh("def", "collect", "nopeName", "--no-body");
+    expect(miss.stdout).toBe(one.stdout);
+    expect(miss.stderr).toBe(missDef.stderr);
+    expect(miss.code).toBe(missDef.code);
+    expect(miss.code).toBe(1);
+  });
+
+  test("refs, impl, hover and rename take one name; a file name after a name is still a place", async () => {
+    const out = await sh("refs", "collect", "Store");
+    expect(out.code).toBe(1);
+    expect(out.stderr).toBe(
+      "groot refs takes one name, and Store is no file or place; run groot refs once per name",
+    );
+    expect(out.stderr).not.toContain("file not found");
+    for (const argv of [
+      ["impl", "Shape", "Circle"],
+      ["hover", "collect", "twice"],
+      ["rename", "collect", "gather", "twice", "--dry-run"],
+    ]) {
+      const r = await sh(...argv);
+      expect(r.code).toBe(1);
+      expect(r.stderr).toStartWith(`groot ${argv[0]} takes one name`);
+    }
+    const inFile = await sh("refs", "collect", "src/store.ts");
+    expect(inFile.code).toBe(0);
   });
 
   test("def --type: the declaration of the type of a value", async () => {

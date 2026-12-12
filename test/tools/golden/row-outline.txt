@@ -1,0 +1,40 @@
+src/Row.tsx — 39 symbols
+  3  function make
+  5-57  export function Row
+    50  const open, setOpen
+    51-54  function handlePress
+  59-71  export const styles
+    60-70  11 properties
+  73-84  export const small
+    74  property key0
+    75  property key1
+    76  property key2
+    77  property key3
+    78  property key4
+    79  property key5
+    80  property key6
+    81  property key7
+    82  property key8
+    83  property key9
+  86-107  export interface Wide
+    87  property f0
+    88  property f1
+    89  property f2
+    90  property f3
+    91  property f4
+    92  property f5
+    93  property f6
+    94  property f7
+    95  property f8
+    96  property f9
+    97  property f10
+    98  property f11
+    99  property f12
+    100  property f13
+    101  property f14
+    102  property f15
+    103  property f16
+    104  property f17
+    105  property f18
+    106  property f19
++22 nested → --depth 3

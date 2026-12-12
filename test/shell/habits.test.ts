@@ -136,9 +136,11 @@ describe("exports and several files", () => {
   test("export marks and re-exports, the same on both engines; no entry for export statements", async () => {
     const out = await both("outline", "src/exp.ts", "src/defaults.ts", "src/index.ts");
     golden("outline-exports", out);
-    expect(out).toContain("  4  export function c as cc\n");
+    expect(out).toContain("  4-6  export function c as cc\n");
     expect(out).toContain("  2  export default class Store\n");
-    expect(out).toContain('  5  export { sharedSuite, sharedSuite as suite } from "./cart.test"\n');
+    expect(out).toContain(
+      '  5-8  export { sharedSuite, sharedSuite as suite } from "./cart.test"\n',
+    );
     expect(out).toContain("src/index.ts — 5 symbols\n");
   });
 
@@ -169,7 +171,7 @@ describe("exports and several files", () => {
         "src/forms.ts — 5 exports",
         "  9  export const left, right",
         "  10  export a, a as again",
-        "  11  export default function () {",
+        "  11-13  export default function () {",
         "",
       ].join("\n"),
     );
@@ -192,7 +194,7 @@ describe("exports and several files", () => {
       "src/defaults.ts",
     );
     expect(out.stdout).toBe(
-      "src/main.ts — 2 symbols\n  2  const started\n  4  function run\n\nsrc/defaults.ts — 1 symbol\n  2  export default class Store\n",
+      "src/main.ts — 2 symbols\n  2  const started\n  4-6  function run\n\nsrc/defaults.ts — 1 symbol\n  2  export default class Store\n",
     );
     expect(out.stderr).toBe(
       "file not found: src/nope.ts\nsrc is a folder; pass its files, e.g. groot outline src/*.ts",

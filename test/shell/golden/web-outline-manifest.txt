@@ -1,6 +1,6 @@
 public/manifest.json — 7 symbols
   2  name
-  3  icons
+  3-6  icons
     4  [0]
     5  [1]
   7  tags
