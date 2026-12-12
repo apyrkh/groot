@@ -469,9 +469,13 @@ describe("the instructions block", () => {
     expect(encode(block).length).toBeLessThanOrEqual(INSTRUCTIONS_BUDGET);
   });
 
-  test("every command is kept, also brief, hover and impl; no swap replaces a sed -n range read", () => {
+  test("every command is kept, also brief, hover and impl; no swap replaces a sed -n range read alone", () => {
     for (const c of ["brief", "hover", "impl"]) expect(block).toContain(`- \`groot ${c} `);
-    for (const l of INSTRUCTION_SWAPS) expect(l.split("→")[0]).not.toContain("sed -n");
+    // Only the search-then-read pair for one symbol is swapped: `rg -n X a.ts`, then `sed -n`.
+    const withSed = INSTRUCTION_SWAPS.filter((l) => l.split("→")[0]?.includes("sed -n"));
+    expect(withSed).toHaveLength(1);
+    expect(withSed[0]).toStartWith("`rg -n X a.ts`, then `sed -n`");
+    expect(withSed[0]).toEndWith("→ `groot def X`");
   });
 
   test("every command line and the groot side of every swap is a command and flags that the table knows", () => {
