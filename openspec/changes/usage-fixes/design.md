@@ -1,0 +1,35 @@
+## Context
+
+See proposal.md for the evidence. Relevant code today:
+
+- `outlineText` (`src/tools/format/outline.ts`) prints `<line>  <entry>`; only test entries print `<start>-<end>`. Every `OutlineNode` already has `startLine` and `endLine`.
+- `toNodes` (`src/tools/outline.ts`) leaves out locals only under a symbol labelled `function`, `method`, `constructor` or a test. `tsOutlineLabel` labels a `const` as `function` through the regex `FUNCTION_VALUE`, which allows one level of nested parentheses and reads 20 lines (`VALUE_LOOKAHEAD`). `const Lead = ({ a, b }: { onDone: (() => void) | undefined }) => {` and a 22-line props list both fail it, so the symbol stays `const` and all its children are listed (`var role`, `function <function>`, `property borderColor`).
+- CSS already groups more than 10 custom properties into one entry (`collapse` in `src/providers/web/css.ts`).
+- `groot def` reads its arguments with `nameGroups`; `brief` uses the one-name path `one(…)`, where a second argument is a place.
+
+## Goals / Non-Goals
+
+**Goals:** the agent reads a symbol from the outline without guessing its end; a component file's outline shows its shape, not its locals; `brief` accepts what `def` accepts.
+
+**Non-Goals:** a new depth or filter flag for `outline`; grouping members of interfaces, classes, types or enums (they are a type's content); a `typecheck → groot check` swap line (a project typecheck also finds errors in files that were not named, `check` does not replace it); several names for `refs`, `impl`, `hover`, `rename` (their paging and write flags are per target); object-literal keys in `def`/`refs` (one case in the scan).
+
+## Decisions
+
+1. **Range form.** `<line>-<endLine>  <entry>` when `endLine > line`, else `<line>  <entry>`. `line` stays the line of the name (the spec's sort key and what `sed -n` should start from). Siblings joined on one line (`const a, setA`) print no range. The rule is in the shared formatter, so CSS, HTML and JSON entries get it too. Alternative: `(lines a-b)` after the name, as `grep` prints it: longer, and test entries already use `a-b` in front.
+2. **CSS group line.** The group's name becomes `<n> custom properties`; its range now comes from decision 1. Otherwise the range would be printed twice.
+3. **Function value by scanning, not by one regex.** After `=` (and an optional type before it), skip `async`, then accept `function`, or an optional `<…>` list, then a parenthesised list matched by counting brackets (strings and template literals skipped), then an optional return type, then `=>`; or a single identifier and `=>`. Read up to 80 lines. The same helper serves members (`name = (…) => {}`), which use `FUNCTION_VALUE` today. Alternative: ask whether the symbol has children that look like locals: not reliable (a function with no locals).
+4. **Property groups.** In `toNodes`, without `keepLocals`: a node labelled `const`, `let` or `var` with more than 10 direct children labelled `property` gets one child `<n> properties` in the place of the first, holding them (label empty, the name is the whole entry, range from the first to the last). Other children stay. The limit 10 is the CSS limit. `at` and `grep` read the `keepLocals` nodes and still name the property. The rule uses only LSP kind labels, so it is in tool code. Alternative: hide the properties with no line: the agent would not know they exist.
+5. **`brief` with several names.** Same reading of arguments as `def` (`nameGroups`), one answer per name joined as `def` joins them, the same exit code rule, `--body` for all. One language server start for all names.
+6. **One-name commands.** For `refs`, `impl`, `hover`, `rename`: when the argument after the name is not a place by its text (`isPlace`) and no file of that name exists, the error is one line that says the command takes one name and to run it once per name, in place of `file not found`. Wording in the shell's wording module.
+7. **Instructions.** Swap line 2 becomes `` `rg -n X a.ts`, then `sed -n` around the hit (or `rg -n X -A20 a.ts`) → `groot def X` ``. The `outline` command line says `symbols with line ranges, export marks, test titles; …`. The block stays inside its budget (agent-guide "Block budget"); shorten another line if needed.
+
+## Decisions without the user
+
+All seven decisions above were made by Claude as product owner on the user's "continue in yolo" (2026-12-12). None changes a locked decision: shell only, TS/JS only, never guess, declaration first all stay.
+
+## Risks / Trade-offs
+
+- [Every outline golden file changes] → regenerate, and read the diff: only ranges, the group lines and the fixed labels may change.
+- [A range adds about 4 characters per multi-line entry] → accepted; it removes a guessed read.
+- [The scanner may label a non-function as a function] → it requires `=>` or `function` right after the matched list; unit tests for an object value, a call, a parenthesised expression, a generic arrow, an arrow returning an arrow.
+- [A server range that ends before the name's line] → `endLine` is already widened to the name's line; no range is printed then.
