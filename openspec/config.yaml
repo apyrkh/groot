@@ -6,3 +6,4 @@ context: |
   Follow the locked decisions (section 1) and the locked part of the current version. Never build anything from Part B.
   Follow the rules in CLAUDE.md, especially: stdout carries only the answer (logs go to stderr), runtime APIs only in the adapter, no language names in core code.
   Write all artifacts in clear, simple English. Keep them short.
+skillsScope: project
