@@ -294,10 +294,20 @@ describe("shell fixture: flags and paths from a subfolder", () => {
     expect((await sh(...ready)).code).toBe(0);
   });
 
-  test("a bare file name after a name of refs is a place, not a second name", async () => {
+  test("a bare file name after a name of refs is a second name; ./ makes it a place", async () => {
+    const one = await sh("refs", "greet");
     const out = await sh("refs", "greet", "greet.ts");
-    expect(out.code).toBe(0);
-    expect(out.stdout).toStartWith("greet");
+    expect(out.code).toBe(1);
+    expect(out.stdout).toBe(one.stdout);
+    expect(out.stderr).toStartWith('no symbol named "greet.ts"');
+    expect(out.stderr).toEndWith("; for the file, write ./greet.ts");
+    const place = await sh("refs", "greet", "./greet.ts");
+    expect(place.code).toBe(0);
+    expect(place.stdout).toStartWith("greet");
+    // rename is a one-name command: a bare file after the names is still its place.
+    const rename = await sh("rename", "greet", "hello", "greet.ts", "--dry-run");
+    expect(rename.code).toBe(0);
+    expect(rename.stdout).toContain("\ngreet.ts: 1:17");
   });
 
   test("an error of a tool names paths from the working directory", async () => {
@@ -411,24 +421,73 @@ describe("shell fixture: the commands that came from the MCP-only tools", () => 
     expect(miss.code).toBe(1);
   });
 
-  test("refs, impl, hover and rename take one name; a file name after a name is still a place", async () => {
-    const out = await sh("refs", "collect", "Store");
+  test("rename takes one name; a file name after the names is still a place", async () => {
+    const out = await sh("rename", "collect", "gather", "twice", "--dry-run");
     expect(out.code).toBe(1);
     expect(out.stderr).toBe(
-      "groot refs takes one name, and Store is no file or place; run groot refs once per name",
+      "groot rename takes one name, and twice is no file or place; run groot rename once per name",
     );
     expect(out.stderr).not.toContain("file not found");
+    const inFile = await sh("rename", "collect", "gather", "src/store.ts", "--dry-run");
+    expect(inFile.code).toBe(0);
     for (const argv of [
-      ["impl", "Shape", "Circle"],
+      ["refs", "collect", "twice"],
+      ["impl", "Shape", "collect"],
       ["hover", "collect", "twice"],
-      ["rename", "collect", "gather", "twice", "--dry-run"],
     ]) {
       const r = await sh(...argv);
-      expect(r.code).toBe(1);
-      expect(r.stderr).toStartWith(`groot ${argv[0]} takes one name`);
+      expect(r.stderr).not.toContain("takes one name");
     }
-    const inFile = await sh("refs", "collect", "src/store.ts");
-    expect(inFile.code).toBe(0);
+  });
+
+  test("refs of several names: one answer each, in order, as one name gives it", async () => {
+    const one = await sh("refs", "collect");
+    const other = await sh("refs", "twice");
+    const two = await sh("refs", "collect", "twice");
+    expect(two.code).toBe(0);
+    expect(two.stderr).toBe("");
+    expect(two.stdout).toBe(`${one.stdout}\n${other.stdout}`);
+    const snippets = await sh("refs", "collect", "twice", "--snippets");
+    expect(snippets.stdout).toBe(
+      `${(await sh("refs", "collect", "--snippets")).stdout}\n${(await sh("refs", "twice", "--snippets")).stdout}`,
+    );
+  });
+
+  test("impl of several names: one answer each, in order", async () => {
+    const one = await sh("impl", "Shape");
+    const other = await sh("impl", "Shape.area");
+    expect(other.code).toBe(0);
+    const two = await sh("impl", "Shape", "Shape.area");
+    expect(two.code).toBe(0);
+    expect(two.stdout).toBe(`${one.stdout}\n${other.stdout}`);
+  });
+
+  test("hover of several names: by name with its place line, at a place the hover text alone", async () => {
+    const byName = await sh("hover", "collect");
+    const local = await sh("hover", "side", "src/shape.ts:7");
+    expect(byName.stdout).toStartWith("collect → src/store.ts:");
+    const two = await sh("hover", "collect", "side", "src/shape.ts:7");
+    expect(two.code).toBe(0);
+    expect(two.stdout).toBe(`${byName.stdout}\n${local.stdout}`);
+  });
+
+  test("an unknown name among others: the others are answered, its error on stderr, exit 1", async () => {
+    const one = await sh("refs", "collect");
+    const out = await sh("refs", "noSuchName", "collect");
+    expect(out.code).toBe(1);
+    expect(out.stdout).toBe(one.stdout);
+    expect(out.stderr).toStartWith('no symbol named "noSuchName"');
+  });
+
+  test("--offset with several names: a usage error that names the command", async () => {
+    for (const cmd of ["refs", "impl"]) {
+      const out = await sh(cmd, "collect", "Store", "--offset", "5");
+      expect(out.code).toBe(1);
+      expect(out.stdout).toBe("");
+      expect(out.stderr).toBe(
+        `--offset pages the targets of one name; give one name: groot ${cmd} <name> --offset N`,
+      );
+    }
   });
 
   test("def --type: the declaration of the type of a value", async () => {

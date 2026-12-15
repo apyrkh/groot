@@ -105,6 +105,7 @@ Commands:
 ## How it works
 
 - **By name.** Give a symbol name. Add a place (`<file>`, `<file>:<line>` or `<file>:<line>:<col>`) only when groot lists several matches. It never guesses: it prints one ready command per match (exit code 2 in a shell).
+- **Several names.** `def`, `impl`, `refs`, `hover` and `brief` take several names in one call, for example `groot refs load save`. An argument after a name is its place when it has a `/` or ends in `:<line>`; write a file of this folder as `./a.ts`. Each name gets its own answer, in order.
 - **Paths** are relative to the working directory.
 - **Server lifetime.** Each call starts the language server and stops it.
 - **Writes.** `rename` and `mv` write files; `--dry-run` writes nothing. A rename that would be incomplete refuses and writes nothing.
