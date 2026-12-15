@@ -161,8 +161,8 @@ export const COMMANDS: Record<string, CommandSpec> = {
   },
   impl: {
     required: 1,
-    optional: 1,
-    usage: "groot impl <name> [<place>] [--offset N]",
+    optional: Number.POSITIVE_INFINITY,
+    usage: "groot impl <name> [<place>] [<name> [<place>] …] [--offset N]",
     flags: ["offset"],
   },
   at: {
@@ -191,12 +191,17 @@ export const COMMANDS: Record<string, CommandSpec> = {
   },
   refs: {
     required: 1,
-    optional: 1,
+    optional: Number.POSITIVE_INFINITY,
     usage:
-      "groot refs <name> [<place>] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]",
+      "groot refs <name> [<place>] [<name> [<place>] …] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]",
     flags: ["offset", "limit", "snippets", "no-snippets", "declaration"],
   },
-  hover: { required: 1, optional: 1, usage: "groot hover <name> [<place>]", flags: [] },
+  hover: {
+    required: 1,
+    optional: Number.POSITIVE_INFINITY,
+    usage: "groot hover <name> [<place>] [<name> [<place>] …]",
+    flags: [],
+  },
   brief: {
     required: 1,
     optional: Number.POSITIVE_INFINITY,
@@ -637,7 +642,7 @@ function combine(outs: readonly ShellOutput[]): ShellOutput {
 }
 
 /** Commands that answer for one name: a second name is an error of its own. */
-const ONE_TARGET = new Set(["refs", "impl", "hover", "rename"]);
+const ONE_TARGET = new Set(["rename"]);
 
 /** A `file:line` argument; an optional `:column` (a stack-trace place) is dropped. */
 const FILE_LINE = /^(.*?):(-?\d+)(?::\d+)?$/;
@@ -650,7 +655,7 @@ const FILE_LINE = /^(.*?):(-?\d+)(?::\d+)?$/;
  */
 const isPlace = (arg: string) => arg.includes("/") || arg.includes("\\") || PLACE.test(arg);
 
-/** The names of `groot def` and `brief` with their files, or the argument that is a file without a name. */
+/** The names of a reading command (`def`, `brief`, `refs`, `impl`, `hover`) with their files, or the argument that is a file without a name. */
 function nameGroups(
   args: readonly string[],
 ): { name: string; where?: string }[] | { stray: string } {
@@ -927,25 +932,29 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     if (out.code !== 0 || !members) return out;
     return { ...out, stdout: `${out.stdout}${membersNote(r, members)}\n` };
   };
-  /** A command with one name and an optional place, answered by one core operation. */
-  const one = (tool: string, args: Record<string, unknown> = {}, twin = false) => {
-    const [name, where] = rest as [string, string | undefined];
-    return named(
-      name,
-      where,
-      (t) =>
-        run(tool, {
-          ...at(t, lastSegment(name)),
-          ...args,
-          ...(twin && t.twin !== undefined ? { twin: t.twin } : {}),
-        }),
-      false,
-      twin,
-    );
+  /**
+   * A reading command with several names (`def`, `brief`, `refs`, `impl`, `hover`): each name
+   * and its place gets the answer of `answerAt`, in order, joined by `combine`.
+   */
+  const reading = async (
+    answerAt: (g: { name: string; where?: string }, t: Target) => Promise<ShellOutput>,
+    twins = false,
+  ): Promise<ShellOutput> => {
+    const groups = nameGroups(rest);
+    if ("stray" in groups) return fail(fileWithoutName(q(groups.stray), spec.usage));
+    if (offset !== undefined && groups.length > 1) return fail(offsetWithSeveralNames(cmd));
+    const outs: ShellOutput[] = [];
+    // One after another: one core, so one language server start for every name.
+    for (const g of groups)
+      outs.push(await named(g.name, g.where, (t) => answerAt(g, t), true, twins));
+    return combine(outs);
   };
+  /** A core call at the target found for `name`. */
+  const near = (tool: string, name: string, t: Target, args: Record<string, unknown>) =>
+    run(tool, { ...at(t, lastSegment(name)), ...args });
 
   // A second name for a one-target command: the agent meant two calls, not a file.
-  const placeArg = cmd === "rename" ? rest[2] : rest[1];
+  const placeArg = rest[2];
   if (
     ONE_TARGET.has(cmd) &&
     placeArg !== undefined &&
@@ -958,81 +967,61 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     case "refs": {
       const limit = num("limit");
       const snippets = p.flags.has("snippets") ? true : p.flags.has("no-snippets") ? false : null;
-      return one(
-        "lsp_references",
-        {
-          ...(offset ? { offset } : {}),
-          ...(limit ? { limit } : {}),
-          ...(snippets === null ? {} : { snippets }),
-          ...(p.flags.has("declaration") ? { includeDeclaration: true } : {}),
-        },
+      const args = {
+        ...(offset ? { offset } : {}),
+        ...(limit ? { limit } : {}),
+        ...(snippets === null ? {} : { snippets }),
+        ...(p.flags.has("declaration") ? { includeDeclaration: true } : {}),
+      };
+      return reading(
+        (g, t) =>
+          near("lsp_references", g.name, t, {
+            ...args,
+            ...(t.twin !== undefined ? { twin: t.twin } : {}),
+          }),
         true,
       );
     }
     case "impl":
-      return one("lsp_definition", { kind: "implementation", ...(offset ? { offset } : {}) });
-    case "hover": {
-      // A place the agent gave: the extra servers are asked too (they have no name search).
-      if (rest[1] !== undefined) return one("lsp_hover", { extra: true });
-      // Found by name: the answer says where, as `def --no-body` does.
-      const [name] = rest as [string];
-      return named(name, undefined, async (t) => {
-        const out = await run("lsp_hover", at(t, lastSegment(name)));
+      return reading((g, t) =>
+        near("lsp_definition", g.name, t, {
+          kind: "implementation",
+          ...(offset ? { offset } : {}),
+        }),
+      );
+    case "hover":
+      return reading(async (g, t) => {
+        // A place the agent gave: the extra servers are asked too (they have no name search).
+        if (g.where !== undefined) return near("lsp_hover", g.name, t, { extra: true });
+        // Found by name: the answer says where, as `def --no-body` does.
+        const out = await near("lsp_hover", g.name, t, {});
         if (out.code !== 0) return out;
         const where = `${fromCwd(deps.cwd, t.file)}:${t.line}${t.column === undefined ? "" : `:${t.column}`}`;
-        return { ...out, stdout: `${hoverPlace(name, where)}\n${out.stdout}` };
+        return { ...out, stdout: `${hoverPlace(g.name, where)}\n${out.stdout}` };
       });
-    }
     case "brief": {
-      const groups = nameGroups(rest);
-      if ("stray" in groups) return fail(fileWithoutName(q(groups.stray), spec.usage));
       const body = p.flags.has("body");
-      const outs: ShellOutput[] = [];
-      // One after another: one core, so one language server start for every name.
-      for (const g of groups)
-        outs.push(
-          await named(
-            g.name,
-            g.where,
-            (t) =>
-              run("symbol_brief", {
-                ...at(t, lastSegment(g.name)),
-                body,
-                ...(t.twin !== undefined ? { twin: t.twin } : {}),
-              }),
-            true,
-            true,
-          ),
-        );
-      return combine(outs);
+      return reading(
+        (g, t) =>
+          near("symbol_brief", g.name, t, {
+            body,
+            ...(t.twin !== undefined ? { twin: t.twin } : {}),
+          }),
+        true,
+      );
     }
     case "def": {
-      const groups = nameGroups(rest);
-      if ("stray" in groups) return fail(fileWithoutName(q(groups.stray), spec.usage));
-      if (offset !== undefined && groups.length > 1) return fail(offsetWithSeveralNames());
       const body = !p.flags.has("no-body");
       const kind = p.flags.has("type") ? { kind: "type" } : {};
-      const outs: ShellOutput[] = [];
-      // One after another: one core, so one language server start for every name.
-      for (const g of groups) {
-        outs.push(
-          await named(
-            g.name,
-            g.where,
-            (t) =>
-              run("lsp_definition", {
-                ...at(t, lastSegment(g.name)),
-                body,
-                ...kind,
-                ...(offset ? { offset } : {}),
-                // A place the agent gave: the extra servers are asked too (no name search).
-                ...(g.where === undefined || p.flags.has("type") ? {} : { extra: true }),
-              }),
-            true,
-          ),
-        );
-      }
-      return combine(outs);
+      return reading((g, t) =>
+        near("lsp_definition", g.name, t, {
+          body,
+          ...kind,
+          ...(offset ? { offset } : {}),
+          // A place the agent gave: the extra servers are asked too (no name search).
+          ...(g.where === undefined || p.flags.has("type") ? {} : { extra: true }),
+        }),
+      );
     }
     case "at":
       return atCommand(deps, call, rest, p.flags.has("no-body"));

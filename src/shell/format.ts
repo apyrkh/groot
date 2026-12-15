@@ -10,20 +10,20 @@ export const LIST_SIZE = 5;
 
 export const HELP = `groot: TypeScript and JavaScript code navigation by a real language server; outline, at and grep also read CSS, HTML and JSON files.
 Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) only when groot
-  lists several matches. In def and brief, an argument after a name is its place when it has
-  a / or ends in :<line>; write a file of this folder as ./x.ts.
+  lists several matches. In def, impl, refs, hover and brief, an argument after a name is its
+  place when it has a / or ends in :<line>; write a file of this folder as ./x.ts.
 
   groot def <name> [<place>] [<name> …] [--no-body] [--type] [--offset N] - the source of a function, class or type
     groot def compose HonoRequest src/request.ts
-  groot impl <name> [<place>] [--offset N] - the implementations of an interface or a method
+  groot impl <name> [<place>] [<name> …] [--offset N] - the implementations of an interface or a method
     groot impl Router
   groot at <file>:<line> [<file>:<line> …] [--no-body] - the function, member or test around a line; a window in a long one
     groot at src/hono-base.ts:120
   groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N] - text search, hits under their function
     groot grep 'basePath' src --limit 20
-  groot refs <name> [<place>] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration] - every use, with its function
+  groot refs <name> [<place>] [<name> …] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration] - every use, with its function
     groot refs mergePath
-  groot hover <name> [<place>] - the type and the docs of a name
+  groot hover <name> [<place>] [<name> …] - the type and the docs of a name
     groot hover c src/context.ts:120
   groot brief <name> [<place>] [<name> …] [--body] - what a symbol is and who uses it
     groot brief mergePath
@@ -211,8 +211,8 @@ export const notBoth = (a: string, b: string) => `--${a} and --${b} cannot be us
 /** A one-target command got a second argument that is no place and no file. */
 export const oneNameOnly = (cmd: string, arg: string) =>
   `groot ${cmd} takes one name, and ${arg} is no file or place; run groot ${cmd} once per name`;
-export const offsetWithSeveralNames = () =>
-  "--offset pages the targets of one name; give one name: groot def <name> --offset N";
+export const offsetWithSeveralNames = (cmd: string) =>
+  `--offset pages the targets of one name; give one name: groot ${cmd} <name> --offset N`;
 export const notAtColumn = (
   symbol: string,
   file: string,

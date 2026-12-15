@@ -128,10 +128,10 @@ describe("the identifier characters come from the language", () => {
       readText: async () => "$get get\n",
       realpath: async (p) => p,
     };
-    await runShell({ ...deps, identifierChars: () => "\\w$" }, ["refs", "get", "a.ts"]);
+    await runShell({ ...deps, identifierChars: () => "\\w$" }, ["refs", "get", "./a.ts"]);
     expect(runs).toHaveLength(1); // only the second `get`
     runs.length = 0;
-    await runShell(deps, ["refs", "get", "a.ts"]);
+    await runShell(deps, ["refs", "get", "./a.ts"]);
     expect(runs).toHaveLength(2); // default: `$get` also matches
   });
 });

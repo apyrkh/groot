@@ -8,9 +8,11 @@ rename a b --dry-run=yes  →  --dry-run takes no value
 refs a --dry-run  →  refs does not take --dry-run; run groot --help
 outline a.ts --limit 3  →  outline does not take --limit; run groot --help
 frobnicate  →  unknown command "frobnicate"; run groot --help
-refs  →  usage: groot refs <name> [<place>] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]
+refs  →  usage: groot refs <name> [<place>] [<name> [<place>] …] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]
 mv a.ts  →  usage: groot mv <from> <to> [--dry-run]
-refs a b.ts c  →  usage: groot refs <name> [<place>] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]
+refs a src/a.ts src/b.ts  →  src/b.ts is a file with no name before it; usage: groot refs <name> [<place>] [<name> [<place>] …] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]
+refs a b --offset 5  →  --offset pages the targets of one name; give one name: groot refs <name> --offset N
+impl a b --offset 5  →  --offset pages the targets of one name; give one name: groot impl <name> --offset N
 check a.ts --severity fatal  →  --severity needs one of: error, warning, all
 check a.ts --severity  →  --severity needs one of: error, warning, all
 refs a --snippets --no-snippets  →  --snippets and --no-snippets cannot be used together
