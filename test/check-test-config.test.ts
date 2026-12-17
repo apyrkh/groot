@@ -33,7 +33,7 @@ describe("test file of a test config, below TypeScript 7 (typescript-language-se
 
   test("no false errors: the runner types and the paths of the test config apply", () => {
     expect(run("check", "test/a.test.ts")).toEqual({
-      out: "clean: test/a.test.ts\n",
+      out: "clean: test/a.test.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
       err: "",
       code: 0,
     });
@@ -41,7 +41,7 @@ describe("test file of a test config, below TypeScript 7 (typescript-language-se
 
   test("the source file next to it is checked as before", () => {
     expect(run("check", "src/lib.ts", "test/a.test.ts")).toEqual({
-      out: "clean: src/lib.ts, test/a.test.ts\n",
+      out: "clean: src/lib.ts, test/a.test.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
       err: "",
       code: 0,
     });
@@ -50,7 +50,7 @@ describe("test file of a test config, below TypeScript 7 (typescript-language-se
   test("a real error is still reported, alone", () => {
     appendFileSync(join(fx.dir, "test/a.test.ts"), 'export const n: number = "x";\n');
     expect(run("check", "test/a.test.ts")).toEqual({
-      out: "test/a.test.ts — 1 error\nE 9:14  TS2322 Type 'string' is not assignable to type 'number'.\n",
+      out: "test/a.test.ts — 1 error\nE 9:14  TS2322 Type 'string' is not assignable to type 'number'.\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
       err: "",
       code: 3,
     });
@@ -65,7 +65,7 @@ describe("test config in a folder below the root (typescript-language-server)", 
   test("no false errors", () => {
     mkdirSync(join(dirname(fx.dir), ".git"));
     expect(runIn(fx.dir, "check", "test/a.test.ts")).toEqual({
-      out: "clean: test/a.test.ts\n",
+      out: "clean: test/a.test.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
       err: "",
       code: 0,
     });
@@ -82,7 +82,7 @@ describe("test file of a test config that tsc cannot read (typescript-language-s
       '{ "extends": "./tsconfig.json", "compilerOptions": { "noSuchOption": true }, "include": ["src", "test"] }\n',
     );
     expect(runIn(fx.dir, "check", "test/a.test.ts")).toEqual({
-      out: "test/a.test.ts — not checked\n(it belongs to tsconfig.test.json, which groot could not load; run the project's own check for that config)\n",
+      out: "test/a.test.ts — not checked\n(it belongs to tsconfig.test.json, which groot could not load; run the project's own check for that config)\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
       err: "",
       code: 0,
     });
@@ -95,7 +95,7 @@ describe("test file of a test config on TypeScript 7 (tsgo)", () => {
 
   test("not checked, with the config named; the source file is checked", () => {
     expect(runIn(fx.dir, "check", "src/lib.ts", "test/a.test.ts")).toEqual({
-      out: "test/a.test.ts — not checked\n(it belongs to tsconfig.test.json, which tsgo cannot load; run the project's own check for that config)\nclean: src/lib.ts\n",
+      out: "test/a.test.ts — not checked\n(it belongs to tsconfig.test.json, which tsgo cannot load; run the project's own check for that config)\nclean: src/lib.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
       err: "",
       code: 0,
     });

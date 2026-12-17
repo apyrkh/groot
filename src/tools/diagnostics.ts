@@ -22,6 +22,13 @@ export interface DiagnosticsData {
   failures: string[];
 }
 
+/** Open documents kept free in a batch: the server may hold others open (a kept file). */
+const OPEN_MARGIN = 2;
+
+/** `check` answers only for the files it got: the answer must not read as a whole-project check. */
+export const IMPORTERS_NOTE =
+  "(files that import these were not checked: after a change of an export, run the project's type check)";
+
 const diagnosticsArgs: readonly ArgSpec[] = [
   {
     name: "files",
@@ -77,13 +84,21 @@ async function checkFiles(
   ctx: ToolContext,
   files: readonly string[],
   seen: Set<string>,
-): Promise<{ sections: FileSection[]; slots: Slot[] }> {
+): Promise<{ sections: FileSection[]; slots: Slot[]; warmingMs: number }> {
   const sections: FileSection[] = [];
   const slots: Slot[] = [];
   let batch: Slot[] = [];
+  let warmingMs = 0;
   // The smallest open-file limit of the servers seen: each file of a batch is open in one of them.
   let room = Number.POSITIVE_INFINITY;
   const flush = async () => {
+    // One readiness wait per server and batch, after its files are open: a wait per file would
+    // pay the server's quiet time once per file.
+    const handles = new Set(batch.flatMap((s) => (s.server ? [s.server.handle] : [])));
+    for (const handle of handles) {
+      const ready = await handle.waitReady(ctx.signal);
+      if (!ready.ready) warmingMs = Math.max(warmingMs, ready.ms);
+    }
     sections.push(...(await Promise.all(batch.map((s) => checkOne(ctx, s)))));
     batch = [];
   };
@@ -99,7 +114,7 @@ async function checkFiles(
         const server = await ctx.server(file, { purpose: "diagnostics" });
         if (seen.has(server.path)) continue; // same file under another spelling
         seen.add(server.path);
-        room = Math.min(room, Math.max(1, server.handle.maxDocs));
+        room = Math.min(room, Math.max(1, server.handle.maxDocs - OPEN_MARGIN));
         slot = { file, server };
       }
     } catch (e) {
@@ -110,18 +125,20 @@ async function checkFiles(
     batch.push(slot);
   }
   await flush();
-  return { sections, slots };
+  return { sections, slots, warmingMs };
 }
 
 export const diagnosticsTool: ToolSpec = {
   name: "lsp_diagnostics",
   args: [...diagnosticsArgs],
+  // `checkFiles` waits once per batch of opened files.
+  readiness: "file",
   async run(ctx, args) {
     const files = [...new Set(args.files as string[])];
     const filter = args.severity as SeverityFilter;
-    const { sections, slots } = await checkFiles(ctx, files, new Set());
+    const { sections, slots, warmingMs } = await checkFiles(ctx, files, new Set());
 
-    const warming = Math.max(0, ...slots.map((s) => s.server?.warmingMs ?? 0));
+    const warming = Math.max(warmingMs, ...slots.map((s) => s.server?.warmingMs ?? 0));
     // A failed file is not part of the listing (the shell prints it on stderr), unless every
     // file failed: then the text is the failed lines.
     const isFailed = (i: number) => sections[i]?.error !== undefined;
@@ -130,7 +147,7 @@ export const diagnosticsTool: ToolSpec = {
     const text = formatDiagnostics(
       failed ? sections : sections.filter((_, i) => !isFailed(i)),
       filter,
-      trailer([], warming > 0 ? warming : undefined, ctx.oneShot),
+      trailer(failed ? [] : [IMPORTERS_NOTE], warming > 0 ? warming : undefined, ctx.oneShot),
     );
     const errors = sections.reduce(
       (n, s) => n + (s.items ?? []).filter((i) => i.level === 1).length,

@@ -542,14 +542,17 @@ describe("shell fixture: the commands that came from the MCP-only tools", () => 
 
   test("check: clean files in one line; errors are listed and the exit code is 3", async () => {
     expect(await sh("check", "src/store.ts", "src/run.ts")).toEqual({
-      stdout: "clean: src/store.ts, src/run.ts\n",
+      stdout:
+        "clean: src/store.ts, src/run.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
       stderr: "",
       code: 0,
     });
     const broken = await sh("check", "src/broken.ts", "src/store.ts");
     expect(broken.code).toBe(3);
     expect(broken.stdout).toStartWith("src/broken.ts — 1 error\nE 1:14  TS2322 ");
-    expect(broken.stdout).toEndWith("clean: src/store.ts\n");
+    expect(broken.stdout).toEndWith(
+      "clean: src/store.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
+    );
     const errorsOnly = await sh("check", "src/broken.ts", "--severity", "error");
     expect(errorsOnly.stdout).toStartWith("src/broken.ts — 1 error\n");
     expect(errorsOnly.code).toBe(3);

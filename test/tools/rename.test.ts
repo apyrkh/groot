@@ -495,6 +495,8 @@ describe("lsp_move_file on the single-package fixture (ts-ls)", () => {
     expect(read("src/lib/math.ts")).toContain("export function add");
     expect(leftovers(fx.dir)).toEqual([]);
     const d = await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] });
-    expect(d.text).toBe("clean: src/index.ts, src/other.ts");
+    expect(d.text).toBe(
+      "clean: src/index.ts, src/other.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
+    );
   }, 60_000);
 });

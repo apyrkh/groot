@@ -1,3 +1,4 @@
 packages/app-a/src/index.ts — 1 error
 E 3:36  TS2345 Argument of type 'string' is not assignable to parameter of type 'number[]'.
 clean: packages/app-b/src/index.ts
+(files that import these were not checked: after a change of an export, run the project's type check)

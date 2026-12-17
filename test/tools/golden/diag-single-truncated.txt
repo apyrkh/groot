@@ -50,3 +50,4 @@ E 48:14  TS2322 Type 'string' is not assignable to type 'number'.
 E 49:14  TS2322 Type 'string' is not assignable to type 'number'.
 E 50:14  TS2322 Type 'string' is not assignable to type 'number'.
 +10 more errors
+(files that import these were not checked: after a change of an export, run the project's type check)

@@ -181,20 +181,22 @@ describe("tsgo: diagnostics", () => {
     const file = path("src/index.ts");
     const original = readFileSync(file, "utf8");
     expect((await call("lsp_diagnostics", { files: ["src/index.ts"] })).text).toBe(
-      "clean: src/index.ts",
+      "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
     appendFileSync(file, "export const bad: string = 1;\n");
     await diag(call, "tsgo-diag-single-after-edit", ["src/index.ts"]);
     writeFileSync(file, original);
     expect((await call("lsp_diagnostics", { files: ["src/index.ts"] })).text).toBe(
-      "clean: src/index.ts",
+      "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
   }, 60_000);
 
   test("a dependency groot never opened, edited just before the call", async () => {
     const { call, path } = setup("single");
     const files = { files: ["src/index.ts"] };
-    expect((await call("lsp_diagnostics", files)).text).toBe("clean: src/index.ts");
+    expect((await call("lsp_diagnostics", files)).text).toBe(
+      "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
+    );
     const math = path("src/math.ts");
     const original = readFileSync(math, "utf8");
     for (let i = 0; i < 3; i++) {
@@ -203,7 +205,9 @@ describe("tsgo: diagnostics", () => {
       expect(res.text).toContain("src/index.ts — 1 error");
       expect(res.text).toContain("TS2345");
       writeFileSync(math, original);
-      expect((await call("lsp_diagnostics", files)).text).toBe("clean: src/index.ts");
+      expect((await call("lsp_diagnostics", files)).text).toBe(
+        "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
+      );
     }
   }, 60_000);
 
@@ -232,7 +236,7 @@ describe("tsgo: rename", () => {
     );
     expect(read("src/other.ts")).toContain("import { plus, ZERO }");
     expect((await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] })).text).toBe(
-      "clean: src/index.ts, src/other.ts",
+      "clean: src/index.ts, src/other.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
   }, 60_000);
 
@@ -251,7 +255,7 @@ describe("tsgo: rename", () => {
     expect(r.isError).toBeUndefined();
     expect(read("src/obj.ts")).toContain("return { label: title };");
     expect((await call("lsp_diagnostics", { files: ["src/obj.ts"] })).text).toBe(
-      "clean: src/obj.ts",
+      "clean: src/obj.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
   }, 60_000);
 
@@ -318,7 +322,9 @@ describe("lsp_move_file (tsgo)", () => {
     expect(read("src/index.ts")).toContain('from "./lib/math"');
     expect(read("src/other.ts")).toContain('from "./lib/math"');
     const d = await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] });
-    expect(d.text).toBe("clean: src/index.ts, src/other.ts");
+    expect(d.text).toBe(
+      "clean: src/index.ts, src/other.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
+    );
   }, 60_000);
 
   // tsgo answers a move with path rewrites of unresolved relative imports in any file, the
@@ -381,7 +387,9 @@ describe("lsp_move_file (tsgo)", () => {
     expect(r.text).not.toContain("not applied");
     expect(read("src/slash.ts")).not.toContain('"./x/"');
     const d = await call("lsp_diagnostics", { files: ["src/slash.ts"] });
-    expect(d.text).toBe("clean: src/slash.ts");
+    expect(d.text).toBe(
+      "clean: src/slash.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
+    );
   }, 60_000);
 
   test("a dependency that imports the moved file still refuses the move", async () => {

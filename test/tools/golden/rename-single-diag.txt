@@ -1,1 +1,2 @@
 clean: src/index.ts, src/other.ts, src/math.ts
+(files that import these were not checked: after a change of an export, run the project's type check)

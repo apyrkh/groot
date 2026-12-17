@@ -1,1 +1,2 @@
 clean: packages/app-a/src/index.ts
+(files that import these were not checked: after a change of an export, run the project's type check)
