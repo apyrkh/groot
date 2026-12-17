@@ -1,0 +1,2 @@
+LIMIT → a.ts:19:14 (lines 19-19)
+  export const LIMIT = 42;

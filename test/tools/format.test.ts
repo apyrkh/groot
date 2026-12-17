@@ -5,7 +5,8 @@ import type {
   StatusSnapshot,
   StoppedStatus,
 } from "../../src/core/status";
-import { formatDefinition } from "../../src/tools/format/definition";
+import { tsSignatureLines } from "../../src/providers/ts/signature";
+import { formatDefinition, SIGNATURE_MAX_LINES } from "../../src/tools/format/definition";
 import {
   type FileSection,
   formatDiagnostics,
@@ -203,6 +204,83 @@ describe("formatDefinition", () => {
               ...t("/w/a.ts", 3, 17, "export function parse(x: unknown) {"),
               body: body(3, ["export function parse(x: unknown) {", "  return x;", "}"]),
             },
+          ],
+        }),
+      ));
+  });
+  describe("signature (no body)", () => {
+    // Lines from the target line to the symbol's end, cut by the TS bracket rule.
+    const sig = (startLine: number, endLine: number, src: readonly string[]) => {
+      const from = src.slice(0, Math.min(endLine - startLine + 1, SIGNATURE_MAX_LINES));
+      const { count, open } = tsSignatureLines(from, SIGNATURE_MAX_LINES);
+      return { startLine, endLine, lines: from.slice(0, count), open };
+    };
+    const at = { line: 1, column: 1 };
+    test("multi-line signature: the range, the lines until the brackets close", () => {
+      const src = [
+        "export const drawShots = (",
+        "  ctx: CanvasRenderingContext2D,",
+        '  shots: readonly Shot[], // ")" in a comment',
+        '  color = ")",',
+        "): void => {",
+        "  for (const s of shots) draw(ctx, s, color);",
+        "  ctx.restore();",
+        "};",
+      ];
+      expectGolden(
+        "fmt-definition-signature",
+        formatDefinition({
+          root,
+          symbol: "drawShots",
+          at,
+          targets: [{ ...t("/w/a.ts", 3, 14, src[0] as string), signature: sig(3, 10, src) }],
+        }),
+      );
+    });
+    test("one-line declaration", () =>
+      expectGolden(
+        "fmt-definition-signature-one-line",
+        formatDefinition({
+          root,
+          symbol: "LIMIT",
+          at,
+          targets: [
+            {
+              ...t("/w/a.ts", 19, 14, "export const LIMIT = 42;"),
+              signature: sig(19, 19, ["export const LIMIT = 42;"]),
+            },
+          ],
+        }),
+      ));
+    test("a 12-line parameter list: 10 lines, then …", () => {
+      const src = [
+        "export function make(",
+        ...Array.from({ length: 11 }, (_, i) => `  p${i}: string,`),
+        "): void {",
+        "}",
+      ];
+      const out = formatDefinition({
+        root,
+        symbol: "make",
+        at,
+        targets: [{ ...t("/w/a.ts", 5, 17, src[0] as string), signature: sig(5, 18, src) }],
+      });
+      expectGolden("fmt-definition-signature-cut", out);
+      expect(out.split("\n")).toHaveLength(1 + 10 + 1);
+    });
+    test("several targets: one with a symbol, one without", () =>
+      expectGolden(
+        "fmt-definition-signature-many",
+        formatDefinition({
+          root,
+          symbol: "parse",
+          at,
+          targets: [
+            {
+              ...t("/w/a.ts", 3, 17, "export function parse(x: unknown) {"),
+              signature: sig(3, 5, ["export function parse(x: unknown) {", "  return x;", "}"]),
+            },
+            t("/w/b.js", 7, 5, "  parse: parseAny,"),
           ],
         }),
       ));

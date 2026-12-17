@@ -37,7 +37,7 @@ for (const engine of ["tsgo", "ts-ls"]) {
     test("def answers with the worktree's declaration, no list", () => {
       const res = run("def", "homeTitle", "--no-body");
       expect(res).toEqual({
-        out: "homeTitle → packages/domain/src/home.ts:5:17\n  export function homeTitle(home: Home): string {\n",
+        out: "homeTitle → packages/domain/src/home.ts:5:17 (lines 5-7)\n  export function homeTitle(home: Home): string {\n",
         err: "",
         code: 0,
       });

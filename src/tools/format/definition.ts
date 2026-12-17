@@ -6,6 +6,8 @@ export const MAX_DEFINITIONS = 5;
 /** Targets per page for `implementation`. */
 export const MAX_IMPLEMENTATIONS = 20;
 const SIGNATURE_MAX = 120;
+/** Signature lines printed at most without `body`; `  …` follows when it is still open. */
+export const SIGNATURE_MAX_LINES = 10;
 
 export type DefinitionKind = "definition" | "type" | "implementation";
 
@@ -22,10 +24,22 @@ export interface DefinitionTarget {
   lineText: string;
   /** The symbol's source (`body: true`), printed instead of the source line. */
   body?: Body;
+  /** The symbol's lines and its signature lines from the target line, printed instead of it. */
+  signature?: Signature;
   /** True when `path` is not a file path (a library URI). */
   external?: boolean;
   /** The servers that gave this place; set only when more than one server is in the answer. */
   servers?: readonly string[];
+}
+
+export interface Signature {
+  /** 1-based, inclusive: the symbol's range. */
+  startLine: number;
+  endLine: number;
+  /** Source lines from the target line on, untrimmed. */
+  lines: readonly string[];
+  /** True when the round brackets are still open after the last line. */
+  open: boolean;
 }
 
 export interface DefinitionInput {
@@ -70,10 +84,18 @@ export function formatDefinition(input: DefinitionInput): string {
   }
   for (const t of page) {
     out.push(
-      `${symbol === "" ? "" : `${symbol} `}→ ${displayPath(root, t.path)}:${t.line}:${t.column}${t.body ? bodySpan(t.body) : ""}${t.servers ? `  [${t.servers.join(", ")}]` : ""}`,
+      `${symbol === "" ? "" : `${symbol} `}→ ${displayPath(root, t.path)}:${t.line}:${t.column}${t.body ? bodySpan(t.body) : t.signature ? bodySpan(t.signature) : ""}${t.servers ? `  [${t.servers.join(", ")}]` : ""}`,
     );
     if (t.body) {
       out.push(...bodyLines(t.body));
+      continue;
+    }
+    if (t.signature) {
+      for (const l of t.signature.lines) {
+        const line = clip(l, SIGNATURE_MAX);
+        out.push(line === "" ? "" : `  ${line}`);
+      }
+      if (t.signature.open) out.push("  …");
       continue;
     }
     const sig = clip(t.lineText, SIGNATURE_MAX);

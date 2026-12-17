@@ -14,12 +14,13 @@ import {
   toLocations,
   toPlace,
 } from "./common";
-import { pickBody, structureBody } from "./enclosing";
+import { pickBody, structureBody, symbolSpans } from "./enclosing";
 import {
   type DefinitionKind,
   type DefinitionTarget,
   formatDefinition,
   pageSize,
+  SIGNATURE_MAX_LINES,
 } from "./format/definition";
 import { lineAt, trailer } from "./format/shared";
 
@@ -258,6 +259,24 @@ export const definitionTool: ToolSpec = {
         if (!b) continue;
         t.body = b;
         parsedBodies++;
+      }
+    }
+    // Without a body: each shown target's symbol lines and its signature.
+    if (args.body !== true && kind !== "implementation" && shown.length > 0) {
+      const spans = await symbolSpans(ctx, handle, shown);
+      for (const [i, span] of spans.entries()) {
+        if (!span) continue;
+        const t = targets[offset + i] as DefinitionTarget;
+        const from = splitLines(texts.get(t.path) ?? "").slice(
+          t.line - 1,
+          Math.min(span.endLine, t.line - 1 + SIGNATURE_MAX_LINES),
+        );
+        if (from.length === 0) continue;
+        const sig = handle.provider.signatureLines?.(from, SIGNATURE_MAX_LINES) ?? {
+          count: 1,
+          open: false,
+        };
+        t.signature = { ...span, lines: from.slice(0, sig.count), open: sig.open };
       }
     }
     return {

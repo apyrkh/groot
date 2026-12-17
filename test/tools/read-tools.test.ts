@@ -162,7 +162,7 @@ describe("outside edits to files groot never opened", () => {
     const math = `${fx.dir}/src/math.ts`;
     writeFileSync(math, `// one\n// two\n${await Bun.file(math).text()}`);
     expect((await call("lsp_definition", def)).text).toBe(
-      "add → src/math.ts:3:17\n  export function add(a: number, b: number): number {",
+      "add → src/math.ts:3:17 (lines 3-5)\n  export function add(a: number, b: number): number {",
     );
 
     const other = `${fx.dir}/src/other.ts`;

@@ -84,7 +84,7 @@ describe("tsgo: read tools", () => {
     const math = path("src/math.ts");
     writeFileSync(math, `// one\n// two\n${readFileSync(math, "utf8")}`);
     expect((await call("lsp_definition", add)).text).toBe(
-      "add → src/math.ts:3:17\n  export function add(a: number, b: number): number {",
+      "add → src/math.ts:3:17 (lines 3-5)\n  export function add(a: number, b: number): number {",
     );
   }, 60_000);
 

@@ -493,9 +493,9 @@ describe("shell fixture: the commands that came from the MCP-only tools", () => 
   test("def --type: the declaration of the type of a value", async () => {
     const out = await sh("def", "unit", "src/shape.ts:15", "--type", "--no-body");
     expect(out.code).toBe(0);
-    expect(out.stdout).toStartWith("unit → src/shape.ts:1:18\n");
+    expect(out.stdout).toStartWith("unit → src/shape.ts:1:18 (lines 1-3)\n");
     const plain = await sh("def", "unit", "src/shape.ts:15", "--no-body");
-    expect(plain.stdout).toStartWith("unit → src/shape.ts:15:14\n");
+    expect(plain.stdout).toStartWith("unit → src/shape.ts:15:14 (lines 15-15)\n");
   });
 
   test("impl: two implementations of an interface", async () => {

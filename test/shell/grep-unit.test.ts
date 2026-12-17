@@ -149,7 +149,7 @@ function stub(opts: {
           ? "large"
           : p.endsWith(".png")
             ? "\u0000hit"
-            : "top\nhit here\n",
+            : "top\nhit here\n}\n",
     walkLimit: 50_000,
     maxMb: 8,
     ...(opts.timeout
@@ -164,9 +164,9 @@ function stub(opts: {
         if (tool !== "outline" || opts.failOutline) return { text: "server failed", isError: true };
         const data: OutlineData = {
           path: file,
-          lines: ["top", "hit here"],
+          lines: ["top", "hit here", "}"],
           nodes: [
-            { name: "run", label: "function", line: 2, startLine: 2, endLine: 2, children: [] },
+            { name: "run", label: "function", line: 2, startLine: 2, endLine: 3, children: [] },
           ] as unknown as OutlineData["nodes"],
           entries: 1,
           exports: 0,
@@ -192,7 +192,7 @@ describe("size control and notes", () => {
     expect(out.code).toBe(0);
     expect(outlines.length).toBe(STRUCTURE_FILES);
     expect(out.stdout).toStartWith(`${STRUCTURE_FILES + 3} hits in ${STRUCTURE_FILES + 3} files\n`);
-    expect(out.stdout).toContain("src/f000.ts\n  function run (lines 2-2)\n    2: hit here\n");
+    expect(out.stdout).toContain("src/f000.ts\n  function run (lines 2-3)\n    2: hit here\n");
     expect(out.stdout).toContain(`src/f${STRUCTURE_FILES}.ts\n  2: hit here\n`);
     expect(out.stdout).toEndWith(
       `(symbols for the first ${STRUCTURE_FILES} TS/JS files only: hits in 3 more files are shown without them)\n`,
