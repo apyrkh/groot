@@ -133,7 +133,6 @@ describe("flags", () => {
       ["hover", "a", "--body"],
       ["def", "a", "b", "--offset", "5"],
       ["def", "a", "src/a.ts", "src/b.ts"],
-      ["check", ...Array.from({ length: 21 }, (_, i) => `f${i}.ts`)],
       ["grep", "foo", "--include=*.ts"],
       ["grep", "foo", "--exclude", "*.test.ts"],
       ["grep", "foo", "--exclude-dir=dist"],
@@ -185,6 +184,19 @@ describe("flags", () => {
       tool: "lsp_move_file",
       args: { file: "/w/src/a.ts", newPath: "/w/src/b.ts", dryRun: true },
     });
+  });
+});
+
+describe("files of check", () => {
+  test("any number of files: 21, or 60 from a shell glob, all go to lsp_diagnostics", async () => {
+    for (const n of [21, 60]) {
+      const files = Array.from({ length: n }, (_, i) => `f${i}.ts`);
+      const { sh, calls } = fake(files.map((f) => `/w/${f}`));
+      expect((await sh("check", ...files)).code).toBe(0);
+      expect(calls).toEqual([
+        { tool: "lsp_diagnostics", args: { files: files.map((f) => `/w/${f}`) } },
+      ]);
+    }
   });
 });
 

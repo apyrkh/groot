@@ -147,9 +147,6 @@ export interface CommandSpec {
   flags: readonly string[];
 }
 
-/** Most files of one `groot check`. */
-const CHECK_MAX_FILES = 20;
-
 /** The command table: the one API of groot. */
 export const COMMANDS: Record<string, CommandSpec> = {
   def: {
@@ -222,8 +219,8 @@ export const COMMANDS: Record<string, CommandSpec> = {
   },
   check: {
     required: 1,
-    optional: CHECK_MAX_FILES - 1,
-    usage: "groot check <file> [<file> …] [--severity error|warning|all] (at most 20 files)",
+    optional: Number.POSITIVE_INFINITY,
+    usage: "groot check <file> [<file> …] [--severity error|warning|all]",
     flags: ["severity"],
   },
   rename: {
