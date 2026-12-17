@@ -25,7 +25,8 @@ export type NoBody = "symbol" | "library";
 export const bodyIsCut = (startLine: number, endLine: number): boolean =>
   endLine - startLine + 1 > BODY_MAX_LINES + BODY_SOFT_LINES;
 
-export const bodySpan = (b: Body): string => ` (lines ${b.startLine}-${b.endLine})`;
+export const bodySpan = (b: Pick<Body, "startLine" | "endLine">): string =>
+  ` (lines ${b.startLine}-${b.endLine})`;
 
 /**
  * Body lines indented two spaces. A body over `BODY_MAX_LINES + BODY_SOFT_LINES` is cut at

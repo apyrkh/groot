@@ -142,7 +142,7 @@ describe("groot def with several names", () => {
   test("a name with no match is an error line; the others are answered, exit 1", async () => {
     const out = await sh("def", "noSuchName", "greet", "noSuchOther", "--no-body");
     expect(out.code).toBe(1);
-    expect(out.stdout).toStartWith("greet → src/lib/greet.ts:1:17\n");
+    expect(out.stdout).toStartWith("greet → src/lib/greet.ts:1:17 (lines 1-3)\n");
     expect(out.stderr.split("\n")).toEqual([
       'no symbol named "noSuchName"; try: groot symbols noSuchName',
       'no symbol named "noSuchOther"; try: groot symbols noSuchOther',
@@ -153,7 +153,7 @@ describe("groot def with several names", () => {
     const out = await sh("def", "Store.add", "collect", "src/store.ts:16", "--no-body");
     expect(out.code).toBe(0);
     expect(out.stdout).toBe(
-      "add → src/store.ts:9:3\n  add(path: string): string {\n\ncollect → src/store.ts:16:17\n  export function collect(paths: string[]): string[] {\n",
+      "add → src/store.ts:9:3 (lines 9-13)\n  add(path: string): string {\n\ncollect → src/store.ts:16:17 (lines 16-22)\n  export function collect(paths: string[]): string[] {\n",
     );
   });
 });

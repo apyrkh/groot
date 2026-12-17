@@ -239,15 +239,26 @@ export function searchText(text: string, m: Matcher): GrepHit[] {
 
 /**
  * Hits of one file grouped by the smallest symbol that holds each line (the rule of `groot
- * at`), or `top level`. Groups are in the order of their first hit.
+ * at`), or `top level`. In a code file, a one-line symbol with no symbol around it is `top
+ * level` too: its header would only repeat the hit line. A structure-only file keeps it: its
+ * entry names what the line does not (a JSON key path, one CSS rule of several on the line).
+ * Groups are in the order of their first hit.
  */
-export function groupHits(nodes: OutlineData["nodes"], hits: readonly GrepHit[]): GrepGroup[] {
+export function groupHits(
+  nodes: OutlineData["nodes"],
+  hits: readonly GrepHit[],
+  code: boolean,
+): GrepGroup[] {
   const groups = new Map<
     string,
     { symbol?: GrepGroup["symbol"]; parent?: GrepGroup["parent"]; hits: GrepHit[] }
   >();
   for (const h of hits) {
-    const found = enclosingSymbol(nodes, h.line, h.column);
+    const around = enclosingSymbol(nodes, h.line, h.column);
+    const found =
+      code && around && !around.parent && around.symbol.endLine <= around.symbol.startLine
+        ? undefined
+        : around;
     const key = found
       ? `${found.symbol.startLine}\0${found.symbol.line}\0${found.symbol.name}`
       : "";
@@ -518,7 +529,7 @@ export async function grepCommand(
       path: shown(file.abs),
       code: file.code,
       hits,
-      ...(data ? { groups: groupHits(data.nodes, hits) } : {}),
+      ...(data ? { groups: groupHits(data.nodes, hits, file.code) } : {}),
     };
   });
   return exit(

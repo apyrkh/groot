@@ -21,7 +21,7 @@ The three read-only code intelligence tools: where a symbol is defined, what it 
 - **THEN** the answer ends with the warming note of tool-core
 
 ### Requirement: lsp_definition output
-`lsp_definition` SHALL print `<symbol> → <path>:<line>:<col>` and, on the next line, the trimmed source line of the definition (at most 120 characters). Paths are relative to the workspace root; a path outside the root is printed absolute. Several definitions SHALL be listed, at most 5 per page, followed by `+N more → --offset <next>`. No result SHALL print `no definition found for <symbol> at <line>:<col>`.
+`lsp_definition` SHALL print `<symbol> → <path>:<line>:<col>` and, on the next line, the trimmed source line of the definition (at most 120 characters). For `kind` `definition` and `type` without `body`, a shown target whose file has a symbol at the target (the symbol rule of `body` below) SHALL get ` (lines <a>-<b>)` at the end of its arrow line, and its signature: the source lines from the target line on, until the round brackets opened on those lines (outside strings and comments) are closed, at most 10 lines, each trimmed and cut at 120 characters, with a last line `  …` when the brackets are still open after 10 lines. A target without a symbol keeps the one source line. Paths are relative to the workspace root; a path outside the root is printed absolute. Several definitions SHALL be listed, at most 5 per page, followed by `+N more → --offset <next>`. No result SHALL print `no definition found for <symbol> at <line>:<col>`.
 
 `lsp_definition` SHALL take an optional boolean `body` (default false). With `body: true`:
 
@@ -36,7 +36,15 @@ The three read-only code intelligence tools: where a symbol is defined, what it 
 
 #### Scenario: Single definition
 - **WHEN** the symbol is imported from another file
-- **THEN** the output is the arrow line and the signature line of the declaration
+- **THEN** the output is the arrow line with `(lines a-b)` and the signature line of the declaration
+
+#### Scenario: Multi-line signature
+- **WHEN** `groot def drawShots --no-body` runs and `export const drawShots = (` opens a parameter list on line 3 that closes on line 7 with `): void => {`, and the body ends on line 10
+- **THEN** the arrow line is `drawShots → a.ts:3:14 (lines 3-10)` and lines 3 to 7 follow, each indented two spaces
+
+#### Scenario: One-line declaration
+- **WHEN** `groot def LIMIT --no-body` runs on `export const LIMIT = 42;` on line 19
+- **THEN** the output is `LIMIT → a.ts:19:14 (lines 19-19)` and `  export const LIMIT = 42;`
 
 #### Scenario: Cross-package definition
 - **WHEN** the symbol comes from another package of the monorepo
@@ -76,7 +84,7 @@ The three read-only code intelligence tools: where a symbol is defined, what it 
 
 #### Scenario: Body off by default
 - **WHEN** `body` is not given
-- **THEN** the output is the same as before this change
+- **THEN** no body is printed: each shown target with a symbol has its arrow line with `(lines a-b)` and its signature lines, and the other targets keep the two-line form
 
 ### Requirement: lsp_definition kind
 `lsp_definition` SHALL take an optional `kind`: `definition` (default), `type` or `implementation`. `definition` SHALL ask `textDocument/definition` and keep the output of the earlier requirement. `type` SHALL ask `textDocument/typeDefinition` and print the targets in the same form. `implementation` SHALL open the dependent projects of the symbol first (as `lsp_references` does), ask `textDocument/implementation` (again, up to 3 times, while the count changes; when the engine says it finds other projects' implementations only from a use site, also from the first use in up to 8 other files, picked in path order), merge the answers, remove duplicates, sort by path and position, and print the header `<symbol>: N implementations` (`1 implementation`, plus ` (showing a-b)` when the page is not the whole list) followed by the same two-line targets. An optional integer `offset` (default 0) SHALL skip targets; a page is 5 targets for `definition` and `type` and 20 for `implementation`. When targets remain, the last line SHALL be `+K more → --offset <next>`. No result SHALL print `no type definition found for <symbol> at <line>:<col>` or `no implementations found for <symbol> at <line>:<col>`. When the server has no capability for the kind, the call SHALL fail with a one-line error: `this language server has no type definition support; use groot hover` or `this language server has no implementation support; use groot refs`.

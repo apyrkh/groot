@@ -404,6 +404,12 @@ export interface LanguageProvider {
     name: string,
   ): { bodyLine: number; inherits?: string } | undefined;
   /**
+   * The signature of a declaration that starts at `lines[0]`: the count of lines (at most
+   * `max`) until the round brackets opened on them are closed, outside strings and comments;
+   * `open` when they are still open after `max` lines. Without this hook, a signature is one line.
+   */
+  signatureLines?(lines: readonly string[], max: number): { count: number; open: boolean };
+  /**
    * Implementation targets without a name (in TS an object literal that is an argument or a
    * returned value, or a method inside one), not declared implementations: `impl` leaves them
    * out, with a note that counts them by `label` (`object literal`).

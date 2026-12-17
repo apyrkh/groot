@@ -205,7 +205,7 @@ describe("groot bin", () => {
       code: 1,
     });
     const bare = run("def", "greet", "nope.ts", "--no-body");
-    expect(bare.out).toStartWith("greet → src/lib/greet.ts:1:17\n");
+    expect(bare.out).toStartWith("greet → src/lib/greet.ts:1:17 (lines 1-3)\n");
     expect(bare.err).toBe('groot: no symbol named "nope.ts"; try: groot symbols ts\n');
     expect(bare.code).toBe(1);
   });

@@ -8,7 +8,6 @@ src/page.ts
   top level
     1: // mergePath here is the one from utils.
     2: import { mergePath } from "./utils/url";
-  const page (lines 4-4)
     4: export const page = mergePath("/", "page");
 src/router/path.ts
   function mergePath (lines 1-3)

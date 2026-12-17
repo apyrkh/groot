@@ -493,9 +493,9 @@ describe("shell fixture: the commands that came from the MCP-only tools", () => 
   test("def --type: the declaration of the type of a value", async () => {
     const out = await sh("def", "unit", "src/shape.ts:15", "--type", "--no-body");
     expect(out.code).toBe(0);
-    expect(out.stdout).toStartWith("unit → src/shape.ts:1:18\n");
+    expect(out.stdout).toStartWith("unit → src/shape.ts:1:18 (lines 1-3)\n");
     const plain = await sh("def", "unit", "src/shape.ts:15", "--no-body");
-    expect(plain.stdout).toStartWith("unit → src/shape.ts:15:14\n");
+    expect(plain.stdout).toStartWith("unit → src/shape.ts:15:14 (lines 15-15)\n");
   });
 
   test("impl: two implementations of an interface", async () => {
@@ -542,14 +542,17 @@ describe("shell fixture: the commands that came from the MCP-only tools", () => 
 
   test("check: clean files in one line; errors are listed and the exit code is 3", async () => {
     expect(await sh("check", "src/store.ts", "src/run.ts")).toEqual({
-      stdout: "clean: src/store.ts, src/run.ts\n",
+      stdout:
+        "clean: src/store.ts, src/run.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
       stderr: "",
       code: 0,
     });
     const broken = await sh("check", "src/broken.ts", "src/store.ts");
     expect(broken.code).toBe(3);
     expect(broken.stdout).toStartWith("src/broken.ts — 1 error\nE 1:14  TS2322 ");
-    expect(broken.stdout).toEndWith("clean: src/store.ts\n");
+    expect(broken.stdout).toEndWith(
+      "clean: src/store.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
+    );
     const errorsOnly = await sh("check", "src/broken.ts", "--severity", "error");
     expect(errorsOnly.stdout).toStartWith("src/broken.ts — 1 error\n");
     expect(errorsOnly.code).toBe(3);

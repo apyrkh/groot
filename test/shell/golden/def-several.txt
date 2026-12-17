@@ -1,7 +1,7 @@
-greet → src/lib/greet.ts:1:17
+greet → src/lib/greet.ts:1:17 (lines 1-3)
   export function greet(name: string): string {
 
-urlOf → src/client/types.ts:4:17
+urlOf → src/client/types.ts:4:17 (lines 4-6)
   export function urlOf(req: HonoRequest): string {
 
 2 matches for "mergePath"; run one:

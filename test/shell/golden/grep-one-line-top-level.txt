@@ -1,0 +1,5 @@
+1 hit in 1 file
+src/page.ts
+  top level
+    4: export const page = mergePath("/", "page");
+

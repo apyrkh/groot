@@ -1,2 +1,2 @@
-unit → packages/core/src/shape.ts:1:18
+unit → packages/core/src/shape.ts:1:18 (lines 1-3)
   export interface Shape {

@@ -71,6 +71,15 @@ describe("groot grep", () => {
     );
   });
 
+  test("a one-line top-level statement: under top level, its text printed once", async () => {
+    const out = await grep("-F", "export const page", "src");
+    expect(out.code).toBe(0);
+    golden("grep-one-line-top-level", out.stdout);
+    expect(out.stdout).toBe(
+      '1 hit in 1 file\nsrc/page.ts\n  top level\n    4: export const page = mergePath("/", "page");\n',
+    );
+  });
+
   test("many hits in one symbol: one header with its range, the hit lines under it", async () => {
     const out = await grep("full", "src/store.ts");
     expect(out.code).toBe(0);
@@ -85,6 +94,10 @@ describe("groot grep", () => {
     expect(out.code).toBe(0);
     golden("grep-workspace", out.stdout);
     expect(out.stdout).toContain("src/store.ts\n  top level\n    1: import { mergePath }");
+    // An import and a one-line constant, no symbol between: one `top level` group.
+    expect(out.stdout).toContain(
+      'src/page.ts\n  top level\n    1: // mergePath here is the one from utils.\n    2: import { mergePath } from "./utils/url";\n    4: export const page = mergePath("/", "page");\nsrc/router',
+    );
     expect(out.stdout).toContain("-- other files --\ndocs/notes.md\n  3: Call mergePath(a, b)");
     expect(out.stdout).toEndWith("+2 hits in 1 test file left out: add --tests\n");
   });
@@ -185,7 +198,7 @@ describe("groot grep", () => {
     });
     const named = await sh(repo, "grep", "gitSkipWord", "build");
     expect(named.stdout).toBe(
-      "1 hit in 1 file\nbuild/release.ts\n  const gitSkipWord (lines 1-1)\n    1: export const gitSkipWord = 1;\n",
+      "1 hit in 1 file\nbuild/release.ts\n  top level\n    1: export const gitSkipWord = 1;\n",
     );
   });
 

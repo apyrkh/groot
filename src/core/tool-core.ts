@@ -216,6 +216,8 @@ export interface ToolCoreDeps {
    * call (`SHELL_LOAD`), and its notes name no repeat call, as a repeat starts a new process.
    */
   oneShot?: boolean;
+  /** Overrides the open documents per server of the load budget; for tests. */
+  maxDocs?: number;
   /** The groot version shown by `groot_status`. Default `?`. */
   version?: string;
 }
@@ -272,7 +274,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     ...(deps.maxServers !== undefined ? { maxServers: deps.maxServers } : {}),
     ...(deps.memoryBudgetBytes !== undefined ? { memoryBudgetBytes: deps.memoryBudgetBytes } : {}),
     ...(deps.minEvictIdleMs !== undefined ? { minEvictIdleMs: deps.minEvictIdleMs } : {}),
-    maxDocs: load.maxDocs,
+    maxDocs: deps.maxDocs ?? load.maxDocs,
   });
   const table = new Map(tools.map((t) => [t.name, t]));
   const languageIdOf = (path: string) => {

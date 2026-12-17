@@ -12,6 +12,7 @@ import {
   tsOutlineTest,
 } from "./outline";
 import { unownedTsFiles } from "./owners";
+import { tsSignatureLines } from "./signature";
 import { isolatedTsDirs } from "./test-configs";
 import { majorOf, workspaceTypeScript } from "./typescript";
 
@@ -150,6 +151,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     importLine: tsImportLine,
     interfaceHead: tsInterfaceHead,
     namelessImplementations: { label: "object literal", test: tsNamelessImplementation },
+    signatureLines: tsSignatureLines,
     identifierChars: "\\w$",
     // By syntax only: `export { a }` lists and barrels are not followed (tier 2).
     symbolTier({ relPath, inContainer, lineText }) {

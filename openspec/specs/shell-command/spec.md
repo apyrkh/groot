@@ -16,7 +16,7 @@ The package SHALL ship one bin, `groot`. Its commands are the one API of groot. 
 - `groot brief <name> [<place>] [<name> [<place>] …] [--body]`: what each symbol is and who uses it (see symbol-brief and "Several names in brief").
 - `groot outline <file> [<file> …] [--depth N | --exports]`: the symbols of files (see "Outline of several files"); `--exports`: only what each file exports (see outline "Exports view").
 - `groot symbols <query> [--limit N]`: symbols by a part of the name.
-- `groot check <file> [<file> …] [--severity error|warning|all]`: the errors and warnings of 1 to 20 files (see "Check files").
+- `groot check <file> [<file> …] [--severity error|warning|all]`: the errors and warnings of the files (see "Check files").
 - `groot rename <old> <new> [<place>] [--dry-run]`: rename a symbol in every file.
 - `groot mv <from> <to> [--dry-run]`: move a file and update every import, with the checks and refusals of file-move.
 - `groot status`: the language servers groot finds (see "Status command").
@@ -369,7 +369,7 @@ The shell command serves one call and exits, so it SHALL load per call up to 100
 - **Files:** the files of the tree scan (in a git work tree: tracked and untracked files that git does not ignore; without the provider's ignored folders), TS/JS and all others, inside the scope. The scope SHALL be the working directory, or the given paths: a folder keeps the scanned files under it; a file is searched even when the scan leaves it out. A missing path SHALL be `file not found: <path>`; a folder with no scanned file under it SHALL be an error, not "no hits", and so SHALL a folder outside the workspace. In a git work tree, files that git keeps under a folder the provider skips (`dist`, `build`…) SHALL be searched only when a path argument is that folder or inside it; otherwise their hits SHALL be left out with one line `+<n> hits in <m> files under <folders> left out (a folder groot skips): add it as a path`. Files over 8 MB SHALL NOT be read, and binary files (a NUL byte) SHALL NOT be shown; a note SHALL give the count of each and name up to 3 of them. When the walk limit cut the listing, a note SHALL say so.
 - **Tests:** files that the provider names test files SHALL be left out unless `--tests`, or named as an argument. When hits were left out, one line SHALL say `+<n> hits in <m> test files left out: add --tests`.
 - **Hits:** a hit is a line with a match. The answer SHALL start with `<n> hits in <m> files`, with ` (showing a-b)` when the page is not all of them, or be `no hits`. Files SHALL be in this order: the files of the code provider (TS/JS), then the others after one line `-- other files --` (neutral: some of them have symbols too); inside each part, files outside tests first, then by path. Paths SHALL be relative to the working directory.
-- **Structure:** in a TS/JS file, and in a structure-only file (file-structure: CSS, HTML, JSON), hits SHALL be grouped under the smallest symbol that holds the line (in a structure-only file, the smallest entry that holds the match, when several entries share the line), by the rule of "Symbol around a line" on the server's document symbols (on groot's own parse for a structure-only file), with a header `  <kind> <name> (lines <a>-<b>)` (`  <name> (lines <a>-<b>)` for a structure-only file) and ` in <kind> <name> (lines <c>-<d>)` for the next symbol around it, so each header gives the ranges to read; hits outside every symbol SHALL be under `  top level`. Groups SHALL be in the order of their first hit. A hit line SHALL be `    <line>: <text>`. Hits of other files, and of files without symbols, SHALL be `  <line>: <text>`. A hit SHALL never be shown under a symbol that the server (or groot's parse) did not give.
+- **Structure:** in a TS/JS file, and in a structure-only file (file-structure: CSS, HTML, JSON), hits SHALL be grouped under the smallest symbol that holds the line (in a structure-only file, the smallest entry that holds the match, when several entries share the line), by the rule of "Symbol around a line" on the server's document symbols (on groot's own parse for a structure-only file), with a header `  <kind> <name> (lines <a>-<b>)` (`  <name> (lines <a>-<b>)` for a structure-only file) and ` in <kind> <name> (lines <c>-<d>)` for the next symbol around it, so each header gives the ranges to read; hits outside every symbol SHALL be under `  top level`, and so SHALL hits, in a TS/JS file, in a symbol of one line that has no symbol around it (a one-line top-level statement), so its text is printed once, as the hit line; next groups with the same header are one group. Groups SHALL be in the order of their first hit. A hit line SHALL be `    <line>: <text>`. Hits of other files, and of files without symbols, SHALL be `  <line>: <text>`. A hit SHALL never be shown under a symbol that the server (or groot's parse) did not give.
 - **Text:** the source line, trimmed, cut at 100 characters with `…`; when the first match ends past that, the cut SHALL start up to 30 characters before the match, with a leading `…`.
 - **Size:** at most `--limit` hits (default 50) from `--offset` (default 0), in display order. When hits are left, the line `+<n> more hits in <m> files → --offset <k>, or narrow with a path` SHALL follow. An offset past the end SHALL say so (exit 0).
 - **Bound:** symbols SHALL be asked for at most 100 TS/JS files per call (the one-shot budget of files one step opens), in display order; hits in further files SHALL be shown without symbols, with the note `(symbols for the first 100 TS/JS files only: hits in <n> more files are shown without them)`. Structure-only files SHALL NOT count toward this bound. A file whose symbols groot could not get (the server gave none, or a structure-only file over 2 MB) SHALL be shown without them, with the note `(no symbols for <n> files; their hits are shown without them)`.
@@ -388,6 +388,14 @@ The shell command serves one call and exits, so it SHALL load per call up to 100
 #### Scenario: Top-level hits
 - **WHEN** a file imports the searched name on line 1
 - **THEN** that hit is under `  top level`, not under the next symbol
+
+#### Scenario: One-line top-level statement
+- **WHEN** `groot grep LIMIT` runs and the only hit is `export const LIMIT = 42;` on line 19
+- **THEN** stdout is `1 hit in 1 file`, `a.ts`, `  top level`, `    19: export const LIMIT = 42;`; there is no `const LIMIT (lines 19-19)` header
+
+#### Scenario: Import and one-line constant
+- **WHEN** a file has hits on line 1 (an import) and line 3 (a one-line `const`), with no symbol between them
+- **THEN** both hits are under one `  top level` header
 
 #### Scenario: A non-code file
 - **WHEN** the pattern matches a Markdown file and TS files
@@ -453,11 +461,11 @@ A command that takes a `<name>` SHALL take an optional `<place>` after it: `<fil
 - **THEN** `./index.ts` is the file of `greet`
 
 ### Requirement: Check files
-`groot check <file> [<file> …]` SHALL print the diagnostics text of the diagnostics spec for 1 to 20 files, for the content on disk at the time of the call. A call starts the language server and loads what the files import. No text of groot SHALL promise a speed. When the type check of a file did not finish within the wait, the file's section SHALL say so (the header `<file> — not finished`, then `(the type check did not finish in <N> s; errors may be missing)`), never `clean`.
+`groot check <file> [<file> …]` SHALL print the diagnostics text of the diagnostics spec for any number of files, with the importers note (diagnostics "Importers note"), for the content on disk at the time of the call. A call starts the language server and loads what the files import. No text of groot SHALL promise a speed. When the type check of a file did not finish within the wait, the file's section SHALL say so (the header `<file> — not finished`, then `(the type check did not finish in <N> s; errors may be missing)`), never `clean`.
 
 #### Scenario: Clean files
 - **WHEN** `groot check src/a.ts src/b.ts` runs and both files have no error or warning
-- **THEN** stdout is `clean: src/a.ts, src/b.ts` and the exit code is 0
+- **THEN** stdout is `clean: src/a.ts, src/b.ts`, then the importers note, and the exit code is 0
 
 #### Scenario: Errors only
 - **WHEN** `groot check src/a.ts --severity error` runs on a file with one error and two warnings
@@ -465,7 +473,11 @@ A command that takes a `<name>` SHALL take an optional `<place>` after it: `<fil
 
 #### Scenario: Too many files
 - **WHEN** `groot check` gets 21 files
-- **THEN** the result is a usage error
+- **THEN** all 21 files are checked; there is no usage error
+
+#### Scenario: A shell glob
+- **WHEN** `groot check src/*.ts` gets 60 files
+- **THEN** all 60 files are checked; there is no usage error
 
 #### Scenario: Check not finished
 - **WHEN** no diagnostics for the file's content arrive within the wait

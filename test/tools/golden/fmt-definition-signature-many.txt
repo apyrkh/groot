@@ -1,0 +1,4 @@
+parse → a.ts:3:17 (lines 3-5)
+  export function parse(x: unknown) {
+parse → b.js:7:5
+  parse: parseAny,

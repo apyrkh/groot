@@ -178,11 +178,13 @@ const span = (r: LspRange) => r.end.line - r.start.line;
  * The symbol at a 0-based position: the deepest symbol (any depth) whose name range holds it;
  * for a flat answer, the smallest range that holds it. A one-line symbol whose siblings have
  * the same name and kind (an overload signature, when the server lists each one) gives the
- * largest of them: the implementation, with `at` its name's position.
+ * largest of them: the implementation, with `at` its name's position (unless `overloads` is
+ * false: then the symbol itself).
  */
 export function symbolAt(
   raw: readonly RawSymbol[],
   pos: LspPosition,
+  overloads = true,
 ): { range: LspRange; members: boolean; at?: LspPosition; name?: string } | undefined {
   let flat: LspRange | undefined;
   let best: { sym: DocumentSymbol; siblings: readonly RawSymbol[]; depth: number } | undefined;
@@ -201,7 +203,7 @@ export function symbolAt(
   walk(raw, 0);
   if (!best) return flat && { range: flat, members: false };
   let sym = best.sym;
-  if (span(rangeOf(sym)) === 0)
+  if (overloads && span(rangeOf(sym)) === 0)
     for (const o of best.siblings)
       if (
         !("location" in o) &&
@@ -281,6 +283,29 @@ export async function pickBody(
   });
   if (pick) return { index: pick.index, body: pick.body, place: pick.place };
   return { none: local ? "symbol" : "library" };
+}
+
+/**
+ * For each target, the 1-based lines of its own symbol (the rule of `symbolAt`, an overload
+ * signature kept as itself), or undefined when it has none. A timeout ends the looks.
+ */
+export async function symbolSpans(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  targets: readonly Place[],
+): Promise<({ startLine: number; endLine: number } | undefined)[]> {
+  const out: ({ startLine: number; endLine: number } | undefined)[] = targets.map(() => undefined);
+  const cache = new Map<string, FileSymbols | undefined>();
+  await untilTimeout(ctx, targets.entries(), async ([index, t]) => {
+    if (t.external || !holds(handle, t.path)) return;
+    if (!cache.has(t.path)) cache.set(t.path, await fileSymbols(ctx, handle, t.path));
+    const syms = cache.get(t.path);
+    const sym = syms && symbolAt(syms.raw, { line: t.line - 1, character: t.column - 1 }, false);
+    if (!sym) return;
+    const startLine = sym.range.start.line + 1;
+    out[index] = { startLine, endLine: Math.max(startLine, sym.range.end.line + 1) };
+  });
+  return out;
 }
 
 /**

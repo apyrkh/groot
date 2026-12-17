@@ -1,0 +1,6 @@
+drawShots → a.ts:3:14 (lines 3-10)
+  export const drawShots = (
+  ctx: CanvasRenderingContext2D,
+  shots: readonly Shot[], // ")" in a comment
+  color = ")",
+  ): void => {

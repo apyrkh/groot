@@ -16,13 +16,14 @@ afterEach(async () => {
   for (const c of cleanups.splice(0).reverse()) await c();
 });
 
-function setup(name: "single" | "monorepo") {
+function setup(name: "single" | "monorepo", maxDocs?: number) {
   const fx = copyFixture(name);
   const core = createToolCore({
     runtime,
     logger,
     providers: [createTsProvider({ logger })],
     tools: allTools,
+    ...(maxDocs !== undefined ? { maxDocs } : {}),
   });
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => core.dispose());
@@ -90,7 +91,9 @@ describe("diagnostics on the single-package fixture", () => {
       const res = await call({ files: ["src/index.ts"] });
       expect(res.text).toContain(`src/index.ts — 1 error\nE 4:14  TS2322`);
       writeFileSync(file, original);
-      expect((await call({ files: ["src/index.ts"] })).text).toBe("clean: src/index.ts");
+      expect((await call({ files: ["src/index.ts"] })).text).toBe(
+        "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
+      );
     }
   }, 60_000);
 
@@ -103,10 +106,42 @@ describe("diagnostics on the single-package fixture", () => {
     });
   }, 60_000);
 
+  test("no upper limit of files; none is an input error", async () => {
+    const { call, path } = setup("single");
+    const files = Array.from({ length: 21 }, (_, i) => `src/n${i}.ts`);
+    for (const [i, f] of files.entries()) writeFileSync(path(f), `export const n${i} = ${i};\n`);
+    const res = await call({ files });
+    expect(res.isError).toBeUndefined();
+    expect(res.text).toBe(
+      "clean: 21 files\n(files that import these were not checked: after a change of an export, run the project's type check)",
+    );
+    const none = await call({ files: [] });
+    expect(none.isError).toBe(true);
+  }, 120_000);
+
+  test("more files than the open-file limit: each is checked for its disk content", async () => {
+    const { call, path } = setup("single", 5);
+    const files = Array.from({ length: 12 }, (_, i) => `src/b${i}.ts`);
+    for (const [i, f] of files.entries())
+      writeFileSync(path(f), `export const b${i}: number = "${i}";\n`);
+    const res = await call({ files });
+    expect(res.data).toMatchObject({ errors: 12, failures: [] });
+    for (const f of files)
+      expect(res.text).toContain(
+        `${f} — 1 error\nE 1:14  TS2322 Type 'string' is not assignable to type 'number'.`,
+      );
+    expect(res.text.split("\n")).toHaveLength(25);
+    // Fixed on disk: the next call answers for the new content of every file.
+    for (const [i, f] of files.entries()) writeFileSync(path(f), `export const b${i} = ${i};\n`);
+    expect((await call({ files })).text).toBe(
+      "clean: 12 files\n(files that import these were not checked: after a change of an export, run the project's type check)",
+    );
+  }, 120_000);
+
   test("an edit of a dependency changes the result of an unchanged open file", async () => {
     const { call, path } = setup("single");
     expect((await call({ files: ["src/index.ts", "src/math.ts"] })).text).toBe(
-      "clean: src/index.ts, src/math.ts",
+      "clean: src/index.ts, src/math.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
     const math = path("src/math.ts");
     writeFileSync(math, readFileSync(math, "utf8").replace("a: number, b", "a: string, b"));
@@ -114,12 +149,16 @@ describe("diagnostics on the single-package fixture", () => {
     expect(res.text).toContain("src/index.ts — 1 error");
     expect(res.text).toContain("TS2345");
     writeFileSync(math, readFileSync(math, "utf8").replace("a: string, b", "a: number, b"));
-    expect((await call({ files: ["src/index.ts"] })).text).toBe("clean: src/index.ts");
+    expect((await call({ files: ["src/index.ts"] })).text).toBe(
+      "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
+    );
   }, 60_000);
 
   test("an edit of a dependency groot never opened, then an immediate call", async () => {
     const { call, path } = setup("single");
-    expect((await call({ files: ["src/index.ts"] })).text).toBe("clean: src/index.ts");
+    expect((await call({ files: ["src/index.ts"] })).text).toBe(
+      "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
+    );
     const math = path("src/math.ts");
     const original = readFileSync(math, "utf8");
     writeFileSync(math, original.replace("a: number, b", "a: string, b"));
@@ -127,12 +166,16 @@ describe("diagnostics on the single-package fixture", () => {
     expect(res.text).toContain("src/index.ts — 1 error");
     expect(res.text).toContain("TS2345");
     writeFileSync(math, original);
-    expect((await call({ files: ["src/index.ts"] })).text).toBe("clean: src/index.ts");
+    expect((await call({ files: ["src/index.ts"] })).text).toBe(
+      "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
+    );
   }, 60_000);
 
   test("a file never opened by groot but edited on disk", async () => {
     const { call, path } = setup("single");
-    expect((await call({ files: ["src/index.ts"] })).text).toBe("clean: src/index.ts");
+    expect((await call({ files: ["src/index.ts"] })).text).toBe(
+      "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
+    );
     writeFileSync(path("src/other.ts"), `export const x: number = "s";\n`);
     const res = await call({ files: ["src/other.ts"] });
     expect(res.text).toContain("src/other.ts — 1 error");
@@ -157,7 +200,7 @@ describe("diagnostics on the monorepo fixture", () => {
     const core = path("packages/core/src/index.ts");
     const original = readFileSync(core, "utf8");
     expect((await call({ files: ["packages/app-a/src/index.ts"] })).text).toBe(
-      "clean: packages/app-a/src/index.ts",
+      "clean: packages/app-a/src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
     writeFileSync(core, original.replace("computeTotal(", "computeTotal2("));
     const broken = await call({ files: ["packages/app-a/src/index.ts"] });

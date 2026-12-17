@@ -6,15 +6,23 @@
 ## Requirements
 
 ### Requirement: Input
-`lsp_diagnostics` SHALL take `files` (array of 1 to 20 paths, absolute or relative to the workspace root) and `severity` (`error`, `warning` or `all`; default `warning`, meaning errors and warnings). Duplicate paths SHALL be reported once.
+`lsp_diagnostics` SHALL take `files` (array of 1 or more paths, with no upper limit, absolute or relative to the workspace root) and `severity` (`error`, `warning` or `all`; default `warning`, meaning errors and warnings). Duplicate paths SHALL be reported once.
 
 #### Scenario: Default severity
 - **WHEN** `severity` is omitted
 - **THEN** errors and warnings are listed and info and hints are not
 
 #### Scenario: Too many files
-- **WHEN** `files` has 21 entries or none
+- **WHEN** `files` has 21 entries
+- **THEN** all 21 are checked (there is no upper limit); it is not an input error
+
+#### Scenario: No files
+- **WHEN** `files` is empty
 - **THEN** the result is an input error
+
+#### Scenario: Many files
+- **WHEN** `files` has 300 entries, more than the open-file limit of the server
+- **THEN** every file is checked, and each file's answer is for its content on disk; no file is reported from a document closed before its check
 
 ### Requirement: Output format
 The output SHALL list first, in the given order, every file that has something to report: a file with diagnostics of the chosen severity, a file that failed when every file failed (see "Errors per file"), and a file whose type check did not finish within the wait (it keeps its note). Each such file section SHALL start with `<path> — <counts>` where counts is `N error(s)` and/or `N warning(s)` (and `N info`, `N hint` for `all`), or `not finished` for a file with no diagnostics whose type check did not finish, and be followed by one line per listed diagnostic: `<S> <line>:<col>  <code> <message>`. `S` is `E`, `W`, `I` or `H`. Positions are 1-based. Diagnostics are ordered by severity, then position. Messages are one line. Paths are relative to the working directory (see shell-command "Output and exit codes"). `severity` keeps its meaning: `error` lists errors, `warning` (default) errors and warnings, `all` also info and hints. A file with no diagnostics of the chosen severity is clean.
@@ -132,3 +140,14 @@ Every other file SHALL be checked as before.
 #### Scenario: Source file next to it
 - **WHEN** `groot check src/lib.ts test/a.test.ts` runs and `src/lib.ts` is owned by `tsconfig.json`
 - **THEN** `src/lib.ts` is checked with `tsconfig.json` as before
+
+### Requirement: Importers note
+An answer that is not all failures SHALL end with the note `(files that import these were not checked: after a change of an export, run the project's type check)`, so a `clean` answer never reads as a check of the whole project.
+
+#### Scenario: Clean file
+- **WHEN** `src/a.ts` is clean
+- **THEN** the answer is `clean: src/a.ts`, then the note
+
+#### Scenario: All files failed
+- **WHEN** every asked file is not found
+- **THEN** the answer has no note

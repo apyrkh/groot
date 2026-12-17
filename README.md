@@ -92,7 +92,7 @@ Commands:
 - `groot hover <name> <file>:<line>` - type and docs of a name, also a local
 - `groot outline <file> …` - symbols with line ranges, export marks, test titles; `--exports`: exports only
 - `groot symbols <query>` - symbols by a part of the name
-- `groot check <file> …` - errors and warnings, after an edit (instead of `tsc`)
+- `groot check <file> …` - errors and warnings after an edit, not of importers
 - `groot rename <old> <new> [--dry-run]` - rename the real symbol in every file
 - `groot mv <from> <to> [--dry-run]` - move a file and update every import
 - Output is capped; a cut says how to read the rest: no `| head`.
