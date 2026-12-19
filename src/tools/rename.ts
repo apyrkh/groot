@@ -83,14 +83,16 @@ export const renameTool: ToolSpec = {
     const base = ctx.base(handle.root);
 
     let warmingMs = found.server.warmingMs;
-    let unsearched: readonly UnsearchedFile[] = [];
     const notes = [...found.notes];
     if (warmingMs === undefined && found.symbol !== "") {
       const deps = await ctx.openDependents(handle, found.symbol);
       if (!deps.ready) warmingMs = deps.ms;
       // The walk limit leaves files unread: the unsearched list cannot name them.
       if (deps.walkCapped || (deps.capped && deps.unsearched.length === 0)) notes.push(CAPPED_NOTE);
-      unsearched = deps.unsearched.map((f) => ({ ...f, path: displayPath(base, f.path) }));
+      const unsearched: readonly UnsearchedFile[] = deps.unsearched.map((f) => ({
+        ...f,
+        path: displayPath(base, f.path),
+      }));
       if (unsearched.length > 0 && !dryRun)
         return err(unsearchedRefusal(unsearched, found.symbol, deps.tooMany, ctx.oneShot));
       notes.push(...unsearchedNotes(unsearched, deps.tooMany, ctx.oneShot));

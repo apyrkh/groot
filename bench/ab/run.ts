@@ -444,7 +444,9 @@ function privacyNeedles(): string[] {
   try {
     needles.push(git(repoRoot, ["config", "user.name"]).trim());
     needles.push(git(repoRoot, ["config", "user.email"]).trim());
-  } catch {}
+  } catch {
+    // No git identity configured: nothing to add.
+  }
   needles.push(tmpdir(), realpathSync(tmpdir()));
   return needles.filter(Boolean);
 }

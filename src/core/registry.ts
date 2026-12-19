@@ -278,7 +278,6 @@ export class ProviderRegistry {
       }
       // Started again: its stop is old news.
       this.stops = this.stops.filter((r) => r.key !== key);
-      let made: Entry | undefined;
       const abort = new AbortController();
       const start = ServerHandle.start({
         ...this.deps,
@@ -289,10 +288,10 @@ export class ProviderRegistry {
         ...(extra ? { engines: extra.engines } : {}),
         // Called after an await inside start, so `made` is set by then.
         onEngine: (name) => {
-          if (made) made.engine = name;
+          made.engine = name;
         },
       });
-      made = {
+      const made: Entry = {
         key,
         provider,
         keyRoot,

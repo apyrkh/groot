@@ -149,7 +149,6 @@ export const moveFileTool: ToolSpec = {
 
     const oneShot = ctx.oneShot;
     let warmingMs = server.warmingMs;
-    let unsearched: readonly UnsearchedFile[] = [];
     const notes: string[] = [];
     const name = stem(from);
     if (warmingMs === undefined) {
@@ -164,7 +163,7 @@ export const moveFileTool: ToolSpec = {
       }
       if (!deps.ready) warmingMs = waited;
       if (deps.walkCapped || (deps.capped && deps.unsearched.length === 0)) notes.push(CAPPED_NOTE);
-      unsearched = deps.unsearched.map((f) => ({
+      const unsearched: readonly UnsearchedFile[] = deps.unsearched.map((f) => ({
         ...f,
         path: displayPath(ctx.base(handle.root), f.path),
       }));

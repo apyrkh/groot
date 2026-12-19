@@ -56,7 +56,6 @@ describe("TS nameless implementations", () => {
     expect(member("function f() {\n  return {\n    get() {")).toBe(true);
     expect(member("use({ get: () => 1 });")).toBe(true);
     expect(member("const f = () => ({\n  get() {")).toBe(true);
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: the source holds a template literal
     expect(member("const s = `${a}{`;\nreturn { /* { */ get() {")).toBe(true);
     expect(member("export const nullStore: Store = {\n  get() {")).toBe(false);
     expect(member("export const other = {\n  get: () => 1,")).toBe(false);

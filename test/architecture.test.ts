@@ -21,7 +21,7 @@ function walk(dir: string): string[] {
 }
 
 /** Violations as "file: pattern". Comment-only lines are skipped. */
-export function scan(dirs: string[]): string[] {
+function scan(dirs: string[]): string[] {
   const hits: string[] = [];
   for (const d of dirs) {
     for (const file of walk(join(root, d))) {

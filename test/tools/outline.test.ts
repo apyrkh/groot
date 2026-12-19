@@ -719,7 +719,6 @@ describe("tsOutlineExports", () => {
         "const src = `",
         'export * from "./x";',
         "export { hidden };",
-        // biome-ignore lint/suspicious/noTemplateCurlyInString: the source text of a template
         "${`export const nested = 1;`}",
         "export const stillInside = 1;",
         "`;",

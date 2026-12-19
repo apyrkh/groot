@@ -105,7 +105,9 @@ export function startFakeApi(): FakeApi {
       let body: Json = {};
       try {
         body = (await req.json()) as Json;
-      } catch {}
+      } catch {
+        // Not JSON: keep the empty body.
+      }
       if (url.pathname.endsWith("/count_tokens")) return Response.json({ input_tokens: 100 });
       const messages = (Array.isArray(body.messages) ? body.messages : []) as Json[];
       const tools = (Array.isArray(body.tools) ? body.tools : []).map((t) =>

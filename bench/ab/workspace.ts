@@ -143,13 +143,17 @@ export async function cleanup(ws: Workspace): Promise<number> {
   for (const p of pids) {
     try {
       process.kill(p, "SIGTERM");
-    } catch {}
+    } catch {
+      // Already gone.
+    }
   }
   if (pids.length > 0) await Bun.sleep(2000);
   for (const p of processesIn(ws.base)) {
     try {
       process.kill(p, "SIGKILL");
-    } catch {}
+    } catch {
+      // Already gone.
+    }
   }
   rmSync(ws.base, { recursive: true, force: true });
   return pids.length;

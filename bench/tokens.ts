@@ -36,7 +36,7 @@ function rg(
   regex = false,
 ): [string, string] {
   const args = ["-n", "-w", "--sort", "path", ...extra, regex ? pattern : escapeRe(pattern), path];
-  let out = "";
+  let out: string;
   try {
     out = execFileSync("rg", args, { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
   } catch (e) {
@@ -78,7 +78,7 @@ function readLines(cwd: string, file: string, from: number, to: number): [string
 /** `git grep -n -p -w`: each hit with the line of its enclosing function above it. */
 function gitGrep(cwd: string, name: string, path: string): [string, string] {
   const args = ["grep", "-n", "-p", "-w", name, "--", path];
-  let out = "";
+  let out: string;
   try {
     out = execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
   } catch (e) {
@@ -354,7 +354,7 @@ function rgMany(
 ): [string, string] {
   const args = ["-n", "-H", "-w", "--sort", "path", ...globs.flatMap((g) => ["--glob", g])];
   args.push(escapeRe(pattern), ...paths);
-  let out = "";
+  let out: string;
   try {
     out = execFileSync("rg", args, { cwd, encoding: "utf8", maxBuffer: 1 << 26 });
   } catch (e) {

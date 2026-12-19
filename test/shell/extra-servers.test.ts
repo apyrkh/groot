@@ -68,7 +68,7 @@ function shellOn(installed: boolean) {
 
 /** Pids of CSS Modules servers started from this fixture. */
 function serverPids(dir: string): number[] {
-  let out = "";
+  let out: string;
   try {
     out = execFileSync("pgrep", ["-f", "cssmodules-language-server"], { encoding: "utf8" });
   } catch {
