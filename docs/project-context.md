@@ -788,7 +788,7 @@ Build order. `needs` shows the dependencies. The user confirmed this order on 20
 - The `java-provider` open questions from S7 and S7b in C3 (decided by the product owner on 2026-12-02): the private repo run (anonymous numbers) is not needed for this item and can be run later; Oracle's server is not measured again (jdtls is locked).
 
 Decided on 2026-11-30: version 0.2.1 for the first npm publish; the D3 order as written; jdtls as the Java engine. Changed on 2026-12-02 (the user asked to publish after D3): the first npm publish is 0.3.0, because main has all of D3.
-- Done (0.13.x): lint and format moved from Biome to `bun lint` and `bun fmt` (Bun 1.5). The architecture rules (`no-restricted-imports` for `node:*`, `no-restricted-globals` for `Bun`/`process`, `no-console`, `import/no-nodejs-modules`, with the same per-folder overrides) live in `bunfig.toml`. The reformat commit is in `.git-blame-ignore-revs`.
+- Done (0.13.x): lint and format moved from Biome to `bun lint` and `bun fmt` (Bun 1.5). The architecture rules (`no-restricted-imports` for `node:*`, `no-restricted-globals` for `Bun`/`process`, `no-console`, `import/no-nodejs-modules`, with the same per-folder overrides) live in `bunfig.toml`.
 - The pending points from the C7 results section (see "C7 results (v0.2.0, `release-v0-2`)"). They are not repeated here.
 
 ## D5. v0.4 — adoption and proof (planned 2026-12-02)
