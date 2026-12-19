@@ -14,8 +14,7 @@ export interface ArgSpec {
 }
 
 export type ValidationResult =
-  | { ok: true; value: Record<string, unknown> }
-  | { ok: false; error: string };
+  { ok: true; value: Record<string, unknown> } | { ok: false; error: string };
 
 function typeMatches(type: ArgType, v: unknown): boolean {
   switch (type) {

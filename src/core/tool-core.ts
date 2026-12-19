@@ -323,16 +323,14 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         ...(e.inFlight === 0 ? { idleMs: Math.max(0, Math.round(now - e.lastUsedAt)) } : {}),
       };
     });
-    const stopped = registry.stopped().map(
-      (r): StoppedStatus => ({
-        language: r.provider.id,
-        root: r.keyRoot,
-        ...(r.purpose ? { purpose: r.purpose } : {}),
-        engine: r.engine,
-        ageMs: Math.max(0, Math.round(now - r.at)),
-        reason: r.reason,
-      }),
-    );
+    const stopped = registry.stopped().map((r): StoppedStatus => ({
+      language: r.provider.id,
+      root: r.keyRoot,
+      ...(r.purpose ? { purpose: r.purpose } : {}),
+      engine: r.engine,
+      ageMs: Math.max(0, Math.round(now - r.at)),
+      reason: r.reason,
+    }));
     const home = deps.runtime.getEnv("HOME");
     return {
       version: deps.version ?? "?",

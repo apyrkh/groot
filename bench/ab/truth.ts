@@ -62,7 +62,7 @@ async function answer(line: string): Promise<string> {
 
 let all = await answer(command);
 // More than one page (limit max 200): fetch the rest by offset.
-for (let page = all; ; ) {
+for (let page = all; ;) {
   const next = /→ --offset (\d+)/.exec(page)?.[1];
   if (!next) break;
   page = await answer(`${command} --offset ${next}`);

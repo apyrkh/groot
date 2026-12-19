@@ -2,12 +2,7 @@
 // into run metrics, and checks the start event against the run's arm. No I/O.
 
 export type Arm =
-  | "plain"
-  | "plain+groot"
-  | "rich"
-  | "rich+groot"
-  | "plain+groot+instr"
-  | "rich+groot+instr";
+  "plain" | "plain+groot" | "rich" | "rich+groot" | "plain+groot+instr" | "rich+groot+instr";
 /** The default arms of a campaign. */
 export const ARMS: readonly Arm[] = ["plain", "plain+groot", "rich", "rich+groot"];
 /** Every arm: for validation, the probe and the report. */

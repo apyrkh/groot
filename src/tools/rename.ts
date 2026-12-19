@@ -44,9 +44,7 @@ const message = (e: unknown) =>
 
 type LspRangeLike = { start: LspPos; end: LspPos };
 type PrepareResult =
-  | LspRangeLike
-  | { range: LspRangeLike; placeholder?: string }
-  | { defaultBehavior: boolean };
+  LspRangeLike | { range: LspRangeLike; placeholder?: string } | { defaultBehavior: boolean };
 
 /**
  * The text `prepareRename` says will be renamed: the source text of its range (that is what
