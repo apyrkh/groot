@@ -29,6 +29,12 @@ describe("lint rules", () => {
     expect(res.out).toContain("no-restricted-imports");
   });
 
+  test("bare Node built-in import outside the adapter fails", () => {
+    const res = lint("", 'import fs from "fs";\nexport const a = fs;\n');
+    expect(res.status).not.toBe(0);
+    expect(res.out).toContain("import/no-nodejs-modules");
+  });
+
   test("Bun.* outside the adapter fails", () => {
     const res = lint("", "export const v = Bun.version;\n");
     expect(res.status).not.toBe(0);

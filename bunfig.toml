@@ -2,13 +2,22 @@
 ignorePatterns = ["test/fixtures/"]
 
 [lint.rules]
+"import/no-nodejs-modules" = "error"
 "no-console" = ["error", { allow = ["error", "warn"] }]
-"no-restricted-imports" = ["error", { patterns = [{ group = ["node:*"], message = "Use the runtime adapter in src/runtime/." }] }]
-"no-restricted-globals" = ["error", { name = "Bun", message = "Use the runtime adapter in src/runtime/." }, { name = "process", message = "Use the runtime adapter in src/runtime/." }]
+"no-restricted-imports" = [
+  "error",
+  { patterns = [{ group = ["node:*"], message = "Use the runtime adapter in src/runtime/." }] },
+]
+"no-restricted-globals" = [
+  "error",
+  { name = "Bun", message = "Use the runtime adapter in src/runtime/." },
+  { name = "process", message = "Use the runtime adapter in src/runtime/." },
+]
 
 [[lint.overrides]]
 files = ["src/runtime/**", "test/**", "bench/**"]
 [lint.overrides.rules]
+"import/no-nodejs-modules" = "off"
 "no-restricted-imports" = "off"
 "no-restricted-globals" = "off"
 
