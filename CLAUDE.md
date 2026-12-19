@@ -28,7 +28,7 @@ BMAD is only for the project context and brainstorming (`docs/project-context.md
 These exist after the `scaffold` item:
 
 - `bun install`
-- `bun run verify`: build, typecheck (`bun check`), lint and tests. Run it before every commit.
+- `bun run verify`: build, typecheck (`bun check`), lint (`bun lint`), format check (`bun fmt --check`) and tests. Run it before every commit.
 - `bun check`: typecheck only (Bun's built-in checker). Do not name a script `check`: it would shadow this.
 - `bun run test`: tests in parallel. Plain `bun test` runs them one file at a time.
 

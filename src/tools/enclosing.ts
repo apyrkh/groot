@@ -223,8 +223,7 @@ export function symbolAt(
 const rangeOf = (s: DocumentSymbol): LspRange => s.range ?? s.selectionRange;
 
 export type BodyPick =
-  | { index: number; body: Body; place: Place }
-  | { index?: undefined; none: "symbol" | "library" };
+  { index: number; body: Body; place: Place } | { index?: undefined; none: "symbol" | "library" };
 
 /**
  * The body to print among the targets: the one whose symbol has the most lines (an

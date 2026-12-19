@@ -50,9 +50,7 @@ export function parseUnsearched(text: string): Unsearched {
 
 /** The next step after an answer with `not searched` notes. `left` is the repeat budget, once set. */
 export type NextStep =
-  | { do: "stop" }
-  | { do: "repeat"; left: number }
-  | { do: "rg"; paths: string[]; wide: boolean };
+  { do: "stop" } | { do: "repeat"; left: number } | { do: "rg"; paths: string[]; wide: boolean };
 
 /** Decides what an agent does after an answer: repeat the command, run one `rg -w`, or stop. */
 export function nextStep(u: Unsearched, left: number | undefined): NextStep {

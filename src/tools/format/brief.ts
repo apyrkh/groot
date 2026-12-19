@@ -15,7 +15,7 @@ const RULE = /^([-*_])(?:\s*\1){2,}$/;
  */
 export function splitHover(text: string): { signature: string; doc: string } {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
-  let sig: string[] = [];
+  let sig: string[];
   let rest: string[];
   const open = lines.findIndex((l) => /^\s*(```|~~~)/.test(l));
   if (open >= 0 && lines.slice(0, open).every((l) => l.trim() === "")) {

@@ -21,9 +21,7 @@ export interface ServerStatus {
 
 /** Why a server was stopped (dispose and a replaced failed server are not recorded). */
 export type StopReason =
-  | { kind: "idle" }
-  | { kind: "memory"; budgetBytes: number }
-  | { kind: "cap"; limit: number };
+  { kind: "idle" } | { kind: "memory"; budgetBytes: number } | { kind: "cap"; limit: number };
 
 /** A server stopped for idle time or by the server budget. */
 export interface StoppedStatus {
