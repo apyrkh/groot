@@ -1,5 +1,5 @@
 [typescript]
-string
+(index) classes[string]: string
 [cssmodules]
 /*The card box. */
 .card {
