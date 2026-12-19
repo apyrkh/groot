@@ -42,7 +42,7 @@
     "build": "rm -rf dist && bun run build:js",
     "build:js": "bun build src/groot.ts --target node --outdir dist --packages external",
     "test": "bun test --parallel --path-ignore-patterns='test/fixtures/**'",
-    "verify": "bun run build && bun check && bun lint && bun fmt --check && bun run test",
+    "verify": "bun run build && bun check && bun lint src test bench && bun fmt --check src test bench \"*.json\" && bun run test",
     "prepack": "bun run build"
   },
   "dependencies": {
