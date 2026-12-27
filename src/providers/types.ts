@@ -212,14 +212,31 @@ export interface OutlineSymbol {
   parent?: string | undefined;
 }
 
+/** A 0-based place in a file, with a UTF-16 column, as in LSP. */
+export interface SourcePosition {
+  line: number;
+  character: number;
+}
+export interface SourceRange {
+  start: SourcePosition;
+  end: SourcePosition;
+}
+
+/** A possible export statement (see `LanguageProvider.outlineExports`). */
+export interface ExportStatement {
+  at: SourcePosition;
+  /** The server's ranges around `at`, the smallest first; undefined when it gave none. */
+  ranges?: readonly SourceRange[] | undefined;
+}
+
 /** What a file exports (see `LanguageProvider.outlineExports`). Lines are 0-based. */
 export interface OutlineExports {
-  /** Lines that declare a symbol as exported; true for the default export. */
-  declared: ReadonlyMap<number, boolean>;
+  /** Statements that export what they declare: every top-level symbol named in one is exported. */
+  declared: readonly { range: SourceRange; isDefault: boolean }[];
   /**
    * Names exported by a statement of their own (a list, a default by name, an anonymous default
-   * named `default`), with an alias, the statement's first line, and the entry text to show when
-   * no top-level symbol has the name (an imported name, an expression).
+   * and `export =`, both named as the servers name them), with an alias, the statement's first
+   * line, and the entry text to show for a statement that gives no plain name.
    */
   named: readonly {
     name: string;
@@ -230,8 +247,8 @@ export interface OutlineExports {
   }[];
   /** Statements that export from another file: first and last line, the text after `export`. */
   reexports: readonly { line: number; endLine: number; text: string }[];
-  /** Every line of an export statement (a list, a default by name, a re-export). */
-  statementLines: ReadonlySet<number>;
+  /** Statements that declare nothing (a list, a default by name, a re-export). */
+  statements: readonly SourceRange[];
   /** Exports of the file that this data leaves out, said where it shows no exports. */
   unread?: string;
 }
@@ -392,17 +409,18 @@ export interface LanguageProvider {
    */
   outlineLabel?(symbol: OutlineSymbol): string | null | undefined;
   /**
-   * The head of the interface whose name is on the 1-based `line`: `bodyLine`, the 1-based line
-   * of its body's `{`, and `inherits`, the text between the name and the body (one space for
+   * The head of the interface whose name is on the 1-based `line`: `body`, the place of its body's
+   * `{`, and `inherits`, the text between the name and the body (one space for
    * white space) when the interface inherits members (in TS `<T> extends A, B`). Undefined when
-   * the body is not found near the name. `hover` lists the members of the body only, and says
+   * the body is not found near the name. A server may list the members of a type literal in the
+   * head (`extends Base<{ x: T }>`) as the interface's own: they are left out. `hover` says
    * "own" members with the head when it inherits.
    */
   interfaceHead?(
     lines: readonly string[],
     line: number,
     name: string,
-  ): { bodyLine: number; inherits?: string } | undefined;
+  ): { body: SourcePosition; inherits?: string } | undefined;
   /**
    * The signature of a declaration that starts at `lines[0]`: the count of lines (at most
    * `max`) until the round brackets opened on them are closed, outside strings and comments;
@@ -418,9 +436,18 @@ export interface LanguageProvider {
     readonly label: string;
     /**
      * True for such a target. `lines` are the source lines of the target file, `index` the
-     * 0-based line and `column` the 0-based UTF-16 column of the target's start.
+     * 0-based line and `column` the 0-based UTF-16 column of the target's start. `ranges`: the
+     * server's ranges around the target, the smallest first, when `needsRanges` asked for them;
+     * without them such a target is not called nameless.
      */
-    test(lines: readonly string[], index: number, column: number): boolean;
+    test(
+      lines: readonly string[],
+      index: number,
+      column: number,
+      ranges?: readonly SourceRange[],
+    ): boolean;
+    /** True for a target that `test` can only tell with the ranges around it (a member). */
+    needsRanges(lines: readonly string[], index: number, column: number): boolean;
   };
   /**
    * True when a symbol inside a function body (`parent` is the final label of its direct
@@ -442,14 +469,18 @@ export interface LanguageProvider {
    * `callee`, both as written; undefined when it is not a test call.
    */
   outlineTestCalls?: {
-    find(lines: readonly string[]): { line: number; character: number }[];
+    find(lines: readonly string[]): SourcePosition[];
     name(callee: string, call: string): string | undefined;
   };
   /**
-   * What a file exports, read from its source lines (the servers do not say it): `outline`
-   * marks the exported top-level symbols and lists re-exports as entries of their own.
+   * What a file exports (the servers do not say it): `outline` marks the exported top-level
+   * symbols and lists re-exports as entries of their own. `find` gives the places where an
+   * export statement may start, by text only; `read` decides with the server's ranges there.
    */
-  outlineExports?(lines: readonly string[]): OutlineExports;
+  outlineExports?: {
+    find(lines: readonly string[]): SourcePosition[];
+    read(lines: readonly string[], places: readonly ExportStatement[]): OutlineExports;
+  };
   /**
    * True when the 0-based line `index` is part of an import statement. `symbol_brief` then
    * shows a later use of the file instead of its import.

@@ -9,12 +9,13 @@ import {
   type LspLocationLink,
   locate,
   type Place,
+  placeKey,
   positionArgs,
   staleFiles,
   toLocations,
   toPlace,
 } from "./common";
-import { pickBody, structureBody, symbolSpans } from "./enclosing";
+import { pickBody, placeRanges, structureBody, symbolSpans } from "./enclosing";
 import {
   type DefinitionKind,
   type DefinitionTarget,
@@ -63,8 +64,6 @@ const NO_SUPPORT: Record<DefinitionKind, string | undefined> = {
   type: "this language server has no type definition support; use groot hover",
   implementation: "this language server has no implementation support; use groot refs",
 };
-
-const placeKey = (p: Place) => `${p.path}:${p.line}:${p.column}`;
 
 const byPlace = (a: Place, b: Place) =>
   a.path === b.path ? a.line - b.line || a.column - b.column : a.path < b.path ? -1 : 1;
@@ -174,22 +173,22 @@ export const definitionTool: ToolSpec = {
     const keep = async (all: Place[]): Promise<Place[]> => {
       if (kind !== "implementation" || !rule) return all;
       const lines = new Map<string, readonly string[] | undefined>();
-      const out: Place[] = [];
-      nameless = 0;
       for (const p of all) {
-        if (p.external) {
-          out.push(p);
-          continue;
-        }
-        if (!lines.has(p.path)) {
-          const text = await ctx.readText(p.path);
-          lines.set(p.path, text === undefined ? undefined : splitLines(text));
-        }
-        const src = lines.get(p.path);
-        if (src && rule.test(src, p.line - 1, p.column - 1)) nameless++;
-        else out.push(p);
+        if (p.external || lines.has(p.path)) continue;
+        const text = await ctx.readText(p.path);
+        lines.set(p.path, text === undefined ? undefined : splitLines(text));
       }
-      return out;
+      const members = all.filter((p) => {
+        const src = lines.get(p.path);
+        return src !== undefined && rule.needsRanges(src, p.line - 1, p.column - 1);
+      });
+      const ranges = await placeRanges(ctx, handle, members);
+      const kept = all.filter((p) => {
+        const src = lines.get(p.path);
+        return !(src && rule.test(src, p.line - 1, p.column - 1, ranges.get(placeKey(p))));
+      });
+      nameless = all.length - kept.length;
+      return kept;
     };
     places = await keep(places);
     // Places of every server, merged by place: the language server's first.

@@ -70,9 +70,7 @@ async function interfaceMembers(
     const node = find(toNodes(syms.raw, lines, handle.provider));
     if (!node) return undefined;
     const head = handle.provider.interfaceHead?.(lines, node.line, node.name);
-    // A server may list the members of a type literal in the head (`extends Base<{ x: T }>`)
-    // as children: only those of the body are the interface's own.
-    const own = head ? node.children.filter((m) => m.line >= head.bodyLine) : node.children;
+    const own = node.children;
     if (own.length === 0 && !head?.inherits) return undefined;
     return {
       name: node.name,
