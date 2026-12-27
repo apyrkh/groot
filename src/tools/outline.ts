@@ -7,7 +7,7 @@ import type {
   OutlineSymbol,
   StructureNode,
 } from "../providers/types";
-import type { LspRange } from "./common";
+import { type DocumentSymbol, type LspRange, PLAIN_NAME, type SymbolInformation } from "./common";
 import {
   OUTLINE_MAX_DEPTH,
   type OutlineNode,
@@ -18,22 +18,6 @@ import {
 } from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
 import { unreadTestsNote, withTestCalls } from "./test-calls";
-
-export interface DocumentSymbol {
-  name: string;
-  kind: number;
-  range: LspRange;
-  selectionRange: LspRange;
-  children?: DocumentSymbol[];
-  /** Shown name of a test call that groot added to the server's symbols (see `test-calls.ts`). */
-  test?: string;
-}
-export interface SymbolInformation {
-  name: string;
-  kind: number;
-  containerName?: string;
-  location: { range: LspRange };
-}
 
 /** LSP SymbolKind names. */
 export const SYMBOL_KINDS: Record<number, string> = {
@@ -133,9 +117,6 @@ export function labelLines(lines: readonly string[]): readonly string[] {
   if (!lines.some((l) => l.length > LABEL_LINE_CHARS)) return lines;
   return lines.map((l) => (l.length > LABEL_LINE_CHARS ? l.slice(0, LABEL_LINE_CHARS) : l));
 }
-
-/** A name as written in the source; the server makes up others (`<function>`, `f() callback`). */
-export const PLAIN_NAME = /^[\p{L}\p{N}_$#]+$/u;
 
 const startOf = (s: DocumentSymbol | SymbolInformation) =>
   "location" in s ? s.location.range.start : s.selectionRange.start;

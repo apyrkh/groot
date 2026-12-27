@@ -10,6 +10,7 @@ import {
   type LspLocation,
   type LspLocationLink,
   type Place,
+  placeKey,
   toLocations,
   toPlace,
 } from "./common";
@@ -45,8 +46,6 @@ export async function twinPosition(
     position: { line: found.pos.lspLine, character },
   };
 }
-
-export const placeKey = (p: Place) => `${p.path}:${p.line}:${p.column}`;
 
 /** De-duplicated, sorted by path then position. */
 export function sortPlaces(places: Place[]): Place[] {
@@ -92,7 +91,7 @@ async function definitions(ctx: ToolContext, found: Located): Promise<Place[]> {
 
 /**
  * The reference search shared by `lsp_references` and `symbol_brief`: dependent projects open
- * first (A5 step 3), then asked until the count is stable.
+ * first, then asked until the count is stable.
  *
  * The server's own includeDeclaration=false depends on where it is asked: from a use site or
  * an import it keeps the declaration and may drop other lines. So always ask for everything and

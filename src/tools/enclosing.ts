@@ -4,17 +4,17 @@ import type { ToolContext } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import type { StructureNode } from "../providers/types";
-import type { LspPosition, LspRange, Place } from "./common";
-import type { Body } from "./format/body";
-import type { OutlineNode } from "./format/outline";
 import {
   type DocumentSymbol,
-  HAS_LOCALS,
-  SYMBOL_KINDS,
+  type LspPosition,
+  type LspRange,
+  type Place,
+  placeKey,
   type SymbolInformation,
-  toNodes,
-} from "./outline";
-import { placeKey } from "./ref-search";
+} from "./common";
+import type { Body } from "./format/body";
+import type { OutlineNode } from "./format/outline";
+import { HAS_LOCALS, SYMBOL_KINDS, toNodes } from "./outline";
 
 export type RawSymbol = DocumentSymbol | SymbolInformation;
 

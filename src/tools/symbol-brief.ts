@@ -6,14 +6,17 @@ import type { ToolContext, ToolSpec } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import {
+  type DocumentSymbol,
   isResult,
   type Located,
   type LspPosition,
   type LspRange,
   locate,
   type Place,
+  placeKey,
   positionArgs,
   staleFiles,
+  type SymbolInformation,
 } from "./common";
 import { enclosingNames, pickBody } from "./enclosing";
 import { BRIEF_CALLERS, type BriefCaller, formatBrief, splitHover } from "./format/brief";
@@ -21,8 +24,8 @@ import { MAX_DEFINITIONS } from "./format/definition";
 import type { OutlineNode } from "./format/outline";
 import { clip, identifierAt, lineAt, trailer } from "./format/shared";
 import { hoverText } from "./hover";
-import { type DocumentSymbol, type SymbolInformation, toNodes } from "./outline";
-import { placeKey, searchReferences, twinArg, twinPosition } from "./ref-search";
+import { toNodes } from "./outline";
+import { searchReferences, twinArg, twinPosition } from "./ref-search";
 
 /** LSP SymbolKind File and Module. */
 const FILE = 1;
