@@ -131,6 +131,7 @@ groot runs the language server from your project's `node_modules`. That is as tr
 - [docs/BENCHMARKS.md](docs/BENCHMARKS.md): tokens, latency and limits, measured.
 - [docs/smoke-test.md](docs/smoke-test.md): a manual test on a real project.
 - [docs/project-context.md](docs/project-context.md): decisions and plans.
+- [CHANGELOG.md](CHANGELOG.md): release notes.
 - [CLAUDE.md](CLAUDE.md): agent rules for developing groot (run `/dev` in Claude Code).
 
 ## License

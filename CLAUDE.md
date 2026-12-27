@@ -7,9 +7,9 @@ Low-token code navigation for CLI coding agents, by a real language server. One 
 - **`docs/project-context.md`: what and why.**
   - §1 has the locked decisions.
   - The top names the current build order (D11 now).
-  - Part A has the v0.1 scope (done), with its build order in A8.
-  - Part C has the locked v0.2 scope.
-  - Part B has the roadmap after v0.7: a proposed order, not locked.
+  - Part B has the roadmap: a proposed order, not locked.
+- **`docs/history/`: finished plans and spike results.** Read it only for the reason behind something. A name such as A5 or D9 is a section there; its `README.md` is the index.
+- **`CHANGELOG.md`: release notes.**
 - **`openspec/` (OpenSpec): how, and the state.**
   - Each build-order item is one change, on a branch with the same name.
   - An archived change is a done item.
@@ -43,7 +43,7 @@ These exist after the `scaffold` item:
 - **Tool output:** plain text from pure formatters, locked by golden tests. Never return raw LSP JSON.
 - **Target:** tune for medium and large repos, not tiny ones. Do not add heuristics just to save a few tokens on small outputs (see §1 "Target" in `docs/project-context.md`).
 - **Language details:** only in a `LanguageProvider` or an `Engine`. Never in tool or core code.
-- **Decisions and scope:** do not change a locked decision or the v0.1 scope without the user.
+- **Decisions and scope:** do not change a locked decision or the scope of the current build order without the user.
 - **Branches:** never commit to `main`. All work goes through a pull request.
 
 ## Dogfood

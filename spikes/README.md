@@ -1,6 +1,6 @@
 # Spikes (engine-spikes)
 
-Throwaway scripts that answer S1-S4 from `docs/project-context.md` A7. Not shipped:
+Throwaway scripts that answer S1-S4 from `docs/history/v0.1.md` A7. Not shipped:
 the root `files` list is `["dist"]`, and nothing here is a root dependency.
 Results are raw JSON in `results/`; the summary is in A4 and A7.
 

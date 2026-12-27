@@ -18,7 +18,7 @@ Check the work against its OpenSpec change:
 - all tasks are ticked, and there is no `BLOCKED:` line;
 - every spec scenario has proof in the code or tests;
 - the item's "Done when" in the current build order in `docs/project-context.md` holds;
-- the A5 edge cases that the change touches are handled;
+- the A5 edge cases (`docs/history/v0.1.md`) that the change touches are handled;
 - the `CLAUDE.md` rules hold;
 - the diff stays in scope: nothing from Part B, and no locked decision changed.
 
