@@ -174,6 +174,21 @@ for (const bin of runtimesUnderTest())
       });
     }
 
+    test("the terminal closes during the write: every file is written, groot ends", async () => {
+      const p = project(widgets(300));
+      const proc = Bun.spawn([bin, groot, "rename", "widget", "gadget"], {
+        cwd: p.dir,
+        terminal: { data() {} },
+      });
+      cleanups.push(() => proc.kill("SIGKILL"));
+      await waitFor(() => temps(p.dir).length > 0, realProcessTimeoutMs, "the write");
+      proc.terminal?.close();
+      expect(await proc.exited).toBe(129);
+      expect(holders(p.dir, "widget", "gadget")).toEqual([0, 301]);
+      expect(temps(p.dir)).toEqual([]);
+      expect(existsSync(p.lock)).toBe(false);
+    });
+
     test("SIGINT while mv works: its new folder is gone", async () => {
       const p = project(widgets(3));
       const run = start(p.dir, ["mv", "src/core.ts", "src/new/deep/core.ts"], bin);

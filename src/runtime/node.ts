@@ -328,6 +328,9 @@ export function createNodeRuntime(): Runtime {
       }) as unknown as StderrConsole,
     exit: (code) => process.exit(code),
     onSignal: (cb) => {
+      // Opens the terminal for the answer now: once the terminal is closed (SIGHUP), an open of
+      // it never returns on macOS, and Node opens it at the first use.
+      void process.stdout;
       const handlers = Object.entries(SIGNAL_EXITS).map(
         ([signal, code]) => [signal, () => cb(code)] as const,
       );
