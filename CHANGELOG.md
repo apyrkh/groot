@@ -1,0 +1,185 @@
+# Changelog
+
+Release notes, newest first. Notes before 0.7.0 are in the version files in [docs/history](docs/history/README.md).
+
+## 0.14.0
+
+Table and conditional tests in the outline (D11 item 9), 2026-12-27.
+
+Changed:
+- `outline` lists `test.each`, `it.for`, `describe.each`, `test.skipIf`, `runIf`, `todoIf` and `if`, on both TS engines: `5-14  test.each("doubles $a")`. The range is the whole call with its table. Before, these tests were missing, or shown as `function <function>`.
+- `at` and `grep` name these tests the same way.
+- A test title is cut at 300 characters, not 100.
+- When the language server gives no ranges for such a test, `outline` ends with a note that names the lines.
+- The bundled TypeScript 7 server is 7.1.2 (before: 7.0.2). A project with its own TypeScript 7 still uses that one.
+
+How to move: nothing to do.
+
+## 0.13.0
+
+Small `check`, `def` and `grep` fixes (D11 item 8), 2026-12-17.
+
+Changed:
+- `groot check` takes any number of files (before: at most 20), so a shell glob works.
+- The `check` answer ends with `(files that import these were not checked: after a change of an export, run the project's type check)`. The instructions line says `errors and warnings after an edit, not of importers`.
+- Below TypeScript 7, `check` waits once per batch, not once per file: 20 files take about 2 s, not 11 s.
+- `def --no-body` prints ` (lines a-b)` and the whole signature (at most 10 lines), not only the first line.
+- `grep`: a hit in a one-line top-level statement of a TS/JS file is printed once, under `top level`.
+
+How to move: nothing to do. A test that compares the whole `check` text sees one more line.
+
+## 0.12.0
+
+One rule for the reading commands with a name (D11 item 7), 2026-12-15.
+
+Changed:
+- `refs`, `impl` and `hover` take several names, each with an optional place, like `def` and `brief`: `groot refs FrameCounter hasFrameFlag`. Each name gets the answer of a call with that one name, in order, with one language server start. A failed name prints its error on stderr and the others are still answered (exit 1). Every flag applies to every name.
+- `--offset` with several names is a usage error that names the command used (`groot refs <name> --offset N`).
+- Only `rename` still says that it takes one name.
+- `groot --help` shows the several-names form for `refs`, `impl` and `hover`.
+
+How to move (**breaking**): a bare file name after a name of `refs`, `impl` or `hover` is now a second name, as in `def`. `groot refs load a.ts` answers for `load` and gives `no symbol named "a.ts"; …; for the file, write ./a.ts`. Write `./a.ts`, `src/a.ts` or `a.ts:<line>` for a place. The instructions block is unchanged.
+
+## 0.11.0
+
+Fixes from the first rescan of real use (D11 items 5 and 6), 2026-12-12.
+
+Changed:
+- `outline`: an entry of a symbol that spans several lines shows its range, `10-42  function load`, so an agent can read it with `sed -n` without a guess. One-line entries and names that share a line keep the line alone. This holds for TS, JS, CSS, HTML and JSON.
+- `outline` of CSS: the group of more than 10 custom properties is `4-101  98 custom properties` (before: `98 custom properties (lines 4-101)`).
+- `outline`: an arrow component with typed, destructured props, also with nested brackets or a parameter list over many lines, is labelled `function`, so its parameters, callbacks and plain locals are left out.
+- `outline`: more than 10 properties right under a variable (`const styles = StyleSheet.create({…})`) are one entry, `733-795  24 properties`; `--depth` one larger lists them. Members of interfaces, classes and types are not grouped.
+- `brief` takes several names, each with an optional place, like `def`.
+- `refs`, `impl`, `hover` and `rename` with a second name say that they take one name (before: `file not found`).
+- The instructions block names the `rg -n X a.ts`, then `sed -n` habit, and says that `outline` gives line ranges.
+
+How to move: a script that reads `outline` lines must accept `<line>-<end>` before the entry. Paste the new instructions block (`groot instructions`).
+
+## 0.10.1
+
+One fix, 2026-12-10. The 0.10.0 tarball held `dist/cli.js`, the entry of the MCP server that was removed in 0.9.0. The package ships the whole `dist` folder, the build did not clean it, and an old build left the file in the maintainer's checkout. CI packs from a fresh checkout, so it was not seen.
+
+Fixed:
+- `bun run build` removes `dist` before it builds (the compile step is `build:js`), so a stale file cannot ship. A test (`test/pack.test.ts`) locks the packed file list.
+- README: the line about the old package name names only `groot-mcp` and says nothing else.
+
+How to move: nothing to do. Use 0.10.1 instead of 0.10.0.
+
+## 0.10.0
+
+The first release of `@apyrkh/groot`. It holds everything of 0.9.0, which was built but not published (the MCP server is removed, the package is renamed from `groot-mcp`, TypeScript and JavaScript only; see "Release notes 0.9.0"), plus the changes `trust-fixes` and `fit-habits`, 2026-12-10.
+
+The idea: groot finds the place in code and gives exact line ranges. Read exactly those lines (`sed -n` is fine), not the whole file.
+
+New:
+- `groot at` in a symbol over 80 lines prints windows around the asked lines, with line numbers and `… lines a-b` gaps, instead of a cut that could hide the asked line. A window grows to hold a whole inner block (a local array, an object) of at most 80 lines.
+- `groot outline` marks exported symbols (`export function a`, `export default class E`, `export function c as cc`) and lists re-exports as entries (`export * from "./button"`).
+- `groot outline` takes several files (`groot outline src/*.ts`), with depth 1 and one budget of 300 entry lines; `--exports` shows only what each file exports (CommonJS exports are not read; such a file says so).
+- `groot outline` of a test file lists `describe`, `it`, `test` and the hooks with their titles and ranges (`7-9  it("adds an item")`), at any depth. `at` and `grep` name a test the same way.
+- `groot hover <name>` without a place first says where the name is (`name → file:line`).
+- From `trust-fixes`: in a git worktree without its own install, a symbol is no longer listed twice (the worktree copy and the main checkout's copy); `refs` and `brief` also find the uses that bind to the main checkout's copy, and `rename` refuses with a reason. When the matches of a name are one top-level declaration and its same-named members, `def`, `refs`, `brief` and `hover` answer for the declaration and add one `also members:` line. `groot check` on a test file that only `tsconfig.test.json` includes checks it with that config (typescript-language-server), or says `not checked` (tsgo), instead of false errors. A body is cut only when more than 20 lines would be hidden. `grep` with `\|` and no hits says that `|` is the alternation. `--include`, `--exclude`, `-g` and `--glob` of `grep` get the groot way in the error.
+
+Changed (output):
+- `outline` prints `export` before exported top-level symbols; the servers' own entries on `export { … }` and `export default X;` lines are gone, so both engines print the same text.
+- `outline` of test files lists test entries with ranges and no `function … callback` label.
+- `grep` names the range of the symbol around a hit's symbol: `in method add (lines 9-13)`.
+- `outline` of a folder is an error with a hint to pass its files.
+- The instructions block is new: swaps that remove a guess, the line-range idea, every command, and facts (output is capped, tests are left out of `grep`, `;` chains commands).
+
+How to move:
+- From `groot-mcp` (0.8.1 or older): follow "How to move" of 0.9.0.
+- Put the new block of `groot instructions` into your `AGENTS.md` or `CLAUDE.md` in place of the old one.
+
+## 0.9.0
+
+Built, not published (owner, 2026-12-10): 0.10.0 is the first published version, and it holds all of this.
+
+groot is now one thing: the `groot` shell command. The MCP server is removed, and the package has a new name. Change `shell-only`, 2026-12-10.
+
+Breaking:
+- The MCP server is gone: the `groot-mcp` bin, the MCP tools `groot` and `groot_status`, and `groot instructions --mcp`. Use the `groot` shell command. `groot status` shows the language servers groot found.
+- The package is `@apyrkh/groot` (it was `groot-mcp`). The command name is still `groot`. Every `groot-mcp` text that groot prints now says `groot`.
+- The dependency `@modelcontextprotocol/sdk` is removed.
+
+How to move:
+- Remove the old package: `npm rm -g groot-mcp` (or `bun remove -g groot-mcp`), and install the new one: `npm i -g @apyrkh/groot` (or `bun add -g @apyrkh/groot`).
+- Put the block of `groot instructions` into your `AGENTS.md` or `CLAUDE.md`.
+- Remove the groot MCP entry from your agent (for Claude Code: `claude mcp remove groot`).
+
+Not changed: the command name and every answer. Languages: TypeScript and JavaScript only for now; CSS, HTML and JSON keep their structure commands.
+
+## 0.8.1
+
+One fix after 0.8.0 (PR #115). The default install runs on Node and was not seen to hang; the hang was seen only with Bun as the runtime (`bunx --bun`, or the test suite), on a loaded machine.
+
+Fixed:
+- `refs`, `brief`, `rename` and `mv` could wait without end for the `git` child process that lists the files, when that process ended before groot was listening for its end. groot now sees that the process has already ended and starts it again, up to 3 times; its own time limit ends the wait. The same holds for the `ps` call behind the memory numbers of `groot_status` (#115).
+- An error on the output pipe of that child process no longer can stop groot: it fails only that one read (#115).
+
+## 0.8.0
+
+groot 0.8.0 serves TypeScript and JavaScript, and reads the structure of CSS, HTML and JSON files. Everything since 0.7.0 (PRs #99-#110).
+
+New:
+- `groot status` in the shell: the language servers groot found for this project, and where from. It starts nothing (#99).
+- `outline`, `at` and `grep` for `.css`, `.html`, `.htm`, `.json` and `.jsonc` files, with no language server (tree-sitter, three small grammar files in the package). `outline` lists rules, landmark elements and JSON keys; `at` and `grep` name the rule, element or key path around a hit. Every other command on these files says that groot reads only their structure (#104).
+- `def` and `hover` at a place (`groot def card src/Card.tsx:9`) also ask the CSS Modules language server, when the project has `cssmodules-language-server` (in `node_modules/.bin` or on PATH) and the file imports a style file. groot never installs it. `GROOT_EXTRA_SERVERS=off` turns it off; `groot status` lists it (#106).
+- `refs`, `brief`, `rename` and `mv` add a note when the name or path also appears in `.astro`, `.vue`, `.svelte`, `.mdx` or `.html` files that no server reads, for example `(also 1 text mention in 1 .vue file, not checked)`. These files are never edited (#100).
+- `outline` of a TSX component shows its named handlers, hook values (`const [open, setOpen]`) and hook callbacks (`useEffect() callback`); components wrapped in `memo` or `forwardRef` show them too (#101).
+- `hover` on an interface, or on a value whose type is one interface, lists the members (`4 members of TodoListProps`, up to 30; `N own members of X extends Y` when it extends another type) (#101, #110).
+- `grep <folder>` works in a folder that the scan skips, for example `node_modules/<package>` (#100).
+- `outline` and `at` on CSS, HTML and JSON add a `(parse errors near line N …)` note when the file does not parse (#110).
+
+Changed (output or behaviour):
+- Python and Java support is removed: the providers, their environment variables and the code for them. Their files get the "no provider" answer. The last version with them is 0.7.0 (#105).
+- `grep` prints `-- other files --` before hits in files that are not TypeScript or JavaScript. It was `-- not TS/JS: text only --` (#104).
+- When two servers answer `def` or `hover` at a place, each answer is labelled `[typescript]` or `[cssmodules]`. With one answer there is no label (#106).
+- `impl` leaves out object literals without a name (`return {`, arguments, default values) and says how many it left out. This also holds for `impl <Type.method>` (#100, #110).
+- `refs`, `brief` and `rename` of a local variable of a function no longer print the "text mentions" note (#110).
+- One-shot shell calls stop the language server faster: they wait at most 250 ms for `shutdown` and 350 ms for exit, then kill it. The answer is already printed, and `rename` and `mv` have written their files by then. The MCP server keeps its longer limits (#109).
+- `groot --help`, `groot instructions` and the MCP `instructions` mention CSS, HTML and JSON (#104).
+- `groot status` shows an engine search that failed as `not found` with the reason (#110).
+
+Fixed:
+- A cold shell call on a large repo no longer waits 2 s after the answer when tsgo crashes while it shuts down; the wait ends when the process exits (#109).
+- `grep` and `at` on minified or bundled JavaScript take milliseconds, not 20 s to 2 minutes. A file with a line over 50,000 characters still gets no symbols; `grep` shows its hits with a note (#103).
+- `impl` no longer takes a `{` in a string, template, comment or regex for an object literal (#110).
+- `symbols` labels are read around the name as a whole word (#110).
+
+Upgrade notes:
+- The package has a new runtime dependency, `web-tree-sitter`, and a `grammars/` folder with three `.wasm` files.
+- A script that reads the `grep` separator line must use `-- other files --`.
+
+## 0.7.0
+
+One API (`mcp-sync`). The command line is the API of groot, in a shell and over MCP.
+
+New:
+- The `groot` shell command, installed next to `groot-mcp` by `npm i -g groot-mcp` (or `bun add -g groot-mcp`). It takes a symbol name, with no file or column. When a name has several matches, it prints one ready command per match and exits with code 2; it never picks one. When the name search was cut, it says "at least N" and runs nothing, so `rename` never works from an incomplete list.
+- The commands: `def` (several names in one call, `--no-body`, `--type`), `impl`, `at`, `grep`, `refs`, `hover`, `brief`, `outline`, `symbols`, `check`, `rename`, `mv`, `instructions`. `groot --help` lists every flag.
+- The MCP server takes the same command lines and returns the same text. It has two tools: `groot` (one argument, `command`; it runs every command, `rename` and `mv` included, so it is not marked read-only) and `groot_status`.
+- One instructions block with two forms: `groot instructions` for a shell, `groot instructions --mcp` for the MCP tool. The server sends the MCP form as its `instructions`.
+- Codex CLI works; `codex exec` needs `mcp_servers.groot.default_tools_approval_mode="approve"` (README). This approves writes too.
+
+Changed:
+- Printed paths are relative to the working directory (over MCP: the client's root).
+- Hints are flags (`+3 more → --offset 20`, `--depth 2`, `--snippets`, `--dry-run`); notes name commands (`groot symbols`, `groot check`).
+
+Fixed:
+- A file move no longer fails with tsgo when the server also returns unrelated edits under `node_modules` (#82). The bug is in 0.6.0.
+- References, rename and name lookup in JavaScript projects without a `tsconfig.json` or `jsconfig.json` find every file (#81).
+
+Removed:
+- The 10 typed MCP tools of 0.6.0, with no alias: `lsp_definition`, `lsp_references`, `lsp_hover`, `lsp_diagnostics`, `lsp_rename`, `lsp_move_file`, `lsp_workspace_symbol`, `lsp_fix_imports` (#73), `outline` and `symbol_brief`.
+- The `occurrence` input (use `<file>:<line>:<col>`).
+- The `groot_guide` prompt, the `groot://guide` resource, `skills/groot/SKILL.md` and `skills/groot/agent-instructions.md`.
+
+Frozen:
+- Python and Java stay at their 0.6 level: they still work, through the same commands, with no new features (#76).
+
+Upgrade notes from 0.6.0:
+- The MCP tools are now `groot` and `groot_status`. Allow-lists and instructions that name an old tool must be replaced. The old calls as commands: `lsp_references` → `refs`, `lsp_definition` → `def` (`--type`, or `impl` for implementations), `lsp_hover` → `hover`, `symbol_brief` → `brief`, `lsp_diagnostics` → `check`, `outline` → `outline`, `lsp_workspace_symbol` → `symbols`, `lsp_rename` → `rename`, `lsp_move_file` → `mv`.
+- Symbols are addressed by name; a file and a line are needed only when groot lists several matches.
+- Allowing the `groot` tool allows renames and moves. `--dry-run` previews.
+- Use `groot instructions` or `groot instructions --mcp` in place of `SKILL.md`, the prompt and the resource.
+- The package has a second bin, `groot`. A global install puts it on PATH next to `groot-mcp`.
