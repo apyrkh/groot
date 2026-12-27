@@ -40,4 +40,4 @@ Every test runs the one-shot core or the built command. Tests of the server's be
 
 - [x] 7.1 Version 0.15.0 and the CHANGELOG section `0.15.0` for D12, with this item's changes and how to move (new refusals, lists, exit codes). Verify: `groot --version`, review.
 - [x] 7.2 `docs/project-context.md`: D12 has one version, 0.15.0; item 5 keeps the cancel path of `rename` and `mv`. Verify: review.
-- [ ] 7.3 Run the scratch checks of the reviews again: 20 parallel renames, the 2,001-file rename with each signal, 16,000 uses. Verify: all consistent, times in the pull request; `bun run verify` is green.
+- [x] 7.3 Run the scratch checks of the reviews again: 20 parallel renames, the 2,001-file rename with each signal, 16,000 uses. Verify: all consistent, times in the pull request; `bun run verify` is green.
