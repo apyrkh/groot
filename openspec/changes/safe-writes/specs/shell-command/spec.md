@@ -81,7 +81,7 @@ stdout SHALL carry the answer only. An error SHALL go to stderr, as every line o
 ## ADDED Requirements
 
 ### Requirement: Same name twice in one file
-Declarations with the same name in one file SHALL count as one match only when the language server says that they are one symbol: overloads, merged interfaces, a function with a namespace, a getter with its setter. Otherwise each one is a match, and "Never guess" applies. A type and a value with one name SHALL count as one match for `def` and `rename`, whose answers cover both, and as two for the other commands, whose answers cover one.
+Declarations with the same name in one file SHALL count as one match only when the language server says that they are one symbol: overloads, merged interfaces, a function with a namespace, a getter with its setter. A type and a value with one name, where the server gives both as the definition of either, SHALL count as one match for every command too, never as a list. `def` and `rename` SHALL cover both. `refs`, `brief`, `hover` and `impl` SHALL answer for both declarations, in the order of the file, as for two names in one call, each answer with its place: `<name> → <path>:<line>:<column>` before it, or for `brief` in its own header. An answer with nothing found SHALL still say so in one line. When both answers are the same, it SHALL be printed once, with both places. Any other two declarations are two matches, and "Never guess" applies.
 
 #### Scenario: Two local functions
 - **WHEN** a test file has a function `setup` in each of two `describe` callbacks, and `groot rename setup init` runs
@@ -93,4 +93,16 @@ Declarations with the same name in one file SHALL count as one match only when t
 
 #### Scenario: Type and constant
 - **WHEN** a file has `interface Dual` and `const Dual`
-- **THEN** `groot def Dual` prints both, `groot rename Dual Duo` renames both with all uses, and `groot refs Dual` lists two ready commands
+- **THEN** `groot def Dual` prints both, and `groot rename Dual Duo` renames both with all uses
+
+#### Scenario: References of a type and a value
+- **WHEN** a file has `export const User = z.object({ ... })` and `export type User = z.infer<typeof User>`, both used in another file, and `groot refs User` runs
+- **THEN** the exit code is 0, and stdout has `User → <path>:<line>:<column>` of the constant with its uses, an empty line, and the same for the type; no list is printed
+
+#### Scenario: One half without uses
+- **WHEN** only the type of such a pair is used, and `groot refs User` runs
+- **THEN** both answers are printed, and the one of the constant says `no references found for User at <line>:<column>`
+
+#### Scenario: Static and instance member
+- **WHEN** a class has a static and an instance method `make`, and `groot refs make` runs
+- **THEN** two ready commands are listed, and the exit code is 2

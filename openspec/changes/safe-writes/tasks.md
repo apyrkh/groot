@@ -4,7 +4,7 @@ Every test runs the one-shot core or the built command. Tests of the server's be
 
 ## 1. Failing tests first
 
-- [ ] 1.1 Tests for names: a name in use (each scenario of "New name already in use"), two `setup` in one file, type + constant. Verify: they fail on the current code for the reason in the spec.
+- [ ] 1.1 Tests for names: a name in use (each scenario of "New name already in use"), two `setup` in one file, type + value for every command (both halves used, one half without uses). Verify: they fail on the current code for the reason in the spec.
 - [ ] 1.2 Tests for unread files: a use in a 1.1 MB file of another package, a file and a folder without read permission (skipped for root). Verify: they fail.
 - [ ] 1.3 Tests for `mv`: mock of the moved file, mock in the moved file, index file, same string for a neighbour. Verify: the first three fail.
 - [ ] 1.4 Process tests with the built command: two renames at once, a signal before and during the write (wait for the first changed file, no fixed sleep), SIGKILL and then a second run. Verify: they fail.
@@ -20,7 +20,7 @@ Every test runs the one-shot core or the built command. Tests of the server's be
 
 ## 4. Names
 
-- [ ] 4.1 `workspace-symbol.ts`: group the exact matches of one file by highlight, and by definition for `def` and `rename`; `shell.ts` uses the groups in place of "one per file". Verify: tests of 1.1 for `setup`, overloads, merged interface, type + constant.
+- [ ] 4.1 `workspace-symbol.ts`: group the exact matches of one file by highlight, and join a type and a value by definition; `shell.ts` uses the groups in place of "one per file", and `refs`, `brief`, `hover` and `impl` answer for both halves of a pair. Verify: tests of 1.1 for `setup`, overloads, merged interface, static + instance, type + value with each command.
 - [ ] 4.2 `src/lsp`: give the server texts that are not on disk, for all edited files at once, past the open-file limit, with right versions afterwards. Verify: unit test with the fake server and 60 files.
 - [ ] 4.3 `rename.ts`: the check of references before and after, only when the new name is a word in a source file; refusal and dry-run note. Verify: tests of 1.1; a test that a fresh name sends no extra request; goldens.
 

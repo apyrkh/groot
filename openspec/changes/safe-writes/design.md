@@ -43,7 +43,7 @@ macOS, Node 24.18 and Bun 1.5, both engines: `tsgo` and `typescript-language-ser
 7. **Name in use: refuse, not warn.** The server proves the change of meaning and gave no false alarm in the probe, so a refusal costs nothing in good cases. A warning after the write is too late: the code compiles and does something else. `--dry-run` shows the edits, so the way on by hand stays open. No `--force`: another name is the answer.
 8. **The check runs only when the new name is a word in some source file**, found in the scan that `rename` does anyway. A place can change its meaning only if the name stands there. So a fresh name costs nothing, and the 4-8 s are paid only for a very large rename to a used name. All edited files must be open with their new texts for the check, also past the open-file limit.
 9. **Unread files.** Limit 8 MB, the one of `groot grep`. Over it, a file counts as a use for loading its project, because the server reads files itself. A file or folder that exists but fails to read refuses a real write: the server cannot read it either. The check uses the scan of all source files before the write, so it also sees files of projects that are loaded.
-10. **Same name twice: ask the server only when a file has two declarations of the name.** Highlight decides for all commands; for `def` and `rename` also `definition`, since their answers cover a type and a constant together. For `refs`, `brief`, `hover` and `impl` such a pair is a list.
+10. **Same name twice: ask the server only when a file has two declarations of the name.** Two that share their uses (highlight) are one symbol. Two that do not, but where `definition` at one gives the other one too, are a type and a value with one name (`const User` + `type User`, very common with schema libraries): one match for every command, never a list. `def` and `rename` cover both from one place. `refs`, `brief`, `hover` and `impl` cover one half per place, so the shell asks at both, as for two names in one call, and prints the place before each answer. An answer that is the same for both is printed once. Everything else (two locals, static + instance) is a list.
 11. **`mv` resolves the string, it does not match text.** `"./math"` counts only when it leads to the moved file from the file it is in, so a neighbour with the same name gives no false line. The path rules of TS are a provider hook. groot lists and does not edit: it cannot know what a string is for.
 12. **Many uses:** compute the line starts once per file, find a line by binary search, and join the new text from parts.
 
@@ -51,7 +51,7 @@ macOS, Node 24.18 and Bun 1.5, both engines: `tsgo` and `typescript-language-ser
 
 - Refuse on a name in use (7), with no force flag.
 - Wait 30 s for another write; a lock older than 10 minutes is stale.
-- A type and a constant of one name: one match for `def` and `rename`, a list for the others.
+- A type and a value of one name in one file: one match for every command, two answers where the server answers for one half (decided by the product owner; the first plan had a list for `refs`, `brief`, `hover` and `impl`).
 - The moved file's own mock paths are in scope.
 - One version, 0.15.0, for all of D12, as told by the coordinator. The D12 rule in `docs/project-context.md` says "One version per item"; task 7.2 changes that line.
 
@@ -59,7 +59,7 @@ macOS, Node 24.18 and Bun 1.5, both engines: `tsgo` and `typescript-language-ser
 
 - [A rename adds a method that overrides one of a library's base class, and no workspace file has that name] → not found, since the check does not run. Accepted: rare.
 - [A name in use only in `.vue`, `.astro` or other files no server reads] → not checked. The existing note counts only mentions of the old name.
-- [`refs Dual` for a type + constant pair now needs a second call] → the answer before was incomplete with no note.
+- [`refs Dual` for a type + value pair is longer, and an import line stands in both answers] → the answer before covered one half, with no note.
 - [Two containers on one folder do not see each other's process ids] → the lock looks stale there and does not protect; the snapshot check stays.
 - [An unreadable source file blocks every real rename in the repo] → the refusal names the file; `--dry-run` works.
 - [More projects load because of files over 8 MB, or uses in files of 1-8 MB] → a slower call, not a wrong one.

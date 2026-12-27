@@ -10,7 +10,7 @@ Three reviews of 0.14.0 found that `rename` and `mv` can damage code: they can l
 - **An interrupt never leaves a mix.** SIGINT, SIGTERM or SIGHUP before the write: nothing is written. During the write: groot finishes it, then exits with 128 plus the signal number. After SIGKILL, the next `rename` or `mv` removes the temp files and says that the tree may be mixed.
 - **Files that are not read count.** The size limit goes from 1 MB to 8 MB, a larger file counts as a possible use, and a source file or folder that cannot be read refuses the write.
 - **BREAKING: a rename to a name that is in use is refused** when the language server shows that a place would change its meaning (`limit` → `max` with a parameter `max`). `--dry-run` still shows the edits.
-- **BREAKING: two symbols of one name in one file are listed** (exit 2) instead of taking the first, for every command with a name.
+- **BREAKING: two symbols of one name in one file are listed** (exit 2) instead of taking the first, for every command with a name. A type and a value with one name (`const User` + `type User`) stay one match, and `refs`, `brief`, `hover` and `impl` now answer for both.
 - **`mv` lists relative paths in strings** that the server does not update: `vi.mock("./math")`, `jest.mock`, `require.resolve`, also inside the moved file.
 - **`rename` is fast with many uses in one file**: 16,000 uses took 32 s.
 - Version 0.15.0, one CHANGELOG section for all of D12.
