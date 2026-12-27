@@ -3,10 +3,10 @@ import type { ServerHandle } from "../lsp/server-handle";
 import type { DirListing, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { extname, join, relative } from "./paths";
+import { isGone, readSource } from "./source-text";
 
 export const MAX_DEPENDENT_FILES = 12;
 export const MAX_WALKED_FILES = 50_000;
-export const MAX_FILE_BYTES = 1_000_000;
 const BATCH = 64;
 /** Open documents kept free for the call's own files (the target, the declaration). */
 const OPEN_MARGIN = 2;
@@ -38,6 +38,7 @@ export interface DependentsResult {
 
 export interface UnsearchedFile {
   path: string;
+  /** 0: the file is over the size limit of the scan, so it may use the name. */
   mentions: number;
 }
 
@@ -70,6 +71,8 @@ export interface TreeScan {
    * the scan was asked for `others` and the root is in a git work tree.
    */
   skipped: readonly { path: string; dir: string }[];
+  /** Relative paths of the folders that are there but cannot be read. */
+  unread: readonly string[];
   /** True when the walk limit cut the scan. */
   walkCapped: boolean;
 }
@@ -150,6 +153,7 @@ export async function scanTree(
   const candidates: string[] = []; // relative paths of files with the right extension
   const others: string[] = [];
   const extra: string[] = [];
+  const unread: string[] = [];
   const extraExts = new Set(opts.extensions ?? []);
   let walked = 0;
   let walkCapped = false;
@@ -162,7 +166,10 @@ export async function scanTree(
         level.slice(i, i + BATCH).map((rel) =>
           runtime.readdir(rel === "" ? root : join(root, rel)).then(
             (entries) => ({ rel, entries }),
-            () => ({ rel, entries: [] }),
+            (e: unknown) => {
+              if (!isGone(e)) unread.push(rel);
+              return { rel, entries: [] };
+            },
           ),
         ),
       );
@@ -209,7 +216,7 @@ export async function scanTree(
       if (at >= 0) skipped.push({ path, dir: parts.slice(0, at + 1).join("/") });
     }
 
-  return { projectDirs, candidates, others, extra, skipped, listings, walkCapped };
+  return { projectDirs, candidates, others, extra, skipped, unread, listings, walkCapped };
 }
 
 /**
@@ -263,16 +270,12 @@ export async function openDependents(
   const keyOf = (rel: string) =>
     solo(rel) ? `solo:${rel}` : provider.projectKey(rel, isProjectDir);
 
-  const mentionsIn = async (rel: string): Promise<number> => {
-    const abs = join(root, rel);
-    try {
-      const st = await runtime.stat(abs);
-      if (!st || st.size > MAX_FILE_BYTES) return 0;
-      const text = await runtime.readFile(abs);
-      return text.includes(identifier) ? (text.match(word)?.length ?? 0) : 0;
-    } catch {
-      return 0;
-    }
+  /** Undefined: no use. A file too large to read counts as a use, with 0 known mentions. */
+  const mentionsIn = async (rel: string): Promise<number | undefined> => {
+    const read = await readSource(runtime, join(root, rel));
+    if (!("text" in read)) return read.why === "large" ? 0 : undefined;
+    if (!read.text.includes(identifier)) return undefined;
+    return read.text.match(word)?.length;
   };
 
   const openGroups = new Set<string>();
@@ -284,9 +287,10 @@ export async function openDependents(
   }
   // Open isolated files that use the name must stay open for a complete answer.
   const soloCounts = await Promise.all(openSolo.map(mentionsIn));
-  const keep = openSolo
-    .map((rel, k) => ({ rel, path: rel, mentions: soloCounts[k] ?? 0 }))
-    .filter((f) => f.mentions > 0);
+  const keep = openSolo.flatMap((rel, k) => {
+    const mentions = soloCounts[k];
+    return mentions === undefined ? [] : [{ rel, path: rel, mentions }];
+  });
 
   // Only files of groups with no open document can add a pick, so only those are read.
   // Sorted order plus "first match per group wins" keeps the picks deterministic.
@@ -300,8 +304,8 @@ export async function openDependents(
     const batch = todo.slice(i, i + BATCH).filter((c) => !picks.has(c.key));
     const found = await Promise.all(batch.map(({ rel }) => mentionsIn(rel)));
     batch.forEach((c, k) => {
-      const mentions = found[k] ?? 0;
-      if (mentions > 0 && !picks.has(c.key))
+      const mentions = found[k];
+      if (mentions !== undefined && !picks.has(c.key))
         picks.set(c.key, { rel: c.rel, path: c.rel, mentions });
     });
   }

@@ -1,7 +1,14 @@
 import type { ArgSpec } from "../core/args";
 import type { UnsearchedFile } from "../core/dependents";
 import { ignoredSegment } from "../core/ignored";
-import { loadingRefusal, unsearchedNotes, unsearchedRefusal } from "../core/notes";
+import {
+  filesUnreadNote,
+  filesUnreadRefusal,
+  loadingRefusal,
+  notScannedNote,
+  unsearchedNotes,
+  unsearchedRefusal,
+} from "../core/notes";
 import { isInside, resolve } from "../core/paths";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
@@ -171,6 +178,12 @@ export const renameTool: ToolSpec = {
         positions: planned.files[i]?.positions ?? [],
       })),
     );
+    const shown = (paths: readonly string[]) => paths.map((p) => displayPath(base, p));
+    if (mentions.failed.length > 0) {
+      if (!dryRun) return err(filesUnreadRefusal("rename", shown(mentions.failed), oldName));
+      notes.push(filesUnreadNote(shown(mentions.failed), oldName));
+    }
+    if (mentions.tooLarge.length > 0) notes.push(notScannedNote(shown(mentions.tooLarge)));
     // A local cannot be used by a file no server reads: no note for it, judged at the
     // declaration the rename edits.
     const decl = target.params;

@@ -1,8 +1,9 @@
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
-import { MAX_FILE_BYTES, scanTree, wordRegex } from "./dependents";
+import { scanTree, wordRegex } from "./dependents";
 import { extname, join, relative } from "./paths";
 import { splitLines } from "./position";
+import { readSource } from "./source-text";
 
 const BATCH = 64;
 
@@ -53,7 +54,16 @@ export interface MentionsResult {
   walkCapped: boolean;
   /** Mentions in files that no server reads (`LanguageProvider.textOnlyExtensions`). */
   unread?: UnreadMentions;
+  /** Absolute paths of source files over the size limit, which were not scanned. */
+  tooLarge: readonly string[];
+  /**
+   * Absolute paths of source files and folders that are there but cannot be read: they may use the name, and the server cannot read them either.
+   */
+  failed: readonly string[];
 }
+
+/** What a formatter prints of them; the files that were not read are notes of the caller. */
+export type ShownMentions = Pick<MentionsResult, "lines" | "walkCapped" | "unread">;
 
 /** Text mentions in files that can use the code but that no server reads: counted, not checked. */
 export interface UnreadMentions {
@@ -115,7 +125,7 @@ export interface UnreadSearch {
 /**
  * Lines under `root` that still use `needle` (an identifier as a whole word, or a pattern),
  * outside the places the edit changes. Files: what the provider claims (as the dependents step) plus the edited
- * ones. An unreadable or too large file is skipped; a cancelled call returns no lines.
+ * ones. A file that cannot be read or is too large is named in the result; a cancelled call returns no lines.
  */
 export async function findMentions(
   runtime: Runtime,
@@ -145,25 +155,27 @@ export async function findMentions(
   const skipped = new Set(edited.map((f) => relative(root, f.path)));
   const todo = scan.candidates.filter((rel) => !skipped.has(rel));
   const rest: Mention[] = [];
+  const tooLarge: string[] = [];
+  const failed = scan.unread.map((rel) => join(root, rel));
+  const cancelled = { lines: [], walkCapped: scan.walkCapped, tooLarge: [], failed: [] };
   for (let i = 0; i < todo.length; i += BATCH) {
-    if (signal?.aborted) return { lines: [], walkCapped: scan.walkCapped };
+    if (signal?.aborted) return cancelled;
     const found = await Promise.all(
       todo.slice(i, i + BATCH).map(async (rel) => {
         const path = join(root, rel);
-        try {
-          const st = await runtime.stat(path);
-          if (!st || st.size > MAX_FILE_BYTES) return [];
-          const text = await runtime.readFile(path);
-          if (!text.includes(contains)) return [];
-          return mentionsInText(text, word).map((m) => ({ path, ...m }));
-        } catch {
+        const read = await readSource(runtime, path);
+        if (!("text" in read)) {
+          if (read.why === "large") tooLarge.push(path);
+          else if (read.why === "unread") failed.push(path);
           return [];
         }
+        if (!read.text.includes(contains)) return [];
+        return mentionsInText(read.text, word).map((m) => ({ path, ...m }));
       }),
     );
     for (const ms of found) rest.push(...ms);
   }
-  if (signal?.aborted) return { lines: [], walkCapped: scan.walkCapped };
+  if (signal?.aborted) return cancelled;
   const unread = unreadSearch
     ? await countUnread(
         runtime,
@@ -176,10 +188,12 @@ export async function findMentions(
         unreadSearch.keep,
       )
     : await countUnread(runtime, root, scan.extra, word, contains, scan.walkCapped, signal);
-  if (signal?.aborted) return { lines: [], walkCapped: scan.walkCapped };
+  if (signal?.aborted) return cancelled;
   return {
     lines: [...first.sort(byPathThenLine), ...rest.sort(byPathThenLine)],
     walkCapped: scan.walkCapped,
+    tooLarge: tooLarge.sort(),
+    failed: failed.sort(),
     ...(unread ? { unread } : {}),
   };
 }
@@ -221,17 +235,11 @@ async function countUnread(
     if (signal?.aborted) return undefined;
     const counts = await Promise.all(
       files.slice(i, i + BATCH).map(async (rel) => {
-        try {
-          const path = join(root, rel);
-          const st = await runtime.stat(path);
-          if (!st || st.size > MAX_FILE_BYTES) return 0;
-          const text = await runtime.readFile(path);
-          if (!text.includes(contains)) return 0;
-          const found = mentionsInText(text, word);
-          return keep ? found.filter((m) => keep({ path, ...m })).length : found.length;
-        } catch {
-          return 0;
-        }
+        const path = join(root, rel);
+        const read = await readSource(runtime, path);
+        if (!("text" in read) || !read.text.includes(contains)) return 0;
+        const found = mentionsInText(read.text, word);
+        return keep ? found.filter((m) => keep({ path, ...m })).length : found.length;
       }),
     );
     counts.forEach((n, k) => {

@@ -3,7 +3,14 @@ import { fileArg } from "../core/args";
 import { escapeRegExp, type UnsearchedFile, wordRegex } from "../core/dependents";
 import { ignoredSegment } from "../core/ignored";
 import type { EditRange, Mention, MentionPattern } from "../core/mentions";
-import { loadingRefusal, unsearchedNotes, unsearchedRefusal } from "../core/notes";
+import {
+  filesUnreadNote,
+  filesUnreadRefusal,
+  loadingRefusal,
+  notScannedNote,
+  unsearchedNotes,
+  unsearchedRefusal,
+} from "../core/notes";
 import { basename, dirname, extname, isInside, resolve } from "../core/paths";
 import type { ServerAccess, ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
@@ -381,6 +388,12 @@ async function planAndWrite(
     wide,
   );
   const mentions = near ? { ...found, lines: found.lines.filter(near.keep) } : found;
+  const shown = (paths: readonly string[]) => paths.map((p) => displayPath(base, p));
+  if (found.failed.length > 0) {
+    if (!dryRun) return err(filesUnreadRefusal("move", shown(found.failed), stem(from)));
+    notes.push(filesUnreadNote(shown(found.failed), stem(from)));
+  }
+  if (found.tooLarge.length > 0) notes.push(notScannedNote(shown(found.tooLarge)));
 
   // No edit while other files still name the old path: the server may be behind (just
   // after a move) or blind to those files. Writing would leave them broken, so stop.

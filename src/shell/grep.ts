@@ -4,7 +4,8 @@
 import { SHELL_LOAD } from "../core/budget";
 import { escapeRegExp, MAX_WALKED_FILES } from "../core/dependents";
 import { extname, fromCwd, isInside, relative, resolve } from "../core/paths";
-import { hasLongLine, listTextFiles, MAX_TEXT_FILE_BYTES, readTextFile } from "../core/text-files";
+import { MAX_TEXT_FILE_BYTES } from "../core/source-text";
+import { hasLongLine, listTextFiles, readTextFile } from "../core/text-files";
 import type { LanguageProvider, StructureProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import type { OutlineData } from "../tools/outline";

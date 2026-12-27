@@ -1,4 +1,5 @@
 import { MAX_DEPENDENT_FILES } from "./dependents";
+import { MAX_TEXT_FILE_BYTES } from "./source-text";
 
 /** A word for a ready command, single-quoted when the shell would change it (`$state`, spaces). */
 export const q = (word: string) =>
@@ -34,6 +35,13 @@ export function checkNotFinishedNote(elapsedMs: number): string {
 }
 
 export const MAX_UNSEARCHED_LISTED = 5;
+const MAX_MB = MAX_TEXT_FILE_BYTES / (1024 * 1024);
+
+/** `a, b and 3 more`: at most `MAX_UNSEARCHED_LISTED` of them. */
+function someOf(items: readonly string[]): string {
+  const more = items.length - MAX_UNSEARCHED_LISTED;
+  return `${items.slice(0, MAX_UNSEARCHED_LISTED).join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+}
 
 interface Unsearched {
   path: string;
@@ -58,7 +66,10 @@ export function unsearchedNotes(
 ): string[] {
   if (files.length === 0) return [];
   const shown = files.slice(0, MAX_UNSEARCHED_LISTED);
-  const out = shown.map((f) => `not searched: ${f.path} — ${plural(f.mentions, "mention")}`);
+  const out = shown.map(
+    (f) =>
+      `not searched: ${f.path} — ${f.mentions > 0 ? plural(f.mentions, "mention") : `over ${MAX_MB} MB, not read`}`,
+  );
   const more = files.length - shown.length;
   const repeat =
     oneShot || tooMany ? "" : `repeat the command to load them, ${callsLeft(files.length)}; or `;
@@ -78,9 +89,7 @@ export function unsearchedRefusal(
   oneShot = true,
   op: "rename" | "move" = "rename",
 ): string {
-  const names = files.slice(0, MAX_UNSEARCHED_LISTED).map((f) => f.path);
-  const more = files.length - names.length;
-  const list = `${names.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+  const list = someOf(files.map((f) => f.path));
   const n = files.length;
   const uses = `${plural(n, "file")} use${n === 1 ? "s" : ""} "${symbol}"`;
   const where = tooMany
@@ -98,3 +107,18 @@ export function unsearchedRefusal(
 export function loadingRefusal(op: "rename" | "move", elapsedMs: number, oneShot = true): string {
   return `${op} not started, nothing written: the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s, so the edit could be incomplete. Use --dry-run for the edits known now${oneShot ? "" : ", or repeat the command"}`;
 }
+
+const unread = (paths: readonly string[], name: string) =>
+  `${plural(paths.length, "file")} could not be read and may use "${name}": ${someOf(paths)}`;
+
+/** A rename or move refused because source files or folders cannot be read, by the server neither. */
+export const filesUnreadRefusal = (op: "rename" | "move", paths: readonly string[], name: string) =>
+  `${op} not started, nothing written: ${unread(paths, name)}. Use --dry-run for the edits known now`;
+
+/** The same for a dry run. */
+export const filesUnreadNote = (paths: readonly string[], name: string) =>
+  `(${unread(paths, name)})`;
+
+/** Source files over the size limit, which the search for text mentions left out. */
+export const notScannedNote = (paths: readonly string[]) =>
+  `(not scanned for text mentions, over ${MAX_MB} MB: ${someOf(paths)})`;

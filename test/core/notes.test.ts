@@ -3,7 +3,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   checkNotFinishedNote,
+  filesUnreadNote,
+  filesUnreadRefusal,
   loadingRefusal,
+  notScannedNote,
   unsearchedNotes,
   unsearchedRefusal,
   warmingNote,
@@ -45,6 +48,22 @@ const all = (oneShot: boolean): string[] => [
 describe("notes in a one-shot process", () => {
   test("no note or refusal says repeat or retry", () => {
     for (const text of all(true)) expect(text).not.toMatch(/repeat|retry/i);
+  });
+
+  test("files that were not read: at most 5 paths and a count", () => {
+    const paths = many.map((f) => f.path);
+    expect(filesUnreadRefusal("move", ["a.ts"], "x")).toBe(
+      'move not started, nothing written: 1 file could not be read and may use "x": a.ts. Use --dry-run for the edits known now',
+    );
+    expect(filesUnreadNote(paths, "x")).toBe(
+      '(14 files could not be read and may use "x": m0.ts, m1.ts, m2.ts, m3.ts, m4.ts and 9 more)',
+    );
+    expect(notScannedNote(["a.ts", "b.ts"])).toBe(
+      "(not scanned for text mentions, over 8 MB: a.ts, b.ts)",
+    );
+    expect(unsearchedNotes([{ path: "a.ts", mentions: 0 }], false)[0]).toBe(
+      "not searched: a.ts — over 8 MB, not read",
+    );
   });
 
   test("the texts", () => {

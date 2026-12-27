@@ -15,8 +15,8 @@ Every test runs the one-shot core or the built command. Tests of the server's be
 
 ## 3. Unread and large files
 
-- [ ] 3.1 One 8 MB limit for the scans; a larger file counts as a use in the dependents step and gets a note in the mentions list. Verify: the large-file tests of 1.2 and a unit test over the limit.
-- [ ] 3.2 The tree scan and the mentions scan return what they could not read (a deleted file is not in it); `rename` and `mv` refuse, a dry run adds the note. Verify: the permission tests of 1.2, goldens for both texts.
+- [x] 3.1 One 8 MB limit for the scans; a larger file counts as a use in the dependents step and gets a note in the mentions list. Verify: the large-file tests of 1.2 and a unit test over the limit.
+- [x] 3.2 The tree scan and the mentions scan return what they could not read (a deleted file is not in it); `rename` and `mv` refuse, a dry run adds the note. Verify: the permission tests of 1.2, goldens for both texts.
 
 ## 4. Names
 
