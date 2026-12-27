@@ -250,5 +250,5 @@ export const outlineRest = (count: number, from: string) =>
   `+${count} more file${count === 1 ? "" : "s"} not shown, from ${from}; outline them in another call`;
 export const filesWithoutExports = (count: number) =>
   `(${count} file${count === 1 ? "" : "s"} with no exports)`;
-/** The first line of a hover found by name: where the name is, as `def --no-body` says it. */
-export const hoverPlace = (name: string, place: string) => `${name} → ${place}`;
+/** The first line of a hover found by name, and of each half of a type and a value: where it is. */
+export const namePlace = (name: string, place: string) => `${name} → ${place}`;
