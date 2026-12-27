@@ -26,8 +26,8 @@ function targetsOf(file: string, path: string): string[] {
 }
 
 /** See `LanguageProvider.relativePaths`. */
-export const tsRelativePaths = (line: string, file: string) =>
-  [...line.matchAll(RELATIVE_STRING)].map((m) => {
+export const tsRelativePaths = (text: string, file: string) =>
+  [...text.matchAll(RELATIVE_STRING)].map((m) => {
     const path = m[2] as string;
     const start = m.index + 1;
     return { start, end: start + path.length, targets: targetsOf(file, path) };

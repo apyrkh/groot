@@ -13,7 +13,7 @@ Changed in `rename` and `mv` (D12 item 2):
 - A write is refused when a source file or folder cannot be read; the error names it.
 - Files up to 8 MB are searched for the name (before: 1 MB). A larger one counts as a possible use, so its project is loaded.
 - `mv` lists the relative paths in strings that it does not update, such as `vi.mock("./math")`, also in the moved file.
-- `rename` with 16,000 uses in one file takes about 1 s, not 32 s.
+- `rename` with 16,000 uses in one file takes about 3 s, not 36 s.
 
 Changed in every command with a name:
 - Two symbols of one name in one file (two local `setup` functions, a static and an instance method) are listed. Before, groot took the first.

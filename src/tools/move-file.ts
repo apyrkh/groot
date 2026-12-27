@@ -381,8 +381,8 @@ async function planAndWrite(
   // the moved file, and in the moved file those that led to any source file from the old folder.
   const also: MentionPattern["also"] =
     relativePaths &&
-    ((line, file, isSource) =>
-      relativePaths(line, file).filter(({ targets }) => {
+    ((text, file, isSource) =>
+      relativePaths(text, file).filter(({ targets }) => {
         const target = targets.find((p) => p === from || isSource(p));
         const leaves = file === from && dirname(from) !== dirname(to);
         return target === from || (leaves && target !== undefined);

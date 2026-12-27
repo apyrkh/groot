@@ -36,11 +36,11 @@ export interface MentionPattern {
   /** Plain text every match contains: files without it are not searched. */
   contains: string;
   /**
-   * 0-based ranges in a line of `file` that count too, with their own way to find them (relative
+   * 0-based ranges in a text of `file` (a line, or all of it) that count too, with their own way to find them (relative
    * paths that lead to a file). `isSource` tells if a source file is at an absolute path.
    */
   also?(
-    line: string,
+    text: string,
     file: string,
     isSource: (path: string) => boolean,
   ): { start: number; end: number }[];
@@ -173,7 +173,7 @@ export async function findMentions(
   const alsoIn = (file: string) =>
     typeof needle === "string" || !needle.also
       ? undefined
-      : (line: string) => needle.also?.(line, file, (p) => sources.has(relative(root, p))) ?? [];
+      : (text: string) => needle.also?.(text, file, (p) => sources.has(relative(root, p))) ?? [];
   const first: Mention[] = [];
   for (const f of edited) {
     lookForName(f.before);
@@ -206,7 +206,8 @@ export async function findMentions(
         }
         lookForName(read.text);
         const also = alsoIn(path);
-        if (!also && !read.text.includes(contains)) return [];
+        // Without a hit in the whole text there is no need to look line by line.
+        if (!read.text.includes(contains) && !also?.(read.text).length) return [];
         return mentionsInText(read.text, word, undefined, undefined, also).map((m) => ({
           path,
           ...m,
