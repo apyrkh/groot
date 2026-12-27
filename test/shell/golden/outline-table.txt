@@ -1,0 +1,17 @@
+src/table.test.ts — 15 symbols
+  3-30  describe("price")
+    4-4  test("plain")
+    5-14  test.each("doubles $a")
+    15-21  test.each("adds $a, $b")
+    22-24  test.skipIf("needs a screen")
+    25-27  it.only.each(name + " %d")
+    28-28  test.skipIf("both %d")
+    29-29  test.each("named callback")
+  32-39  describe.each("size %d")
+    33-35  test("fits")
+    36-38  test.each("inner %s")
+  41-43  const source
+  45  const rows
+  47-49  it("a title that is long enough to end past the cut of the servers, which is at about 150 characters, so that the end of it can only come from the source: here")
+  50-50  it("long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title lo…)
+

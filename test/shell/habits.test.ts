@@ -109,17 +109,40 @@ describe("test entries", () => {
     golden("outline-cart", out);
     expect(out).toContain('\n    7-9  it("adds an item")\n');
     expect(out).toContain('\n      17-19  it("works in a function expression")\n');
-    // `.each` and `it.todo` have no entry; a map callback in a test is not one.
-    expect(out).not.toContain("each");
+    expect(out).toContain('\n    28-30  test.each("adds %i")\n');
+    // `it.todo` without a callback has no entry; a map callback in a test is not one.
+    expect(out).not.toContain("todo");
     expect(out).not.toContain("map()");
     const top = await both("outline", "src/cart.test.ts", "--depth", "1");
     expect(top).toContain('  3-35  describe("cart")\n  37-43');
-    expect(top).toContain("+13 nested → --depth 2");
+    expect(top).toContain("+14 nested → --depth 2");
     // A depth asked for to see more (the hint) never hides a test entry.
     expect(await both("outline", "src/cart.test.ts", "--depth", "2")).toBe(out);
     expect(await both("outline", "src/cart.test.ts", "--depth", "3")).toContain(
       '\n      17-19  it("works in a function expression")\n',
     );
+  });
+
+  test("table and conditional tests: the range of the whole call, the same on both engines", async () => {
+    const out = await both("outline", "src/table.test.ts");
+    golden("outline-table", out);
+    expect(out).toContain('\n    5-14  test.each("doubles $a")\n');
+    expect(out).toContain('\n    15-21  test.each("adds $a, $b")\n');
+    expect(out).toContain('\n    22-24  test.skipIf("needs a screen")\n');
+    expect(out).toContain('\n  32-39  describe.each("size %d")\n    33-35  test("fits")\n');
+    for (const no of ["<function>", "property", "in a string", "in a comment"])
+      expect(out).not.toContain(no);
+    // A title past the servers' cut is whole; one past 300 characters is cut.
+    expect(out).toContain('come from the source: here")\n');
+    expect(out).toMatch(/ it\("(long title )+l?[a-z ]*…\)/);
+  });
+
+  test("at and grep name a table test by a line of the table or of the callback", async () => {
+    const at = await both("at", "src/table.test.ts:7", "src/table.test.ts:12");
+    const head = 'test.each("doubles $a") (lines 5-14) in describe("price") (lines 3-30)';
+    expect(at).toContain(head);
+    const grep = await both("grep", "a: 2|a \\* 2", "src/table.test.ts", "--tests");
+    expect(grep).toContain('test.each("doubles $a") (lines 5-14) in describe("price")');
   });
 
   test("at and grep name the enclosing test the same way", async () => {

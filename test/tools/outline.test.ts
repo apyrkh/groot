@@ -8,6 +8,7 @@ import {
   tsOutlineLabel,
   tsOutlineLocal,
   tsOutlineTest,
+  tsOutlineTestCalls,
 } from "../../src/providers/ts/outline";
 import { detectRuntime } from "../../src/runtime";
 import { enclosingSymbol } from "../../src/shell/at";
@@ -19,6 +20,7 @@ import {
   type OutlineNode,
 } from "../../src/tools/format/outline";
 import { type OutlineData, outlineTool } from "../../src/tools/outline";
+import { unreadTestsNote } from "../../src/tools/test-calls";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
 import { copyFixture } from "../fixture-helpers";
@@ -191,6 +193,24 @@ describe("test entries", () => {
     expect(deep).toContain("+1 nested → --depth 3");
   });
 
+  test("tsOutlineTestCalls: places by text, names from the call's text", () => {
+    const { find, name } = tsOutlineTestCalls;
+    expect(
+      find(["it.only.each([1])", "x.test.each([1])", "test.eachRow()", "  latest.each(1)"]),
+    ).toEqual([{ line: 0, character: 0 }]);
+    const named = (callee: string, args: string) => name(callee, `${callee}${args}`);
+    expect(named("test.each([1, 2])", '("n, %d", (n) => {})')).toBe('test.each("n, %d")');
+    expect(named("test.each`a\n${1}`", '("t", fn)')).toBe('test.each("t")');
+    expect(named("it.for<{ a: 1 }>(rows)", "(\n  'own line',\n  fn,\n)")).toBe(
+      "it.for('own line')",
+    );
+    expect(named("describe.skipIf(ci)", '(name + " x", fn)')).toBe('describe.skipIf(name + " x")');
+    expect(named("test.if(a)", '(\n  "a" +\n  b, fn)')).toBe("test.if(…)");
+    // The call that makes the test function, and a call without a callback, are not tests.
+    expect(named("test.each", "([1, 2])")).toBeUndefined();
+    expect(named("test.each(rows)", '("only a title")')).toBeUndefined();
+  });
+
   test("tsOutlineTest: the shown name from the server's callback name, the same for both engines", () => {
     const sym = (name: string, line = "") => ({ kind: 12, name, line, lines: [line], index: 0 });
     expect(tsOutlineTest(sym('it("adds an item") callback'))).toBe('it("adds an item")');
@@ -204,11 +224,17 @@ describe("test entries", () => {
     // A comma inside a string is not the end of the first argument.
     expect(tsOutlineTest(sym("it() callback", '  it("x, " + y, () => {'))).toBe('it("x, " + y)');
     const title = `"${"t".repeat(158)}"`;
-    const cut = `it(${title.slice(0, 100)}…)`;
+    const source = `  it(${title}, () => {`;
     // tsgo cuts the name and drops its end; typescript-language-server keeps `) callback`.
-    expect(tsOutlineTest(sym(`it(${title.slice(0, 140)}...`))).toBe(cut);
-    expect(tsOutlineTest(sym(`it(${title.slice(0, 140)}...) callback`))).toBe(cut);
-    expect(tsOutlineTest(sym(`it(${title}) callback`))).toBe(cut);
+    expect(tsOutlineTest(sym(`it(${title.slice(0, 140)}...`, source))).toBe(`it(${title})`);
+    expect(tsOutlineTest(sym(`it(${title.slice(0, 140)}...) callback`, source))).toBe(
+      `it(${title})`,
+    );
+    expect(tsOutlineTest(sym(`it(${title}) ca...`))).toBe(`it(${title})`);
+    // Not found in the source: the server's part of it, marked as cut.
+    expect(tsOutlineTest(sym('it("abc...'))).toBe('it("abc…)');
+    const long = `"${"t".repeat(338)}"`;
+    expect(tsOutlineTest(sym(`it(${long}) callback`))).toBe(`it(${long.slice(0, 300)}…)`);
     for (const other of ["<function>", "items.map() callback", "useEffect() callback", "iterate"])
       expect(tsOutlineTest(sym(other))).toBeUndefined();
   });
@@ -622,6 +648,70 @@ describe("outline with the fake server", () => {
       documentSymbol: [info("b", 12, 2), info("a", 5, 0), info("m", 6, 1, "a")],
     });
     expect(res.text).toBe("a.fake — 3 symbols\n  1  class a\n  2  method a.m\n  3  function b");
+  });
+
+  test("test calls the server does not name: placed by its ranges; none asked or a failure keeps its symbols", async () => {
+    const at = (line: number, from: number, to: number, endLine = line) => ({
+      start: { line, character: from },
+      end: { line: endLine, character: to },
+    });
+    const sym = (name: string, r: object, children: unknown[] = []) => ({
+      name,
+      kind: 12,
+      range: r,
+      selectionRange: r,
+      children,
+    });
+    const documentSymbol = [
+      sym("group", at(0, 0, 1, 3), [
+        sym("inTable", at(1, 2, 3)),
+        sym("<anonymous>", at(1, 6, 1, 2), [sym("kept", at(2, 0, 1))]),
+      ]),
+    ];
+    const selectionRange = [
+      { range: at(1, 0, 4), parent: { range: at(1, 0, 1, 2) } },
+      { range: at(1, 1, 2) },
+    ];
+    const outline = async (scenario: Scenario, places = 2) => {
+      env = makeEnv({ diagnosticsMs: 0, documentSymbol, ...scenario }, { quietMs: 50 });
+      env.file("a.fake", "{\ncall(x)\n}\n}\n");
+      env.file("fake.root", "");
+      const core = createToolCore({
+        runtime: env.runtime,
+        logger: env.logger,
+        providers: [
+          {
+            ...env.provider,
+            outlineTestCalls: {
+              find: () => Array.from({ length: places }, () => ({ line: 1, character: 0 })),
+              name: (callee, call) => `T(${callee}|${call.replace("\n", "/")})`,
+            },
+          },
+        ],
+        tools: [outlineTool],
+      });
+      cleanups.push(() => core.dispose());
+      const res = await core.run("outline", { file: "a.fake", depth: 4 }, { root: env.root });
+      return res.text;
+    };
+    expect(await outline({ selectionRange })).toBe(
+      "a.fake — 3 symbols\n  1-4  function group\n    2-3  T(call|call(x)/})\n      3  function kept",
+    );
+    // No place in the text: the ranges are not asked for (this answer would add an entry).
+    const plain = await outline({ selectionRange }, 0);
+    expect(plain).not.toContain("T(");
+    expect(plain).toContain("function inTable");
+    // No answer is said: a missing test must not look like no test.
+    const note =
+      "\n(tests may be missing, see line 2: the language server gave no ranges for them)";
+    expect(await outline({})).toBe(plain + note);
+    expect(await outline({ selectionRange: "error" })).toBe(plain + note);
+    expect(await outline({ selectionRange: null })).toBe(plain + note);
+  });
+
+  test("the note on missing tests names at most 10 lines", () => {
+    expect(unreadTestsNote([3, 8])).toContain("see lines 3, 8:");
+    expect(unreadTestsNote(Array.from({ length: 12 }, (_, i) => i + 1))).toContain("9, 10, …:");
   });
 
   test("an empty answer", async () => {

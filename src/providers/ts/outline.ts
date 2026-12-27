@@ -319,21 +319,19 @@ const TEST_CALL = new RegExp(String.raw`^${TEST_CALLEE}\((.*)\) callback$`, "s")
 /** A name the server cut (a long title): tsgo drops the end, `it("long tit...`. */
 const TEST_CALL_CUT = new RegExp(String.raw`^${TEST_CALLEE}\((.*)\.\.\.\)?$`, "s");
 const TEST_HOOK = /^(beforeAll|beforeEach|afterAll|afterEach)\(\) callback$/;
-/** Most characters of a test title that the outline shows; the servers cut at about 150. */
-const TEST_TITLE_MAX = 100;
+/** Most characters of a test title that the outline shows. */
+const TEST_TITLE_MAX = 300;
+/** A call that makes a test function: `test.each(rows)("title", fn)`, `it.skipIf(slow)(…)`. */
+const TEST_MAKER = String.raw`${TEST_CALLEE}\.(each|for|skipIf|runIf|todoIf|if)(?![\w$])`;
+const TEST_MAKER_PLACE = new RegExp(String.raw`(?<![\w$.])${TEST_MAKER}`, "g");
+const TEST_MAKER_START = new RegExp(`^${TEST_MAKER}`);
 
-/**
- * The first argument of the call `callee(` on the line, when the callback starts on that line
- * too (`it(name + " x", () => {`); undefined when it is not all on one line.
- */
-function firstArgument(line: string, callee: string): string | undefined {
-  const at = line.search(new RegExp(`(?<![\\w$.])${escapeRegExp(callee)}\\s*\\(`));
-  if (at < 0) return undefined;
+/** The argument that starts at `start`, up to its comma; undefined when no comma ends it. */
+function argumentAt(text: string, start: number): { text: string; end: number } | undefined {
   let depth = 0;
   let quote = "";
-  const start = line.indexOf("(", at + callee.length) + 1;
-  for (let c = start; c < line.length; c++) {
-    const ch = line[c] as string;
+  for (let c = start; c < text.length; c++) {
+    const ch = text[c] as string;
     // A comma or a bracket inside a string is not the end of the argument.
     if (quote) {
       if (ch === "\\") c++;
@@ -344,19 +342,52 @@ function firstArgument(line: string, callee: string): string | undefined {
     else if ("([{".includes(ch)) depth++;
     else if (")]}".includes(ch)) depth--;
     if (depth < 0) return undefined;
-    if (ch === "," && depth === 0) {
-      const rest = line.slice(c + 1);
-      return /=>|\bfunction\b/.test(rest) ? line.slice(start, c).trim() : undefined;
-    }
+    if (ch === "," && depth === 0) return { text: text.slice(start, c).trim(), end: c };
   }
   return undefined;
+}
+
+/**
+ * The first argument of the call `callee(` on the line, when the callback starts on that line
+ * too (`it(name + " x", () => {`); undefined when it is not all on one line.
+ */
+function firstArgument(line: string, callee: string): string | undefined {
+  const at = line.search(new RegExp(`(?<![\\w$.])${escapeRegExp(callee)}\\s*\\(`));
+  if (at < 0) return undefined;
+  const arg = argumentAt(line, line.indexOf("(", at + callee.length) + 1);
+  return arg && /=>|\bfunction\b/.test(line.slice(arg.end + 1)) ? arg.text : undefined;
+}
+
+/** A whole string literal, also one over several lines. */
+const STRING_LITERAL = /^(["'`])(?:\\[\s\S]|(?!\1)[^\\])*\1/;
+/** Lines above the callback where the title of its call is looked for. */
+const TITLE_LINES_ABOVE = 5;
+/** Characters of a cut title that find it in the source. */
+const TITLE_KEY_CHARS = 60;
+
+/** The whole title that the server cut, from the source at or above the callback's line. */
+function uncutTitle(sym: OutlineSymbol, cut: string): string | undefined {
+  const key = (cut.split("\n")[0] as string).slice(0, TITLE_KEY_CHARS);
+  for (let i = sym.index; i >= Math.max(0, sym.index - TITLE_LINES_ABOVE); i--) {
+    const at = (sym.lines[i] ?? "").lastIndexOf(key);
+    if (at < 0) continue;
+    const text = [sym.lines[i]?.slice(at), ...sym.lines.slice(i + 1, sym.index + 1)].join("\n");
+    return STRING_LITERAL.exec(text)?.[0];
+  }
+  return undefined;
+}
+
+/** A title on one line, at most `TEST_TITLE_MAX` characters. */
+function shownTitle(title: string): string {
+  const line = title.replace(/\s*\n\s*/g, " ");
+  return line.length > TEST_TITLE_MAX ? `${line.slice(0, TEST_TITLE_MAX)}…` : line;
 }
 
 /**
  * The shown name of a test entry: a callback that the server names after a test call
  * (`it("adds an item") callback` becomes `it("adds an item")`), or after a hook (`beforeEach()`).
  * A title the server leaves out (computed) is read from the call's line when it can be, else
- * `…`. The title is cut at `TEST_TITLE_MAX` characters, so the servers' own cuts never show.
+ * `…`. A title the server cut is read from the source.
  */
 export function tsOutlineTest(sym: OutlineSymbol): string | undefined {
   const hook = TEST_HOOK.exec(sym.name);
@@ -366,9 +397,29 @@ export function tsOutlineTest(sym: OutlineSymbol): string | undefined {
   const callee = m[1] as string;
   let title = m[2] as string;
   if (title === "") title = firstArgument(sym.line, callee) ?? "…";
-  if (title.length > TEST_TITLE_MAX) title = `${title.slice(0, TEST_TITLE_MAX)}…`;
-  return `${callee}(${title})`;
+  // tsgo can cut after the title too: `it("title") ca...`.
+  else if (/^["'`]/.test(title) && STRING_LITERAL.exec(title)?.[0] !== title)
+    title = STRING_LITERAL.exec(title)?.[0] ?? uncutTitle(sym, title) ?? `${title}…`;
+  return `${callee}(${shownTitle(title)})`;
 }
+
+/** Table and conditional tests: the servers give their callbacks no name, or no symbol. */
+export const tsOutlineTestCalls = {
+  find: (lines: readonly string[]) =>
+    lines.flatMap((text, line) =>
+      [...text.matchAll(TEST_MAKER_PLACE)].map((m) => ({ line, character: m.index })),
+    ),
+  name(callee: string, call: string): string | undefined {
+    // `test.each(rows)` itself is a call too; the test call is the one on its result.
+    const m = /[)`]$/.test(callee) ? TEST_MAKER_START.exec(callee) : null;
+    const open = m ? /^\s*\(\s*/.exec(call.slice(callee.length)) : null;
+    if (!m || !open) return undefined;
+    const title = argumentAt(call, callee.length + open[0].length)?.text;
+    if (title === undefined) return undefined;
+    const oneLine = !title.includes("\n") || STRING_LITERAL.exec(title)?.[0] === title;
+    return `${m[0]}(${oneLine ? shownTitle(title) : "…"})`;
+  },
+};
 
 /**
  * `export` before a declaration keyword and a name (`export default async function f`), or
