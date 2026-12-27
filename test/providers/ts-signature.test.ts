@@ -26,6 +26,19 @@ describe("TS signature lines", () => {
     ].join("\n");
     expect(lines(src)).toEqual({ count: 5, open: false });
   });
+  test("brackets in regex literals do not count; a division starts none", () => {
+    expect(lines("function parse(re = /[(]/, n = 1) {\n  return re;\n}")).toEqual({
+      count: 1,
+      open: false,
+    });
+    expect(lines("const half = (a = b / 2, c = '(', d = e / 4) => {\n  a;\n}")).toEqual({
+      count: 1,
+      open: false,
+    });
+  });
+  test("a value over several lines ends the signature at its first line", () => {
+    expect(lines("const text = `\n(\n`;")).toEqual({ count: 1, open: false });
+  });
   test("still open after the maximum", () => {
     const src = ["f(", ...Array.from({ length: 12 }, () => "  a,"), ")"].join("\n");
     expect(lines(src)).toEqual({ count: 10, open: true });
