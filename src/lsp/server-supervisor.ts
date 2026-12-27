@@ -23,7 +23,7 @@ export interface SupervisorTimeouts {
   requestMs: number;
   /**
    * A crash counts as "the second one" only if the previous crash was less than this long
-   * ago. The A5 rule (restart once, fail on the second crash) is read as two crashes close
+   * ago. The crash rule (restart once, fail on the second crash) means two crashes close
    * together: a server that ran healthy for this long may be restarted again. 0 turns the
    * reset off (the old behavior: two crashes in one session are final). A crash loop still
    * stops at the second crash.

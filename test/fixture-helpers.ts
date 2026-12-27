@@ -12,9 +12,8 @@ import { dirname, join } from "node:path";
 import { root } from "./helpers";
 
 /**
- * Per-test timeout for tests that run a real compiler or language server. The 5 s default is
- * too short on a loaded 2-vCPU CI machine under `bun test --parallel`. Bun cannot set it in
- * bunfig, so such a test file calls `setDefaultTimeout(realProcessTimeoutMs)` once at the top.
+ * Limit for one child process that a test starts (a real compiler, a language server, `groot`).
+ * The limit of a whole test is `--timeout` in the `test` script and in ci.yml: bunfig cannot set it.
  */
 export const realProcessTimeoutMs = 60_000;
 

@@ -10,4 +10,4 @@ x → src/f4.ts:5:1
   decl4
 +2 more → --offset 5
 (resolved at line 2)
-(the language server was still loading after 15.0 s; the answer may be incomplete; repeat the command)
+(the language server was still loading after 15.0 s; the answer may be incomplete)

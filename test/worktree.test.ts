@@ -1,14 +1,12 @@
 // A git worktree inside the main checkout, with no install of its own: the language server
 // loads the workspace package twice. One symbol is one match, `refs` finds the uses that bind
 // to the main checkout's copy, and `rename` refuses only for such a symbol.
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { realProcessTimeoutMs, worktreeFixture } from "./fixture-helpers";
 import { buildCli, root } from "./helpers";
-
-setDefaultTimeout(realProcessTimeoutMs);
 
 const groot = join(root, "dist/groot.js");
 

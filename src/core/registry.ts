@@ -244,7 +244,7 @@ export class ProviderRegistry {
     let entry = this.entries.get(key);
     if (entry?.handle?.status === "failed") {
       const failed = entry.handle;
-      // A5: the first call after a second crash gets the error with the stderr lines.
+      // The first call after a second crash gets the error with the stderr lines.
       if (!failed.failureReported && !entry.failureReturned) {
         entry.failureReturned = true;
         throw new Error(failed.failureMessage);

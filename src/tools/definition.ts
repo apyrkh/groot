@@ -149,7 +149,7 @@ export const definitionTool: ToolSpec = {
         .slice(0, MAX_USE_SITES)
         .map((s) => s.site);
     };
-    // Implementations in other projects need those projects loaded first (A5 step 3), like
+    // Implementations in other projects need those projects loaded first, like
     // references. Skipped when the server already hit its readiness cap.
     let warmingMs = found.server.warmingMs;
     let opened = 0;

@@ -14,7 +14,7 @@ import type { Lease, ProviderRegistry } from "./registry";
 
 /**
  * The time an extra server gets for its start (with the first open of the file), and again for
- * each request. Missed: it is killed and its answer left out. See design.md of `extra-servers`.
+ * each request. Missed: it is killed and its answer left out.
  */
 export const EXTRA_DEADLINE_MS = 1000;
 

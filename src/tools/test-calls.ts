@@ -2,8 +2,13 @@
 // condition), added to its document symbols with the exact ranges the server gives.
 import type { ToolContext } from "../core/tool-core";
 import type { ServerHandle } from "../lsp/server-handle";
-import type { LspPosition, LspRange } from "./common";
-import { type DocumentSymbol, PLAIN_NAME, type SymbolInformation } from "./outline";
+import {
+  type DocumentSymbol,
+  type LspPosition,
+  type LspRange,
+  PLAIN_NAME,
+  type SymbolInformation,
+} from "./common";
 
 interface SelectionRange {
   range: LspRange;

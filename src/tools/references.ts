@@ -2,11 +2,11 @@ import type { ArgSpec } from "../core/args";
 import { unreadNote } from "../core/mentions";
 import { unsearchedNotes } from "../core/notes";
 import type { ToolSpec } from "../core/tool-core";
-import { isResult, locate, type Place, positionArgs, staleFiles } from "./common";
+import { isResult, locate, type Place, placeKey, positionArgs, staleFiles } from "./common";
 import { enclosingNames } from "./enclosing";
 import { formatReferences, type RefItem } from "./format/references";
 import { displayPath, lineAt, trailer } from "./format/shared";
-import { placeKey, searchReferences, twinArg, twinPosition } from "./ref-search";
+import { searchReferences, twinArg, twinPosition } from "./ref-search";
 
 export const DEFAULT_LIMIT = 100;
 /** Auto snippets: on when the total reference count is at most this. */

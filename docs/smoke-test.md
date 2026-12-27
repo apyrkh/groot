@@ -40,4 +40,4 @@ ps aux | grep -iE "language-server|tsserver|tsgo|groot" | grep -v grep
 
 ## Result
 
-Write the outcome (repos by kind, not by name; what worked; what failed) in `docs/project-context.md` under the current build order. Turn real bugs into small fixes.
+Write the outcome (repos by kind, not by name; what worked; what failed) in the pull request of the release. Turn real bugs into small fixes.

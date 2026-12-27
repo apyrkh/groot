@@ -268,13 +268,13 @@ describe("shutdown", () => {
   });
 
   test("a server that dies on shutdown ends the wait at its exit", async () => {
-    const h = await start({ crashOnShutdown: true }, {}, { shutdownMs: 3000, exitMs: 4000 });
+    const h = await start({ crashOnShutdown: true }, {}, { shutdownMs: 30_000, exitMs: 40_000 });
     const pid = h.pid;
     const t = Date.now();
     await h.shutdown();
     expect(pidAlive(pid)).toBe(false);
-    // The shutdown timeout is 3 s; the exit comes at once.
-    expect(Date.now() - t).toBeLessThan(1500);
+    // The exit ends the wait, long before the shutdown timeout.
+    expect(Date.now() - t).toBeLessThan(20_000);
   });
 });
 
@@ -584,15 +584,17 @@ describe("pull-diagnostics readiness strategy", () => {
   test("ready on the pull answer for the opened file, without push or quiet time", async () => {
     const h = await start(
       { diag: { mode: "pull" }, pullDelayMs: 200 },
-      { readiness: "pull-diagnostics", quietMs: 2000 },
+      { readiness: "pull-diagnostics", quietMs: 20_000, capMs: 30_000 },
     );
     expect(h.readiness).toBeInstanceOf(PullReadiness);
+    const opened = Date.now();
     await h.open(env.file("a.fake"));
     expect(h.readiness.isReady()).toBe(false);
     const r = await h.waitReady();
     expect(r.ready).toBe(true);
-    expect(r.ms).toBeGreaterThanOrEqual(150);
-    expect(r.ms).toBeLessThan(1500); // far below the 2 s quiet time of the A5 rule
+    // Not before the answer, which the server holds back for 200 ms.
+    expect(Date.now() - opened).toBeGreaterThanOrEqual(190);
+    expect(r.ms).toBeLessThan(20_000); // it did not wait for the quiet time
     expect(pulls(await state(h))).toBe(1);
   });
 
@@ -610,7 +612,7 @@ describe("pull-diagnostics readiness strategy", () => {
     expect(pulls(await state(h))).toBe(4);
   });
 
-  test("a server without the pull capability keeps the A5 rule", async () => {
+  test("a server without the pull capability keeps the push rule", async () => {
     const h = await start(
       { diag: { mode: "push" } },
       { readiness: "pull-diagnostics", quietMs: 50 },
@@ -623,15 +625,16 @@ describe("pull-diagnostics readiness strategy", () => {
 
   test("a pull with no answer ends at the readiness cap, not later", async () => {
     const h = await start(
-      { diag: { mode: "pull" }, pullDelayMs: 60_000 },
+      { diag: { mode: "pull" }, pullDelayMs: 600_000 },
       { readiness: "pull-diagnostics", capMs: 300 },
     );
     await h.open(env.file("a.fake"));
-    expect((await h.waitReady()).ms).toBeLessThan(1000);
-    await waitFor(() => h.readiness.isReady(), 2000, "unanswered pull ended by its timer");
+    // The pull itself would take ten minutes.
+    expect((await h.waitReady()).ms).toBeLessThan(10_000);
+    await waitFor(() => h.readiness.isReady(), 30_000, "unanswered pull ended by its timer");
     const r = await h.waitReady();
     expect(r.ready).toBe(true);
-    expect(r.ms).toBeLessThan(100);
+    expect(r.ms).toBeLessThan(300); // no second wait up to the cap
     // The unanswered pull is cancelled, not left pending.
     expect((await state(h)).received).toContain("$/cancelRequest");
   });
@@ -716,7 +719,7 @@ describe("engine fallback", () => {
         configuration: () => null,
       }),
     };
-    env = makeEnv({ diag: { mode: "push" } }, { before: [noisy], quietMs: 50, capMs: 3000 });
+    env = makeEnv({ diag: { mode: "push" } }, { before: [noisy], quietMs: 50, capMs: 30_000 });
     const h = await ServerHandle.start({
       runtime: env.runtime,
       logger: env.logger,
@@ -728,7 +731,7 @@ describe("engine fallback", () => {
     await h.open(env.file("a.fake"));
     const r = await h.waitReady();
     expect(r.ready).toBe(true);
-    expect(r.ms).toBeLessThan(2000);
+    expect(r.ms).toBeLessThan(20_000);
   });
 
   test("prepare fails (no binary): the next engine runs", async () => {

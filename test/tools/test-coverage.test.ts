@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { SHELL_LOAD } from "../../src/core/budget";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
@@ -12,6 +13,10 @@ import { expectGolden } from "./golden";
 const runtime = { ...detectRuntime(), writeStderr: () => {} };
 const logger = createLogger(runtime, "error");
 
+/** More test files outside a config than one call opens: with the fixture's own, 5 stay out. */
+const OVER_CAP = SHELL_LOAD.dependentFiles + 2;
+const LAST = OVER_CAP - 1;
+
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => {
   for (const c of cleanups.splice(0).reverse()) await c();
@@ -21,7 +26,7 @@ afterEach(async () => {
 function setup(opts: { ts7?: boolean; extraTests?: number } = {}) {
   const fx = copyFixture("sep-tests", opts.ts7 ? { ts7: true } : {});
   for (let i = 0; i < (opts.extraTests ?? 0); i++) {
-    const n = String(i).padStart(2, "0");
+    const n = String(i).padStart(3, "0");
     writeFileSync(
       join(fx.dir, `test/sub/m${n}.test.ts`),
       `import { computeTotal } from "../../src/lib";\n\nexport const m${n} = computeTotal(${i}, 1);\n`,
@@ -49,21 +54,21 @@ describe("a test config that tsconfig.json does not reference", () => {
     const r = await call("lsp_references", at);
     expect(r.isError).toBeUndefined();
     expectGolden("refs-septests", r.text);
-  }, 60_000);
+  });
 
   test("references from a test file find the others", async () => {
     const { call } = setup();
     const r = await call("lsp_references", { ...at, file: "test/a.test.ts" });
     expect(r.text).toContain("computeTotal: 8 refs in 4 files");
     expect(r.text).toContain("test/sub/b.test.ts");
-  }, 60_000);
+  });
 
   test("TypeScript 7 (tsgo): references find every test file", async () => {
     const { call } = setup({ ts7: true });
     const r = await call("lsp_references", at);
     expect(r.text).toContain("computeTotal: 8 refs in 4 files");
     expect(r.text).toContain("test/sub/b.test.ts");
-  }, 60_000);
+  });
 
   test("rename dry run and rename cover every test file", async () => {
     const { call, read } = setup();
@@ -76,49 +81,49 @@ describe("a test config that tsconfig.json does not reference", () => {
       expect(read(f)).not.toContain("computeTotal");
       expect(read(f)).toContain("sumUp");
     }
-  }, 60_000);
+  });
 
-  test("past the 12-file dependents cap the rest is named as not searched", async () => {
-    const { call } = setup({ extraTests: 14 });
+  test("past the dependents cap the rest is named as not searched", async () => {
+    const { call } = setup({ extraTests: OVER_CAP });
     const refs = await call("lsp_references", { ...at, limit: 1 });
     expectGolden("refs-septests-unsearched", refs.text);
   }, 90_000);
 
   test("past the cap a dry run shows the note", async () => {
-    const { call } = setup({ extraTests: 14 });
+    const { call } = setup({ extraTests: OVER_CAP });
     const dry = await call("lsp_rename", { ...at, newName: "sumUp", dryRun: true });
     expect(dry.isError).toBeUndefined();
-    expect(dry.text).toContain("not searched: test/sub/m13.test.ts — 2 mentions");
+    expect(dry.text).toContain(`not searched: test/sub/m${LAST}.test.ts — 2 mentions`);
   }, 90_000);
 
   test("past the cap a real rename refuses, then works once the rest is loaded", async () => {
-    const { call, read } = setup({ extraTests: 14 });
+    const { call, read } = setup({ extraTests: OVER_CAP });
     const args = { ...at, newName: "sumUp" };
     const before = read("src/lib.ts");
     const first = await call("lsp_rename", args);
     expect(first.isError).toBe(true);
     expectGolden("rename-septests-refused", first.text);
     expect(read("src/lib.ts")).toBe(before);
-    // The refused call loaded 12 files; the next one loads the rest.
+    // The refused call loaded the files up to the cap; the next one loads the rest.
     const second = await call("lsp_rename", args);
     expect(second.isError).toBeUndefined();
-    expect(read("test/sub/m13.test.ts")).toContain("sumUp");
+    expect(read(`test/sub/m${LAST}.test.ts`)).toContain("sumUp");
   }, 90_000);
 });
 
 describe("a file move past the dependents cap", () => {
   test("one real call loads every project and moves the file", async () => {
-    const { call, read } = setup({ extraTests: 14 });
+    const { call, read } = setup({ extraTests: OVER_CAP });
     const r = await call("lsp_move_file", { file: "src/lib.ts", newPath: "src/core/lib.ts" });
     expect(r.isError).toBeUndefined();
     expect(r.text).not.toContain("not started");
-    expect(read("test/sub/m13.test.ts")).toContain("src/core/lib");
+    expect(read(`test/sub/m${LAST}.test.ts`)).toContain("src/core/lib");
   }, 90_000);
 });
 
 describe("more isolated test files than can stay open", () => {
   test("a real rename refuses with no repeat advice; a dry run says to search as text", async () => {
-    const { call, read } = setup({ extraTests: 50 });
+    const { call, read } = setup({ extraTests: SHELL_LOAD.maxDocs + 10 });
     const args = { ...at, newName: "sumUp" };
     const before = read("src/lib.ts");
     const real = await call("lsp_rename", args);

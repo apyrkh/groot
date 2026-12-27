@@ -6,7 +6,7 @@ Low-token code navigation for CLI coding agents, by a real language server. One 
 
 - **`docs/project-context.md`: what and why.**
   - §1 has the locked decisions.
-  - The top names the current build order (D11 now).
+  - The top names the current build order (D12 now).
   - Part B has the roadmap: a proposed order, not locked.
 - **`docs/history/`: finished plans and spike results.** Read it only for the reason behind something. A name such as A5 or D9 is a section there; its `README.md` is the index.
 - **`CHANGELOG.md`: release notes.**
@@ -29,20 +29,17 @@ Which way a change goes:
 
 ## Commands
 
-These exist after the `scaffold` item:
-
 - `bun install`
 - `bun run verify`: build, typecheck (`bun check`), lint (`bun lint`), format check (`bun fmt --check`) and tests. Run it before every commit.
 - `bun check`: typecheck only (Bun's built-in checker). Do not name a script `check`: it would shadow this.
-- `bun run test`: tests in parallel. Plain `bun test` runs them one file at a time.
+- `bun run test`: tests in parallel, with the test timeout; `bun run test test/shell.test.ts` runs one file. Plain `bun test` has a 5 s limit per test and runs one file at a time.
 
 ## Rules
 
+**Before you write code, read [docs/coding-standards.md](docs/coding-standards.md)**: modules, errors, output, code and tests, each rule with its check. The rules to know without it:
+
 - **stdout:** carries only the answer; logs go to stderr through the logger. Never use `console.log`.
-- **Runtime APIs:** `Bun.*` and `node:*` only inside the runtime adapter.
-- **Tool output:** plain text from pure formatters, locked by golden tests. Never return raw LSP JSON.
 - **Target:** tune for medium and large repos, not tiny ones. Do not add heuristics just to save a few tokens on small outputs (see §1 "Target" in `docs/project-context.md`).
-- **Language details:** only in a `LanguageProvider` or an `Engine`. Never in tool or core code.
 - **Decisions and scope:** do not change a locked decision or the scope of the current build order without the user.
 - **Branches:** never commit to `main`. All work goes through a pull request.
 

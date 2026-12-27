@@ -1,6 +1,6 @@
 // The CSS Modules extra server for real (`cssmodules-language-server`, a dev dependency) next to
 // tsgo, through the shell command, in process.
-import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -12,10 +12,8 @@ import { detectRuntime } from "../../src/runtime";
 import { runShell } from "../../src/shell/shell";
 import { allTools } from "../../src/tools";
 import { pidAlive, waitFor } from "../fake-lsp/helpers";
-import { copyFixture, realProcessTimeoutMs } from "../fixture-helpers";
+import { copyFixture } from "../fixture-helpers";
 import { expectGoldenIn } from "../tools/golden";
-
-setDefaultTimeout(realProcessTimeoutMs);
 
 const goldenDir = join(import.meta.dir, "golden");
 const golden = (name: string, text: string) => expectGoldenIn(goldenDir, name, text);
@@ -47,7 +45,6 @@ function shellOn(installed: boolean) {
     structures: webStructures,
     extraServers,
     tools: allTools,
-    oneShot: true,
   });
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => core.dispose());

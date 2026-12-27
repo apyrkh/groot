@@ -8,9 +8,10 @@ import { createLogger } from "../../src/logger";
 import { ServerHandle } from "../../src/lsp/server-handle";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { statusTool } from "../../src/tools/status";
-import { makeEnv, pidAlive, sleep, type TestEnv } from "../fake-lsp/helpers";
+import { makeEnv, pidAlive, sleep, type TestEnv, waitFor } from "../fake-lsp/helpers";
 import type { FakeOptions } from "../fake-lsp/provider";
 import type { Scenario } from "../fake-lsp/server";
+import { WatchedClock } from "../lsp/fake-clock";
 
 let env: TestEnv;
 const cores: ToolCore[] = [];
@@ -183,7 +184,7 @@ describe("ToolCore.run", () => {
     const r = await core.run("probe", { file: env.file("a.fake") }, { root: env.root });
     expect(r.isError).toBeUndefined();
     expect(r.text).toBe(
-      "docs=1 (the language server was still loading after 0.3 s; the answer may be incomplete; repeat the command)",
+      "docs=1 (the language server was still loading after 0.3 s; the answer may be incomplete)",
     );
   });
 
@@ -487,24 +488,32 @@ describe("ToolCore status", () => {
     expect(spawns).toBe(0);
   });
 
-  test("shows a used server, and a status call does not delay the idle shutdown", async () => {
+  test("long-lived: shows a used server, and a status call does not delay the idle shutdown", async () => {
+    const IDLE_MS = 500;
+    const clock = new WatchedClock(IDLE_MS, true);
     env = makeEnv({ diagnosticsMs: 20 }, { quietMs: 50 });
     const core = createToolCore({
       runtime: env.runtime,
       logger: env.logger,
       providers: [env.provider],
       tools: [stat, probe],
-      idleMs: 500,
+      oneShot: false,
+      idleMs: IDLE_MS,
+      clock,
     });
     cores.push(core);
     await core.run("probe", { file: env.file("a.fake") }, { root: env.root });
     expect((await snap(core)).version).toBe("?");
-    await sleep(300);
+    await sleep(100);
     const mid = await snap(core);
     expect(mid.servers).toHaveLength(1);
     expect(mid.servers[0]).toMatchObject({ language: "fake", openDocs: 1 });
-    expect(mid.servers[0]?.idleMs).toBeGreaterThanOrEqual(250);
-    await sleep(400); // 700 ms after the last use: gone, although status ran at 300 ms
+    expect(mid.servers[0]?.idleMs).toBeGreaterThanOrEqual(80);
+    // One idle timer, set by the probe: status set no new one.
+    expect(clock.started).toBe(1);
+    expect(clock.pending).toBe(1);
+    const stoppedAt = clock.now();
+    clock.fire();
     const after = await snap(core);
     expect(after.servers).toEqual([]);
     // The idle stop is listed.
@@ -514,11 +523,11 @@ describe("ToolCore status", () => {
       root: env.root,
       reason: { kind: "idle" },
     });
-    expect(after.stopped?.[0]?.ageMs).toBeLessThan(400);
+    expect(after.stopped?.[0]?.ageMs).toBeLessThanOrEqual(clock.now() - stoppedAt + 1);
   });
 });
 
-describe("call to a root stopped by the server budget", () => {
+describe("long-lived: call to a root stopped by the server budget", () => {
   /** Two roots: the env root and a git repo beside it, with one cap and a short idle minimum. */
   function budgetCore(scenario: Scenario, opts: FakeOptions) {
     env = makeEnv(scenario, { quietMs: 50, ...opts });
@@ -536,6 +545,7 @@ describe("call to a root stopped by the server budget", () => {
       logger: env.logger,
       providers: [env.provider],
       tools: [probe],
+      oneShot: false,
       maxServers: 1,
       minEvictIdleMs: 100,
     });
@@ -557,9 +567,7 @@ describe("call to a root stopped by the server budget", () => {
       const first = spawned[0];
       await sleep(150);
       expect((await call(other)).isError).toBeUndefined();
-      const end = Date.now() + 3000;
-      while (pidAlive(first) && Date.now() < end) await sleep(10);
-      expect(pidAlive(first)).toBe(false);
+      await waitFor(() => !pidAlive(first), 30_000, "the stopped server to exit");
     };
     return { call, a, evictA, spawned };
   }
@@ -656,7 +664,6 @@ describe("status: engines that throw", () => {
         },
       ],
       tools: [statusTool],
-      oneShot: true,
     });
     cores.push(core);
     const text = (await core.run("groot_status", {}, { root: env.root })).text;
@@ -683,7 +690,7 @@ describe("stopping the servers", () => {
       logger: env.logger,
       providers: [env.provider],
       tools: [pid],
-      ...(oneShot ? { oneShot: true } : {}),
+      oneShot,
     });
     cores.push(core);
     const r = await core.run("pid", { file: env.file("a.fake") }, { root: env.root });

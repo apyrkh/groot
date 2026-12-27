@@ -1,5 +1,5 @@
-// The one wording of notes: the same text in both transports. A process that stays alive (the
-// MCP server) may add one clause, `repeat the command …`; a one-shot process never says it.
+// The one wording of notes. A process that stays alive (no front end runs one) may add one clause,
+// `repeat the command …`; the shell command never says it.
 import { describe, expect, test } from "bun:test";
 import {
   checkNotFinishedNote,
@@ -91,27 +91,27 @@ describe("notes in a process that stays alive", () => {
   });
 
   test("the texts", () => {
-    expect(warmingNote(8200)).toBe(
+    expect(warmingNote(8200, false)).toBe(
       "(the language server was still loading after 8.2 s; the answer may be incomplete; repeat the command)",
     );
-    expect(unsearchedNotes(files, false).at(-1)).toBe(
+    expect(unsearchedNotes(files, false, false).at(-1)).toBe(
       "(repeat the command to load them, 1 more call; or search these files as text)",
     );
-    expect(unsearchedNotes(many, false).at(-1)).toBe(
+    expect(unsearchedNotes(many, false, false).at(-1)).toBe(
       "(+9 more not searched; repeat the command to load them, 2 more calls; or search these files as text)",
     );
     // More projects than can stay loaded: a repeat does not help, so it is not offered.
-    expect(unsearchedNotes(files, true).at(-1)).toBe("(search these files as text)");
-    expect(unsearchedRefusal(files, "x", false)).toEndWith(
+    expect(unsearchedNotes(files, true, false).at(-1)).toBe("(search these files as text)");
+    expect(unsearchedRefusal(files, "x", false, false)).toEndWith(
       ": a.ts, b.ts. Repeat the command to load them (1 more call), or use --dry-run for the edits known now and change the rest by hand",
     );
-    expect(unsearchedRefusal(files, "x", true)).toEndWith(
+    expect(unsearchedRefusal(files, "x", true, false)).toEndWith(
       ": a.ts, b.ts. Use --dry-run for the edits known now and change the rest by hand",
     );
-    expect(loadingRefusal("move", 8200)).toEndWith(
+    expect(loadingRefusal("move", 8200, false)).toEndWith(
       "Use --dry-run for the edits known now, or repeat the command",
     );
-    expect(warmupNote(warm)).toBe(
+    expect(warmupNote(warm, false)).toBe(
       "(searched 100 of 120 projects; repeat the command to load more, or use a longer query, or rg for the rest)",
     );
   });

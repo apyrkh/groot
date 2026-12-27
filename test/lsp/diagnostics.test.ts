@@ -167,7 +167,10 @@ describe("ServerHandle.diagnostics with the fake server", () => {
       await t.h.sync(a.path);
       const b = await t.h.diagnostics(a.path);
       expect(messages(b)).toEqual([0, 2]);
-      await Bun.sleep(150); // the stale publish for the older version arrives
+      // The stale publish for the older version arrives: it is sent before this answer.
+      const stale = async () =>
+        (await t.h.request<{ stalePublishes: number }>("fake/state")).stalePublishes;
+      while ((await stale()) === 0) await Bun.sleep(10);
       writeFileSync(a.path, "ok\n");
       await t.h.sync(a.path);
       expect(messages(await t.h.diagnostics(a.path))).toEqual([]);

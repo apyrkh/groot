@@ -1,5 +1,5 @@
 // `groot grep`, in process, on a real TypeScript server and a temp copy of the `shell` fixture.
-import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,10 +12,8 @@ import { detectRuntime } from "../../src/runtime";
 import { grepFiles } from "../../src/shell/grep";
 import { runShell } from "../../src/shell/shell";
 import { allTools } from "../../src/tools";
-import { copyFixture, realProcessTimeoutMs } from "../fixture-helpers";
+import { copyFixture } from "../fixture-helpers";
 import { expectGoldenIn } from "../tools/golden";
-
-setDefaultTimeout(realProcessTimeoutMs);
 
 const goldenDir = join(import.meta.dir, "golden");
 const golden = (name: string, text: string) => expectGoldenIn(goldenDir, name, text);

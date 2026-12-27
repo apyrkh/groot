@@ -7,6 +7,7 @@ import type { ExtraServer } from "../../src/providers/types";
 import { webStructures } from "../../src/providers/web";
 import { allTools } from "../../src/tools";
 import { makeEnv, pidAlive, type TestEnv, waitFor } from "../fake-lsp/helpers";
+import { WatchedClock } from "../lsp/fake-clock";
 import { expectGolden } from "./golden";
 
 const cleanups: (() => void | Promise<void>)[] = [];
@@ -15,10 +16,10 @@ afterEach(async () => {
 });
 
 const SERVER = join(import.meta.dir, "..", "fake-lsp", "extra-server.ts");
-/** Generous, so a loaded machine (parallel tests, CI) never misses it by accident. */
-const DEADLINE_MS = 3000;
-/** For the tests of a missed deadline. */
-const SHORT_MS = 400;
+/** The deadline of the extra server. Its timer is held: it passes only when a test says so. */
+const DEADLINE_MS = 77_000;
+/** Bound of a wait for an event that always comes; only a failing test reaches it. */
+const EVENT_MS = 30_000;
 
 /** The fake extra server, asked for `.fake` files that hold `STYLE`. */
 const decl = (mode: string): ExtraServer => ({
@@ -37,13 +38,12 @@ interface Setup {
   log: string;
   run(tool: string, args: Record<string, unknown>): Promise<{ text: string; isError?: boolean }>;
   dispose(): Promise<void>;
+  /** Runs a call up to the moment the extra server got `method`, then passes the deadline. */
+  miss(tool: string, method: string): Promise<{ text: string; isError?: boolean }>;
+  /** Waits until every extra server started so far is gone. */
+  allGone(): Promise<void>;
   /** Pids the fake extra server wrote at its starts. */
   pids(): number[];
-  /**
-   * Processes started, written by the wrapper script before the server runs: a server killed at
-   * a short deadline on a loaded machine may not have written its pid yet.
-   */
-  starts(): number;
   /** Request and notification methods the fake extra server got. */
   methods(): string[];
 }
@@ -54,7 +54,6 @@ function setup(
     install?: boolean;
     core?: Partial<ToolCoreDeps>;
     extra?: boolean;
-    deadlineMs?: number;
   } = {},
 ): Setup {
   const env = makeEnv({ hoverText: "fake hover", diagnosticsMs: 0 }, { quietMs: 20 });
@@ -67,33 +66,46 @@ function setup(
     const bin = join(env.root, "node_modules", ".bin");
     mkdirSync(bin, { recursive: true });
     const script = join(bin, "fake-extra");
-    writeFileSync(
-      script,
-      `#!/bin/sh\necho spawn >> '${log}'\nFAKE_EXTRA_LOG='${log}' exec bun '${SERVER}' "$@"\n`,
-    );
+    writeFileSync(script, `#!/bin/sh\nFAKE_EXTRA_LOG='${log}' exec bun '${SERVER}' "$@"\n`);
     chmodSync(script, 0o755);
   }
+  const clock = new WatchedClock(DEADLINE_MS, true);
   const core = createToolCore({
     runtime: env.runtime,
     logger: env.logger,
     providers: [env.provider],
     structures: webStructures,
     extraServers: opts.extra === false ? [] : [decl(mode)],
-    extraDeadlineMs: opts.deadlineMs ?? DEADLINE_MS,
+    extraDeadlineMs: DEADLINE_MS,
+    clock,
     tools: allTools,
-    oneShot: true,
     ...opts.core,
   });
   cleanups.push(() => core.dispose());
   const lines = () => (existsSync(log) ? readFileSync(log, "utf8").split("\n") : []);
+  const run = (tool: string, args: Record<string, unknown>) =>
+    core.run(tool, args, { root: env.root });
+  const pids = () => lines().flatMap((l) => (l.startsWith("pid ") ? [Number(l.slice(4))] : []));
+  const methods = () => lines().filter((l) => l !== "" && !l.startsWith("pid "));
   return {
     env,
     log,
-    run: (tool, args) => core.run(tool, args, { root: env.root }),
+    run,
+    async miss(tool, method) {
+      const got = () => methods().filter((m) => m === method).length;
+      const before = got();
+      const answer = run(tool, at());
+      await waitFor(() => got() > before && clock.pending === 1, EVENT_MS, `${method} sent`);
+      clock.fire();
+      return answer;
+    },
+    async allGone() {
+      for (const pid of pids())
+        await waitFor(() => !pidAlive(pid), EVENT_MS, "the extra server to exit");
+    },
     dispose: () => core.dispose(),
-    pids: () => lines().flatMap((l) => (l.startsWith("pid ") ? [Number(l.slice(4))] : [])),
-    starts: () => lines().filter((l) => l === "spawn").length,
-    methods: () => lines().filter((l) => l !== "" && l !== "spawn" && !l.startsWith("pid ")),
+    pids,
+    methods,
   };
 }
 
@@ -183,54 +195,50 @@ describe("extra servers: when they are asked", () => {
 
 describe("extra servers: deadline, kill, failure", () => {
   test("a server that never answers is killed at the deadline, the answer comes with a note", async () => {
-    const s = setup("no-answer", { deadlineMs: SHORT_MS });
-    const t0 = performance.now();
-    const r = await s.run("lsp_definition", at());
-    const ms = performance.now() - t0;
+    const s = setup("no-answer");
+    const r = await s.miss("lsp_definition", "textDocument/definition");
     expect(r.text).toContain("→ a.fake:1:1");
     expect(r.text).not.toContain("[fake");
-    expect(r.text).toContain("(fake-extra did not answer in 0.4 s: its answer is not included)");
-    expect(ms).toBeLessThan(SHORT_MS + 1500);
-    const [pid] = s.pids();
-    await waitFor(() => !pidAlive(pid), 2000, "the killed server to exit");
+    expect(r.text).toContain("(fake-extra did not answer in 77 s: its answer is not included)");
+    // Killed at once: no polite stop, which this server would not answer.
+    await s.allGone();
+    expect(s.methods()).not.toContain("shutdown");
     // The next call starts a new process.
-    await s.run("lsp_definition", at());
-    expect(s.starts()).toBe(2);
+    await s.miss("lsp_definition", "textDocument/definition");
+    expect(s.pids()).toHaveLength(2);
   });
 
   test("long-lived: two misses in a row stop it for the session, with one note", async () => {
-    const s = setup("no-answer", { core: { oneShot: false }, deadlineMs: SHORT_MS });
-    const first = (await s.run("lsp_definition", at())).text;
-    expect(first).toContain("(fake-extra did not answer in 0.4 s: its answer is not included)");
-    const second = (await s.run("lsp_hover", at())).text;
+    const s = setup("no-answer", { core: { oneShot: false } });
+    const first = (await s.miss("lsp_definition", "textDocument/definition")).text;
+    expect(first).toContain("(fake-extra did not answer in 77 s: its answer is not included)");
+    const second = (await s.miss("lsp_hover", "textDocument/hover")).text;
     expect(second).toContain(
-      "(fake-extra did not answer in 0.4 s, 2 times in a row: its answer is not included, and groot does not ask it again until it restarts)",
+      "(fake-extra did not answer in 77 s, 2 times in a row: its answer is not included, and groot does not ask it again until it restarts)",
     );
-    expect(s.starts()).toBe(2);
-    for (const pid of s.pids())
-      await waitFor(() => !pidAlive(pid), 2000, "the killed server to exit");
+    expect(s.pids()).toHaveLength(2);
+    await s.allGone();
     // Calls 3 to 10: no new process, no note, the plain answer.
     const want = await plain("lsp_definition", at());
     for (let i = 3; i <= 10; i++) expect((await s.run("lsp_definition", at())).text).toBe(want);
-    expect(s.starts()).toBe(2);
+    expect(s.pids()).toHaveLength(2);
   });
 
   test("an extra server never counts for the server budget", async () => {
     const s = setup("ok", { core: { oneShot: false, maxServers: 1, minEvictIdleMs: 0 } });
     await s.run("lsp_definition", at());
-    await new Promise((r) => setTimeout(r, 100));
+    // The budget check of a server runs before the call asks it, so before this answer.
     expect(s.env.logs.join("")).not.toContain("server cap");
     const status = (await s.run("groot_status", {})).text;
     expect(status.split("\n").some((l) => l.startsWith("fake-extra "))).toBe(true);
   });
 
   test("a server that never answers initialize is killed at the deadline", async () => {
-    const s = setup("no-init", { deadlineMs: SHORT_MS });
-    const r = await s.run("lsp_hover", at());
+    const s = setup("no-init");
+    const r = await s.miss("lsp_hover", "initialize");
     expect(r.text).toContain("fake hover");
-    expect(r.text).toContain("(fake-extra did not answer in 0.4 s: its answer is not included)");
-    const [pid] = s.pids();
-    await waitFor(() => !pidAlive(pid), 2000, "the killed server to exit");
+    expect(r.text).toContain("(fake-extra did not answer in 77 s: its answer is not included)");
+    await s.allGone();
   });
 
   test("a slow answer within the deadline is merged", async () => {
@@ -238,11 +246,10 @@ describe("extra servers: deadline, kill, failure", () => {
     expect((await s.run("lsp_definition", at())).text).toContain("[fake-extra]");
   });
 
-  test("a server that exits at start gives a failed note at once", async () => {
+  test("a server that exits at start gives a failed note, with no wait for the deadline", async () => {
     const s = setup("exit");
-    const t0 = performance.now();
+    // The deadline never passes here, so an answer means that nothing waited for it.
     const r = await s.run("lsp_definition", at());
-    expect(performance.now() - t0).toBeLessThan(DEADLINE_MS);
     expect(r.text).toContain("→ a.fake:1:1");
     expect(r.text).toMatch(/\(fake-extra failed: .+; its answer is not included\)/);
   });
@@ -253,7 +260,7 @@ describe("extra servers: deadline, kill, failure", () => {
     const [pid] = s.pids();
     expect(pidAlive(pid)).toBe(true);
     await s.dispose();
-    await waitFor(() => !pidAlive(pid), 2000, "the extra server to exit");
+    await s.allGone();
   });
 });
 
@@ -287,7 +294,7 @@ describe("extra servers: boot", () => {
       ...env.runtime,
       getEnv: (k: string) => (k === "GROOT_EXTRA_SERVERS" ? "off" : env.runtime.getEnv(k)),
     };
-    const { core } = bootCore(runtime, env.logger, true);
+    const { core } = bootCore(runtime, env.logger);
     cleanups.push(() => core.dispose());
     const status = (await core.run("groot_status", {}, { root: env.root })).text;
     expect(status).toContain("CSS Modules (extra server, off: GROOT_EXTRA_SERVERS=off)");

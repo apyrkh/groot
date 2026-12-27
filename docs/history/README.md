@@ -7,9 +7,10 @@ Finished plans, spike results and measurements, moved out of `docs/project-conte
 - [v0.3-to-v0.6.md](v0.3-to-v0.6.md): D1-D7, spike S9.
 - [v0.7.md](v0.7.md): D8, D9 with "Judgement reset (2026-12-04)", spikes S13-S18, the usage scan baseline.
 - [v0.8.md](v0.8.md): D10, spike S19, the evidence of Part B.
+- [v0.9-to-v0.14.md](v0.9-to-v0.14.md): D11.
 - [CHANGELOG.md](../../CHANGELOG.md): release notes from 0.7.0.
 
-D11 and Part B are in [project-context.md](../project-context.md).
+D12 and Part B are in [project-context.md](../project-context.md).
 
 ## Status log until 0.14.0
 

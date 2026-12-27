@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { SHELL_LOAD } from "../../src/core/budget";
 import { MAX_FILE_BYTES } from "../../src/core/dependents";
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
-import { MAX_WARM_PROJECTS } from "../../src/core/workspace";
 import { createLogger } from "../../src/logger";
-import { MAX_OPEN_DOCS } from "../../src/lsp/document-store";
 import { createTsProvider } from "../../src/providers/ts";
 import { vtslsWorkspaceSymbols } from "../../src/providers/ts/navto";
 import type { EngineSetup, LanguageProvider } from "../../src/providers/types";
@@ -129,7 +128,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
           expect(res.isError).toBeUndefined();
           expectGolden(`${prefix(ts7)}-mono-wsym-${name}`, res.text);
         }
-      }, 60_000);
+      });
 
       test("members: the data says what is a member and what is top level", async () => {
         const { call } = setup("members", ts7);
@@ -146,7 +145,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
           "hiddenIds src/a.ts:3 member=false top=true",
           "hiddenIds src/b.ts:13 member=true top=false",
         ]);
-      }, 60_000);
+      });
 
       test("monorepo: matches as data, with the TS tiers", async () => {
         const { call } = setup("monorepo", ts7);
@@ -155,7 +154,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
         expect(rows).toContain("packages/app-a/src/shape.ts:3 Square 1");
         expect(rows).toContain("packages/app-a/src/shape.ts:4 Square.area 2");
         for (const m of data.entries) expect(m.lineText.length).toBeGreaterThan(0);
-      }, 60_000);
+      });
 
       test("monorepo: the last file used does not narrow the search", async () => {
         const { call, outline } = setup("monorepo", ts7);
@@ -164,7 +163,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
         expect((await outline("packages/app-a/src/index.ts")).isError).toBeUndefined();
         expect((await call({ query: "lookupToken" })).text).toBe(first.text);
         expect(first.text).toContain("packages/core/src/lookup.ts:4");
-      }, 60_000);
+      });
 
       test("monorepo: a tool config at a package root is not the warm file", async () => {
         const { fx, call } = setup("monorepo", ts7);
@@ -173,14 +172,14 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
         expect((await call({ query: "lookupToken" })).text).toBe(
           "lookupToken  function  packages/core/src/lookup.ts:4",
         );
-      }, 60_000);
+      });
 
       test("single package", async () => {
         const { call } = setup("single", ts7);
         const res = await call({ query: "findCatalog" });
         expect(res.isError).toBeUndefined();
         expectGolden(`${prefix(ts7)}-single-wsym-catalog`, res.text);
-      }, 60_000);
+      });
 
       test("limit, no match and bad input", async () => {
         const { call } = setup("monorepo", ts7);
@@ -195,7 +194,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
           isError: true,
         });
         expect((await call({ query: "a", limit: 101 })).isError).toBe(true);
-      }, 60_000);
+      });
     });
   }
 });
@@ -449,13 +448,13 @@ describe("lsp_workspace_symbol with the fake server", () => {
   });
 
   test("the cap is said, and a repeat call goes on", async () => {
-    const total = MAX_WARM_PROJECTS + 4;
+    const total = SHELL_LOAD.warmProjects + 4;
     const { ask, open } = make({ workspaceSymbol: [] }, { perProject: true, projects: total });
     const first = await ask();
     expect(first.text).toBe(
-      `no symbol matches "Thing"\n(searched ${MAX_WARM_PROJECTS} of ${total} projects; repeat the command to load more, or use a longer query, or rg for the rest)`,
+      `no symbol matches "Thing"\n(searched ${SHELL_LOAD.warmProjects} of ${total} projects; use a longer query, or rg for the rest)`,
     );
-    expect(await open()).toHaveLength(MAX_WARM_PROJECTS);
+    expect(await open()).toHaveLength(SHELL_LOAD.warmProjects);
     // Projects left unsearched: an exact-name list may miss some, so the shell lists, never runs.
     expect((first.data as SymbolSearch).exactCut).toBe(true);
     const second = await ask();
@@ -507,10 +506,10 @@ describe("lsp_workspace_symbol with the fake server", () => {
       { workspaceSymbol: [] },
       { queryProjects: true, projects: 2, isolate: (rel) => rel.startsWith("pkg01/x") },
     );
-    for (let k = 0; k < MAX_OPEN_DOCS + 10; k++) env.file(`pkg01/x${k}.fake`, "Thing");
+    for (let k = 0; k < SHELL_LOAD.maxDocs + 10; k++) env.file(`pkg01/x${k}.fake`, "Thing");
     env.file("pkg01/xlonely.fake", "Lonely");
     await ask();
-    expect(await open()).toHaveLength(MAX_OPEN_DOCS);
+    expect(await open()).toHaveLength(SHELL_LOAD.maxDocs);
     const res = await ask("Lonely");
     expect(res.text).toBe('no symbol matches "Lonely"');
     expect((res.data as SymbolSearch).exactCut).toBe(false);
@@ -531,7 +530,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
   });
 
   test("a query engine: more projects hold the query than the cap, so the search is cut", async () => {
-    const total = MAX_WARM_PROJECTS + 3;
+    const total = SHELL_LOAD.warmProjects + 3;
     const { ask, open } = make(
       { workspaceSymbol: [] },
       { queryProjects: true, projects: total + 2 },
@@ -540,7 +539,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
       env.file(`pkg${String(i).padStart(2, "0")}/src/f0.fake`, "Thing");
     const first = await ask();
     expect(first.text).toBe(
-      `no symbol matches "Thing"\n(searched ${total + 2 - 3} of ${total + 2} projects; repeat the command to load more, or use a longer query, or rg for the rest)`,
+      `no symbol matches "Thing"\n(searched ${total + 2 - 3} of ${total + 2} projects; use a longer query, or rg for the rest)`,
     );
     expect((first.data as SymbolSearch).exactCut).toBe(true);
     const second = await ask();
@@ -551,15 +550,15 @@ describe("lsp_workspace_symbol with the fake server", () => {
   });
 
   test("the warm-up stops at the open-file limit and closes nothing", async () => {
-    const total = MAX_OPEN_DOCS + 10;
+    const total = SHELL_LOAD.maxDocs + 10;
     const { ask, open } = make({ workspaceSymbol: [] }, { perProject: true, projects: total });
     let last = "";
-    for (let i = 0; i < Math.ceil(total / MAX_WARM_PROJECTS); i++) last = (await ask()).text;
+    for (let i = 0; i < Math.ceil(total / SHELL_LOAD.warmProjects); i++) last = (await ask()).text;
     expect(last).toBe(
-      `no symbol matches "Thing"\n(searched ${MAX_OPEN_DOCS} of ${total} projects; the open-file limit is reached, use rg for the rest)`,
+      `no symbol matches "Thing"\n(searched ${SHELL_LOAD.maxDocs} of ${total} projects; the open-file limit is reached, use rg for the rest)`,
     );
     const files = await open();
-    expect(files).toHaveLength(MAX_OPEN_DOCS);
+    expect(files).toHaveLength(SHELL_LOAD.maxDocs);
     expect(files.some((f) => f.includes("/pkg00/"))).toBe(true);
   });
 
@@ -582,28 +581,30 @@ describe("lsp_workspace_symbol with the fake server", () => {
   });
 
   test("every file isolated, more matches than can stay open: the count of the rest", async () => {
+    const total = SHELL_LOAD.maxDocs + 10;
     const { ask, open } = make(
       { workspaceSymbol: [] },
-      { projects: 1, files: 60, isolateAll: true },
+      { projects: 1, files: total, isolateAll: true },
     );
-    for (let k = 0; k < 60; k++) env.file(`pkg00/src/f${k}.fake`, "Thing");
+    for (let k = 0; k < total; k++) env.file(`pkg00/src/f${k}.fake`, "Thing");
     expect((await ask()).text).toBe(
       'no symbol matches "Thing"\n(10 more files hold the query but stayed closed at the open-file limit; use a longer query or rg)',
     );
-    expect(await open()).toHaveLength(MAX_OPEN_DOCS);
+    expect(await open()).toHaveLength(SHELL_LOAD.maxDocs);
   });
 
   test("every file isolated: a broad query does not keep a later query's file closed", async () => {
+    const total = SHELL_LOAD.maxDocs + 10;
     const { ask, open, root } = make(
       { workspaceSymbol: [] },
-      { projects: 1, files: 61, isolateAll: true },
+      { projects: 1, files: total + 1, isolateAll: true },
     );
-    for (let k = 0; k < 60; k++) env.file(`pkg00/src/f${k}.fake`, "Thing");
-    env.file("pkg00/src/f60.fake", "Lonely");
+    for (let k = 0; k < total; k++) env.file(`pkg00/src/f${k}.fake`, "Thing");
+    env.file(`pkg00/src/f${total}.fake`, "Lonely");
     await ask();
-    expect(await open()).toHaveLength(MAX_OPEN_DOCS);
+    expect(await open()).toHaveLength(SHELL_LOAD.maxDocs);
     expect((await ask("Lonely")).text).toBe('no symbol matches "Lonely"');
-    expect(await open()).toContain(`${root}/pkg00/src/f60.fake`);
+    expect(await open()).toContain(`${root}/pkg00/src/f${total}.fake`);
   });
 
   test("a project group in the root: only the warm-up file opens, as before", async () => {

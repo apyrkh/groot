@@ -28,6 +28,26 @@ export interface LspLocationLink {
   targetSelectionRange: LspRange;
 }
 
+export interface DocumentSymbol {
+  name: string;
+  kind: number;
+  range: LspRange;
+  selectionRange: LspRange;
+  children?: DocumentSymbol[];
+  /** Shown name of a test call that groot added to the server's symbols (see `test-calls.ts`). */
+  test?: string;
+}
+
+export interface SymbolInformation {
+  name: string;
+  kind: number;
+  containerName?: string;
+  location: { range: LspRange };
+}
+
+/** A name as written in the source; the server makes up others (`<function>`, `f() callback`). */
+export const PLAIN_NAME = /^[\p{L}\p{N}_$#]+$/u;
+
 /** A 1-based place in a file, from an LSP location. */
 export interface Place {
   path: string;
@@ -38,6 +58,8 @@ export interface Place {
   /** True when `path` is a URI that is not a `file:` URI (for example a library class). */
   external?: boolean;
 }
+
+export const placeKey = (p: Place) => `${p.path}:${p.line}:${p.column}`;
 
 export function toPlace(ctx: ToolContext, loc: LspLocation | LspLocationLink): Place {
   const link = "targetUri" in loc;

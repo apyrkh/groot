@@ -1,4 +1,4 @@
-import type { Clock } from "../../src/lsp/readiness";
+import { type Clock, systemClock } from "../../src/lsp/readiness";
 
 interface Timer {
   at: number;
@@ -31,5 +31,48 @@ export class FakeClock implements Clock {
     }
     this.time = target;
     await Promise.resolve();
+  }
+}
+
+/**
+ * The real clock, except for the timers of exactly `ms`: it counts them, and with `hold` they run
+ * only when the test calls `fire`. For a deadline next to real processes: the test waits for the
+ * event before it, so the speed of the machine does not matter.
+ */
+export class WatchedClock implements Clock {
+  /** Timers of `ms` set so far. */
+  started = 0;
+  private readonly held = new Set<() => void>();
+  now = systemClock.now;
+
+  constructor(
+    private readonly ms: number,
+    private readonly hold = false,
+  ) {}
+
+  /** Held timers that were not cleared. */
+  get pending(): number {
+    return this.held.size;
+  }
+
+  setTimeout = (cb: () => void, ms: number): unknown => {
+    if (ms !== this.ms) return systemClock.setTimeout(cb, ms);
+    this.started++;
+    if (!this.hold) return systemClock.setTimeout(cb, ms);
+    // A function of its own per timer, so clearing one never clears another.
+    const timer = () => cb();
+    this.held.add(timer);
+    return timer;
+  };
+
+  clearTimeout = (h: unknown): void => {
+    if (!this.held.delete(h as () => void)) systemClock.clearTimeout(h);
+  };
+
+  /** Runs the held timers. */
+  fire(): void {
+    const due = [...this.held];
+    this.held.clear();
+    for (const cb of due) cb();
   }
 }

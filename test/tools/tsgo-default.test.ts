@@ -11,6 +11,7 @@ import { detectRuntime, type Runtime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
 import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
+import { runningServersTool } from "./running-servers";
 
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => {
@@ -31,15 +32,15 @@ function setup(engine?: string) {
     runtime,
     logger,
     providers: [createTsProvider({ logger, engine })],
-    tools: allTools,
+    tools: [...allTools, runningServersTool],
   });
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => core.dispose());
   const call = (tool: string, args: Record<string, unknown>) =>
     core.run(tool, args, { root: fx.dir });
-  /** The server lines of `groot_status`, without the root (a temp dir). */
+  /** The server lines, without the root (a temp dir). */
   const servers = async () =>
-    (await call("groot_status", {})).text
+    (await call(runningServersTool.name, {})).text
       .split("\n")
       .filter((l) => l.startsWith("ts  "))
       .map(
@@ -75,7 +76,7 @@ describe("tsgo by default on a TS 6 workspace", () => {
       ),
     ]);
     expect(warnings()).toEqual([]);
-  }, 60_000);
+  });
 
   test("GROOT_TS_ENGINE=ts-ls: one ts-ls server answers everything", async () => {
     const { fx, call, servers } = setup("ts-ls");
@@ -88,7 +89,7 @@ describe("tsgo by default on a TS 6 workspace", () => {
     const lines = await servers();
     expect(lines).toHaveLength(1);
     expect(lines[0]).toStartWith("typescript-language-server · TS 6.");
-  }, 60_000);
+  });
 });
 
 describe("config guard", () => {
@@ -123,5 +124,5 @@ describe("config guard", () => {
     expect(w).toHaveLength(1);
     expect(w[0]).toContain("tsgo could not start: tsconfig.json: TS5102");
     expect(w[0]).toContain("using typescript-language-server");
-  }, 60_000);
+  });
 });

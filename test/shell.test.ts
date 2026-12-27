@@ -1,5 +1,5 @@
 // The `groot` bin as a process: exit codes, stdout and stderr, writes.
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -16,8 +16,6 @@ import pkg from "../package.json" with { type: "json" };
 import { SHELL_LOAD } from "../src/core/budget";
 import { copyFixture, realProcessTimeoutMs } from "./fixture-helpers";
 import { buildCli, root } from "./helpers";
-
-setDefaultTimeout(realProcessTimeoutMs);
 
 const groot = join(root, "dist/groot.js");
 const fx = copyFixture("shell", { git: true });

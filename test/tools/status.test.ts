@@ -14,13 +14,14 @@ afterEach(async () => {
   for (const c of cleanups.splice(0).reverse()) await c();
 });
 
-test("real engine: groot_status after one call shows one ready server", async () => {
+test("real engine, long-lived: groot_status after one call shows one ready server", async () => {
   const fx = copyFixture("single");
   const core = createToolCore({
     runtime,
     logger,
     providers: [createTsProvider({ logger, engine: "ts-ls" })],
     tools: allTools,
+    oneShot: false,
     version: "0.2.0-test",
   });
   cleanups.push(() => fx.cleanup());
@@ -43,4 +44,4 @@ test("real engine: groot_status after one call shows one ready server", async ()
   expect(line.slice(line.indexOf("typescript-language-server"))).toMatch(
     /^typescript-language-server · TS \d+\.\d+\.\d+ \((workspace|bundled)\) · ready · \d+(\.\d)? (MB|GB) · 1 open · idle \d+s$/,
   );
-}, 60_000);
+});

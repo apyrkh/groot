@@ -6,10 +6,10 @@ const CONFIG_URI = /(?:^|\/)[jt]sconfig[^/]*\.json$/i;
 /**
  * Config errors of TypeScript 7 for options it removed: `TS5102` (an option), `TS5108` (an
  * option value), `TS5090` (non-relative `paths` without `baseUrl`). TypeScript 6 accepts these
- * with `ignoreDeprecations: "6.0"`, and tsgo may then answer wrong (S9).
+ * with `ignoreDeprecations: "6.0"`, and tsgo may then answer wrong.
  */
 const REMOVED = new Set([5102, 5108, 5090]);
-/** Wait for the config push after the first pull answer (S9: it came within 50 ms). */
+/** Wait for the config push after the first pull answer (measured: it came within 50 ms). */
 export const CONFIG_WAIT_MS = 500;
 
 interface Publish {

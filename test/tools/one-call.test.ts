@@ -2,10 +2,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { fileArg } from "../../src/core/args";
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
+import type { Clock } from "../../src/lsp/readiness";
 import { allTools } from "../../src/tools";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import type { FakeOptions } from "../fake-lsp/provider";
 import type { Scenario } from "../fake-lsp/server";
+import { WatchedClock } from "../lsp/fake-clock";
 
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => {
@@ -39,6 +41,7 @@ function setup(
   files: Record<string, string>,
   opts: FakeOptions = {},
   requestMs?: number,
+  clock?: Clock,
 ) {
   const env: TestEnv = makeEnv({ diagnosticsMs: 0, ...scenario }, { quietMs: 50, ...opts });
   cleanups.push(() => env.cleanup());
@@ -50,6 +53,7 @@ function setup(
     providers: [env.provider],
     tools: [...allTools, stateTool],
     ...(requestMs ? { timeouts: { requestMs } } : {}),
+    ...(clock ? { clock } : {}),
   });
   cleanups.push(() => core.dispose());
   const call = (tool: string, args: Record<string, unknown>) =>
@@ -72,6 +76,7 @@ describe("body with the fake server", () => {
 
   test("the target file is synced without a second readiness wait", async () => {
     // Loading never ends, so every readiness wait takes the whole cap.
+    const clock = new WatchedClock(400);
     const { call } = setup(
       {
         definitionUri: "{root}/b.fake",
@@ -80,23 +85,21 @@ describe("body with the fake server", () => {
       },
       { "a.fake": "one two\n", "b.fake": B_TEXT },
       { capMs: 400 },
+      undefined,
+      clock,
     );
     const args = { file: "a.fake", line: 1, symbol: "one" };
     await call("lsp_definition", args); // starts the server
-    const t1 = Date.now();
-    await call("lsp_definition", args);
-    const plainMs = Date.now() - t1;
-    const t0 = Date.now();
+    const before = clock.started;
     const res = await call("lsp_definition", { ...args, body: true });
-    // A second wait would add the whole cap.
-    expect(Date.now() - t0).toBeLessThan(plainMs + 250);
+    expect(clock.started - before).toBe(1);
     expect(res.text.split("\n").slice(0, 4)).toEqual([
       "one → b.fake:4:5 (lines 4-6)",
       "      def target():",
       "          body1",
       "          body2",
     ]);
-  }, 20_000);
+  });
 
   test("no symbol at the target, and no documentSymbol support", async () => {
     const files = { "a.fake": "one two\n", "b.fake": B_TEXT };
@@ -108,7 +111,7 @@ describe("body with the fake server", () => {
     );
     const none = setup({ definitionUri: "{root}/b.fake" }, files);
     expect((await none.call("lsp_definition", args)).text.split("\n").at(-1)).toBe(note);
-  }, 20_000);
+  });
 
   test("a library target", async () => {
     const { call } = setup({ definitionUri: "jdt://contents/List.class" }, { "a.fake": "one\n" });
@@ -119,7 +122,7 @@ describe("body with the fake server", () => {
       body: true,
     });
     expect(res.text.split("\n").at(-1)).toBe("(no body: library source)");
-  }, 20_000);
+  });
 
   test("symbol_brief: the body in place of the signature", async () => {
     const { call } = setup(
@@ -133,7 +136,7 @@ describe("body with the fake server", () => {
       "          body1",
       "          body2",
     ]);
-  }, 20_000);
+  });
 });
 
 describe("enclosing names with the fake server", () => {
@@ -166,7 +169,7 @@ describe("enclosing names with the fake server", () => {
     expect(await symbolFiles()).toEqual(["c.fake"]);
     // The file was opened for its symbols only, and closed again.
     expect(await openFiles()).toEqual(["a.fake"]);
-  }, 20_000);
+  });
 
   test("a failed symbols request leaves the names out", async () => {
     const { call } = setup({ referencesIn, documentSymbolError: true }, files, {
@@ -175,7 +178,7 @@ describe("enclosing names with the fake server", () => {
     const res = await call("lsp_references", args);
     expect(res.isError).toBeUndefined();
     expect(res.text.split("\n")[2]).toBe("c.fake  3:3");
-  }, 20_000);
+  });
 
   test("a symbols timeout stops the names: one wait, not one per file", async () => {
     const { call, symbolFiles } = setup(
@@ -188,7 +191,7 @@ describe("enclosing names with the fake server", () => {
     expect(res.isError).toBeUndefined();
     expect(res.text.split("\n").slice(1, 4)).toEqual(["b.fake  1:8", "c.fake  3:3", "d.fake  1:1"]);
     expect(await symbolFiles()).toEqual(["b.fake"]);
-  }, 20_000);
+  });
 
   test("symbol_brief uses: the enclosing name, not the import line", async () => {
     const { call } = setup(
@@ -200,7 +203,7 @@ describe("enclosing names with the fake server", () => {
     expect(res.text.split("\n").at(-1)).toBe(
       "3 refs in 3 files · uses: b.fake:1, c.fake:3 fn, d.fake:1",
     );
-  }, 20_000);
+  });
 });
 
 test("default page: 69 refs fit on one page", async () => {
@@ -212,4 +215,4 @@ test("default page: 69 refs fit on one page", async () => {
   expect(lines[0]).toBe("one: 69 refs in 1 file");
   expect(lines).toHaveLength(3);
   expect(lines[2]).toBe("--snippets for source lines");
-}, 20_000);
+});
