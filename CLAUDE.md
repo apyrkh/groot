@@ -4,9 +4,9 @@ Low-token code navigation for CLI coding agents, by a real language server. One 
 
 ## Where things live
 
-- **`docs/project-context.md` (BMAD): what and why.**
+- **`docs/project-context.md`: what and why.**
   - §1 has the locked decisions.
-  - The top names the current build order (D10 after v0.7).
+  - The top names the current build order (D11 now).
   - Part A has the v0.1 scope (done), with its build order in A8.
   - Part C has the locked v0.2 scope.
   - Part B has the roadmap after v0.7: a proposed order, not locked.
@@ -21,7 +21,11 @@ Low-token code navigation for CLI coding agents, by a real language server. One 
 - `/dev-build`: propose, build or continue one item, or make a small fix.
 - `/dev-ship`: review the work, archive the change, open the pull request, and merge when CI is green.
 
-BMAD is only for the project context and brainstorming (`docs/project-context.md`). Implementation, review and ship go through OpenSpec and the dev-* skills.
+Which way a change goes:
+
+- **It changes what groot does (a written requirement):** a build-order item in `docs/project-context.md`, then an OpenSpec change.
+- **It does not (docs, dev tools, a refactor, a fix back to the spec):** a `fix-<name>` branch and a pull request, no OpenSpec change.
+- **An idea is still open:** `/openspec-explore`; write the outcome in `docs/project-context.md`.
 
 ## Commands
 

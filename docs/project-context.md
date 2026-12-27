@@ -1814,6 +1814,6 @@ Done as spike S19 (2026-12-05, see "Spike S19 result" in D10): right answers for
 
 ## How this file changes
 
-- Use the BMAD skills (e.g. `bmad-brainstorming`) to think about vision, scope or architecture. Write the outcome here.
+- Use `openspec-explore` to think about vision, scope or architecture. Write the outcome here.
 - Implementation details do not go here. They live in OpenSpec: the open changes, and `openspec/specs/` after they ship.
 - Part B is the one roadmap. When a step is agreed, add it to a build order in Part D in the same format as A8, and update "Current build order" at the top. When the roadmap changes, rewrite Part B; do not keep an old roadmap next to the new one.
