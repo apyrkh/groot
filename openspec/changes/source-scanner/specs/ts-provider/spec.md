@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Exports in the outline
-The TS provider SHALL give the export data of outline "Export marks" from the export statements of the file, because neither engine says in its document symbols what is exported. Where a statement starts and ends SHALL come from the language server, so the word `export` in a comment, a string, a template string, a regex literal or JSX text SHALL NOT be read, and none of them SHALL hide a later export. A top-level symbol SHALL be exported when its declaration line has `export` before the declaration keyword and the name (also with `default`, `declare`, `abstract` or `async` in between; a name that only starts with a keyword, as `typeDefs`, is not a declaration), or before a destructuring `const`, `let` or `var`, when it is named in an `export { … }` list without `from` (also over several lines; `a as b` gives the alias `b`), or when it is the name in `export default <name>;` (then it is the default export). A name of a list or of `export default <name>;` that no top-level symbol has (an imported name) SHALL be an entry of its own, labelled `export`, at the statement's line. Any other `export default …` (an anonymous function or class, an expression) SHALL be an entry `export default <text as written on its line>`, in place of the symbol a server names `default` for it. `export` MAY stand on a line of its own or after another statement on the same line, and comments MAY stand anywhere in a statement. Re-exports SHALL be `export *`, `export * as <name>`, `export { … }` and `export type { … }` with `from`, also over several lines. The symbols that a server lists on an export statement line (tsgo lists the names of an `export { … }` list and of a re-export, typescript-language-server lists `default` for `export default <name>;`) SHALL be left out of the outline. CommonJS exports are not export data; a file that has CommonJS exports and no other export data SHALL say so in the exports view: `<file> — no exports found (CommonJS exports are not read)`, also when several files are outlined.
+The TS provider SHALL give the export data of outline "Export marks" from the export statements of the file, because neither engine says in its document symbols what is exported. Where a statement starts and ends SHALL come from the language server, so the word `export` in a comment, a string, a template string, a regex literal or JSX text SHALL NOT be read, and none of them SHALL hide a later export. A top-level symbol SHALL be exported when its name is in an export statement that declares it: `export`, then the declaration (also with `default`, `declare`, `abstract`, `async` or a decorator in between, and with a decorator before `export`), so every name of a destructuring `const`, `let` or `var` or of a declaration over several lines counts, and another symbol on the same line does not (a name that only starts with a keyword, as `typeDefs`, is not a declaration); when it is named in an `export { … }` list without `from` (also over several lines; `a as b` gives the alias `b`, `a as "b-c"` the alias `"b-c"`), or when it is the name in `export default <name>;` (then it is the default export). A name of a list or of `export default <name>;` that no top-level symbol has (an imported name) SHALL be an entry of its own, labelled `export`, at the statement's line. Any other `export default …` (an anonymous function or class, an expression) SHALL be an entry `export default <first line of its text, without comments>`, in place of the symbol a server names `default` for it. `export = …`, `export import a = …` and `export as namespace X` SHALL be entries with their first line in the same way. An export in the body of a module or a namespace (`declare module "x" {`) is not an export of the file and SHALL NOT be an entry. `export` MAY stand on a line of its own or after another statement on the same line, and comments MAY stand anywhere in a statement. Re-exports SHALL be `export *`, `export * as <name>`, `export { … }` and `export type { … }` with `from`, also over several lines. The symbols that a server lists on an export statement line (tsgo lists the names of an `export { … }` list and of a re-export, typescript-language-server lists `default` for `export default <name>;`) SHALL be left out of the outline. CommonJS exports are not export data; a file that has CommonJS exports and no other export data SHALL say so in the exports view: `<file> — no exports found (CommonJS exports are not read)`, also when several files are outlined.
 
 #### Scenario: Same marks on both engines
 - **WHEN** a fixture file with every form above is outlined with tsgo and with typescript-language-server
@@ -32,6 +32,18 @@ The TS provider SHALL give the export data of outline "Export marks" from the ex
 #### Scenario: Export on its own line
 - **WHEN** `export` is on line 3 and `const two = 2` on line 4
 - **THEN** `two` is marked `export`, and `--exports` lists it at line 4
+
+#### Scenario: Two statements on one line
+- **WHEN** a line is `const left = 1; export const right = 2; export { left };`, or `namespace Inner { const a = 1; export const b = 2; }`
+- **THEN** `left` and `right` are marked `export`, and `Inner` is not
+
+#### Scenario: Decorators
+- **WHEN** a file has `@Tag({ a: 1 })` and `export class A {}` on the next line, and `@Tag() export class B {}` on one line
+- **THEN** `A` and `B` are marked `export`, on both engines
+
+#### Scenario: Ambient module and `export =`
+- **WHEN** a `.d.ts` file has `declare module "*.css" { const classes: object; export default classes; }`, and another one has `export = lib;`
+- **THEN** `--exports` says `no exports` for the first and lists `export = lib` for the second
 
 #### Scenario: Comment inside a list
 - **WHEN** a file has `export { tick as Zed, /* note, more, } */ one as W };`
@@ -63,7 +75,7 @@ For an implementation target, the TS provider SHALL name the target a nameless o
 ## ADDED Requirements
 
 ### Requirement: Brackets inside literals of a declaration
-When groot reads a signature, the value of a variable or the head of an interface, brackets and quotes inside strings, template strings, comments and regex literals SHALL NOT count. A `/` that divides SHALL NOT start a regex literal.
+When groot reads a signature, the value of a variable or the head of an interface, brackets and quotes inside strings, template strings, comments and regex literals SHALL NOT count. The members that a server lists from a type literal in the head of an interface SHALL NOT be members of the interface. A `/` that divides SHALL NOT start a regex literal.
 
 #### Scenario: Regex as a default value
 - **WHEN** `groot def parse --no-body` runs on `export default function parse(re = /[(]/, n = 1) {` with a body of 3 lines

@@ -24,6 +24,7 @@ None.
 
 - `ts-provider`: exports in the outline, nameless object literals; new: regex literals and comments in a declaration.
 - `outline`: the exports view without ranges.
+- `read-tools`: which members of an interface `hover` lists.
 
 ## Impact
 
