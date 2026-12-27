@@ -175,7 +175,7 @@ describe("registry", () => {
     await waitFor(() => s.pids().length === 1, 3000, "spawn");
     const t = Date.now();
     await s.reg.dispose();
-    expect(Date.now() - t).toBeLessThan(1500);
+    expect(Date.now() - t).toBeLessThan(8000); // `initialize` is answered after 10 s
     expect(await p).toBeInstanceOf(Error);
     expect(s.spawns()).toBe(1);
     await waitFor(() => !pidAlive(s.pids()[0]), 2000, "process gone");

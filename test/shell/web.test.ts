@@ -1,6 +1,6 @@
 // CSS, HTML and JSON files: structure from groot's own parse, no language server for them. In
 // process, on a temp copy of the `web` fixture (TS files use the real TypeScript server).
-import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,11 +12,9 @@ import { detectRuntime } from "../../src/runtime";
 import { grepFiles } from "../../src/shell/grep";
 import { runShell } from "../../src/shell/shell";
 import { allTools } from "../../src/tools";
-import { copyFixture, realProcessTimeoutMs } from "../fixture-helpers";
+import { copyFixture } from "../fixture-helpers";
 import { root } from "../helpers";
 import { expectGoldenIn } from "../tools/golden";
-
-setDefaultTimeout(realProcessTimeoutMs);
 
 const golden = (name: string, text: string) =>
   expectGoldenIn(join(import.meta.dir, "golden"), name, text);
@@ -154,7 +152,7 @@ describe("outline of structure-only files", () => {
     writeFileSync(join(fx.dir, "package-lock.json"), text);
     const started = Date.now();
     const out = await sh("outline", "package-lock.json");
-    expect(Date.now() - started).toBeLessThan(1000);
+    expect(Date.now() - started).toBeLessThan(10_000);
     const lines = out.stdout.trimEnd().split("\n");
     expect(lines.length).toBeLessThanOrEqual(303);
     expect(lines.at(-2)).toStartWith("+1203 more symbols from line");

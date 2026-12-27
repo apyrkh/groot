@@ -139,6 +139,8 @@ const docState = new Map<string, { version: number; text: string }>();
 let requestCount = 0;
 /** URIs of the documentSymbol requests, in order. */
 const symbolUris: string[] = [];
+/** Publishes sent for an older version (`staleLateMs`). */
+let stalePublishes = 0;
 let configReply: unknown;
 let rootUri = "";
 let clientCaps: unknown;
@@ -209,6 +211,7 @@ function publishFor(uri: string): void {
         method: "textDocument/publishDiagnostics",
         params: { uri, version: version - 1, diagnostics: diagFor("ERR\n") },
       });
+      stalePublishes++;
     }, d.staleLateMs);
   }
 }
@@ -427,6 +430,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
           configReply,
           clientCaps,
           symbolUris,
+          stalePublishes,
           pid: process.pid,
         },
       });

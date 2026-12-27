@@ -7,6 +7,7 @@ import { detectRuntime } from "../../src/runtime";
 import { readTools } from "../../src/tools";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import { copyFixture } from "../fixture-helpers";
+import { WatchedClock } from "../lsp/fake-clock";
 import { expectGolden } from "./golden";
 
 // ts-ls goldens and call patterns: the engine is pinned (tsgo has its own tests).
@@ -99,7 +100,7 @@ describe("read tools on the single-package fixture", () => {
       line: 2,
       column: 1,
     });
-  }, 60_000);
+  });
 
   test("references on a symbol with no other use", async () => {
     const { call } = setup("single");
@@ -108,7 +109,7 @@ describe("read tools on the single-package fixture", () => {
       line: 3,
       symbol: "next",
     });
-  }, 60_000);
+  });
 
   test("several matches on a line", async () => {
     const { call } = setup("single");
@@ -122,7 +123,7 @@ describe("read tools on the single-package fixture", () => {
       line: 3,
       column: 21,
     });
-  }, 60_000);
+  });
 
   test("auto snippets use the total count, not the page", async () => {
     const { fx, call } = setup("single");
@@ -135,7 +136,7 @@ describe("read tools on the single-package fixture", () => {
     const on = (await call("lsp_references", { ...args, snippets: true })).text;
     expect(on).toContain("export const");
     expect(on).not.toContain("--snippets");
-  }, 60_000);
+  });
 
   test("an outside edit of the target file is seen by the next call", async () => {
     const { fx, call } = setup("single");
@@ -149,7 +150,7 @@ describe("read tools on the single-package fixture", () => {
       line: 4,
       symbol: "add",
     });
-  }, 60_000);
+  });
 });
 
 describe("outside edits to files groot never opened", () => {
@@ -170,7 +171,7 @@ describe("outside edits to files groot never opened", () => {
     const refs = await call("lsp_references", { file: "src/math.ts", line: 3, symbol: "add" });
     expect(refs.text).toContain("src/other.ts\n  2:10  import { add, ZERO }");
     expect(refs.text).toContain("4:21  in next: export const next = add(ZERO, 5);");
-  }, 60_000);
+  });
 });
 
 describe("read tools on the monorepo fixture", () => {
@@ -186,7 +187,7 @@ describe("read tools on the monorepo fixture", () => {
       line: 3,
       symbol: "computeTotal",
     });
-  }, 60_000);
+  });
 
   test("cross-package references are complete on a cold server", async () => {
     const { call } = setup("monorepo");
@@ -205,7 +206,7 @@ describe("read tools on the monorepo fixture", () => {
       symbol: "computeTotal",
     });
     expect(fromUse.text).toBe(res.text);
-  }, 60_000);
+  });
 
   test("truncation with counts, then paging", async () => {
     const { call } = setup("monorepo");
@@ -213,7 +214,7 @@ describe("read tools on the monorepo fixture", () => {
     await golden(call, "mono-references-page1", "lsp_references", { ...args, limit: 2 });
     await golden(call, "mono-references-page2", "lsp_references", { ...args, limit: 2, offset: 2 });
     await golden(call, "mono-references-page4", "lsp_references", { ...args, limit: 2, offset: 6 });
-  }, 60_000);
+  });
 });
 
 describe("lsp_definition kinds on the monorepo fixture", () => {
@@ -262,7 +263,7 @@ describe("lsp_definition kinds on the monorepo fixture", () => {
         })
       ).text,
     );
-  }, 60_000);
+  });
 
   test("single package: type", async () => {
     const { call } = setup("single");
@@ -272,7 +273,7 @@ describe("lsp_definition kinds on the monorepo fixture", () => {
       symbol: "add",
       kind: "type",
     });
-  }, 60_000);
+  });
 });
 
 describe("lsp_definition kinds with the fake server", () => {
@@ -307,7 +308,7 @@ describe("lsp_definition kinds with the fake server", () => {
     });
     // The default kind still works.
     expect((await run({}, {})).isError).toBeUndefined();
-  }, 20_000);
+  });
 
   test("implementations are sorted and deduplicated; paging", async () => {
     const res = await run({ kinds: true }, { kind: "implementation" });
@@ -320,7 +321,7 @@ describe("lsp_definition kinds with the fake server", () => {
     expect(page.text).not.toContain("more");
     const first = await run({ kinds: true }, { kind: "type" });
     expect(first.text).toContain("+2 more → --offset 5");
-  }, 20_000);
+  });
 
   test("a bad kind is rejected", async () => {
     const res = await run({ kinds: true }, { kind: "nope" });
@@ -328,7 +329,7 @@ describe("lsp_definition kinds with the fake server", () => {
       text: 'bad argument "kind": must be one of definition, type, implementation',
       isError: true,
     });
-  }, 20_000);
+  });
 });
 
 describe("references with a failing definition request", () => {
@@ -350,7 +351,7 @@ describe("references with a failing definition request", () => {
     );
     expect(res.isError).toBeUndefined();
     expect(res.text).toContain("alpha: 2 refs in 1 file");
-  }, 20_000);
+  });
 });
 
 describe("warming note", () => {
@@ -360,11 +361,14 @@ describe("warming note", () => {
       { capMs: 400, quietMs: 50 },
     );
     cleanups.push(() => env.cleanup());
+    // Counts the waits that may take the whole cap.
+    const clock = new WatchedClock(400);
     const core: ToolCore = createToolCore({
       runtime: env.runtime,
       logger: env.logger,
       providers: [env.provider],
       tools: readTools,
+      clock,
     });
     cleanups.push(() => core.dispose());
     env.file("a.fake", "alpha\nbeta\n");
@@ -380,15 +384,15 @@ describe("warming note", () => {
 
     // References do not wait a second and third time once the cap was hit.
     env.file("b.fake", "alpha again");
-    const t0 = Date.now();
+    const before = clock.started;
     const refs = await core.run(
       "lsp_references",
       { file: "b.fake", line: 1, symbol: "alpha" },
       { root: env.root },
     );
-    expect(Date.now() - t0).toBeLessThan(800);
+    expect(clock.started - before).toBe(1);
     expect(refs.text).toMatch(
       /\(the language server was still loading after 0\.\d s; the answer may be incomplete\)$/,
     );
-  }, 20_000);
+  });
 });
