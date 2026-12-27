@@ -10,6 +10,7 @@ import { detectRuntime, type Runtime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
 import { copyFixture, realProcessTimeoutMs } from "../fixture-helpers";
 import { expectGolden } from "./golden";
+import { runningServersTool } from "./running-servers";
 import { SHAPES } from "./outline-shapes";
 
 setDefaultTimeout(realProcessTimeoutMs);
@@ -33,7 +34,7 @@ function setup(
     runtime,
     logger,
     providers: [createTsProvider({ logger, ...opts })],
-    tools: allTools,
+    tools: [...allTools, runningServersTool],
     version: "0.2.0-test",
   });
   cleanups.push(() => fx.cleanup());
@@ -281,13 +282,13 @@ describe("tsgo: rename", () => {
 });
 
 describe("tsgo: status and fallback", () => {
-  test("groot_status names tsgo and the workspace TypeScript 7", async () => {
+  test("the running server is tsgo with the workspace TypeScript 7", async () => {
     const { call } = setup("single");
     expect(
       (await call("lsp_definition", { file: "src/index.ts", line: 3, symbol: "add" })).isError,
     ).toBeUndefined();
-    // Header and server; the found block follows.
-    const lines = (await call("groot_status", {})).text.split("\n").slice(0, 2);
+    // Header and server.
+    const lines = (await call(runningServersTool.name, {})).text.split("\n").slice(0, 2);
     expect(lines[1]).toMatch(
       /^ts {2}\S+ {2}tsgo · TS 7\.\d+\.\d+ \(workspace\) · ready · \d+(\.\d)? (MB|GB) · 1 open · idle \d+s$/,
     );
@@ -307,7 +308,7 @@ describe("tsgo: status and fallback", () => {
     expect(loud).toHaveLength(1);
     expect(loud[0]).toContain("tsgo could not start");
     expect(loud[0]).toContain("using typescript-language-server");
-    const status = (await call("groot_status", {})).text.split("\n")[1] ?? "";
+    const status = (await call(runningServersTool.name, {})).text.split("\n")[1] ?? "";
     expect(status).toContain("  typescript-language-server · TS ");
     expect(status).toContain("(bundled)");
   }, 60_000);

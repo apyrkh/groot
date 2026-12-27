@@ -17,7 +17,7 @@ const logger = level ? createLogger(runtime, parseLogLevel(level)) : silent;
 redirectConsoleToStderr(runtime.createStderrConsole());
 
 async function main(): Promise<number> {
-  const { core, providers, structures } = bootCore(runtime, logger, true);
+  const { core, providers, structures } = bootCore(runtime, logger);
   try {
     const cwd = await runtime.realpath(runtime.cwd()).catch(() => runtime.cwd());
     const out = await runShell(shellDeps(runtime, core, providers, cwd, structures), runtime.argv);

@@ -375,7 +375,7 @@ describe("warming note", () => {
     );
     expect(res.isError).toBeUndefined();
     expect(res.text).toMatch(
-      /^alpha → a\.fake:1:1\n {2}alpha\n\(the language server was still loading after 0\.\d s; the answer may be incomplete; repeat the command\)$/,
+      /^alpha → a\.fake:1:1\n {2}alpha\n\(the language server was still loading after 0\.\d s; the answer may be incomplete\)$/,
     );
 
     // References do not wait a second and third time once the cap was hit.
@@ -388,7 +388,7 @@ describe("warming note", () => {
     );
     expect(Date.now() - t0).toBeLessThan(800);
     expect(refs.text).toMatch(
-      /\(the language server was still loading after 0\.\d s; the answer may be incomplete; repeat the command\)$/,
+      /\(the language server was still loading after 0\.\d s; the answer may be incomplete\)$/,
     );
   }, 20_000);
 });

@@ -60,7 +60,7 @@ describe("formatDefinition", () => {
         targets,
         notes: [
           "(resolved at line 2)",
-          "(the language server was still loading after 15.0 s; the answer may be incomplete; repeat the command)",
+          "(the language server was still loading after 15.0 s; the answer may be incomplete)",
         ],
       }),
     );
@@ -497,7 +497,7 @@ describe("formatReferences", () => {
         limit: 30,
         offset: 9,
         notes: [
-          "(the language server was still loading after 2.0 s; the answer may be incomplete; repeat the command)",
+          "(the language server was still loading after 2.0 s; the answer may be incomplete)",
         ],
       }),
     );
@@ -689,7 +689,7 @@ describe("formatDiagnostics", () => {
         ],
         "warning",
         [
-          "(the language server was still loading after 8.2 s; the answer may be incomplete; repeat the command)",
+          "(the language server was still loading after 8.2 s; the answer may be incomplete)",
         ],
       ),
     );

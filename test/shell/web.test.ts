@@ -31,7 +31,6 @@ const core = createToolCore({
   providers: [provider],
   structures: webStructures,
   tools: allTools,
-  oneShot: true,
 });
 afterAll(async () => {
   await core.dispose();

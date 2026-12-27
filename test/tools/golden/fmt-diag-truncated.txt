@@ -51,4 +51,4 @@ E 49:1  TS1 e48
 E 50:1  TS1 e49
 +2 more errors
 (the type check did not finish in 5 s; errors may be missing)
-(the language server was still loading after 8.2 s; the answer may be incomplete; repeat the command)
+(the language server was still loading after 8.2 s; the answer may be incomplete)

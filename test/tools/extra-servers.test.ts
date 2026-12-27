@@ -81,7 +81,6 @@ function setup(
     extraServers: opts.extra === false ? [] : [decl(mode)],
     extraDeadlineMs: opts.deadlineMs ?? DEADLINE_MS,
     tools: allTools,
-    oneShot: true,
     ...opts.core,
   });
   cleanups.push(() => core.dispose());
@@ -287,7 +286,7 @@ describe("extra servers: boot", () => {
       ...env.runtime,
       getEnv: (k: string) => (k === "GROOT_EXTRA_SERVERS" ? "off" : env.runtime.getEnv(k)),
     };
-    const { core } = bootCore(runtime, env.logger, true);
+    const { core } = bootCore(runtime, env.logger);
     cleanups.push(() => core.dispose());
     const status = (await core.run("groot_status", {}, { root: env.root })).text;
     expect(status).toContain("CSS Modules (extra server, off: GROOT_EXTRA_SERVERS=off)");

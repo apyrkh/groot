@@ -1,1 +1,1 @@
-(searched 16 of 40 projects; repeat the command to load more, or use a longer query, or rg for the rest)
+(searched 16 of 40 projects; use a longer query, or rg for the rest)

@@ -33,22 +33,25 @@ const golden = (name: string) =>
   readFileSync(join(root, "test/tools/golden", `${name}.txt`), "utf8");
 
 describe("not searched notes", () => {
-  test("repeat N calls (recorded golden)", () => {
+  test("search as text (golden of refs)", () => {
     const u = parseUnsearched(golden("refs-septests-unsearched"));
-    expect(u.files).toEqual([
-      "test/sub/m09.test.ts",
-      "test/sub/m10.test.ts",
-      "test/sub/m11.test.ts",
-      "test/sub/m12.test.ts",
-      "test/sub/m13.test.ts",
-    ]);
+    expect(u.files).toEqual(
+      ["097", "098", "099", "100", "101"].map((n) => `test/sub/m${n}.test.ts`),
+    );
     expect(u.more).toBe(0);
+    expect(u.way).toEqual({ kind: "text" });
+  });
+
+  test("repeat 1 call (recorded outputs of a long-lived server)", () => {
+    const files = [{ path: "t/a.test.ts", mentions: 1 }];
+    const u = parseUnsearched(unsearchedNotes(files, false, false).join("\n"));
+    expect(u.files).toEqual(["t/a.test.ts"]);
     expect(u.way).toEqual({ kind: "repeat", calls: 1 });
   });
 
   test("+N more not searched, repeat 2 calls", () => {
     const files = Array.from({ length: 14 }, (_, i) => ({ path: `t/m${i}.test.ts`, mentions: 2 }));
-    const u = parseUnsearched(unsearchedNotes(files, false).join("\n"));
+    const u = parseUnsearched(unsearchedNotes(files, false, false).join("\n"));
     expect(u.files).toHaveLength(5);
     expect(u.more).toBe(9);
     expect(u.way).toEqual({ kind: "repeat", calls: 2 });
@@ -56,7 +59,7 @@ describe("not searched notes", () => {
 
   test("search as text", () => {
     const files = [{ path: "t/a.test.ts", mentions: 1 }];
-    const u = parseUnsearched(unsearchedNotes(files, true).join("\n"));
+    const u = parseUnsearched(unsearchedNotes(files, true, false).join("\n"));
     expect(u.files).toEqual(["t/a.test.ts"]);
     expect(u.way).toEqual({ kind: "text" });
   });

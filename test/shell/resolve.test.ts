@@ -2,6 +2,7 @@
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { SHELL_LOAD } from "../../src/core/budget";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
@@ -321,7 +322,7 @@ describe("shell fixture: flags and paths from a subfolder", () => {
 describe("plain JavaScript without a config: query files left closed", () => {
   const { fx, sh } = shellOn("plain-js-bare");
   mkdirSync(join(fx.dir, "src/many"));
-  for (let i = 10; i < 70; i++)
+  for (let i = 0; i < SHELL_LOAD.maxDocs + 10; i++)
     writeFileSync(
       join(fx.dir, `src/many/a${i}.js`),
       `// call runIt here\nexport const v${i} = 1;\n`,

@@ -212,8 +212,9 @@ export interface ToolCoreDeps {
   memoryBudgetBytes?: number;
   minEvictIdleMs?: number;
   /**
-   * True in a process that serves one call and exits (the shell command): it loads more per
+   * The process serves one call and exits (the shell command). Default true: it loads more per
    * call (`SHELL_LOAD`), and its notes name no repeat call, as a repeat starts a new process.
+   * `false` is a long-lived process; no front end runs one.
    */
   oneShot?: boolean;
   /** Overrides the open documents per server of the load budget; for tests. */
@@ -247,7 +248,8 @@ export const ONE_SHOT_EXIT_MS = 350;
 
 export function createToolCore(deps: ToolCoreDeps): ToolCore {
   const { logger, tools } = deps;
-  const load: LoadBudget = deps.oneShot ? SHELL_LOAD : SERVER_LOAD;
+  const oneShot = deps.oneShot ?? true;
+  const load: LoadBudget = oneShot ? SHELL_LOAD : SERVER_LOAD;
   const registry = new ProviderRegistry({
     runtime: deps.runtime,
     logger,
@@ -257,10 +259,10 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     ...(deps.restartBackoffMs !== undefined ? { restartBackoffMs: deps.restartBackoffMs } : {}),
     ...(deps.clock ? { clock: deps.clock } : {}),
     // A one-shot process cannot answer later, so it waits longer for a type check.
-    ...(deps.oneShot || deps.timeouts
+    ...(oneShot || deps.timeouts
       ? {
           timeouts: {
-            ...(deps.oneShot
+            ...(oneShot
               ? {
                   diagCapMs: ONE_SHOT_CHECK_MS,
                   shutdownMs: ONE_SHOT_SHUTDOWN_MS,
@@ -489,7 +491,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         writeFiles: (files) => writeAll(deps.runtime, files),
         openDependents: (handle, identifier) =>
           openDependents(scanRuntime, handle, identifier, signal, load.dependentFiles),
-        oneShot: deps.oneShot === true,
+        oneShot,
         base: (root) => (opts.cwd === undefined ? root : { cwd: opts.cwd, root }),
         shown: (path) =>
           opts.cwd === undefined ? path : shownPath({ cwd: opts.cwd, root: opts.root }, path),

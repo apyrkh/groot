@@ -47,7 +47,6 @@ function shellOn(installed: boolean) {
     structures: webStructures,
     extraServers,
     tools: allTools,
-    oneShot: true,
   });
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => core.dispose());

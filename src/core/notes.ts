@@ -8,7 +8,7 @@ export const q = (word: string) =>
  * Appended to an answer when the server was not ready at the cap. A process that stays alive
  * goes on loading, so there a repeat helps; a one-shot process starts again from nothing.
  */
-export function warmingNote(elapsedMs: number, oneShot = false): string {
+export function warmingNote(elapsedMs: number, oneShot = true): string {
   return `(the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s; the answer may be incomplete${oneShot ? "" : "; repeat the command"})`;
 }
 
@@ -54,7 +54,7 @@ const callsLeft = (n: number) => plural(Math.ceil(n / MAX_DEPENDENT_FILES), "mor
 export function unsearchedNotes(
   files: readonly Unsearched[],
   tooMany: boolean,
-  oneShot = false,
+  oneShot = true,
 ): string[] {
   if (files.length === 0) return [];
   const shown = files.slice(0, MAX_UNSEARCHED_LISTED);
@@ -75,7 +75,7 @@ export function unsearchedRefusal(
   files: readonly Unsearched[],
   symbol: string,
   tooMany: boolean,
-  oneShot = false,
+  oneShot = true,
   op: "rename" | "move" = "rename",
 ): string {
   const names = files.slice(0, MAX_UNSEARCHED_LISTED).map((f) => f.path);
@@ -95,6 +95,6 @@ export function unsearchedRefusal(
 }
 
 /** A rename or move refused because the server was not ready at the cap: nothing is written. */
-export function loadingRefusal(op: "rename" | "move", elapsedMs: number, oneShot = false): string {
+export function loadingRefusal(op: "rename" | "move", elapsedMs: number, oneShot = true): string {
   return `${op} not started, nothing written: the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s, so the edit could be incomplete. Use --dry-run for the edits known now${oneShot ? "" : ", or repeat the command"}`;
 }

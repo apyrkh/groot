@@ -28,7 +28,7 @@ export interface WorkspaceSymbolInput {
  * the query files left closed, one for the projects or the scan limit; both when both apply. A
  * process that stays alive adds that a repeat loads more.
  */
-export function warmupNote(warm: WarmResult, oneShot = false): string | undefined {
+export function warmupNote(warm: WarmResult, oneShot = true): string | undefined {
   const lines: string[] = [];
   if (warm.filesLeft)
     lines.push(

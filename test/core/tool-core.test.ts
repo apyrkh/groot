@@ -183,7 +183,7 @@ describe("ToolCore.run", () => {
     const r = await core.run("probe", { file: env.file("a.fake") }, { root: env.root });
     expect(r.isError).toBeUndefined();
     expect(r.text).toBe(
-      "docs=1 (the language server was still loading after 0.3 s; the answer may be incomplete; repeat the command)",
+      "docs=1 (the language server was still loading after 0.3 s; the answer may be incomplete)",
     );
   });
 
@@ -656,7 +656,6 @@ describe("status: engines that throw", () => {
         },
       ],
       tools: [statusTool],
-      oneShot: true,
     });
     cores.push(core);
     const text = (await core.run("groot_status", {}, { root: env.root })).text;
@@ -683,7 +682,7 @@ describe("stopping the servers", () => {
       logger: env.logger,
       providers: [env.provider],
       tools: [pid],
-      ...(oneShot ? { oneShot: true } : {}),
+      oneShot,
     });
     cores.push(core);
     const r = await core.run("pid", { file: env.file("a.fake") }, { root: env.root });
