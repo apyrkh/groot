@@ -1369,6 +1369,7 @@ Changed:
 - `at` and `grep` name these tests the same way.
 - A test title is cut at 300 characters, not 100.
 - When the language server gives no ranges for such a test, `outline` ends with a note that names the lines.
+- The bundled TypeScript 7 server is 7.1.2 (before: 7.0.2). A project with its own TypeScript 7 still uses that one.
 
 How to move: nothing to do.
 
