@@ -18,9 +18,11 @@ export function tempShell(engine: (typeof ENGINES)[number], files: Record<string
   const fx = tempProject(files);
   const providers = [createTsProvider({ logger, engine })];
   const core = createToolCore({ runtime, logger, providers, tools: allTools });
+  const deps = shellDeps(runtime, core, providers, fx.dir);
   return {
     dir: fx.dir,
-    sh: (...argv: string[]) => runShell(shellDeps(runtime, core, providers, fx.dir), argv),
+    deps,
+    sh: (...argv: string[]) => runShell(deps, argv),
     path: (rel: string) => join(fx.dir, rel),
     async cleanup() {
       await core.dispose();

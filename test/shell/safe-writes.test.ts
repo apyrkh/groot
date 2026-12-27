@@ -1,7 +1,8 @@
 // A rename or a move that would be incomplete or change a meaning is refused, or says so.
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { runShell } from "../../src/shell/shell";
 import { TSCONFIG } from "../fixture-helpers";
 import { expectGoldenIn } from "../tools/golden";
 import { ENGINES, tempShell } from "./temp-shell";
@@ -286,4 +287,66 @@ describe("mv lists relative paths in strings that the server does not update", (
         await p.cleanup();
       }
     });
+});
+
+describe("the lock of a write", () => {
+  const start = () =>
+    tempShell("tsgo", {
+      "src/a.ts": "export const widget = 1;\n",
+      "src/b.ts": 'import { widget } from "./a";\nexport const b = widget;\n',
+    });
+
+  test.skipIf(process.getuid?.() === 0)(
+    "a read-only git folder: the rename applies, with a note",
+    async () => {
+      const p = start();
+      chmodSync(p.path(".git"), 0o555);
+      try {
+        const out = await p.sh("rename", "widget", "gadget");
+        expect(out).toMatchObject({ code: 0, stderr: "" });
+        expect(out.stdout).toStartWith("Renamed widget → gadget: 3 edits in 2 files (applied)\n");
+        expect(out.stdout).toEndWith(
+          "\n(no lock: EACCES: permission denied; do not run another groot rename or mv here at the same time)\n",
+        );
+      } finally {
+        chmodSync(p.path(".git"), 0o755);
+        await p.cleanup();
+      }
+    },
+  );
+
+  test("a dry run and the reading commands neither wait nor lock", async () => {
+    const p = start();
+    try {
+      // A live process holds the root.
+      const held = JSON.stringify({ pid: process.ppid, id: "x" });
+      writeFileSync(p.path(".git/groot.lock"), held);
+      expect((await p.sh("rename", "widget", "gadget", "--dry-run")).code).toBe(0);
+      expect((await p.sh("mv", "src/a.ts", "src/c.ts", "--dry-run")).code).toBe(0);
+      expect((await p.sh("refs", "widget")).code).toBe(0);
+      expect(readFileSync(p.path(".git/groot.lock"), "utf8")).toBe(held);
+    } finally {
+      await p.cleanup();
+    }
+  });
+
+  test("another run holds the root for too long: exit 1, nothing written", async () => {
+    const p = start();
+    try {
+      for (const [args, op] of [
+        [["rename", "widget", "gadget"], "rename"],
+        [["mv", "src/a.ts", "src/c.ts"], "move"],
+      ] as const)
+        expect(
+          await runShell({ ...p.deps, writeLock: async () => ({ busy: 42 }) }, [...args]),
+        ).toEqual({
+          stdout: "",
+          stderr: `${op} not started, nothing written: another groot rename or mv is running here (process 42); run the command again when it has ended`,
+          code: 1,
+        });
+      expect(readFileSync(p.path("src/a.ts"), "utf8")).toContain("widget");
+    } finally {
+      await p.cleanup();
+    }
+  });
 });

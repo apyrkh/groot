@@ -31,10 +31,10 @@ Every test runs the one-shot core or the built command. Tests of the server's be
 
 ## 6. Lock and signals
 
-- [ ] 6.1 `src/runtime`: create a file only if it is missing, ask if a process is alive, listen to the three signals; `EIO` on stdout is not a crash. Verify: adapter tests on Node and Bun.
-- [ ] 6.2 `write-lock.ts`: place (git folder, worktree, no git), wait, stale rules, take-over, note when it cannot be created. Verify: unit tests with a fake clock and a dead process id.
-- [ ] 6.3 `shell.ts` holds the lock around `rename` and `mv`; `writeAll` adds the command and the temp paths to it before the write; the next run cleans up and prints the note, also with an error. Verify: the parallel and SIGKILL tests of 1.4; `git status` shows no lock.
-- [ ] 6.4 `groot.ts`: a signal fires the cancel; texts, exit codes, no server sync after a signal, folders of a cancelled `mv` removed. Verify: the signal tests of 1.4 on Node and Bun.
+- [x] 6.1 `src/runtime`: create a file only if it is missing, ask if a process is alive, listen to the three signals; `EIO` on stdout is not a crash. Verify: adapter tests on Node and Bun.
+- [x] 6.2 `write-lock.ts`: place (git folder, worktree, no git), wait, stale rules, take-over, note when it cannot be created. Verify: unit tests with a fake clock and a dead process id.
+- [x] 6.3 `shell.ts` holds the lock around `rename` and `mv`; `writeAll` adds the command and the temp paths to it before the write; the next run cleans up and prints the note, also with an error. Verify: the parallel and SIGKILL tests of 1.4; `git status` shows no lock.
+- [x] 6.4 `groot.ts`: a signal fires the cancel; texts, exit codes, no server sync after a signal, folders of a cancelled `mv` removed. Verify: the signal tests of 1.4 on Node and Bun.
 
 ## 7. Release and check
 

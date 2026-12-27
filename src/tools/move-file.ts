@@ -442,7 +442,8 @@ async function planAndWrite(
     let synced = true;
     const res = await ctx.uncancellable(async () => {
       const r = await ctx.writeFiles(writes);
-      if (!r.ok) return r;
+      // Asked to stop: the files are written, and this server ends with the process.
+      if (!r.ok || ctx.signal.aborted) return r;
       // Close the old path first (the sync sees it gone), then the file events, then open the
       // new path and sync the edited files.
       await handle.sync(from).catch(() => {});
@@ -463,6 +464,7 @@ async function planAndWrite(
         });
       }
       for (const path of [to, ...writes.filter((w) => w.path !== from).map((w) => w.path)]) {
+        if (ctx.signal.aborted) break;
         await handle.sync(path).catch((e: unknown) => {
           synced = false;
           ctx.logger.warn(
@@ -485,7 +487,7 @@ async function planAndWrite(
       ctx.logger.warn(
         `mv ${displayPath(base, from)} -> ${displayPath(base, to)} was cancelled during the write and applied`,
       );
-      notes.unshift("(cancel arrived during the write; the move was applied)");
+      notes.unshift("(interrupted during the write; the move was applied)");
     }
   }
   return {

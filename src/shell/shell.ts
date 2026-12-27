@@ -1,8 +1,9 @@
 import { q } from "../core/notes";
 import { dirname, fromCwd, join, resolve } from "../core/paths";
 import { hasLongLine, LONG_LINE_CHARS } from "../core/text-files";
-import type { ToolCore, ToolResult } from "../core/tool-core";
+import type { RunOptions, ToolCore, ToolResult } from "../core/tool-core";
 import { mainCheckout } from "../core/worktree";
+import type { LockInput, LockResult, WriteCommand } from "../core/write-lock";
 import { renderInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
@@ -28,6 +29,10 @@ import {
   formatAt,
   formatList,
   HELP,
+  leftoversNote,
+  noLockNote,
+  writeBusy,
+  writeInterrupted,
   namePlace,
   type ListedMatch,
   needsInteger,
@@ -81,6 +86,10 @@ export interface ShellDeps {
   realpath(path: string): Promise<string>;
   /** The files for `groot grep`; the command fails without it. */
   grep?: GrepFiles;
+  /** Takes the lock of a root for a command that writes; without it nothing is locked. */
+  writeLock?(input: Omit<LockInput, "runtime">): Promise<LockResult>;
+  /** See `Runtime.onSignal`; used by the commands that write. */
+  onSignal?(cb: (exitCode: number) => void): void;
 }
 
 /** What the bin writes to stderr for an output: every error line with the `groot: ` prefix. */
@@ -887,6 +896,57 @@ async function outlineCommand(
   return { stdout, stderr: errors.join("\n"), code: errors.length > 0 ? 1 : 0 };
 }
 
+/**
+ * Runs a command that writes: alone in the root, from before it looks up the name, so it never
+ * plans on a half-written tree. A signal cancels it before its write and lets a write end.
+ */
+async function writing(
+  deps: ShellDeps,
+  root: string,
+  command: WriteCommand,
+  work: (opts: Pick<RunOptions, "signal" | "beforeWrite">) => Promise<ShellOutput>,
+): Promise<ShellOutput> {
+  const cancel = new AbortController();
+  const { signal } = cancel;
+  let exitCode: number | undefined;
+  deps.onSignal?.((code) => {
+    exitCode ??= code;
+    cancel.abort();
+  });
+  const interrupted = () => ({
+    stdout: "",
+    stderr: writeInterrupted(command),
+    code: exitCode ?? 1,
+  });
+  const got = await deps.writeLock?.({ root, command, signal });
+  if (got && "cancelled" in got) return interrupted();
+  if (got && "busy" in got) return fail(writeBusy(command, got.busy));
+  const lock = got?.lock;
+  let writes = false;
+  let out: ShellOutput;
+  try {
+    out = await work({
+      signal,
+      beforeWrite: async (temps) => {
+        writes = (await lock?.beforeWrite(temps)) ?? true;
+        return writes;
+      },
+    });
+  } finally {
+    await lock?.release();
+  }
+  if (exitCode !== undefined) out = writes ? { ...out, code: exitCode } : interrupted();
+  const failed = out.stdout === "";
+  const notes = [
+    ...(lock?.leftovers ? [leftoversNote(lock.leftovers)] : []),
+    ...(lock?.missing !== undefined && !failed ? [noLockNote(lock.missing)] : []),
+  ];
+  if (notes.length === 0) return out;
+  return failed
+    ? { ...out, stderr: [out.stderr, ...notes].join("\n") }
+    : { ...out, stdout: `${out.stdout}${notes.join("\n")}\n` };
+}
+
 /** Runs one shell command. Never throws. */
 export async function runShell(deps: ShellDeps, argv: readonly string[]): Promise<ShellOutput> {
   const p = parseArgv(argv);
@@ -915,9 +975,18 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   if (cmd === "instructions") return answer(renderInstructions());
 
   const root = await findRoot(deps);
+  /** Set by `write` for the calls of a command that writes. */
+  let writeOpts: Pick<RunOptions, "signal" | "beforeWrite"> = {};
+  const write = (command: WriteCommand, work: () => Promise<ShellOutput>) =>
+    p.flags.has("dry-run")
+      ? work()
+      : writing(deps, root, command, (opts) => {
+          writeOpts = opts;
+          return work();
+        });
   /** A core call: paths are printed from the working directory. */
   const call = (tool: string, args: Record<string, unknown>) =>
-    deps.core.run(tool, args, { root, cwd: deps.cwd });
+    deps.core.run(tool, args, { root, cwd: deps.cwd, ...writeOpts });
   const run = async (tool: string, args: Record<string, unknown>) => print(await call(tool, args));
   /** A path argument, checked before the call so that the error names it as typed. */
   const file = async (typed: string): Promise<string | ShellOutput> => {
@@ -1134,27 +1203,31 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       const [from, to, where] = rest as [string, string, string | undefined];
       const command = (place: string) => `groot rename ${q(from)} ${q(to)} ${place}${flags}`;
       const resolver: Resolver = { deps, root, name: from, command, run: call };
-      const r = await resolveName(resolver, where);
-      if ("out" in r) return r.out;
-      const target = where === undefined ? r.target : await placeTwin(resolver, r.target);
-      if (target.twin !== undefined)
-        return fail(renameMissesTwin(q(fromCwd(deps.cwd, target.twin))));
-      return run("lsp_rename", {
-        ...at(target, lastSegment(from)),
-        newName: to,
-        dryRun: p.flags.has("dry-run"),
+      return write("rename", async () => {
+        const r = await resolveName(resolver, where);
+        if ("out" in r) return r.out;
+        const target = where === undefined ? r.target : await placeTwin(resolver, r.target);
+        if (target.twin !== undefined)
+          return fail(renameMissesTwin(q(fromCwd(deps.cwd, target.twin))));
+        return run("lsp_rename", {
+          ...at(target, lastSegment(from)),
+          newName: to,
+          dryRun: p.flags.has("dry-run"),
+        });
       });
     }
     case "status":
       return run("groot_status", {});
     case "mv": {
       const [from, to] = rest as [string, string];
-      const f = await file(from);
-      if (typeof f !== "string") return f;
-      return run("lsp_move_file", {
-        file: f,
-        newPath: resolve(deps.cwd, to),
-        dryRun: p.flags.has("dry-run"),
+      return write("mv", async () => {
+        const f = await file(from);
+        if (typeof f !== "string") return f;
+        return run("lsp_move_file", {
+          file: f,
+          newPath: resolve(deps.cwd, to),
+          dryRun: p.flags.has("dry-run"),
+        });
       });
     }
   }

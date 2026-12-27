@@ -290,6 +290,9 @@ async function processTreeRss(pids: readonly number[]): Promise<Map<number, numb
   return out;
 }
 
+/** The signals that ask a command to stop, with the exit code of a process they end. */
+const SIGNAL_EXITS = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
+
 let stderrGuarded = false;
 
 export function createNodeRuntime(): Runtime {
@@ -309,7 +312,8 @@ export function createNodeRuntime(): Runtime {
         // A reader that stops early (`groot refs x | head`) closes the pipe: not a crash.
         if (process.stdout.listenerCount("error") === 0)
           process.stdout.on("error", (e: NodeJS.ErrnoException) => {
-            if (e.code !== "EPIPE") throw e;
+            // EIO: the terminal is gone.
+            if (e.code !== "EPIPE" && e.code !== "EIO") throw e;
           });
         process.stdout.write(text, () => resolve());
       }),
@@ -323,6 +327,15 @@ export function createNodeRuntime(): Runtime {
         stderr: process.stderr,
       }) as unknown as StderrConsole,
     exit: (code) => process.exit(code),
+    onSignal: (cb) => {
+      const handlers = Object.entries(SIGNAL_EXITS).map(
+        ([signal, code]) => [signal, () => cb(code)] as const,
+      );
+      for (const [signal, handler] of handlers) process.on(signal, handler);
+      return () => {
+        for (const [signal, handler] of handlers) process.off(signal, handler);
+      };
+    },
 
     spawn: spawnProcess,
     readFile: (path) => readFile(path, "utf8"),
@@ -345,6 +358,15 @@ export function createNodeRuntime(): Runtime {
       // A new file never has wider bits than `mode` (umask can only narrow them); chmod sets them exactly.
       await writeFile(path, text, mode === undefined ? "utf8" : { encoding: "utf8", mode });
       if (mode !== undefined) await chmod(path, mode);
+    },
+    createFile: async (path, text) => {
+      try {
+        await writeFile(path, text, { encoding: "utf8", flag: "wx" });
+        return true;
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === "EEXIST") return false;
+        throw e;
+      }
     },
     rename: (from, to) => rename(from, to),
     remove: (path) => rm(path, { force: true }),
@@ -396,6 +418,14 @@ export function createNodeRuntime(): Runtime {
     platform: process.platform,
     arch: process.arch,
     pid: process.pid,
+    isAlive: (pid) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch (e) {
+        return (e as NodeJS.ErrnoException).code === "EPERM";
+      }
+    },
     // Bun leaves "@" raw, Node escapes it, servers answer with %40.
     toFileUri: (path) => pathToFileURL(path).href.replaceAll("@", "%40"),
     fromFileUri: (uri) => fileURLToPath(uri),

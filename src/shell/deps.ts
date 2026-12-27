@@ -1,5 +1,6 @@
 import pkg from "../../package.json" with { type: "json" };
 import type { ToolCore } from "../core/tool-core";
+import { acquireWriteLock } from "../core/write-lock";
 import type { LanguageProvider, StructureProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { grepFiles } from "./grep";
@@ -30,6 +31,7 @@ export function shellDeps(
     identifierChars: (p) => providers.find((v) => v.languageIdFor(p))?.identifierChars,
     isFile: async (p) => (await runtime.stat(p))?.isFile === true,
     realpath: (p) => runtime.realpath(p).catch(() => p),
+    writeLock: (input) => acquireWriteLock({ ...input, runtime }),
     ...(structure ? { grep: grepFiles(runtime, structure, parsed) } : {}),
   };
 }

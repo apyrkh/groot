@@ -224,6 +224,8 @@ export const renameTool: ToolSpec = {
         const r = await ctx.writeFiles(planned.writes);
         if (r.ok) {
           for (const w of planned.writes) {
+            // Asked to stop: the files are written, and this server ends with the process.
+            if (ctx.signal.aborted) break;
             // As a client file watcher would: a server may otherwise find the file out of sync
             // with the disk in its next refactoring.
             handle.notify("workspace/didChangeWatchedFiles", {
@@ -253,7 +255,7 @@ export const renameTool: ToolSpec = {
         ctx.logger.warn(
           `rename ${oldName} -> ${newName} was cancelled during the write and applied: ${names.join(", ")}`,
         );
-        cancelNote = "(cancel arrived during the write; the rename was applied)";
+        cancelNote = "(interrupted during the write; the rename was applied)";
       }
     }
     return {

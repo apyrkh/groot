@@ -61,8 +61,8 @@ function setup(scenario: Scenario, wrap?: (s: EngineSetup) => EngineSetup) {
     tools: [...allTools, stateTool],
   });
   cleanups.push(() => core.dispose());
-  const run = (tool: string, args: Record<string, unknown>) =>
-    core.run(tool, args, { root: env.root });
+  const run = (tool: string, args: Record<string, unknown>, signal?: AbortSignal) =>
+    core.run(tool, args, { root: env.root, ...(signal ? { signal } : {}) });
   const read = (rel: string) => readFileSync(`${env.root}/${rel}`, "utf8");
   return { env, run, read };
 }
@@ -361,6 +361,40 @@ describe("lsp_move_file refusals", () => {
     expect(read("src/util/math.fake")).toBe("export add\n");
     expect(read("src/app.fake")).toContain("./util/math");
     expect(existsSync(`${env.root}/src/lib`)).toBe(false);
+  });
+
+  test("a cancel right after the new folders were made: the answer comes when they are gone", async () => {
+    const ac = new AbortController();
+    const { env, run } = setup({ willRenameEdit: importEdit });
+    const { mkdir } = env.runtime;
+    let made: string[] = [];
+    env.runtime.mkdir = async (path) => {
+      made = await mkdir(path);
+      ac.abort();
+      return made;
+    };
+    const target = { ...move, newPath: "src/new/deep/sum.fake" };
+    const r = await run("lsp_move_file", target, ac.signal);
+    expect(r).toEqual({ text: "cancelled", isError: true });
+    expect(made).toHaveLength(2);
+    expect(existsSync(`${env.root}/src/new`)).toBe(false);
+    expect(existsSync(`${env.root}/src/util/math.fake`)).toBe(true);
+  });
+
+  test("a cancel during the write: all is written, the server is not told", async () => {
+    const ac = new AbortController();
+    const { env, run, read } = setup({ willRenameEdit: importEdit, didRename: true });
+    const { rename } = env.runtime;
+    env.runtime.rename = (from, to) => {
+      ac.abort();
+      return rename(from, to);
+    };
+    const r = await run("lsp_move_file", move, ac.signal);
+    expect(r.isError).toBeUndefined();
+    expect(r.text).toEndWith("(interrupted during the write; the move was applied)");
+    expect(read("src/lib/sum.fake")).toBe("export add\n");
+    expect(read("src/app.fake")).toContain("./lib/sum");
+    expect((await run("state", {})).text).not.toContain("workspace/didRenameFiles");
   });
 
   test("a folder that existed before is kept after a failure", async () => {
