@@ -319,6 +319,24 @@ export class ServerHandle {
     return this.docs.borrow(path, this.provider.languageIdFor(path) ?? this.provider.id);
   }
 
+  /**
+   * Runs `body` with the files open at the given texts instead of what is on disk (see
+   * `DocumentStore.withTexts`); `show` gives the server other texts for them.
+   */
+  async withTexts<T>(
+    texts: ReadonlyMap<string, string>,
+    body: (show: (texts: ReadonlyMap<string, string>) => void) => Promise<T>,
+  ): Promise<T> {
+    await this.sup.usable();
+    const docs = new Map(
+      [...texts].map(([path, text]) => [
+        path,
+        { languageId: this.provider.languageIdFor(path) ?? this.provider.id, text },
+      ]),
+    );
+    return this.docs.withTexts(docs, body);
+  }
+
   /** Version of every open document now. */
   openVersions(): Map<string, number> {
     return new Map(this.docs.paths().map((p) => [p, this.docs.version(p) ?? 0]));

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { allTools } from "../../src/tools";
 import { makeEnv } from "../fake-lsp/helpers";
+import type { Scenario } from "../fake-lsp/server";
 
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => {
@@ -48,8 +49,8 @@ const capsTool: ToolSpec = {
   },
 };
 
-function setup(renameEdit: unknown = edit) {
-  const env = makeEnv({ renameEdit, diagnosticsMs: 0 }, { quietMs: 50 });
+function setup(renameEdit: unknown = edit, more: Scenario = {}) {
+  const env = makeEnv({ renameEdit, diagnosticsMs: 0, ...more }, { quietMs: 50 });
   cleanups.push(() => env.cleanup());
   env.file("Base.fake", "class Base {}\n");
   env.file("Use.fake", "Base b;\n");
@@ -97,4 +98,40 @@ test("a rename that only edits text tells the server the files changed; a dry ru
   const r = await run("lsp_rename", args);
   expect(r.isError).toBeUndefined();
   expect(await events()).toBeGreaterThan(dry);
+});
+
+const textOnly = {
+  documentChanges: [
+    { textDocument: { uri: "{root}/Base.fake", version: 1 }, edits: [word(0, 6)] },
+    { textDocument: { uri: "{root}/Use.fake", version: 1 }, edits: [word(0, 0)] },
+  ],
+};
+
+test("a new name that no file holds costs no request; one in a comment is checked", async () => {
+  const { env, run } = setup(textOnly);
+  const asked = async () =>
+    (JSON.parse((await run("received", {})).text) as string[]).filter(
+      (m) => m === "textDocument/references",
+    ).length;
+  expect((await run("lsp_rename", { ...args, dryRun: true })).isError).toBeUndefined();
+  expect(await asked()).toBe(0);
+  env.file("Note.fake", "// Root\n");
+  await run("lsp_rename", { ...args, dryRun: true });
+  expect(await asked()).toBe(2);
+});
+
+test("a name in use and no answer of the server: refused, a dry run says it", async () => {
+  const { env, run } = setup(textOnly, { referencesIn: [] });
+  env.file("Note.fake", "// Root\n");
+  const real = await run("lsp_rename", args);
+  expect(real).toEqual({
+    isError: true,
+    text: 'rename not started, nothing written: "Root" is already used here, and the language server could not check that every place keeps its meaning. Use another name, or --dry-run for the edits and make them by hand',
+  });
+  expect(readFileSync(`${env.root}/Base.fake`, "utf8")).toBe("class Base {}\n");
+  const dry = await run("lsp_rename", { ...args, dryRun: true });
+  expect(dry.isError).toBeUndefined();
+  expect(dry.text).toEndWith(
+    '("Root" is already used here: the language server could not check that every place keeps its meaning; without --dry-run this rename is refused)',
+  );
 });

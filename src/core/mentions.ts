@@ -60,6 +60,8 @@ export interface MentionsResult {
    * Absolute paths of source files and folders that are there but cannot be read: they may use the name, and the server cannot read them either.
    */
   failed: readonly string[];
+  /** True when a scanned file holds `MentionOptions.name`, or one too large to scan may do. */
+  holdsName: boolean;
 }
 
 /** What a formatter prints of them; the files that were not read are notes of the caller. */
@@ -122,6 +124,13 @@ export interface UnreadSearch {
   keep: (m: Mention) => boolean;
 }
 
+export interface MentionOptions {
+  /** Another search for the files no server reads. */
+  unread?: UnreadSearch;
+  /** Also tell if a source file holds this name as a whole word (`MentionsResult.holdsName`). */
+  name?: string;
+}
+
 /**
  * Lines under `root` that still use `needle` (an identifier as a whole word, or a pattern),
  * outside the places the edit changes. Files: what the provider claims (as the dependents step) plus the edited
@@ -134,12 +143,19 @@ export async function findMentions(
   needle: string | MentionPattern,
   edited: readonly EditedText[],
   signal?: AbortSignal,
-  unreadSearch?: UnreadSearch,
+  { unread: unreadSearch, name }: MentionOptions = {},
 ): Promise<MentionsResult> {
   const word = typeof needle === "string" ? wordRegex(needle) : needle.regex;
   const contains = typeof needle === "string" ? needle : needle.contains;
+  const nameWord = name === undefined ? undefined : wordRegex(name);
+  let holdsName = false;
+  const lookForName = (text: string) => {
+    if (nameWord && !holdsName && text.includes(name as string))
+      holdsName = text.search(nameWord) >= 0;
+  };
   const first: Mention[] = [];
   for (const f of edited) {
+    lookForName(f.before);
     const skip = new Set(f.positions.map((p) => `${p.line}:${p.column}`));
     const found = mentionsInText(f.before, word, skip, f.ranges);
     const after = f.after === undefined ? undefined : splitLines(f.after);
@@ -157,7 +173,7 @@ export async function findMentions(
   const rest: Mention[] = [];
   const tooLarge: string[] = [];
   const failed = scan.unread.map((rel) => join(root, rel));
-  const cancelled = { lines: [], walkCapped: scan.walkCapped, tooLarge: [], failed: [] };
+  const cancelled = { lines: [], walkCapped: scan.walkCapped, tooLarge: [], failed: [], holdsName };
   for (let i = 0; i < todo.length; i += BATCH) {
     if (signal?.aborted) return cancelled;
     const found = await Promise.all(
@@ -169,6 +185,7 @@ export async function findMentions(
           else if (read.why === "unread") failed.push(path);
           return [];
         }
+        lookForName(read.text);
         if (!read.text.includes(contains)) return [];
         return mentionsInText(read.text, word).map((m) => ({ path, ...m }));
       }),
@@ -194,6 +211,7 @@ export async function findMentions(
     walkCapped: scan.walkCapped,
     tooLarge: tooLarge.sort(),
     failed: failed.sort(),
+    holdsName: holdsName || (nameWord !== undefined && tooLarge.length > 0),
     ...(unread ? { unread } : {}),
   };
 }

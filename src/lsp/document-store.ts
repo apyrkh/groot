@@ -173,6 +173,52 @@ export class DocumentStore {
     return run;
   }
 
+  /**
+   * Runs `body` with all of `docs` open at the given text, whatever is on disk, also past the
+   * open-file limit; `body` may then give the server other texts for them. Afterwards every
+   * document is as it was: closed again, or back at its text (with a newer version). No sync
+   * runs meanwhile, so `body` must not ask for one.
+   */
+  withTexts<T>(
+    docs: ReadonlyMap<string, { languageId: string; text: string }>,
+    body: (show: (texts: ReadonlyMap<string, string>) => void) => Promise<T>,
+  ): Promise<T> {
+    const run = this.tail.then(async () => {
+      await this.gate();
+      const before = new Map<string, string>();
+      const lent: string[] = [];
+      const set = (path: string, text: string) => {
+        const e = this.docs.get(path);
+        if (!e || e.text === text) return;
+        e.text = text;
+        e.version++;
+        this.sink.change(path, e);
+      };
+      try {
+        for (const [path, { languageId, text }] of docs) {
+          const open = this.docs.get(path);
+          if (open) {
+            before.set(path, open.text);
+            set(path, text);
+            continue;
+          }
+          const e = { languageId, version: 1, text, bom: false, mtimeMs: 0, size: 0, readAt: 0 };
+          this.docs.set(path, e);
+          lent.push(path);
+          this.sink.open(path, e, true);
+        }
+        return await body((texts) => {
+          for (const [path, text] of texts) set(path, text);
+        });
+      } finally {
+        for (const [path, text] of before) set(path, text);
+        for (const path of lent) this.drop(path);
+      }
+    });
+    this.tail = run.catch(() => {});
+    return run;
+  }
+
   private giveBack(path: string, loan: { loans: number }): Promise<void> {
     const run = this.tail.then(async () => {
       if (this.borrowed.get(path) !== loan) return;

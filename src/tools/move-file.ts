@@ -385,7 +385,7 @@ async function planAndWrite(
       positions: listed[i]?.positions ?? [],
       ranges: ranges.get(w.path) ?? [],
     })),
-    wide,
+    wide ? { unread: wide } : {},
   );
   const mentions = near ? { ...found, lines: found.lines.filter(near.keep) } : found;
   const shown = (paths: readonly string[]) => paths.map((p) => displayPath(base, p));

@@ -21,8 +21,8 @@ Every test runs the one-shot core or the built command. Tests of the server's be
 ## 4. Names
 
 - [x] 4.1 `workspace-symbol.ts`: group the exact matches of one file by highlight, and join a type and a value by definition; `shell.ts` uses the groups in place of "one per file", and `refs`, `brief`, `hover` and `impl` answer for both halves of a pair. Verify: tests of 1.1 for `setup`, overloads, merged interface, static + instance, type + value with each command.
-- [ ] 4.2 `src/lsp`: give the server texts that are not on disk, for all edited files at once, past the open-file limit, with right versions afterwards. Verify: unit test with the fake server and 60 files.
-- [ ] 4.3 `rename.ts`: the check of references before and after, only when the new name is a word in a source file; refusal and dry-run note. Verify: tests of 1.1; a test that a fresh name sends no extra request; goldens.
+- [x] 4.2 `src/lsp`: give the server texts that are not on disk, for all edited files at once, past the open-file limit, with right versions afterwards. Verify: unit test with the fake server and 60 files.
+- [x] 4.3 `rename.ts`: the check of references before and after, only when the new name is a word in a source file; refusal and dry-run note. Verify: tests of 1.1; a test that a fresh name sends no extra request; goldens.
 
 ## 5. mv
 

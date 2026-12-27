@@ -378,3 +378,45 @@ describe("borrow", () => {
     expect(store.has(a)).toBe(false);
   });
 });
+
+describe("withTexts", () => {
+  test("60 files past the limit: open with the given texts, then as before, with new versions", async () => {
+    const { store, calls } = setup({ max: 50 });
+    const all = Array.from({ length: 60 }, (_, i) => file(`old ${i}`));
+    for (const f of all) age(f, 100);
+    const known = all.slice(0, 20);
+    for (const f of known) await store.sync(f, "text");
+    calls.length = 0;
+    const texts = (word: string) => all.map((f, i) => [f, `${word} ${i}`] as const);
+    const docs = new Map(texts("old").map(([f, text]) => [f, { languageId: "text", text }]));
+    const seen = await store.withTexts(docs, async (show) => {
+      show(new Map(texts("new")));
+      return all.map((f) => store.peek(f)?.text);
+    });
+    expect(seen).toEqual(texts("new").map(([, t]) => t));
+    for (const [i, f] of all.entries()) {
+      const own = calls.filter((c) => c.split(" ")[1] === short(f));
+      expect(own).toEqual(
+        i < 20
+          ? [`change ${short(f)} v2`, `change ${short(f)} v3`]
+          : [`open ${short(f)} v1`, `change ${short(f)} v2`, `close ${short(f)}`],
+      );
+    }
+    expect(store.paths()).toEqual(known);
+    // The next sync sees the text of the disk: nothing to send.
+    calls.length = 0;
+    expect((await store.sync(known[0] as string, "text")).version).toBe(3);
+    expect(calls).toEqual([]);
+  });
+
+  test("a failed body leaves the documents as they were", async () => {
+    const { store, calls } = setup();
+    const f = file("old");
+    const run = store.withTexts(new Map([[f, { languageId: "text", text: "old" }]]), async () => {
+      throw new Error("no answer");
+    });
+    await expect(run).rejects.toThrow("no answer");
+    expect(calls).toEqual([`open ${short(f)} v1`, `close ${short(f)}`]);
+    expect((await store.sync(f, "text")).version).toBe(1);
+  });
+});

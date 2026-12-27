@@ -122,3 +122,16 @@ export const filesUnreadNote = (paths: readonly string[], name: string) =>
 /** Source files over the size limit, which the search for text mentions left out. */
 export const notScannedNote = (paths: readonly string[]) =>
   `(not scanned for text mentions, over ${MAX_MB} MB: ${someOf(paths)})`;
+
+/** What a rename to a name in use would do; no places when the server could not tell. */
+const inUse = (places: readonly string[] | undefined) =>
+  places
+    ? `${plural(places.length, "place")} would change meaning: ${someOf(places)}`
+    : "the language server could not check that every place keeps its meaning";
+
+export const nameInUseRefusal = (name: string, places: readonly string[] | undefined) =>
+  `rename not started, nothing written: "${name}" is already used here, and ${inUse(places)}. Use another name, or --dry-run for the edits and make them by hand`;
+
+/** The same for a dry run. */
+export const nameInUseNote = (name: string, places: readonly string[] | undefined) =>
+  `("${name}" is already used here: ${inUse(places)}; without --dry-run this rename is refused)`;
