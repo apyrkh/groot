@@ -56,6 +56,11 @@ export interface Scenario {
   documentSymbolByFile?: Record<string, unknown>;
   /** Answer `textDocument/documentSymbol` with an error (the capability is still set). */
   documentSymbolError?: boolean;
+  /**
+   * Answer `textDocument/selectionRange` with this result, or with an error for "error"; the
+   * capability is only set with it.
+   */
+  selectionRange?: unknown;
   /** Never answer `textDocument/documentSymbol` (the capability is still set). */
   documentSymbolHang?: boolean;
   /**
@@ -240,6 +245,7 @@ async function onRequest(id: number | string, method: string, params: Params): P
           scenario.documentSymbolHang
             ? { documentSymbolProvider: true }
             : {}),
+          ...(scenario.selectionRange !== undefined ? { selectionRangeProvider: true } : {}),
           ...(scenario.workspaceSymbol ? { workspaceSymbolProvider: true } : {}),
           renameProvider: { prepareProvider: true },
           ...(scenario.willRenameEdit !== undefined
@@ -339,6 +345,11 @@ async function onRequest(id: number | string, method: string, params: Params): P
       await send({ id, result: own ?? scenario.documentSymbol ?? null });
       break;
     }
+    case "textDocument/selectionRange":
+      if (scenario.selectionRange === "error")
+        await send({ id, error: { code: -32603, message: "ranges failed" } });
+      else await send({ id, result: scenario.selectionRange });
+      break;
     case "workspace/symbol":
       await send({
         id,

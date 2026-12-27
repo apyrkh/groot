@@ -436,6 +436,16 @@ export interface LanguageProvider {
    */
   outlineTest?(symbol: OutlineSymbol): string | undefined;
   /**
+   * Test calls that the server does not name (a table of cases, a condition). `find` gives the
+   * 0-based places where such a call may start, by text only: the server's ranges at a place
+   * decide. `name` is the shown name of the call `call`, whose callee (with the table) is
+   * `callee`, both as written; undefined when it is not a test call.
+   */
+  outlineTestCalls?: {
+    find(lines: readonly string[]): { line: number; character: number }[];
+    name(callee: string, call: string): string | undefined;
+  };
+  /**
    * What a file exports, read from its source lines (the servers do not say it): `outline`
    * marks the exported top-level symbols and lists re-exports as entries of their own.
    */

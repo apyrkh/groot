@@ -17,6 +17,7 @@ import {
   structureRefused,
 } from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
+import { unreadTestsNote, withTestCalls } from "./test-calls";
 
 export interface DocumentSymbol {
   name: string;
@@ -24,6 +25,8 @@ export interface DocumentSymbol {
   range: LspRange;
   selectionRange: LspRange;
   children?: DocumentSymbol[];
+  /** Shown name of a test call that groot added to the server's symbols (see `test-calls.ts`). */
+  test?: string;
 }
 export interface SymbolInformation {
   name: string;
@@ -132,7 +135,7 @@ export function labelLines(lines: readonly string[]): readonly string[] {
 }
 
 /** A name as written in the source; the server makes up others (`<function>`, `f() callback`). */
-const PLAIN_NAME = /^[\p{L}\p{N}_$#]+$/u;
+export const PLAIN_NAME = /^[\p{L}\p{N}_$#]+$/u;
 
 const startOf = (s: DocumentSymbol | SymbolInformation) =>
   "location" in s ? s.location.range.start : s.selectionRange.start;
@@ -167,10 +170,11 @@ export function toNodes(
     children: readonly DocumentSymbol[],
     parent: string | undefined,
     inBody = false,
+    test?: string,
   ): OutlineNode | undefined => {
     const line = labelLine(lines[index] ?? "", column);
     const sym: OutlineSymbol = { kind, name, line, lines: ruleLines, index, parent };
-    const testName = rules?.outlineTest?.(sym);
+    const testName = test ?? rules?.outlineTest?.(sym);
     const custom = testName === undefined ? rules?.outlineLabel?.(sym) : TEST_LABEL;
     if (custom === null) return undefined;
     const kindLabel = custom ?? SYMBOL_KINDS[kind] ?? "symbol";
@@ -208,6 +212,7 @@ export function toNodes(
       s.children ?? [],
       parent,
       inBody,
+      s.test,
     );
     return n ? [n] : [];
   };
@@ -384,14 +389,22 @@ export const outlineTool: ToolSpec = {
     const server = await ctx.server(args.file as string);
     if (!server.handle.caps.documentSymbol)
       return { text: "this language server has no outline support; read the file", isError: true };
-    const raw = await server.handle.request<(DocumentSymbol | SymbolInformation)[] | null>(
+    const uri = ctx.toFileUri(server.path);
+    const symbols = await server.handle.request<(DocumentSymbol | SymbolInformation)[] | null>(
       "textDocument/documentSymbol",
-      { textDocument: { uri: ctx.toFileUri(server.path) } },
+      { textDocument: { uri } },
       ctx.signal,
     );
     const lines = splitLines(server.text);
+    const { symbols: raw, unread } = await withTestCalls(
+      ctx,
+      server.handle,
+      uri,
+      symbols ?? [],
+      lines,
+    );
     const exp = server.provider.outlineExports?.(lines);
-    const nodes = withExports(toNodes(raw ?? [], lines, server.provider), exp);
+    const nodes = withExports(toNodes(raw, lines, server.provider), exp);
     let all: OutlineNode[] | undefined;
     const out = outlineText({
       file: displayPath(ctx.base(server.handle.root), server.path),
@@ -401,7 +414,11 @@ export const outlineTool: ToolSpec = {
       testsAnyDepth: asked === undefined || asked >= OUTLINE_DEFAULT_DEPTH,
       exportsOnly,
       exportsUnread: exp?.unread,
-      notes: trailer([], server.warmingMs, ctx.oneShot),
+      notes: trailer(
+        unread.length > 0 && !exportsOnly ? [unreadTestsNote(unread)] : [],
+        server.warmingMs,
+        ctx.oneShot,
+      ),
     });
     return {
       text: out.text,
@@ -413,7 +430,7 @@ export const outlineTool: ToolSpec = {
         ...(exp?.unread ? { exportsUnread: exp.unread } : {}),
         // Built on first read: a caller that reads only the text pays nothing for locals.
         get nodes() {
-          all ??= withExports(toNodes(raw ?? [], lines, server.provider, true), exp);
+          all ??= withExports(toNodes(raw, lines, server.provider, true), exp);
           return all;
         },
       } satisfies OutlineData,

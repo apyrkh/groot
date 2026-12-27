@@ -10,6 +10,7 @@ import {
   tsOutlineLabel,
   tsOutlineLocal,
   tsOutlineTest,
+  tsOutlineTestCalls,
 } from "./outline";
 import { unownedTsFiles } from "./owners";
 import { tsSignatureLines } from "./signature";
@@ -147,6 +148,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     outlineLabel: tsOutlineLabel,
     outlineLocal: tsOutlineLocal,
     outlineTest: tsOutlineTest,
+    outlineTestCalls: tsOutlineTestCalls,
     outlineExports: tsOutlineExports,
     importLine: tsImportLine,
     interfaceHead: tsInterfaceHead,
