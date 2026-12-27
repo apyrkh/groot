@@ -1,0 +1,74 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Uses under another name
+`refs` SHALL also find the uses of a symbol that a file exports under another name: `export { a as b }`, an import that is exported again under its local name, and in JavaScript `exports.b =`. Projects that use only the other name SHALL be loaded like projects that use the symbol's own name, also through several files that each give a new name. When every project is loaded already, no extra request SHALL be sent.
+
+#### Scenario: Renamed export
+- **WHEN** `a` has `export { innerName as publicName } from "./impl.js"`, `b` uses `publicName` and exports it as `third`, and `c` uses `third`
+- **THEN** `groot refs innerName` lists the uses in `a`, `b` and `c`, on both engines
+
+#### Scenario: Import exported again
+- **WHEN** `a` has `import { deep as local } from "./impl.js"` and `export { local }`, and `b` uses `local`
+- **THEN** `groot refs deep` lists the uses in `b`
+
+### Requirement: Uses of a default export
+`refs` SHALL also find the uses of a default export (`export default`, `export { a as default }`, `export { default as X }`, and in JavaScript `module.exports =`), whatever the local name is. Projects SHALL be loaded when one of their files names the module: by the package name, by a path, or by a `paths` key of a tsconfig.
+
+#### Scenario: Default import in another package
+- **WHEN** package `a` has `export default function makeWidget`, package `b` has `import build from "@m/a"` and calls `build(1)`, and `groot refs makeWidget` runs
+- **THEN** the import and the call in `b` are listed, on both engines
+
+#### Scenario: Default export through a path alias
+- **WHEN** a tsconfig maps `@org/kit` to `libs/ui/src/index.ts`, no package has a name, and an app has `import anything from "@org/kit"`
+- **THEN** `groot refs` of the default export of that file lists the uses in the app
+
+#### Scenario: CommonJS without a project config
+- **WHEN** `lib/widget.js` has `module.exports = makeWidget`, and `test/w.test.js` has `const mk = require("../lib/widget.js")` and calls `mk`
+- **THEN** `groot refs makeWidget` lists both lines of the test file
+
+#### Scenario: A default use that the server does not return
+- **WHEN** a package was loaded for the module, has `.default` in its text, and the server returns no use there
+- **THEN** the answer has a `not searched:` line for that file
+
+### Requirement: Implementations through other types
+`impl` SHALL load projects by the rules of "Uses under another name". It SHALL also follow the types it finds: when an interface or class in the answer is implemented or extended in a project that is not loaded, that project SHALL be loaded and its implementations listed.
+
+#### Scenario: Interface in between
+- **WHEN** `Shape` is in one package, `interface Sub extends Shape` in a second, `class Real implements Sub` in a third that does not name `Shape`, and `groot impl Shape` runs
+- **THEN** both `Sub` and `Real` are listed, on both engines
+
+### Requirement: Notes for an incomplete answer
+When `refs`, `brief`, `impl`, or a `rename` or `mv` that is not refused, may miss something, the answer SHALL end with a note for each reason, in this order: the `not searched:` lines, the scan limit, unread files, files in a build folder, a failed request, the warming note. With no reason, no note SHALL be printed.
+
+#### Scenario: Brief and impl past the project limit
+- **WHEN** 230 packages use `sharedThing`, and `groot brief sharedThing <place>` or `groot impl` of an interface with as many users runs
+- **THEN** the answer has the same `not searched:` lines and the same count of files left as `groot refs`
+
+#### Scenario: Failed definition
+- **WHEN** the definition request fails and the references request succeeds
+- **THEN** `refs` prints its list with the note, and `brief` prints the note and not `no definition found`
+
+#### Scenario: Unread file
+- **WHEN** a source file has no read permission and `groot refs <name>` runs
+- **THEN** the answer ends with a note that names the file
+
+#### Scenario: Complete answer
+- **WHEN** every project that uses the name is loaded and every file was read
+- **THEN** the text is the one of 0.14.0, with no note
+
+### Requirement: Texts of the notes
+The notes SHALL be:
+- `(the scan stopped after 50,000 files; uses in the rest may be missing)`
+- `(could not read <paths>; uses there may be missing)`, at most 5 paths, then `+N more`
+- `(<n> files under <folders> name "<name>" and were not searched: groot grep <name> <folders>)`, for unknown files in a build folder
+- `(the language server gave no answer for <what>; the answer may be incomplete)`, where `<what>` is `the definition` or `the main checkout`
+
+#### Scenario: Two reasons
+- **WHEN** a file cannot be read and `build/gen.js`, which is in no project config, holds the name
+- **THEN** the answer ends with the note about the unread file, then the one about `build`
+
+#### Scenario: Failed worktree request
+- **WHEN** the request for the main checkout's copy fails in a linked worktree
+- **THEN** `refs` ends with the last note, with `the main checkout`
