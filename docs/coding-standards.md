@@ -1,6 +1,6 @@
 # Coding standards
 
-Each rule says how it is checked. "Review" means the review in `/dev-ship`.
+Each rule says how it is checked. "Review" means the review in `/dev-ship`. No tool finds a break of a review rule, and older code still has some: the rule holds for each line you write or change.
 
 ## Modules
 
@@ -37,5 +37,5 @@ Each rule says how it is checked. "Review" means the review in `/dev-ship`.
 - Pin the engine when a golden depends on it. (review)
 - Whole answers are goldens. `UPDATE_GOLDEN=1` rewrites them; then read the diff. (review)
 - No small time limit in an assert. Wait for the event, use a clock from `test/lsp/fake-clock.ts`, or compare with the long wait that the code must beat. (review)
-- The test timeout is set once, in the `test` script and in `ci.yml`. (review)
+- The test timeout, 60 s, is set once, in the `test` script and in `ci.yml`. A test sets its own only when it needs more. (review)
 - A bug fix comes with a test that failed before it. (review)

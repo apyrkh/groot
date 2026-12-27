@@ -63,9 +63,9 @@ Rules for this build order:
 
 - An answer that is not complete says so. A rename that is not complete is refused.
 - Each fix has a test that fails before it, on the shipped mode (one-shot).
-- One version per item. The owner publishes.
+- One version, 0.15.0, for all of D12, with one CHANGELOG section that grows with each item that changes what users see. The owner publishes once, after item 5.
 
-1. `fix-review-base` — a base for the rest, no change in what groot does, so no OpenSpec change. Tests run the core in one-shot mode, the mode users have; the test timeout is set once, for all files; tests with small real-time limits wait for an event; a test checks the import direction; `docs/coding-standards.md`.
+1. `fix-review-base` (built 2026-12-27) — a base for the rest, no change in what groot does, so no OpenSpec change and no CHANGELOG entry. Tests run the core in one-shot mode, the mode users have; the test timeout is set once, for all files; tests with small real-time limits wait for an event; a test checks the import directions and cycles; `docs/coding-standards.md`.
 2. `safe-writes` (needs: 1) — `rename` and `mv` never leave a half-written tree and never apply an incomplete edit in silence. Evidence, reproduced on 0.14.0:
    - An interrupt during the write left 15 of 1,501 files changed and 1,486 temp files.
    - Two renames at once mixed the names in 7 of 8 runs.

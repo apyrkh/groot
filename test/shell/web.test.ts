@@ -139,9 +139,9 @@ describe("outline of structure-only files", () => {
     expect(out.stdout).toContain("  3  [1][1]\n");
   });
 
-  test("a big lock file stays within the line cap and is fast", async () => {
+  test("a big lock file stays within the line cap, in time linear in its size", async () => {
     const packages: Record<string, unknown> = {};
-    for (let i = 0; i < 1500; i++)
+    for (let i = 0; i < 8000; i++)
       packages[`node_modules/pkg-${i}`] = {
         version: `1.${i}.0`,
         integrity: `sha512-${"a".repeat(80)}`,
@@ -155,7 +155,7 @@ describe("outline of structure-only files", () => {
     expect(Date.now() - started).toBeLessThan(10_000);
     const lines = out.stdout.trimEnd().split("\n");
     expect(lines.length).toBeLessThanOrEqual(303);
-    expect(lines.at(-2)).toStartWith("+1203 more symbols from line");
+    expect(lines.at(-2)).toStartWith("+7703 more symbols from line");
   });
 });
 

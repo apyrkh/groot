@@ -587,11 +587,14 @@ describe("pull-diagnostics readiness strategy", () => {
       { readiness: "pull-diagnostics", quietMs: 20_000, capMs: 30_000 },
     );
     expect(h.readiness).toBeInstanceOf(PullReadiness);
+    const opened = Date.now();
     await h.open(env.file("a.fake"));
     expect(h.readiness.isReady()).toBe(false);
     const r = await h.waitReady();
     expect(r.ready).toBe(true);
-    expect(r.ms).toBeLessThan(20_000); // it did not wait for the quiet time of the A5 rule
+    // Not before the answer, which the server holds back for 200 ms.
+    expect(Date.now() - opened).toBeGreaterThanOrEqual(190);
+    expect(r.ms).toBeLessThan(20_000); // it did not wait for the quiet time
     expect(pulls(await state(h))).toBe(1);
   });
 
@@ -609,7 +612,7 @@ describe("pull-diagnostics readiness strategy", () => {
     expect(pulls(await state(h))).toBe(4);
   });
 
-  test("a server without the pull capability keeps the A5 rule", async () => {
+  test("a server without the pull capability keeps the push rule", async () => {
     const h = await start(
       { diag: { mode: "push" } },
       { readiness: "pull-diagnostics", quietMs: 50 },
@@ -626,8 +629,8 @@ describe("pull-diagnostics readiness strategy", () => {
       { readiness: "pull-diagnostics", capMs: 300 },
     );
     await h.open(env.file("a.fake"));
-    // An answer at all: the pull itself would take ten minutes.
-    await h.waitReady();
+    // The pull itself would take ten minutes.
+    expect((await h.waitReady()).ms).toBeLessThan(10_000);
     await waitFor(() => h.readiness.isReady(), 30_000, "unanswered pull ended by its timer");
     const r = await h.waitReady();
     expect(r.ready).toBe(true);
