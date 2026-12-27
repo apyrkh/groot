@@ -375,9 +375,21 @@ async function planAndWrite(
   // old folder (`./math`) count too: those files are searched as `near` searches.
   const wide = noEditSearch(root, from, to);
   const near = noEdits ? wide : undefined;
+  const wanted = near?.pattern ?? pattern;
+  const { relativePaths } = handle.provider;
+  // Strings that the server does not take for a path (`vi.mock("./math")`): those that lead to
+  // the moved file, and in the moved file those that led to any source file from the old folder.
+  const also: MentionPattern["also"] =
+    relativePaths &&
+    ((line, file, isSource) =>
+      relativePaths(line, file).filter(({ targets }) => {
+        const target = targets.find((p) => p === from || isSource(p));
+        const leaves = file === from && dirname(from) !== dirname(to);
+        return target === from || (leaves && target !== undefined);
+      }));
   const found = await ctx.findMentions(
     handle,
-    near?.pattern ?? pattern,
+    also ? { ...wanted, also } : wanted,
     writes.map((w, i) => ({
       path: w.path,
       before: w.oldText,
@@ -387,7 +399,9 @@ async function planAndWrite(
     })),
     wide ? { unread: wide } : {},
   );
-  const mentions = near ? { ...found, lines: found.lines.filter(near.keep) } : found;
+  const mentions = near
+    ? { ...found, lines: found.lines.filter((m) => m.also || near.keep(m)) }
+    : found;
   const shown = (paths: readonly string[]) => paths.map((p) => displayPath(base, p));
   if (found.failed.length > 0) {
     if (!dryRun) return err(filesUnreadRefusal("move", shown(found.failed), stem(from)));
@@ -398,7 +412,11 @@ async function planAndWrite(
   // No edit while other files still name the old path: the server may be behind (just
   // after a move) or blind to those files. Writing would leave them broken, so stop.
   // The moved file's own lines (its exports, comments) do not count: they move with it.
-  const elsewhere = mentions.lines.filter((m) => m.path !== from && m.path !== to);
+  // A string alone does not count either: no server edits those.
+  const old = new RegExp(wanted.regex.source);
+  const elsewhere = mentions.lines.filter(
+    (m) => m.path !== from && m.path !== to && old.test(m.text) && (!near || near.keep(m)),
+  );
   if (!dryRun && noEdits && elsewhere.length > 0) {
     const files = new Set(elsewhere.map((m) => m.path)).size;
     const lines = formatMove({

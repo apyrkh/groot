@@ -456,6 +456,12 @@ export interface LanguageProvider {
    */
   importLine?(lines: readonly string[], index: number): boolean;
   /**
+   * The relative module paths in the strings of a source line of `file` (an absolute path), as
+   * 0-based ranges, each with the absolute paths it can lead to, best first. No disk is asked:
+   * the first target that exists is the one. `mv` finds the paths that the server does not update.
+   */
+  relativePaths?(line: string, file: string): { start: number; end: number; targets: string[] }[];
+  /**
    * The characters that can be part of a name, as the body of a regex character class (for
    * example `\w$`). Used to find a name in a file as a whole word. Missing: letters, digits and `_`.
    */

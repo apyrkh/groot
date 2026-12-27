@@ -1,0 +1,7 @@
+Moved src/util/math.ts → src/lib/math.ts: 1 edit in 1 file (applied)
+src/util/math.test.ts: 1:22
+text mentions not updated (3 lines in 1 file):
+src/util/math.test.ts:3: vi.mock("./math");
+src/util/math.test.ts:4: jest.mock("./math.js");
+src/util/math.test.ts:5: require.resolve("./math");
+

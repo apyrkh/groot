@@ -3,6 +3,7 @@ import type { Engine, EngineContext, EngineLink, LanguageProvider } from "../typ
 import { createEngine, type TsEngineId } from "./engines";
 import { TS_TEXT_ONLY_EXTENSIONS, tsNamelessImplementation } from "./implementations";
 import { extensionOf, LANGUAGE_IDS } from "./language";
+import { tsRelativePaths } from "./module-paths";
 import {
   tsImportLine,
   tsInterfaceHead,
@@ -151,6 +152,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     outlineTestCalls: tsOutlineTestCalls,
     outlineExports: tsOutlineExports,
     importLine: tsImportLine,
+    relativePaths: tsRelativePaths,
     interfaceHead: tsInterfaceHead,
     namelessImplementations: { label: "object literal", test: tsNamelessImplementation },
     signatureLines: tsSignatureLines,

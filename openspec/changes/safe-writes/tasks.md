@@ -26,8 +26,8 @@ Every test runs the one-shot core or the built command. Tests of the server's be
 
 ## 5. mv
 
-- [ ] 5.1 Provider hook: does a relative path in a string lead from this file to that one (extension, `.js` for `.ts`, index). Verify: unit tests per form.
-- [ ] 5.2 `move-file.ts`: lines from the hook join the mentions list once, also those of the moved file. Verify: tests of 1.3, goldens.
+- [x] 5.1 Provider hook: does a relative path in a string lead from this file to that one (extension, `.js` for `.ts`, index). Verify: unit tests per form.
+- [x] 5.2 `move-file.ts`: lines from the hook join the mentions list once, also those of the moved file. Verify: tests of 1.3, goldens.
 
 ## 6. Lock and signals
 

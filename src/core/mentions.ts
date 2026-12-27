@@ -35,6 +35,15 @@ export interface MentionPattern {
   regex: RegExp;
   /** Plain text every match contains: files without it are not searched. */
   contains: string;
+  /**
+   * 0-based ranges in a line of `file` that count too, with their own way to find them (relative
+   * paths that lead to a file). `isSource` tells if a source file is at an absolute path.
+   */
+  also?(
+    line: string,
+    file: string,
+    isSource: (path: string) => boolean,
+  ): { start: number; end: number }[];
 }
 
 /** One line that still holds the name. */
@@ -45,6 +54,8 @@ export interface Mention {
   line: number;
   /** The whole source line, untrimmed. */
   text: string;
+  /** True when `MentionPattern.also` found it. */
+  also?: true;
 }
 
 export interface MentionsResult {
@@ -88,8 +99,9 @@ export function mentionsInText(
   word: RegExp,
   skip: ReadonlySet<string> = new Set(),
   ranges: readonly EditRange[] = [],
-): { line: number; text: string }[] {
-  const out: { line: number; text: string }[] = [];
+  also: (line: string) => readonly { start: number; end: number }[] = () => [],
+): Omit<Mention, "path">[] {
+  const out: Omit<Mention, "path">[] = [];
   const before = (a: EditRange["start"], b: EditRange["start"]) =>
     a.line < b.line || (a.line === b.line && a.column < b.column);
   // By line: a file with thousands of edits must not be compared match by edit.
@@ -103,14 +115,16 @@ export function mentionsInText(
   const overlaps = (start: EditRange["start"], end: EditRange["start"]) =>
     byLine.get(start.line)?.some((r) => before(start, r.end) && before(r.start, end)) ?? false;
   splitLines(text).forEach((line, i) => {
-    for (const m of line.matchAll(word)) {
-      const start = { line: i + 1, column: m.index + 1 };
-      const end = { line: i + 1, column: m.index + 1 + m[0].length };
-      if (!skip.has(`${start.line}:${start.column}`) && !overlaps(start, end)) {
-        out.push({ line: i + 1, text: line });
-        return;
-      }
-    }
+    const kept = (from: number, to: number) => {
+      const start = { line: i + 1, column: from + 1 };
+      return (
+        !skip.has(`${start.line}:${start.column}`) &&
+        !overlaps(start, { line: i + 1, column: to + 1 })
+      );
+    };
+    const extra = also(line).some((m) => kept(m.start, m.end));
+    if (extra || [...line.matchAll(word)].some((m) => kept(m.index, m.index + m[0].length)))
+      out.push({ line: i + 1, text: line, ...(extra ? { also: true } : {}) });
   });
   return out;
 }
@@ -153,21 +167,26 @@ export async function findMentions(
     if (nameWord && !holdsName && text.includes(name as string))
       holdsName = text.search(nameWord) >= 0;
   };
+  const exts = provider.textOnlyExtensions ?? [];
+  const scan = await scanTree(runtime, provider, root, exts.length > 0 ? { extensions: exts } : {});
+  const sources = new Set(scan.candidates);
+  const alsoIn = (file: string) =>
+    typeof needle === "string" || !needle.also
+      ? undefined
+      : (line: string) => needle.also?.(line, file, (p) => sources.has(relative(root, p))) ?? [];
   const first: Mention[] = [];
   for (const f of edited) {
     lookForName(f.before);
     const skip = new Set(f.positions.map((p) => `${p.line}:${p.column}`));
-    const found = mentionsInText(f.before, word, skip, f.ranges);
+    const found = mentionsInText(f.before, word, skip, f.ranges, alsoIn(f.path));
     const after = f.after === undefined ? undefined : splitLines(f.after);
     // An edit never adds or drops a line break, but fall back to the old text if one did.
     const shown = after && after.length === splitLines(f.before).length ? after : undefined;
     for (const m of found) {
-      first.push({ path: f.moveTo ?? f.path, line: m.line, text: shown?.[m.line - 1] ?? m.text });
+      first.push({ ...m, path: f.moveTo ?? f.path, text: shown?.[m.line - 1] ?? m.text });
     }
   }
 
-  const exts = provider.textOnlyExtensions ?? [];
-  const scan = await scanTree(runtime, provider, root, exts.length > 0 ? { extensions: exts } : {});
   const skipped = new Set(edited.map((f) => relative(root, f.path)));
   const todo = scan.candidates.filter((rel) => !skipped.has(rel));
   const rest: Mention[] = [];
@@ -186,8 +205,12 @@ export async function findMentions(
           return [];
         }
         lookForName(read.text);
-        if (!read.text.includes(contains)) return [];
-        return mentionsInText(read.text, word).map((m) => ({ path, ...m }));
+        const also = alsoIn(path);
+        if (!also && !read.text.includes(contains)) return [];
+        return mentionsInText(read.text, word, undefined, undefined, also).map((m) => ({
+          path,
+          ...m,
+        }));
       }),
     );
     for (const ms of found) rest.push(...ms);
