@@ -78,7 +78,7 @@ export interface EngineSetup {
   /** Short detail for `groot_status` (for example the TypeScript version and source). */
   statusDetail?: string;
   /**
-   * Readiness strategy. Missing: the A5 rule (progress, else first push). `pull-diagnostics`:
+   * Readiness strategy. Missing: progress, else the first push. `pull-diagnostics`:
    * ready when the server answered `textDocument/diagnostic` for every document groot opened
    * (used only when the server has the pull capability). `initialize`: ready once `initialize`
    * returned, for a server that sends neither progress nor diagnostics.

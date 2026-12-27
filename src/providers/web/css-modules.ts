@@ -5,7 +5,7 @@ const STYLE_IMPORT = /\.(?:css|scss|sass|less|styl)["']/;
 
 /**
  * CSS Modules (`cssmodules-language-server`, stdio, no arguments): `styles.card` in a TS/JS file
- * to its rule, and the rule with its comment as hover. Tested with 1.5.2 (spike S19).
+ * to its rule, and the rule with its comment as hover. Tested with 1.5.2.
  */
 export const cssModulesServer: ExtraServer = {
   name: "cssmodules",

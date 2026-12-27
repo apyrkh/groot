@@ -14,13 +14,13 @@ const OPEN_MARGIN = 2;
 export interface DependentsResult {
   /** Files opened by this step. */
   opened: number;
-  /** True when the 12-file cap or the walk limit cut the list. */
+  /** True when the file cap or the walk limit cut the list. */
   capped: boolean;
   /** True when the walk limit cut the scan: files past it were never read. */
   walkCapped: boolean;
   /**
    * Files that use the identifier, in projects that are not loaded after this step (cut by
-   * the 12-file cap or the open-file limit, or closed meanwhile), with their mention counts.
+   * the file cap or the open-file limit, or closed meanwhile), with their mention counts.
    * Relative paths: groups with a project config first, then isolated files, by path.
    */
   unsearched: readonly UnsearchedFile[];
@@ -215,7 +215,7 @@ export async function scanTree(
 /**
  * True when the provider isolates every source file of the root (for TS: no tsconfig.json or
  * jsconfig.json anywhere). There is no project to load then: an open adds one file to what the
- * server sees, so only the open-file limit bounds the opens of one call, not the 12-file cap
+ * server sees, so only the open-file limit bounds the opens of one call, not the file cap
  * (that cap bounds project loads). A one-shot shell call could not "repeat the call" either.
  */
 export function everyFileIsolated(

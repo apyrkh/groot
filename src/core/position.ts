@@ -1,6 +1,6 @@
 import { moreOnLineNote, q, resolvedAtNote } from "./notes";
 
-// Pure A2 resolution: loose `line + symbol` input to one LSP position. No I/O.
+// Pure: loose `line + symbol` input to one LSP position. No I/O.
 
 export interface PositionInput {
   /** 1-based. */

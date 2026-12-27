@@ -18,7 +18,7 @@ export function shellDeps(
   cwd: string,
   structures?: readonly StructureProvider[],
 ): ShellDeps {
-  // Symbols for search hits come from TypeScript and JavaScript only (D9).
+  // Symbols for search hits come from TypeScript and JavaScript only.
   const structure = providers.find((p) => p.id === STRUCTURE_PROVIDER);
   const parsed = structures ?? [];
   return {

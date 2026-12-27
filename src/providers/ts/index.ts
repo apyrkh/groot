@@ -76,8 +76,8 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
   async function engines(_ctx: EngineContext): Promise<Engine[]> {
     if (id === "tsgo" && chosen) return [chosen, tsLsFallback];
     if (chosen) return [chosen];
-    // Default: tsgo (the workspace's TS 7, else the bundled one). The override has meant the
-    // ts-ls binary since v0.1.
+    // Default: tsgo (the workspace's TS 7, else the bundled one). The override without an
+    // engine name means the ts-ls binary.
     if (opts.serverPath) return [tsLs];
     return [tsgo, tsLsFallback];
   }

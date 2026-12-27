@@ -98,7 +98,7 @@ export const bodyArg: ArgSpec = {
   default: false,
 };
 
-/** The common input of the position tools (A2). Tools spread it into their own table. */
+/** The common input of the position tools. Tools spread it into their own table. */
 export const positionArgs: readonly ArgSpec[] = [
   fileArg,
   { name: "line", type: "number", required: true, min: 1 },

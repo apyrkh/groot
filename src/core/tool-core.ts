@@ -139,7 +139,7 @@ export interface ToolContext {
    * `query` is the text searched for, when the warm-up may open files that hold it.
    */
   workspaces(query?: string): Promise<WorkspaceAccess[]>;
-  /** Opens one file per dependent project of `identifier`, then waits for readiness (A5). */
+  /** Opens one file per dependent project of `identifier`, then waits for readiness. */
   openDependents(handle: ServerHandle, identifier: string): Promise<DependentsResult>;
   /** True in a one-shot process (see `ToolCoreDeps.oneShot`). */
   readonly oneShot: boolean;

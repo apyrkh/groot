@@ -98,6 +98,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
     if (!doc) continue;
     add(
       doc.uri,
+      // Raw JSON of the server: the protocol says these are text edits.
       ((dc.edits as Record<string, unknown>[]) ?? []).map((e) => e as unknown as TextEdit),
     );
   }

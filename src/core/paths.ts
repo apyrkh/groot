@@ -1,5 +1,5 @@
 // Pure POSIX path helpers. The core may not import node:path (runtime adapter rule).
-// Windows paths are not supported in v0.1.
+// Windows paths are not supported.
 
 export function normalize(path: string): string {
   const abs = path.startsWith("/");
