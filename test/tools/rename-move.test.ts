@@ -73,12 +73,12 @@ test("a file rename from the server is refused and nothing is written", async ()
   expect(r.isError).toBe(true);
   expect(r.text).toContain("file operation (rename of");
   expect(readFileSync(`${env.root}/Base.fake`, "utf8")).toBe("class Base {}\n");
-}, 20_000);
+});
 
 test("the client declares no resource operations, so servers send no file renames", async () => {
   const { run } = setup();
   expect((await run("edit-caps", {})).text).toBe("null");
-}, 20_000);
+});
 
 test("a rename that only edits text tells the server the files changed; a dry run does not", async () => {
   const textOnly = {
@@ -97,4 +97,4 @@ test("a rename that only edits text tells the server the files changed; a dry ru
   const r = await run("lsp_rename", args);
   expect(r.isError).toBeUndefined();
   expect(await events()).toBeGreaterThan(dry);
-}, 20_000);
+});

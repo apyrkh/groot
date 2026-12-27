@@ -100,7 +100,7 @@ describe("lsp_rename on the single-package fixture", () => {
       files: ["src/index.ts", "src/other.ts", "src/math.ts"],
     });
     expectGolden("rename-single-diag", diag.text);
-  }, 60_000);
+  });
 
   test("invalid new name, not renameable position, same name, bad input", async () => {
     const { fx, call } = setup("single");
@@ -132,7 +132,7 @@ describe("lsp_rename on the single-package fixture", () => {
     await g("rename-same-name", { file: "src/math.ts", line: 1, symbol: "add", newName: "add" });
     await g("rename-empty-name", { file: "src/math.ts", line: 1, symbol: "add", newName: "" });
     expect(snapshot(fx.dir)).toEqual(before);
-  }, 60_000);
+  });
 
   test("BOM, CRLF, a non-ASCII line and the file mode are kept", async () => {
     const { fx, call } = setup("single");
@@ -153,7 +153,7 @@ describe("lsp_rename on the single-package fixture", () => {
     expect(after.charCodeAt(0)).toBe(0xfeff);
     expect(statSync(mathPath).mode & 0o777).toBe(0o754);
     expect(readFileSync(join(fx.dir, "src/index.ts"), "utf8")).toContain("plus(1, 2)");
-  }, 60_000);
+  });
   test("shorthand properties stay valid, an aliased import stays local, a symlink is written through", async () => {
     const { fx, call, read } = setup("single");
     writeFileSync(
@@ -181,7 +181,7 @@ describe("lsp_rename on the single-package fixture", () => {
     expect(read("src/math.ts")).toContain("export function add(");
     const diag = await call("lsp_diagnostics", { files: ["src/obj.ts"] });
     expect(diag.text).toContain("clean");
-  }, 60_000);
+  });
 
   test("a comment and a test title keep the old name and are listed", async () => {
     const { fx, call, read } = setup("single");
@@ -202,7 +202,7 @@ describe("lsp_rename on the single-package fixture", () => {
     expectGolden("rename-leftovers", real.text);
     expect(read("src/math.ts")).toStartWith("// add sums two numbers\nexport function plus(");
     expect(read("src/math.test.ts")).toContain('"add returns the sum"');
-  }, 60_000);
+  });
 
   test("a named re-export keeps the old name and the output says where", async () => {
     const { fx, call, read } = setup("single");
@@ -221,7 +221,7 @@ describe("lsp_rename on the single-package fixture", () => {
     expectGolden("rename-barrel", r.text);
     expect(read("src/barrel.ts")).toBe('export { plus as add } from "./math";\n');
     expect(read("src/user.ts")).toContain("add(1, 2)");
-  }, 60_000);
+  });
 
   test("a private name stays private", async () => {
     const { fx, call, read } = setup("single");
@@ -245,7 +245,7 @@ describe("lsp_rename on the single-package fixture", () => {
     });
     expect(ok.isError).toBeUndefined();
     expect(read("src/counter.ts")).toContain("++this.#total;");
-  }, 60_000);
+  });
 });
 
 describe("lsp_rename across packages", () => {
@@ -327,7 +327,7 @@ describe("lsp_rename safety", () => {
     expectGolden("rename-concurrent", r.text);
     expect(snapshot(fx.dir)).toEqual({ ...before, "src/math.ts": edited });
     expect(leftovers(fx.dir)).toEqual([]);
-  }, 60_000);
+  });
 
   test("a touch with the same content also aborts", async () => {
     let dir = "";
@@ -349,7 +349,7 @@ describe("lsp_rename safety", () => {
     expect(r.isError).toBe(true);
     expect(r.text).toContain("src/math.ts");
     expect(snapshot(fx.dir)).toEqual(before);
-  }, 60_000);
+  });
 
   test("a place outside the workspace is refused, also as a dry run", async () => {
     const { fx, call } = setup("single");
@@ -371,7 +371,7 @@ describe("lsp_rename safety", () => {
     }
     expect(snapshot(other.dir)).toEqual(before);
     expect(leftovers(fx.dir)).toEqual([]);
-  }, 60_000);
+  });
 
   test("a place through a symlink to a file outside is refused", async () => {
     const { fx, call } = setup("single");
@@ -391,7 +391,7 @@ describe("lsp_rename safety", () => {
       isError: true,
     });
     expect(snapshot(other.dir)).toEqual(before);
-  }, 60_000);
+  });
 
   test("a write failure rolls back and leaves no temp file", async () => {
     let renames = 0;
@@ -414,7 +414,7 @@ describe("lsp_rename safety", () => {
     expect(renames).toBeGreaterThanOrEqual(2);
     expect(snapshot(fx.dir)).toEqual(before);
     expect(leftovers(fx.dir)).toEqual([]);
-  }, 60_000);
+  });
 
   test("a cancel during the write phase finishes every file and reports them", async () => {
     const ac = new AbortController();
@@ -444,7 +444,7 @@ describe("lsp_rename safety", () => {
     expect(log).toContain("src/math.ts");
     expect(log).not.toContain(fx.dir);
     expect(leftovers(fx.dir)).toEqual([]);
-  }, 60_000);
+  });
 
   test("a cancel just before the write phase writes nothing", async () => {
     const ac = new AbortController();
@@ -481,7 +481,7 @@ describe("lsp_rename safety", () => {
     expect(writes).toBe(0);
     expect(snapshot(fx.dir)).toEqual(before);
     expect(leftovers(fx.dir)).toEqual([]);
-  }, 60_000);
+  });
 });
 
 describe("lsp_move_file on the single-package fixture (ts-ls)", () => {
@@ -498,5 +498,5 @@ describe("lsp_move_file on the single-package fixture (ts-ls)", () => {
     expect(d.text).toBe(
       "clean: src/index.ts, src/other.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
-  }, 60_000);
+  });
 });

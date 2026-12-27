@@ -1,6 +1,6 @@
 // Plain JavaScript with no tsconfig.json and no jsconfig.json, on both TS engines: the server
 // sees only open files (and what they import), so groot opens the files that use the name.
-import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
@@ -9,9 +9,7 @@ import { createTsProvider } from "../../src/providers/ts";
 import { detectRuntime } from "../../src/runtime";
 import { runShell } from "../../src/shell/shell";
 import { allTools } from "../../src/tools";
-import { copyFixture, realProcessTimeoutMs } from "../fixture-helpers";
-
-setDefaultTimeout(realProcessTimeoutMs);
+import { copyFixture } from "../fixture-helpers";
 
 const runtime = { ...detectRuntime(), writeStderr: () => {} };
 const logger = createLogger(runtime, "error");

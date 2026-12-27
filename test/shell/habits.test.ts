@@ -1,6 +1,6 @@
 // Habits of agents on the `habits` fixture, on both TS engines: `at` windows in a long
 // component, and the same text from tsgo and typescript-language-server.
-import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
@@ -10,10 +10,8 @@ import { detectRuntime } from "../../src/runtime";
 import { grepFiles } from "../../src/shell/grep";
 import { runShell } from "../../src/shell/shell";
 import { allTools } from "../../src/tools";
-import { copyFixture, realProcessTimeoutMs } from "../fixture-helpers";
+import { copyFixture } from "../fixture-helpers";
 import { expectGoldenIn } from "../tools/golden";
-
-setDefaultTimeout(realProcessTimeoutMs);
 
 const golden = (name: string, text: string) =>
   expectGoldenIn(join(import.meta.dir, "golden"), name, text);

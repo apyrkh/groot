@@ -27,4 +27,4 @@ test("a target that is not a file: URI is shown as the URI, with no source line"
     { root: env.root },
   );
   expect(r.text).toBe(`List → ${URI}:4:5`);
-}, 20_000);
+});

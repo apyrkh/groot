@@ -1,5 +1,5 @@
 // Name resolution and the list of the shell command, in process, on a real TypeScript server.
-import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SHELL_LOAD } from "../../src/core/budget";
@@ -9,10 +9,8 @@ import { createTsProvider } from "../../src/providers/ts";
 import { detectRuntime } from "../../src/runtime";
 import { runShell } from "../../src/shell/shell";
 import { allTools } from "../../src/tools";
-import { copyFixture, realProcessTimeoutMs } from "../fixture-helpers";
+import { copyFixture } from "../fixture-helpers";
 import { expectGoldenIn } from "../tools/golden";
-
-setDefaultTimeout(realProcessTimeoutMs);
 
 const goldenDir = join(import.meta.dir, "golden");
 const golden = (name: string, text: string) => expectGoldenIn(goldenDir, name, text);

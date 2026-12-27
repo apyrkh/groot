@@ -42,9 +42,9 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
       - name: The groot command as a process on this Node version
-        run: bun test test/shell.test.ts
+        run: bun test --timeout 60000 test/shell.test.ts
       - name: Core lifecycle harness with Node as the runtime
-        run: bun test test/integration/harness.test.ts
+        run: bun test --timeout 60000 test/integration/harness.test.ts
         env:
           GROOT_E2E_RUNTIMES: node
       - name: Packed tarball through npx and bunx (empty HOME and caches)

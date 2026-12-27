@@ -1,13 +1,11 @@
 // `groot check` on a test file that only a sibling test config owns: checked in that config's
 // project on typescript-language-server, "not checked" on tsgo, never the false errors.
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { copyFixture, realProcessTimeoutMs } from "./fixture-helpers";
 import { buildCli, root } from "./helpers";
-
-setDefaultTimeout(realProcessTimeoutMs);
 
 const groot = join(root, "dist/groot.js");
 

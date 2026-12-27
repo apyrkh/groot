@@ -76,7 +76,7 @@ describe("tsgo by default on a TS 6 workspace", () => {
       ),
     ]);
     expect(warnings()).toEqual([]);
-  }, 60_000);
+  });
 
   test("GROOT_TS_ENGINE=ts-ls: one ts-ls server answers everything", async () => {
     const { fx, call, servers } = setup("ts-ls");
@@ -89,7 +89,7 @@ describe("tsgo by default on a TS 6 workspace", () => {
     const lines = await servers();
     expect(lines).toHaveLength(1);
     expect(lines[0]).toStartWith("typescript-language-server · TS 6.");
-  }, 60_000);
+  });
 });
 
 describe("config guard", () => {
@@ -124,5 +124,5 @@ describe("config guard", () => {
     expect(w).toHaveLength(1);
     expect(w[0]).toContain("tsgo could not start: tsconfig.json: TS5102");
     expect(w[0]).toContain("using typescript-language-server");
-  }, 60_000);
+  });
 });

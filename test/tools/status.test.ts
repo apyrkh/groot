@@ -44,4 +44,4 @@ test("real engine, long-lived: groot_status after one call shows one ready serve
   expect(line.slice(line.indexOf("typescript-language-server"))).toMatch(
     /^typescript-language-server · TS \d+\.\d+\.\d+ \((workspace|bundled)\) · ready · \d+(\.\d)? (MB|GB) · 1 open · idle \d+s$/,
   );
-}, 60_000);
+});

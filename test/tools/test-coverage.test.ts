@@ -54,21 +54,21 @@ describe("a test config that tsconfig.json does not reference", () => {
     const r = await call("lsp_references", at);
     expect(r.isError).toBeUndefined();
     expectGolden("refs-septests", r.text);
-  }, 60_000);
+  });
 
   test("references from a test file find the others", async () => {
     const { call } = setup();
     const r = await call("lsp_references", { ...at, file: "test/a.test.ts" });
     expect(r.text).toContain("computeTotal: 8 refs in 4 files");
     expect(r.text).toContain("test/sub/b.test.ts");
-  }, 60_000);
+  });
 
   test("TypeScript 7 (tsgo): references find every test file", async () => {
     const { call } = setup({ ts7: true });
     const r = await call("lsp_references", at);
     expect(r.text).toContain("computeTotal: 8 refs in 4 files");
     expect(r.text).toContain("test/sub/b.test.ts");
-  }, 60_000);
+  });
 
   test("rename dry run and rename cover every test file", async () => {
     const { call, read } = setup();
@@ -81,7 +81,7 @@ describe("a test config that tsconfig.json does not reference", () => {
       expect(read(f)).not.toContain("computeTotal");
       expect(read(f)).toContain("sumUp");
     }
-  }, 60_000);
+  });
 
   test("past the dependents cap the rest is named as not searched", async () => {
     const { call } = setup({ extraTests: OVER_CAP });

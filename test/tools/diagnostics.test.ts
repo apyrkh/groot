@@ -62,14 +62,14 @@ describe("diagnostics on the single-package fixture", () => {
     await golden(call, "diag-single-notfound-txt", { files: ["nope.txt"] }, true);
     const mixed = await call({ files: ["src/bad.ts", "src/nope.ts"] });
     expect(mixed.data).toMatchObject({ errors: 2, failures: ["src/nope.ts — file not found"] });
-  }, 60_000);
+  });
 
   test("truncation with counts", async () => {
     const { call, path } = setup("single");
     const lines = Array.from({ length: 60 }, (_, i) => `export const e${i}: number = "x";`);
     writeFileSync(path("src/many.ts"), `${lines.join("\n")}\n`);
     await golden(call, "diag-single-truncated", { files: ["src/many.ts"] });
-  }, 60_000);
+  });
 
   test("edit on disk gives fresh diagnostics in the same call, then fix clears them", async () => {
     const { call, path } = setup("single");
@@ -80,7 +80,7 @@ describe("diagnostics on the single-package fixture", () => {
     await golden(call, "diag-single-after-edit", { files: ["src/index.ts"] });
     writeFileSync(file, original);
     await golden(call, "diag-single-after-fix", { files: ["src/index.ts"] });
-  }, 60_000);
+  });
 
   test("a burst of edit and call never returns an older result", async () => {
     const { call, path } = setup("single");
@@ -95,7 +95,7 @@ describe("diagnostics on the single-package fixture", () => {
         "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
       );
     }
-  }, 60_000);
+  });
 
   test("many clean files collapse into a count", async () => {
     const { call, path } = setup("single");
@@ -104,7 +104,7 @@ describe("diagnostics on the single-package fixture", () => {
     await golden(call, "diag-single-clean-many", {
       files: ["src/index.ts", "src/math.ts", ...extra],
     });
-  }, 60_000);
+  });
 
   test("no upper limit of files; none is an input error", async () => {
     const { call, path } = setup("single");
@@ -152,7 +152,7 @@ describe("diagnostics on the single-package fixture", () => {
     expect((await call({ files: ["src/index.ts"] })).text).toBe(
       "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
-  }, 60_000);
+  });
 
   test("an edit of a dependency groot never opened, then an immediate call", async () => {
     const { call, path } = setup("single");
@@ -169,7 +169,7 @@ describe("diagnostics on the single-package fixture", () => {
     expect((await call({ files: ["src/index.ts"] })).text).toBe(
       "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
-  }, 60_000);
+  });
 
   test("a file never opened by groot but edited on disk", async () => {
     const { call, path } = setup("single");
@@ -179,7 +179,7 @@ describe("diagnostics on the single-package fixture", () => {
     writeFileSync(path("src/other.ts"), `export const x: number = "s";\n`);
     const res = await call({ files: ["src/other.ts"] });
     expect(res.text).toContain("src/other.ts — 1 error");
-  }, 60_000);
+  });
 });
 
 describe("diagnostics on the monorepo fixture", () => {
@@ -193,7 +193,7 @@ describe("diagnostics on the monorepo fixture", () => {
     await golden(call, "diag-mono-errors", {
       files: ["packages/app-a/src/index.ts", "packages/app-b/src/index.ts"],
     });
-  }, 60_000);
+  });
 
   test("edit on disk then fix, across packages", async () => {
     const { call, path } = setup("monorepo");
@@ -207,5 +207,5 @@ describe("diagnostics on the monorepo fixture", () => {
     expect(broken.text).toContain("packages/app-a/src/index.ts — 1 error");
     writeFileSync(core, original);
     await golden(call, "diag-mono-after-fix", { files: ["packages/app-a/src/index.ts"] });
-  }, 60_000);
+  });
 });

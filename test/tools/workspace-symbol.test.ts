@@ -128,7 +128,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
           expect(res.isError).toBeUndefined();
           expectGolden(`${prefix(ts7)}-mono-wsym-${name}`, res.text);
         }
-      }, 60_000);
+      });
 
       test("members: the data says what is a member and what is top level", async () => {
         const { call } = setup("members", ts7);
@@ -145,7 +145,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
           "hiddenIds src/a.ts:3 member=false top=true",
           "hiddenIds src/b.ts:13 member=true top=false",
         ]);
-      }, 60_000);
+      });
 
       test("monorepo: matches as data, with the TS tiers", async () => {
         const { call } = setup("monorepo", ts7);
@@ -154,7 +154,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
         expect(rows).toContain("packages/app-a/src/shape.ts:3 Square 1");
         expect(rows).toContain("packages/app-a/src/shape.ts:4 Square.area 2");
         for (const m of data.entries) expect(m.lineText.length).toBeGreaterThan(0);
-      }, 60_000);
+      });
 
       test("monorepo: the last file used does not narrow the search", async () => {
         const { call, outline } = setup("monorepo", ts7);
@@ -163,7 +163,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
         expect((await outline("packages/app-a/src/index.ts")).isError).toBeUndefined();
         expect((await call({ query: "lookupToken" })).text).toBe(first.text);
         expect(first.text).toContain("packages/core/src/lookup.ts:4");
-      }, 60_000);
+      });
 
       test("monorepo: a tool config at a package root is not the warm file", async () => {
         const { fx, call } = setup("monorepo", ts7);
@@ -172,14 +172,14 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
         expect((await call({ query: "lookupToken" })).text).toBe(
           "lookupToken  function  packages/core/src/lookup.ts:4",
         );
-      }, 60_000);
+      });
 
       test("single package", async () => {
         const { call } = setup("single", ts7);
         const res = await call({ query: "findCatalog" });
         expect(res.isError).toBeUndefined();
         expectGolden(`${prefix(ts7)}-single-wsym-catalog`, res.text);
-      }, 60_000);
+      });
 
       test("limit, no match and bad input", async () => {
         const { call } = setup("monorepo", ts7);
@@ -194,7 +194,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
           isError: true,
         });
         expect((await call({ query: "a", limit: 101 })).isError).toBe(true);
-      }, 60_000);
+      });
     });
   }
 });

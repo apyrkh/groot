@@ -688,9 +688,7 @@ describe("formatDiagnostics", () => {
           },
         ],
         "warning",
-        [
-          "(the language server was still loading after 8.2 s; the answer may be incomplete)",
-        ],
+        ["(the language server was still loading after 8.2 s; the answer may be incomplete)"],
       ),
     );
   });

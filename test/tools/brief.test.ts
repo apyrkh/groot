@@ -170,7 +170,7 @@ describe("symbol_brief on the TS fixtures", () => {
     // A parameter is not in the outline: no kind, not the kind of its function.
     const param = await call({ file: "src/math.ts", line: 1, symbol: "a" });
     expect(param.text.split("\n")[0]).toBe("a — src/math.ts:1:21");
-  }, 60_000);
+  });
 
   test("monorepo: callers in two packages, an interface, a doc line", async () => {
     const call = setup("monorepo");
@@ -187,14 +187,14 @@ describe("symbol_brief on the TS fixtures", () => {
       "mono-brief-compute",
       (await call({ file: "packages/app-a/src/index.ts", line: 3, symbol: "computeTotal" })).text,
     );
-  }, 60_000);
+  });
 
   test("no definition and a bad position are one line", async () => {
     const call = setup("single");
     const res = await call({ file: "src/index.ts", line: 99, symbol: "add" });
     expect(res.isError).toBe(true);
     expect(res.text.split("\n")).toHaveLength(1);
-  }, 60_000);
+  });
 });
 
 describe("symbol_brief with the fake server", () => {

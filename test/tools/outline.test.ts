@@ -469,7 +469,7 @@ describe("outline on the TS fixtures", () => {
       expect(res.isError).toBeUndefined();
       expectGolden(`single-outline-${name}`, res.text);
     }
-  }, 60_000);
+  });
 
   test("monorepo", async () => {
     const { call } = setup("monorepo");
@@ -481,7 +481,7 @@ describe("outline on the TS fixtures", () => {
       expect(res.isError).toBeUndefined();
       expectGolden(`mono-outline-${name}`, res.text);
     }
-  }, 60_000);
+  });
 
   test("a file of a package not loaded yet, on a fresh server: same as after a project wait", async () => {
     const fx = copyFixture("monorepo");
@@ -503,7 +503,7 @@ describe("outline on the TS fixtures", () => {
     const def = await call("lsp_definition", { file, line: 1, symbol: "sumAll" });
     expect(def.isError).toBeUndefined();
     expect(await call("outline", { file })).toEqual(first);
-  }, 60_000);
+  });
 
   test("kinds, nesting, locals and depth", async () => {
     const { fx, call } = setup("single");
@@ -512,7 +512,7 @@ describe("outline on the TS fixtures", () => {
     expectGolden("single-outline-shapes", (await call({ file })).text);
     expectGolden("single-outline-shapes-depth1", (await call({ file, depth: 1 })).text);
     expectGolden("single-outline-shapes-depth3", (await call({ file, depth: 3 })).text);
-  }, 60_000);
+  });
 
   test("a TSX component file: handlers and hooks, and props members on hover, equal on both engines", async () => {
     const texts: Record<string, string[]> = {};
@@ -600,7 +600,7 @@ describe("outline on the TS fixtures", () => {
     expect(missing.text.split("\n")).toHaveLength(1);
     const bad = await call({ file: "src/math.ts", depth: 0 });
     expect(bad).toEqual({ text: "--depth: must be from 1 to 6", isError: true });
-  }, 60_000);
+  });
 });
 
 describe("outline with the fake server", () => {

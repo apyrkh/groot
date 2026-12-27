@@ -84,7 +84,7 @@ describe("real engine: typescript-language-server", () => {
     });
     expect(sorted(fx.dir, defs)).toEqual(["src/math.ts:0"]);
     lease.release();
-  }, 30_000);
+  });
 
   test("outside edit: the next sync sends it and the resolved position answers on the new text", async () => {
     const { fx, registry } = setup("single");
@@ -111,7 +111,7 @@ describe("real engine: typescript-language-server", () => {
     });
     expect(sorted(fx.dir, defs)).toEqual(["src/math.ts:0"]);
     lease.release();
-  }, 30_000);
+  });
 
   test("monorepo: dependents are opened, then references are complete", async () => {
     const { fx, registry } = setup("monorepo");
@@ -140,7 +140,7 @@ describe("real engine: typescript-language-server", () => {
       "packages/core/src/index.ts:0",
     ]);
     lease.release();
-  }, 30_000);
+  });
 
   test("SIGKILL of the server: restart and the next call answers", async () => {
     const { fx, registry } = setup("single");
@@ -173,7 +173,7 @@ describe("real engine: typescript-language-server", () => {
     while (oldKids.some(alive) && Date.now() < end) await new Promise((r) => setTimeout(r, 100));
     expect(oldKids.filter(alive)).toEqual([]);
     lease.release();
-  }, 30_000);
+  });
 
   test("dispose: the server and its tsserver children are gone", async () => {
     const { fx, registry } = setup("single");
@@ -190,7 +190,7 @@ describe("real engine: typescript-language-server", () => {
     expect(Date.now() - t).toBeLessThan(4000);
     await new Promise((r) => setTimeout(r, 300));
     for (const p of [pid, ...kids]) expect(alive(p)).toBe(false);
-  }, 30_000);
+  });
 });
 
 describe("real engine: tsgo on a TS 7 workspace", () => {
@@ -215,7 +215,7 @@ describe("real engine: tsgo on a TS 7 workspace", () => {
     const defs = await lease.handle.request<Loc[]>("textDocument/definition", defParams(file));
     expect(sorted(fx.dir, defs)).toEqual(["src/math.ts:0"]);
     lease.release();
-  }, 30_000);
+  });
 
   test("monorepo: dependents are opened, then references are complete", async () => {
     const { fx, registry } = setup("monorepo", { ts7: true });
@@ -241,7 +241,7 @@ describe("real engine: tsgo on a TS 7 workspace", () => {
       "packages/core/src/index.ts:0",
     ]);
     lease.release();
-  }, 30_000);
+  });
 
   test("SIGKILL of tsgo: restart and the next call answers", async () => {
     const { fx, registry } = setup("single", { ts7: true });
@@ -264,7 +264,7 @@ describe("real engine: tsgo on a TS 7 workspace", () => {
     expect(sorted(fx.dir, defs)).toEqual(["src/math.ts:0"]);
     expect(lease.handle.statusInfo().engine).toBe("tsgo");
     lease.release();
-  }, 30_000);
+  });
 
   test("dispose: tsgo is gone, with no child left", async () => {
     const { fx, registry } = setup("single", { ts7: true });
@@ -280,5 +280,5 @@ describe("real engine: tsgo on a TS 7 workspace", () => {
     expect(Date.now() - t).toBeLessThan(4000);
     await new Promise((r) => setTimeout(r, 300));
     for (const p of [pid, ...kids]) expect(alive(p)).toBe(false);
-  }, 30_000);
+  });
 });

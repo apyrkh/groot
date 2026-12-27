@@ -1,11 +1,9 @@
 // "Declaration first" through the bin, on both engines: a function and same-named members.
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { copyFixture, realProcessTimeoutMs } from "./fixture-helpers";
 import { buildCli, root } from "./helpers";
-
-setDefaultTimeout(realProcessTimeoutMs);
 
 const groot = join(root, "dist/groot.js");
 

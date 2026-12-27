@@ -1,9 +1,7 @@
 // The published tarball holds exactly these files: a stale file in `dist` must never ship.
-import { beforeAll, expect, setDefaultTimeout, test } from "bun:test";
+import { beforeAll, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { buildCli, root } from "./helpers";
-
-setDefaultTimeout(60_000);
 
 beforeAll(buildCli);
 

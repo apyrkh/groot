@@ -1,6 +1,6 @@
 // All TS tools on the TS 7 copies of the fixtures, served by tsgo (the default there).
 // Output text may differ from ts-ls, so the goldens are `tsgo-*`.
-import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
@@ -8,12 +8,10 @@ import { createLogger } from "../../src/logger";
 import { createTsProvider, type TsProviderOptions } from "../../src/providers/ts";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
-import { copyFixture, realProcessTimeoutMs } from "../fixture-helpers";
+import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
 import { runningServersTool } from "./running-servers";
 import { SHAPES } from "./outline-shapes";
-
-setDefaultTimeout(realProcessTimeoutMs);
 
 const quiet: Runtime = { ...detectRuntime(), writeStderr: () => {} };
 
@@ -87,7 +85,7 @@ describe("tsgo: read tools", () => {
     expect((await call("lsp_definition", add)).text).toBe(
       "add → src/math.ts:3:17 (lines 3-5)\n  export function add(a: number, b: number): number {",
     );
-  }, 60_000);
+  });
 
   test("monorepo: definition, hover, cross-package references on a cold server", async () => {
     const { call } = setup("monorepo");
@@ -103,7 +101,7 @@ describe("tsgo: read tools", () => {
       expect(refs).toContain(`packages/${f}`);
     }
     expect((await call("lsp_references", use)).text).toBe(refs);
-  }, 60_000);
+  });
 });
 
 describe("tsgo: definition kinds", () => {
@@ -123,7 +121,7 @@ describe("tsgo: definition kinds", () => {
     });
     expect(impl).toContain("packages/app-a/src/shape.ts");
     expect(impl).toContain("packages/app-b/src/shape.ts");
-  }, 60_000);
+  });
 });
 
 describe("tsgo: symbol_brief", () => {
@@ -161,7 +159,7 @@ describe("tsgo: outline", () => {
     expect(`${shapes}\n`).toBe(tsLs);
     expect(shapes).not.toContain("add");
     expect(shapes).not.toContain("plus");
-  }, 60_000);
+  });
 });
 
 describe("tsgo: diagnostics", () => {
@@ -175,7 +173,7 @@ describe("tsgo: diagnostics", () => {
     await diag(call, "tsgo-diag-single-errors", ["src/bad.ts"]);
     await diag(call, "tsgo-diag-single-all", ["src/bad.ts"], { severity: "all" });
     await diag(call, "tsgo-diag-single-several", ["src/math.ts", "src/bad.ts", "src/other.ts"]);
-  }, 60_000);
+  });
 
   test("edit on disk, then fix, in the same call", async () => {
     const { call, path } = setup("single");
@@ -190,7 +188,7 @@ describe("tsgo: diagnostics", () => {
     expect((await call("lsp_diagnostics", { files: ["src/index.ts"] })).text).toBe(
       "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
-  }, 60_000);
+  });
 
   test("a dependency groot never opened, edited just before the call", async () => {
     const { call, path } = setup("single");
@@ -210,7 +208,7 @@ describe("tsgo: diagnostics", () => {
         "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
       );
     }
-  }, 60_000);
+  });
 
   test("monorepo: an error across packages", async () => {
     const { call, path } = setup("monorepo");
@@ -222,7 +220,7 @@ describe("tsgo: diagnostics", () => {
       "packages/app-a/src/index.ts",
       "packages/app-b/src/index.ts",
     ]);
-  }, 60_000);
+  });
 });
 
 describe("tsgo: rename", () => {
@@ -239,7 +237,7 @@ describe("tsgo: rename", () => {
     expect((await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] })).text).toBe(
       "clean: src/index.ts, src/other.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
-  }, 60_000);
+  });
 
   test("shorthand property: the rename keeps the object key", async () => {
     const { call, path, read } = setup("single");
@@ -258,7 +256,7 @@ describe("tsgo: rename", () => {
     expect((await call("lsp_diagnostics", { files: ["src/obj.ts"] })).text).toBe(
       "clean: src/obj.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
-  }, 60_000);
+  });
 
   test("monorepo: every package and the spec project", async () => {
     const { call, read } = setup("monorepo");
@@ -278,7 +276,7 @@ describe("tsgo: rename", () => {
     ] as const) {
       expect(read(p).match(/sumAll/g)?.length).toBe(n);
     }
-  }, 60_000);
+  });
 });
 
 describe("tsgo: status and fallback", () => {
@@ -292,7 +290,7 @@ describe("tsgo: status and fallback", () => {
     expect(lines[1]).toMatch(
       /^ts {2}\S+ {2}tsgo · TS 7\.\d+\.\d+ \(workspace\) · ready · \d+(\.\d)? (MB|GB) · 1 open · idle \d+s$/,
     );
-  }, 60_000);
+  });
 
   test("a broken tsgo binary: ts-ls answers, exactly one warning line", async () => {
     const logs: string[] = [];
@@ -311,7 +309,7 @@ describe("tsgo: status and fallback", () => {
     const status = (await call(runningServersTool.name, {})).text.split("\n")[1] ?? "";
     expect(status).toContain("  typescript-language-server · TS ");
     expect(status).toContain("(bundled)");
-  }, 60_000);
+  });
 });
 
 describe("lsp_move_file (tsgo)", () => {
@@ -326,7 +324,7 @@ describe("lsp_move_file (tsgo)", () => {
     expect(d.text).toBe(
       "clean: src/index.ts, src/other.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
-  }, 60_000);
+  });
 
   // tsgo answers a move with path rewrites of unresolved relative imports in any file, the
   // move's own edits aside. Here: one in a dependency's types (a real package does this to
@@ -364,7 +362,7 @@ describe("lsp_move_file (tsgo)", () => {
     expect(read("src/index.ts")).toContain('from "./lib/math"');
     expect(read(depTypes)).toContain(depImport);
     expect(read("src/broken.ts")).toBe(broken);
-  }, 60_000);
+  });
 
   test("ts-ls on the same files: no such edits, no note (as before)", async () => {
     const { call, path, read } = setup("single", { engine: "ts-ls" });
@@ -376,7 +374,7 @@ describe("lsp_move_file (tsgo)", () => {
     );
     expect(read(depTypes)).toContain(depImport);
     expect(read("src/broken.ts")).toBe(broken);
-  }, 60_000);
+  });
 
   test("a folder-only import of the moved index file is updated, not dropped", async () => {
     const { call, path, read } = setup("single");
@@ -391,7 +389,7 @@ describe("lsp_move_file (tsgo)", () => {
     expect(d.text).toBe(
       "clean: src/slash.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
-  }, 60_000);
+  });
 
   test("a dependency that imports the moved file still refuses the move", async () => {
     const { call, path, read } = setup("single");
@@ -405,5 +403,5 @@ describe("lsp_move_file (tsgo)", () => {
     );
     expect(read(depTypes)).toBe(uses);
     expect(existsSync(path("src/math.ts"))).toBe(true);
-  }, 60_000);
+  });
 });
