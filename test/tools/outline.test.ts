@@ -206,9 +206,17 @@ describe("test entries", () => {
     );
     expect(named("describe.skipIf(ci)", '(name + " x", fn)')).toBe('describe.skipIf(name + " x")');
     expect(named("test.if(a)", '(\n  "a" +\n  b, fn)')).toBe("test.if(…)");
-    // The call that makes the test function, and a call without a callback, are not tests.
+    // The callee may be split over lines; comments, nested templates and quotes are read.
+    expect(find(["x;", "  test", "    .each([1])"])).toEqual([{ line: 1, character: 2 }]);
+    expect(named("test\n  .each([1])", '("split", fn)')).toBe('test.each("split")');
+    expect(named("test.each([1])", "(\n  // don't run\n  /* it's */ 'c', fn)")).toBe(
+      "test.each('c')",
+    );
+    const nested = "`tbl ${a ? `x, z` : `y`} end`";
+    expect(named("test.each([1])", `(${nested}, fn)`)).toBe(`test.each(${nested})`);
+    expect(named("test.each([1])", "(/it's/.source, fn)")).toBe("test.each(…)");
+    // The call that makes the test function is not a test.
     expect(named("test.each", "([1, 2])")).toBeUndefined();
-    expect(named("test.each(rows)", '("only a title")')).toBeUndefined();
   });
 
   test("tsOutlineTest: the shown name from the server's callback name, the same for both engines", () => {
@@ -231,6 +239,9 @@ describe("test entries", () => {
       `it(${title})`,
     );
     expect(tsOutlineTest(sym(`it(${title}) ca...`))).toBe(`it(${title})`);
+    // A title is whole when the server did not cut it, also with a template in a template.
+    const nested = "`nested ${a ? `x` : `y`} end`";
+    expect(tsOutlineTest(sym(`it(${nested}) callback`))).toBe(`it(${nested})`);
     // Not found in the source: the server's part of it, marked as cut.
     expect(tsOutlineTest(sym('it("abc...'))).toBe('it("abc…)');
     const long = `"${"t".repeat(338)}"`;

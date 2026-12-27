@@ -1,4 +1,4 @@
-src/table.test.ts — 15 symbols
+src/table.test.ts — 24 symbols
   3-30  describe("price")
     4-4  test("plain")
     5-14  test.each("doubles $a")
@@ -14,4 +14,13 @@ src/table.test.ts — 15 symbols
   45  const rows
   47-49  it("a title that is long enough to end past the cut of the servers, which is at about 150 characters, so that the end of it can only come from the source: here")
   50-50  it("long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title lo…)
+  52-58  describe.each("options after the callback")
+    55-55  test("kept")
+  59-60  test.each("split callee")
+  61-65  test.each("after a comment")
+  66-66  test(`nested ${rows ? `x, z` : `y`} end`)
+  67-67  test.each(`table ${rows ? `x, z` : `y`} end`)
+  68-80  describe("far callback")
+    78-78  it("far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far end")
+  82-82  it(`template title over lines more words more words more words more words more words more words more words more words more words more words more words more words more words more words more words more words last`)
 

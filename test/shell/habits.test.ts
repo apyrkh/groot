@@ -132,6 +132,16 @@ describe("test entries", () => {
     expect(out).toContain('\n  32-39  describe.each("size %d")\n    33-35  test("fits")\n');
     for (const no of ["<function>", "property", "in a string", "in a comment"])
       expect(out).not.toContain(no);
+    for (const name of [
+      'describe.each("options after the callback")\n    55-55  test("kept")',
+      'test.each("split callee")',
+      'test.each("after a comment")',
+      "test(`nested ${rows ? `x, z` : `y`} end`)",
+      "test.each(`table ${rows ? `x, z` : `y`} end`)",
+      'far title far end")',
+      "more words last`)",
+    ])
+      expect(out).toContain(`${name}\n`);
     // A title past the servers' cut is whole; one past 300 characters is cut.
     expect(out).toContain('come from the source: here")\n');
     expect(out).toMatch(/ it\("(long title )+l?[a-z ]*…\)/);

@@ -40,8 +40,12 @@ function place(symbols: readonly DocumentSymbol[], call: TestCall): DocumentSymb
       s === holder ? { ...s, children: place(s.children ?? [], call) } : s,
     );
   const own = symbols.filter((s) => inside(s.range, call.range) && !inside(s.range, call.callee));
-  const last = own.find((s) => own.every((o) => before(o.range.end, s.range.end)));
-  const callback = last && !PLAIN_NAME.test(last.name) ? last : undefined;
+  // Options may follow the callback, so it is the last symbol without a name of its own.
+  const callback = own.reduce<DocumentSymbol | undefined>(
+    (last, s) =>
+      PLAIN_NAME.test(s.name) || (last && before(s.range.start, last.range.start)) ? last : s,
+    undefined,
+  );
   const entry: DocumentSymbol = {
     name: call.name,
     test: call.name,

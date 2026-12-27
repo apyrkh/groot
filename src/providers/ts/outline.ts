@@ -30,8 +30,28 @@ function skipQuoted(text: string, i: number): number {
   }
   if (c !== '"' && c !== "'" && c !== "`") return i;
   let j = i + 1;
-  while (j < text.length && text[j] !== c) j += text[j] === "\\" ? 2 : 1;
+  while (j < text.length && text[j] !== c) {
+    if (c === "`" && text[j] === "$" && text[j + 1] === "{") j = afterHole(text, j + 2);
+    else j += text[j] === "\\" ? 2 : 1;
+  }
   return Math.min(j + 1, text.length);
+}
+
+/** Index after the `}` of a template's `${`, whose code starts at `i`. */
+function afterHole(text: string, i: number): number {
+  let depth = 0;
+  let j = i;
+  while (j < text.length) {
+    const skipped = skipQuoted(text, j);
+    if (skipped > j) {
+      j = skipped;
+      continue;
+    }
+    if (text[j] === "{") depth++;
+    else if (text[j] === "}" && depth-- === 0) return j + 1;
+    j++;
+  }
+  return j;
 }
 
 /**
@@ -321,28 +341,30 @@ const TEST_CALL_CUT = new RegExp(String.raw`^${TEST_CALLEE}\((.*)\.\.\.\)?$`, "s
 const TEST_HOOK = /^(beforeAll|beforeEach|afterAll|afterEach)\(\) callback$/;
 /** Most characters of a test title that the outline shows. */
 const TEST_TITLE_MAX = 300;
-/** A call that makes a test function: `test.each(rows)("title", fn)`, `it.skipIf(slow)(…)`. */
-const TEST_MAKER = String.raw`${TEST_CALLEE}\.(each|for|skipIf|runIf|todoIf|if)(?![\w$])`;
+/**
+ * A call that makes a test function: `test.each(rows)("title", fn)`, `it.skipIf(slow)(…)`. In
+ * the source a line may break before a `.`.
+ */
+const TEST_MAKER = String.raw`${TEST_CALLEE.replaceAll("\\.", "\\s*\\.\\s*")}\s*\.\s*(?:each|for|skipIf|runIf|todoIf|if)(?![\w$])`;
 const TEST_MAKER_PLACE = new RegExp(String.raw`(?<![\w$.])${TEST_MAKER}`, "g");
 const TEST_MAKER_START = new RegExp(`^${TEST_MAKER}`);
 
-/** The argument that starts at `start`, up to its comma; undefined when no comma ends it. */
+/** The argument from `start` to the comma or the bracket that ends it; undefined without one. */
 function argumentAt(text: string, start: number): { text: string; end: number } | undefined {
   let depth = 0;
-  let quote = "";
-  for (let c = start; c < text.length; c++) {
-    const ch = text[c] as string;
-    // A comma or a bracket inside a string is not the end of the argument.
-    if (quote) {
-      if (ch === "\\") c++;
-      else if (ch === quote) quote = "";
+  let c = start;
+  while (c < text.length) {
+    // A comma or a bracket inside a string or a comment is not the end of the argument.
+    const skipped = skipQuoted(text, c);
+    if (skipped > c) {
+      c = skipped;
       continue;
     }
-    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
-    else if ("([{".includes(ch)) depth++;
+    const ch = text[c] as string;
+    if (depth === 0 && ",)]}".includes(ch)) return { text: text.slice(start, c).trim(), end: c };
+    if ("([{".includes(ch)) depth++;
     else if (")]}".includes(ch)) depth--;
-    if (depth < 0) return undefined;
-    if (ch === "," && depth === 0) return { text: text.slice(start, c).trim(), end: c };
+    c++;
   }
   return undefined;
 }
@@ -358,23 +380,30 @@ function firstArgument(line: string, callee: string): string | undefined {
   return arg && /=>|\bfunction\b/.test(line.slice(arg.end + 1)) ? arg.text : undefined;
 }
 
-/** A whole string literal, also one over several lines. */
-const STRING_LITERAL = /^(["'`])(?:\\[\s\S]|(?!\1)[^\\])*\1/;
-/** Lines above the callback where the title of its call is looked for. */
-const TITLE_LINES_ABOVE = 5;
-/** Characters of a cut title that find it in the source. */
+/** The string literal that `text` starts with, also one over several lines. */
+function stringAt(text: string): string | undefined {
+  if (!/^["'`]/.test(text)) return undefined;
+  const literal = text.slice(0, skipQuoted(text, 0));
+  return literal.length > 1 && literal.endsWith(text[0] as string) ? literal : undefined;
+}
+
+/** Lines above the callback where the call of a cut title is looked for. */
+const TITLE_LINES_ABOVE = 50;
+/** Characters of a cut title, without spaces, that find it in the source. */
 const TITLE_KEY_CHARS = 60;
 
-/** The whole title that the server cut, from the source at or above the callback's line. */
-function uncutTitle(sym: OutlineSymbol, cut: string): string | undefined {
-  const key = (cut.split("\n")[0] as string).slice(0, TITLE_KEY_CHARS);
-  for (let i = sym.index; i >= Math.max(0, sym.index - TITLE_LINES_ABOVE); i--) {
-    const at = (sym.lines[i] ?? "").lastIndexOf(key);
-    if (at < 0) continue;
-    const text = [sym.lines[i]?.slice(at), ...sym.lines.slice(i + 1, sym.index + 1)].join("\n");
-    return STRING_LITERAL.exec(text)?.[0];
-  }
-  return undefined;
+/** The whole title that the server cut: of the last such call that starts before the callback. */
+function uncutTitle(sym: OutlineSymbol, callee: string, cut: string): string | undefined {
+  // The servers print a line break in a title in their own way.
+  const bare = (s: string) => s.replace(/\s+/g, "");
+  const key = bare(cut).slice(0, TITLE_KEY_CHARS);
+  const text = sym.lines
+    .slice(Math.max(0, sym.index - TITLE_LINES_ABOVE), sym.index + 1)
+    .join("\n");
+  const call = new RegExp(`(?<![\\w$.])${escapeRegExp(callee)}\\s*\\(\\s*`, "g");
+  return [...text.matchAll(call)]
+    .map((m) => stringAt(text.slice(m.index + m[0].length)))
+    .findLast((title) => title !== undefined && bare(title).startsWith(key));
 }
 
 /** A title on one line, at most `TEST_TITLE_MAX` characters. */
@@ -392,32 +421,51 @@ function shownTitle(title: string): string {
 export function tsOutlineTest(sym: OutlineSymbol): string | undefined {
   const hook = TEST_HOOK.exec(sym.name);
   if (hook) return `${hook[1]}()`;
-  const m = TEST_CALL.exec(sym.name) ?? TEST_CALL_CUT.exec(sym.name);
+  const whole = TEST_CALL.exec(sym.name);
+  const m = whole ?? TEST_CALL_CUT.exec(sym.name);
   if (!m) return undefined;
   const callee = m[1] as string;
   let title = m[2] as string;
   if (title === "") title = firstArgument(sym.line, callee) ?? "…";
-  // tsgo can cut after the title too: `it("title") ca...`.
-  else if (/^["'`]/.test(title) && STRING_LITERAL.exec(title)?.[0] !== title)
-    title = STRING_LITERAL.exec(title)?.[0] ?? uncutTitle(sym, title) ?? `${title}…`;
+  else if (/^["'`]/.test(title) && (!whole || /\.\.\.$/.test(title))) {
+    // The cut can also be after the title: `it("title") ca...`.
+    const cut = title.replace(/\.\.\.$/, "");
+    title = stringAt(cut) ?? uncutTitle(sym, callee, cut) ?? `${cut}…`;
+  }
   return `${callee}(${shownTitle(title)})`;
 }
 
 /** Table and conditional tests: the servers give their callbacks no name, or no symbol. */
 export const tsOutlineTestCalls = {
-  find: (lines: readonly string[]) =>
-    lines.flatMap((text, line) =>
-      [...text.matchAll(TEST_MAKER_PLACE)].map((m) => ({ line, character: m.index })),
-    ),
+  find(lines: readonly string[]): { line: number; character: number }[] {
+    const text = lines.join("\n");
+    let line = 0;
+    let lineStart = 0;
+    return [...text.matchAll(TEST_MAKER_PLACE)].map((m) => {
+      for (let nl = text.indexOf("\n", lineStart); nl >= 0 && nl < m.index;) {
+        line++;
+        lineStart = nl + 1;
+        nl = text.indexOf("\n", lineStart);
+      }
+      return { line, character: m.index - lineStart };
+    });
+  },
   name(callee: string, call: string): string | undefined {
     // `test.each(rows)` itself is a call too; the test call is the one on its result.
     const m = /[)`]$/.test(callee) ? TEST_MAKER_START.exec(callee) : null;
-    const open = m ? /^\s*\(\s*/.exec(call.slice(callee.length)) : null;
+    const open = m ? /^(?:\s|\?\.)*\(/.exec(call.slice(callee.length)) : null;
     if (!m || !open) return undefined;
-    const title = argumentAt(call, callee.length + open[0].length)?.text;
-    if (title === undefined) return undefined;
-    const oneLine = !title.includes("\n") || STRING_LITERAL.exec(title)?.[0] === title;
-    return `${m[0]}(${oneLine ? shownTitle(title) : "…"})`;
+    let start = callee.length + open[0].length;
+    // Spaces and comments before the title.
+    while (/[\s/]/.test(call[start] ?? "")) {
+      const next = /\s/.test(call[start] as string) ? start + 1 : skipQuoted(call, start);
+      if (next === start) break;
+      start = next;
+    }
+    // A title that cannot be read is `…`: the test is still listed.
+    const title = argumentAt(call, start)?.text || "…";
+    const oneLine = !title.includes("\n") || stringAt(title) === title;
+    return `${m[0].replace(/\s+/g, "")}(${oneLine ? shownTitle(title) : "…"})`;
   },
 };
 

@@ -48,3 +48,35 @@ it("a title that is long enough to end past the cut of the servers, which is at 
   expect(source).toBe(rows);
 });
 it("long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title long title ", () => {});
+
+describe.each([1])(
+  "options after the callback",
+  () => {
+    test("kept", () => {});
+  },
+  { timeout: 5 },
+);
+test
+  .each([1])("split callee", (n) => {});
+test.each([1])(
+  // don't run twice
+  "after a comment",
+  (n) => {},
+);
+test(`nested ${rows ? `x, z` : `y`} end`, () => {});
+test.each([1])(`table ${rows ? `x, z` : `y`} end`, (n) => {});
+describe("far callback", () => {
+  it(
+    "far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far end",
+    {
+      a: 1,
+      b: 2,
+      c: 3,
+      d: 4,
+      e: 5,
+    },
+    () => {},
+  );
+});
+it(`template title over lines
+  more words more words more words more words more words more words more words more words more words more words more words more words more words more words more words more words last`, () => {});
