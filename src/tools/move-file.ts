@@ -9,6 +9,7 @@ import type { ServerAccess, ToolContext, ToolResult, ToolSpec } from "../core/to
 import {
   applyEdits,
   type FileEdits,
+  lineStarts,
   locateEdits,
   parseWorkspaceEdit,
   type TextEdit,
@@ -258,6 +259,20 @@ async function planAndWrite(
   const protectedDirs = [...ALWAYS_PROTECTED, ...handle.provider.ignoredDirs];
   const versions = handle.openVersions();
 
+  /**
+   * The text the server computed the edit on: its open copy, else the disk without a BOM (server
+   * positions never count it). Not opened here: most such files are dependency types.
+   */
+  const askedOn = new Map<string, { text: string; starts: readonly number[] } | undefined>();
+  const textOf = async (path: string) => {
+    if (!askedOn.has(path)) {
+      const text =
+        handle.snapshot(path)?.text ?? (await ctx.readText(path))?.replace(/^\uFEFF/, "");
+      askedOn.set(path, text === undefined ? undefined : { text, starts: lineStarts(text) });
+    }
+    return askedOn.get(path);
+  };
+
   let edit: unknown;
   try {
     edit = await handle.request(
@@ -281,14 +296,10 @@ async function planAndWrite(
       ? {
           dropEdit: async (path: string, e: TextEdit) => {
             if (path === from) return false;
-            // The text the server computed the edit on: its open copy, else the disk without a
-            // BOM (server positions never count it). Not opened here: most such files are
-            // dependency types.
-            const text =
-              handle.snapshot(path)?.text ?? (await ctx.readText(path))?.replace(/^\uFEFF/, "");
-            const at = text === undefined ? undefined : locateEdits(text, [e])?.[0];
-            if (text === undefined || !at) return false;
-            const oldText = text.slice(at.start, at.end);
+            const doc = await textOf(path);
+            const at = doc && locateEdits(doc.text, [e], doc.starts)?.[0];
+            if (!at) return false;
+            const oldText = doc.text.slice(at.start, at.end);
             return handle.unrelatedMoveEdit({ path, oldText, newText: e.newText });
           },
         }

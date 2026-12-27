@@ -4,14 +4,14 @@ Every test runs the one-shot core or the built command. Tests of the server's be
 
 ## 1. Failing tests first
 
-- [ ] 1.1 Tests for names: a name in use (each scenario of "New name already in use"), two `setup` in one file, type + value for every command (both halves used, one half without uses). Verify: they fail on the current code for the reason in the spec.
-- [ ] 1.2 Tests for unread files: a use in a 1.1 MB file of another package, a file and a folder without read permission (skipped for root). Verify: they fail.
-- [ ] 1.3 Tests for `mv`: mock of the moved file, mock in the moved file, index file, same string for a neighbour. Verify: the first three fail.
-- [ ] 1.4 Process tests with the built command: two renames at once, a signal before and during the write (wait for the first changed file, no fixed sleep), SIGKILL and then a second run. Verify: they fail.
+- [x] 1.1 Tests for names: a name in use (each scenario of "New name already in use"), two `setup` in one file, type + value for every command (both halves used, one half without uses). Verify: they fail on the current code for the reason in the spec.
+- [x] 1.2 Tests for unread files: a use in a 1.1 MB file of another package, a file and a folder without read permission (skipped for root). Verify: they fail.
+- [x] 1.3 Tests for `mv`: mock of the moved file, mock in the moved file, index file, same string for a neighbour. Verify: the first three fail.
+- [x] 1.4 Process tests with the built command: two renames at once, a signal before and during the write (wait for the first changed file, no fixed sleep), SIGKILL and then a second run. Verify: they fail.
 
 ## 2. Many uses in one file
 
-- [ ] 2.1 `workspace-edit.ts`: line starts once per file, binary search, text joined from parts; the same for the dropped edits of `mv`. Verify: the current unit tests pass, and a test with 16,000 edits beats 5 s (25 s before).
+- [x] 2.1 `workspace-edit.ts`: line starts once per file, binary search, text joined from parts; the same for the dropped edits of `mv`. Verify: the current unit tests pass, and a test with 16,000 edits beats 5 s (25 s before).
 
 ## 3. Unread and large files
 

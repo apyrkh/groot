@@ -80,8 +80,16 @@ export function mentionsInText(
   const out: { line: number; text: string }[] = [];
   const before = (a: EditRange["start"], b: EditRange["start"]) =>
     a.line < b.line || (a.line === b.line && a.column < b.column);
+  // By line: a file with thousands of edits must not be compared match by edit.
+  const byLine = new Map<number, EditRange[]>();
+  for (const r of ranges)
+    for (let l = r.start.line; l <= r.end.line; l++) {
+      const list = byLine.get(l);
+      if (list) list.push(r);
+      else byLine.set(l, [r]);
+    }
   const overlaps = (start: EditRange["start"], end: EditRange["start"]) =>
-    ranges.some((r) => before(start, r.end) && before(r.start, end));
+    byLine.get(start.line)?.some((r) => before(start, r.end) && before(r.start, end)) ?? false;
   splitLines(text).forEach((line, i) => {
     for (const m of line.matchAll(word)) {
       const start = { line: i + 1, column: m.index + 1 };

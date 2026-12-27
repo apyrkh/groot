@@ -209,4 +209,25 @@ describe("splitWideEdits", () => {
     };
     expect(splitWideEdits(text, [partial], "Base", "Root")).toEqual([partial]);
   });
+
+  test("16,000 uses in one file take a small part of the time that one scan per use takes", () => {
+    const uses = 16_000;
+    const line = (name: string, i: number) =>
+      `export const someLongerName${i} = ${name} + ${i}; // padding padding padding`;
+    const lines = Array.from({ length: uses }, (_, i) => line("widget", i));
+    const text = lines.join("\n");
+    const edits = lines.map((l, i) => {
+      const character = l.indexOf("widget");
+      return {
+        range: { start: { line: i, character }, end: { line: i, character: character + 6 } },
+        newText: "gadget",
+      };
+    });
+    const started = performance.now();
+    const split = splitWideEdits(text, edits, "widget", "gadget");
+    const out = applyEdits(text, locateEdits(text, split) ?? []);
+    // 25 s before, with a scan of the whole text per edit.
+    expect(performance.now() - started).toBeLessThan(5000);
+    expect(out).toBe(lines.map((_, i) => line("gadget", i)).join("\n"));
+  });
 });
