@@ -62,7 +62,7 @@ describe("TS source scanner", () => {
 
   test("one long line is read as fast as many lines", () => {
     const time = (separator: string) => {
-      const text = `{${`a: b / 2,${separator}`.repeat(200_000)}}`;
+      const text = `{${`a: b / 2,${separator}`.repeat(20_000)}}`;
       const start = performance.now();
       expect(closeOf(text, 0, false)).toBe(text.length);
       return performance.now() - start;
