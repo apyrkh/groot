@@ -1,4 +1,4 @@
-import { basename } from "../../core/paths";
+import { basename, join } from "../../core/paths";
 import type { Runtime } from "../../runtime";
 import { caseInsensitivePlatform, configGlob, entryParts, globRegex } from "../config-files";
 import type { BuildFile, ScanView } from "../types";
@@ -15,12 +15,44 @@ const JS_FILE = /\.(?:js|jsx|mjs|cjs)$/i;
 /** tsserver looks for these in each folder, in this order. */
 const CONFIG_NAMES = ["tsconfig.json", "jsconfig.json"];
 
+/** Extensions of files that may have one name, highest priority first. */
+const SAME_NAME = [
+  [".ts", ".tsx", ".d.ts", ".js", ".jsx"],
+  [".mts", ".d.mts", ".mjs"],
+  [".cts", ".d.cts", ".cjs"],
+];
+/**
+ * Of these pairs (higher, lower) the compiler loads both, unless the lower one comes first: by the
+ * order of the `include` entries, then by name. That is a quirk of its code, the same in 6 and 7.
+ */
+const BOTH_LOADED = new Set([".d.ts .js", ".d.ts .jsx", ".mts .d.mts", ".cts .d.cts"]);
+
+/** A file next to another one, with the same name and an extension of higher priority. */
+interface Rival {
+  path: string;
+  /** Its extension. */
+  ext: string;
+  /** The extension of the other file. */
+  over: string;
+}
+
+/** The paths that may hide a file from an `include`; the caller keeps those that exist. */
+function rivalsOf(relPath: string): Rival[] {
+  const over = /(?:\.d)?\.[^./]+$/.exec(relPath)?.[0] ?? "";
+  const group = SAME_NAME.find((g) => g.includes(over)) ?? [];
+  const stem = relPath.slice(0, relPath.length - over.length);
+  return group.slice(0, group.indexOf(over)).map((ext) => ({ path: stem + ext, ext, over }));
+}
+
 /** The ownership rule of one config. */
 interface Config {
   /** Folder of the config, relative to the root ("" is the root). */
   dir: string;
-  /** True when the config clearly owns the root-relative path (a file under `dir`). */
-  owns(relPath: string): boolean;
+  /**
+   * True when the config owns the root-relative path (a file under `dir`). `rivals`: the files on
+   * disk that may hide it (see `rivalsOf`).
+   */
+  owns(relPath: string, rivals: readonly Rival[]): boolean;
   /** Root-relative paths of the configs it links in `references`. */
   refs: string[];
 }
@@ -84,14 +116,22 @@ function compile(root: string, cfg: ProjectConfig, ignoreCase: boolean): Config 
     .filter((g): g is RegExp => g !== undefined);
   const noJs = !cfg.path.endsWith("jsconfig.json") && !unclear && !cfg.allowJs && !cfg.checkJs;
 
-  const owns = (rel: string): boolean => {
+  /** The first `include` entry that loads the file, -1 for none. */
+  const entryOf = (rel: string) =>
+    exclude.some((g) => g.test(rel)) ? -1 : include.findIndex((g) => g.test(rel));
+  const hides = ({ path, ext, over }: Rival, entry: number): boolean => {
+    const at = entryOf(path);
+    if (!BOTH_LOADED.has(`${ext} ${over}`)) return at >= 0 || files?.has(fold(path)) === true;
+    return at > entry || (at === entry && ext > over);
+  };
+
+  const owns = (rel: string, rivals: readonly Rival[]): boolean => {
     if (files?.has(fold(rel))) return true;
     // A file list with nothing that adds files: a solution config (`files: []`) owns none.
     if (files !== undefined && cfg.include === undefined && !unclear) return false;
-    if (!include.some((g) => g.test(rel))) return false;
-    if (exclude.some((g) => g.test(rel))) return false;
     if (noJs && JS_FILE.test(rel)) return false;
-    return true;
+    const entry = entryOf(rel);
+    return entry >= 0 && !rivals.some((r) => hides(r, entry));
   };
   return { dir, owns, refs };
 }
@@ -105,12 +145,15 @@ function compile(root: string, cfg: ProjectConfig, ignoreCase: boolean): Config 
  * itself. When the scan found no tsconfig.json or jsconfig.json at all (a plain JS repo), every
  * file is isolated: both engines then build one inferred project from the open files and what
  * they import, so a file that imports the name is seen only once it is open.
+ *
+ * With `hidden: "owned"`, a file that another one of its name hides from the `include` counts as owned.
  */
 export async function unownedTsFiles(
   runtime: Runtime,
   root: string,
   scan: ScanView,
   readConfigs = configReader(runtime, root),
+  hidden: "owned" | "unowned" = "unowned",
 ): Promise<(relPath: string) => boolean> {
   // The config tsserver picks in each folder: tsconfig.json, else jsconfig.json.
   const primary = new Map<string, string>();
@@ -160,7 +203,25 @@ export async function unownedTsFiles(
     return out;
   };
 
-  return (relPath) => !configsFor(parentOf(relPath)).some((c) => c.owns(relPath));
+  const fold = (p: string) => (ignoreCase ? p.toLowerCase() : p);
+  const names = new Map<string, Set<string>>();
+  /** A link counts as a file: where it leads is not known. */
+  const onDisk = ({ path }: Rival): boolean => {
+    const dir = parentOf(path);
+    let known = names.get(dir);
+    if (!known) {
+      const entries = scan.entries.get(dir) ?? [];
+      known = new Set(entries.filter((e) => !e.isDirectory).map((e) => fold(e.name)));
+      names.set(dir, known);
+    }
+    return known.has(fold(basename(path)));
+  };
+  return (relPath) => {
+    const owners = configsFor(parentOf(relPath));
+    if (owners.length === 0) return true;
+    const rivals = hidden === "owned" ? [] : rivalsOf(relPath).filter(onDisk);
+    return !owners.some((c) => c.owns(relPath, rivals));
+  };
 }
 
 /**
@@ -176,6 +237,8 @@ export async function configOwns(
   readConfigs = configReader(runtime, root),
 ): Promise<boolean> {
   const ignoreCase = caseInsensitivePlatform(runtime.platform);
+  const rivals: Rival[] = [];
+  for (const r of rivalsOf(relPath)) if (await runtime.exists(join(root, r.path))) rivals.push(r);
   const seen = new Set<string>();
   const todo = [configRel];
   for (let path = todo.pop(); path !== undefined; path = todo.pop()) {
@@ -185,7 +248,7 @@ export async function configOwns(
     if (!read) continue;
     const cfg = compile(root, read, ignoreCase);
     if (!holds(cfg.dir, relPath)) continue;
-    if (cfg.owns(relPath)) return true;
+    if (cfg.owns(relPath, rivals)) return true;
     todo.push(...cfg.refs);
   }
   return false;
@@ -198,7 +261,8 @@ export async function tsBuildFiles(
   scan: ScanView,
 ): Promise<(relPath: string) => BuildFile> {
   const readConfigs = configReader(runtime, root);
-  const unowned = await unownedTsFiles(runtime, root, scan, readConfigs);
+  // A hidden file is a source like the one that hides it.
+  const unowned = await unownedTsFiles(runtime, root, scan, readConfigs, "owned");
   // Every config of a project folder counts here: the one for the build often has a name of its own.
   const configs = await readConfigs(configFiles(scan.listings));
   const outputs = configs.flatMap((c) => c.outputs);

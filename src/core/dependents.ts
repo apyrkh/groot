@@ -1,7 +1,7 @@
 import { MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
 import type { DirListing, FileScopeTest, LanguageProvider, ModuleUses } from "../providers/types";
-import type { Runtime } from "../runtime";
+import type { DirEntry, Runtime } from "../runtime";
 import { extname, join, relative } from "./paths";
 import { isGone, readSource } from "./source-text";
 
@@ -66,6 +66,8 @@ export interface TreeScan {
   candidates: readonly string[];
   /** Entry names of each project directory. */
   listings: ReadonlyMap<string, DirListing>;
+  /** See `ScanView.entries`. */
+  entries: ReadonlyMap<string, readonly DirEntry[]>;
   /** The files of `candidates` in a build folder (see `LanguageProvider.buildDirs`). */
   buildSources: ReadonlySet<string>;
   /** Claimed and `extra` files in a build folder that are no source and no known output, with that folder. */
@@ -204,6 +206,7 @@ async function walkTree(
 
   const projectDirs = new Set<string>();
   const listings = new Map<string, DirListing>();
+  const onDisk = new Map<string, readonly DirEntry[]>();
   const candidates: string[] = []; // relative paths of files with the right extension
   const others: string[] = [];
   const extra: string[] = [];
@@ -230,6 +233,7 @@ async function walkTree(
         ),
       );
       for (const { rel, entries } of lists) {
+        onDisk.set(rel, entries);
         for (const e of entries) {
           const path = rel === "" ? e.name : `${rel}/${e.name}`;
           if (e.isDirectory) {
@@ -272,7 +276,11 @@ async function walkTree(
   const buildSources = new Set<string>();
   const unknown: { path: string; dir: string }[] = [];
   if (built.length > 0) {
-    const kind = await provider.buildFiles?.(runtime, root, { projectDirs, listings });
+    const kind = await provider.buildFiles?.(runtime, root, {
+      projectDirs,
+      listings,
+      entries: onDisk,
+    });
     for (const { path, claimed } of built) {
       const what = kind?.(path) ?? "unknown";
       if (what === "source") {
@@ -313,6 +321,7 @@ async function walkTree(
     skipped,
     unread,
     listings,
+    entries: onDisk,
     walkCapped,
   };
 }

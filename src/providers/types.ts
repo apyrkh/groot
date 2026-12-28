@@ -1,6 +1,6 @@
 import type { Logger } from "../logger";
 import type { LspDiagnostic, NotChecked } from "../lsp/diagnostics";
-import type { Runtime } from "../runtime";
+import type { DirEntry, Runtime } from "../runtime";
 
 /** Entry names of one directory, from the tree scan. */
 export interface DirListing {
@@ -14,6 +14,8 @@ export interface ScanView {
   projectDirs: ReadonlySet<string>;
   /** Entry names of each project directory. */
   listings: ReadonlyMap<string, DirListing>;
+  /** Everything on disk in each folder the scan entered, also what git ignores. */
+  entries: ReadonlyMap<string, readonly DirEntry[]>;
 }
 
 /** `isolated`: the server sees the file only while it is open. */
