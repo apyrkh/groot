@@ -61,7 +61,7 @@ export function outsideFiles(
     );
   };
   const prepare = async (path: string, io: BeforeOpenInput) => {
-    if (path.includes("/node_modules/")) return;
+    if (`/${relative(root, path)}`.includes("/node_modules/")) return;
     const owner = await ownerOf(path);
     if (owner.owned) return;
     const [config] = owner.tests;
@@ -108,7 +108,8 @@ export function outsideFiles(
       const [cfg] = await readConfigs([relative(root, config)]);
       for (const { key, target } of cfg?.paths ?? []) {
         const [start = "", end] = key.split("*");
-        for (const [, name = ""] of text.matchAll(/["']([^"'\n]+)["']/g)) {
+        // A relative path needs no config.
+        for (const [, name = ""] of text.matchAll(/["']([^"'\n.][^"'\n]*)["']/g)) {
           if (end === undefined ? name !== key : !name.startsWith(start) || !name.endsWith(end))
             continue;
           const rest = end === undefined ? "" : name.slice(start.length, name.length - end.length);
