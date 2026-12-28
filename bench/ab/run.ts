@@ -268,7 +268,7 @@ function outsideState(): string {
   const repos = [...new Set(tasks.map((t) => t.repo))];
   return [
     git(repoRoot, ["status", "--porcelain"]),
-    ...repos.map((r) => git(join(repoRoot, "spikes/.cache", r), ["status", "--porcelain"])),
+    ...repos.map((r) => git(join(repoRoot, "bench/.cache", r), ["status", "--porcelain"])),
   ].join("\n");
 }
 

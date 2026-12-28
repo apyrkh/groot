@@ -13,7 +13,7 @@ Each benchmark task SHALL hold one or more named flows. Every task SHALL have a 
 - **THEN** every task in the results JSON has a `groot` and a `baseline` flow, each with its steps, tokens, requests and turns
 
 ### Requirement: Requests and turns
-For each flow the benchmark SHALL report `requests`, the number of steps, and `turns`, the highest turn number. A step SHALL start a new turn only when its input depends on an earlier output (a position or file list from `rg`, a total from a page header, a file that an Edit must have read first). Steps that do not depend on each other SHALL share a turn. Every page of a paged answer and every repeat call SHALL count as a request. The benchmark SHALL print requests and turns per side for every task, and totals per side for the C7 task set (tasks 1-26) and for all tasks.
+For each flow the benchmark SHALL report `requests`, the number of steps, and `turns`, the highest turn number. A step SHALL start a new turn only when its input depends on an earlier output (a position or file list from `rg`, a total from a page header, a file that an Edit must have read first). Steps that do not depend on each other SHALL share a turn. Every page of a paged answer SHALL count as a request. The benchmark SHALL print requests and turns per side for every task, and totals per side for the C7 task set (tasks 1-26) and for all tasks.
 
 #### Scenario: Paged references
 - **WHEN** a references answer says `(showing 1-30)` of 69 refs

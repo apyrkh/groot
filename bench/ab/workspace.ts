@@ -8,14 +8,14 @@ import { repoRoot } from "../groot";
 
 export type Repo = "hono" | "tse" | "vue";
 
-/** The pinned commits (spikes/README.md table; the same as bench/tokens.ts). */
+/** The pinned commits (bench/README.md table; the same as bench/tokens.ts). */
 export const SHAS: Record<Repo, string> = {
   hono: "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
   tse: "904973196321a8b480ae4da7414c7dfbd2dbc9ac",
   vue: "ce70d74e973e9a0e48af3d828955d592a0dfb979",
 };
 
-export const cacheDir = join(repoRoot, "spikes/.cache");
+export const cacheDir = join(repoRoot, "bench/.cache");
 export const cloneDir = (repo: Repo) => join(cacheDir, repo);
 export const TEMP_PREFIX = "ab-run-";
 
@@ -34,7 +34,7 @@ export function git(dir: string, args: string[]): string {
 export function checkClone(repo: Repo): void {
   const dir = cloneDir(repo);
   if (!existsSync(join(dir, ".git"))) {
-    throw new Error(`${repo} clone missing in spikes/.cache (see spikes/README.md)`);
+    throw new Error(`${repo} clone missing in bench/.cache (see bench/README.md)`);
   }
   const head = git(dir, ["rev-parse", "HEAD"]).trim();
   if (head !== SHAS[repo]) throw new Error(`${repo} clone is at ${head}, expected ${SHAS[repo]}`);

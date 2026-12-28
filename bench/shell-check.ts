@@ -12,8 +12,8 @@ import { repoRoot } from "./groot";
 
 const runs = Number(process.argv[2] ?? 5);
 const groot = join(repoRoot, "dist/groot.js");
-const honoDir = join(repoRoot, "spikes/.cache/hono");
-const tseDir = join(repoRoot, "spikes/.cache/tse");
+const honoDir = join(repoRoot, "bench/.cache/hono");
+const tseDir = join(repoRoot, "bench/.cache/tse");
 const HONO_SHA = "717dc17cb80bff270ddc557614fe3c3e1b916a1f";
 const TSE_SHA = "904973196321a8b480ae4da7414c7dfbd2dbc9ac";
 const tok = (s: string) => encode(s).length;
@@ -76,7 +76,7 @@ if (hasHono) {
       catFile: tok(readFileSync(join(honoDir, s.file), "utf8")),
     });
   }
-} else console.error("hono clone missing: the size comparison is skipped (see spikes/README.md)");
+} else console.error("hono clone missing: the size comparison is skipped (see bench/README.md)");
 
 // ---- 2. `groot check`, cold ----
 interface CheckRow {

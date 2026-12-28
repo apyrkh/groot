@@ -12,6 +12,8 @@ Finished plans, spike results and measurements, moved out of `docs/project-conte
 
 D12 and Part B are in [project-context.md](../project-context.md).
 
+The spike scripts and their raw results were in `spikes/`. They are no longer in the tree: read them from git, at the last commit that changed them, for example `git show 184dc52:spikes/README.md` (list the files with `git ls-tree -r --name-only 184dc52 spikes`).
+
 ## Status log until 0.14.0
 
 The status line of the old file, newest first.

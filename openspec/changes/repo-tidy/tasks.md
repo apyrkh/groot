@@ -14,9 +14,9 @@ Start after `one-shot-cleanup` is merged. Each numbered group is one commit, and
 
 ## 3. Spikes and benchmark
 
-- [ ] 3.1 `bench/README.md` with the clones; `bench/.cache` in `.gitignore`, in the scripts and in their messages. Verify: `bun bench/tokens.ts` with no clones prints lines that point to it.
-- [ ] 3.2 Remove the repeat step of the benchmark flow. Verify: its tests.
-- [ ] 3.3 Delete `spikes/` and `test/bench/s17-read-classify.test.ts`; the lines on spikes in `.gitignore` and `docs/BENCHMARKS.md`; the pointer to git in `docs/history/README.md`. Verify: `rg spikes` finds only `docs/history/`, the OpenSpec archive and the reason lines of this change; the command in the README works.
+- [x] 3.1 `bench/README.md` with the clones; `bench/.cache` in `.gitignore`, in the scripts and in their messages. Verify: `bun bench/tokens.ts` with no clones prints lines that point to it.
+- [x] 3.2 Remove the repeat step of the benchmark flow. Verify: its tests.
+- [x] 3.3 Delete `spikes/` and `test/bench/s17-read-classify.test.ts`; the lines on spikes in `.gitignore` and `docs/BENCHMARKS.md`; the pointer to git in `docs/history/README.md`. Verify: `rg spikes` finds only `docs/history/`, the OpenSpec archive and the reason lines of this change; the command in the README works.
 
 ## 4. CI and docs
 
