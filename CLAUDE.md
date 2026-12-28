@@ -1,6 +1,6 @@
 # groot
 
-Low-token code navigation for CLI coding agents, by a real language server. One command line is the API: the `groot` shell command. TypeScript strict, Bun-first, runs via `bunx` and `npx`.
+Control over your code: groot helps coding agents avoid mistakes. It is code navigation and safe refactors by a real language server. One command line is the API: the `groot` shell command. TypeScript strict, Bun-first, runs via `bunx` and `npx`.
 
 ## Where things live
 

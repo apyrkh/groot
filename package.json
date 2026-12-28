@@ -1,7 +1,7 @@
 {
   "name": "@apyrkh/groot",
   "version": "0.15.0",
-  "description": "Code navigation for coding agents on JS/TS: a shell command backed by a real language server.",
+  "description": "Control over your code. Groot helps coding agents avoid mistakes. For TypeScript and JavaScript.",
   "license": "MIT",
   "keywords": [
     "lsp",
