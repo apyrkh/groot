@@ -4,7 +4,13 @@
 
 import { dirname, join, relative } from "../../core/paths";
 import { parseJsonc } from "../config-files";
-import type { BeforeOpenInput, DiagnosticsPullInput, EngineContext, EngineSetup } from "../types";
+import type {
+  BeforeOpenInput,
+  DiagnosticsPullInput,
+  EngineContext,
+  EngineSetup,
+  OpenDocument,
+} from "../types";
 import { isTestPath } from "./language";
 import { configReader, resolveIn } from "./project-configs";
 import { type FileOwner, fileOwners } from "./test-configs";
@@ -94,6 +100,18 @@ export function outsideFiles(
     }
   };
 
+  /**
+   * True when the server finds the module of an import path at `offset`: a file that no `include`
+   * names is still in the project of a config when a file of that project imports it.
+   */
+  const resolved = async (doc: OpenDocument, text: string, offset: number): Promise<boolean> => {
+    const before = text.slice(0, offset).split(/\r\n|\r|\n/);
+    const position = { line: before.length - 1, character: (before.at(-1) ?? "").length };
+    const params = { textDocument: { uri: doc.uri }, position };
+    const answer = await doc.request("textDocument/definition", params);
+    return Array.isArray(answer) ? answer.length > 0 : answer !== null && answer !== undefined;
+  };
+
   return {
     beforeOpen(path, io) {
       let pending = done.get(path);
@@ -114,20 +132,23 @@ export function outsideFiles(
         return config && !projects.loaded(owner) ? couldNotLoad(config) : undefined;
       },
     }),
-    async partlyRead(path, text) {
+    async partlyRead(doc, text) {
+      const { path } = doc;
       const config = inferred.get(path);
       if (!config) return undefined;
       const [cfg] = await readConfigs([relative(root, config)]);
       const base = cfg?.baseUrl === undefined ? [] : [{ key: "*", target: `${cfg.baseUrl}/*` }];
       for (const { key, target } of [...(cfg?.paths ?? []), ...base]) {
         const [start = "", end] = key.split("*");
-        for (const [, name = ""] of text.matchAll(MODULE_PATH)) {
+        for (const { 0: all, 1: name = "", index } of text.matchAll(MODULE_PATH)) {
           if (end === undefined ? name !== key : !name.startsWith(start) || !name.endsWith(end))
             continue;
           const rest = end === undefined ? "" : name.slice(start.length, name.length - end.length);
           const to = join(root, target.replace("*", rest)).replace(/\.[cm]?js$/, "");
           const found = await Promise.all(ENDINGS.map((e) => runtime.exists(to + e)));
-          if (found.includes(true) && !(await installed(path, name))) return config;
+          if (!found.includes(true) || (await installed(path, name))) continue;
+          // One character before the closing quote: inside the path.
+          if (!(await resolved(doc, text, index + all.length - 2))) return config;
         }
       }
       return undefined;

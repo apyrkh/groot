@@ -58,12 +58,15 @@ export interface EngineContext {
   logger: Logger;
 }
 
-/** What an engine gets to pull the diagnostics of one open document. */
-export interface DiagnosticsPullInput {
+/** An open document, and a way to ask the server about it. */
+export interface OpenDocument {
   request(method: string, params: unknown): Promise<unknown>;
   path: string;
   uri: string;
 }
+
+/** What an engine gets to pull the diagnostics of one open document. */
+export type DiagnosticsPullInput = OpenDocument;
 
 /** What `EngineSetup.beforeOpen` gets. */
 export interface BeforeOpenInput {
@@ -101,7 +104,7 @@ export interface EngineSetup {
    * The config whose settings the server does not have for an open file with this text, when an
    * import of the file needs them: names that come through it are not found there.
    */
-  partlyRead?(path: string, text: string): Promise<string | undefined>;
+  partlyRead?(doc: OpenDocument, text: string): Promise<string | undefined>;
   /**
    * Runs before the diagnostics of a file are read. A result means the engine cannot check the
    * file in the project it belongs to: the file then gets no diagnostics, only that reason
