@@ -2,7 +2,11 @@ import type { Logger } from "../../logger";
 import type { Engine, EngineContext, LanguageProvider } from "../types";
 import { createEngine, type TsEngineId } from "./engines";
 import { tsOutlineExports } from "./exports";
-import { TS_TEXT_ONLY_EXTENSIONS, tsNamelessImplementations } from "./implementations";
+import {
+  TS_TEXT_ONLY_EXTENSIONS,
+  tsNamelessImplementations,
+  tsOnlyHoldsType,
+} from "./implementations";
 import { extensionOf, LANGUAGE_IDS } from "./language";
 import { tsRelativePaths } from "./module-paths";
 import { tsExportedAs, tsModuleUses } from "./other-names";
@@ -144,9 +148,12 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     outlineTestCalls: tsOutlineTestCalls,
     outlineExports: tsOutlineExports,
     importLine: tsImportLine,
+    closesElement: (before) => /<\/\s*(?:[\w$]+\.)*$/.test(before),
+    isKeyed: (between) => between.trim() === ":",
     relativePaths: tsRelativePaths,
     interfaceHead: tsInterfaceHead,
     namelessImplementations: tsNamelessImplementations,
+    onlyHoldsType: tsOnlyHoldsType,
     signatureLines: tsSignatureLines,
     identifierChars: "\\w$",
     // By syntax only: `export { a }` lists and barrels are not followed (tier 2).

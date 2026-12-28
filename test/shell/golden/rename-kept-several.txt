@@ -1,0 +1,10 @@
+Renamed wide → narrow: 3 edits in 2 files (applied)
+src/lib.ts: 2:14
+src/two.ts: 2:34, 3:34
+(old name kept at 2 places; code that uses it there is not renamed; to go on, run one:)
+groot rename wide narrow src/two.ts:2:42
+groot rename wide narrow src/two.ts:3:42
+text mentions not renamed (2 lines in 1 file):
+src/two.ts:2: export const f = () => { const { narrow: wide } = lib; return wide; };
+src/two.ts:3: export const g = () => { const { narrow: wide } = lib; return wide; };
+

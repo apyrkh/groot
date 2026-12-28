@@ -29,6 +29,13 @@ export interface EditRange {
   end: { line: number; column: number };
 }
 
+/** A 0-based range of a text. `counts`: it is a mention; else a match of the regex there is none. */
+export interface JudgedPlace {
+  start: number;
+  end: number;
+  counts: boolean;
+}
+
 /** What to look for when it is not one identifier: a regex, and text each match holds. */
 export interface MentionPattern {
   /** Global regex. */
@@ -36,14 +43,10 @@ export interface MentionPattern {
   /** Plain text every match contains: files without it are not searched. */
   contains: string;
   /**
-   * 0-based ranges in a text of `file` (a line, or all of it) that count too, with their own way to find them (relative
+   * Places in a text of `file` (a line, or all of it) that are judged in their own way (relative
    * paths that lead to a file). `isSource` tells if a source file is at an absolute path.
    */
-  also?(
-    text: string,
-    file: string,
-    isSource: (path: string) => boolean,
-  ): { start: number; end: number }[];
+  also?(text: string, file: string, isSource: (path: string) => boolean): JudgedPlace[];
 }
 
 /** One line that still holds the name. */
@@ -78,6 +81,9 @@ export interface MentionsResult {
 /** What a formatter prints of them; the files that were not read are notes of the caller. */
 export type ShownMentions = Pick<MentionsResult, "lines" | "walkCapped" | "unread">;
 
+/** At most this many files are named in the note; more are counted. */
+const NAMED_FILES = 2;
+
 /** Text mentions in files that can use the code but that no server reads: counted, not checked. */
 export interface UnreadMentions {
   /** Lines with a match. */
@@ -86,6 +92,8 @@ export interface UnreadMentions {
   files: number;
   /** Extensions of those files, sorted. */
   exts: readonly string[];
+  /** Absolute paths of those files, sorted, when they are at most `NAMED_FILES`. */
+  paths?: readonly string[];
   /** True when the walk limit cut the scan: there may be more. */
   walkCapped: boolean;
 }
@@ -99,7 +107,7 @@ export function mentionsInText(
   word: RegExp,
   skip: ReadonlySet<string> = new Set(),
   ranges: readonly EditRange[] = [],
-  also: (line: string) => readonly { start: number; end: number }[] = () => [],
+  also: (line: string) => readonly JudgedPlace[] = () => [],
 ): Omit<Mention, "path">[] {
   const out: Omit<Mention, "path">[] = [];
   const before = (a: EditRange["start"], b: EditRange["start"]) =>
@@ -122,8 +130,15 @@ export function mentionsInText(
         !overlaps(start, { line: i + 1, column: to + 1 })
       );
     };
-    const extra = also(line).some((m) => kept(m.start, m.end));
-    if (extra || [...line.matchAll(word)].some((m) => kept(m.index, m.index + m[0].length)))
+    const judged = also(line);
+    const extra = judged.some((m) => m.counts && kept(m.start, m.end));
+    const other = (from: number, to: number) =>
+      judged.some((m) => !m.counts && from < m.end && m.start < to);
+    const matches = (m: RegExpExecArray) => {
+      const end = m.index + m[0].length;
+      return kept(m.index, end) && !other(m.index, end);
+    };
+    if (extra || [...line.matchAll(word)].some(matches))
       out.push({ line: i + 1, text: line, ...(extra ? { also: true } : {}) });
   });
   return out;
@@ -206,7 +221,7 @@ export async function findMentions(
         lookForName(read.text);
         const also = alsoIn(path);
         // Without a hit in the whole text there is no need to look line by line.
-        if (!read.text.includes(contains) && !also?.(read.text).length) return [];
+        if (!read.text.includes(contains) && !also?.(read.text).some((m) => m.counts)) return [];
         return mentionsInText(read.text, word, undefined, undefined, also).map((m) => ({
           path,
           ...m,
@@ -290,15 +305,29 @@ async function countUnread(
   }
   if (lines === 0) return undefined;
   const exts = [...new Set([...hit].map((rel) => extname(rel)))].sort();
-  return { lines, files: hit.size, exts, walkCapped };
+  const paths = [...hit].sort().map((rel) => join(root, rel));
+  return {
+    lines,
+    files: hit.size,
+    exts,
+    ...(paths.length <= NAMED_FILES ? { paths } : {}),
+    walkCapped,
+  };
 }
 
 /**
- * The note for mentions in files no server reads: `(also N text mentions in M .astro files,
- * not checked)`, with `tail` after it (`not renamed`).
+ * The note for mentions in files no server reads: `(also N text mentions in src/App.vue, not
+ * checked)` or `… in M .astro files, …`, with `tail` after it (`not renamed`). `shown` turns a path
+ * into the printed one.
  */
-export function unreadNote(unread: UnreadMentions, tail?: string): string {
+export function unreadNote(
+  unread: UnreadMentions,
+  shown: (path: string) => string,
+  tail?: string,
+): string {
   const n = `${unread.walkCapped ? "at least " : ""}${unread.lines} text mention${unread.lines === 1 ? "" : "s"}`;
-  const files = `${unread.files} ${unread.exts.join("/")} file${unread.files === 1 ? "" : "s"}`;
+  const files =
+    unread.paths?.map(shown).join(", ") ??
+    `${unread.files} ${unread.exts.join("/")} file${unread.files === 1 ? "" : "s"}`;
   return `(also ${n} in ${files}, not checked${tail ? `, ${tail}` : ""})`;
 }

@@ -20,7 +20,7 @@ cartTotal — function, src/cart.ts:4:17
   function cartTotal(items: CartItem[]): number
   Sum of price times quantity, in cents.
 4 refs in 2 files · callers: src/CartView.tsx:12 CartView, src/checkout.ts:3 checkout
-(also 1 text mention in 1 .vue file, not checked)
+(also 1 text mention in src/App.vue, not checked)
 ```
 
 Text search where each hit sits under its function, CSS rule or media query:

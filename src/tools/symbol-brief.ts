@@ -19,7 +19,7 @@ import {
   staleFiles,
   type SymbolInformation,
 } from "./common";
-import { enclosingNames, pickBody } from "./enclosing";
+import { enclosingNames, pickBody, testCallsOf } from "./enclosing";
 import { BRIEF_CALLERS, type BriefCaller, formatBrief, splitHover } from "./format/brief";
 import { MAX_DEFINITIONS } from "./format/definition";
 import type { OutlineNode } from "./format/outline";
@@ -27,10 +27,16 @@ import { clip, displayPath, identifierAt, lineAt } from "./format/shared";
 import { hoverText } from "./hover";
 import { toNodes } from "./outline";
 import { searchReferences, softError, twinArg, twinPosition } from "./ref-search";
+import { isTestFile } from "./test-calls";
+import { testAround } from "./test-references";
 
 /** LSP SymbolKind File and Module. */
 const FILE = 1;
 const MODULE = 2;
+/** Characters of a test title in the line of callers. */
+const TEST_NAME_MAX = 50;
+/** Files read at once. */
+const READ_BATCH = 64;
 
 interface CallItem {
   name: string;
@@ -85,16 +91,24 @@ export const symbolBriefTool: ToolSpec = {
       files: new Set(places.map((p) => p.path)).size,
       notes: [
         ...found.notes,
-        ...(search.unread ? [unreadNote(search.unread)] : []),
+        ...(search.unread
+          ? [unreadNote(search.unread, (p) => displayPath(ctx.base(handle.root), p))]
+          : []),
         ...gapNotes(search.gaps, (p) => displayPath(ctx.base(handle.root), p)),
       ],
     };
     // The shown uses get their enclosing names (as in refs).
     const uses = async (): Promise<BriefCaller[]> => {
       const picks = firstUsePerFile(handle, places, texts);
-      const names = await enclosingNames(ctx, handle, picks.slice(0, BRIEF_CALLERS), texts);
+      const shown = picks.slice(0, BRIEF_CALLERS);
+      const names = await enclosingNames(ctx, handle, shown, texts);
+      const tests = await testNames(
+        ctx,
+        handle,
+        shown.filter((p) => !names.has(placeKey(p))),
+      );
       return picks.map((p) => {
-        const name = names.get(placeKey(p));
+        const name = names.get(placeKey(p)) ?? tests.get(placeKey(p))?.name;
         return { path: p.path, line: p.line, ...(name !== undefined ? { name } : {}) };
       });
     };
@@ -184,9 +198,13 @@ export const symbolBriefTool: ToolSpec = {
     const signature =
       parts.signature !== "" ? parts.signature : clip(lineAt(declText, def.line - 1), 200);
     const declName = identifierAt(lineAt(declText, def.line - 1), def.column - 1, found.symbol);
-    const kind = symbols
-      ? pickKind(toNodes(symbols, splitLines(declText), found.server.provider), def, declName)
-      : undefined;
+    const nodes = symbols
+      ? flatten(toNodes(symbols, splitLines(declText), found.server.provider))
+      : [];
+    const kind = nodes.find((n) => n.line === def.line && n.name === declName)?.label;
+    // The server counts the other declarations (overloads) as references.
+    const declared = new Set(nodes.flatMap((n) => (n.name === declName ? [n.line] : [])));
+    const used = places.filter((p) => p.path !== def.path || !declared.has(p.line));
 
     return {
       text: formatBrief({
@@ -195,9 +213,14 @@ export const symbolBriefTool: ToolSpec = {
         kind,
         signature,
         doc: parts.doc,
-        via: calls ? "callers" : "uses",
         // All of them: the formatter shows the first few and counts the rest.
-        callers: calls ?? (await uses()),
+        ...(calls
+          ? {
+              via: "callers",
+              callers: await callersInTests(ctx, handle, calls),
+              others: await otherUses(ctx, handle, used, calls),
+            }
+          : { via: "uses", callers: await uses() }),
         ...body,
       }),
     };
@@ -297,17 +320,20 @@ function firstUsePerFile(
   return out;
 }
 
-/** Label of the symbol whose name sits at the declaration; undefined when none matches. */
-function pickKind(nodes: readonly OutlineNode[], def: Place, name: string): string | undefined {
-  return flatten(nodes).find((n) => n.line === def.line && n.name === name)?.label;
+/** One caller, with the start of each of its calls, in order. */
+interface Caller {
+  path: string;
+  /** Undefined for calls outside every function. */
+  name: string | undefined;
+  calls: LspPosition[];
 }
 
-/** Callers by call hierarchy, sorted; undefined when the symbol is not callable. */
+/** Callers by call hierarchy; undefined when the symbol is not callable. */
 async function incomingCalls(
   ctx: ToolContext,
   handle: ServerHandle,
   params: { textDocument: { uri: string }; position: LspPosition },
-): Promise<BriefCaller[] | undefined> {
+): Promise<Caller[] | undefined> {
   const items = await handle.request<CallItem[] | null>(
     "textDocument/prepareCallHierarchy",
     params,
@@ -320,31 +346,112 @@ async function incomingCalls(
     { item },
     ctx.signal,
   );
-  const seen = new Map<string, BriefCaller & { pos: LspPosition }>();
-  for (const c of calls ?? []) {
-    const key = `${c.from.uri}:${c.from.selectionRange.start.line}:${c.from.selectionRange.start.character}`;
-    const first = [...c.fromRanges.map((r) => r.start)].sort(byPosition)[0];
-    const pos = first ?? c.from.selectionRange.start;
-    const old = seen.get(key);
-    if (old && byPosition(old.pos, pos) <= 0) continue;
+  const seen = new Map<string, Caller>();
+  for (const { from, fromRanges } of calls ?? []) {
+    const { start } = from.selectionRange;
+    const key = `${from.uri}:${start.line}:${start.character}`;
     let path: string;
     try {
-      path = ctx.fromFileUri(c.from.uri);
+      path = ctx.fromFileUri(from.uri);
     } catch {
-      path = c.from.uri; // not a file: URI, shown as is
+      path = from.uri; // not a file: URI, shown as is
     }
-    seen.set(key, { path, line: pos.line + 1, name: callerName(c.from, path), pos });
+    const caller = seen.get(key) ?? { path, name: callerName(from, path), calls: [] };
+    caller.calls.push(...(fromRanges.length > 0 ? fromRanges.map((r) => r.start) : [start]));
+    caller.calls.sort(byPosition);
+    seen.set(key, caller);
   }
-  return [...seen.values()]
-    .map(({ pos: _pos, ...c }) => c)
-    .sort((a, b) => (a.path === b.path ? a.line - b.line : a.path < b.path ? -1 : 1));
+  return [...seen.values()];
+}
+
+const TOP_LEVEL = "(top level)";
+const placeIn = (path: string, p: LspPosition): Place => ({
+  path,
+  line: p.line + 1,
+  column: p.character + 1,
+});
+
+/**
+ * The callers in order, each at its first call. Calls outside every function are one caller for
+ * each file, with the test of the first call; only the files that the answer can show are asked.
+ */
+async function callersInTests(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  callers: readonly Caller[],
+): Promise<BriefCaller[]> {
+  const first = ({ calls }: Caller) => calls[0] as LspPosition;
+  const sorted = [...callers].sort((a, b) =>
+    a.path === b.path ? byPosition(first(a), first(b)) : a.path < b.path ? -1 : 1,
+  );
+  const placesOf = (c: Caller) => c.calls.map((p) => placeIn(c.path, p));
+  const top = sorted.slice(0, BRIEF_CALLERS).filter((c) => c.name === undefined);
+  const tests = await testNames(ctx, handle, top.flatMap(placesOf));
+  return sorted.map((c) => {
+    const around = placesOf(c).map((p) => tests.get(placeKey(p)));
+    const own = around[0];
+    // By line: tests in two groups can have one title. A call beside the tests is undefined here.
+    const more = new Set(around.flatMap((t) => (t && t.line !== own?.line ? [t.line] : []))).size;
+    const inTests = more > 0 ? ` +${more} test${more === 1 ? "" : "s"}` : "";
+    return {
+      path: c.path,
+      line: first(c).line + 1,
+      name: c.name ?? `${own?.name ?? TOP_LEVEL}${inTests}`,
+    };
+  });
+}
+
+/** The tests around places in test files, by `placeKey`: the cut name, and the first line. */
+async function testNames(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  places: readonly Place[],
+): Promise<Map<string, { name: string; line: number }>> {
+  const out = new Map<string, { name: string; line: number }>();
+  const inTests = places.filter((p) => isTestFile(handle.provider, handle.root, p.path));
+  if (inTests.length === 0) return out;
+  const calls = await testCallsOf(ctx, handle, new Set(inTests.map((p) => p.path)));
+  for (const p of inTests) {
+    const test = testAround(calls.get(p.path) ?? [], p);
+    if (test) out.set(placeKey(p), { name: clip(test.name, TEST_NAME_MAX), line: test.startLine });
+  }
+  return out;
+}
+
+/** The lines with references and no call: a function given as an argument, a type. */
+async function otherUses(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  places: readonly Place[],
+  callers: readonly Caller[],
+): Promise<Place[]> {
+  // By line, as they are printed: a line with a call is one the agent reads anyway.
+  const seen = new Set(callers.flatMap((c) => c.calls.map((p) => `${c.path}:${p.line + 1}`)));
+  const rest = places.filter((p) => {
+    const line = `${p.path}:${p.line}`;
+    return !seen.has(line) && seen.add(line);
+  });
+  const paths = [...new Set(rest.map((p) => p.path))];
+  const lines = new Map<string, readonly string[]>();
+  for (let i = 0; i < paths.length; i += READ_BATCH)
+    await Promise.all(
+      paths.slice(i, i + READ_BATCH).map(async (path) => {
+        lines.set(path, splitLines((await ctx.readText(path)) ?? ""));
+      }),
+    );
+  const { importLine, closesElement } = handle.provider;
+  return rest.filter((p) => {
+    const own = lines.get(p.path) ?? [];
+    const before = (own[p.line - 1] ?? "").slice(0, p.column - 1);
+    return !importLine?.(own, p.line - 1) && !closesElement?.(before);
+  });
 }
 
 /**
  * Servers name a module-level caller by the file (its name or its path) or by a placeholder
- * in angle brackets; such a caller is `(top level)`. A namespace keeps its name.
+ * in angle brackets; such a caller has no name here. A namespace keeps its name.
  */
-function callerName(item: CallItem, path: string): string {
+function callerName(item: CallItem, path: string): string | undefined {
   const fileLike = item.name === path || item.name === basename(path) || /^<.*>$/.test(item.name);
-  return item.kind === FILE || (item.kind === MODULE && fileLike) ? "(top level)" : item.name;
+  return item.kind === FILE || (item.kind === MODULE && fileLike) ? undefined : item.name;
 }

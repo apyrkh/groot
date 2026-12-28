@@ -21,7 +21,6 @@ import {
   type GrepNotes,
   invalidPattern,
   nothingToSearch,
-  outsideWorkspace,
   searchStopped,
 } from "./grep-format";
 import type { GrepFiles, Matcher, SearchInput, Searcher, SearchResult } from "./grep-host";
@@ -326,9 +325,7 @@ export async function grepCommand(
     }
     // A folder argument with nothing kept under it is a mistake, not "no hits".
     if (paths.length > 0 && chosen.size === before && !listedUnder(chosen, root, folder.abs))
-      return fail(
-        isInside(folder.abs, root) ? nothingToSearch(folder.typed) : outsideWorkspace(folder.typed),
-      );
+      return fail(nothingToSearch(folder.typed));
   }
 
   const notes: GrepNotes = {};

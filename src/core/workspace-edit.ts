@@ -19,14 +19,7 @@ export interface FileEdits {
   edits: TextEdit[];
 }
 
-export type Parsed =
-  | {
-      ok: true;
-      files: FileEdits[];
-      /** Edits left out by `EditRules.dropEdit`, when any: how many, in how many files. */
-      dropped?: { edits: number; files: number };
-    }
-  | { ok: false; error: string };
+export type Parsed = { ok: true; files: FileEdits[] } | { ok: false; error: string };
 
 export interface EditRules {
   root: string;
@@ -112,9 +105,6 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
   };
 
   const byPath = new Map<string, TextEdit[]>();
-  const droppedIn = new Set<string>();
-  const droppedKeys = new Set<string>();
-  let dropped = 0;
   for (const [uri, all] of raw) {
     const move = rules.clientMove;
     const path = move && rules.fromFileUri(uri) === move.to ? move.from : await toPath(uri);
@@ -122,14 +112,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
       return { ok: false, error: `rename refused: edit for a non-file target ${uri}` };
     }
     const edits: TextEdit[] = [];
-    for (const e of all) {
-      if (rules.dropEdit && (await rules.dropEdit(path, e))) {
-        const k = `${path}\0${key(e)}=${e.newText}`;
-        if (!droppedKeys.has(k)) dropped++;
-        droppedKeys.add(k);
-        droppedIn.add(path);
-      } else edits.push(e);
-    }
+    for (const e of all) if (!(await rules.dropEdit?.(path, e))) edits.push(e);
     if (edits.length === 0 && all.length > 0) continue;
     const refused = refusedPath(path, rules);
     if (refused) return { ok: false, error: refused };
@@ -164,9 +147,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
     }
     files.push({ path, edits });
   }
-  return dropped === 0
-    ? { ok: true, files }
-    : { ok: true, files, dropped: { edits: dropped, files: droppedIn.size } };
+  return { ok: true, files };
 }
 
 /** 0-based start offset of every line (LF, CRLF and CR end a line). */

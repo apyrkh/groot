@@ -591,12 +591,14 @@ describe("shell fixture: the commands that came from the MCP-only tools", () => 
       const r = await sh("rename", "Store", "Box", `${file}:6`, ...dry);
       expect(r).toEqual({
         stdout: "",
-        stderr: `the file is outside the workspace root: ${file}`,
+        stderr: `${file} is outside this workspace (${fx.dir}); run it there: cd ${other.dir} && groot rename Store Box src/store.ts:6${dry.map((d) => ` ${d}`).join("")}`,
         code: 1,
       });
     }
     const mv = await sh("mv", file, "src/moved.ts");
-    expect(mv.stderr).toBe(`the source is outside the workspace root: ${file}`);
+    expect(mv.stderr).toBe(
+      `${file} is outside this workspace (${fx.dir}); mv moves a file inside one project`,
+    );
     expect(readFileSync(file, "utf8")).toBe(before);
     expect((await sh("def", "Store", `${file}:6`, "--no-body")).code).toBe(0);
   });

@@ -250,8 +250,6 @@ export const invalidPattern = (pattern: string, reason: string) =>
   `invalid pattern ${JSON.stringify(pattern)}: ${reason}; groot grep takes a JavaScript regex (no (?i): use -i; no \\A or \\z: use ^ and $; -F for a literal)`;
 export const couldNotRead = (path: string) => `could not read ${path}`;
 export const nothingToSearch = (path: string) => `no file to search under ${path}`;
-export const outsideWorkspace = (path: string) =>
-  `${path} is outside the workspace; give a folder inside it, or a file`;
 /** The search ran past its time bound: most often a pattern that backtracks without end. */
 export const searchStopped = (pattern: string, seconds: number) =>
   `the search for ${JSON.stringify(pattern)} was stopped after ${seconds} s: the pattern backtracks too much (nested repeats such as (a+)+); simplify it, or use -F for a literal`;

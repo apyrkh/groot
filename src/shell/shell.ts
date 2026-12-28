@@ -1,5 +1,5 @@
 import { q } from "../core/notes";
-import { fromCwd, resolve } from "../core/paths";
+import { basename, fromCwd, join, resolve } from "../core/paths";
 import { hasLongLine, LONG_LINE_CHARS } from "../core/text-files";
 import type { RunOptions, ToolResult } from "../core/tool-core";
 import { mainCheckout } from "../core/worktree";
@@ -64,6 +64,7 @@ import {
   type Resolver,
   type Target,
 } from "./resolve";
+import { pathElsewhere } from "./elsewhere";
 import { findRoot } from "./workspace-root";
 
 export { HELP } from "./format";
@@ -325,6 +326,9 @@ const FILE_LINE = /^(.*?):(-?\d+)(?::\d+)?$/;
  * so a command means the same in every folder.
  */
 const isPlace = (arg: string) => arg.includes("/") || arg.includes("\\") || PLACE.test(arg);
+
+/** The file of a place, or the argument itself. */
+const fileOf = (place: string) => PLACE.exec(place)?.[1] ?? place;
 
 /** The names of a reading command (`def`, `brief`, `refs`, `impl`, `hover`) with their files, or the argument that is a file without a name. */
 function nameGroups(
@@ -638,6 +642,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     const abs = resolve(deps.cwd, typed);
     return (await deps.exists(abs)) ? abs : fail(fileNotFound(typed));
   };
+  const isFile = (path: string) => (deps.isFile ?? deps.exists)(path);
   const flags = flagText(p);
   const num = (k: string) => {
     const v = p.flags.get(k);
@@ -818,6 +823,18 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
         !p.flags.has("fixed") && bars !== pattern
           ? `groot grep ${q(bars)}${paths.map((x) => ` ${q(x)}`).join("")}${flags}`
           : undefined;
+      const given = await Promise.all(paths.map((x) => isFile(resolve(deps.cwd, x))));
+      // A file is searched wherever it is; a missing one is an error of `grepCommand`.
+      const there = [];
+      for (const [i, x] of paths.entries())
+        if (!given[i] && (await deps.exists(resolve(deps.cwd, x)))) there.push(x);
+      const elsewhere = await pathElsewhere(
+        deps,
+        root,
+        there,
+        (own) => `groot grep ${q(pattern)} ${own.join(" ")}${flags}`,
+      );
+      if (elsewhere) return fail(elsewhere);
       return grepCommand(deps, root, pattern, paths, {
         alternation,
         fixed: p.flags.has("fixed"),
@@ -853,6 +870,10 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       const [from, to, where] = rest as [string, string, string | undefined];
       const command = (place: string) => `groot rename ${q(from)} ${q(to)} ${place}${flags}`;
       const resolver: Resolver = { deps, root, name: from, command, rootNote, run: call };
+      if (where !== undefined && (await deps.exists(resolve(deps.cwd, fileOf(where))))) {
+        const elsewhere = await pathElsewhere(deps, root, [where], ([own]) => command(own ?? ""));
+        if (elsewhere) return fail(elsewhere);
+      }
       return write("rename", async () => {
         const r = await resolveName(resolver, where);
         if ("out" in r) return r.out;
@@ -871,12 +892,27 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       return run("status", {});
     case "mv": {
       const [from, to] = rest as [string, string];
+      // A missing file is an error of the write: another command may be about to put it there.
+      if (await deps.exists(resolve(deps.cwd, from))) {
+        const elsewhere = await pathElsewhere(
+          deps,
+          root,
+          [from, to],
+          (own) => `groot mv ${own.join(" ")}${flags}`,
+          { together: true },
+        );
+        if (elsewhere) return fail(elsewhere);
+      }
       return write("mv", async () => {
         const f = await file(from);
         if (typeof f !== "string") return f;
+        const asked = resolve(deps.cwd, to);
+        const folder =
+          /(?:^|\/)\.{0,2}$/.test(to) || ((await deps.exists(asked)) && !(await isFile(asked)));
         const out = await run("mv", {
           file: f,
-          newPath: resolve(deps.cwd, to),
+          // Into a folder, as `mv` of the shell; also into one that is not there yet (`src/new/`).
+          newPath: folder && to.trim() !== "" ? join(asked, basename(f)) : asked,
           dryRun: p.flags.has("dry-run"),
         });
         return withNotes(out, wholeProject);

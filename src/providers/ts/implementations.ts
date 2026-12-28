@@ -1,4 +1,5 @@
 import type { SourceRange } from "../types";
+import { closeOf, isClose, isOpen, skipLiteral } from "./scan";
 
 /** Files that can use TS/JS code (an import, a component tag, a script) but no server here reads. */
 export const TS_TEXT_ONLY_EXTENSIONS: readonly string[] = [
@@ -110,3 +111,99 @@ export const tsNamelessImplementations = {
     return isMember(lines, index, column) && namelessMember(lines, ranges);
   },
 };
+
+/** The type in `name: <type> =` at the end of `before`; undefined without one. */
+function annotationBefore(before: string): string | undefined {
+  const text = /^(.*[^=!<>])=\s*$/.exec(before)?.[1];
+  if (text === undefined) return undefined;
+  let depth = 0;
+  for (let i = text.length - 1; i >= 0; i--) {
+    const c = text[i] as string;
+    if (c === ">" && text[i - 1] === "=") i--;
+    else if (isClose(c)) depth++;
+    else if (isOpen(c)) {
+      if (depth-- === 0) return undefined;
+    } else if (depth === 0 && /[,;=]/.test(c)) return undefined;
+    else if (depth === 0 && c === ":") return text.slice(i + 1).trim();
+  }
+  return undefined;
+}
+
+/** The type in `{ … } satisfies <type>` or `{ … } as <type>`; `text` starts at the literal. */
+function typeAfter(text: string): string | undefined {
+  const end = closeOf(text, 0, false);
+  const word = end < 0 ? null : /^\s*(?:as|satisfies)\s+/.exec(text.slice(end));
+  if (!word) return undefined;
+  const from = end + word[0].length;
+  let i = from;
+  while (i < text.length && !/[;,)\]}\n]/.test(text[i] as string)) {
+    const c = text[i] as string;
+    i = Math.max(i + 1, isOpen(c) ? closeOf(text, i, true) : skipLiteral(text, i));
+  }
+  return text.slice(from, i).trim();
+}
+
+/** A type that is another one, only stricter about its members. */
+const SAME_TYPE = /^(?:Readonly|Required)<(.*)>$/s;
+
+/** True when `type` is `name`, or has it as a part of a union or an intersection. */
+function isOfType(type: string, name: string): boolean {
+  const inner = SAME_TYPE.exec(type)?.[1];
+  if (inner !== undefined) return isOfType(inner.trim(), name);
+  // The type without what stands in brackets; `[]` stays as a mark of a list.
+  let top = "";
+  /** `T & X` in `(T & X) | null`: what stands in round brackets that are a part of their own. */
+  const groups: string[] = [];
+  for (let i = 0; i < type.length;) {
+    const c = type[i] as string;
+    const end = isOpen(c) ? closeOf(type, i, true) : -1;
+    if (end > 0) {
+      if (c === "[") top += "[]";
+      if (c === "(" && /(?:^|[|&])\s*$/.test(top) && /^\s*(?:$|[|&])/.test(type.slice(end)))
+        groups.push(type.slice(i + 1, end - 1));
+      i = end;
+    } else {
+      top += c;
+      i++;
+    }
+  }
+  // `(x: T) => T` is a function; `keyof T` and `T["x"]` are other types.
+  return (
+    !top.includes("=>") &&
+    (groups.some((group) => isOfType(group.trim(), name)) ||
+      top.split(/[|&]/).some((part) => {
+        const t = part.trim();
+        return t === name || t.endsWith(`.${name}`);
+      }))
+  );
+}
+
+/** Matches the name as a whole word. */
+const wordOf = (name: string) => new RegExp(`(?<![\\w$])${name.replaceAll("$", "\\$")}(?![\\w$])`);
+
+/** The return type of a function: `): <type> {`, `): <type> =>`. */
+const RETURN_TYPE = /\)\s*:\s*([^{};=()]+?)\s*(?:\{|=>)/g;
+/** Lines looked at before a list for the function that returns it. */
+const RETURN_LINES = 50;
+
+/** See `LanguageProvider.onlyHoldsType`. */
+export function tsOnlyHoldsType(
+  lines: readonly string[],
+  index: number,
+  column: number,
+  name: string,
+): boolean {
+  const line = lines[index] ?? "";
+  const { before } = textBefore(lines, index, column);
+  const literal = /[[{]/.test(line[column] ?? "");
+  const type =
+    annotationBefore(before) ??
+    (literal ? typeAfter([line.slice(column), ...lines.slice(index + 1)].join("\n")) : undefined);
+  if (type !== undefined && name !== "" && wordOf(name).test(type)) return !isOfType(type, name);
+  if (line[column] !== "[") return false;
+  // A list with another type, or with none (`return [`), is none of what it holds, unless the
+  // function around it returns the type itself (`type Tools = Tool[]`).
+  const lead = [...lines.slice(Math.max(0, index - RETURN_LINES), index), line.slice(0, column)];
+  const returned = [...lead.join("\n").matchAll(RETURN_TYPE)].at(-1)?.[1];
+  return type !== undefined || returned === undefined || !isOfType(returned, name);
+}

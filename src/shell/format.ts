@@ -207,6 +207,14 @@ export const unknownCommand = (cmd: string) => `unknown command "${cmd}"; run gr
 export const fileNotFound = (path: string) => `file not found: ${path}`;
 export const noSymbol = (name: string, symbol: string, file?: string) =>
   `no symbol named "${name}"; try: groot symbols ${q(symbol)}${file === undefined ? "" : `; for the file, write ./${file}`}`;
+export const closestNames = (name: string, closest: readonly string[]) =>
+  `no symbol named "${name}"; closest: ${closest.join(", ")}`;
+const outside = (path: string, root: string) => `${path} is outside this workspace (${root})`;
+/** A path in another project, with the command that works. */
+export const runThere = (path: string, root: string, folder: string, command: string) =>
+  `${outside(path, root)}; run it there: cd ${folder} && ${command}`;
+export const oneProject = (path: string, root: string) =>
+  `${outside(path, root)}; mv moves a file inside one project`;
 export const needsWord = (flag: string, words: readonly string[]) =>
   `--${flag} needs one of: ${words.join(", ")}`;
 export const notBoth = (a: string, b: string) => `--${a} and --${b} cannot be used together`;

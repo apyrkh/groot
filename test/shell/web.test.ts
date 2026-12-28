@@ -265,7 +265,7 @@ describe("other commands on a structure-only file", () => {
   test("an HTML page that names a TS function still counts as not checked", async () => {
     const out = await sh("refs", "formatTitle");
     expect(out.code).toBe(0);
-    expect(out.stdout).toContain("(also 1 text mention in 1 .html file, not checked)");
+    expect(out.stdout).toContain("(also 1 text mention in index.html, not checked)");
   });
 });
 

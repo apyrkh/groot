@@ -10,7 +10,7 @@ import { sortPlaces } from "./ref-search";
 import { isTestFile } from "./test-calls";
 
 /** The nearest test or hook around the place; a use right in a group is in no test. */
-function testAround(calls: readonly OutlineTestCall[], p: Place): TestUse["test"] {
+export function testAround(calls: readonly OutlineTestCall[], p: Place): TestUse["test"] {
   const pos = { line: p.line - 1, character: p.column - 1 };
   // In source order the last one that holds the place is the innermost.
   const around = calls.filter((c) => c.kind !== "step" && holdsPos(c.range, pos));

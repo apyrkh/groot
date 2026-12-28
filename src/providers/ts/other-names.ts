@@ -218,7 +218,9 @@ export async function tsModuleUses(
         ? targetsOf(file, s).includes(abs) || folders.includes(resolve(dirname(file), s))
         : names.includes(s) || !foreign.has(packageIn(s)),
     );
-  const count: ModuleUses = (text, file) => uses(text, file).length;
+  const count: ModuleUses = Object.assign((text: string, file: string) => uses(text, file).length, {
+    names,
+  });
   if (!asDefault || !(await exportsNamespace(runtime, root, scan.candidates, uses))) return count;
   return (text, file) => count(text, file) + (text.match(DEFAULT_MEMBER)?.length ?? 0);
 }

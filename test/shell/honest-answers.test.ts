@@ -378,7 +378,7 @@ for (const engine of ENGINES) {
         },
         { git: "init" },
       );
-      const note = "(also 1 text mention in 1 .vue file, not checked";
+      const note = "(also 1 text mention in packages/build/src/App.vue, not checked";
       expect(await answer(p, "refs", "base")).toContain(`${note})`);
       expect(await answer(p, "rename", "base", "root")).toContain(`${note}, not renamed)`);
     });

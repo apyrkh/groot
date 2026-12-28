@@ -29,6 +29,11 @@ interface WorkspaceSymbol {
 /** Matches looked at before the limit; the server ranks, so the tail is not worth the reads. */
 const MAX_CONSIDERED = 500;
 
+/** Closest names given for a name that no symbol has. */
+const MAX_CLOSEST = 3;
+/** Close words that the server is asked about: most of them are symbols. */
+const MAX_CLOSE_WORDS = 8;
+
 /** One match of the search, as data (`ToolResult.data` of `symbols`). */
 export interface SymbolMatch extends WorkspaceSymbolEntry {
   /** Absolute path. */
@@ -375,6 +380,34 @@ export async function searchWorkspaceSymbols(
   };
 }
 
+/** `ToolResult.data` of `symbols` with `closest`: for a name that no symbol has. */
+export interface ClosestNames {
+  closest: string[];
+}
+
+/** The words of the sources closest to `name` that the server knows as symbols. */
+async function closestSymbols(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  name: string,
+): Promise<string[]> {
+  const out: string[] = [];
+  const leftOut = await ctx.leftOut(handle);
+  for (const word of (await ctx.closestWords(handle, name)).slice(0, MAX_CLOSE_WORDS)) {
+    if (out.length === MAX_CLOSEST) break;
+    const raw = (await handle.workspaceSymbols(word, ctx.signal)) as WorkspaceSymbol[] | null;
+    const isOwn = ({ location }: WorkspaceSymbol) => {
+      try {
+        return leftOut(ctx.fromFileUri(location.uri)) === undefined;
+      } catch {
+        return false; // not a file: URI
+      }
+    };
+    if (raw?.some((s) => s.name === word && isOwn(s))) out.push(word);
+  }
+  return out;
+}
+
 export const workspaceSymbolTool: ToolSpec = {
   name: "symbols",
   args: [
@@ -389,10 +422,19 @@ export const workspaceSymbolTool: ToolSpec = {
     },
     // Data only: `SymbolMatch.same` of the exact matches.
     { name: "group", type: "boolean", default: false },
+    // Data only: `ClosestNames`, and no search of the query itself.
+    { name: "closest", type: "boolean", default: false },
   ],
   async run(ctx, args) {
     const query = (args.query as string).trim();
     if (query === "") return { text: "bad query: must not be empty", isError: true };
+    if (args.closest === true) {
+      const names: string[] = [];
+      for (const { handle } of await ctx.workspaces(query))
+        if (handle.caps.workspaceSymbol) names.push(...(await closestSymbols(ctx, handle, query)));
+      const data: ClosestNames = { closest: names.slice(0, MAX_CLOSEST) };
+      return { text: "", data };
+    }
     const found = await searchWorkspaceSymbols(
       ctx,
       query,

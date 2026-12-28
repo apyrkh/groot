@@ -146,3 +146,14 @@ export const nameInUseRefusal = (name: string, places: readonly string[] | undef
 /** The same for a dry run. */
 export const nameInUseNote = (name: string, places: readonly string[] | undefined) =>
   `("${name}" is already used here: ${inUse(places)}; without --dry-run this rename is refused)`;
+
+const keptSide = (oldName: string, places: readonly string[]) =>
+  `at ${someOf(places)} the language server does not take the new name for the renamed symbol (often a type there still asks for "${oldName}")`;
+
+/** A rename refused because of an edit that keeps the old name, maybe on the wrong side. */
+export const keptSideRefusal = (oldName: string, places: readonly string[]) =>
+  `rename not started, nothing written: ${keptSide(oldName, places)}. Change these lines by hand first, then rename again`;
+
+/** The same for a dry run. */
+export const keptSideNote = (oldName: string, places: readonly string[]) =>
+  `(${keptSide(oldName, places)}; without --dry-run this rename is refused)`;

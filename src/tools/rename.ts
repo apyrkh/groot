@@ -4,6 +4,8 @@ import type { LeftOut } from "../core/ignored";
 import {
   gapNotes,
   filesUnreadRefusal,
+  keptSideNote,
+  keptSideRefusal,
   loadingRefusal,
   nameInUseNote,
   nameInUseRefusal,
@@ -15,11 +17,12 @@ import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
   applyEdits,
   type FileEdits,
+  lineStarts,
   type LspPos,
   locateEdits,
   parseWorkspaceEdit,
+  positionAt,
   splitWideEdits,
-  type TextEdit,
 } from "../core/workspace-edit";
 import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
@@ -34,7 +37,7 @@ import {
 } from "./common";
 import { fileLocal } from "./enclosing";
 import { formatRename, type RenameFile } from "./format/rename";
-import { type EditedFile, changedMeanings } from "./name-in-use";
+import { type EditedFile, changedMeanings, keptPlaces, rightSides } from "./name-in-use";
 import { displayPath, type PathBase, showPaths } from "./format/shared";
 
 const renameArgs: readonly ArgSpec[] = [
@@ -158,8 +161,10 @@ export const renameTool: ToolSpec = {
     if (parsed.files.length === 0)
       return err("the server returned an empty edit; nothing to rename");
 
-    const planned = await plan(handle, base, parsed.files, oldName, newName);
-    if ("error" in planned) return err(planned.error);
+    const read = await readEdited(handle, base, parsed.files, oldName, newName);
+    if ("error" in read) return err(read.error);
+    const sides = await rightSides(ctx, handle, target.declarations, read.edited, oldName, newName);
+    const planned = plan(sides, read.snaps, oldName, newName, !dryRun);
 
     // On the text before the write, so the edit positions match.
     const mentions = await ctx.findMentions(
@@ -183,7 +188,8 @@ export const renameTool: ToolSpec = {
         ctx,
         handle,
         target.declarations,
-        planned.edited,
+        sides.files,
+        oldName,
         newName,
       );
       const places = changed?.map((p) => `${displayPath(base, p.path)}:${p.line}`);
@@ -191,6 +197,11 @@ export const renameTool: ToolSpec = {
         if (!dryRun) return err(nameInUseRefusal(newName, places));
         notes.push(nameInUseNote(newName, places));
       }
+    }
+    if (sides.wrong.length > 0) {
+      const places = sides.wrong.map((p) => `${displayPath(base, p.path)}:${p.line}`);
+      if (!dryRun) return err(keptSideRefusal(oldName, places));
+      notes.push(keptSideNote(oldName, places));
     }
     // A local cannot be used by a file no server reads: no note for it, judged at the
     // declaration the rename edits.
@@ -324,43 +335,48 @@ async function declarationOf(
   return first ? { ...first, declarations: all.map((d) => d.params) } : here;
 }
 
-async function plan(
+type Snap = NonNullable<ReturnType<ServerHandle["snapshot"]>>;
+
+/** The files of the edit with the text that the server computed it on, or why nothing is written. */
+async function readEdited(
   handle: ServerHandle,
   base: PathBase,
   files: readonly FileEdits[],
   oldName: string,
   newName: string,
-): Promise<{ writes: FileWrite[]; files: RenameFile[]; edited: EditedFile[] } | { error: string }> {
-  const writes: FileWrite[] = [];
+): Promise<{ edited: EditedFile[]; snaps: ReadonlyMap<string, Snap> } | { error: string }> {
   const edited: EditedFile[] = [];
-  const listed: RenameFile[] = [];
   const rels = new Map(files.map((f) => [f.path, displayPath(base, f.path)]));
   // Snapshots of open files first, before the other files are opened: the limit of open files may
   // close them.
-  const snaps = new Map(files.map((f) => [f.path, handle.snapshot(f.path)]));
+  const snaps = new Map<string, Snap>();
+  const keep = (path: string) => {
+    const snap = handle.snapshot(path);
+    if (snap) snaps.set(path, snap);
+    return snap;
+  };
+  for (const f of files) keep(f.path);
   for (const f of files) {
-    if (snaps.get(f.path)) continue;
+    if (snaps.has(f.path)) continue;
     const rel = rels.get(f.path) as string;
     try {
       await handle.sync(f.path);
     } catch (e) {
       return { error: `rename aborted, nothing written: ${rel}: ${message(e)}` };
     }
-    const snap = handle.snapshot(f.path);
+    const snap = keep(f.path);
     if (snap && writtenMeanwhile(handle, snap.ctimeMs)) {
       return {
         error: `rename aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
       };
     }
-    snaps.set(f.path, snap);
   }
   for (const f of files) {
     const rel = rels.get(f.path) as string;
     const snap = snaps.get(f.path);
     if (!snap) return { error: `rename aborted, nothing written: ${rel} could not be read` };
     // A wide edit that only renames uses inside it becomes one edit per use.
-    const edits = splitWideEdits(snap.text, f.edits, oldName, newName);
-    const located = locateEdits(snap.text, edits);
+    const located = locateEdits(snap.text, splitWideEdits(snap.text, f.edits, oldName, newName));
     if (!located) {
       return {
         error: `rename aborted, nothing written: the edit does not fit ${rel} (changed on disk? run the command again)`,
@@ -373,25 +389,38 @@ async function plan(
         error: `rename aborted, nothing written: ${rel} does not match "${oldName}" at the edit (changed on disk, or not a symbol rename; run the command again)`,
       };
     }
-    const newText = applyEdits(snap.text, located);
-    edited.push({ path: f.path, before: snap.text, after: newText, edits: located });
-    writes.push({
+    edited.push({
       path: f.path,
-      oldText: snap.text,
-      newText,
-      bom: snap.bom,
-      mtimeMs: snap.mtimeMs,
-      size: snap.size,
-    });
-    const at = (e: TextEdit) => ({
-      line: e.range.start.line + 1,
-      column: e.range.start.character + 1,
-    });
-    listed.push({
-      path: f.path,
-      positions: edits.map(at),
-      kept: edits.filter((e) => e.newText !== newName).map(at),
+      before: snap.text,
+      after: applyEdits(snap.text, located),
+      edits: located,
     });
   }
-  return { writes, files: listed, edited };
+  return { edited, snaps };
+}
+
+/** What to write and what to print. `written`: a kept name has its place in the new text. */
+function plan(
+  { files: edited, foreign }: Awaited<ReturnType<typeof rightSides>>,
+  snaps: ReadonlyMap<string, Snap>,
+  oldName: string,
+  newName: string,
+  written: boolean,
+): { writes: FileWrite[]; files: RenameFile[] } {
+  const writes: FileWrite[] = [];
+  const files: RenameFile[] = [];
+  const shown = ({ line, character }: LspPos) => ({ line: line + 1, column: character + 1 });
+  for (const file of edited) {
+    const { path, before, after, edits } = file;
+    const { bom, mtimeMs, size } = snaps.get(path) as Snap;
+    writes.push({ path, oldText: before, newText: after, bom, mtimeMs, size });
+    const starts = lineStarts(before);
+    const kept = [...keptPlaces(file, oldName, newName)].filter(([e]) => !foreign.has(e));
+    files.push({
+      path,
+      positions: edits.map((e) => shown(positionAt(starts, e.start))),
+      kept: kept.map(([e, place]) => shown(written ? place : positionAt(starts, e.start))),
+    });
+  }
+  return { writes, files };
 }

@@ -16,6 +16,7 @@ import type {
 } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
+import { closestWords } from "./closest";
 import { LOAD } from "./budget";
 import {
   type CallRuntime,
@@ -164,6 +165,8 @@ export interface ToolContext {
   configLines(handle: ServerHandle, path: string): Promise<ConfigLine[]>;
   /** What an answer about `name` may miss for the files alone: not read, or left out unknown. */
   fileGaps(handle: ServerHandle, name: string): Promise<FileGaps>;
+  /** See `closestWords`. */
+  closestWords(handle: ServerHandle, name: string): Promise<string[]>;
   /** Which files are no source, for reads and for edits. */
   leftOut(handle: ServerHandle): Promise<LeftOut>;
   /** The group of files that the server loads together with an absolute path, as a key. */
@@ -463,6 +466,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
             relative(root, path),
           )) ?? [],
         fileGaps: ({ provider, root }, name) => fileGaps(scanRuntime, provider, root, name, signal),
+        closestWords: ({ provider, root }, name) =>
+          closestWords(scanRuntime, provider, root, name, signal),
         leftOut: async ({ provider, root }) =>
           leftOutRule(
             root,

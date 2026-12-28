@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { tsNamelessImplementations } from "../../src/providers/ts/implementations";
+import { tsNamelessImplementations, tsOnlyHoldsType } from "../../src/providers/ts/implementations";
 
 const { test: isNameless, needsRanges } = tsNamelessImplementations;
 
@@ -105,5 +105,59 @@ describe("TS nameless implementations", () => {
     expect(needsRanges(["use({ A: class B implements S {} });"], 0, 9)).toBe(false);
     // A member whose name starts with `class` is a member.
     expect(needsRanges(["use({ className() {} });"], 0, 6)).toBe(true);
+  });
+});
+
+describe("TS values whose type only holds the name", () => {
+  /** The target is at the mark `¦`. */
+  const holds = (src: string, name = "Tool") => {
+    const lines = src.split("\n");
+    const index = lines.findIndex((l) => l.includes("¦"));
+    const column = (lines[index] as string).indexOf("¦");
+    return tsOnlyHoldsType(src.replace("¦", "").split("\n"), index, column, name);
+  };
+
+  test("lists, maps and functions of the type", () => {
+    for (const src of [
+      "const r: Tool[] = ¦[];",
+      "const r: readonly Tool[] =\n  ¦[];",
+      "const r: Array<Tool> = ¦[];",
+      "function f(a: number, tools: Tool[] = ¦[]) {}",
+      "  private tools: ns.Tool[] = ¦[];",
+      "  return ¦[];",
+      "function f(): Tool[] {\n  return ¦[];",
+      "const r: (Tool)[] = ¦[];",
+      "const r: keyof (Tool) = ¦{};",
+      "const c = ¦[] as Tool[];",
+      "const r: Record<string, Tool> = ¦{};",
+      "const r: { a: Tool } = ¦{ a };",
+      "const r: Partial<Tool> = ¦{};",
+      "const r: (t: Tool) => void = ¦() => {};",
+      "const r: () => Tool = ¦() => x;",
+      'const s = ¦{\n  a: "}",\n} satisfies Record<string, Tool>;',
+      "const k: keyof Tool = ¦{};",
+    ])
+      expect([src, holds(src)]).toEqual([src, true]);
+  });
+
+  test("values of the type", () => {
+    for (const src of [
+      "const r: Tool = ¦{",
+      "const r: Tool<Tool[]> =\n  ¦{",
+      "const r: Tool | null = ¦{ a: 1 };",
+      "const r: ns.Tool & { b: Tool[] } = ¦{",
+      "const r: Readonly<Tool> = ¦{",
+      "const r: (Tool & { b: 1 }) | null = ¦{",
+      "function f(a: Tool[]): Tool {\n  return ¦[];",
+      "const f = (): Tool => ¦[];",
+      "function f(a: Tool[], t: Tool = ¦{}) {}",
+      "const s = ¦{ a: [] } satisfies Tool;",
+      "const s: Sub = ¦{",
+      "const s = ¦{ a: 1 };",
+      "export class ¦A implements Tool {",
+      "const f: Tool = ¦(a) => a;",
+    ])
+      expect([src, holds(src)]).toEqual([src, false]);
+    expect(holds("const l: Tools = ¦[];", "Tools")).toBe(false);
   });
 });

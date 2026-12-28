@@ -381,7 +381,7 @@ describe("mv (tsgo)", () => {
     write("src/broken.ts", broken);
   }
 
-  test("path rewrites that do not name the moved file are not applied; a note says so", async () => {
+  test("path rewrites that do not name the moved file are not applied", async () => {
     const { call, path, read } = setup("single");
     addUnrelatedImports(path);
     const move = { file: "src/math.ts", newPath: "src/lib/math.ts" };

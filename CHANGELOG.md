@@ -15,11 +15,18 @@ Safer `rename` and `mv`:
 - `mv` is refused when another process changes an importer while the edit is computed. Before, the new path could land at a wrong place in that file.
 - Files up to 8 MB are searched for the name (before: 1 MB). A larger file counts as a possible use.
 - `mv` updates imports by package name, by a `paths` key and by folder (`../ui` for `ui/index.ts`), also in other packages. Before, it could leave them.
-- `mv` lists what it does not update: relative paths in strings, such as `vi.mock("./math")`, and the lines of `package.json` and tsconfig files that name the moved file.
+- `mv` lists what it does not update: relative paths in strings, such as `vi.mock("./math")`, `import("./main.tsx?page=1")` or, in the moved file, `new URL("./main.css", import.meta.url)`, and the lines of `package.json` and tsconfig files that name the moved file. A path that still leads to its file is not listed, and neither is the plain word of a file with a common name (`inbox.ts`).
+- `rename` of a class writes the right side of a pair: `const { Crash: Boom } = await import("./lib")` and `{ Boom: Crash }` in an object literal. Before, the two names were swapped and the code did not compile. The same for `const mock: typeof lib = { Boom }`, which becomes `{ Crash }`.
+- `rename` of a property is refused where a type still asks for the old name (`{ boom }: Pick<T, "boom">`). The error names the lines to change first.
+- Where a rename keeps the old name (`{ Crash: Boom }`), the answer gives the command that goes on from there. Before, the place was wrong after the write.
+- `groot mv src/x.ts src/sim/` moves the file into the folder.
 
 Honest answers:
 - `refs`, `brief` and `impl` find uses under another name in other packages: default exports, `export { a as b }`, an import that is exported again, `module.exports =`. `impl` also follows types in between (`class C implements Sub`, where `Sub extends Shape`).
 - `refs`, `brief`, `impl`, `rename` and `mv` end with the same notes when something may be missing: projects not searched, the limit of 50,000 files, files that could not be read, a failed request, a server that is still loading. No note means that groot knows of nothing missing.
+- `impl T` leaves out values whose type only contains `T`, such as `const all: T[] = []`.
+- `brief` names the test around a call, and lists uses that are not calls (`items.filter(isOpen)`) as `other uses`.
+- A wrong name gives the closest names: `no symbol named "creatScene"; closest: createScene`. None is run.
 - Two symbols of one name in one file (two local `setup` functions, a static and an instance method) are listed. Before, groot took the first.
 - A type and a value of one name (`const User` and `type User`) are one match, and `refs`, `brief`, `hover` and `impl` answer for both, each with its place.
 - A repo that mixes TypeScript 6 and 7 configs works. Before, commands failed with "run the command again".
@@ -43,6 +50,9 @@ Faster:
 
 Changed texts and options:
 - `groot at` for a line outside every symbol prints `top level, outside every symbol` and the line, with exit code 0 (before: an error, exit code 1). A missing line or file is still an error.
+- A path in another project gives the command to run there: `run it there: cd /work/other && groot rename a b src/x.ts:3`.
+- The note for files that no server reads names one or two of them: `(also 1 text mention in src/App.vue, not checked)`.
+- `mv` no longer prints `edits … not applied: the server also rewrote paths …`: these edits change nothing.
 - `refs`, `def` and `brief` stop with `changed while the command ran` when another process moves the asked line. Before, they could answer for another symbol.
 - While `typescript-language-server` is still loading, a name lookup lists its match (exit code 2) or says `no symbol named "x" yet`.
 - When the language server fails, each later name of the same command gets the same error. The line `groot tries a new start in 10 s` is gone: groot never did.
