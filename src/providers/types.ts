@@ -20,6 +20,18 @@ export interface ScanView {
 export type FileScope = "isolated";
 export type FileScopeTest = (relPath: string) => FileScope | undefined;
 
+/**
+ * What a file in a build folder is: `source`, a file of a project like any other; `output`, written
+ * by the compiler from source that is there too; `unknown`, any other.
+ */
+export type BuildFile = "source" | "output" | "unknown";
+
+/** What a file calls a name that it exports: that name, or `module` for the module itself (a default export). */
+export type ExportedAs = { name: string } | "module";
+
+/** How many strings in the text of `file` (an absolute path) can name one module. */
+export type ModuleUses = (text: string, file: string) => number;
+
 /** Provider-owned readiness numbers; the rule itself lives in `lsp/readiness`. */
 export interface ReadinessConfig {
   quietMs: number;
@@ -379,7 +391,34 @@ export interface LanguageProvider {
   readonly rootMarkers: readonly string[];
   /** Files whose directory is one project (for grouping dependents). */
   readonly projectMarkers: readonly string[];
+  /** Folder names that are always left out. */
   readonly ignoredDirs: readonly string[];
+  /**
+   * Folder names that mostly hold build output (`dist`). Without git they are left out; in a git
+   * work tree `buildFiles` says what each file that git keeps there is. Missing: none.
+   */
+  readonly buildDirs?: readonly string[];
+  /** What the files under `buildDirs` are, by their path relative to the root. Missing: all `unknown`. */
+  buildFiles?(
+    runtime: Runtime,
+    root: string,
+    scan: ScanView,
+  ): Promise<(relPath: string) => BuildFile>;
+  /**
+   * Tells how a source text exports the name at a 0-based line and column; undefined there when it
+   * is no export, and undefined alone when the text exports nothing. Another name and a module lead
+   * to uses that do not hold the symbol's own name.
+   */
+  exportedAs?(text: string): ((line: number, column: number) => ExportedAs | undefined) | undefined;
+  /** Finds the strings that can name the module at `relPath` (relative to the root) in other files. */
+  moduleUses?(
+    runtime: Runtime,
+    root: string,
+    scan: ScanView & { candidates: readonly string[] },
+    relPath: string,
+  ): Promise<ModuleUses>;
+  /** True when the name after this start of a line declares a type that others can implement. */
+  declaresType?(lineStart: string): boolean;
   readonly readiness: ReadinessConfig;
   /** Name shown in the instructions, for example `TypeScript`. */
   readonly label: string;

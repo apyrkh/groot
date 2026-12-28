@@ -119,6 +119,7 @@ export class ServerSupervisor {
   /** Engines after the one that runs, for a switch (see `EngineSetup.onNotification`). */
   private remaining: Engine[] = [];
   private readonly hooks: SupervisorHooks;
+  private _switches = 0;
   private _state: ServerState = "starting";
   private _caps: ServerCaps = parseCapabilities(null);
   private failure = "";
@@ -190,6 +191,11 @@ export class ServerSupervisor {
   /** The engine that runs (or is being tried during start). */
   get engine(): Engine | undefined {
     return this._engine;
+  }
+
+  /** How often `switchEngine` replaced the running engine: a call then repeats its work. */
+  get switches(): number {
+    return this._switches;
   }
 
   /** The client of the current process. A restart replaces it. */
@@ -396,21 +402,21 @@ export class ServerSupervisor {
 
   /**
    * The running engine cannot serve this root: start the next engine of the list in its
-   * place, like a crash restart (pending requests fail with "retry", documents re-open).
+   * place, like a crash restart (pending requests fail, documents re-open). The core sees it by
+   * `switches` and repeats the call.
    */
   private switchEngine(reason: string): void {
     const next = this.remaining[0];
     if (this._state !== "running" || this.stopping || !next) return;
     this.remaining = this.remaining.slice(1);
+    this._switches++;
     const id = this.provider.id;
     const from = this._engine ? engineName(this._engine) : id;
     this.logger.info(
       `[lsp:${id}] ${from} cannot serve this root: ${reason}; using ${engineName(next)}`,
     );
     this._state = "restarting";
-    this._client?.failPending(
-      new Error(`${id} server switched to ${engineName(next)}; run the command again`),
-    );
+    this._client?.failPending(new Error(`${id} server switched to ${engineName(next)}`));
     const { runtime, logger, root, startFile } = this;
     const ctx = { root, runtime, logger, ...(startFile ? { startFile } : {}) };
     // Set before the first await: a caller that reads the engine meanwhile sees the next one.

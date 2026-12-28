@@ -1,4 +1,4 @@
-import { ignoredSegment } from "./ignored";
+import type { LeftOut } from "./ignored";
 import { isInside, relative } from "./paths";
 import { isIdent } from "./position";
 
@@ -32,8 +32,8 @@ export interface EditRules {
   root: string;
   /** A path as it is printed; relative to the root when not given. */
   shown?(path: string): string;
-  /** Path segments that may never be edited. */
-  protectedDirs: readonly string[];
+  /** Says which files may never be edited (see `leftOutRule`). */
+  leftOut: LeftOut;
   fromFileUri(uri: string): string;
   /** Realpath of an existing file (symlinks resolved); identity when unknown. */
   realpath(path: string): Promise<string>;
@@ -60,7 +60,7 @@ function refusedPath(path: string, rules: EditRules): string | undefined {
   if (!isInside(path, rules.root)) {
     return `rename refused: edit outside the workspace root: ${path}`;
   }
-  const bad = ignoredSegment(rules.root, path, rules.protectedDirs);
+  const bad = rules.leftOut(path);
   if (bad !== undefined) {
     const what = rules.clientMove ? "the file is used in" : "the symbol is used in";
     return `rename refused: ${what} ${shown(rules, path)} (under ${bad}); groot does not edit that`;
@@ -70,7 +70,7 @@ function refusedPath(path: string, rules: EditRules): string | undefined {
 
 /**
  * Groups the text edits of a WorkspaceEdit per file. Fails on resource operations, paths outside
- * the root or in a protected directory, and overlapping edits. `documentChanges`, when present, wins over `changes`.
+ * the root or left out, and overlapping edits. `documentChanges`, when present, wins over `changes`.
  */
 export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promise<Parsed> {
   const raw = new Map<string, TextEdit[]>();

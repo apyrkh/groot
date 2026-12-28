@@ -227,6 +227,11 @@ export const notResolvedInFile = (symbol: string, file: string) =>
   `no declaration or use of "${symbol}" in ${file}; give ${file}:<line>`;
 export const noSymbolCut = (name: string, symbol: string) =>
   `no symbol named "${name}" in the part of the search that ran (the search was cut); give a file, or try: groot symbols ${q(symbol)}`;
+export const noSymbolYet = (name: string, symbol: string, elapsedMs: number) =>
+  `no symbol named "${name}" yet: the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s; try: groot grep ${q(symbol)}`;
+/** The root is only the working directory, and a project file lies in a folder above it. */
+export const partOfProject = (folder: string) =>
+  `(no git or workspace root: only this folder was searched; run it in ${folder} to search the whole project)`;
 export const cutInFile = (name: string, file: string) =>
   `the search for "${name}" was cut, so its declarations in ${file} are not known; give ${file}:<line>`;
 export const atNeedsLine = (arg: string) => `give a line: groot at ${arg}:<line>`;

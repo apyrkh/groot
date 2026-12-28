@@ -1,0 +1,24 @@
+namedThing: 6 refs in 3 files
+packages/b/src/index.ts
+  1:10  import { namedThing } from "@m/a";
+  2:18  in b: export const b = namedThing();
+packages/c/src/index.ts
+  1:10  import { namedThing } from "@m/a";
+  2:18  in c: export const c = namedThing();
+packages/d/src/index.ts
+  1:10  import { namedThing } from "@m/a";
+  2:18  in d: export const d = namedThing();
+---
+namedThing → packages/a/src/index.ts:1:17 (lines 1-1)
+  export function namedThing(): string { return "x"; }
+---
+namedThing — function, packages/a/src/index.ts:1:17
+  function namedThing(): string
+6 refs in 3 files · uses: packages/b/src/index.ts:2 b, packages/c/src/index.ts:2 c, packages/d/src/index.ts:2 d
+---
+Renamed namedThing → other: 7 edits in 4 files (applied)
+packages/a/src/index.ts: 1:17
+packages/b/src/index.ts: 1:10, 2:18
+packages/c/src/index.ts: 1:10, 2:18
+packages/d/src/index.ts: 1:10, 2:18
+

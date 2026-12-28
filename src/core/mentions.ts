@@ -1,6 +1,6 @@
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
-import { scanTree, wordRegex } from "./dependents";
+import { type CallRuntime, scanSources, wordRegex } from "./dependents";
 import { extname, join, relative } from "./paths";
 import { splitLines } from "./position";
 import { readSource } from "./source-text";
@@ -151,7 +151,7 @@ export interface MentionOptions {
  * ones. A file that cannot be read or is too large is named in the result; a cancelled call returns no lines.
  */
 export async function findMentions(
-  runtime: Runtime,
+  runtime: CallRuntime,
   provider: LanguageProvider,
   root: string,
   needle: string | MentionPattern,
@@ -167,8 +167,7 @@ export async function findMentions(
     if (nameWord && !holdsName && text.includes(name as string))
       holdsName = text.search(nameWord) >= 0;
   };
-  const exts = provider.textOnlyExtensions ?? [];
-  const scan = await scanTree(runtime, provider, root, exts.length > 0 ? { extensions: exts } : {});
+  const scan = await scanSources(runtime, provider, root);
   const sources = new Set(scan.candidates);
   const alsoIn = (file: string) =>
     typeof needle === "string" || !needle.also
@@ -246,15 +245,14 @@ export async function findMentions(
  * such files or none holds a match; then nothing more is walked or read.
  */
 export async function findUnreadMentions(
-  runtime: Runtime,
+  runtime: CallRuntime,
   provider: LanguageProvider,
   root: string,
   needle: string | MentionPattern,
   signal?: AbortSignal,
 ): Promise<UnreadMentions | undefined> {
-  const exts = provider.textOnlyExtensions ?? [];
-  if (exts.length === 0) return undefined;
-  const scan = await scanTree(runtime, provider, root, { extensions: exts });
+  if (!provider.textOnlyExtensions?.length) return undefined;
+  const scan = await scanSources(runtime, provider, root);
   if (signal?.aborted) return undefined;
   const word = typeof needle === "string" ? wordRegex(needle) : needle.regex;
   const contains = typeof needle === "string" ? needle : needle.contains;

@@ -1,9 +1,9 @@
 import { bodyArg } from "../core/args";
 import { unreadNote } from "../core/mentions";
+import { gapNotes } from "../core/notes";
 import { basename, dirname, isInside, join, relative } from "../core/paths";
 import { splitLines } from "../core/position";
 import type { ToolContext, ToolSpec } from "../core/tool-core";
-import { RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import {
   type DocumentSymbol,
@@ -22,10 +22,10 @@ import { enclosingNames, pickBody } from "./enclosing";
 import { BRIEF_CALLERS, type BriefCaller, formatBrief, splitHover } from "./format/brief";
 import { MAX_DEFINITIONS } from "./format/definition";
 import type { OutlineNode } from "./format/outline";
-import { clip, identifierAt, lineAt, trailer } from "./format/shared";
+import { clip, displayPath, identifierAt, lineAt } from "./format/shared";
 import { hoverText } from "./hover";
 import { toNodes } from "./outline";
-import { searchReferences, twinArg, twinPosition } from "./ref-search";
+import { searchReferences, softError, twinArg, twinPosition } from "./ref-search";
 
 /** LSP SymbolKind File and Module. */
 const FILE = 1;
@@ -58,10 +58,7 @@ export const symbolBriefTool: ToolSpec = {
     // Every part but the definition is optional: a failure leaves it out. A cancel or a
     // timeout stops (a stuck server would only make the brief wait again, then hide it).
     const soft = async <T>(p: Promise<T>): Promise<T | undefined> =>
-      p.catch((e: unknown) => {
-        if (ctx.signal.aborted || e instanceof RequestTimeoutError) throw e;
-        return undefined;
-      });
+      p.catch((e: unknown) => softError(ctx, e));
 
     const search = await searchReferences(ctx, found, {
       withDeclaration: false,
@@ -72,7 +69,7 @@ export const symbolBriefTool: ToolSpec = {
     // The first files are shown as `uses`: send those edited on disk, then ask again (as in
     // lsp_references), so the lines are current.
     let texts = await readFirstFiles(ctx, places);
-    const stale = staleFiles(found.server, places, texts);
+    const stale = await staleFiles(ctx, found.server, places, texts);
     if (stale.length > 0) {
       for (const path of stale) await handle.sync(path);
       places = (await search.ask()).places;
@@ -85,16 +82,12 @@ export const symbolBriefTool: ToolSpec = {
       moreDefs: Math.max(0, search.defs.length - 1),
       refs: places.length,
       files: new Set(places.map((p) => p.path)).size,
-      notes: trailer(
-        [...found.notes, ...(search.unread ? [unreadNote(search.unread)] : [])],
-        search.warmingMs,
-        ctx.oneShot,
-      ),
+      notes: [
+        ...found.notes,
+        ...(search.unread ? [unreadNote(search.unread)] : []),
+        ...gapNotes(search.gaps, (p) => displayPath(ctx.base(handle.root), p), ctx.oneShot),
+      ],
     };
-    if (!def)
-      return {
-        text: formatBrief({ ...base, signature: "", doc: "", via: "uses", callers: [] }),
-      };
     // The shown uses get their enclosing names (as in lsp_references).
     const uses = async (): Promise<BriefCaller[]> => {
       const picks = firstUsePerFile(handle, places, texts);
@@ -104,6 +97,13 @@ export const symbolBriefTool: ToolSpec = {
         return { path: p.path, line: p.line, ...(name !== undefined ? { name } : {}) };
       });
     };
+    if (!def) {
+      const noAnswer = search.gaps.lost.includes("the definition");
+      const callers = noAnswer ? await uses() : [];
+      return {
+        text: formatBrief({ ...base, noAnswer, signature: "", doc: "", via: "uses", callers }),
+      };
+    }
     // Same rule as lsp_definition: the largest symbol among the definition targets.
     const pick =
       args.body === true

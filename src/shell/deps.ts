@@ -22,6 +22,7 @@ export function shellDeps(
   // Symbols for search hits come from TypeScript and JavaScript only.
   const structure = providers.find((p) => p.id === STRUCTURE_PROVIDER);
   const parsed = structures ?? [];
+  const home = runtime.getEnv("HOME");
   return {
     core,
     cwd,
@@ -31,6 +32,7 @@ export function shellDeps(
     identifierChars: (p) => providers.find((v) => v.languageIdFor(p))?.identifierChars,
     isFile: async (p) => (await runtime.stat(p))?.isFile === true,
     realpath: (p) => runtime.realpath(p).catch(() => p),
+    ...(home ? { home } : {}),
     writeLock: (input) => acquireWriteLock({ ...input, runtime }),
     ...(structure ? { grep: grepFiles(runtime, structure, parsed) } : {}),
   };

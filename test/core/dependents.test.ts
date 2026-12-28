@@ -81,6 +81,7 @@ describe("openDependents", () => {
     const r = await openDependents(env.runtime, h, "Widget");
     expect(r).toEqual({
       opened: 0,
+      allLoaded: true,
       capped: false,
       walkCapped: false,
       unsearched: [],

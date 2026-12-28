@@ -1,0 +1,17 @@
+Renamed innerName → inner: 2 edits in 2 files (applied)
+packages/a/src/impl.ts: 1:17
+packages/a/src/index.ts: 2:10
+---
+Renamed makeWidget → make: 1 edit in 1 file (applied)
+packages/a/src/index.ts: 1:25
+---
+Renamed buttonImpl → button: 1 edit in 1 file (applied)
+packages/a/src/button.ts: 1:25
+---
+Renamed helperImpl → help: 2 edits in 1 file (applied)
+packages/a/src/helper.ts: 1:7, 2:16
+---
+Renamed deep → deeper: 2 edits in 2 files (applied)
+packages/a/src/impl.ts: 2:17
+packages/a/src/index.ts: 5:10
+

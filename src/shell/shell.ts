@@ -1,5 +1,5 @@
 import { q } from "../core/notes";
-import { dirname, fromCwd, join, resolve } from "../core/paths";
+import { dirname, fromCwd, isInside, join, resolve } from "../core/paths";
 import { hasLongLine, LONG_LINE_CHARS } from "../core/text-files";
 import type { RunOptions, ToolCore, ToolResult } from "../core/tool-core";
 import { mainCheckout } from "../core/worktree";
@@ -40,6 +40,7 @@ import {
   noSuchLine,
   noSymbol,
   noSymbolCut,
+  noSymbolYet,
   notAtColumn,
   notBoth,
   notResolvedInFile,
@@ -47,6 +48,7 @@ import {
   oneNameOnly,
   outlineFolder,
   outlineRest,
+  partOfProject,
   renameMissesTwin,
   takesNoValue,
   unknownCommand,
@@ -84,6 +86,8 @@ export interface ShellDeps {
   isFile?(path: string): Promise<boolean>;
   /** Realpath of a path; the path itself when it cannot be resolved. */
   realpath(path: string): Promise<string>;
+  /** The home folder (a real path): project files there and above say nothing about a project. */
+  home?: string;
   /** The files for `groot grep`; the command fails without it. */
   grep?: GrepFiles;
   /** Takes the lock of a root for a command that writes; without it nothing is locked. */
@@ -257,6 +261,12 @@ const answer = (stdout: string): ShellOutput => ({
   code: 0,
 });
 
+/** The answer with note lines after it; an error stays as it is. */
+const withNotes = (out: ShellOutput, notes: readonly string[]): ShellOutput =>
+  out.stdout === "" || notes.length === 0
+    ? out
+    : { ...out, stdout: `${out.stdout}${notes.join("\n")}\n` };
+
 /**
  * Any argument that starts with `-` (longer than `-`) is a flag; unknown flags fail, so a typo
  * such as `--dryrun` never turns a dry run into a write.
@@ -314,15 +324,38 @@ function parseArgv(argv: readonly string[]): Parsed | string {
   return { positional, flags, shorts };
 }
 
-/** Nearest folder with `.git` from `cwd`, else `cwd`. */
-async function findRoot(deps: ShellDeps): Promise<string> {
-  let dir = deps.cwd;
-  for (;;) {
-    if (await deps.exists(join(dir, ".git"))) return dir;
-    const parent = dirname(dir);
-    if (parent === dir) return deps.cwd;
-    dir = parent;
+const WORKSPACE_FILE = "pnpm-workspace.yaml";
+const PROJECT_FILES = ["package.json", "tsconfig.json", "jsconfig.json"];
+
+/** True when a package.json text names workspaces (npm, yarn, bun). */
+function hasWorkspaces(text: string | undefined): boolean {
+  if (!text?.includes('"workspaces"')) return false;
+  try {
+    return Boolean((JSON.parse(text) as { workspaces?: unknown } | null)?.workspaces);
+  } catch {
+    return false;
   }
+}
+
+/**
+ * The workspace root: the nearest folder with `.git` from `cwd` up, else the nearest one with a
+ * workspace file, else `cwd`. In the last case `project` is the nearest folder above with a project
+ * file: the root is then only a part of that project.
+ */
+async function findRoot(deps: ShellDeps): Promise<{ root: string; project?: string }> {
+  const above = (dir: string) => (dirname(dir) === dir ? undefined : dirname(dir));
+  for (let dir: string | undefined = deps.cwd; dir !== undefined; dir = above(dir))
+    if (await deps.exists(join(dir, ".git"))) return { root: dir };
+  let project: string | undefined;
+  for (let dir: string | undefined = deps.cwd; dir !== undefined; dir = above(dir)) {
+    // The home folder and those above it: a stray package.json is common there.
+    if (dirname(dir) === dir || (deps.home !== undefined && isInside(deps.home, dir))) break;
+    if (await deps.exists(join(dir, WORKSPACE_FILE))) return { root: dir };
+    if (hasWorkspaces(await deps.readText(join(dir, "package.json")))) return { root: dir };
+    if (dir === deps.cwd || project !== undefined) continue;
+    for (const f of PROJECT_FILES) if (await deps.exists(join(dir, f))) project = dir;
+  }
+  return { root: deps.cwd, ...(project === undefined ? {} : { project }) };
 }
 
 const lastSegment = (name: string) => name.slice(name.lastIndexOf(".") + 1);
@@ -348,6 +381,9 @@ type Halves = readonly { line: number; column: number }[];
 /** Commands whose server answer covers only the half of such a pair that it is asked at. */
 const PER_HALF = new Set(["refs", "brief", "hover", "impl"]);
 
+/** Commands whose answer has no notes of its own for the files that the name lookup did not read. */
+const LOOKUP_ONLY = new Set(["def", "hover"]);
+
 /** One candidate place of a name, before it is shown as a ready command. */
 interface Candidate {
   file: string;
@@ -359,7 +395,8 @@ interface Candidate {
   halves?: Halves;
 }
 
-type Resolved = { target: Target } | { out: ShellOutput };
+/** `notes`: files that the search for the name did not read. */
+type Resolved = { target: Target; notes?: string[] } | { out: ShellOutput };
 
 interface Resolver {
   deps: ShellDeps;
@@ -371,6 +408,8 @@ interface Resolver {
   declarationFirst?: boolean;
   /** True for the commands of `PER_HALF`. */
   perHalf?: boolean;
+  /** The note for a root that is only a part of a project. */
+  rootNote?: string | undefined;
   /** The ready command for one place (`path:line`). */
   command(place: string): string;
   /** A core call of this command (its root and working directory). */
@@ -436,6 +475,9 @@ const targetOf = (c: Candidate): Target => ({ file: c.file, line: c.line, halves
 interface Named {
   entries: SymbolMatch[];
   cut: boolean;
+  /** See `SymbolSearch.fileNotes`. */
+  notes: string[];
+  warmingMs?: number | undefined;
   /** The main checkout's copy, by file of the root. */
   twins: Map<string, string>;
 }
@@ -452,6 +494,8 @@ async function symbolsNamed(r: Resolver): Promise<Named | ShellOutput> {
   return {
     entries: (data?.exact ?? []).filter((e) => sameName(e.name, r.name)),
     cut: data?.exactCut ?? false,
+    notes: data?.fileNotes ?? [],
+    warmingMs: data?.warmingMs,
     twins: new Map((data?.twins ?? []).map((t) => [t.file, t.copy])),
   };
 }
@@ -614,24 +658,30 @@ async function resolveName(r: Resolver, where: string | undefined): Promise<Reso
   const named = await symbolsNamed(r);
   if (!("entries" in named)) return { out: named };
   const candidates = onePerSymbol(named.entries);
+  const { notes } = named;
   if (candidates.length === 0) {
-    if (named.cut) return { out: fail(noSymbolCut(r.name, lastSegment(r.name))) };
+    const none = (error: string) => ({
+      out: fail([error, ...notes, ...(r.rootNote ? [r.rootNote] : [])].join("\n")),
+    });
+    if (named.warmingMs !== undefined)
+      return none(noSymbolYet(r.name, lastSegment(r.name), named.warmingMs));
+    if (named.cut) return none(noSymbolCut(r.name, lastSegment(r.name)));
     // The name may be a file of this folder that the argument rule read as a name.
     const here = resolve(r.deps.cwd, r.name);
     const isFile =
       r.fileHint === true &&
       !r.name.includes("/") &&
       (await (r.deps.isFile ? r.deps.isFile(here) : r.deps.exists(here)));
-    return { out: fail(noSymbol(r.name, lastSegment(r.name), isFile ? q(r.name) : undefined)) };
+    return none(noSymbol(r.name, lastSegment(r.name), isFile ? q(r.name) : undefined));
   }
   // A cut list is never a complete answer: it is listed, so no command (a rename too) runs from it.
-  if (named.cut) return { out: list(r, candidates, true) };
+  if (named.cut) return { out: withNotes(list(r, candidates, true), notes) };
   if (candidates.length === 1) {
-    return { target: withTwin(named, targetOf(candidates[0] as Candidate)) };
+    return { target: withTwin(named, targetOf(candidates[0] as Candidate)), notes };
   }
   const first = r.declarationFirst ? declarationFirst(candidates) : undefined;
-  if (first) return { target: withTwin(named, first.at) };
-  return { out: list(r, candidates) };
+  if (first) return { target: withTwin(named, first.at), notes };
+  return { out: withNotes(list(r, candidates), notes) };
 }
 
 /** A place: `<file>:<line>` or `<file>:<line>:<col>`. */
@@ -977,7 +1027,13 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     if (p.flags.has(a) && p.flags.has(b)) return fail(notBoth(a, b));
   if (cmd === "instructions") return answer(renderInstructions());
 
-  const root = await findRoot(deps);
+  const { root, project } = await findRoot(deps);
+  /** For the answers that may miss uses in the rest of the project, and for a name not found. */
+  const rootNote =
+    project === undefined
+      ? undefined
+      : partOfProject(fromCwd(deps.cwd, project).replace(/\/$/, ""));
+  const wholeProject = rootNote === undefined ? [] : [rootNote];
   /** Set by `write` for the calls of a command that writes. */
   let writeOpts: Pick<RunOptions, "signal" | "beforeWrite"> = {};
   const write = (command: WriteCommand, work: () => Promise<ShellOutput>) =>
@@ -1058,6 +1114,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       fileHint,
       declarationFirst,
       perHalf,
+      rootNote,
     };
     const found = await resolveName(r, where);
     if ("out" in found) return found.out;
@@ -1066,9 +1123,12 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       perHalf && target.halves
         ? await answerHalves(name, target, target.halves, answerAt)
         : await answerAt(target);
+    if (out.code !== 0) return out;
     const { members } = target;
-    if (out.code !== 0 || !members) return out;
-    return { ...out, stdout: `${out.stdout}${membersNote(r, members)}\n` };
+    return withNotes(out, [
+      ...(members ? [membersNote(r, members)] : []),
+      ...(LOOKUP_ONLY.has(cmd) ? (found.notes ?? []) : []),
+    ]);
   };
   /**
    * A reading command with several names (`def`, `brief`, `refs`, `impl`, `hover`): each name
@@ -1085,7 +1145,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     // One after another: one core, so one language server start for every name.
     for (const g of groups)
       outs.push(await named(g.name, g.where, (t) => answerAt(g, t), true, twins));
-    return combine(outs);
+    return LOOKUP_ONLY.has(cmd) ? combine(outs) : withNotes(combine(outs), wholeProject);
   };
   /** A core call at the target found for `name`. */
   const near = (tool: string, name: string, t: Target, args: Record<string, unknown>) =>
@@ -1206,18 +1266,19 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     case "rename": {
       const [from, to, where] = rest as [string, string, string | undefined];
       const command = (place: string) => `groot rename ${q(from)} ${q(to)} ${place}${flags}`;
-      const resolver: Resolver = { deps, root, name: from, command, run: call };
+      const resolver: Resolver = { deps, root, name: from, command, rootNote, run: call };
       return write("rename", async () => {
         const r = await resolveName(resolver, where);
         if ("out" in r) return r.out;
         const target = where === undefined ? r.target : await placeTwin(resolver, r.target);
         if (target.twin !== undefined)
           return fail(renameMissesTwin(q(fromCwd(deps.cwd, target.twin))));
-        return run("lsp_rename", {
+        const out = await run("lsp_rename", {
           ...at(target, lastSegment(from)),
           newName: to,
           dryRun: p.flags.has("dry-run"),
         });
+        return withNotes(out, wholeProject);
       });
     }
     case "status":
@@ -1227,11 +1288,12 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       return write("mv", async () => {
         const f = await file(from);
         if (typeof f !== "string") return f;
-        return run("lsp_move_file", {
+        const out = await run("lsp_move_file", {
           file: f,
           newPath: resolve(deps.cwd, to),
           dryRun: p.flags.has("dry-run"),
         });
+        return withNotes(out, wholeProject);
       });
     }
   }

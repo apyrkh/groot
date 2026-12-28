@@ -1,7 +1,6 @@
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { scanTree } from "./dependents";
-import { MAX_TEXT_FILE_BYTES } from "./source-text";
 
 /** The files of a root that a text search reads, relative to the root, `/` separators. */
 export interface TextFiles {
@@ -14,6 +13,8 @@ export interface TextFiles {
    * searched only to say what was left out, unless a path argument names the folder.
    */
   skipped: readonly { path: string; dir: string }[];
+  /** Folders that are there but cannot be read. */
+  unread: readonly string[];
   /** True when the walk limit cut the listing. */
   walkCapped: boolean;
 }
@@ -32,27 +33,9 @@ export async function listTextFiles(
     code: scan.candidates,
     other: scan.others,
     skipped: scan.skipped,
+    unread: scan.unread,
     walkCapped: scan.walkCapped,
   };
-}
-
-/**
- * The text of a file for a text search: `large` when it is over `maxBytes`, undefined when it
- * cannot be read (gone, a folder, no permission).
- */
-export async function readTextFile(
-  runtime: Runtime,
-  path: string,
-  maxBytes = MAX_TEXT_FILE_BYTES,
-): Promise<string | "large" | undefined> {
-  try {
-    const st = await runtime.stat(path);
-    if (!st?.isFile) return undefined;
-    if (st.size > maxBytes) return "large";
-    return await runtime.readFile(path);
-  } catch {
-    return undefined;
-  }
 }
 
 /**

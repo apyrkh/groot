@@ -59,6 +59,8 @@ export interface BriefInput {
   at: { line: number; column: number };
   /** First definition target; undefined when the server found none. */
   def?: BriefPlace | undefined;
+  /** No target because the request failed, not because there is none (a note says it). */
+  noAnswer?: boolean;
   /** Further definition targets (overloads, merged declarations). */
   moreDefs: number;
   kind?: string | undefined;
@@ -80,12 +82,14 @@ export interface BriefInput {
 export function formatBrief(input: BriefInput): string {
   const { root, symbol, def } = input;
   const out: string[] = [];
-  if (!def) {
+  if (!def && !input.noAnswer) {
     out.push(`no definition found ${forSymbol(symbol)}at ${input.at.line}:${input.at.column}`);
     out.push(...(input.notes ?? []));
     return joinLines(out);
   }
-  const where = `${displayPath(root, def.path)}:${def.line}:${def.column ?? 1}`;
+  const where = def
+    ? `${displayPath(root, def.path)}:${def.line}:${def.column ?? 1}`
+    : "definition not known";
   const more = input.moreDefs > 0 ? ` (+${input.moreDefs} more definitions)` : "";
   const { body } = input;
   out.push(

@@ -2,7 +2,7 @@ import { MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
 import type { FileScopeTest, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
-import { everyFileIsolated, type TreeScan, wordRegex } from "./dependents";
+import { everyFileIsolated, fileScope, type TreeScan, wordRegex } from "./dependents";
 import { isInside, join, relative } from "./paths";
 import { MAX_TEXT_FILE_BYTES } from "./source-text";
 
@@ -90,8 +90,7 @@ export async function warmProjects(
   const unloaded = [...firstOf].filter(([key]) => !openGroups.has(key)).map(([, rel]) => rel);
 
   const asked = query && query.text.trim() !== "" ? query : undefined;
-  const scope =
-    asked && provider.fileScope ? await provider.fileScope(asked.runtime, root, scan) : undefined;
+  const scope = asked && (await fileScope(asked.runtime, provider, root, scan));
   const byQuery = !handle.workspaceSymbolPerProject && handle.workspaceSymbolQueryProjects;
   const holders =
     byQuery && asked

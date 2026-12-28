@@ -1,5 +1,5 @@
 import { type ArgSpec, positionArgs } from "../core/args";
-import { isInside, relative } from "../core/paths";
+import { isInside } from "../core/paths";
 import { isIdent, type ResolvedPosition } from "../core/position";
 import type { ServerAccess, ToolContext, ToolResult } from "../core/tool-core";
 import type { ExtraRequest } from "../providers/types";
@@ -137,31 +137,27 @@ export function isResult(v: Located | ToolResult): v is ToolResult {
  * about 100 ms. A result range that no longer covers one whole identifier on disk shows that
  * lag. Returns the workspace source files of such places that are not open in the server.
  */
-export function staleFiles(
+export async function staleFiles(
+  ctx: ToolContext,
   server: ServerAccess,
   places: readonly Place[],
   texts: ReadonlyMap<string, string>,
-): string[] {
+): Promise<string[]> {
   const { handle } = server;
-  const ignored = new Set(handle.provider.ignoredDirs);
   const out = new Set<string>();
   for (const p of places) {
     if (p.endColumn === undefined || p.endColumn <= p.column) continue; // no span to check
     if (out.has(p.path) || handle.isOpen(p.path)) continue;
     if (!isInside(p.path, handle.root) || handle.provider.languageIdFor(p.path) === undefined)
       continue;
-    if (
-      relative(handle.root, p.path)
-        .split("/")
-        .some((s) => ignored.has(s))
-    )
-      continue;
     const text = texts.get(p.path);
     if (text === undefined) continue;
     if (!isWholeIdentifier(lineAt(text, p.line - 1), p.column - 1, p.endColumn - 1))
       out.add(p.path);
   }
-  return [...out];
+  if (out.size === 0) return [];
+  const leftOut = await ctx.leftOut(handle);
+  return [...out].filter((path) => leftOut(path) === undefined);
 }
 
 /** True when line[start, end) is one identifier with no identifier character around it. */

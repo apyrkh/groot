@@ -1,4 +1,4 @@
-// The `groot` bin as a process: one write at a time, signals, and what a killed run leaves.
+// The `groot` bin as a process: one write at a time, signals, what a killed run leaves, encodings.
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -248,3 +248,17 @@ describe("after SIGKILL", () => {
     expect(next.out).not.toContain("killed");
   });
 });
+
+for (const bin of runtimesUnderTest())
+  test(`UTF-16 files are read, and never written (${bin})`, async () => {
+    const { dir, read } = project(widgets(1));
+    const text = '\uFEFFimport { widget } from "./core";\nexport const wide = widget;\n';
+    writeFileSync(join(dir, "src/le.ts"), Buffer.from(text, "utf16le"));
+    writeFileSync(join(dir, "src/be.ts"), Buffer.from(text, "utf16le").swap16());
+    const refs = await start(dir, ["refs", "widget"], bin).done;
+    expect(refs.out).toStartWith("widget: 6 refs in 3 files\n");
+    const rename = await start(dir, ["rename", "widget", "w"], bin).done;
+    expect(rename).toMatchObject({ code: 1, out: "" });
+    expect(rename.err).toContain("src/be.ts is not valid UTF-8 text");
+    expect(read("src/core.ts")).toContain("widget");
+  });

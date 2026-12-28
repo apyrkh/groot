@@ -1,10 +1,13 @@
 import type { ArgSpec } from "../core/args";
-import { escapeRegExp, type UnsearchedFile } from "../core/dependents";
+import { type DependentsResult, escapeRegExp, type Uses } from "../core/dependents";
+import type { FileGaps, Gaps, LostRequest } from "../core/gaps";
 import type { UnreadMentions } from "../core/mentions";
 import { isInside } from "../core/paths";
 import { splitLines } from "../core/position";
 import type { ToolContext } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
+import type { ServerHandle } from "../lsp/server-handle";
+import type { ModuleUses } from "../providers/types";
 import {
   type Located,
   type LspLocation,
@@ -72,24 +75,133 @@ export interface RefSearch {
   defs: Place[];
   /** Asks again (for a retry after a file was synced). */
   ask(): Promise<{ places: Place[]; defs: Place[] }>;
-  warmingMs: number | undefined;
-  /** Files that use the name in projects that were not loaded (relative paths). */
-  unsearched: readonly UnsearchedFile[];
-  /** True when those projects cannot all stay loaded at once. */
-  tooMany: boolean;
+  /** What the answer may miss. */
+  gaps: Gaps;
   /** Text mentions of the name in files that no server reads. */
   unread: UnreadMentions | undefined;
 }
 
-/** Definition targets of the name; none when the request fails (a cancel or timeout throws). */
-async function definitions(ctx: ToolContext, found: Located): Promise<Place[]> {
-  const raw = await found.server.handle
-    .request<unknown>("textDocument/definition", found.params, ctx.signal)
-    .catch((e: unknown) => {
-      if (ctx.signal?.aborted || e instanceof RequestTimeoutError) throw e;
-      return null;
-    });
-  return toLocations(raw as LspLocation | LspLocationLink | null).map((l) => toPlace(ctx, l));
+/** The error of a request that costs only a part of the answer; a cancel or a timeout throws again. */
+export function softError(ctx: ToolContext, e: unknown): undefined {
+  if (ctx.signal.aborted || e instanceof RequestTimeoutError) throw e;
+  return undefined;
+}
+
+/** Asks until the size of the answer is stable: the server may still be busy with what was opened. */
+export async function askStable<T>(
+  ask: () => Promise<T>,
+  sizeOf: (answer: T) => number,
+  first?: T,
+): Promise<T> {
+  let cur = first ?? (await ask());
+  for (let i = 0; i < MAX_STABLE_TRIES; i++) {
+    const again = await ask();
+    const same = sizeOf(again) === sizeOf(cur);
+    cur = again;
+    if (same) break;
+  }
+  return cur;
+}
+
+/** Files read at once for the exports in them. */
+const READ_BATCH = 64;
+
+/**
+ * Finds the projects that use a symbol, also under another name: the places of an answer may
+ * export it as something else, and projects that use only that are loaded in the next step.
+ */
+export class UsingProjects {
+  private readonly names: string[];
+  private readonly modules = new Map<string, ModuleUses>();
+  private readonly seen = new Set<string>();
+  private opened = 0;
+  /** Started first: it runs next to the requests. */
+  private readonly files: Promise<FileGaps>;
+  /** The last step; undefined before the first. */
+  last: DependentsResult | undefined;
+  warmingMs: number | undefined;
+
+  constructor(
+    private readonly ctx: ToolContext,
+    private readonly handle: ServerHandle,
+    symbol: string,
+  ) {
+    this.names = [symbol];
+    this.files =
+      symbol === ""
+        ? Promise.resolve({ walkCapped: false, unread: [] })
+        : ctx.fileGaps(handle, symbol);
+    // Awaited at the end, by `gaps`: a call that fails before that must not leave it unhandled.
+    this.files.catch(() => {});
+  }
+
+  /** Loads projects for the names known now; true when it loaded any. */
+  async load(): Promise<boolean> {
+    const uses: Uses = { names: this.names, modules: [...this.modules.values()] };
+    const step = await this.ctx.openDependents(this.handle, uses, this.opened);
+    this.last = step;
+    this.opened += step.opened;
+    if (!step.ready) this.warmingMs = step.ms;
+    return step.opened > 0;
+  }
+
+  /** True when projects are left that a further name could load. */
+  get more(): boolean {
+    return this.warmingMs === undefined && this.last?.allLoaded === false;
+  }
+
+  /** Adds a name; true when it is new. */
+  add(name: string): boolean {
+    if (this.names.includes(name)) return false;
+    this.names.push(name);
+    return true;
+  }
+
+  /** Adds what the places export the symbol as; true when something is new. */
+  async follow(places: readonly Place[]): Promise<boolean> {
+    const { ctx, handle } = this;
+    const { exportedAs } = handle.provider;
+    if (!exportedAs) return false;
+    const byFile = new Map<string, Place[]>();
+    for (const p of places) {
+      if (p.external || !isInside(p.path, handle.root) || this.seen.has(placeKey(p))) continue;
+      this.seen.add(placeKey(p));
+      byFile.set(p.path, [...(byFile.get(p.path) ?? []), p]);
+    }
+    let found = false;
+    const files = [...byFile];
+    for (let i = 0; i < files.length; i += READ_BATCH) {
+      const batch = files.slice(i, i + READ_BATCH);
+      const texts = await Promise.all(batch.map(([path]) => ctx.readText(path)));
+      for (const [k, [path, own]] of batch.entries()) {
+        // Server positions do not count a byte order mark.
+        const exported = exportedAs(texts[k]?.replace(/^\uFEFF/, "") ?? "");
+        if (!exported) continue;
+        for (const p of own) {
+          const as = exported(p.line - 1, p.column - 1);
+          if (as === undefined) continue;
+          if (as !== "module") found = this.add(as.name) || found;
+          else if (!this.modules.has(path)) {
+            const uses = await ctx.moduleUses(handle, path);
+            if (uses) this.modules.set(path, uses);
+            found = uses !== undefined || found;
+          }
+        }
+      }
+    }
+    return found;
+  }
+
+  /** The record of what an answer may miss. */
+  async gaps(lost: Iterable<LostRequest>): Promise<Gaps> {
+    return {
+      ...(await this.files),
+      unsearched: this.last?.unsearched ?? [],
+      tooMany: this.last?.tooMany ?? false,
+      lost: [...lost],
+      warmingMs: this.warmingMs,
+    };
+  }
 }
 
 /**
@@ -116,6 +228,17 @@ export async function searchReferences(
   const params = { ...found.params, context: { includeDeclaration: true } };
   const { twin } = opts;
   const root = twin ? await ctx.realpath(ctx.root) : "";
+  /** Requests of the last `ask` that failed. */
+  const lost = new Set<LostRequest>();
+  const definition = () =>
+    handle
+      .request<unknown>("textDocument/definition", found.params, ctx.signal)
+      // A failed definition must not fail references: keep the unfiltered list.
+      .catch((e: unknown) => {
+        softError(ctx, e);
+        lost.add("the definition");
+        return undefined;
+      });
   const twinRefs = async () => {
     if (!twin) return [];
     // A failure here costs only the uses bound to the twin, not the whole answer.
@@ -125,8 +248,9 @@ export async function searchReferences(
         { ...twin, context: { includeDeclaration: true } },
         ctx.signal,
       )
-      .catch((e) => {
-        if (ctx.signal?.aborted) throw e;
+      .catch((e: unknown) => {
+        if (ctx.signal.aborted) throw e;
+        lost.add("the main checkout");
         return null;
       });
     return toLocations(raw)
@@ -134,18 +258,10 @@ export async function searchReferences(
       .filter((p) => isInside(p.path, root));
   };
   const ask = async () => {
+    lost.clear();
     const [raw, rawDefs, viaTwin] = await Promise.all([
       handle.request<LspLocation[] | null>("textDocument/references", params, ctx.signal),
-      opts.withDeclaration
-        ? undefined
-        : handle
-            .request<unknown>("textDocument/definition", found.params, ctx.signal)
-            // A failed definition must not fail references: keep the unfiltered list.
-            // A cancel or a timeout still stops the tool.
-            .catch((e: unknown) => {
-              if (ctx.signal?.aborted || e instanceof RequestTimeoutError) throw e;
-              return undefined;
-            }),
+      opts.withDeclaration ? undefined : definition(),
       twinRefs(),
     ]);
     const defs = toLocations(rawDefs as LspLocation | LspLocationLink | null).map((l) =>
@@ -164,35 +280,29 @@ export async function searchReferences(
     return { places, defs: own.length > 0 ? own : defs };
   };
 
-  // Skipped when the server already hit its readiness cap (the answer says "retry"; a
-  // second and third wait would only multiply the cap) or when there is no identifier.
-  let warmingMs = found.server.warmingMs;
-  let opened = 0;
-  let unsearched: readonly UnsearchedFile[] = [];
-  let tooMany = false;
-  if (warmingMs === undefined && found.symbol !== "") {
-    const deps = await ctx.openDependents(handle, found.symbol);
-    opened = deps.opened;
-    unsearched = deps.unsearched;
-    tooMany = deps.tooMany;
-    if (!deps.ready) warmingMs = deps.ms;
-  }
+  const { symbol } = found;
+  const projects = new UsingProjects(ctx, handle, symbol);
+  projects.warmingMs = found.server.warmingMs;
+  // Skipped when the server already hit its readiness cap (a second and third wait would only
+  // multiply the cap) or when there is no identifier.
+  const search = projects.warmingMs === undefined && symbol !== "";
+  const opened = search && (await projects.load());
   let cur = await ask();
-  if (opened > 0 || cur.places.length === 0) {
-    for (let i = 0; i < MAX_STABLE_TRIES; i++) {
-      const again = await ask();
-      const same = again.places.length === cur.places.length;
-      cur = again;
-      if (same) break;
-    }
+  if (opened || cur.places.length === 0) cur = await askStable(ask, (a) => a.places.length, cur);
+  while (search && projects.more && (await projects.follow([...cur.places, ...cur.defs]))) {
+    if (!(await projects.load())) break;
+    cur = await askStable(ask, (a) => a.places.length);
   }
-  let unread = found.symbol === "" ? undefined : await ctx.unreadMentions(handle, found.symbol);
+  const gaps = await projects.gaps(lost);
+
+  let unread = symbol === "" ? undefined : await ctx.unreadMentions(handle, symbol);
   // A local cannot be used by a file no server reads: no note for it. Checked only when there
   // is a note, so a call without one asks nothing more.
   if (unread) {
-    const defs = opts.withDeclaration ? await definitions(ctx, found) : cur.defs;
-    if (defs.length === 1 && (await fileLocal(ctx, handle, found.symbol, defs[0])))
-      unread = undefined;
+    const defs = opts.withDeclaration
+      ? toLocations((await definition()) as LspLocation | null).map((l) => toPlace(ctx, l))
+      : cur.defs;
+    if (defs.length === 1 && (await fileLocal(ctx, handle, symbol, defs[0]))) unread = undefined;
   }
-  return { ...cur, ask, warmingMs, unsearched, tooMany, unread };
+  return { ...cur, ask, gaps, unread };
 }

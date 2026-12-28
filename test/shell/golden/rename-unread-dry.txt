@@ -1,5 +1,5 @@
 Would rename widget → gadget: 3 edits in 2 files (dry run, nothing written)
 src/a.ts: 1:14
 src/b.ts: 1:10, 2:18
-(1 file could not be read and may use "widget": src/closed.ts)
+(could not read src/closed.ts; uses there may be missing)
 

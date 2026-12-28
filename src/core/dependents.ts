@@ -1,6 +1,6 @@
 import { MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
-import type { DirListing, LanguageProvider } from "../providers/types";
+import type { DirListing, FileScopeTest, LanguageProvider, ModuleUses } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { extname, join, relative } from "./paths";
 import { isGone, readSource } from "./source-text";
@@ -11,9 +11,19 @@ const BATCH = 64;
 /** Open documents kept free for the call's own files (the target, the declaration). */
 const OPEN_MARGIN = 2;
 
+/** What a use of one symbol looks like in a text. */
+export interface Uses {
+  /** The name of the symbol, then the other names that files export it under. */
+  names: readonly string[];
+  /** Modules that stand for the symbol (its default exports). */
+  modules?: readonly ModuleUses[];
+}
+
 export interface DependentsResult {
   /** Files opened by this step. */
   opened: number;
+  /** True when no project is left that is not loaded: more names would find nothing more. */
+  allLoaded: boolean;
   /** True when the file cap or the walk limit cut the list. */
   capped: boolean;
   /** True when the walk limit cut the scan: files past it were never read. */
@@ -55,6 +65,10 @@ export interface TreeScan {
   candidates: readonly string[];
   /** Entry names of each project directory. */
   listings: ReadonlyMap<string, DirListing>;
+  /** The files of `candidates` in a build folder (see `LanguageProvider.buildDirs`). */
+  buildSources: ReadonlySet<string>;
+  /** Claimed files in a build folder that are no source and no known output, with that folder. */
+  unknown: readonly { path: string; dir: string }[];
   /**
    * Relative paths of the other kept files (not claimed by the provider), in walk order; empty
    * unless the scan was asked for them (`ScanOptions.others`).
@@ -67,7 +81,7 @@ export interface TreeScan {
   extra: readonly string[];
   /**
    * Files git keeps (tracked, or untracked and not ignored) under a folder the provider skips
-   * (`dist`, `build`…), with that folder, for a text search to say what it left out; empty unless
+   * (`dist`, `build`…) and that are no source, with that folder, for a text search to say what it left out; empty unless
    * the scan was asked for `others` and the root is in a git work tree.
    */
   skipped: readonly { path: string; dir: string }[];
@@ -119,18 +133,51 @@ function gitKept(list: readonly string[]): GitKept {
   return { files, dirs, opaque };
 }
 
+/** The runtime of one call: `scans` keeps its tree scans, which all run before any write. */
+export interface CallRuntime extends Runtime {
+  scans?: Map<string, Promise<TreeScan>>;
+}
+
+/** The scan for a look at the source files, and at the files that can only mention them. */
+export const scanSources = (runtime: CallRuntime, provider: LanguageProvider, root: string) =>
+  scanTree(runtime, provider, root, { extensions: provider.textOnlyExtensions ?? [] });
+
 /**
  * Walks `root` once for the provider's source files and project markers. In a git work tree it
  * skips what git ignores (`.gitignore` and the other standard rules), on top of the provider's
- * ignored folders; without git it walks as before.
+ * ignored folders, and looks into the build folders with a file that git keeps; without git it
+ * walks as before.
  */
-export async function scanTree(
-  runtime: Runtime,
+export function scanTree(
+  runtime: CallRuntime,
   provider: LanguageProvider,
   root: string,
   opts: ScanOptions = {},
 ): Promise<TreeScan> {
+  const key = JSON.stringify([provider.id, root, opts]);
+  let scan = runtime.scans?.get(key);
+  if (!scan) {
+    scan = walkTree(runtime, provider, root, opts);
+    runtime.scans?.set(key, scan);
+  }
+  return scan;
+}
+
+async function walkTree(
+  runtime: Runtime,
+  provider: LanguageProvider,
+  root: string,
+  opts: ScanOptions,
+): Promise<TreeScan> {
   const ignored = new Set(provider.ignoredDirs);
+  const buildDirs = provider.buildDirs ?? [];
+  /** The build folder that holds a path, if any. */
+  const buildDirOf = (path: string): string | undefined => {
+    if (buildDirs.length === 0) return undefined;
+    const parts = path.split("/");
+    const at = parts.findIndex((p, i) => i < parts.length - 1 && buildDirs.includes(p));
+    return at < 0 ? undefined : parts.slice(0, at + 1).join("/");
+  };
   const markers = new Set(provider.projectMarkers);
   const list = await runtime.gitFileList(root);
   const kept = list && gitKept(list);
@@ -145,6 +192,12 @@ export async function scanTree(
     }
     return kept.dirs.has(key);
   };
+  /** Only git says what is kept in a build folder; not for a nested repository, whose files it does not list. */
+  const enterBuild = (rel: string, path: string) =>
+    kept !== undefined &&
+    !whole.has(rel) &&
+    kept.dirs.has(nfc(path)) &&
+    !kept.opaque.has(nfc(path));
   const keepFile = (rel: string, path: string) =>
     !kept || whole.has(rel) || kept.files.has(nfc(path));
 
@@ -153,6 +206,8 @@ export async function scanTree(
   const candidates: string[] = []; // relative paths of files with the right extension
   const others: string[] = [];
   const extra: string[] = [];
+  /** Claimed files under a build folder: not candidates before the provider says what they are. */
+  const built: string[] = [];
   const unread: string[] = [];
   const extraExts = new Set(opts.extensions ?? []);
   let walked = 0;
@@ -177,10 +232,16 @@ export async function scanTree(
         for (const e of entries) {
           const path = rel === "" ? e.name : `${rel}/${e.name}`;
           if (e.isDirectory) {
-            if (!ignored.has(e.name) && keepDir(rel, path)) next.push(path);
+            if (ignored.has(e.name) || (buildDirs.includes(e.name) && !enterBuild(rel, path)))
+              continue;
+            if (keepDir(rel, path)) next.push(path);
           } else if (e.isFile && keepFile(rel, path)) {
             if (markers.has(e.name)) projectDirs.add(rel);
             const claimed = provider.languageIdFor(e.name) !== undefined;
+            if (buildDirOf(path) !== undefined) {
+              if (claimed) built.push(path);
+              continue;
+            }
             const isExtra = !claimed && extraExts.size > 0 && extraExts.has(extname(e.name));
             if (claimed || opts.others || isExtra) {
               if (++walked > MAX_WALKED_FILES) {
@@ -207,16 +268,50 @@ export async function scanTree(
     level = next;
   }
 
+  const buildSources = new Set<string>();
+  const unknown: { path: string; dir: string }[] = [];
+  if (built.length > 0) {
+    const kind = await provider.buildFiles?.(runtime, root, { projectDirs, listings });
+    for (const path of built) {
+      const what = kind?.(path) ?? "unknown";
+      if (what === "source") buildSources.add(path);
+      else if (what === "unknown") unknown.push({ path, dir: buildDirOf(path) as string });
+    }
+    candidates.push(...buildSources);
+  }
+  // A package.json that the build wrote marks no project.
+  for (const dir of [...projectDirs])
+    if (
+      buildDirOf(`${dir}/x`) !== undefined &&
+      ![...buildSources].some((path) => path.startsWith(`${dir}/`))
+    ) {
+      projectDirs.delete(dir);
+      listings.delete(dir);
+    }
+
   const skipped: { path: string; dir: string }[] = [];
   if (opts.others && list)
     for (const path of list) {
-      if (path.endsWith("/")) continue;
+      if (path.endsWith("/") || buildSources.has(path)) continue;
       const parts = path.split("/");
-      const at = parts.findIndex((p, i) => i < parts.length - 1 && ignored.has(p));
+      const at = parts.findIndex(
+        (p, i) => i < parts.length - 1 && (ignored.has(p) || buildDirs.includes(p)),
+      );
       if (at >= 0) skipped.push({ path, dir: parts.slice(0, at + 1).join("/") });
     }
 
-  return { projectDirs, candidates, others, extra, skipped, unread, listings, walkCapped };
+  return {
+    projectDirs,
+    candidates,
+    buildSources,
+    unknown,
+    others,
+    extra,
+    skipped,
+    unread,
+    listings,
+    walkCapped,
+  };
 }
 
 /**
@@ -232,30 +327,34 @@ export function everyFileIsolated(
   return candidates.length > 0 && candidates.every(isolated);
 }
 
-/**
- * Cross-project queries need every project that uses a symbol to be loaded. This scans the
- * server root for the identifier, opens one file per project that has no open document yet,
- * then waits for readiness again.
- *
- * An isolated file (see `LanguageProvider.fileScope`) is seen by the server only while it is
- * open, so it is a group of its own. Open ones that use the name are touched first, and new
- * opens stay within the open-file limit, so no needed document is closed; groups left out are
- * reported as unsearched.
- */
-export async function openDependents(
-  runtime: Runtime,
-  handle: ServerHandle,
-  identifier: string,
-  signal?: AbortSignal,
-  maxFiles = MAX_DEPENDENT_FILES,
-): Promise<DependentsResult> {
-  const { provider, root } = handle;
-  const word = wordRegex(identifier);
-  const scan = await scanTree(runtime, provider, root);
-  const { projectDirs, candidates, walkCapped } = scan;
+/** The groups of files that the server loads together, by paths relative to the root. */
+export interface ProjectGroups {
+  /** True for an isolated file (see `LanguageProvider.fileScope`): a group of its own. */
+  solo(rel: string): boolean;
+  keyOf(rel: string): string;
+}
 
-  const isProjectDir = (dir: string) => projectDirs.has(dir);
-  const test = await provider.fileScope?.(runtime, root, scan);
+/** The file scopes of each scan: a call asks more than once, and each time reads every config. */
+const scopesOf = new WeakMap<TreeScan, Promise<FileScopeTest> | undefined>();
+
+export function fileScope(
+  runtime: Runtime,
+  provider: LanguageProvider,
+  root: string,
+  scan: TreeScan,
+): Promise<FileScopeTest> | undefined {
+  if (!scopesOf.has(scan)) scopesOf.set(scan, provider.fileScope?.(runtime, root, scan));
+  return scopesOf.get(scan);
+}
+
+export async function projectGroups(
+  runtime: Runtime,
+  provider: LanguageProvider,
+  root: string,
+  scan: TreeScan,
+): Promise<ProjectGroups> {
+  const isProjectDir = (dir: string) => scan.projectDirs.has(dir);
+  const test = await fileScope(runtime, provider, root, scan);
   // Memoized: a file is asked about more than once, and a test may walk its folders.
   const scopes = new Map<string, boolean>();
   const solo = (rel: string): boolean => {
@@ -267,15 +366,50 @@ export async function openDependents(
     }
     return isolated;
   };
-  const keyOf = (rel: string) =>
-    solo(rel) ? `solo:${rel}` : provider.projectKey(rel, isProjectDir);
+  return {
+    solo,
+    keyOf: (rel) => (solo(rel) ? `solo:${rel}` : provider.projectKey(rel, isProjectDir)),
+  };
+}
+
+/**
+ * Cross-project queries need every project that uses a symbol to be loaded. This scans the
+ * server root for the identifier, opens one file per project that has no open document yet,
+ * then waits for readiness again.
+ *
+ * An isolated file (see `LanguageProvider.fileScope`) is seen by the server only while it is
+ * open, so it is a group of its own. Open ones that use the name are touched first, and new
+ * opens stay within the open-file limit, so no needed document is closed; groups left out are
+ * reported as unsearched.
+ *
+ * A call that asks again with more names passes the files it opened before as `before`: all its
+ * steps share one budget, so a later step closes no project of an earlier one.
+ */
+export async function openDependents(
+  runtime: CallRuntime,
+  handle: ServerHandle,
+  uses: string | Uses,
+  signal?: AbortSignal,
+  maxFiles = MAX_DEPENDENT_FILES,
+  before = 0,
+): Promise<DependentsResult> {
+  const { provider, root } = handle;
+  const { names, modules = [] } = typeof uses === "string" ? { names: [uses] } : uses;
+  const words = names.map((name) => ({ name, word: wordRegex(name) }));
+  const scan = await scanSources(runtime, provider, root);
+  const { candidates, walkCapped } = scan;
+
+  const { solo, keyOf } = await projectGroups(runtime, provider, root, scan);
 
   /** Undefined: no use. A file too large to read counts as a use, with 0 known mentions. */
   const mentionsIn = async (rel: string): Promise<number | undefined> => {
     const read = await readSource(runtime, join(root, rel));
     if (!("text" in read)) return read.why === "large" ? 0 : undefined;
-    if (!read.text.includes(identifier)) return undefined;
-    return read.text.match(word)?.length;
+    const { text } = read;
+    let n = 0;
+    for (const { name, word } of words) if (text.includes(name)) n += text.match(word)?.length ?? 0;
+    for (const count of modules) n += count(text, join(root, rel));
+    return n === 0 ? undefined : n;
   };
 
   const openGroups = new Set<string>();
@@ -316,8 +450,8 @@ export async function openDependents(
   // Kept files, new picks and the call's own files must fit the open-file limit together:
   // a new open past it would close the oldest documents, the call's target among them.
   const room = Math.max(0, handle.maxDocs - OPEN_MARGIN - keep.length);
-  const cap = test && everyFileIsolated(candidates, solo) ? room : maxFiles;
-  const chosen = ordered.slice(0, Math.min(cap, room));
+  const cap = everyFileIsolated(candidates, solo) ? room : maxFiles;
+  const chosen = ordered.slice(0, Math.max(0, Math.min(cap, room) - before));
   const tooMany = keep.length + all.length + OPEN_MARGIN > handle.maxDocs;
 
   const gone = new Set<string>();
@@ -351,7 +485,9 @@ export async function openDependents(
     mentions,
   }));
   const capped = unsearched.length > 0 || walkCapped;
-  const base = { capped, walkCapped, unsearched, tooMany };
+  const loaded = new Set(chosen.map((c) => keyOf(c.rel)));
+  const allLoaded = lost.length === 0 && todo.every((c) => loaded.has(c.key));
+  const base = { capped, walkCapped, unsearched, tooMany, allLoaded };
 
   if (opened === 0) return { opened: 0, ms: 0, ready: true, ...base };
   const ready = await handle.waitReady(signal);

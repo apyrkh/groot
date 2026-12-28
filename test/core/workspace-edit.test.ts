@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { ignoredSegment } from "../../src/core/ignored";
 import {
   applyEdits,
   eolOf,
@@ -10,7 +11,7 @@ import {
 
 const rules = {
   root: "/w",
-  protectedDirs: ["node_modules", ".git"],
+  leftOut: (p: string) => ignoredSegment("/w", p, ["node_modules", ".git"]),
   fromFileUri: (u: string) => u.replace("file://", ""),
   realpath: async (p: string) => p,
 };

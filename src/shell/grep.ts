@@ -4,14 +4,15 @@
 import { SHELL_LOAD } from "../core/budget";
 import { escapeRegExp, MAX_WALKED_FILES } from "../core/dependents";
 import { extname, fromCwd, isInside, relative, resolve } from "../core/paths";
-import { MAX_TEXT_FILE_BYTES } from "../core/source-text";
-import { hasLongLine, listTextFiles, readTextFile } from "../core/text-files";
+import { MAX_TEXT_FILE_BYTES, readSource, type SourceText } from "../core/source-text";
+import { hasLongLine, listTextFiles } from "../core/text-files";
 import type { LanguageProvider, StructureProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import type { OutlineData } from "../tools/outline";
 import { enclosingSymbol } from "./at";
 import { fileNotFound } from "./format";
 import {
+  couldNotRead,
   formatGrep,
   formatGrepFiles,
   type GrepFile,
@@ -66,6 +67,7 @@ export interface GrepFiles {
     code: readonly string[];
     other: readonly string[];
     skipped?: readonly { path: string; dir: string }[];
+    unread?: readonly string[];
     walkCapped: boolean;
   }>;
   /**
@@ -77,6 +79,7 @@ export interface GrepFiles {
   listFolder?(dir: string): Promise<{
     code: readonly string[];
     other: readonly string[];
+    unread?: readonly string[];
     walkCapped: boolean;
   }>;
   /** True for a file whose hits get symbols (the structure provider claims it). */
@@ -88,8 +91,8 @@ export interface GrepFiles {
   isStructured?(path: string): boolean;
   /** True for a test file, by its path relative to the root. */
   isTest(relPath: string): boolean;
-  /** See `readTextFile`. */
-  read(path: string): Promise<string | "large" | undefined>;
+  /** See `readSource`. */
+  read(path: string): Promise<SourceText>;
   /** The walk limit, for the note when it was reached. */
   walkLimit: number;
   /** The size bound of `read`, in MB, for the note. */
@@ -103,7 +106,7 @@ export interface GrepFiles {
  * argument: a package ships its code in `dist`.
  */
 function skipsNothing(provider: LanguageProvider): LanguageProvider {
-  return { ...provider, ignoredDirs: [".git"] };
+  return { ...provider, ignoredDirs: [".git"], buildDirs: [] };
 }
 
 /**
@@ -121,7 +124,7 @@ export function grepFiles(
     isCode: (path) => provider.languageIdFor(path) !== undefined,
     isStructured: (path) => structures.some((s) => s.extensions.includes(extname(path))),
     isTest: (rel) => provider.isTestFile?.(rel) ?? false,
-    read: (path) => readTextFile(runtime, path),
+    read: (path) => readSource(runtime, path),
     walkLimit: MAX_WALKED_FILES,
     maxMb: MAX_TEXT_FILE_BYTES / (1024 * 1024),
     searcher: () => {
@@ -350,6 +353,9 @@ export async function grepCommand(
   for (const abs of files)
     add(isInside(abs, root) ? relative(root, abs) : abs, g.isCode(abs), false);
   let folderCapped = false;
+  const unread = (listing.unread ?? [])
+    .map((rel) => resolve(root, rel))
+    .filter((abs) => folders.some((f) => isInside(abs, f.abs)));
   for (const folder of folders) {
     const before = chosen.size;
     for (const [list, code] of [
@@ -385,6 +391,7 @@ export async function grepCommand(
           add(inRoot, code, g.isTest(inRoot));
         }
       if (own.walkCapped) folderCapped = true;
+      unread.push(...(own.unread ?? []).map((rel) => resolve(folder.abs, rel)));
     }
     // A folder argument with nothing kept under it is a mistake, not "no hits".
     if (paths.length > 0 && chosen.size === before && !listedUnder(chosen, root, folder.abs))
@@ -414,15 +421,18 @@ export async function grepCommand(
     for (let i = 0; i < all.length; i += READ_BATCH) {
       const batch: Searched[] = [];
       const texts: string[] = [];
-      for (const [k, text] of (
+      for (const [k, read] of (
         await Promise.all(all.slice(i, i + READ_BATCH).map((f) => g.read(f.abs)))
       ).entries()) {
         const f = all[i + k] as Searched;
-        if (text === "large") large.push(shown(f.abs));
-        else if (text !== undefined) {
-          if ((f.code || f.structured) && hasLongLine(text)) f.longLine = true;
+        if ("text" in read) {
+          if ((f.code || f.structured) && hasLongLine(read.text)) f.longLine = true;
           batch.push(f);
-          texts.push(text);
+          texts.push(read.text);
+        } else if (read.why === "large") large.push(shown(f.abs));
+        else if (read.why === "unread") {
+          if (files.includes(f.abs)) return fail(couldNotRead(shown(f.abs)));
+          unread.push(f.abs);
         }
       }
       if (texts.length === 0) continue;
@@ -444,6 +454,7 @@ export async function grepCommand(
   }
   if (large.length > 0) notes.large = { files: large, mb: g.maxMb };
   if (binary.length > 0) notes.binary = binary;
+  if (unread.length > 0) notes.unread = [...new Set(unread)].sort().map(shown);
   if (listing.walkCapped || folderCapped) notes.walkCapped = g.walkLimit;
 
   // Left out, each with a note: files under a skipped folder, then test files.

@@ -182,6 +182,11 @@ export class ServerHandle {
     return this.sup.engine?.id;
   }
 
+  /** How often the running server was switched to another engine. */
+  get switches(): number {
+    return this.sup.switches;
+  }
+
   get pid(): number | undefined {
     return this.sup.pid;
   }

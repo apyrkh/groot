@@ -1,4 +1,5 @@
-import { MAX_DEPENDENT_FILES } from "./dependents";
+import { MAX_DEPENDENT_FILES, MAX_WALKED_FILES } from "./dependents";
+import type { Gaps } from "./gaps";
 import { MAX_TEXT_FILE_BYTES } from "./source-text";
 
 /** A word for a ready command, single-quoted when the shell would change it (`$state`, spaces). */
@@ -115,9 +116,42 @@ const unread = (paths: readonly string[], name: string) =>
 export const filesUnreadRefusal = (op: "rename" | "move", paths: readonly string[], name: string) =>
   `${op} not started, nothing written: ${unread(paths, name)}. Use --dry-run for the edits known now`;
 
-/** The same for a dry run. */
-export const filesUnreadNote = (paths: readonly string[], name: string) =>
-  `(${unread(paths, name)})`;
+/** `a, b +3 more`: at most `max` of them. */
+export const firstOf = (items: readonly string[], max: number) =>
+  `${items.slice(0, max).join(", ")}${items.length > max ? ` +${items.length - max} more` : ""}`;
+
+/**
+ * The notes for what an answer may miss, in a fixed order; none when nothing is missing. `shown`
+ * turns a path of the record into the printed one.
+ */
+export function gapNotes(gaps: Gaps, shown: (path: string) => string, oneShot = true): string[] {
+  const { unsearched, tooMany, walkCapped, unread, unknown, lost, warmingMs } = gaps;
+  const out = unsearchedNotes(
+    unsearched.map((f) => ({ ...f, path: shown(f.path) })),
+    tooMany,
+    oneShot,
+  );
+  if (walkCapped)
+    out.push(
+      `(the scan stopped after ${MAX_WALKED_FILES.toLocaleString("en-US")} files; uses in the rest may be missing)`,
+    );
+  if (unread.length > 0)
+    out.push(
+      `(could not read ${firstOf(unread.map(shown), MAX_UNSEARCHED_LISTED)}; uses there may be missing)`,
+    );
+  if (unknown) {
+    const n = unknown.files.length;
+    const dirs = unknown.dirs.map(shown);
+    const command = [unknown.name, ...dirs.slice(0, MAX_UNSEARCHED_LISTED)].map(q).join(" ");
+    out.push(
+      `(${plural(n, "file")} under ${firstOf(dirs, MAX_UNSEARCHED_LISTED)} name${n === 1 ? "s" : ""} "${unknown.name}" and ${n === 1 ? "was" : "were"} not searched: groot grep ${command})`,
+    );
+  }
+  for (const what of lost)
+    out.push(`(the language server gave no answer for ${what}; the answer may be incomplete)`);
+  if (warmingMs !== undefined) out.push(warmingNote(warmingMs, oneShot));
+  return out;
+}
 
 /** Source files over the size limit, which the search for text mentions left out. */
 export const notScannedNote = (paths: readonly string[]) =>

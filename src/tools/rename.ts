@@ -1,14 +1,13 @@
 import type { ArgSpec } from "../core/args";
-import type { UnsearchedFile } from "../core/dependents";
-import { ignoredSegment } from "../core/ignored";
+import type { DependentsResult } from "../core/dependents";
+import type { LeftOut } from "../core/ignored";
 import {
-  filesUnreadNote,
+  gapNotes,
   filesUnreadRefusal,
   loadingRefusal,
   nameInUseNote,
   nameInUseRefusal,
   notScannedNote,
-  unsearchedNotes,
   unsearchedRefusal,
 } from "../core/notes";
 import { isInside, resolve } from "../core/paths";
@@ -29,7 +28,7 @@ import { isResult, type Located, locate, positionArgs, toLocations } from "./com
 import { fileLocal } from "./enclosing";
 import { formatRename, type RenameFile } from "./format/rename";
 import { type EditedFile, changedMeanings } from "./name-in-use";
-import { displayPath, type PathBase, showPaths, trailer } from "./format/shared";
+import { displayPath, type PathBase, showPaths } from "./format/shared";
 
 const renameArgs: readonly ArgSpec[] = [
   { name: "newName", type: "string", required: true },
@@ -39,12 +38,6 @@ const renameArgs: readonly ArgSpec[] = [
     default: false,
   },
 ];
-
-const CAPPED_NOTE =
-  "(not every dependent project was loaded, uses there may be missed — check with groot refs or groot check)";
-
-/** Directories whose files are never edited, whatever the provider says. */
-const ALWAYS_PROTECTED = [".git"];
 
 const err = (text: string): ToolResult => ({ text, isError: true });
 
@@ -94,24 +87,20 @@ export const renameTool: ToolSpec = {
 
     let warmingMs = found.server.warmingMs;
     const notes = [...found.notes];
+    let deps: DependentsResult | undefined;
     if (warmingMs === undefined && found.symbol !== "") {
-      const deps = await ctx.openDependents(handle, found.symbol);
+      deps = await ctx.openDependents(handle, found.symbol);
       if (!deps.ready) warmingMs = deps.ms;
-      // The walk limit leaves files unread: the unsearched list cannot name them.
-      if (deps.walkCapped || (deps.capped && deps.unsearched.length === 0)) notes.push(CAPPED_NOTE);
-      const unsearched: readonly UnsearchedFile[] = deps.unsearched.map((f) => ({
-        ...f,
-        path: displayPath(base, f.path),
-      }));
-      if (unsearched.length > 0 && !dryRun)
-        return err(unsearchedRefusal(unsearched, found.symbol, deps.tooMany, ctx.oneShot));
-      notes.push(...unsearchedNotes(unsearched, deps.tooMany, ctx.oneShot));
+      if (deps.unsearched.length > 0 && !dryRun) {
+        const files = deps.unsearched.map((f) => ({ ...f, path: displayPath(base, f.path) }));
+        return err(unsearchedRefusal(files, found.symbol, deps.tooMany, ctx.oneShot));
+      }
     }
     if (warmingMs !== undefined && !dryRun)
       return err(loadingRefusal("rename", warmingMs, ctx.oneShot));
 
-    const protectedDirs = [...ALWAYS_PROTECTED, ...handle.provider.ignoredDirs];
-    const target = await declarationOf(ctx, found, protectedDirs);
+    const leftOut = await ctx.leftOut(handle);
+    const target = await declarationOf(ctx, found, leftOut);
 
     // The documents may have changed while the dependents loaded: ask on the newest state.
     let oldName = found.symbol;
@@ -159,7 +148,7 @@ export const renameTool: ToolSpec = {
     const parsed = await parseWorkspaceEdit(edit, {
       root: handle.root,
       shown: (p) => displayPath(base, p),
-      protectedDirs,
+      leftOut,
       fromFileUri: (u) => ctx.fromFileUri(u),
       realpath: (p) => ctx.realpath(p),
     });
@@ -183,10 +172,8 @@ export const renameTool: ToolSpec = {
       { name: newName },
     );
     const shown = (paths: readonly string[]) => paths.map((p) => displayPath(base, p));
-    if (mentions.failed.length > 0) {
-      if (!dryRun) return err(filesUnreadRefusal("rename", shown(mentions.failed), oldName));
-      notes.push(filesUnreadNote(shown(mentions.failed), oldName));
-    }
+    if (mentions.failed.length > 0 && !dryRun)
+      return err(filesUnreadRefusal("rename", shown(mentions.failed), oldName));
     if (mentions.tooLarge.length > 0) notes.push(notScannedNote(shown(mentions.tooLarge)));
     // A place can only change its meaning where the new name stands already.
     if (mentions.holdsName) {
@@ -216,6 +203,22 @@ export const renameTool: ToolSpec = {
       }))
     )
       delete mentions.unread;
+
+    const files = await ctx.fileGaps(handle, oldName);
+    notes.push(
+      ...gapNotes(
+        {
+          ...files,
+          unread: mentions.failed,
+          unsearched: deps?.unsearched ?? [],
+          tooMany: deps?.tooMany ?? false,
+          lost: [],
+          warmingMs,
+        },
+        (p) => displayPath(base, p),
+        ctx.oneShot,
+      ),
+    );
 
     let cancelNote: string | undefined;
     if (!dryRun) {
@@ -266,7 +269,7 @@ export const renameTool: ToolSpec = {
         files: planned.files,
         applied: !dryRun,
         mentions,
-        notes: [...(cancelNote ? [cancelNote] : []), ...trailer(notes, warmingMs, ctx.oneShot)],
+        notes: [...(cancelNote ? [cancelNote] : []), ...notes],
       }),
     };
   },
@@ -288,7 +291,7 @@ interface RenameTarget {
 async function declarationOf(
   ctx: ToolContext,
   found: Located,
-  protectedDirs: readonly string[],
+  leftOut: LeftOut,
 ): Promise<RenameTarget> {
   const { handle } = found.server;
   const here: RenameTarget = {
@@ -318,7 +321,7 @@ async function declarationOf(
     if (
       !isInside(path, handle.root) ||
       handle.provider.languageIdFor(path) === undefined ||
-      ignoredSegment(handle.root, path, protectedDirs) !== undefined
+      leftOut(path) !== undefined
     ) {
       continue;
     }

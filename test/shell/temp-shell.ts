@@ -7,15 +7,19 @@ import { detectRuntime } from "../../src/runtime";
 import { shellDeps } from "../../src/shell/deps";
 import { runShell } from "../../src/shell/shell";
 import { allTools } from "../../src/tools";
-import { tempProject } from "../fixture-helpers";
+import { type TempOptions, tempProject } from "../fixture-helpers";
 
 export const ENGINES = ["tsgo", "ts-ls"] as const;
 
 const runtime = { ...detectRuntime(), writeStderr: () => {} };
 const logger = createLogger(runtime, "error");
 
-export function tempShell(engine: (typeof ENGINES)[number], files: Record<string, string>) {
-  const fx = tempProject(files);
+export function tempShell(
+  engine: (typeof ENGINES)[number],
+  files: Record<string, string>,
+  opts: TempOptions = {},
+) {
+  const fx = tempProject(files, opts);
   const providers = [createTsProvider({ logger, engine })];
   const core = createToolCore({ runtime, logger, providers, tools: allTools });
   const deps = shellDeps(runtime, core, providers, fx.dir);

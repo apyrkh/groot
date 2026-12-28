@@ -1,11 +1,11 @@
 import type { ArgSpec } from "../core/args";
 import { unreadNote } from "../core/mentions";
-import { unsearchedNotes } from "../core/notes";
+import { gapNotes } from "../core/notes";
 import type { ToolSpec } from "../core/tool-core";
 import { isResult, locate, type Place, placeKey, positionArgs, staleFiles } from "./common";
 import { enclosingNames } from "./enclosing";
 import { formatReferences, type RefItem } from "./format/references";
-import { displayPath, lineAt, trailer } from "./format/shared";
+import { displayPath, lineAt } from "./format/shared";
 import { searchReferences, twinArg, twinPosition } from "./ref-search";
 import { testReferences } from "./test-references";
 
@@ -58,16 +58,11 @@ export const referencesTool: ToolSpec = {
     const limit = args.limit as number;
     const offset = args.offset as number;
     const base = ctx.base(handle.root);
-    const unsearched = search.unsearched.map((f) => ({ ...f, path: displayPath(base, f.path) }));
-    const notes = trailer(
-      [
-        ...found.notes,
-        ...unsearchedNotes(unsearched, search.tooMany, ctx.oneShot),
-        ...(search.unread ? [unreadNote(search.unread)] : []),
-      ],
-      search.warmingMs,
-      ctx.oneShot,
-    );
+    const notes = [
+      ...found.notes,
+      ...(search.unread ? [unreadNote(search.unread)] : []),
+      ...gapNotes(search.gaps, (p) => displayPath(base, p), ctx.oneShot),
+    ];
     if (args.tests === true)
       return { text: await testReferences(ctx, found, search, { limit, offset }, notes) };
     const texts = new Map<string, string>();
@@ -77,7 +72,7 @@ export const referencesTool: ToolSpec = {
     };
     await read(places.slice(offset, offset + limit));
     // Files edited on disk and not open yet: send them, then ask again.
-    const stale = staleFiles(found.server, places.slice(offset, offset + limit), texts);
+    const stale = await staleFiles(ctx, found.server, places.slice(offset, offset + limit), texts);
     if (stale.length > 0) {
       for (const path of stale) await handle.sync(path);
       places = (await search.ask()).places;
