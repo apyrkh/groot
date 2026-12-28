@@ -4,7 +4,6 @@ dist/
 .env
 .claude/settings.local.json
 .claude/worktrees/
-spikes/.cache/
+bench/.cache
 .test-build/
-spikes/results/*.partial.json
 bench/ab/runs/

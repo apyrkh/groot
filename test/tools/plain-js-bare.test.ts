@@ -54,7 +54,7 @@ for (const engine of ["tsgo", "ts-ls"] as const) {
   describe(`plain JS without a config (${engine})`, () => {
     test("references from the declaration find every importing file", async () => {
       const { fx, call } = setup(engine);
-      const res = await call("lsp_references", {
+      const res = await call("refs", {
         file: join(fx.dir, "src/path.js"),
         line: 1,
         symbol: "joinPath",
@@ -68,7 +68,7 @@ for (const engine of ["tsgo", "ts-ls"] as const) {
     // `module.exports = { addUp }` from the function to the destructured requires.
     test("references of a CommonJS export find the other require", async () => {
       const { fx, call } = setup(engine);
-      const res = await call("lsp_references", {
+      const res = await call("refs", {
         file: join(fx.dir, "src/cjs/total.cjs"),
         line: 1,
         symbol: "addUp",
@@ -80,7 +80,7 @@ for (const engine of ["tsgo", "ts-ls"] as const) {
 
     test("rename edits every importing file and leaves no mention", async () => {
       const { fx, call, read } = setup(engine);
-      const res = await call("lsp_rename", {
+      const res = await call("rename", {
         file: join(fx.dir, "src/path.js"),
         line: 1,
         symbol: "joinPath",

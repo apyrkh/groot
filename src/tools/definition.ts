@@ -31,7 +31,7 @@ import {
 import { displayPath, identifierAt, lineAt, trailer } from "./format/shared";
 import { askStable, softError, UsingProjects } from "./ref-search";
 
-/** The targets as data (`ToolResult.data` of `lsp_definition`): every place, not one page. */
+/** The targets as data (`ToolResult.data` of `def`): every place, not one page. */
 export interface DefinitionData {
   places: readonly Place[];
 }
@@ -180,7 +180,7 @@ async function implementations(
 }
 
 export const definitionTool: ToolSpec = {
-  name: "lsp_definition",
+  name: "def",
   args: [...positionArgs, ...definitionArgs],
   async run(ctx, args) {
     const kind = args.kind as DefinitionKind;
@@ -230,7 +230,7 @@ export const definitionTool: ToolSpec = {
     const usesOf = async (params: typeof found.params): Promise<LspLocation[]> => {
       if (!handle.caps.references) return [];
       // includeDeclaration: true, because the server's false depends on where it is asked (see
-      // lsp_references).
+      // refs).
       const refs = await handle
         .request<LspLocation[] | null>(
           "textDocument/references",

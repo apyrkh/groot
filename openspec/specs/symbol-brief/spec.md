@@ -1,21 +1,14 @@
 # symbol-brief Specification
 
 ## Purpose
-The `symbol_brief` operation, reached as `groot brief`, answers "what is this symbol" in one call: definition, signature, first doc line, reference count and callers.
+The `brief` operation, reached as `groot brief`, answers "what is this symbol" in one call: definition, signature, first doc line, reference count and callers.
 
 ## Requirements
-
-### Requirement: Tool and input
-The core SHALL offer the operation `symbol_brief` with the common position input of the read operations (`file`, `line` required; `symbol`, `column` optional) and an optional boolean `body` (default false), the same argument as on `lsp_definition`. An agent reaches it as `groot brief` (see shell-command).
-
-#### Scenario: Schema
-- **WHEN** a client lists tools
-- **THEN** `symbol_brief` is not listed, and `groot brief <name> --body` for a name with one match gives the `symbol_brief` text with the body
 
 ### Requirement: Output shape
 The first line SHALL be `<symbol> — <kind>, <path>:<line>:<col>` for the declaration (the first definition target; paths relative to the workspace root, absolute when outside it); `<kind>, ` is left out when the kind is unknown, and ` (+N more definitions)` is added when the server returns more than one target. Then, each on its own line indented two spaces, the signature (the hover's first block on one line, at most 200 characters) and the first documentation line (at most 120 characters, no `@tag` lines, no markdown rule lines such as `---`); either is left out when there is none. The last line SHALL be `N refs in M files · callers: <path>:<line> <name>, … (+K)`: at most 5 callers sorted by path and position, `<line>` the first call site in that caller, `(+K)` the callers not shown. With no references it SHALL be `0 refs`. No definition SHALL print `no definition found for <symbol> at <line>:<col>`.
 
-With `body: true`, the body SHALL be chosen and printed as for `lsp_definition` (same symbol rule over the definition targets, same 60-line cap and cut line, same `(no body: …)` notes): the first line SHALL end with ` (lines <a>-<b>)`, its position SHALL be that of the symbol whose lines are shown (another definition target, or an overload's implementation), and the body lines SHALL take the place of the signature line, after the documentation line and before the refs line. The kind, documentation line and callers stay those of the first definition target.
+With `body: true`, the body SHALL be chosen and printed as for `def` (same symbol rule over the definition targets, same 60-line cap and cut line, same `(no body: …)` notes): the first line SHALL end with ` (lines <a>-<b>)`, its position SHALL be that of the symbol whose lines are shown (another definition target, or an overload's implementation), and the body lines SHALL take the place of the signature line, after the documentation line and before the refs line. The kind, documentation line and callers stay those of the first definition target.
 
 #### Scenario: Function with callers
 - **WHEN** the symbol is a function with doc comment, used in several files
@@ -50,7 +43,7 @@ With `body: true`, the body SHALL be chosen and printed as for `lsp_definition` 
 - **THEN** the doc line is the first docs line after the rule, or none
 
 ### Requirement: Callers
-Callers SHALL come from call hierarchy (`textDocument/prepareCallHierarchy`, then `callHierarchy/incomingCalls`) asked at the declaration, after the dependent projects were opened. Two calls from one caller are one caller. A caller that is a file or module is shown as `(top level)`. When the server has no call hierarchy support, or prepare returns nothing (a type, interface or variable), or the engine's call hierarchy sees one project only and a reference lies in another, the line SHALL be `uses: <path>:<line> <name>, …` with one reference of each of the first 5 files (path order) and `(+K)` for the files not shown. That reference is the first one that is not on an import line when the provider can tell import lines, else the first one. `<name>` is its enclosing name, chosen as in `lsp_references`; it is left out when the reference has none.
+Callers SHALL come from call hierarchy (`textDocument/prepareCallHierarchy`, then `callHierarchy/incomingCalls`) asked at the declaration, after the dependent projects were opened. Two calls from one caller are one caller. A caller that is a file or module is shown as `(top level)`. When the server has no call hierarchy support, or prepare returns nothing (a type, interface or variable), or the engine's call hierarchy sees one project only and a reference lies in another, the line SHALL be `uses: <path>:<line> <name>, …` with one reference of each of the first 5 files (path order) and `(+K)` for the files not shown. That reference is the first one that is not on an import line when the provider can tell import lines, else the first one. `<name>` is its enclosing name, chosen as in `refs`; it is left out when the reference has none.
 
 #### Scenario: Call hierarchy
 - **WHEN** the server supports call hierarchy and the symbol is a function
@@ -80,7 +73,7 @@ A failed or unsupported hover, documentSymbol or call hierarchy request SHALL NO
 - **THEN** the signature line is the trimmed source line of the declaration
 
 ### Requirement: Text mentions in files no server reads
-`symbol_brief` SHALL add the note of read-tools "Text mentions in files no server reads" for the symbol name, with the same scan, the same wording and the same rule for a local (no note), after its other notes and before the warming note.
+`brief` SHALL add the note of read-tools "Text mentions in files no server reads" for the symbol name, with the same scan, the same wording and the same rule for a local (no note), after its other notes and before the warming note.
 
 #### Scenario: Brief of a name used in Vue files
 - **WHEN** `useCart` is declared in `src/cart.ts` and named in 2 `.vue` files
@@ -96,3 +89,10 @@ A failed or unsupported hover, documentSymbol or call hierarchy request SHALL NO
 #### Scenario: Projects not searched
 - **WHEN** `groot refs <name> <place>` ends with `not searched:` lines
 - **THEN** `groot brief <name> <place>` ends with the same lines
+
+### Requirement: Input of brief
+The core SHALL offer the operation `brief` with the common position input of the read operations (`file`, `line` required; `symbol`, `column` optional) and an optional boolean `body` (default false), the same argument as on `def`. An agent reaches it as `groot brief` (see shell-command).
+
+#### Scenario: Body
+- **WHEN** `groot brief <name> --body` runs for a name with one match
+- **THEN** the answer is the text of the operation with the body

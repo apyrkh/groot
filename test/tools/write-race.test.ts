@@ -22,7 +22,7 @@ type When = { sent: string } | { stat: string; nth: number };
 const OPS = {
   rename: {
     request: "textDocument/rename",
-    tool: "lsp_rename",
+    tool: "rename",
     single: { file: "src/math.ts", line: 1, symbol: "add", newName: "plus" },
     monorepo: {
       file: "packages/core/src/index.ts",
@@ -33,7 +33,7 @@ const OPS = {
   },
   move: {
     request: "workspace/willRenameFiles",
-    tool: "lsp_move_file",
+    tool: "mv",
     single: { file: "src/math.ts", newPath: "src/lib/math.ts" },
     monorepo: { file: "packages/core/src/index.ts", newPath: "packages/core/src/total.ts" },
   },

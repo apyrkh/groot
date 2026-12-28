@@ -43,7 +43,6 @@ export function createFakeProvider(
   return {
     id: "fake",
     label: "Fake",
-    engineLinks: [],
     extensions: [".fake"],
     rootMarkers: ["fake.root"],
     projectMarkers: ["proj.json"],

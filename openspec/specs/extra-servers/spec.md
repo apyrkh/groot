@@ -17,7 +17,7 @@ groot SHALL look for an extra server's binary in `node_modules/.bin` of the lang
 
 #### Scenario: Not installed
 - **WHEN** `groot def card src/Card.tsx:9` runs in a project without `cssmodules-language-server`
-- **THEN** the output is the same as without this change
+- **THEN** the output is the language server's answer alone, with no note
 
 ### Requirement: When an extra server is asked
 An extra server SHALL be asked only when all of these hold:

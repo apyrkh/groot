@@ -1,5 +1,5 @@
 import type { Logger } from "../../logger";
-import type { Engine, EngineContext, EngineLink, LanguageProvider } from "../types";
+import type { Engine, EngineContext, LanguageProvider } from "../types";
 import { createEngine, type TsEngineId } from "./engines";
 import { tsOutlineExports } from "./exports";
 import { TS_TEXT_ONLY_EXTENSIONS, tsNamelessImplementations } from "./implementations";
@@ -97,20 +97,10 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     ...(opts.serverPath ? [`GROOT_TS_SERVER_PATH=${opts.serverPath}`] : []),
   ];
 
-  const links: Record<TsEngineId, EngineLink> = {
-    "ts-ls": {
-      name: "typescript-language-server",
-      url: "https://github.com/typescript-language-server/typescript-language-server",
-    },
-    vtsls: { name: "vtsls", url: "https://github.com/yioneko/vtsls" },
-    tsgo: { name: "tsgo", url: "https://github.com/microsoft/typescript-go" },
-  };
-
   return {
     id: "ts",
     label: "TypeScript",
     envSettings,
-    engineLinks: id ? [links[id]] : [links["ts-ls"], links.tsgo],
     extensions: Object.keys(LANGUAGE_IDS),
     textOnlyExtensions: TS_TEXT_ONLY_EXTENSIONS,
     rootMarkers: ["package.json", "tsconfig.json", "jsconfig.json"],

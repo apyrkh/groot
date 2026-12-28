@@ -104,7 +104,7 @@ async function realTarget(ctx: ToolContext, path: string): Promise<string> {
 }
 
 export const moveFileTool: ToolSpec = {
-  name: "lsp_move_file",
+  name: "mv",
   args: moveArgs,
   async run(ctx, args) {
     const dryRun = args.dryRun === true;

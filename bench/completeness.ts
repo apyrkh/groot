@@ -1,15 +1,13 @@
 // Completeness check of the token benchmark: parses groot's references and rename answers,
 // and sorts the files of an `rg -w` oracle into classes. Pure: no process or file access.
 
-/** What a `not searched` note tells the agent to do next. */
-export type Way = { kind: "repeat"; calls: number } | { kind: "text" };
-
 export interface Unsearched {
   /** Files named on `not searched:` lines. */
   files: string[];
   /** Files counted by `(+N more not searched; …)` but not named. */
   more: number;
-  way: Way | undefined;
+  /** The way-on line says to search the files as text. */
+  asText: boolean;
 }
 
 /** Files of an answer with the number of refs (or edits) in each. */
@@ -20,12 +18,11 @@ export interface AnswerFiles {
 
 const NOT_SEARCHED = /^not searched: (.+) — \d+ mentions?$/;
 const MORE_NOT_SEARCHED = /^\(\+(\d+) more not searched; (.+)\)$/;
-const REPEAT = /repeat the command to load them, (\d+) more calls?; or search these files as text$/;
 const AS_TEXT = /search these files as text$/;
 
 /** Reads the `not searched:` lines and the way-on line at the end of an answer. */
 export function parseUnsearched(text: string): Unsearched {
-  const out: Unsearched = { files: [], more: 0, way: undefined };
+  const out: Unsearched = { files: [], more: 0, asText: false };
   for (const line of text.split("\n")) {
     const named = NOT_SEARCHED.exec(line);
     if (named) {
@@ -39,26 +36,19 @@ export function parseUnsearched(text: string): Unsearched {
       hint = more[2];
     } else if (line.startsWith("(") && line.endsWith(")")) hint = line.slice(1, -1);
     if (hint === undefined) continue;
-    const repeat = REPEAT.exec(hint);
-    if (repeat) out.way = { kind: "repeat", calls: Number(repeat[1]) };
-    else if (AS_TEXT.test(hint)) out.way = { kind: "text" };
+    if (AS_TEXT.test(hint)) out.asText = true;
   }
-  if ((out.files.length > 0 || out.more > 0) && out.way === undefined)
+  if ((out.files.length > 0 || out.more > 0) && !out.asText)
     throw new Error("`not searched` lines with no way-on line");
   return out;
 }
 
-/** The next step after an answer with `not searched` notes. `left` is the repeat budget, once set. */
-export type NextStep =
-  { do: "stop" } | { do: "repeat"; left: number } | { do: "rg"; paths: string[]; wide: boolean };
+/** The next step after an answer with `not searched` notes. */
+export type NextStep = { do: "stop" } | { do: "rg"; paths: string[]; wide: boolean };
 
-/** Decides what an agent does after an answer: repeat the command, run one `rg -w`, or stop. */
-export function nextStep(u: Unsearched, left: number | undefined): NextStep {
-  if (u.way === undefined) return { do: "stop" };
-  if (u.way.kind === "repeat") {
-    const budget = left ?? u.way.calls;
-    return budget <= 0 ? { do: "stop" } : { do: "repeat", left: budget - 1 };
-  }
+/** Decides what an agent does after an answer: run one `rg -w`, or stop. */
+export function nextStep(u: Unsearched): NextStep {
+  if (!u.asText) return { do: "stop" };
   const wide = u.more > 0;
   return { do: "rg", paths: wide ? ["."] : u.files, wide };
 }
@@ -259,8 +249,8 @@ export const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Whether an agent follows `not searched` notes after a call. An applied rename never does: with
- * unsearched files groot refuses it (so there is no answer to follow), and a repeat call would
- * rename again, after the old name is gone. A dry run and references do follow them.
+ * unsearched files groot refuses it, so there is no answer to follow. A dry run and references do
+ * follow them.
  */
 export const followsNotes = (cmd: string, args: { dryRun?: boolean }) =>
   cmd !== "rename" || args.dryRun === true;

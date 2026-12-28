@@ -1,18 +1,18 @@
 # diagnostics Specification
 
 ## Purpose
-`lsp_diagnostics`: errors and warnings for given files, always for the current disk content.
+`check`: errors and warnings for given files, always for the current disk content.
 
 ## Requirements
 
 ### Requirement: Input
-`lsp_diagnostics` SHALL take `files` (array of 1 or more paths, with no upper limit, absolute or relative to the workspace root) and `severity` (`error`, `warning` or `all`; default `warning`, meaning errors and warnings). Duplicate paths SHALL be reported once.
+`check` SHALL take `files` (array of 1 or more paths, with no upper limit, absolute or relative to the workspace root) and `severity` (`error`, `warning` or `all`; default `warning`, meaning errors and warnings). Duplicate paths SHALL be reported once.
 
 #### Scenario: Default severity
 - **WHEN** `severity` is omitted
 - **THEN** errors and warnings are listed and info and hints are not
 
-#### Scenario: Too many files
+#### Scenario: More than 20 files
 - **WHEN** `files` has 21 entries
 - **THEN** all 21 are checked (there is no upper limit); it is not an input error
 
@@ -54,14 +54,14 @@ All other clean files SHALL be in one line after the file sections, before any t
 - **THEN** it keeps its own `<path> — not finished` section with the note `(the type check did not finish in <N> s; errors may be missing)`, and it is not in the clean line
 
 ### Requirement: Fresh in the same call
-`lsp_diagnostics` SHALL sync every requested file with the disk first and SHALL return only diagnostics the server computed for the synced document version or a newer one. A cached result for an older version SHALL never be returned as current. The tool SHALL ask the server directly when it can (standard pull diagnostics, or the engine's own query); otherwise it SHALL wait for the push for that version, then for a quiet period, with a cap of 30 seconds. An edit made before the command SHALL show in its result, also in a file that a requested file depends on.
+`check` SHALL sync every requested file with the disk first and SHALL return only diagnostics the server computed for the synced document version or a newer one. A cached result for an older version SHALL never be returned as current. The tool SHALL ask the server directly when it can (standard pull diagnostics, or the engine's own query); otherwise it SHALL wait for the push for that version, then for a quiet period, with a cap of 30 seconds. An edit made before the command SHALL show in its result, also in a file that a requested file depends on.
 
 #### Scenario: Edit on disk
-- **WHEN** a file is edited on disk to add a type error and `lsp_diagnostics` is called
+- **WHEN** a file is edited on disk to add a type error and `check` is called
 - **THEN** the result lists the new error
 
 #### Scenario: Fix on disk
-- **WHEN** a file with an error is fixed on disk and `lsp_diagnostics` is called
+- **WHEN** a file with an error is fixed on disk and `check` is called
 - **THEN** the result says `clean`
 
 #### Scenario: Dependency edited on disk
@@ -115,7 +115,7 @@ Every other file SHALL be checked as before.
 
 #### Scenario: Test file with its own types
 - **WHEN** `tsconfig.json` sets `types: []` and excludes `test`, `tsconfig.test.json` extends it, adds the types of a test runner and includes `test`, and `groot check test/a.test.ts` runs on a workspace below TypeScript 7
-- **THEN** stdout is `clean: test/a.test.ts` and the exit code is 0 (today: `TS2304` for the runner's global, `TS2307` for an import through the test config's `paths`, and `TS7006`)
+- **THEN** stdout is `clean: test/a.test.ts` and the exit code is 0
 
 #### Scenario: Real error in a test file
 - **WHEN** the same test file also assigns a string to a `number` constant

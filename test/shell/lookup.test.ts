@@ -28,7 +28,7 @@ function stub(exact: SymbolMatch[], exactCut: boolean) {
     core: {
       async run(tool, args): Promise<ToolResult> {
         calls.push({ tool, args: args as Record<string, unknown> });
-        if (tool === "lsp_workspace_symbol")
+        if (tool === "symbols")
           return {
             text: "",
             data: { entries: exact.slice(0, 1), total: exact.length, notes: [], exact, exactCut },
@@ -82,7 +82,7 @@ describe("exact-name lookup", () => {
     const { deps, calls } = stub([match("src/a.ts", 1)], true);
     const out = await runShell(deps, ["refs", "get"]);
     expect(out.code).toBe(2);
-    expect(calls.map((c) => c.tool)).toEqual(["lsp_workspace_symbol"]);
+    expect(calls.map((c) => c.tool)).toEqual(["symbols"]);
   });
 
   test("rename refuses on a cut search and writes nothing", async () => {
@@ -90,7 +90,7 @@ describe("exact-name lookup", () => {
     const out = await runShell(deps, ["rename", "get", "fetch"]);
     expect(out.code).toBe(2);
     expect(out.stdout).toContain('at least 1 match for "get"');
-    expect(calls.some((c) => c.tool === "lsp_rename")).toBe(false);
+    expect(calls.some((c) => c.tool === "rename")).toBe(false);
   });
 
   test("a cut search with no match for the given name is not 'no symbol'", async () => {
@@ -127,7 +127,7 @@ describe("the identifier characters come from the language", () => {
     const deps: ShellDeps = {
       core: {
         async run(tool, args): Promise<ToolResult> {
-          if (tool === "lsp_workspace_symbol")
+          if (tool === "symbols")
             return {
               text: "",
               data: { entries: [], total: 0, notes: [], exact: [], exactCut: false },
@@ -212,7 +212,7 @@ describe("groot def with several names: which argument is a file", () => {
       core: {
         async run(tool, args): Promise<ToolResult> {
           const a = args as Record<string, unknown>;
-          if (tool === "lsp_workspace_symbol") {
+          if (tool === "symbols") {
             const name = a.query as string;
             const exact = name.startsWith("no")
               ? []
@@ -424,7 +424,7 @@ describe("declaration first", () => {
       const out = await runShell(deps, argv);
       expect(out.code).toBe(2);
       expect(out.stdout).toStartWith('2 matches for "hiddenIds"; run one:');
-      expect(calls.map((c) => c.tool)).toEqual(["lsp_workspace_symbol"]);
+      expect(calls.map((c) => c.tool)).toEqual(["symbols"]);
     }
   });
 });

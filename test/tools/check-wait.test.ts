@@ -25,7 +25,7 @@ test("no diagnostics within 30 s: the file says the check did not finish, never 
     clock,
   });
   cleanups.push(() => core.dispose());
-  const answer = core.run("lsp_diagnostics", { files: ["a.fake"] }, { root: env.root });
+  const answer = core.run("check", { files: ["a.fake"] }, { root: env.root });
   // The start of the server has a limit of 30 s too, cleared when it answered.
   await waitFor(() => clock.started === 2 && clock.pending === 1, 30_000, "the wait for the check");
   clock.fire();

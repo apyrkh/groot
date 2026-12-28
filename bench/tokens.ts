@@ -21,8 +21,8 @@ import {
 } from "./completeness";
 import { answerOf, copyFixture, repoRoot } from "./groot";
 
-const honoDir = join(repoRoot, "spikes/.cache/hono");
-const tseDir = join(repoRoot, "spikes/.cache/tse");
+const honoDir = join(repoRoot, "bench/.cache/hono");
+const tseDir = join(repoRoot, "bench/.cache/tse");
 const tok = (s: string) => encode(s).length;
 const WHOLE_FILE_MAX = 200;
 const WINDOW = 30;
@@ -126,7 +126,7 @@ interface Step {
 }
 interface Flow {
   tokens: number;
-  /** Tool calls: every page, repeat call, `rg`, Read and Edit. */
+  /** Tool calls: every page, `rg`, Read and Edit. */
   requests: number;
   /** The highest turn. */
   turns: number;
@@ -258,9 +258,9 @@ interface Target {
 /**
  * The groot flow of a references or rename task. It starts from the name; a list of several
  * matches is a step, and the ready command follows. Then it does what the answer says to reach
- * a full answer: pages to the end (page 1, then the other pages together), and follows a `not
- * searched` note: repeats the command up to the number it names (each answer in new turns), or
- * runs one `rg -w` over the named files (over the workspace when some are not named).
+ * a full answer: pages to the end (page 1, then the other pages together), and for a `not
+ * searched` note runs one `rg -w` over the named files (over the workspace when some are not
+ * named).
  */
 async function follow(
   c: Client,
@@ -299,23 +299,17 @@ async function follow(
       parsed: t.cmd === "refs" ? parseReferences(outs) : parseRename(outs[0] as string),
     };
   };
-  let last = await callAll();
-  let repeats: number | undefined;
+  const last = await callAll();
   const named_ = new Set<string>();
-  while (followsNotes(t.cmd, t)) {
+  if (followsNotes(t.cmd, t)) {
     const { files } = last.parsed.unsearched;
-    const next = nextStep(last.parsed.unsearched, repeats);
-    if (next.do === "stop") break;
-    if (next.do === "repeat") {
-      repeats = next.left;
-      last = await callAll();
-      continue;
+    const next = nextStep(last.parsed.unsearched);
+    if (next.do === "rg") {
+      for (const f of files) named_.add(f);
+      const [call, out] = rgMany(ctx.cwd, ctx.name, next.paths, next.wide ? ctx.globs : []);
+      steps.push({ call, output: out, tool: "rg", turn });
+      for (const f of rgFiles(out)) named_.add(f.replace(/^\.\//, ""));
     }
-    for (const f of files) named_.add(f);
-    const [call, out] = rgMany(ctx.cwd, ctx.name, next.paths, next.wide ? ctx.globs : []);
-    steps.push({ call, output: out, tool: "rg", turn });
-    for (const f of rgFiles(out)) named_.add(f.replace(/^\.\//, ""));
-    break;
   }
   for (const f of last.parsed.unsearched.files) named_.add(f);
   const inside = (f: string) => ctx.under === undefined || f.startsWith(`${ctx.under}/`);
@@ -776,7 +770,7 @@ async function hono() {
   // 10. diagnostics after an edit; the edit is reverted in finally.
   const urlPath = join(honoDir, "src/utils/url.ts");
   const orig = readFileSync(urlPath, "utf8");
-  // The clone is shared with spikes/: restore the file on Ctrl-C too.
+  // The clone is shared with the A/B runs: restore the file on Ctrl-C too.
   const restore = () => {
     writeFileSync(urlPath, orig);
     process.exit(130);
@@ -930,14 +924,14 @@ if (existsSync(join(honoDir, "node_modules"))) {
   const head = headOf(honoDir);
   if (head !== HONO_SHA) throw new Error(`hono clone is at ${head}, expected ${HONO_SHA}`);
   await hono();
-} else console.error("hono clone missing: tasks 6-10 and 12-13 skipped (see spikes/README.md)");
+} else console.error("hono clone missing: tasks 6-10 and 12-13 skipped (see bench/README.md)");
 
 await testLayouts();
 if (existsSync(join(tseDir, "node_modules"))) {
   const head = headOf(tseDir);
   if (head !== TSE_SHA) throw new Error(`tse clone is at ${head}, expected ${TSE_SHA}`);
   await tse();
-} else console.error("typescript-eslint clone missing: tasks 29-30 skipped (see spikes/README.md)");
+} else console.error("typescript-eslint clone missing: tasks 29-30 skipped (see bench/README.md)");
 const tokensPath = join(repoRoot, "bench/results/tokens.json");
 
 results.sort((a, b) => a.id - b.id);

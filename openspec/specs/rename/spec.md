@@ -1,12 +1,12 @@
 # rename Specification
 
 ## Purpose
-`lsp_rename`: a safe, workspace-wide rename of one symbol, applied to disk.
+`rename`: a safe, workspace-wide rename of one symbol, applied to disk.
 
 ## Requirements
 
 ### Requirement: Input
-`lsp_rename` SHALL take the common position input (`file`, `line`, `symbol`, `column`), `newName` (required, not empty, no whitespace) and `dryRun` (default false). The symbol SHALL be resolved by the A2 rules. A `file` whose real path (symlinks resolved) is outside the workspace root SHALL be refused, also with `dryRun`, before any server is asked, with the one line `the file is outside the workspace root: <path>`, and nothing SHALL be written.
+`rename` SHALL take the common position input (`file`, `line`, `symbol`, `column`), `newName` (required, not empty, no whitespace) and `dryRun` (default false). The symbol SHALL be resolved by the A2 rules. A `file` whose real path (symlinks resolved) is outside the workspace root SHALL be refused, also with `dryRun`, before any server is asked, with the one line `the file is outside the workspace root: <path>`, and nothing SHALL be written.
 
 #### Scenario: Bad new name
 - **WHEN** `newName` is empty or has whitespace
@@ -17,7 +17,7 @@
 - **THEN** the result is an error saying the name is unchanged, and nothing is written
 
 ### Requirement: Rename check and edit request
-The tool SHALL open the dependent projects of the symbol and wait for readiness before it asks for the edit, so cross-package uses are included. When the server supports `prepareRename`, the tool SHALL call it first, and a refusal SHALL give a clear "cannot rename here" error. When the server rejects `newName` or the rename, its message SHALL be returned as an error and nothing written. When files that use the name lie in projects that are not loaded (see read-tools "Dependents before references"), a real rename SHALL refuse with a one-line reason that names the files (at most 5, with a count) and writes nothing; a dry run SHALL go on and show the same `not searched:` lines. The reason SHALL start `rename not started, nothing written:` and SHALL name the way on with the flag: `use --dry-run for the edits known now and change the rest by hand`. It SHALL NOT say to repeat the command. When the walk limit was hit, the capped note SHALL be shown too.
+The tool SHALL open the dependent projects of the symbol and wait for readiness before it asks for the edit, so cross-package uses are included. When the server supports `prepareRename`, the tool SHALL call it first, and a refusal SHALL give a clear "cannot rename here" error. When the server rejects `newName` or the rename, its message SHALL be returned as an error and nothing written. When files that use the name lie in projects that are not loaded (see read-tools "Dependents before references"), a real rename SHALL refuse with a one-line reason that names the files (at most 5, with a count) and writes nothing; a dry run SHALL go on and show the same `not searched:` lines. The reason SHALL start `rename not started, nothing written:` and SHALL name the way on with the flag: `Use --dry-run for the edits known now and change the rest by hand`. It SHALL NOT say to repeat the command. When the walk limit was hit, the capped note SHALL be shown too.
 
 #### Scenario: Not renameable position
 - **WHEN** the position is not a renameable symbol (a keyword, a string, whitespace)
@@ -66,7 +66,7 @@ Every file in the edit SHALL be synced through the document store. New texts SHA
 - **THEN** no file is written, the result is an error naming the changed file, and every file keeps its content
 
 ### Requirement: Atomic write and rollback
-Each file SHALL be written to a temp file in its own directory (for a moved file, the directory of its new path) and renamed over the original or onto the new path, keeping its file mode. A moved file's old path SHALL be removed only after every file is in place. The BOM and the line endings of the original SHALL be kept. If any step fails, the files already replaced SHALL be restored to their old content, a new path SHALL be removed, an old path SHALL be restored, and the temp files removed. If a restore is impossible, the message SHALL name that file. A rename moves no file; `lsp_move_file` uses the same write.
+Each file SHALL be written to a temp file in its own directory (for a moved file, the directory of its new path) and renamed over the original or onto the new path, keeping its file mode. A moved file's old path SHALL be removed only after every file is in place. The BOM and the line endings of the original SHALL be kept. If any step fails, the files already replaced SHALL be restored to their old content, a new path SHALL be removed, an old path SHALL be restored, and the temp files removed. If a restore is impossible, the message SHALL name that file. A rename moves no file; `mv` uses the same write.
 
 #### Scenario: Write failure
 - **WHEN** the replace of the second file fails
@@ -81,7 +81,7 @@ Each file SHALL be written to a temp file in its own directory (for a moved file
 - **THEN** after the rename it still has both, and only the symbol text changed
 
 ### Requirement: Text mentions not renamed
-After the edit is planned, `lsp_rename` (applied or `dryRun`) SHALL scan the source files that the provider claims, outside its ignored directories and up to the 8 MB file size limit of `groot grep`, for the old name as a whole word, and SHALL list each line that holds a match at a place the rename does not edit. The scan SHALL be a plain text scan with no new dependency and SHALL use the same whole-word rule as the dependents step. It SHALL run on the text before the write and SHALL be language-neutral: the tool SHALL NOT classify the mentions. The list SHALL come after the `(old name kept ...)` line and before the notes, as a header line `text mentions not renamed (N lines in M files):` and then one line per mention, `<path>:<line>: <source line>`; lines in files that the rename also edits SHALL come first, then lines in other files, each group in path then line order; the source line trimmed and cut at 100 characters with `…`, with the cut window keeping the first match of the name in view. At most 10 mention lines SHALL be shown; a cut SHALL say `+N more in M files`. Nothing SHALL be printed when there is no mention. A file over the limit SHALL be named in a note, `(not scanned for text mentions, over 8 MB: <files>)`. A cancelled call SHALL NOT change the rename result; for a file that cannot be read see "Files that cannot be read".
+After the edit is planned, `rename` (applied or `dryRun`) SHALL scan the source files that the provider claims, outside its ignored directories and up to the 8 MB file size limit of `groot grep`, for the old name as a whole word, and SHALL list each line that holds a match at a place the rename does not edit. The scan SHALL be a plain text scan with no new dependency and SHALL use the same whole-word rule as the dependents step. It SHALL run on the text before the write and SHALL be language-neutral: the tool SHALL NOT classify the mentions. The list SHALL come after the `(old name kept ...)` line and before the notes, as a header line `text mentions not renamed (N lines in M files):` and then one line per mention, `<path>:<line>: <source line>`; lines in files that the rename also edits SHALL come first, then lines in other files, each group in path then line order; the source line trimmed and cut at 100 characters with `…`, with the cut window keeping the first match of the name in view. At most 10 mention lines SHALL be shown; a cut SHALL say `+N more in M files`. Nothing SHALL be printed when there is no mention. A file over the limit SHALL be named in a note, `(not scanned for text mentions, over 8 MB: <files>)`. A cancelled call SHALL NOT change the rename result; for a file that cannot be read see "Files that cannot be read".
 
 #### Scenario: Comment and test title left
 - **WHEN** a rename leaves the old name in a comment and in a test title
@@ -108,7 +108,7 @@ After the edit is planned, `lsp_rename` (applied or `dryRun`) SHALL scan the sou
 - **THEN** the same list is printed and no file is written
 
 ### Requirement: Text mentions in files no server reads
-`lsp_rename` (applied or `dryRun`) SHALL add the note of read-tools "Text mentions in files no server reads" for the old name, scanned on the text before the write, with the wording `(also <N> text mentions in <M> <exts> files, not checked, not renamed)`, after the `text mentions not renamed` block and before the other notes. It SHALL NOT edit those files and SHALL NOT refuse because of them. For a local (see read-tools), judged at the declaration that the rename edits, there SHALL be no note.
+`rename` (applied or `dryRun`) SHALL add the note of read-tools "Text mentions in files no server reads" for the old name, scanned on the text before the write, with the wording `(also <N> text mentions in <M> <exts> files, not checked, not renamed)`, after the `text mentions not renamed` block and before the other notes. It SHALL NOT edit those files and SHALL NOT refuse because of them. For a local (see read-tools), judged at the declaration that the rename edits, there SHALL be no note.
 
 #### Scenario: Dry run in an Astro project
 - **WHEN** `groot rename formatDate formatDay --dry-run` runs and 3 lines of 2 `.astro` files name `formatDate`
@@ -223,7 +223,7 @@ A file that counts as source (see ts-provider "Source in build folders") SHALL b
 - **THEN** the rename is refused and names the file
 
 ### Requirement: Edit of a file that the server read itself
-Most files of an edit are first read by the server, and by groot only after the edit was computed. When the change time of such a file (`ctime`: a program that sets the old `mtime` back does not hide the write) is later than the start of the server, `lsp_rename` and `lsp_move_file` SHALL abort with nothing written and `<path> changed while the edit was computed (run the command again)`: the positions of the edit may belong to the older text. A file time in the future SHALL NOT count.
+Most files of an edit are first read by the server, and by groot only after the edit was computed. When the change time of such a file (`ctime`: a program that sets the old `mtime` back does not hide the write) is later than the start of the server, `rename` and `mv` SHALL abort with nothing written and `<path> changed while the edit was computed (run the command again)`: the positions of the edit may belong to the older text. A file time in the future SHALL NOT count.
 
 #### Scenario: New line above an import during a move
 - **WHEN** another process adds a line at the top of an importer after the server computed the edit of `groot mv` and before groot reads that file

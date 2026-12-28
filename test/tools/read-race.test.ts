@@ -73,8 +73,8 @@ const TOTAL = { file: "packages/core/src/index.ts", line: 1, symbol: "computeTot
 for (const engine of ["tsgo", "ts-ls"] as const)
   describe(`a read (${engine}) and a change by another process`, () => {
     for (const [tool, method] of [
-      ["lsp_references", REFERENCES],
-      ["symbol_brief", REFERENCES],
+      ["refs", REFERENCES],
+      ["brief", REFERENCES],
     ] as const)
       test(`${tool}: the asked file gets a line at the top`, async () => {
         const result = await race(
@@ -93,7 +93,7 @@ for (const engine of ["tsgo", "ts-ls"] as const)
 
     test("the asked file changes below the asked line: still an answer", async () => {
       const edit = (dir: string) => writeFileSync(join(dir, "src/index.ts"), "\n", { flag: "a" });
-      const result = await race(engine, "single", REFERENCES, edit, "lsp_references", {
+      const result = await race(engine, "single", REFERENCES, edit, "refs", {
         file: "src/index.ts",
         line: 3,
         symbol: "add",
@@ -103,23 +103,15 @@ for (const engine of ["tsgo", "ts-ls"] as const)
 
     test("a byte order mark in an open file is no change", async () => {
       const args = { file: "src/index.ts", line: 3, symbol: "add" };
-      const plain = await race(engine, "single", REFERENCES, () => {}, "lsp_references", args);
-      const marked = await race(
-        engine,
-        "single",
-        REFERENCES,
-        () => {},
-        "lsp_references",
-        args,
-        "\uFEFF",
-      );
+      const plain = await race(engine, "single", REFERENCES, () => {}, "refs", args);
+      const marked = await race(engine, "single", REFERENCES, () => {}, "refs", args, "\uFEFF");
       expect(marked).toEqual(plain);
     });
 
     test("a file that groot opened is deleted: the other files are listed", async () => {
       const gone = "packages/app-a/src/index.ts";
       const remove = (dir: string) => rmSync(join(dir, gone));
-      const result = await race(engine, "monorepo", REFERENCES, remove, "lsp_references", TOTAL);
+      const result = await race(engine, "monorepo", REFERENCES, remove, "refs", TOTAL);
       expect(result.isError).toBeUndefined();
       expect(result.text).toContain("packages/app-b/src/index.ts");
     });
@@ -127,13 +119,13 @@ for (const engine of ["tsgo", "ts-ls"] as const)
     test("refs --tests: an open test file gets lines at the top", async () => {
       const rel = "packages/app-b/src/index.test.ts";
       const args = { ...TOTAL, tests: true };
-      const before = await race(engine, "monorepo", REFERENCES, () => {}, "lsp_references", args);
+      const before = await race(engine, "monorepo", REFERENCES, () => {}, "refs", args);
       const after = await race(
         engine,
         "monorepo",
         REFERENCES,
         prepend(rel, "// new\n".repeat(20)),
-        "lsp_references",
+        "refs",
         args,
       );
       const shifted = before.text.replace(/\b(\d+)(?=[-:]\d)|(?<=\d-)(\d+)/g, (n) => `${+n + 20}`);

@@ -126,25 +126,25 @@ async function plain(tool: string, args: Record<string, unknown>): Promise<strin
 describe("extra servers: merged answers", () => {
   test("def lists the places of both servers, labelled, with the CSS rule as body", async () => {
     const s = setup("ok");
-    const r = await s.run("lsp_definition", at("a.fake", { body: true }));
+    const r = await s.run("def", at("a.fake", { body: true }));
     expect(r.isError).toBeUndefined();
     expectGolden("extra-def-merged", r.text);
   });
 
   test("def without body prints the source line of the CSS place", async () => {
     const s = setup("ok");
-    expectGolden("extra-def-merged-no-body", (await s.run("lsp_definition", at())).text);
+    expectGolden("extra-def-merged-no-body", (await s.run("def", at())).text);
   });
 
   test("hover prints each text under its server", async () => {
     const s = setup("ok");
-    expectGolden("extra-hover-merged", (await s.run("lsp_hover", at())).text);
+    expectGolden("extra-hover-merged", (await s.run("hover", at())).text);
   });
 
   test("the first call asks it right after initialize: no wait, no loading note", async () => {
     // It sends neither progress nor diagnostics, so any readiness wait would end in the note.
     const s = setup("ok");
-    const r = await s.run("lsp_hover", at());
+    const r = await s.run("hover", at());
     expect(r.text).toContain("fake-extra");
     expect(r.text).not.toContain("still loading");
     expect(s.methods().slice(0, 2)).toEqual(["initialize", "initialized"]);
@@ -152,10 +152,10 @@ describe("extra servers: merged answers", () => {
 
   test("an empty answer of the extra server leaves the output as it is", async () => {
     const s = setup("empty");
-    const def = (await s.run("lsp_definition", at())).text;
-    const hover = (await s.run("lsp_hover", at())).text;
-    expect(def).toBe(await plain("lsp_definition", at()));
-    expect(hover).toBe(await plain("lsp_hover", at()));
+    const def = (await s.run("def", at())).text;
+    const hover = (await s.run("hover", at())).text;
+    expect(def).toBe(await plain("def", at()));
+    expect(hover).toBe(await plain("hover", at()));
     expect(def).not.toContain("[");
   });
 });
@@ -163,41 +163,41 @@ describe("extra servers: merged answers", () => {
 describe("extra servers: when they are asked", () => {
   test("not installed: same answer, no note, nothing started", async () => {
     const s = setup("ok", { install: false });
-    expect((await s.run("lsp_definition", at())).text).toBe(await plain("lsp_definition", at()));
+    expect((await s.run("def", at())).text).toBe(await plain("def", at()));
   });
 
   test("a file without the signal starts nothing", async () => {
     const s = setup("ok");
-    await s.run("lsp_definition", at("b.fake"));
+    await s.run("def", at("b.fake"));
     expect(s.pids()).toEqual([]);
   });
 
   test("a call without a place given starts nothing", async () => {
     const s = setup("ok");
-    await s.run("lsp_definition", at("a.fake", { extra: false }));
-    await s.run("lsp_hover", at("a.fake", { extra: false }));
+    await s.run("def", at("a.fake", { extra: false }));
+    await s.run("hover", at("a.fake", { extra: false }));
     expect(s.pids()).toEqual([]);
   });
 
   test("def --type and impl do not ask it", async () => {
     const s = setup("ok");
-    await s.run("lsp_definition", at("a.fake", { kind: "type" }));
+    await s.run("def", at("a.fake", { kind: "type" }));
     expect(s.pids()).toEqual([]);
   });
 
   test("a request the server does not declare is not sent", async () => {
     const s = setup("no-hover");
-    const r = await s.run("lsp_hover", at());
-    expect(r.text).toBe(await plain("lsp_hover", at()));
+    const r = await s.run("hover", at());
+    expect(r.text).toBe(await plain("hover", at()));
     expect(s.pids().length).toBe(1);
     expect(s.methods()).not.toContain("textDocument/hover");
   });
 
   test("off: nothing is started, status says off", async () => {
     const s = setup("ok", { core: { extraServersOff: true } });
-    expect((await s.run("lsp_definition", at())).text).toBe(await plain("lsp_definition", at()));
+    expect((await s.run("def", at())).text).toBe(await plain("def", at()));
     expect(s.pids()).toEqual([]);
-    const status = (await s.run("groot_status", {})).text;
+    const status = (await s.run("status", {})).text;
     expect(status).toContain("Fake Extra (extra server, off: GROOT_EXTRA_SERVERS=off)");
   });
 });
@@ -205,7 +205,7 @@ describe("extra servers: when they are asked", () => {
 describe("extra servers: deadline, kill, failure", () => {
   test("a server that never answers is killed at the deadline, the answer comes with a note", async () => {
     const s = setup("no-answer");
-    const r = await s.miss("lsp_definition", "textDocument/definition");
+    const r = await s.miss("def", "textDocument/definition");
     expect(r.text).toContain("→ a.fake:1:1");
     expect(r.text).not.toContain("[fake");
     expect(r.text).toContain("(fake-extra did not answer in 77 s: its answer is not included)");
@@ -213,29 +213,29 @@ describe("extra servers: deadline, kill, failure", () => {
     await s.allGone();
     expect(s.methods()).not.toContain("shutdown");
     // The next name starts a new process.
-    await s.miss("lsp_definition", "textDocument/definition");
+    await s.miss("def", "textDocument/definition");
     expect(s.pids()).toHaveLength(2);
   });
 
   test("two misses in a row: the command asks it no more, with one note", async () => {
     const s = setup("no-answer");
-    const first = (await s.miss("lsp_definition", "textDocument/definition")).text;
+    const first = (await s.miss("def", "textDocument/definition")).text;
     expect(first).toContain("(fake-extra did not answer in 77 s: its answer is not included)");
-    const second = (await s.miss("lsp_hover", "textDocument/hover")).text;
+    const second = (await s.miss("hover", "textDocument/hover")).text;
     expect(second).toContain(
       "(fake-extra did not answer in 77 s, 2 times in a row: its answer is not included, and this command does not ask it again)",
     );
     expect(s.pids()).toHaveLength(2);
     await s.allGone();
     // Names 3 to 10: no new process, no note, the plain answer.
-    const want = await plain("lsp_definition", at());
-    for (let i = 3; i <= 10; i++) expect((await s.run("lsp_definition", at())).text).toBe(want);
+    const want = await plain("def", at());
+    for (let i = 3; i <= 10; i++) expect((await s.run("def", at())).text).toBe(want);
     expect(s.pids()).toHaveLength(2);
   });
 
   test("a server that never answers initialize is killed at the deadline", async () => {
     const s = setup("no-init");
-    const r = await s.miss("lsp_hover", "initialize");
+    const r = await s.miss("hover", "initialize");
     expect(r.text).toContain("fake hover");
     expect(r.text).toContain("(fake-extra did not answer in 77 s: its answer is not included)");
     await s.allGone();
@@ -243,20 +243,20 @@ describe("extra servers: deadline, kill, failure", () => {
 
   test("a slow answer within the deadline is merged", async () => {
     const s = setup("delay:100");
-    expect((await s.run("lsp_definition", at())).text).toContain("[fake-extra]");
+    expect((await s.run("def", at())).text).toContain("[fake-extra]");
   });
 
   test("a server that exits at start gives a failed note, with no wait for the deadline", async () => {
     const s = setup("exit");
     // The deadline never passes here, so an answer means that nothing waited for it.
-    const r = await s.run("lsp_definition", at());
+    const r = await s.run("def", at());
     expect(r.text).toContain("→ a.fake:1:1");
     expect(r.text).toMatch(/\(fake-extra failed: .+; its answer is not included\)/);
   });
 
   test("dispose leaves no process of the extra server", async () => {
     const s = setup("ok");
-    await s.run("lsp_definition", at());
+    await s.run("def", at());
     const [pid] = s.pids();
     expect(pidAlive(pid)).toBe(true);
     await s.dispose();
@@ -267,11 +267,11 @@ describe("extra servers: deadline, kill, failure", () => {
 describe("extra servers: status", () => {
   test("found and not found", async () => {
     const found = setup("ok");
-    const a = (await found.run("groot_status", {})).text;
+    const a = (await found.run("status", {})).text;
     expect(a).toContain("Fake Extra (extra server: def and hover at a place)");
     expect(a).toContain("  fake-extra  found · project · node_modules/.bin/fake-extra");
     const missing = setup("ok", { install: false });
-    const b = (await missing.run("groot_status", {})).text;
+    const b = (await missing.run("status", {})).text;
     expect(b).toContain(
       "  fake-extra  not found · checked node_modules/.bin, PATH · get it: npm i -D fake-extra",
     );
@@ -288,7 +288,7 @@ describe("extra servers: boot", () => {
     };
     const { core } = bootCore(runtime, env.logger);
     cleanups.push(() => core.dispose());
-    const status = (await core.run("groot_status", {}, { root: env.root })).text;
+    const status = (await core.run("status", {}, { root: env.root })).text;
     expect(status).toContain("CSS Modules (extra server, off: GROOT_EXTRA_SERVERS=off)");
   });
 });

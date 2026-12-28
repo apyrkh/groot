@@ -153,12 +153,12 @@ describe("flags", () => {
     expect(calls).toEqual([]);
   });
 
-  test("--offset and --limit go to lsp_references; the paging hint works as a flag", async () => {
+  test("--offset and --limit go to refs; the paging hint works as a flag", async () => {
     const { sh, calls } = fake(["/w/src/a.ts"]);
     expect((await sh("refs", "a", "src/a.ts:3", "--offset=30", "--limit", "10")).code).toBe(0);
     expect(calls).toEqual([
       {
-        tool: "lsp_references",
+        tool: "refs",
         args: { file: "/w/src/a.ts", line: 3, symbol: "a", offset: 30, limit: 10 },
       },
     ]);
@@ -181,21 +181,19 @@ describe("flags", () => {
     await sh("mv", "src/a.ts", "src/b.ts");
     expect(calls.map((c) => (c.args as { dryRun: boolean }).dryRun)).toEqual([true, true, false]);
     expect(calls[1]).toEqual({
-      tool: "lsp_move_file",
+      tool: "mv",
       args: { file: "/w/src/a.ts", newPath: "/w/src/b.ts", dryRun: true },
     });
   });
 });
 
 describe("files of check", () => {
-  test("any number of files: 21, or 60 from a shell glob, all go to lsp_diagnostics", async () => {
+  test("any number of files: 21, or 60 from a shell glob, all go to check", async () => {
     for (const n of [21, 60]) {
       const files = Array.from({ length: n }, (_, i) => `f${i}.ts`);
       const { sh, calls } = fake(files.map((f) => `/w/${f}`));
       expect((await sh("check", ...files)).code).toBe(0);
-      expect(calls).toEqual([
-        { tool: "lsp_diagnostics", args: { files: files.map((f) => `/w/${f}`) } },
-      ]);
+      expect(calls).toEqual([{ tool: "check", args: { files: files.map((f) => `/w/${f}`) } }]);
     }
   });
 });
@@ -236,13 +234,13 @@ describe("the ports of the MCP-only capabilities", () => {
     await sh("refs", "a", "src/a.ts:3", "--no-snippets");
     await sh("check", "src/a.ts", "b.ts", "--severity", "error");
     expect(calls).toEqual([
-      { tool: "lsp_hover", args: { ...at, extra: true } },
-      { tool: "symbol_brief", args: { ...at, body: true } },
-      { tool: "lsp_definition", args: { ...at, kind: "implementation", offset: 20 } },
-      { tool: "lsp_definition", args: { ...at, body: true, kind: "type", offset: 5 } },
-      { tool: "lsp_references", args: { ...at, snippets: true, includeDeclaration: true } },
-      { tool: "lsp_references", args: { ...at, snippets: false } },
-      { tool: "lsp_diagnostics", args: { files: ["/w/src/a.ts", "/w/b.ts"], severity: "error" } },
+      { tool: "hover", args: { ...at, extra: true } },
+      { tool: "brief", args: { ...at, body: true } },
+      { tool: "def", args: { ...at, kind: "implementation", offset: 20 } },
+      { tool: "def", args: { ...at, body: true, kind: "type", offset: 5 } },
+      { tool: "refs", args: { ...at, snippets: true, includeDeclaration: true } },
+      { tool: "refs", args: { ...at, snippets: false } },
+      { tool: "check", args: { files: ["/w/src/a.ts", "/w/b.ts"], severity: "error" } },
     ]);
   });
 
@@ -353,7 +351,7 @@ groot refs '$state' 'my lib/a.ts:3'   # $state
     const out = await sh("rename", "A.run", "go", "src/x.ts");
     expect(out.code).toBe(1);
     expect(out.stderr).toBe('no declaration or use of "A.run" in src/x.ts; give src/x.ts:<line>');
-    expect(calls.map((c) => c.tool)).toEqual(["lsp_workspace_symbol"]);
+    expect(calls.map((c) => c.tool)).toEqual(["symbols"]);
   });
 });
 

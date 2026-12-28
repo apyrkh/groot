@@ -74,7 +74,7 @@ function nameFromPrepare(prep: PrepareResult, text: string): string | undefined 
 }
 
 export const renameTool: ToolSpec = {
-  name: "lsp_rename",
+  name: "rename",
   args: [...positionArgs, ...renameArgs],
   async run(ctx, args) {
     const newName = args.newName as string;

@@ -91,7 +91,7 @@ export const fileArg: ArgSpec = {
   required: true,
 };
 
-/** `body` of `lsp_definition` and `symbol_brief`: the definition's source. */
+/** `body` of `def` and `brief`: the definition's source. */
 export const bodyArg: ArgSpec = {
   name: "body",
   type: "boolean",

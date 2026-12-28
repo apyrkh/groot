@@ -91,7 +91,7 @@ async function interfaceMembers(
 }
 
 export const hoverTool: ToolSpec = {
-  name: "lsp_hover",
+  name: "hover",
   args: [...positionArgs, extraArg],
   async run(ctx, args) {
     const found = await locate(ctx, args, args.extra === true ? "hover" : undefined);

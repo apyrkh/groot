@@ -39,36 +39,27 @@ describe("not searched notes", () => {
       ["097", "098", "099", "100", "101"].map((n) => `test/sub/m${n}.test.ts`),
     );
     expect(u.more).toBe(0);
-    expect(u.way).toEqual({ kind: "text" });
+    expect(u.asText).toBe(true);
   });
 
-  // The recorded outputs have ways on that groot no longer prints.
-  test("repeat 1 call (recorded outputs)", () => {
-    const u = parseUnsearched(
-      "not searched: t/a.test.ts — 1 mention\n(repeat the command to load them, 1 more call; or search these files as text)",
-    );
-    expect(u.files).toEqual(["t/a.test.ts"]);
-    expect(u.way).toEqual({ kind: "repeat", calls: 1 });
-  });
-
-  test("+N more not searched, repeat 2 calls", () => {
+  test("an older way-on line still says to search as text (recorded outputs)", () => {
     const files = Array.from({ length: 5 }, (_, i) => `not searched: t/m${i}.test.ts — 2 mentions`);
     const u = parseUnsearched(
       `${files.join("\n")}\n(+9 more not searched; repeat the command to load them, 2 more calls; or search these files as text)`,
     );
     expect(u.files).toHaveLength(5);
     expect(u.more).toBe(9);
-    expect(u.way).toEqual({ kind: "repeat", calls: 2 });
+    expect(u.asText).toBe(true);
   });
 
   test("search as text", () => {
     const u = parseUnsearched(unsearchedNotes([{ path: "t/a.test.ts", mentions: 1 }]).join("\n"));
     expect(u.files).toEqual(["t/a.test.ts"]);
-    expect(u.way).toEqual({ kind: "text" });
+    expect(u.asText).toBe(true);
   });
 
-  test("no note, and other notes, give no way", () => {
-    expect(parseUnsearched("x: 1 ref in 1 file\n(resolved at line 4)").way).toBeUndefined();
+  test("no note, and other notes, give no way on", () => {
+    expect(parseUnsearched("x: 1 ref in 1 file\n(resolved at line 4)").asText).toBe(false);
   });
 
   test("a note line with no way-on line fails", () => {
@@ -84,7 +75,7 @@ describe("answer parsers on recorded outputs", () => {
       ["packages/app-b/src/index.test.ts", 2],
       ["packages/app-b/src/index.ts", 2],
     ]);
-    expect(a.unsearched.way).toBeUndefined();
+    expect(a.unsearched.asText).toBe(false);
   });
 
   test("task 8: compact form with enclosing names, one page of 100", () => {
@@ -233,33 +224,19 @@ test("rgFiles reads paths from rg -n output", () => {
 });
 
 describe("nextStep", () => {
-  const u = (way: Parameters<typeof nextStep>[0]["way"], files: string[] = [], more = 0) => ({
-    files,
-    more,
-    way,
-  });
+  const u = (asText: boolean, files: string[] = [], more = 0) => ({ files, more, asText });
   test("stops with no way-on line", () => {
-    expect(nextStep(u(undefined), undefined)).toEqual({ do: "stop" });
-  });
-  test("repeats up to the named number of calls, then stops", () => {
-    const n = u({ kind: "repeat", calls: 2 });
-    expect(nextStep(n, undefined)).toEqual({ do: "repeat", left: 1 });
-    expect(nextStep(n, 1)).toEqual({ do: "repeat", left: 0 });
-    expect(nextStep(n, 0)).toEqual({ do: "stop" });
+    expect(nextStep(u(false))).toEqual({ do: "stop" });
   });
   test("runs rg over the named files", () => {
-    expect(nextStep(u({ kind: "text" }, ["a.ts", "b.ts"]), undefined)).toEqual({
+    expect(nextStep(u(true, ["a.ts", "b.ts"]))).toEqual({
       do: "rg",
       paths: ["a.ts", "b.ts"],
       wide: false,
     });
   });
   test("runs rg over the workspace when some files are not named", () => {
-    expect(nextStep(u({ kind: "text" }, ["a.ts"], 3), undefined)).toEqual({
-      do: "rg",
-      paths: ["."],
-      wide: true,
-    });
+    expect(nextStep(u(true, ["a.ts"], 3))).toEqual({ do: "rg", paths: ["."], wide: true });
   });
 });
 

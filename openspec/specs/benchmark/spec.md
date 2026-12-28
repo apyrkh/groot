@@ -13,10 +13,10 @@ Each benchmark task SHALL hold one or more named flows. Every task SHALL have a 
 - **THEN** every task in the results JSON has a `groot` and a `baseline` flow, each with its steps, tokens, requests and turns
 
 ### Requirement: Requests and turns
-For each flow the benchmark SHALL report `requests`, the number of steps, and `turns`, the highest turn number. A step SHALL start a new turn only when its input depends on an earlier output (a position or file list from `rg`, a total from a page header, a file that an Edit must have read first). Steps that do not depend on each other SHALL share a turn. Every page of a paged answer and every repeat call SHALL count as a request. The benchmark SHALL print requests and turns per side for every task, and totals per side for the C7 task set (tasks 1-26) and for all tasks.
+For each flow the benchmark SHALL report `requests`, the number of steps, and `turns`, the highest turn number. A step SHALL start a new turn only when its input depends on an earlier output (a position or file list from `rg`, a total from a page header, a file that an Edit must have read first). Steps that do not depend on each other SHALL share a turn. Every page of a paged answer SHALL count as a request. The benchmark SHALL print requests and turns per side for every task, and totals per side for the C7 task set (tasks 1-26) and for all tasks.
 
 #### Scenario: Paged references
-- **WHEN** a references answer says `(showing 1-30)` of 69 refs
+- **WHEN** a references answer says `(showing 1-100)` of 269 refs
 - **THEN** the groot flow has 3 requests in 2 turns: the first page, then the other two pages together
 
 #### Scenario: Rename baseline
@@ -24,11 +24,11 @@ For each flow the benchmark SHALL report `requests`, the number of steps, and `t
 - **THEN** its flow has 9 requests in 3 turns: one `rg`, 4 Reads together, then 4 Edits together
 
 ### Requirement: groot flow follows the answer
-The `groot` flow SHALL do what the answer tells the agent to do to reach a full answer. It SHALL page until all results are shown. When the answer ends with `not searched:` lines and says to repeat the call, the flow SHALL repeat it up to the number of calls the answer names. When the answer says to search those files as text, the flow SHALL add one `rg -w` step over them. These steps SHALL count in tokens, requests and turns.
+The `groot` flow SHALL do what the answer tells the agent to do to reach a full answer. It SHALL page until all results are shown. When the answer says to search files as text, the flow SHALL add one `rg -w` step over them. These steps SHALL count in tokens, requests and turns.
 
 #### Scenario: Not-searched note
-- **WHEN** a references answer ends with `not searched:` lines and says one more call loads the rest
-- **THEN** the groot flow makes that call, and the task shows one more request and one more turn
+- **WHEN** a references answer ends with `not searched:` lines
+- **THEN** the groot flow adds one `rg -w` step over these files, and the task shows one more request and one more turn
 
 ### Requirement: Completeness against rg
 For each task whose answer is a set of places (references and rename), the benchmark SHALL compute an oracle file set with `rg -w <name>` over the whole workspace, limited to the task's file globs and to files that `rg` does not ignore. It SHALL sort each oracle file into one class:
@@ -72,9 +72,9 @@ The token numbers of the tasks SHALL be measured again on the command API and co
 ### Requirement: One-call tasks
 The benchmark SHALL include tasks for the one-call options, on the pinned hono clone:
 
-- 33: body of `compose` from its call site in `src/hono-base.ts` (`lsp_definition` with `body`);
-- 34: body and users of `mergePath` in `src/utils/url.ts` (`symbol_brief` with `body`);
-- 37: the functions that use `mergePath` (`lsp_references`).
+- 33: body of `compose` from its call site in `src/hono-base.ts` (`def` with `body`);
+- 34: body and users of `mergePath` in `src/utils/url.ts` (`brief` with `body`);
+- 37: the functions that use `mergePath` (`refs`).
 
 Tasks 33-34 SHALL have a `groot-before` flow with the calls the agent needs without this change (the same groot call without `body`, plus a Read of the body's lines). Their baseline SHALL be `rg -n -w` and a Read by the bench's read rule. The baseline of task 37 SHALL be `git grep -n -p -w <name>`, which prints the enclosing function line of each hit. The tokens of these tasks SHALL be summed in a new summary key only. The stored rows of the removed click tasks 35 and 38 stay in the results as history.
 
@@ -287,7 +287,7 @@ A list SHALL be found by the text of the shell answer (`N matches for "<name>"; 
 - **THEN** no path, prompt or command text appears in the output
 
 ### Requirement: Usage scan project filter
-`--project <text>` SHALL select the project folders whose name contains the text. The filters `groot` and `groot-mcp` SHALL select the folders whose name ends in `-groot` or `-groot-mcp` (the repository is renamed during D11), and no other folder, such as one that ends in `-groot-foo`.
+`--project <text>` SHALL select the project folders whose name contains the text. The filters `groot` and `groot-mcp` SHALL select the folders whose name ends in `-groot` or `-groot-mcp` (the repository was renamed in D11), and no other folder, such as one that ends in `-groot-foo`.
 
 #### Scenario: Both folder keys
 - **WHEN** the root holds `-a-b-groot-mcp` and `-a-b-groot` and `--project groot-mcp` is given
@@ -296,3 +296,10 @@ A list SHALL be found by the text of the shell answer (`N matches for "<name>"; 
 #### Scenario: An unrelated folder
 - **WHEN** the root holds `-a-b-groot-foo` and `--project groot` is given
 - **THEN** that folder is not scanned
+
+### Requirement: Pinned clones
+The clones that the benchmark reads SHALL be in `bench/.cache/`, which git ignores. `bench/README.md` SHALL give the repository, the commit and the setup commands of each clone. A script that finds no clone SHALL name that file.
+
+#### Scenario: Clone missing
+- **WHEN** `bun bench/tokens.ts` runs with no hono clone
+- **THEN** its tasks are skipped with one line that points to `bench/README.md`

@@ -112,6 +112,12 @@ describe("imports in src/", () => {
     expect(cycles(imports)).toEqual([]);
   });
 
+  // The files of the shell share types; a cycle of them hides which file owns what.
+  test("no cycle in shell/, also of types", () => {
+    const shell = imports.filter((i) => partOf(i.from) === "shell" && partOf(i.to) === "shell");
+    expect(cycles(shell.map((i) => ({ ...i, type: false })))).toEqual([]);
+  });
+
   test("the table has no entry that nothing uses", () => {
     const unused = Object.entries(ALLOWED).flatMap(([part, { values, types }]) => {
       const used = (to: string, type: boolean) =>

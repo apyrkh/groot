@@ -1,19 +1,19 @@
 # file-move Specification
 
 ## Purpose
-`lsp_move_file`: move or rename one source file and update every import the language server knows of, applied to disk with the same safety rules as `lsp_rename`.
+`mv`: move or rename one source file and update every import the language server knows of, applied to disk with the same safety rules as `rename`.
 
 ## Requirements
 
 ### Requirement: Input
-`lsp_move_file` SHALL take `file` (the file to move, absolute or relative to the root), `newPath` (its new path, absolute or relative to the root) and `dryRun` (default false). Before anything is sent to the server, the tool SHALL refuse with an input error and no write when:
+`mv` SHALL take `file` (the file to move, absolute or relative to the root), `newPath` (its new path, absolute or relative to the root) and `dryRun` (default false). Before anything is sent to the server, the tool SHALL refuse with an input error and no write when:
 - `file` is not an existing file, or is a folder (folder moves are not supported);
 - `file` is a symbolic link (the write would move its target);
 - a folder of `newPath` is an existing file;
 - the real folder of `file` is outside the workspace root (`the source is outside the workspace root: <path>`), `newPath` is outside it (`the target is outside the workspace root: <path>`), or either is under `.git` or an ignored directory of the provider;
 - `newPath` equals `file`, or already exists;
 - the provider of `file` does not claim `newPath` (the new name keeps a source extension of the same language);
-- the move changes only the letter case of an existing path (the same two-step advice as `lsp_rename`).
+- the move changes only the letter case of an existing path (the same two-step advice as `rename`).
 
 #### Scenario: Folder
 - **WHEN** `file` is a folder
@@ -28,7 +28,7 @@
 - **THEN** the result is an input error, and nothing is sent to the server
 
 ### Requirement: Edit request and checks
-The tool SHALL open the dependent projects of the file and wait for readiness the same way `lsp_rename` does, using the old file name without extension as the name to look for. It SHALL repeat that step in the same call while the last round opened files and projects are still unloaded (more than 100), so a normal move needs one call; it SHALL stop when no round opens a file or the open-file limit is reached. Files in projects that are still not loaded then SHALL make a real move refuse and a `dryRun` list them as `not searched:`, as in `lsp_rename`. It SHALL then send `workspace/willRenameFiles` with the one old and new URI. A `null` answer or an edit with no text edits SHALL mean "no import to update"; but when a real move gets no edit while the text mentions scan finds lines outside the moved file that still name the old path, the tool SHALL write nothing and return an error that lists those lines, which the server does not see as imports (a `dryRun` shows them as usual). The edit SHALL pass the same checks as an `lsp_rename` edit (root, ignored directories, overlaps, `documentChanges` wins over `changes`), and any file operation in it (create, rename, delete) SHALL refuse the whole move. Text edits of the moved file MAY name its old or its new path; both SHALL apply to its content. Unlike `lsp_rename`, an edit SHALL NOT have to replace one identifier: import paths change in many forms.
+The tool SHALL open the dependent projects of the file and wait for readiness the same way `rename` does, using the old file name without extension as the name to look for. It SHALL repeat that step in the same call while the last round opened files and projects are still unloaded (more than 100), so a normal move needs one call; it SHALL stop when no round opens a file or the open-file limit is reached. Files in projects that are still not loaded then SHALL make a real move refuse and a `dryRun` list them as `not searched:`, as in `rename`. It SHALL then send `workspace/willRenameFiles` with the one old and new URI. A `null` answer or an edit with no text edits SHALL mean "no import to update"; but when a real move gets no edit while the text mentions scan finds lines outside the moved file that still name the old path, the tool SHALL write nothing and return an error that lists those lines, which the server does not see as imports (a `dryRun` shows them as usual). The edit SHALL pass the same checks as a `rename` edit (root, ignored directories, overlaps, `documentChanges` wins over `changes`), and any file operation in it (create, rename, delete) SHALL refuse the whole move. Text edits of the moved file MAY name its old or its new path; both SHALL apply to its content. Unlike `rename`, an edit SHALL NOT have to replace one identifier: import paths change in many forms.
 
 #### Scenario: Importers updated
 - **WHEN** `src/util/math.ts`, imported as `./util/math` and `../util/math` and re-exported by `src/index.ts`, is moved to `src/lib/sum.ts`
@@ -55,7 +55,7 @@ The tool SHALL open the dependent projects of the file and wait for readiness th
 - **THEN** a real move refuses with the `not started` error that says that they cannot all stay loaded at once
 
 ### Requirement: Write order and rollback
-A real move SHALL create the missing folders of `newPath` and announce them to the server (`workspace/didChangeWatchedFiles`, created) before it asks for the edit, since some servers compute the edit only for a folder they know. Then it SHALL write in this order: check every file against its snapshot (the pre-write guard of `lsp_rename`, the moved file included); write each edited file and the moved file (at `newPath`, with its edits) atomically; remove the old path last. If any step fails, or the move is refused after the folders were made, the files already replaced SHALL be restored, `newPath` and the folders the tool created SHALL be removed (and announced as deleted), the old path SHALL keep its content, and the result SHALL be an error that names the failing file. The old folder SHALL stay, even when it becomes empty. The write phase SHALL NOT be cancellable, as in `lsp_rename`. BOM, line endings and file mode SHALL be kept.
+A real move SHALL create the missing folders of `newPath` and announce them to the server (`workspace/didChangeWatchedFiles`, created) before it asks for the edit, since some servers compute the edit only for a folder they know. Then it SHALL write in this order: check every file against its snapshot (the pre-write guard of `rename`, the moved file included); write each edited file and the moved file (at `newPath`, with its edits) atomically; remove the old path last. If any step fails, or the move is refused after the folders were made, the files already replaced SHALL be restored, `newPath` and the folders the tool created SHALL be removed (and announced as deleted), the old path SHALL keep its content, and the result SHALL be an error that names the failing file. The old folder SHALL stay, even when it becomes empty. The write phase SHALL NOT be cancellable, as in `rename`. BOM, line endings and file mode SHALL be kept.
 
 #### Scenario: Concurrent edit
 - **WHEN** an importer changes on disk after the edit was computed and before the write
@@ -66,7 +66,7 @@ A real move SHALL create the missing folders of `newPath` and announce them to t
 - **THEN** the first importer has its old content, `newPath` and any new folder do not exist, the old file is unchanged, and the result is an error
 
 ### Requirement: Output format
-The output SHALL start with `Moved <old> → <new>: N edit(s) in M file(s) (applied)`, or `Would move <old> → <new>: N edit(s) in M file(s) (dry run, nothing written)` for `dryRun`, with paths relative to the root. One line per edited file SHALL follow, in path order: `<path>: <line>:<col>, ...` with 1-based positions in the text before the move (the old path for the moved file). The caps of `lsp_rename` SHALL apply (30 files, 8 positions per file, each cut says how many are left). With 0 edits, the first line SHALL end in `0 edits (applied)` (or the dry run state) and no file lines follow. The text mentions list and the notes SHALL come last. `dryRun` SHALL write nothing and touch no file. Golden tests SHALL lock the format.
+The output SHALL start with `Moved <old> → <new>: N edit(s) in M file(s) (applied)`, or `Would move <old> → <new>: N edit(s) in M file(s) (dry run, nothing written)` for `dryRun`, with paths relative to the root. One line per edited file SHALL follow, in path order: `<path>: <line>:<col>, ...` with 1-based positions in the text before the move (the old path for the moved file). The caps of `rename` SHALL apply (30 files, 8 positions per file, each cut says how many are left). With 0 edits, the first line SHALL end in `0 edits (applied)` (or the dry run state) and no file lines follow. The text mentions list and the notes SHALL come last. `dryRun` SHALL write nothing and touch no file. Golden tests SHALL lock the format.
 
 #### Scenario: Applied
 - **WHEN** a move with 3 edits in 3 files is applied
@@ -83,7 +83,7 @@ The output SHALL start with `Moved <old> → <new>: N edit(s) in M file(s) (appl
 - **THEN** the first line starts with `Would move`, the file lines are the same as for a real run, and no file, folder or mtime changes
 
 ### Requirement: Error texts name a move
-Errors of `lsp_move_file` SHALL speak of a move, a file or the old path, and SHALL NOT say "rename" or "symbol". This covers the shared edit checks and the write step.
+Errors of `mv` SHALL speak of a move, a file or the old path, and SHALL NOT say "rename" or "symbol". This covers the shared edit checks and the write step.
 
 #### Scenario: Edit in a protected folder
 - **WHEN** the server's edit changes a file under `node_modules`
@@ -94,7 +94,7 @@ Errors of `lsp_move_file` SHALL speak of a move, a file or the old path, and SHA
 - **THEN** the error starts with `move refused, nothing written:` and does not contain the word `rename`
 
 ### Requirement: Edits unrelated to the move
-The engine MAY name text edits it is known to add to a move answer that are not part of the move (`EngineSetup.unrelatedMoveEdit`). The tool SHALL ask it for every edit outside the moved file, with the real path of the edited file and the text the edit replaces, before the path checks. It SHALL NOT apply an edit the engine names, wherever the file is, and SHALL add the note `(N edit(s) in M file(s) not applied: the server also rewrote paths that do not name the moved file)` after the other output, in a real move and in a dry run. A file whose edits are all named SHALL NOT be checked, listed or written. Every edit the engine does not name SHALL pass the checks of "Edit request and checks" as before, so an edit under `node_modules` that the engine does not name still refuses the whole move. Edit paths are real paths, so a workspace package linked into `node_modules` is edited at its real path inside the workspace. An engine without the hook SHALL behave as before. `lsp_rename` SHALL NOT use this rule.
+The engine MAY name text edits it is known to add to a move answer that are not part of the move (`EngineSetup.unrelatedMoveEdit`). The tool SHALL ask it for every edit outside the moved file, with the real path of the edited file and the text the edit replaces, before the path checks. It SHALL NOT apply an edit the engine names, wherever the file is, and SHALL add the note `(N edit(s) in M file(s) not applied: the server also rewrote paths that do not name the moved file)` after the other output, in a real move and in a dry run. A file whose edits are all named SHALL NOT be checked, listed or written. Every edit the engine does not name SHALL pass the checks of "Edit request and checks" as before, so an edit under `node_modules` that the engine does not name still refuses the whole move. Edit paths are real paths, so a workspace package linked into `node_modules` is edited at its real path inside the workspace. An engine without the hook SHALL behave as before. `rename` SHALL NOT use this rule.
 
 #### Scenario: Unrelated edit in a dependency
 - **WHEN** with tsgo, `src/math.ts` moves to `src/lib/math.ts`, two files import it, and a dependency's `node_modules/dep/internal/types.d.mts` has `import("../../../node_modules/undici-types/index.d.ts.mjs")`, which does not resolve
@@ -124,7 +124,7 @@ The engine MAY name text edits it is known to add to a move answer that are not 
 - **THEN** the output has no such note and the same two importer edits
 
 ### Requirement: Text mentions in files no server reads
-`lsp_move_file` (applied or `dryRun`) SHALL add the note of read-tools "Text mentions in files no server reads" for the pattern of "Text mentions not updated" (the old module path; on a pure move also the old name alone in files inside the old folder, as the search after a move with no edits does, since no server edits these files), scanned before the write, with the wording `(also <N> text mentions in <M> <exts> files, not checked, not updated)`, after the `text mentions not updated` block and before the other notes. It SHALL NOT edit those files and SHALL NOT refuse because of them.
+`mv` (applied or `dryRun`) SHALL add the note of read-tools "Text mentions in files no server reads" for the pattern of "Text mentions not updated" (the old module path; on a pure move also the old name alone in files inside the old folder, as the search after a move with no edits does, since no server edits these files), scanned before the write, with the wording `(also <N> text mentions in <M> <exts> files, not checked, not updated)`, after the `text mentions not updated` block and before the other notes. It SHALL NOT edit those files and SHALL NOT refuse because of them.
 
 #### Scenario: Importers in Astro files
 - **WHEN** `src/lib/date.ts` is imported by 2 TS files and 2 `.astro` files, and `groot mv src/lib/date.ts src/util/date.ts --dry-run` runs
@@ -142,7 +142,7 @@ The tool SHALL use the server only when it declared `workspace/willRenameFiles` 
 - **THEN** the result is an error that names the engine and says the move is not supported, and no file changes
 
 ### Requirement: Text mentions not updated (TS)
-After the edit is planned, the tool SHALL scan the files the provider claims, with the scan rules of the `lsp_rename` mentions list (ignored directories, size limit, before the write, no new dependency, language-neutral). It SHALL look for the old module path as a whole word: the old parent folder name and the old file name without extension, joined by `/` or `.` (so `util/math`, `util.mathx`). When the file name without extension changes, it SHALL look for that name alone instead. When the server returned no edit and the name stays the same, it SHALL also look for the old name alone, as a whole word, in files under the old parent folder (that folder and its subfolders): an import path can skip the folder name only from inside it (`./math`, `../math`). A match inside an edit range SHALL be skipped. The list SHALL use the `lsp_rename` format and caps, with the header `text mentions not updated (N lines in M files):`. A file at the root (no parent folder in the root) SHALL use the name alone. Nothing SHALL be printed when there is no mention.
+After the edit is planned, the tool SHALL scan the files the provider claims, with the scan rules of the `rename` mentions list (ignored directories, size limit, before the write, no new dependency, language-neutral). It SHALL look for the old module path as a whole word: the old parent folder name and the old file name without extension, joined by `/` or `.` (so `util/math`, `util.mathx`). When the file name without extension changes, it SHALL look for that name alone instead. When the server returned no edit and the name stays the same, it SHALL also look for the old name alone, as a whole word, in files under the old parent folder (that folder and its subfolders): an import path can skip the folder name only from inside it (`./math`, `../math`). A match inside an edit range SHALL be skipped. The list SHALL use the `rename` format and caps, with the header `text mentions not updated (N lines in M files):`. A file at the root (no parent folder in the root) SHALL use the name alone. Nothing SHALL be printed when there is no mention.
 
 #### Scenario: Comment left
 - **WHEN** `src/app.ts` has the comment `// see util/math for add` and `src/util/math.ts` is moved

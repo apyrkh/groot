@@ -70,16 +70,16 @@ async function golden(call: Call, name: string, tool: string, args: Record<strin
 }
 
 const diag = (call: Call, name: string, files: string[], extra = {}) =>
-  golden(call, name, "lsp_diagnostics", { files, ...extra });
+  golden(call, name, "check", { files, ...extra });
 
 describe("tsgo: read tools", () => {
   test("single: definition, hover, references, drift after an outside edit", async () => {
     const { call, path } = setup("single");
     const add = { file: "src/index.ts", line: 3, symbol: "add" };
-    await golden(call, "tsgo-single-definition", "lsp_definition", add);
-    const hover = await golden(call, "tsgo-single-hover", "lsp_hover", add);
+    await golden(call, "tsgo-single-definition", "def", add);
+    const hover = await golden(call, "tsgo-single-hover", "hover", add);
     expect(hover).toContain("add(a: number, b: number): number");
-    const refs = await golden(call, "tsgo-single-references", "lsp_references", {
+    const refs = await golden(call, "tsgo-single-references", "refs", {
       file: "src/math.ts",
       line: 1,
       symbol: "add",
@@ -87,8 +87,8 @@ describe("tsgo: read tools", () => {
     // Same set from the declaration, a use site and an import line, and the same as ts-ls.
     expect(refs).toContain("add: 4 refs in 2 files\n");
     for (const at of [add, { file: "src/index.ts", line: 1, symbol: "add" }])
-      expect((await call("lsp_references", at)).text).toBe(refs);
-    await golden(call, "tsgo-single-references-decl", "lsp_references", {
+      expect((await call("refs", at)).text).toBe(refs);
+    await golden(call, "tsgo-single-references-decl", "refs", {
       file: "src/math.ts",
       line: 1,
       symbol: "add",
@@ -98,7 +98,7 @@ describe("tsgo: read tools", () => {
     // An edit of an open file that is not the asked one: the stale check asks again.
     const math = path("src/math.ts");
     writeFileSync(math, `// one\n// two\n${readFileSync(math, "utf8")}`);
-    expect((await call("lsp_definition", add)).text).toBe(
+    expect((await call("def", add)).text).toBe(
       "add → src/math.ts:3:17 (lines 3-5)\n  export function add(a: number, b: number): number {",
     );
   });
@@ -106,9 +106,9 @@ describe("tsgo: read tools", () => {
   test("monorepo: definition, hover, cross-package references on a cold server", async () => {
     const { call } = setup("monorepo");
     const use = { file: "packages/app-a/src/index.ts", line: 3, symbol: "computeTotal" };
-    await golden(call, "tsgo-mono-definition", "lsp_definition", use);
-    await golden(call, "tsgo-mono-hover", "lsp_hover", use);
-    const refs = await golden(call, "tsgo-mono-references", "lsp_references", {
+    await golden(call, "tsgo-mono-definition", "def", use);
+    await golden(call, "tsgo-mono-hover", "hover", use);
+    const refs = await golden(call, "tsgo-mono-references", "refs", {
       file: "packages/core/src/index.ts",
       line: 1,
       symbol: "computeTotal",
@@ -116,20 +116,20 @@ describe("tsgo: read tools", () => {
     for (const f of ["app-a/src/index.ts", "app-b/src/index.ts", "app-b/src/index.test.ts"]) {
       expect(refs).toContain(`packages/${f}`);
     }
-    expect((await call("lsp_references", use)).text).toBe(refs);
+    expect((await call("refs", use)).text).toBe(refs);
   });
 });
 
 describe("tsgo: definition kinds", () => {
   test("monorepo: type and implementations in two packages match ts-ls", async () => {
     const { call } = setup("monorepo");
-    await golden(call, "tsgo-mono-definition-type", "lsp_definition", {
+    await golden(call, "tsgo-mono-definition-type", "def", {
       file: "packages/app-a/src/shape.ts",
       line: 9,
       symbol: "unit",
       kind: "type",
     });
-    const impl = await golden(call, "tsgo-mono-definition-impl", "lsp_definition", {
+    const impl = await golden(call, "tsgo-mono-definition-impl", "def", {
       file: "packages/core/src/shape.ts",
       line: 1,
       symbol: "Shape",
@@ -140,22 +140,22 @@ describe("tsgo: definition kinds", () => {
   });
 });
 
-describe("tsgo: symbol_brief", () => {
+describe("tsgo: brief", () => {
   test("single and monorepo: callers by call hierarchy, across packages", async () => {
     const single = setup("single").call;
-    await golden(single, "tsgo-single-brief-add", "symbol_brief", {
+    await golden(single, "tsgo-single-brief-add", "brief", {
       file: "src/index.ts",
       line: 3,
       symbol: "add",
     });
     const { call } = setup("monorepo");
-    const brief = await golden(call, "tsgo-mono-brief-sumall", "symbol_brief", {
+    const brief = await golden(call, "tsgo-mono-brief-sumall", "brief", {
       file: "packages/core/src/stats.ts",
       line: 2,
       symbol: "sumAll",
     });
     expect(brief).toContain("callers: packages/app-a/src/stats.ts:");
-    await golden(call, "tsgo-mono-brief-shape", "symbol_brief", {
+    await golden(call, "tsgo-mono-brief-shape", "brief", {
       file: "packages/core/src/shape.ts",
       line: 1,
       symbol: "Shape",
@@ -195,13 +195,13 @@ describe("tsgo: diagnostics", () => {
     const { call, path } = setup("single");
     const file = path("src/index.ts");
     const original = readFileSync(file, "utf8");
-    expect((await call("lsp_diagnostics", { files: ["src/index.ts"] })).text).toBe(
+    expect((await call("check", { files: ["src/index.ts"] })).text).toBe(
       "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
     appendFileSync(file, "export const bad: string = 1;\n");
     await diag(call, "tsgo-diag-single-after-edit", ["src/index.ts"]);
     writeFileSync(file, original);
-    expect((await call("lsp_diagnostics", { files: ["src/index.ts"] })).text).toBe(
+    expect((await call("check", { files: ["src/index.ts"] })).text).toBe(
       "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
   });
@@ -209,7 +209,7 @@ describe("tsgo: diagnostics", () => {
   test("a dependency groot never opened, edited just before the command", async () => {
     const { call, path, renew } = setup("single");
     const files = { files: ["src/index.ts"] };
-    expect((await call("lsp_diagnostics", files)).text).toBe(
+    expect((await call("check", files)).text).toBe(
       "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
     const math = path("src/math.ts");
@@ -217,12 +217,12 @@ describe("tsgo: diagnostics", () => {
     for (let i = 0; i < 3; i++) {
       writeFileSync(math, original.replace("a: number, b", "a: string, b"));
       await renew();
-      const res = await call("lsp_diagnostics", files);
+      const res = await call("check", files);
       expect(res.text).toContain("src/index.ts — 1 error");
       expect(res.text).toContain("TS2345");
       writeFileSync(math, original);
       await renew();
-      expect((await call("lsp_diagnostics", files)).text).toBe(
+      expect((await call("check", files)).text).toBe(
         "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
       );
     }
@@ -237,7 +237,7 @@ describe("tsgo: diagnostics", () => {
       mkdirSync(path("src/many"));
       for (let i = 0; i < files; i++)
         writeFileSync(path(`src/many/f${i}.ts`), `export const v = ${i};\n`);
-      const res = await call("lsp_diagnostics", { files: ["src/index.ts"] });
+      const res = await call("check", { files: ["src/index.ts"] });
       expect(res.text).toStartWith("clean: src/index.ts\n");
       expect(sent).not.toContain("workspace/didChangeWatchedFiles");
       return sent.split('"textDocument/diagnostic"').length - 1;
@@ -264,14 +264,14 @@ describe("tsgo: rename", () => {
   test("single: dry run, then applied; shorthand stays valid", async () => {
     const { call, read } = setup("single");
     const args = { file: "src/math.ts", line: 1, symbol: "add", newName: "plus" };
-    await golden(call, "tsgo-rename-single-dry", "lsp_rename", { ...args, dryRun: true });
+    await golden(call, "tsgo-rename-single-dry", "rename", { ...args, dryRun: true });
     expect(read("src/math.ts")).toContain("function add(");
-    await golden(call, "tsgo-rename-single-applied", "lsp_rename", args);
+    await golden(call, "tsgo-rename-single-applied", "rename", args);
     expect(read("src/index.ts")).toBe(
       'import { plus } from "./math";\n\nexport const total = plus(1, 2);\n',
     );
     expect(read("src/other.ts")).toContain("import { plus, ZERO }");
-    expect((await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] })).text).toBe(
+    expect((await call("check", { files: ["src/index.ts", "src/other.ts"] })).text).toBe(
       "clean: src/index.ts, src/other.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
   });
@@ -282,7 +282,7 @@ describe("tsgo: rename", () => {
       path("src/obj.ts"),
       "export function make() {\n  const label = 1;\n  return { label };\n}\nexport const v = make().label;\n",
     );
-    const r = await call("lsp_rename", {
+    const r = await call("rename", {
       file: "src/obj.ts",
       line: 2,
       symbol: "label",
@@ -290,7 +290,7 @@ describe("tsgo: rename", () => {
     });
     expect(r.isError).toBeUndefined();
     expect(read("src/obj.ts")).toContain("return { label: title };");
-    expect((await call("lsp_diagnostics", { files: ["src/obj.ts"] })).text).toBe(
+    expect((await call("check", { files: ["src/obj.ts"] })).text).toBe(
       "clean: src/obj.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
   });
@@ -303,8 +303,8 @@ describe("tsgo: rename", () => {
       symbol: "computeTotal",
       newName: "sumAll",
     };
-    await golden(call, "tsgo-rename-mono-dry", "lsp_rename", { ...args, dryRun: true });
-    await golden(call, "tsgo-rename-mono-applied", "lsp_rename", args);
+    await golden(call, "tsgo-rename-mono-dry", "rename", { ...args, dryRun: true });
+    await golden(call, "tsgo-rename-mono-applied", "rename", args);
     for (const [p, n] of [
       ["packages/core/src/index.ts", 1],
       ["packages/app-a/src/index.ts", 2],
@@ -321,7 +321,7 @@ describe("tsgo: the engine and its fallback", () => {
     const logs: string[] = [];
     const { call, started } = setup("single", {}, logs);
     expect(
-      (await call("lsp_definition", { file: "src/index.ts", line: 3, symbol: "add" })).isError,
+      (await call("def", { file: "src/index.ts", line: 3, symbol: "add" })).isError,
     ).toBeUndefined();
     expect(started).toEqual(["tsgo"]);
     expect(logs.join("")).toMatch(/typescript 7\.\d+\.\d+ \(workspace\) for tsgo/);
@@ -334,7 +334,7 @@ describe("tsgo: the engine and its fallback", () => {
     const broken = join(scratch.dir, "broken-tsc");
     writeFileSync(broken, "#!/bin/sh\necho 'tsc: cannot start' >&2\nexit 1\n", { mode: 0o755 });
     const { call, started } = setup("single", { engine: "tsgo", serverPath: broken }, logs);
-    const def = await call("lsp_definition", { file: "src/index.ts", line: 3, symbol: "add" });
+    const def = await call("def", { file: "src/index.ts", line: 3, symbol: "add" });
     expect(def.isError).toBeUndefined();
     expect(def.text).toContain("add → src/math.ts:1:17");
     const loud = logs.filter((l) => l.includes("] warn:") || l.includes("] error:"));
@@ -346,15 +346,15 @@ describe("tsgo: the engine and its fallback", () => {
   });
 });
 
-describe("lsp_move_file (tsgo)", () => {
+describe("mv (tsgo)", () => {
   test("a move to a new folder updates both importers", async () => {
     const { call, read } = setup("single");
-    const r = await call("lsp_move_file", { file: "src/math.ts", newPath: "src/lib/math.ts" });
+    const r = await call("mv", { file: "src/math.ts", newPath: "src/lib/math.ts" });
     expect(r.isError).toBeUndefined();
     expectGolden("tsgo-move-single", r.text);
     expect(read("src/index.ts")).toContain('from "./lib/math"');
     expect(read("src/other.ts")).toContain('from "./lib/math"');
-    const d = await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] });
+    const d = await call("check", { files: ["src/index.ts", "src/other.ts"] });
     expect(d.text).toBe(
       "clean: src/index.ts, src/other.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
@@ -385,12 +385,12 @@ describe("lsp_move_file (tsgo)", () => {
     const { call, path, read } = setup("single");
     addUnrelatedImports(path);
     const move = { file: "src/math.ts", newPath: "src/lib/math.ts" };
-    const dry = await call("lsp_move_file", { ...move, dryRun: true });
+    const dry = await call("mv", { ...move, dryRun: true });
     expect(dry.isError).toBeUndefined();
     expectGolden("tsgo-move-unrelated-dry", dry.text);
     expect(existsSync(path("src/lib"))).toBe(false);
 
-    const r = await call("lsp_move_file", move);
+    const r = await call("mv", move);
     expect(r.isError).toBeUndefined();
     expectGolden("tsgo-move-unrelated", r.text);
     expect(read("src/index.ts")).toContain('from "./lib/math"');
@@ -401,7 +401,7 @@ describe("lsp_move_file (tsgo)", () => {
   test("ts-ls on the same files: no such edits, no note (as before)", async () => {
     const { call, path, read } = setup("single", { engine: "ts-ls" });
     addUnrelatedImports(path);
-    const r = await call("lsp_move_file", { file: "src/math.ts", newPath: "src/lib/math.ts" });
+    const r = await call("mv", { file: "src/math.ts", newPath: "src/lib/math.ts" });
     expect(r.isError).toBeUndefined();
     expect(r.text).toBe(
       "Moved src/math.ts → src/lib/math.ts: 2 edits in 2 files (applied)\nsrc/index.ts: 1:22\nsrc/other.ts: 1:28",
@@ -415,11 +415,11 @@ describe("lsp_move_file (tsgo)", () => {
     mkdirSync(path("src/x"));
     writeFileSync(path("src/x/index.ts"), "export const x = 1;\n");
     writeFileSync(path("src/slash.ts"), 'import { x } from "./x/";\n\nexport const s = x;\n');
-    const r = await call("lsp_move_file", { file: "src/x/index.ts", newPath: "src/x.ts" });
+    const r = await call("mv", { file: "src/x/index.ts", newPath: "src/x.ts" });
     expect(r.isError).toBeUndefined();
     expect(r.text).not.toContain("not applied");
     expect(read("src/slash.ts")).not.toContain('"./x/"');
-    const d = await call("lsp_diagnostics", { files: ["src/slash.ts"] });
+    const d = await call("check", { files: ["src/slash.ts"] });
     expect(d.text).toBe(
       "clean: src/slash.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
@@ -430,7 +430,7 @@ describe("lsp_move_file (tsgo)", () => {
     addUnrelatedImports(path);
     const uses = 'export type Add = typeof import("../../../src/math").add;\n';
     writeFileSync(path(depTypes), uses);
-    const r = await call("lsp_move_file", { file: "src/math.ts", newPath: "src/lib/math.ts" });
+    const r = await call("mv", { file: "src/math.ts", newPath: "src/lib/math.ts" });
     expect(r.isError).toBe(true);
     expect(r.text).toBe(
       `move refused: the file is used in ${depTypes} (under node_modules); groot does not edit that`,

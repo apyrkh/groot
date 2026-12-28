@@ -204,7 +204,7 @@ export class UsingProjects {
 }
 
 /**
- * The reference search shared by `lsp_references` and `symbol_brief`: dependent projects open
+ * The reference search shared by `refs` and `brief`: dependent projects open
  * first, then asked until the count is stable.
  *
  * The server's own includeDeclaration=false depends on where it is asked: from a use site or

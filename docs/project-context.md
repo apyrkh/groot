@@ -1,6 +1,6 @@
 # groot — Project Context
 
-> **Status:** 0.14.0 is published (2026-12-27). D12 is in work.
+> **Status:** 0.14.0 is published (2026-12-27). D12 items 1-5 are built (2026-12-28) as 0.15.0, which is not published yet: the owner publishes it. Then item 6.
 > This file is the single source of project context for humans and agents: the vision, the locked decisions, the current build order and the roadmap. Finished plans and spike results are in [history](history/README.md), release notes in [CHANGELOG.md](../CHANGELOG.md).
 > **Current build order: D12.** Part B is the roadmap after it: a proposed order, nothing in it is locked.
 > A name such as A5, C8, D9 or S16 that is not in this file is a section in [history](history/README.md).
@@ -78,7 +78,7 @@ Rules for this build order:
    - Done when: each case gives the right answer or a note, with a test.
 4. `test-all-forms` (needs: 3; built 2026-12-28) — `outline`, `at` and `grep` know every test call, whatever its callback: wrapped (`test("x", wrap(() => {}))`), named, or none (`it.todo("x")`). The range is the whole call. Added by the owner on 2026-12-28: `refs <name> --tests`, and `at` answers for a line outside every symbol. Evidence: in a usage project whole test files look empty.
    - Done when: on the test files of a real project the entries equal the test calls that the TypeScript parser finds.
-5. The end of the long-lived server (needs: 4). Two changes: `one-shot-cleanup` (built 2026-12-28) changes what runs; `repo-tidy` (open, planned in `openspec/changes/repo-tidy/`) changes names, places and texts of the repo, `spikes/` and the git tags. Remove what only a long-lived server needed: idle stop, server limits, memory numbers, the list of running servers, the second set of limits and texts, the restart wait. The cancel path of `rename` and `mv` stays: a signal uses it (item 2). Stale specs, `spikes/` and old names with it, where it is safe. Git tags for the published versions 0.10.0 to 0.14.0.
+5. The end of the long-lived server (needs: 4). Two changes: `one-shot-cleanup` (built 2026-12-28) changes what runs; `repo-tidy` (built 2026-12-28) changes names, places and texts of the repo and `spikes/`; the git tags come after its merge. Remove what only a long-lived server needed: idle stop, server limits, memory numbers, the list of running servers, the second set of limits and texts, the restart wait. The cancel path of `rename` and `mv` stays: a signal uses it (item 2). Stale specs, `spikes/` and old names with it, where it is safe. Git tags for the published versions 0.10.0 to 0.14.0.
    - Done when: no code path needs a long-lived process, the specs say what the code does, `bun run verify` is green.
 6. `rescan` (needs: 1-5 published, and at least 3 working days of real use with the new version) — no change, a scan run: `bun bench/usage-scan.ts --since …` on the new sessions, with the same rules as the baseline. Compare with the baseline in D10 item 8 (TS script): share of navigation 11%, "several matches" lists after which the agent fell back to hand reads (47 of 109 in the scratch scan; 42 by hand and 33 nothing related of 108 in the TS script), same-file read after `outline` 53%. Done when: the numbers are written here and the next order is planned from them, including the cleanup of long-lived code.
    - **First run, 2026-12-12** (sessions from 2026-12-10T21:57Z to 2026-12-12, groot 0.10.x, one usage project, 56 agents, 1,804 tool calls). It showed where answers made agents guess or fall back to `rg`, `sed` and `cat`: `outline` gave only start lines, and in about 8 cases agents guessed the end of a symbol and read overlapping `sed` ranges; `outline` of `.tsx` files was noisy (105 entries for an 803-line component file, 170 for another; one agent cut it with `| head -40`, two switched to `--exports`), because an arrow component with typed, destructured props was not seen as a function and a style object listed every key; `groot brief A B` answered only `file not found: B`; the most common habit is `rg -n X file`, then `sed -n a,bp file` (about 360 of 518 range reads start near a line that an earlier `rg` printed). These fixes are item 6. The full comparison with the baseline waits for more days of use.
@@ -129,7 +129,7 @@ The evidence and the steps built as D10 are in [history/v0.8.md](history/v0.8.md
 
 1. The usage day and the rescan (D10 item 8). Done by the usage scan of 2026-12-10; it continues as the D11 rescan. Original text: after the scope is built, with groot offered to the agents. Subagents make 85% of the calls, so the instructions must reach subagents.
 2. Adoption and trust: no model was asked "what makes you call `groot` instead of `grep`?" and "when do you check a tool's answer again?".
-3. Custom servers by config (`groot server add`) would change the locked decision in §1 ("No config file. Only env vars."). Not in step 6; it needs a real case first.
+3. Custom servers by config (`groot server add`) would change the locked decision "No config file. Only env vars." ([history/v0.1.md](history/v0.1.md)). Not in step 6; it needs a real case first.
 
 ---
 

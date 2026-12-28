@@ -49,41 +49,40 @@ async function golden(
 describe("read tools on the single-package fixture", () => {
   test("definition, hover, references, drift, not found", async () => {
     const { call } = setup("single");
-    await golden(call, "single-definition", "lsp_definition", {
+    await golden(call, "single-definition", "def", {
       file: "src/index.ts",
       line: 3,
       symbol: "add",
     });
-    await golden(call, "single-hover", "lsp_hover", {
+    await golden(call, "single-hover", "hover", {
       file: "src/index.ts",
       line: 3,
       symbol: "add",
     });
-    await golden(call, "single-references", "lsp_references", {
+    await golden(call, "single-references", "refs", {
       file: "src/math.ts",
       line: 1,
       symbol: "add",
     });
     // The declaration stays out whether asked from it, a use site or an import line.
-    const fromDecl = (await call("lsp_references", { file: "src/math.ts", line: 1, symbol: "add" }))
-      .text;
+    const fromDecl = (await call("refs", { file: "src/math.ts", line: 1, symbol: "add" })).text;
     for (const line of [3, 1])
-      expect(
-        (await call("lsp_references", { file: "src/index.ts", line, symbol: "add" })).text,
-      ).toBe(fromDecl);
-    await golden(call, "single-references-decl", "lsp_references", {
+      expect((await call("refs", { file: "src/index.ts", line, symbol: "add" })).text).toBe(
+        fromDecl,
+      );
+    await golden(call, "single-references-decl", "refs", {
       file: "src/math.ts",
       line: 1,
       symbol: "add",
       includeDeclaration: true,
       snippets: false,
     });
-    await golden(call, "single-definition-drift", "lsp_definition", {
+    await golden(call, "single-definition-drift", "def", {
       file: "src/index.ts",
       line: 1,
       symbol: "total",
     });
-    await golden(call, "single-definition-column", "lsp_definition", {
+    await golden(call, "single-definition-column", "def", {
       file: "src/index.ts",
       line: 3,
       column: 23,
@@ -91,11 +90,11 @@ describe("read tools on the single-package fixture", () => {
     await golden(
       call,
       "single-definition-notfound",
-      "lsp_definition",
+      "def",
       { file: "src/index.ts", line: 3, symbol: "nope" },
       true,
     );
-    await golden(call, "single-hover-nothing", "lsp_hover", {
+    await golden(call, "single-hover-nothing", "hover", {
       file: "src/index.ts",
       line: 2,
       column: 1,
@@ -104,7 +103,7 @@ describe("read tools on the single-package fixture", () => {
 
   test("references on a symbol with no other use", async () => {
     const { call } = setup("single");
-    await golden(call, "single-references-unused", "lsp_references", {
+    await golden(call, "single-references-unused", "refs", {
       file: "src/other.ts",
       line: 3,
       symbol: "next",
@@ -113,12 +112,12 @@ describe("read tools on the single-package fixture", () => {
 
   test("several matches on a line", async () => {
     const { call } = setup("single");
-    await golden(call, "single-hover-several", "lsp_hover", {
+    await golden(call, "single-hover-several", "hover", {
       file: "src/other.ts",
       line: 3,
       symbol: "add",
     });
-    await golden(call, "single-hover-column", "lsp_hover", {
+    await golden(call, "single-hover-column", "hover", {
       file: "src/other.ts",
       line: 3,
       column: 21,
@@ -130,22 +129,22 @@ describe("read tools on the single-package fixture", () => {
     const uses = Array.from({ length: 12 }, (_, i) => `export const u${i} = add(${i}, 1);`);
     writeFileSync(`${fx.dir}/src/many.ts`, `import { add } from "./math";\n${uses.join("\n")}\n`);
     const args = { file: "src/math.ts", line: 1, symbol: "add", limit: 5, offset: 10 };
-    const last = (await call("lsp_references", args)).text;
+    const last = (await call("refs", args)).text;
     expect(last).toContain("--snippets for source lines");
     expect(last).not.toContain("export const");
-    const on = (await call("lsp_references", { ...args, snippets: true })).text;
+    const on = (await call("refs", { ...args, snippets: true })).text;
     expect(on).toContain("export const");
     expect(on).not.toContain("--snippets");
   });
 
   test("an outside edit of the target file is seen by the next call", async () => {
     const { fx, call } = setup("single");
-    const first = await call("lsp_definition", { file: "src/index.ts", line: 3, symbol: "add" });
+    const first = await call("def", { file: "src/index.ts", line: 3, symbol: "add" });
     expect(first.text).toContain("src/math.ts:1:17");
     const p = `${fx.dir}/src/index.ts`;
     writeFileSync(p, `// one\n// two\n${await Bun.file(p).text()}`);
     utimesSync(p, Date.now() / 1000 + 5, Date.now() / 1000 + 5);
-    await golden(call, "single-definition-after-edit", "lsp_definition", {
+    await golden(call, "single-definition-after-edit", "def", {
       file: "src/index.ts",
       line: 4,
       symbol: "add",
@@ -159,16 +158,16 @@ describe("outside edits to files groot never opened", () => {
   test("definition target and references in other files", async () => {
     const { fx, call } = setup("single");
     const def = { file: "src/index.ts", line: 3, symbol: "add" };
-    expect((await call("lsp_definition", def)).text).toContain("src/math.ts:1:17");
+    expect((await call("def", def)).text).toContain("src/math.ts:1:17");
     const math = `${fx.dir}/src/math.ts`;
     writeFileSync(math, `// one\n// two\n${await Bun.file(math).text()}`);
-    expect((await call("lsp_definition", def)).text).toBe(
+    expect((await call("def", def)).text).toBe(
       "add → src/math.ts:3:17 (lines 3-5)\n  export function add(a: number, b: number): number {",
     );
 
     const other = `${fx.dir}/src/other.ts`;
     writeFileSync(other, `// one\n${await Bun.file(other).text()}`);
-    const refs = await call("lsp_references", { file: "src/math.ts", line: 3, symbol: "add" });
+    const refs = await call("refs", { file: "src/math.ts", line: 3, symbol: "add" });
     expect(refs.text).toContain("src/other.ts\n  2:10  import { add, ZERO }");
     expect(refs.text).toContain("4:21  in next: export const next = add(ZERO, 5);");
   });
@@ -177,12 +176,12 @@ describe("outside edits to files groot never opened", () => {
 describe("read tools on the monorepo fixture", () => {
   test("definition and hover across packages", async () => {
     const { call } = setup("monorepo");
-    await golden(call, "mono-definition", "lsp_definition", {
+    await golden(call, "mono-definition", "def", {
       file: "packages/app-a/src/index.ts",
       line: 3,
       symbol: "computeTotal",
     });
-    await golden(call, "mono-hover", "lsp_hover", {
+    await golden(call, "mono-hover", "hover", {
       file: "packages/app-a/src/index.ts",
       line: 3,
       symbol: "computeTotal",
@@ -191,7 +190,7 @@ describe("read tools on the monorepo fixture", () => {
 
   test("cross-package references are complete on a cold server", async () => {
     const { call } = setup("monorepo");
-    const res = await call("lsp_references", {
+    const res = await call("refs", {
       file: "packages/core/src/index.ts",
       line: 1,
       symbol: "computeTotal",
@@ -200,7 +199,7 @@ describe("read tools on the monorepo fixture", () => {
     for (const f of ["app-a/src/index.ts", "app-b/src/index.ts", "app-b/src/index.test.ts"]) {
       expect(res.text).toContain(`packages/${f}`);
     }
-    const fromUse = await call("lsp_references", {
+    const fromUse = await call("refs", {
       file: "packages/app-a/src/index.ts",
       line: 3,
       symbol: "computeTotal",
@@ -211,36 +210,36 @@ describe("read tools on the monorepo fixture", () => {
   test("truncation with counts, then paging", async () => {
     const { call } = setup("monorepo");
     const args = { file: "packages/core/src/index.ts", line: 1, symbol: "computeTotal" };
-    await golden(call, "mono-references-page1", "lsp_references", { ...args, limit: 2 });
-    await golden(call, "mono-references-page2", "lsp_references", { ...args, limit: 2, offset: 2 });
-    await golden(call, "mono-references-page4", "lsp_references", { ...args, limit: 2, offset: 6 });
+    await golden(call, "mono-references-page1", "refs", { ...args, limit: 2 });
+    await golden(call, "mono-references-page2", "refs", { ...args, limit: 2, offset: 2 });
+    await golden(call, "mono-references-page4", "refs", { ...args, limit: 2, offset: 6 });
   });
 });
 
-describe("lsp_definition kinds on the monorepo fixture", () => {
+describe("def kinds on the monorepo fixture", () => {
   test("type of a value, and an interface with implementations in two packages", async () => {
     const { call } = setup("monorepo");
-    await golden(call, "mono-definition-type", "lsp_definition", {
+    await golden(call, "mono-definition-type", "def", {
       file: "packages/app-a/src/shape.ts",
       line: 9,
       symbol: "unit",
       kind: "type",
     });
     // Cold server: app-a and app-b have no open file until the dependents step.
-    await golden(call, "mono-definition-impl", "lsp_definition", {
+    await golden(call, "mono-definition-impl", "def", {
       file: "packages/core/src/shape.ts",
       line: 1,
       symbol: "Shape",
       kind: "implementation",
     });
     // A method of the interface gives the same two classes.
-    await golden(call, "mono-definition-impl-method", "lsp_definition", {
+    await golden(call, "mono-definition-impl-method", "def", {
       file: "packages/core/src/shape.ts",
       line: 2,
       symbol: "area",
       kind: "implementation",
     });
-    await golden(call, "mono-definition-impl-offset", "lsp_definition", {
+    await golden(call, "mono-definition-impl-offset", "def", {
       file: "packages/core/src/shape.ts",
       line: 1,
       symbol: "Shape",
@@ -248,14 +247,14 @@ describe("lsp_definition kinds on the monorepo fixture", () => {
       offset: 1,
     });
     // The default kind is unchanged.
-    const def = await call("lsp_definition", {
+    const def = await call("def", {
       file: "packages/app-a/src/shape.ts",
       line: 9,
       symbol: "Square",
     });
     expect(def.text).toBe(
       (
-        await call("lsp_definition", {
+        await call("def", {
           file: "packages/app-a/src/shape.ts",
           line: 9,
           symbol: "Square",
@@ -267,7 +266,7 @@ describe("lsp_definition kinds on the monorepo fixture", () => {
 
   test("single package: type", async () => {
     const { call } = setup("single");
-    await golden(call, "single-definition-type", "lsp_definition", {
+    await golden(call, "single-definition-type", "def", {
       file: "src/index.ts",
       line: 3,
       symbol: "add",
@@ -276,7 +275,7 @@ describe("lsp_definition kinds on the monorepo fixture", () => {
   });
 });
 
-describe("lsp_definition kinds with the fake server", () => {
+describe("def kinds with the fake server", () => {
   async function run(scenario: Parameters<typeof makeEnv>[0], args: Record<string, unknown>) {
     const env: TestEnv = makeEnv(scenario, { capMs: 300 });
     cleanups.push(() => env.cleanup());
@@ -289,7 +288,7 @@ describe("lsp_definition kinds with the fake server", () => {
     cleanups.push(() => core.dispose());
     env.file("a.fake", "alpha\nbeta\n");
     return core.run(
-      "lsp_definition",
+      "def",
       { file: "a.fake", line: 1, symbol: "alpha", ...args },
       {
         root: env.root,
@@ -345,7 +344,7 @@ describe("references with a failing definition request", () => {
     cleanups.push(() => core.dispose());
     env.file("a.fake", "alpha\nbeta\n");
     const res = await core.run(
-      "lsp_references",
+      "refs",
       { file: "a.fake", line: 1, symbol: "alpha" },
       { root: env.root },
     );
@@ -373,7 +372,7 @@ describe("warming note", () => {
     cleanups.push(() => core.dispose());
     env.file("a.fake", "alpha\nbeta\n");
     const res = await core.run(
-      "lsp_definition",
+      "def",
       { file: "a.fake", line: 1, symbol: "alpha" },
       { root: env.root },
     );
@@ -386,7 +385,7 @@ describe("warming note", () => {
     env.file("b.fake", "alpha again");
     const before = clock.started;
     const refs = await core.run(
-      "lsp_references",
+      "refs",
       { file: "b.fake", line: 1, symbol: "alpha" },
       { root: env.root },
     );

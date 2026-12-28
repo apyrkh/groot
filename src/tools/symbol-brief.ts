@@ -50,7 +50,7 @@ function flatten(nodes: readonly OutlineNode[]): OutlineNode[] {
 }
 
 export const symbolBriefTool: ToolSpec = {
-  name: "symbol_brief",
+  name: "brief",
   args: [...positionArgs, bodyArg, twinArg],
   async run(ctx, args) {
     const found = await locate(ctx, args);
@@ -68,7 +68,7 @@ export const symbolBriefTool: ToolSpec = {
     let { places } = search;
     const def = search.defs[0];
     // The first files are shown as `uses`: send those edited on disk, then ask again (as in
-    // lsp_references), so the lines are current.
+    // refs), so the lines are current.
     let texts = await readFirstFiles(ctx, places);
     const stale = await staleFiles(ctx, found.server, places, texts);
     if (stale.length > 0) {
@@ -89,7 +89,7 @@ export const symbolBriefTool: ToolSpec = {
         ...gapNotes(search.gaps, (p) => displayPath(ctx.base(handle.root), p)),
       ],
     };
-    // The shown uses get their enclosing names (as in lsp_references).
+    // The shown uses get their enclosing names (as in refs).
     const uses = async (): Promise<BriefCaller[]> => {
       const picks = firstUsePerFile(handle, places, texts);
       const names = await enclosingNames(ctx, handle, picks.slice(0, BRIEF_CALLERS), texts);
@@ -105,7 +105,7 @@ export const symbolBriefTool: ToolSpec = {
         text: formatBrief({ ...base, noAnswer, signature: "", doc: "", via: "uses", callers }),
       };
     }
-    // Same rule as lsp_definition: the largest symbol among the definition targets.
+    // Same rule as def: the largest symbol among the definition targets.
     const pick =
       args.body === true
         ? await pickBody(ctx, handle, search.defs.slice(0, MAX_DEFINITIONS))

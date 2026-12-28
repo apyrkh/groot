@@ -468,7 +468,7 @@ describe("ToolCore status", () => {
       version: "9.9.9",
     });
     cores.push(core);
-    const { text } = await core.run("groot_status", {}, { root: env.root });
+    const { text } = await core.run("status", {}, { root: env.root });
     expect(text.split("\n")[0]).toBe(`groot 9.9.9 · ${runtime.name} ${runtime.version}`);
     expect(spawns).toBe(0);
   });
@@ -556,7 +556,7 @@ describe("status: engines that throw", () => {
       tools: [statusTool],
     });
     cores.push(core);
-    const text = (await core.run("groot_status", {}, { root: env.root })).text;
+    const text = (await core.run("status", {}, { root: env.root })).text;
     expect(text).toContain("Broken");
     expect(text).toContain("  engines  not found · bad config\n");
     expect(text).toContain("  xls  not found · no access");

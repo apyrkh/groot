@@ -1,16 +1,16 @@
 # outline Specification
 
 ## Purpose
-The `outline` tool shows the symbols of one file with line numbers, so an agent can learn the shape of a large file without reading it.
+The `outline` operation shows the symbols of one file with line numbers, so an agent can learn the shape of a large file without reading it.
 
 ## Requirements
 
 ### Requirement: Tool and input
-groot SHALL offer a tool named `outline` with a required `file` (absolute or relative to the workspace root) and an optional integer `depth` (default 2, from 1 to 6). The call SHALL ask the language server for `textDocument/documentSymbol` on the synced file text.
+The core SHALL offer the operation `outline` with a required `file` (absolute or relative to the workspace root) and an optional integer `depth` (default 2, from 1 to 6). The call SHALL ask the language server for `textDocument/documentSymbol` on the synced file text.
 
-#### Scenario: Schema
-- **WHEN** a client lists tools
-- **THEN** `outline` has required property `file` and optional `depth` with default 2
+#### Scenario: Default depth
+- **WHEN** `groot outline <file>` runs with no `--depth`
+- **THEN** the answer is the one of `--depth 2`
 
 #### Scenario: Bad depth
 - **WHEN** `depth` is 0

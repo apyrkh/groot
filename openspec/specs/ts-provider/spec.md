@@ -94,7 +94,7 @@ For `typescript-language-server`, the provider SHALL pass `hostInfo: "groot"` an
 - **THEN** its `initializationOptions` hold `hostInfo: "groot"`
 
 ### Requirement: Project grouping for dependent projects
-For the "open dependent projects" step, the TS provider SHALL group files by their nearest directory with a `package.json`, a `tsconfig.json` or a `jsconfig.json`, and by kind (spec files such as `*.test.*`, `*.spec.*` or files under `test/`, `tests/`, `__tests__/`, against build files). It SHALL skip `node_modules`, `.git`, `dist`, `build` and `coverage`. Reason: tsserver finds a file's project by the nearest `tsconfig.json` or `jsconfig.json`, so a folder with its own config is its own project even without a `package.json`.
+For the "open dependent projects" step, the TS provider SHALL group files by their nearest directory with a `package.json`, a `tsconfig.json` or a `jsconfig.json`, and by kind (spec files such as `*.test.*`, `*.spec.*` or files under `test/`, `tests/`, `__tests__/`, against build files). It SHALL skip what "Source in build folders" leaves out. Reason: tsserver finds a file's project by the nearest `tsconfig.json` or `jsconfig.json`, so a folder with its own config is its own project even without a `package.json`.
 
 The provider SHALL mark a file as isolated (see lsp-lifecycle) in two cases. Reason: a file that no config owns is an inferred project of its own, which tsserver sees only while it is open.
 
@@ -119,7 +119,7 @@ The rules read only config files of folders found by the tree scan (`tsconfig.js
 
 #### Scenario: Script that no config owns
 - **WHEN** the root `tsconfig.json` has `files: []` and `references` to packages only, and `scripts/check.mjs` imports and calls the symbol
-- **THEN** `lsp_references` lists `scripts/check.mjs`, or names it as `not searched` when the cap cuts it
+- **THEN** `refs` lists `scripts/check.mjs`, or names it as `not searched` when the cap cuts it
 
 #### Scenario: Unknown include
 - **WHEN** a package `tsconfig.json` has `extends` and no local `include`
@@ -127,7 +127,7 @@ The rules read only config files of folders found by the tree scan (`tsconfig.js
 
 #### Scenario: Plain JavaScript with no config
 - **WHEN** the root has a `package.json` and `.js`, `.mjs` and `.jsx` files and no `tsconfig.json` or `jsconfig.json`, and three files import `joinPath` from `src/path.js`
-- **THEN** `lsp_references` from the declaration lists all three files and `lsp_rename` edits all of them, on tsgo and on ts-ls
+- **THEN** `refs` from the declaration lists all three files and `rename` edits all of them, on tsgo and on ts-ls
 
 ### Requirement: Outline labels
 The TS provider SHALL give `outline` labels from the declaration line, because ts-ls reports a type alias as a variable and tsgo as a class. A keyword directly before the symbol's own name SHALL give the label: `type`, `interface`, `enum`, `class`, `function`, `namespace` (also for `module`), `const`, `let` or `var`; a `const`, `let` or `var` whose value starts with an arrow function or a function expression SHALL be labelled `function` (a value that only holds an arrow, like `xs.map((x) => x)`, keeps the keyword). A child of an enum SHALL be labelled `member` (ts-ls reports a constant). A property or field that is an accessor (`get`/`set`) or whose value starts with a function SHALL be labelled `method` (tsgo reports accessors as properties), so its locals are left out. A top-level symbol on an `import` line, or inside the `{ … }` list of an import split over lines, SHALL be left out (tsgo lists import bindings). In any other case the LSP kind decides. On a line over 4000 characters (minified or bundled code) the rules SHALL see only the 4000 characters around the name (a cut inside a word moved to the word's end), and each other such line only its first 4000, so the cost of a label does not grow with the line.
@@ -176,18 +176,18 @@ The ts-ls and vtsls engines SHALL set `workspaceSymbolPerProject`, because tsser
 - **THEN** the match is named `lookupToken`
 
 ### Requirement: Diagnostics on a TS 6 workspace
-When tsgo serves a root whose workspace TypeScript is below 7 (or the root has none), `lsp_diagnostics`, and any tool whose answer holds diagnostics, SHALL NOT use tsgo. It SHALL use a separate `typescript-language-server` server for that root with the TypeScript chosen by the TypeScript resolution rule. That server SHALL start at the first such call of a command and open only the files those calls need. When the engine that serves the root is not tsgo, or the workspace TypeScript is 7 or later, the serving server SHALL answer diagnostics as today and no second server SHALL start.
+When tsgo serves a root whose workspace TypeScript is below 7 (or the root has none), `check`, and any tool whose answer holds diagnostics, SHALL NOT use tsgo. It SHALL use a separate `typescript-language-server` server for that root with the TypeScript chosen by the TypeScript resolution rule. That server SHALL start at the first such call of a command and open only the files those calls need. When the engine that serves the root is not tsgo, or the workspace TypeScript is 7 or later, the serving server SHALL answer diagnostics itself and no second server SHALL start.
 
 #### Scenario: Error only TS 7 reports
-- **WHEN** a file of a TS 6 workspace has code that TS 7 reports as an error and TS 6 does not, and the agent calls `lsp_diagnostics` on it
+- **WHEN** a file of a TS 6 workspace has code that TS 7 reports as an error and TS 6 does not, and the agent calls `check` on it
 - **THEN** the answer has no error for it
 
 #### Scenario: Diagnostics server starts lazily
-- **WHEN** the agent calls `lsp_references` and `lsp_rename` on a TS 6 workspace and never `lsp_diagnostics`
+- **WHEN** the agent calls `refs` and `rename` on a TS 6 workspace and never `check`
 - **THEN** only the tsgo server runs for that root
 
 #### Scenario: TS 7 workspace
-- **WHEN** the agent calls `lsp_diagnostics` on a workspace with `typescript@7`
+- **WHEN** the agent calls `check` on a workspace with `typescript@7`
 - **THEN** tsgo answers and no second server starts
 
 ### Requirement: tsgo move edits that keep the same path

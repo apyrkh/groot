@@ -47,13 +47,13 @@ const BAD = `export const n: number = "x";\nexport function f() {\n  const unuse
 describe("tsgo by default on a TS 6 workspace", () => {
   test("navigation through tsgo; diagnostics through a ts-ls server started on the first call", async () => {
     const { fx, call, started, logs, warnings } = setup();
-    const refs = await call("lsp_references", { file: "src/math.ts", line: 1, symbol: "add" });
+    const refs = await call("refs", { file: "src/math.ts", line: 1, symbol: "add" });
     expect(refs.isError).toBeUndefined();
     expectGolden("tsgo-single-references", refs.text);
     expect(started).toEqual(["tsgo"]);
     expect(logs.join("")).toMatch(/typescript 7\.\d+\.\d+ \(bundled\) for tsgo/);
     writeFileSync(join(fx.dir, "src/bad.ts"), BAD);
-    const diag = await call("lsp_diagnostics", { files: ["src/bad.ts"] });
+    const diag = await call("check", { files: ["src/bad.ts"] });
     // The ts-ls answer, byte for byte: TS 6 decides what is an error.
     expectGolden("diag-single-errors", diag.text);
     expect(started).toEqual(["tsgo", "ts-ls"]);
@@ -64,11 +64,8 @@ describe("tsgo by default on a TS 6 workspace", () => {
   test("GROOT_TS_ENGINE=ts-ls: one ts-ls server answers everything", async () => {
     const { fx, call, started } = setup("ts-ls");
     writeFileSync(join(fx.dir, "src/bad.ts"), BAD);
-    await call("lsp_references", { file: "src/math.ts", line: 1, symbol: "add" });
-    expectGolden(
-      "diag-single-errors",
-      (await call("lsp_diagnostics", { files: ["src/bad.ts"] })).text,
-    );
+    await call("refs", { file: "src/math.ts", line: 1, symbol: "add" });
+    expectGolden("diag-single-errors", (await call("check", { files: ["src/bad.ts"] })).text);
     expect(started).toEqual(["ts-ls"]);
   });
 });
@@ -95,7 +92,7 @@ describe("config guard", () => {
       join(fx.dir, "src/a.ts"),
       `import { add } from "math";\nexport const a = add(1, 2);\n`,
     );
-    const refs = await call("lsp_references", { file: "src/math.ts", line: 1, symbol: "add" });
+    const refs = await call("refs", { file: "src/math.ts", line: 1, symbol: "add" });
     // The bare import through baseUrl counts (tsgo found no use there in S9).
     expect(refs.text).toContain("src/a.ts");
     // tsgo is tried and refused; the last one started answers.

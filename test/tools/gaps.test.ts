@@ -40,9 +40,9 @@ function setup(
 
 const AT = { file: "a.fake", line: 1, symbol: "one" };
 const READING = [
-  ["refs", "lsp_references", {}],
-  ["brief", "symbol_brief", {}],
-  ["impl", "lsp_definition", { kind: "implementation" }],
+  ["refs", "refs", {}],
+  ["brief", "brief", {}],
+  ["impl", "def", { kind: "implementation" }],
 ] as const;
 
 describe("notes of an incomplete answer", () => {
@@ -84,10 +84,10 @@ describe("notes of an incomplete answer", () => {
     const { call } = setup({ definitionError: true }, { "a.fake": "one two\none\n" });
     const note =
       "(the language server gave no answer for the definition; the answer may be incomplete)";
-    const refs = await call("lsp_references", AT);
+    const refs = await call("refs", AT);
     expect(refs.text.split("\n")[0]).toBe("one: 2 refs in 1 file");
     expect(refs.text.split("\n").at(-1)).toBe(note);
-    const brief = await call("symbol_brief", AT);
+    const brief = await call("brief", AT);
     expect(brief.text).not.toContain("no definition found");
     expect(brief.text.split("\n").at(-1)).toBe(note);
   });
@@ -97,7 +97,7 @@ describe("notes of an incomplete answer", () => {
       { referencesErrorIn: "main/" },
       { "a.fake": "one two\none\n", "main/a.fake": "one two\n" },
     );
-    const res = await call("lsp_references", { ...AT, twin: join(env.root, "main/a.fake") });
+    const res = await call("refs", { ...AT, twin: join(env.root, "main/a.fake") });
     expect(res.text.split("\n").at(-1)).toBe(
       "(the language server gave no answer for the main checkout; the answer may be incomplete)",
     );
@@ -108,7 +108,7 @@ describe("notes of an incomplete answer", () => {
       { referencesErrorIn: "a.fake" },
       { "a.fake": "one two\n", "p/proj.json": "{}", "p/x.fake": "other\n" },
     );
-    const res = await call("lsp_definition", { ...AT, kind: "implementation" });
+    const res = await call("def", { ...AT, kind: "implementation" });
     expect(res.text.split("\n").at(-1)).toBe(
       "(the language server gave no answer for the references; the answer may be incomplete)",
     );
@@ -120,10 +120,10 @@ describe("notes of an incomplete answer", () => {
       { "a.fake": "one two\none\n" },
       { readiness: "pull-diagnostics", capMs: 200 },
     );
-    const res = await call("lsp_references", AT);
+    const res = await call("refs", AT);
     expect(res.isError).toBeUndefined();
     expect(res.text).not.toContain("(");
-    const dry = await call("lsp_rename", { ...AT, newName: "x" });
+    const dry = await call("rename", { ...AT, newName: "x" });
     expect(dry.text).not.toContain("still loading");
   });
 });
@@ -262,7 +262,7 @@ test("a source file with no read permission and a failed request: the notes in o
   const { env, call } = setup({ definitionError: true }, { "a.fake": "one two\n" });
   mkdirSync(join(env.root, "sub"));
   writeFileSync(join(env.root, "sub/closed.fake"), "x", { mode: 0 });
-  const res = await call("lsp_references", AT);
+  const res = await call("refs", AT);
   expect(res.text.split("\n").slice(-2)).toEqual([
     "(could not read sub/closed.fake; uses there may be missing)",
     "(the language server gave no answer for the definition; the answer may be incomplete)",

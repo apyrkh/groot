@@ -2,10 +2,11 @@
 // by-hand review (the reference answers in `ref/` are written from it).
 // Usage: bun run build && bun bench/ab/truth.ts <hono-get|hono-static>
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { extname, join } from "node:path";
 import { answerOf, repoRoot, runGroot } from "../groot";
 
-const cache = join(repoRoot, "spikes/.cache");
+const cache = join(repoRoot, "bench/.cache");
 const TARGETS: Record<string, { repo: string; file: string; line: number; symbol: string }> = {
   "hono-get": { repo: "hono", file: "src/context.ts", line: 576, symbol: "get" },
   "hono-static": {
@@ -48,6 +49,8 @@ const id = process.argv[2] ?? "";
 const t = TARGETS[id];
 if (!t) throw new Error(`usage: truth.ts <${Object.keys(TARGETS).join("|")}>`);
 const cwd = join(cache, t.repo);
+if (!existsSync(cwd))
+  throw new Error(`${t.repo} clone missing in bench/.cache (see bench/README.md)`);
 const command = `refs ${t.symbol} ${t.file}:${t.line} --limit 200 --snippets`;
 
 /** A cold call on a large repo may end with the "still loading" note: try a few times. */

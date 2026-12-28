@@ -94,10 +94,10 @@ const tsCalls = [
 async function tsBodies(ts7: boolean) {
   const call = setup("single", createTsProvider({ logger }), { "src/body.ts": TS_BODY }, ts7);
   const out: string[] = [];
-  for (const args of tsCalls) out.push(await call("lsp_definition", args));
-  out.push(await call("symbol_brief", { file: "src/index.ts", line: 3, symbol: "add" }));
+  for (const args of tsCalls) out.push(await call("def", args));
+  out.push(await call("brief", { file: "src/index.ts", line: 3, symbol: "add" }));
   // Overloads: the header names the implementation, whose lines the body shows.
-  out.push(await call("symbol_brief", { file: "src/body.ts", line: LAST, symbol: "pick" }));
+  out.push(await call("brief", { file: "src/body.ts", line: LAST, symbol: "pick" }));
   return out.join("\n---\n");
 }
 
@@ -114,7 +114,7 @@ describe("body on the real engines", () => {
     const call = setup("monorepo", createTsProvider({ logger }), {});
     expectGolden(
       "ts-ls-body-mono",
-      await call("lsp_definition", {
+      await call("def", {
         file: "packages/app-a/src/index.ts",
         line: 3,
         symbol: "computeTotal",
@@ -133,8 +133,8 @@ async function tsNames(ts7: boolean) {
   );
   const refs = { file: "src/math.ts", line: 1, symbol: "add" };
   return [
-    await call("lsp_references", { ...refs, snippets: false }),
-    await call("lsp_references", { ...refs, snippets: true, limit: 4, offset: 2 }),
+    await call("refs", { ...refs, snippets: false }),
+    await call("refs", { ...refs, snippets: true, limit: 4, offset: 2 }),
   ].join("\n---\n");
 }
 
