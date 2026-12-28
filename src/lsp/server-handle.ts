@@ -29,7 +29,6 @@ export const DEFAULT_TIMEOUTS: HandleTimeouts = {
   initMs: 30_000,
   diagQuietMs: DIAGNOSTICS_QUIET_MS,
   diagCapMs: DIAGNOSTICS_CAP_MS,
-  diagSettleMs: 120,
   // Measured on hono (433 TS files): the slowest request (cold references or prepareRename
   // on `Context`) took 1.9 s. A call that waits longer is stuck. 40 s plus the 15 s
   // readiness cap stays under a minute, so the agent gets this error, not a client timeout.

@@ -59,7 +59,7 @@ The whole test suite ran on the prototype, made from the code with `honest-answe
 
 1. **A failed start stays in the registry map** as its rejected promise. Each later use gets the same error, with no second map, clock or flag. A server that crashed twice needs no code there at all: each request on it fails with its error text.
 2. **`acquire` returns the server handle.** The count of uses goes with its readers.
-3. **Edits during a command.** Before, an edit of another process in the 0.1 to 1 s of a command was seen when a later file was opened. Now a reading command may answer for the state at its start. A write is as safe as before: just before it, each file is compared with the text that the edit was made for (time, size and content).
+3. **Edits during a command.** Before, an edit of another process in the 0.1 to 1 s of a command was seen when a later file was opened. Now a reading command may answer for the state at its start. It never mixes the two: a place in an open file whose text on disk is another one is asked for again, as it was before for files that groot had not opened. A write is as safe as before: just before it, each file is compared with the text that the edit was made for (time, size and content).
 4. **One value per limit**, in `budget.ts`, given to each step. The steps have no defaults of their own.
 5. **Which engine answered** is read in tests from the commands that the runtime adapter started. No code in `src/` for it.
 6. **Requirement names.** OpenSpec does not let a changed requirement lose a scenario. Where one goes, the old requirement is removed and a new one with a new name keeps the rest.

@@ -538,7 +538,6 @@ describe("tsgo engine", () => {
     expect(pickedTs(logs)).toBe("7.0.2 (workspace)");
     expect(setup.configuration("typescript")).toBeNull();
     expect(setup.pullDiagnostics).toBeUndefined();
-    expect(setup.diagnosticsMayLag).toBeDefined();
   });
 
   test("native binary of the platform package is started directly (pnpm layout)", async () => {

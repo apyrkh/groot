@@ -47,7 +47,7 @@ describe("messages of a dead client", () => {
       logger: { debug() {}, info() {}, warn() {}, error() {} } as never,
       providerId: "fake",
       runtime: { fromFileUri: (u: string) => u.slice(7) } as never,
-      timeouts: { diagQuietMs: 10, diagCapMs: 100, diagSettleMs: 0 },
+      timeouts: { diagQuietMs: 10, diagCapMs: 100 },
       server: server as never,
       docs: { has: () => true, version: () => 1 },
       onOpenDocPublish: () => {

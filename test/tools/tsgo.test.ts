@@ -8,6 +8,7 @@ import { createLogger } from "../../src/logger";
 import { createTsProvider, type TsProviderOptions } from "../../src/providers/ts";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
+import { commandCore } from "../command-core";
 import { copyFixture } from "../fixture-helpers";
 import { recordEngines } from "../started-engines";
 import { expectGolden } from "./golden";
@@ -24,26 +25,39 @@ function setup(
   name: "single" | "monorepo",
   opts: Partial<Omit<TsProviderOptions, "logger">> = {},
   logs?: string[],
+  onSend?: (bytes: Uint8Array) => void,
 ) {
   const fx = copyFixture(name, { ts7: true });
-  const { runtime, started } = recordEngines(
-    logs ? { ...quiet, writeStderr: (t) => void logs.push(t) } : quiet,
-  );
-  const logger = createLogger(runtime, logs ? "info" : "error");
-  const core = createToolCore({
-    runtime,
-    logger,
-    providers: [createTsProvider({ logger, ...opts })],
-    tools: allTools,
-    version: "0.2.0-test",
+  const { runtime, started } = recordEngines({
+    ...quiet,
+    ...(logs ? { writeStderr: (t: string) => void logs.push(t) } : {}),
+    spawn: (...a) => {
+      const proc = quiet.spawn(...a);
+      const write = proc.write.bind(proc);
+      proc.write = (bytes) => {
+        onSend?.(bytes);
+        return write(bytes);
+      };
+      return proc;
+    },
   });
+  const logger = createLogger(runtime, logs ? "info" : "error");
+  const core = commandCore(() =>
+    createToolCore({
+      runtime,
+      logger,
+      providers: [createTsProvider({ logger, ...opts })],
+      tools: allTools,
+      version: "0.2.0-test",
+    }),
+  );
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => core.dispose());
   const call = (tool: string, args: Record<string, unknown>) =>
     core.run(tool, args, { root: fx.dir });
   const path = (rel: string) => join(fx.dir, rel);
   const read = (rel: string) => readFileSync(path(rel), "utf8");
-  return { fx, call, path, read, started };
+  return { fx, call, path, read, started, renew: core.renew };
 }
 
 type Call = ReturnType<typeof setup>["call"];
@@ -81,7 +95,7 @@ describe("tsgo: read tools", () => {
       includeDeclaration: true,
       snippets: false,
     });
-    // An edit of a file groot never opened: the stale-range check asks again.
+    // An edit of an open file that is not the asked one: the stale check asks again.
     const math = path("src/math.ts");
     writeFileSync(math, `// one\n// two\n${readFileSync(math, "utf8")}`);
     expect((await call("lsp_definition", add)).text).toBe(
@@ -192,8 +206,8 @@ describe("tsgo: diagnostics", () => {
     );
   });
 
-  test("a dependency groot never opened, edited just before the call", async () => {
-    const { call, path } = setup("single");
+  test("a dependency groot never opened, edited just before the command", async () => {
+    const { call, path, renew } = setup("single");
     const files = { files: ["src/index.ts"] };
     expect((await call("lsp_diagnostics", files)).text).toBe(
       "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
@@ -202,14 +216,35 @@ describe("tsgo: diagnostics", () => {
     const original = readFileSync(math, "utf8");
     for (let i = 0; i < 3; i++) {
       writeFileSync(math, original.replace("a: number, b", "a: string, b"));
+      await renew();
       const res = await call("lsp_diagnostics", files);
       expect(res.text).toContain("src/index.ts — 1 error");
       expect(res.text).toContain("TS2345");
       writeFileSync(math, original);
+      await renew();
       expect((await call("lsp_diagnostics", files)).text).toBe(
         "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
       );
     }
+  });
+
+  test("a root over 5,000 files: one check of the file, as in a small root", async () => {
+    const checks = async (files: number) => {
+      let sent = "";
+      const { call, path } = setup("single", {}, undefined, (bytes) => {
+        sent += new TextDecoder().decode(bytes);
+      });
+      mkdirSync(path("src/many"));
+      for (let i = 0; i < files; i++)
+        writeFileSync(path(`src/many/f${i}.ts`), `export const v = ${i};\n`);
+      const res = await call("lsp_diagnostics", { files: ["src/index.ts"] });
+      expect(res.text).toStartWith("clean: src/index.ts\n");
+      expect(sent).not.toContain("workspace/didChangeWatchedFiles");
+      return sent.split('"textDocument/diagnostic"').length - 1;
+    };
+    // The start check of the config, the readiness pull after the open, and the check.
+    expect(await checks(1)).toBe(3);
+    expect(await checks(5001)).toBe(3);
   });
 
   test("monorepo: an error across packages", async () => {

@@ -88,3 +88,14 @@ When refs remain, a line SHALL say `+K more → --offset <next>`. When auto turn
 #### Scenario: Monorepo
 - **WHEN** references are asked for a symbol of `core` on a cold server
 - **THEN** the uses in `app-a`, `app-b` and the `app-b` test file are all returned
+
+### Requirement: Fresh results after outside edits
+Another process may edit a file while a command runs. When a result of `lsp_definition`, `lsp_references` or `symbol_brief` lies in a workspace source file whose text on disk differs from the one groot gave the server, or, for a file that groot did not open, when a result range no longer covers one whole identifier on disk, the tool SHALL sync that file and query again in the same call.
+
+#### Scenario: Target file edited by another tool
+- **WHEN** a file groot never opened gets new lines at the top while the server runs, and `lsp_definition` is called right after
+- **THEN** the answer shows the new line of the definition
+
+#### Scenario: Open target file edited
+- **WHEN** a file that an earlier name of the command opened gets new lines at the top, and a later name is defined in it
+- **THEN** the answer shows the new line of the definition

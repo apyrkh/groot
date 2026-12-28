@@ -505,3 +505,33 @@ describe("groot bin: .gitignore", () => {
     ws.unchanged();
   });
 });
+
+describe("groot check right after an edit of a dependency", () => {
+  for (const engine of ["tsgo", "ts-ls"]) {
+    test(`${engine}: the new error is listed, and gone when the edit is undone`, () => {
+      const project = copyFixture("single", { git: true, ts7: engine === "tsgo" });
+      try {
+        const check = () =>
+          spawnSync("node", [groot, "check", "src/index.ts"], {
+            cwd: project.dir,
+            encoding: "utf8",
+            timeout: realProcessTimeoutMs,
+            env: { ...process.env, GROOT_LOG: "", GROOT_TS_ENGINE: engine },
+          });
+        const dependency = join(project.dir, "src/math.ts");
+        const original = readFileSync(dependency, "utf8");
+        writeFileSync(dependency, original.replace("a: number, b", "a: string, b"));
+        const broken = check();
+        expect(broken.stdout).toContain("src/index.ts — 1 error");
+        expect(broken.stdout).toContain("TS2345");
+        expect(broken.status).toBe(3);
+        writeFileSync(dependency, original);
+        const fixed = check();
+        expect(fixed.stdout).toStartWith("clean: src/index.ts\n");
+        expect(fixed.status).toBe(0);
+      } finally {
+        project.cleanup();
+      }
+    });
+  }
+});

@@ -133,9 +133,10 @@ export function isResult(v: Located | ToolResult): v is ToolResult {
 }
 
 /**
- * tsserver watches files it has not been sent, but it lags behind an outside edit by up to
- * about 100 ms. A result range that no longer covers one whole identifier on disk shows that
- * lag. Returns the workspace source files of such places that are not open in the server.
+ * The workspace source files of these places that another process edited while the command ran, so
+ * the places may not fit the text on disk. An open file: its text differs from the one the server
+ * has. A file the server read itself: a range no longer covers one whole identifier (`tsserver`
+ * sees such an edit up to about 100 ms late).
  */
 export async function staleFiles(
   ctx: ToolContext,
@@ -147,13 +148,17 @@ export async function staleFiles(
   const out = new Set<string>();
   for (const p of places) {
     if (p.endColumn === undefined || p.endColumn <= p.column) continue; // no span to check
-    if (out.has(p.path) || handle.isOpen(p.path)) continue;
+    if (out.has(p.path)) continue;
     if (!isInside(p.path, handle.root) || handle.provider.languageIdFor(p.path) === undefined)
       continue;
     const text = texts.get(p.path);
     if (text === undefined) continue;
-    if (!isWholeIdentifier(lineAt(text, p.line - 1), p.column - 1, p.endColumn - 1))
-      out.add(p.path);
+    const sent = handle.snapshot(p.path)?.text;
+    const stale =
+      sent === undefined
+        ? !isWholeIdentifier(lineAt(text, p.line - 1), p.column - 1, p.endColumn - 1)
+        : sent !== text.replace(/^\uFEFF/, "");
+    if (stale) out.add(p.path);
   }
   if (out.size === 0) return [];
   const leftOut = await ctx.leftOut(handle);

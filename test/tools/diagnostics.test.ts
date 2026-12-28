@@ -5,6 +5,7 @@ import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
 import { detectRuntime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
+import { commandCore } from "../command-core";
 import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
 
@@ -18,19 +19,21 @@ afterEach(async () => {
 
 function setup(name: "single" | "monorepo", maxDocs?: number) {
   const fx = copyFixture(name);
-  const core = createToolCore({
-    runtime,
-    logger,
-    providers: [createTsProvider({ logger })],
-    tools: allTools,
-    ...(maxDocs !== undefined ? { maxDocs } : {}),
-  });
+  const core = commandCore(() =>
+    createToolCore({
+      runtime,
+      logger,
+      providers: [createTsProvider({ logger })],
+      tools: allTools,
+      ...(maxDocs !== undefined ? { maxDocs } : {}),
+    }),
+  );
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => core.dispose());
   const call = (args: Record<string, unknown>) =>
     core.run("lsp_diagnostics", args, { root: fx.dir });
   const path = (rel: string) => `${fx.dir}/${rel}`;
-  return { fx, call, path };
+  return { fx, call, path, renew: core.renew };
 }
 
 type Call = ReturnType<typeof setup>["call"];
@@ -131,41 +134,26 @@ describe("diagnostics on the single-package fixture", () => {
         `${f} — 1 error\nE 1:14  TS2322 Type 'string' is not assignable to type 'number'.`,
       );
     expect(res.text.split("\n")).toHaveLength(25);
-    // Fixed on disk: the next call answers for the new content of every file.
+    // Fixed on disk: the same servers answer for the new content of every asked file.
     for (const [i, f] of files.entries()) writeFileSync(path(f), `export const b${i} = ${i};\n`);
     expect((await call({ files })).text).toBe(
       "clean: 12 files\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
   }, 120_000);
 
-  test("an edit of a dependency changes the result of an unchanged open file", async () => {
-    const { call, path } = setup("single");
+  test("an edit of a dependency changes the result of a file that did not change", async () => {
+    const { call, path, renew } = setup("single");
     expect((await call({ files: ["src/index.ts", "src/math.ts"] })).text).toBe(
       "clean: src/index.ts, src/math.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
     const math = path("src/math.ts");
     writeFileSync(math, readFileSync(math, "utf8").replace("a: number, b", "a: string, b"));
+    await renew();
     const res = await call({ files: ["src/index.ts"] });
     expect(res.text).toContain("src/index.ts — 1 error");
     expect(res.text).toContain("TS2345");
     writeFileSync(math, readFileSync(math, "utf8").replace("a: string, b", "a: number, b"));
-    expect((await call({ files: ["src/index.ts"] })).text).toBe(
-      "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
-    );
-  });
-
-  test("an edit of a dependency groot never opened, then an immediate call", async () => {
-    const { call, path } = setup("single");
-    expect((await call({ files: ["src/index.ts"] })).text).toBe(
-      "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
-    );
-    const math = path("src/math.ts");
-    const original = readFileSync(math, "utf8");
-    writeFileSync(math, original.replace("a: number, b", "a: string, b"));
-    const res = await call({ files: ["src/index.ts"] });
-    expect(res.text).toContain("src/index.ts — 1 error");
-    expect(res.text).toContain("TS2345");
-    writeFileSync(math, original);
+    await renew();
     expect((await call({ files: ["src/index.ts"] })).text).toBe(
       "clean: src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
@@ -196,16 +184,18 @@ describe("diagnostics on the monorepo fixture", () => {
   });
 
   test("edit on disk then fix, across packages", async () => {
-    const { call, path } = setup("monorepo");
+    const { call, path, renew } = setup("monorepo");
     const core = path("packages/core/src/index.ts");
     const original = readFileSync(core, "utf8");
     expect((await call({ files: ["packages/app-a/src/index.ts"] })).text).toBe(
       "clean: packages/app-a/src/index.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );
     writeFileSync(core, original.replace("computeTotal(", "computeTotal2("));
+    await renew();
     const broken = await call({ files: ["packages/app-a/src/index.ts"] });
     expect(broken.text).toContain("packages/app-a/src/index.ts — 1 error");
     writeFileSync(core, original);
+    await renew();
     await golden(call, "diag-mono-after-fix", { files: ["packages/app-a/src/index.ts"] });
   });
 });

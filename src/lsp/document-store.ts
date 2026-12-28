@@ -22,10 +22,6 @@ export interface DocumentSink {
 export interface DocumentStoreOptions {
   /** Most open documents; the least recently used is closed beyond it. */
   max: number;
-  /** A file modified this recently before our read is re-read even if stat looks equal. */
-  coarseMs?: number;
-  /** Wall-clock ms, to compare with `mtimeMs`. */
-  now?: () => number;
   /**
    * Awaited after each disk read and before state changes and notifications, so a
    * server that is restarting is never sent a notification before `initialize`.
@@ -44,12 +40,9 @@ export class MissingFileError extends Error {
   }
 }
 
-export const COARSE_MTIME_MS = 2000;
-
 interface Entry extends SyncedDoc {
   mtimeMs: number;
   size: number;
-  readAt: number;
 }
 
 interface Stat {
@@ -58,9 +51,10 @@ interface Stat {
 }
 
 /**
- * Open documents of one server. The disk is the source of truth: `sync` runs stat
- * checks and sends `didOpen`, full-text `didChange` or `didClose` as needed.
- * Sync steps run one at a time.
+ * Open documents of one server. The disk is the source of truth for the file that is asked for:
+ * `sync` reads it and sends `didOpen`, full-text `didChange` or `didClose` as needed. The other
+ * open documents are not looked at: the process ends after one command, and a write compares each
+ * file with the text its edit was made for (`writeAll`). Sync steps run one at a time.
  */
 export class DocumentStore {
   /** Insertion order is use order: the first key is the least recently used. */
@@ -73,8 +67,6 @@ export class DocumentStore {
   private readonly borrowed = new Map<string, { loans: number }>();
   private tail: Promise<unknown> = Promise.resolve();
   private readonly max: number;
-  private readonly coarseMs: number;
-  private readonly now: () => number;
   private readonly gate: () => Promise<void>;
 
   constructor(
@@ -83,8 +75,6 @@ export class DocumentStore {
     opts: DocumentStoreOptions,
   ) {
     this.max = Math.max(1, opts.max);
-    this.coarseMs = opts.coarseMs ?? COARSE_MTIME_MS;
-    this.now = opts.now ?? Date.now;
     this.gate = opts.gate ?? (async () => {});
   }
 
@@ -126,8 +116,8 @@ export class DocumentStore {
   }
 
   /**
-   * Brings the target and all open documents in line with the disk. Returns a snapshot of
-   * the target: later syncs never change it.
+   * Opens the file, or brings it in line with the disk. Returns a snapshot: later syncs never
+   * change it.
    */
   sync(path: string, languageId: string): Promise<SyncedDoc> {
     const run = this.tail.then(() => {
@@ -201,7 +191,7 @@ export class DocumentStore {
             set(path, text);
             continue;
           }
-          const e = { languageId, version: 1, text, bom: false, mtimeMs: 0, size: 0, readAt: 0 };
+          const e = { languageId, version: 1, text, bom: false, mtimeMs: 0, size: 0 };
           this.docs.set(path, e);
           lent.push(path);
           this.sink.open(path, e, true);
@@ -242,24 +232,10 @@ export class DocumentStore {
       throw new MissingFileError(path, target ? "not a file" : "file not found");
     }
 
-    const others = [...this.docs.keys()].filter((p) => p !== path);
-    const stats = await Promise.all(others.map((p) => this.runtime.stat(p).catch(() => null)));
-    for (let i = 0; i < others.length; i++) {
-      const p = others[i] as string;
-      const st = stats[i];
-      if (!st?.isFile) {
-        await this.gate();
-        this.drop(p);
-      } else {
-        await this.refreshIfChanged(p, st);
-      }
-    }
-
     const known = this.docs.get(path);
     if (known) {
-      // The target is always re-read ("when in doubt, re-read"): one read per call also
-      // catches a same-size edit that kept its old mtime (`cp -p`, `rsync -t`, `touch -r`).
-      await this.refreshIfChanged(path, target, true);
+      // Always read again: a same-size edit can keep its old mtime (`cp -p`, `rsync -t`).
+      await this.refresh(path, known, target);
     } else {
       await this.openNew(path, languageId, target, lend);
     }
@@ -273,14 +249,7 @@ export class DocumentStore {
     return { languageId: id, version, text, bom };
   }
 
-  private changed(e: Entry, st: Stat): boolean {
-    return st.mtimeMs !== e.mtimeMs || st.size !== e.size || e.mtimeMs >= e.readAt - this.coarseMs;
-  }
-
-  private async refreshIfChanged(path: string, st: Stat, force = false): Promise<void> {
-    const e = this.docs.get(path);
-    if (!e || !(force || this.changed(e, st))) return;
-    const readAt = this.now();
+  private async refresh(path: string, e: Entry, st: Stat): Promise<void> {
     let raw: string;
     try {
       raw = await this.runtime.readFile(path);
@@ -294,7 +263,6 @@ export class DocumentStore {
     const { text, bom } = stripBom(raw);
     e.mtimeMs = st.mtimeMs;
     e.size = st.size;
-    e.readAt = readAt;
     if (text === e.text && bom === e.bom) return;
     e.text = text;
     e.bom = bom;
@@ -303,7 +271,6 @@ export class DocumentStore {
   }
 
   private async openNew(path: string, languageId: string, st: Stat, lend: boolean): Promise<void> {
-    const readAt = this.now();
     let raw: string;
     try {
       raw = await this.runtime.readFile(path);
@@ -324,7 +291,6 @@ export class DocumentStore {
       bom,
       mtimeMs: st.mtimeMs,
       size: st.size,
-      readAt,
     };
     this.docs.set(path, e);
     this.sink.open(path, e, lend);

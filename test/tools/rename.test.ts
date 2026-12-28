@@ -16,6 +16,7 @@ import { createTsProvider } from "../../src/providers/ts";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
 import { sleep } from "../fake-lsp/helpers";
+import { commandCore } from "../command-core";
 import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
 
@@ -31,12 +32,14 @@ function setup(name: "single" | "monorepo", wrap?: (rt: Runtime) => Runtime) {
   const fx = copyFixture(name);
   const runtime = wrap ? wrap(base) : base;
   const log = createLogger(runtime, "info");
-  const core = createToolCore({
-    runtime,
-    logger: log,
-    providers: [createTsProvider({ logger: log, engine: "ts-ls" })],
-    tools: allTools,
-  });
+  const core = commandCore(() =>
+    createToolCore({
+      runtime,
+      logger: log,
+      providers: [createTsProvider({ logger: log, engine: "ts-ls" })],
+      tools: allTools,
+    }),
+  );
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => core.dispose());
   const call = (tool: string, args: Record<string, unknown>) =>

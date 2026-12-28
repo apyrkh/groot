@@ -71,7 +71,7 @@ export const referencesTool: ToolSpec = {
         if (!texts.has(r.path)) texts.set(r.path, (await ctx.readText(r.path)) ?? "");
     };
     await read(places.slice(offset, offset + limit));
-    // Files edited on disk and not open yet: send them, then ask again.
+    // Files edited on disk meanwhile: send them, then ask again.
     const stale = await staleFiles(ctx, found.server, places.slice(offset, offset + limit), texts);
     if (stale.length > 0) {
       for (const path of stale) await handle.sync(path);
