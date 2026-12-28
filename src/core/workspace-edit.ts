@@ -170,7 +170,7 @@ export async function parseWorkspaceEdit(edit: unknown, rules: EditRules): Promi
 }
 
 /** 0-based start offset of every line (LF, CRLF and CR end a line). */
-function lineStarts(text: string): number[] {
+export function lineStarts(text: string): number[] {
   const starts = [0];
   for (let i = 0; i < text.length; i++) {
     const c = text.charCodeAt(i);
@@ -202,9 +202,15 @@ export interface Located {
   newText: string;
 }
 
-/** Offsets of each edit in `text`; undefined when a range lies outside the text. */
-export function locateEdits(text: string, edits: readonly TextEdit[]): Located[] | undefined {
-  const starts = lineStarts(text);
+/**
+ * Offsets of each edit in `text`; undefined when a range lies outside the text. A caller that
+ * asks for one edit at a time passes the `lineStarts` of the text: finding them reads all of it.
+ */
+export function locateEdits(
+  text: string,
+  edits: readonly TextEdit[],
+  starts: readonly number[] = lineStarts(text),
+): Located[] | undefined {
   const out: Located[] = [];
   for (const e of edits) {
     const start = offsetOf(text, starts, e.range.start);
@@ -215,19 +221,29 @@ export function locateEdits(text: string, edits: readonly TextEdit[]): Located[]
   return out;
 }
 
-/** Applies sorted, non-overlapping edits from the end; line breaks in new text follow the file. */
+/** Applies sorted, non-overlapping edits; line breaks in new text follow the file. */
 export function applyEdits(text: string, located: readonly Located[]): string {
   const eol = eolOf(text);
-  let out = text;
-  for (const e of [...located].reverse()) {
-    out = out.slice(0, e.start) + e.newText.replace(/\r\n|\r|\n/g, eol) + out.slice(e.end);
+  const parts: string[] = [];
+  let from = 0;
+  for (const e of located) {
+    parts.push(text.slice(from, e.start), e.newText.replace(/\r\n|\r|\n/g, eol));
+    from = e.end;
   }
-  return out;
+  parts.push(text.slice(from));
+  return parts.join("");
 }
 
-function positionAt(starts: readonly number[], offset: number): LspPos {
+/** The position of `offset`, from the `lineStarts` of its text. */
+export function positionAt(starts: readonly number[], offset: number): LspPos {
+  // The last line that starts at or before the offset.
   let line = 0;
-  while (line + 1 < starts.length && (starts[line + 1] as number) <= offset) line++;
+  let end = starts.length;
+  while (end - line > 1) {
+    const mid = (line + end) >> 1;
+    if ((starts[mid] as number) <= offset) line = mid;
+    else end = mid;
+  }
   return { line, character: offset - (starts[line] as number) };
 }
 
@@ -247,7 +263,7 @@ export function splitWideEdits(
   const eol = eolOf(text);
   const out: TextEdit[] = [];
   for (const e of edits) {
-    const at = locateEdits(text, [e])?.[0];
+    const at = locateEdits(text, [e], starts)?.[0];
     const old = at ? text.slice(at.start, at.end) : oldName;
     if (!at || old === oldName || oldName === "") {
       out.push(e);

@@ -1,7 +1,16 @@
 import type { ArgSpec } from "../core/args";
 import type { UnsearchedFile } from "../core/dependents";
 import { ignoredSegment } from "../core/ignored";
-import { loadingRefusal, unsearchedNotes, unsearchedRefusal } from "../core/notes";
+import {
+  filesUnreadNote,
+  filesUnreadRefusal,
+  loadingRefusal,
+  nameInUseNote,
+  nameInUseRefusal,
+  notScannedNote,
+  unsearchedNotes,
+  unsearchedRefusal,
+} from "../core/notes";
 import { isInside, resolve } from "../core/paths";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
@@ -19,6 +28,7 @@ import type { ServerHandle } from "../lsp/server-handle";
 import { isResult, type Located, locate, positionArgs, toLocations } from "./common";
 import { fileLocal } from "./enclosing";
 import { formatRename, type RenameFile } from "./format/rename";
+import { type EditedFile, changedMeanings } from "./name-in-use";
 import { displayPath, type PathBase, showPaths, trailer } from "./format/shared";
 
 const renameArgs: readonly ArgSpec[] = [
@@ -170,7 +180,29 @@ export const renameTool: ToolSpec = {
         ...(dryRun ? {} : { after: w.newText }),
         positions: planned.files[i]?.positions ?? [],
       })),
+      { name: newName },
     );
+    const shown = (paths: readonly string[]) => paths.map((p) => displayPath(base, p));
+    if (mentions.failed.length > 0) {
+      if (!dryRun) return err(filesUnreadRefusal("rename", shown(mentions.failed), oldName));
+      notes.push(filesUnreadNote(shown(mentions.failed), oldName));
+    }
+    if (mentions.tooLarge.length > 0) notes.push(notScannedNote(shown(mentions.tooLarge)));
+    // A place can only change its meaning where the new name stands already.
+    if (mentions.holdsName) {
+      const changed = await changedMeanings(
+        ctx,
+        handle,
+        target.declarations,
+        planned.edited,
+        newName,
+      );
+      const places = changed?.map((p) => `${displayPath(base, p.path)}:${p.line}`);
+      if (!places || places.length > 0) {
+        if (!dryRun) return err(nameInUseRefusal(newName, places));
+        notes.push(nameInUseNote(newName, places));
+      }
+    }
     // A local cannot be used by a file no server reads: no note for it, judged at the
     // declaration the rename edits.
     const decl = target.params;
@@ -192,6 +224,8 @@ export const renameTool: ToolSpec = {
         const r = await ctx.writeFiles(planned.writes);
         if (r.ok) {
           for (const w of planned.writes) {
+            // Asked to stop: the files are written, and this server ends with the process.
+            if (ctx.signal.aborted) break;
             // As a client file watcher would: a server may otherwise find the file out of sync
             // with the disk in its next refactoring.
             handle.notify("workspace/didChangeWatchedFiles", {
@@ -221,7 +255,7 @@ export const renameTool: ToolSpec = {
         ctx.logger.warn(
           `rename ${oldName} -> ${newName} was cancelled during the write and applied: ${names.join(", ")}`,
         );
-        cancelNote = "(cancel arrived during the write; the rename was applied)";
+        cancelNote = "(interrupted during the write; the rename was applied)";
       }
     }
     return {
@@ -242,6 +276,8 @@ interface RenameTarget {
   params: Located["params"];
   /** Text of the target file, as the server has it. */
   text: string;
+  /** Every declaration of the name in the workspace (overloads, a type and a value), or `params`. */
+  declarations: readonly Located["params"][];
 }
 
 /**
@@ -255,7 +291,11 @@ async function declarationOf(
   protectedDirs: readonly string[],
 ): Promise<RenameTarget> {
   const { handle } = found.server;
-  const here: RenameTarget = { params: found.params, text: found.server.text };
+  const here: RenameTarget = {
+    params: found.params,
+    text: found.server.text,
+    declarations: [found.params],
+  };
   if (found.symbol === "") return here;
   let result: unknown;
   try {
@@ -265,6 +305,7 @@ async function declarationOf(
     if (e instanceof CancelledError || e instanceof RequestTimeoutError) throw e;
     return here;
   }
+  const all: { params: Located["params"]; text: string }[] = [];
   for (const loc of toLocations(result)) {
     const link = "targetUri" in loc;
     const range = link ? loc.targetSelectionRange : loc.range;
@@ -291,9 +332,13 @@ async function declarationOf(
     }
     const at = locateEdits(text, [{ range, newText: "" }])?.[0];
     if (!at || text.slice(at.start, at.end) !== found.symbol) continue;
-    return { params: { textDocument: { uri: ctx.toFileUri(path) }, position: range.start }, text };
+    all.push({
+      params: { textDocument: { uri: ctx.toFileUri(path) }, position: range.start },
+      text,
+    });
   }
-  return here;
+  const [first] = all;
+  return first ? { ...first, declarations: all.map((d) => d.params) } : here;
 }
 
 async function plan(
@@ -303,8 +348,9 @@ async function plan(
   oldName: string,
   newName: string,
   versions: ReadonlyMap<string, number>,
-): Promise<{ writes: FileWrite[]; files: RenameFile[] } | { error: string }> {
+): Promise<{ writes: FileWrite[]; files: RenameFile[]; edited: EditedFile[] } | { error: string }> {
   const writes: FileWrite[] = [];
+  const edited: EditedFile[] = [];
   const listed: RenameFile[] = [];
   const rels = new Map(files.map((f) => [f.path, displayPath(base, f.path)]));
   // Snapshots of open files first: a later sync refreshes them, and a change on disk
@@ -344,10 +390,12 @@ async function plan(
         error: `rename aborted, nothing written: ${rel} does not match "${oldName}" at the edit (changed on disk, or not a symbol rename; run the command again)`,
       };
     }
+    const newText = applyEdits(snap.text, located);
+    edited.push({ path: f.path, before: snap.text, after: newText, edits: located });
     writes.push({
       path: f.path,
       oldText: snap.text,
-      newText: applyEdits(snap.text, located),
+      newText,
       bom: snap.bom,
       mtimeMs: snap.mtimeMs,
       size: snap.size,
@@ -362,5 +410,5 @@ async function plan(
       kept: edits.filter((e) => e.newText !== newName).map(at),
     });
   }
-  return { writes, files: listed };
+  return { writes, files: listed, edited };
 }

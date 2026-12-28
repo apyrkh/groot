@@ -435,7 +435,7 @@ describe("lsp_rename safety", () => {
     );
     expect(r.isError).toBeUndefined();
     expect(r.text).toContain("(applied)");
-    expect(r.text).toContain("cancel arrived during the write");
+    expect(r.text).toContain("(interrupted during the write; the rename was applied)");
     expect(renames).toBeGreaterThanOrEqual(2);
     const changed = Object.entries(snapshot(fx.dir)).filter(([, t]) => t.includes("plus"));
     expect(changed.length).toBe(renames);

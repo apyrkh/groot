@@ -6,6 +6,8 @@ import {
   mentionsInText,
   unreadNote,
 } from "../../src/core/mentions";
+import { MAX_TEXT_FILE_BYTES } from "../../src/core/source-text";
+import type { Runtime } from "../../src/runtime";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 
 describe("mentionsInText", () => {
@@ -56,7 +58,6 @@ describe("findMentions", () => {
     env.file("src/a.fake", "x\nWidget title\n");
     env.file("lib/b.fake", "WidgetFactory\nWidget()\n");
     env.file("node_modules/x/a.fake", "Widget in ignored dir");
-    env.file("big.fake", `Widget ${"x".repeat(1_000_001)}`);
     env.file("notes.txt", "Widget in a file the provider does not claim");
     const r = await findMentions(env.runtime, env.provider, env.root, "Widget", [
       {
@@ -105,6 +106,29 @@ describe("findMentions", () => {
       "a/new.fake",
       "a/x.fake",
     ]);
+  });
+
+  test("a 1 MB file is scanned; one over the limit and unread ones are named", async () => {
+    env = makeEnv();
+    env.file("big.fake", `Widget ${"x".repeat(1_000_001)}`);
+    const huge = env.file("huge.fake", `Widget ${"x".repeat(MAX_TEXT_FILE_BYTES)}`);
+    const locked = env.file("locked.fake", "Widget");
+    const gone = env.file("gone.fake", "Widget");
+    env.file("sub/a.fake", "Widget");
+    const denied = Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });
+    const missing = Object.assign(new Error("ENOENT: no such file"), { code: "ENOENT" });
+    const runtime: Runtime = {
+      ...env.runtime,
+      readFile: (p) =>
+        p === locked || p === gone
+          ? Promise.reject(p === gone ? missing : denied)
+          : env.runtime.readFile(p),
+      readdir: (p) => (p === `${env.root}/sub` ? Promise.reject(denied) : env.runtime.readdir(p)),
+    };
+    const r = await findMentions(runtime, env.provider, env.root, "Widget", []);
+    expect(r.lines.map((m) => m.path)).toEqual([`${env.root}/big.fake`]);
+    expect(r.tooLarge).toEqual([huge]);
+    expect(r.failed).toEqual([locked, `${env.root}/sub`]);
   });
 
   test("a cancelled call returns no lines", async () => {

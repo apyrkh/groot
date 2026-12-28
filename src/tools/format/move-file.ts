@@ -1,4 +1,4 @@
-import { type MentionsResult, unreadNote } from "../../core/mentions";
+import { type ShownMentions, unreadNote } from "../../core/mentions";
 import { fileLines, mentionLines, plural, type RenameFile } from "./rename";
 import { displayPath, joinLines, type PathBase } from "./shared";
 
@@ -11,7 +11,7 @@ export interface MoveInput {
   files: readonly RenameFile[];
   applied: boolean;
   /** Lines that still name the old module path, in the order to show. */
-  mentions?: MentionsResult;
+  mentions?: ShownMentions;
   /** Text every mention holds: the cut of a long line keeps it in view. */
   mentionText: string;
   notes?: readonly string[];

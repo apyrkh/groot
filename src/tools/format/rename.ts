@@ -1,4 +1,4 @@
-import { type MentionsResult, unreadNote } from "../../core/mentions";
+import { type ShownMentions, unreadNote } from "../../core/mentions";
 import { displayPath, joinLines, type PathBase } from "./shared";
 
 export const MAX_FILES = 30;
@@ -26,7 +26,7 @@ export interface RenameInput {
   files: readonly RenameFile[];
   applied: boolean;
   /** Lines that still use the old name, outside the edits, in the order to show. */
-  mentions?: MentionsResult;
+  mentions?: ShownMentions;
   notes?: readonly string[];
 }
 
@@ -95,7 +95,7 @@ function cutLine(text: string, name: string): string {
 export function mentionLines(
   root: PathBase,
   name: string,
-  { lines, walkCapped }: MentionsResult,
+  { lines, walkCapped }: ShownMentions,
   header: string,
 ): string[] {
   if (lines.length === 0) return [];

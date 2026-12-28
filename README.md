@@ -108,7 +108,7 @@ Commands:
 - **Several names.** `def`, `impl`, `refs`, `hover` and `brief` take several names in one call, for example `groot refs load save`. An argument after a name is its place when it has a `/` or ends in `:<line>`; write a file of this folder as `./a.ts`. Each name gets its own answer, in order.
 - **Paths** are relative to the working directory.
 - **Server lifetime.** Each call starts the language server and stops it.
-- **Writes.** `rename` and `mv` write files; `--dry-run` writes nothing. A rename that would be incomplete refuses and writes nothing.
+- **Writes.** `rename` and `mv` write files; `--dry-run` writes nothing. A rename that would be incomplete, or change what a name means, refuses and writes nothing. One write runs at a time, and Ctrl-C never leaves half of it.
 - `groot --help` lists every command, flag and exit code. `groot status` shows the language servers groot found.
 
 ## Supported files

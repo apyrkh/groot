@@ -1,0 +1,5 @@
+Moved src/idx/index.ts → src/lib/index.ts: 1 edit in 1 file (applied)
+src/app.test.ts: 1:22
+text mentions not updated (1 line in 1 file):
+src/app.test.ts:3: vi.mock("./idx");
+

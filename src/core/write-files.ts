@@ -20,6 +20,9 @@ export type WriteResult = { ok: true } | { ok: false; error: string };
 const BOM = "﻿";
 const full = (text: string, bom: boolean) => (bom ? BOM + text : text);
 
+/** The names `writeAll` gives its temp files, next to the files they replace, with the process id. */
+export const TEMP_NAME = /^\.groot-rename-(\d+)-\d+-.+\.tmp$/;
+
 const utf8 = new TextEncoder();
 let counter = 0;
 
@@ -30,12 +33,14 @@ let counter = 0;
  * 2. Every new content goes to a temp file in the target's directory, with the old mode.
  * 3. Each temp is renamed over its file (or onto its new path), after one more stat check.
  * 4. The old paths of moved files are removed, last.
+ * Between 1 and 2 `beforeWrite` gets the paths of the temp files; false from it stops the write.
  * A failure in 2-4 removes the temps, restores the files already replaced, removes new paths
  * and restores removed old paths.
  */
 export async function writeAll(
   runtime: Runtime,
   files: readonly FileWrite[],
+  beforeWrite?: (temps: readonly string[]) => Promise<boolean>,
 ): Promise<WriteResult> {
   const modes = new Map<string, number>();
   for (const f of files) {
@@ -73,11 +78,20 @@ export async function writeAll(
   const cleanTemps = async () => {
     for (const t of temps.values()) await runtime.remove(t).catch(() => {});
   };
+  for (const f of files) {
+    const tmp = tempFor(f.moveTo ?? f.path);
+    temps.set(f.path, tmp);
+    targetOf.set(tmp, f.moveTo ?? f.path);
+  }
+  if (beforeWrite && !(await beforeWrite([...temps.values()])))
+    return {
+      ok: false,
+      error:
+        "rename aborted, nothing written: it took so long that another groot rename or mv may have started here (run the command again)",
+    };
   try {
     for (const f of files) {
-      const tmp = tempFor(f.moveTo ?? f.path);
-      temps.set(f.path, tmp);
-      targetOf.set(tmp, f.moveTo ?? f.path);
+      const tmp = temps.get(f.path) as string;
       await runtime.writeFile(tmp, full(f.newText, f.bom), modes.get(f.path));
     }
   } catch (e) {

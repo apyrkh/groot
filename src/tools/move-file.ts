@@ -3,12 +3,20 @@ import { fileArg } from "../core/args";
 import { escapeRegExp, type UnsearchedFile, wordRegex } from "../core/dependents";
 import { ignoredSegment } from "../core/ignored";
 import type { EditRange, Mention, MentionPattern } from "../core/mentions";
-import { loadingRefusal, unsearchedNotes, unsearchedRefusal } from "../core/notes";
+import {
+  filesUnreadNote,
+  filesUnreadRefusal,
+  loadingRefusal,
+  notScannedNote,
+  unsearchedNotes,
+  unsearchedRefusal,
+} from "../core/notes";
 import { basename, dirname, extname, isInside, resolve } from "../core/paths";
 import type { ServerAccess, ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
   applyEdits,
   type FileEdits,
+  lineStarts,
   locateEdits,
   parseWorkspaceEdit,
   type TextEdit,
@@ -258,6 +266,20 @@ async function planAndWrite(
   const protectedDirs = [...ALWAYS_PROTECTED, ...handle.provider.ignoredDirs];
   const versions = handle.openVersions();
 
+  /**
+   * The text the server computed the edit on: its open copy, else the disk without a BOM (server
+   * positions never count it). Not opened here: most such files are dependency types.
+   */
+  const askedOn = new Map<string, { text: string; starts: readonly number[] } | undefined>();
+  const textOf = async (path: string) => {
+    if (!askedOn.has(path)) {
+      const text =
+        handle.snapshot(path)?.text ?? (await ctx.readText(path))?.replace(/^\uFEFF/, "");
+      askedOn.set(path, text === undefined ? undefined : { text, starts: lineStarts(text) });
+    }
+    return askedOn.get(path);
+  };
+
   let edit: unknown;
   try {
     edit = await handle.request(
@@ -281,14 +303,10 @@ async function planAndWrite(
       ? {
           dropEdit: async (path: string, e: TextEdit) => {
             if (path === from) return false;
-            // The text the server computed the edit on: its open copy, else the disk without a
-            // BOM (server positions never count it). Not opened here: most such files are
-            // dependency types.
-            const text =
-              handle.snapshot(path)?.text ?? (await ctx.readText(path))?.replace(/^\uFEFF/, "");
-            const at = text === undefined ? undefined : locateEdits(text, [e])?.[0];
-            if (text === undefined || !at) return false;
-            const oldText = text.slice(at.start, at.end);
+            const doc = await textOf(path);
+            const at = doc && locateEdits(doc.text, [e], doc.starts)?.[0];
+            if (!at) return false;
+            const oldText = doc.text.slice(at.start, at.end);
             return handle.unrelatedMoveEdit({ path, oldText, newText: e.newText });
           },
         }
@@ -357,9 +375,21 @@ async function planAndWrite(
   // old folder (`./math`) count too: those files are searched as `near` searches.
   const wide = noEditSearch(root, from, to);
   const near = noEdits ? wide : undefined;
+  const wanted = near?.pattern ?? pattern;
+  const { relativePaths } = handle.provider;
+  // Strings that the server does not take for a path (`vi.mock("./math")`): those that lead to
+  // the moved file, and in the moved file those that led to any source file from the old folder.
+  const also: MentionPattern["also"] =
+    relativePaths &&
+    ((text, file, isSource) =>
+      relativePaths(text, file).filter(({ targets }) => {
+        const target = targets.find((p) => p === from || isSource(p));
+        const leaves = file === from && dirname(from) !== dirname(to);
+        return target === from || (leaves && target !== undefined);
+      }));
   const found = await ctx.findMentions(
     handle,
-    near?.pattern ?? pattern,
+    also ? { ...wanted, also } : wanted,
     writes.map((w, i) => ({
       path: w.path,
       before: w.oldText,
@@ -367,14 +397,26 @@ async function planAndWrite(
       positions: listed[i]?.positions ?? [],
       ranges: ranges.get(w.path) ?? [],
     })),
-    wide,
+    wide ? { unread: wide } : {},
   );
-  const mentions = near ? { ...found, lines: found.lines.filter(near.keep) } : found;
+  const mentions = near
+    ? { ...found, lines: found.lines.filter((m) => m.also || near.keep(m)) }
+    : found;
+  const shown = (paths: readonly string[]) => paths.map((p) => displayPath(base, p));
+  if (found.failed.length > 0) {
+    if (!dryRun) return err(filesUnreadRefusal("move", shown(found.failed), stem(from)));
+    notes.push(filesUnreadNote(shown(found.failed), stem(from)));
+  }
+  if (found.tooLarge.length > 0) notes.push(notScannedNote(shown(found.tooLarge)));
 
   // No edit while other files still name the old path: the server may be behind (just
   // after a move) or blind to those files. Writing would leave them broken, so stop.
   // The moved file's own lines (its exports, comments) do not count: they move with it.
-  const elsewhere = mentions.lines.filter((m) => m.path !== from && m.path !== to);
+  // A string alone does not count either: no server edits those.
+  const old = new RegExp(wanted.regex.source);
+  const elsewhere = mentions.lines.filter(
+    (m) => m.path !== from && m.path !== to && old.test(m.text) && (!near || near.keep(m)),
+  );
   if (!dryRun && noEdits && elsewhere.length > 0) {
     const files = new Set(elsewhere.map((m) => m.path)).size;
     const lines = formatMove({
@@ -400,7 +442,8 @@ async function planAndWrite(
     let synced = true;
     const res = await ctx.uncancellable(async () => {
       const r = await ctx.writeFiles(writes);
-      if (!r.ok) return r;
+      // Asked to stop: the files are written, and this server ends with the process.
+      if (!r.ok || ctx.signal.aborted) return r;
       // Close the old path first (the sync sees it gone), then the file events, then open the
       // new path and sync the edited files.
       await handle.sync(from).catch(() => {});
@@ -421,6 +464,7 @@ async function planAndWrite(
         });
       }
       for (const path of [to, ...writes.filter((w) => w.path !== from).map((w) => w.path)]) {
+        if (ctx.signal.aborted) break;
         await handle.sync(path).catch((e: unknown) => {
           synced = false;
           ctx.logger.warn(
@@ -443,7 +487,7 @@ async function planAndWrite(
       ctx.logger.warn(
         `mv ${displayPath(base, from)} -> ${displayPath(base, to)} was cancelled during the write and applied`,
       );
-      notes.unshift("(cancel arrived during the write; the move was applied)");
+      notes.unshift("(interrupted during the write; the move was applied)");
     }
   }
   return {

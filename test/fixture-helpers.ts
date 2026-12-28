@@ -55,6 +55,21 @@ export function copyFixture(
   return { dir, cleanup: () => rmSync(base, { recursive: true, force: true }) };
 }
 
+/** A tsconfig.json for a small project whose sources are in `src/`. */
+export const TSCONFIG =
+  '{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler","target":"es2022","noEmit":true},"include":["src"]}\n';
+
+/** A fresh temp project from `path: text`; `.git` is an empty folder, so it is a workspace root. */
+export function tempProject(files: Record<string, string>): { dir: string; cleanup(): void } {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "groot-fx-temp-")));
+  mkdirSync(join(dir, ".git"));
+  for (const [rel, text] of Object.entries({ "tsconfig.json": TSCONFIG, ...files })) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), text);
+  }
+  return { dir, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
 /** The files of one checkout of the worktree fixture: a package and an app that imports it. */
 const WORKTREE_FILES: Record<string, string> = {
   "package.json": '{"name":"acme","private":true,"workspaces":["packages/*","apps/*"]}\n',

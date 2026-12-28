@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { openDependents } from "../../src/core/dependents";
+import { MAX_TEXT_FILE_BYTES } from "../../src/core/source-text";
 import { ServerHandle } from "../../src/lsp/server-handle";
 import type { LanguageProvider } from "../../src/providers/types";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
@@ -117,6 +118,22 @@ describe("openDependents", () => {
     const r = await openDependents(env.runtime, h, "Widget");
     expect(r.opened).toBe(1);
     expect(r.ms).toBeGreaterThan(0);
+  });
+
+  test("a file over the size limit counts as a use, so its project is loaded", async () => {
+    await start();
+    monorepo(1);
+    env.file("packages/p2/proj.json", "{}");
+    env.file("packages/p2/big.fake", "x".repeat(MAX_TEXT_FILE_BYTES + 1));
+    const h = await boot();
+    const r = await openDependents(env.runtime, h, "Widget");
+    expect(r.unsearched).toEqual([]);
+    expect((await openDocs(h)).sort()).toEqual(["packages/p1/a.fake", "packages/p2/big.fake"]);
+    // Past the cap it is named with no count.
+    env.file("packages/p3/proj.json", "{}");
+    env.file("packages/p3/big.fake", "x".repeat(MAX_TEXT_FILE_BYTES + 1));
+    const capped = await openDependents(env.runtime, h, "Widget", undefined, 0);
+    expect(capped.unsearched).toEqual([{ path: "packages/p3/big.fake", mentions: 0 }]);
   });
 
   test("no match: nothing opened", async () => {

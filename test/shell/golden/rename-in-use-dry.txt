@@ -1,0 +1,4 @@
+Would rename limit → max: 2 edits in 1 file (dry run, nothing written)
+src/limit.ts: 1:14, 3:24
+("max" is already used here: 1 place would change meaning: src/limit.ts:3; without --dry-run this rename is refused)
+

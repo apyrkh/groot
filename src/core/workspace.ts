@@ -2,8 +2,9 @@ import { MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
 import type { FileScopeTest, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
-import { everyFileIsolated, MAX_FILE_BYTES, type TreeScan, wordRegex } from "./dependents";
+import { everyFileIsolated, type TreeScan, wordRegex } from "./dependents";
 import { isInside, join, relative } from "./paths";
+import { MAX_TEXT_FILE_BYTES } from "./source-text";
 
 const BATCH = 64;
 
@@ -151,7 +152,7 @@ async function textHolding(
   try {
     const st = await query.runtime.stat(abs);
     if (!st) return undefined;
-    if (st.size > MAX_FILE_BYTES) return large ? TOO_LARGE : undefined;
+    if (st.size > MAX_TEXT_FILE_BYTES) return large ? TOO_LARGE : undefined;
     const text = await query.runtime.readFile(abs);
     return text.toLowerCase().includes(query.text.trim().toLowerCase()) ? text : undefined;
   } catch {

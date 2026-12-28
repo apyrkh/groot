@@ -68,6 +68,11 @@ export interface Runtime {
   /** A console whose stdout and stderr both go to stderr. */
   createStderrConsole(): StderrConsole;
   exit(code: number): never;
+  /**
+   * From now on SIGHUP, SIGINT and SIGTERM do not end the process: each one calls `cb` with the
+   * exit code that a shell gives for it (128 plus its number). Calling the result stops that.
+   */
+  onSignal(cb: (exitCode: number) => void): () => void;
 
   spawn(cmd: string, args: string[], opts?: SpawnOptions): SpawnedProcess;
   /** Reads a UTF-8 text file. */
@@ -76,6 +81,8 @@ export interface Runtime {
   stat(path: string): Promise<FileStat | null>;
   /** Writes UTF-8 text; with `mode` the permission bits are set exactly (umask ignored). */
   writeFile(path: string, text: string, mode?: number): Promise<void>;
+  /** Creates a file with this text; false, and nothing changed, when the path exists. */
+  createFile(path: string, text: string): Promise<boolean>;
   /** Moves a file over another one in the same directory tree (atomic on one file system). */
   rename(from: string, to: string): Promise<void>;
   /** Deletes a file; a missing file is not an error. */
@@ -105,6 +112,8 @@ export interface Runtime {
   readonly arch: string;
   /** Id of this process, sent to language servers so they can exit with us. */
   readonly pid: number;
+  /** True when a process with this id runs, also one of another user. */
+  isAlive(pid: number): boolean;
   /** Always escapes "@" as "%40", whatever the runtime does. */
   toFileUri(path: string): string;
   fromFileUri(uri: string): string;

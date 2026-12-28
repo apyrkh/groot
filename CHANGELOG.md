@@ -2,6 +2,27 @@
 
 Release notes, newest first. Notes before 0.7.0 are in the version files in [docs/history](docs/history/README.md).
 
+## 0.15.0
+
+Trust: fixes from three reviews of 0.14.0 (D12). Not published yet; this section grows with each item.
+
+Changed in `rename` and `mv` (D12 item 2):
+- One write at a time in a workspace root: a second `rename` or `mv` waits up to 30 s for the first. The lock is a file in the git folder, so git never shows it.
+- SIGINT, SIGTERM or SIGHUP before the write: nothing is written. During the write: all files are written, and the answer says so. The exit code is 130, 143 or 129. After SIGKILL, the next `rename` or `mv` removes the temp files and says that the tree may be mixed.
+- A rename to a name that is in use is refused when a place would change its meaning (`limit` → `max` where a parameter `max` exists). The error names the places.
+- A write is refused when a source file or folder cannot be read; the error names it.
+- Files up to 8 MB are searched for the name (before: 1 MB). A larger one counts as a possible use, so its project is loaded.
+- `mv` lists the relative paths in strings that it does not update, such as `vi.mock("./math")`, also in the moved file.
+- `rename` with 16,000 uses in one file takes about 3 s, not 36 s.
+
+Changed in every command with a name:
+- Two symbols of one name in one file (two local `setup` functions, a static and an instance method) are listed. Before, groot took the first.
+- A type and a value of one name (`const User` + `type User`) are one match. `refs`, `brief`, `hover` and `impl` now answer for both, each with its place. Before, they answered for the first only.
+
+How to move (**breaking**):
+- A `rename` that worked may now be refused, or print a list with exit code 2. Follow the error: use another name, or run a listed command. `--dry-run` still shows the edits.
+- Exit codes 129, 130 and 143 are new, for `rename` and `mv` stopped by a signal.
+
 ## 0.14.0
 
 Table and conditional tests in the outline (D11 item 9), 2026-12-27.

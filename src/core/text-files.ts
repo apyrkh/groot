@@ -1,6 +1,7 @@
 import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { scanTree } from "./dependents";
+import { MAX_TEXT_FILE_BYTES } from "./source-text";
 
 /** The files of a root that a text search reads, relative to the root, `/` separators. */
 export interface TextFiles {
@@ -34,9 +35,6 @@ export async function listTextFiles(
     walkCapped: scan.walkCapped,
   };
 }
-
-/** Files larger than this are not read by a text search. */
-export const MAX_TEXT_FILE_BYTES = 8 * 1024 * 1024;
 
 /**
  * The text of a file for a text search: `large` when it is over `maxBytes`, undefined when it

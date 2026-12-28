@@ -20,7 +20,12 @@ async function main(): Promise<number> {
   const { core, providers, structures } = bootCore(runtime, logger);
   try {
     const cwd = await runtime.realpath(runtime.cwd()).catch(() => runtime.cwd());
-    const out = await runShell(shellDeps(runtime, core, providers, cwd, structures), runtime.argv);
+    const deps = {
+      ...shellDeps(runtime, core, providers, cwd, structures),
+      // Never undone: a signal while the answer is printed must not cut it.
+      onSignal: runtime.onSignal,
+    };
+    const out = await runShell(deps, runtime.argv);
     if (out.stdout) await runtime.writeStdout(out.stdout);
     // One prefixed line per error line: a call with several targets may have several.
     if (out.stderr) runtime.writeStderr(stderrText(out));

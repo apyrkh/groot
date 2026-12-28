@@ -21,10 +21,10 @@ import {
   type EditedText,
   findMentions,
   findUnreadMentions,
+  type MentionOptions,
   type MentionPattern,
   type MentionsResult,
   type UnreadMentions,
-  type UnreadSearch,
 } from "./mentions";
 import { CANCELLED_TEXT, unknownToolText } from "./notes";
 import { extname, join, type PathBase, resolve, shownPath } from "./paths";
@@ -123,7 +123,10 @@ export interface ToolContext {
    * so the phase must not use them. After a phase that saw a cancel, return at once.
    */
   uncancellable<T>(phase: () => Promise<T>): Promise<T>;
-  /** Creates a folder and its missing parents; returns the created folders, outermost first. */
+  /**
+   * Creates a folder and its missing parents; returns the created folders, outermost first. A
+   * cancel then waits for the tool to end, so that the tool can remove them again.
+   */
   makeDirs(path: string): Promise<string[]>;
   /** Removes an empty folder (an error when not empty). */
   removeDir(path: string): Promise<void>;
@@ -149,13 +152,13 @@ export interface ToolContext {
   shown(path: string): string;
   /**
    * Lines in the server's root that still use `needle`, outside the edited places. The files no
-   * server reads are counted on `needle`, or on `unread` when given.
+   * server reads are counted on `needle`, or on `opts.unread` when given.
    */
   findMentions(
     handle: ServerHandle,
     needle: string | MentionPattern,
     edited: readonly EditedText[],
-    unread?: UnreadSearch,
+    opts?: MentionOptions,
   ): Promise<MentionsResult>;
   /**
    * Text mentions of `needle` in the server's root in files that can use its code but that no
@@ -186,6 +189,8 @@ export interface RunOptions {
    * agent types them. Not given: printed paths are relative to the root.
    */
   cwd?: string;
+  /** See `writeAll`. */
+  beforeWrite?(temps: readonly string[]): Promise<boolean>;
 }
 
 export interface ToolCoreDeps {
@@ -424,6 +429,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     let ended = false;
     let onAbort: (() => void) | undefined;
     let shielded = 0;
+    let madeDirs = false;
     /**
      * One git listing per root and call: the scans of one call (each provider, the dependents,
      * the mentions) all run before any write, so they share it.
@@ -488,18 +494,21 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
             shielded--;
           }
         },
-        writeFiles: (files) => writeAll(deps.runtime, files),
+        writeFiles: (files) => writeAll(deps.runtime, files, opts.beforeWrite),
         openDependents: (handle, identifier) =>
           openDependents(scanRuntime, handle, identifier, signal, load.dependentFiles),
         oneShot,
         base: (root) => (opts.cwd === undefined ? root : { cwd: opts.cwd, root }),
         shown: (path) =>
           opts.cwd === undefined ? path : shownPath({ cwd: opts.cwd, root: opts.root }, path),
-        findMentions: (handle, needle, edited, unread) =>
-          findMentions(scanRuntime, handle.provider, handle.root, needle, edited, signal, unread),
+        findMentions: (handle, needle, edited, opts) =>
+          findMentions(scanRuntime, handle.provider, handle.root, needle, edited, signal, opts),
         unreadMentions: (handle, needle) =>
           findUnreadMentions(scanRuntime, handle.provider, handle.root, needle, signal),
-        makeDirs: (path) => deps.runtime.mkdir(path),
+        makeDirs: (path) => {
+          madeDirs = true;
+          return deps.runtime.mkdir(path);
+        },
         removeDir: (path) => deps.runtime.rmdir(path),
         async workspaces(query) {
           const realRoot = await deps.runtime.realpath(opts.root);
@@ -591,7 +600,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       const aborted = new Promise<ToolResult>((res) => {
         // In an uncancellable phase the tool's own result is the answer.
         onAbort = () => {
-          if (shielded === 0) res({ text: CANCELLED_TEXT, isError: true });
+          // With folders made, the tool ends soon too: its next request or phase is cancelled.
+          if (shielded === 0 && !madeDirs) res({ text: CANCELLED_TEXT, isError: true });
         };
         signal.addEventListener("abort", onAbort, { once: true });
       });

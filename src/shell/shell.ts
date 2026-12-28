@@ -1,8 +1,9 @@
 import { q } from "../core/notes";
 import { dirname, fromCwd, join, resolve } from "../core/paths";
 import { hasLongLine, LONG_LINE_CHARS } from "../core/text-files";
-import type { ToolCore, ToolResult } from "../core/tool-core";
+import type { RunOptions, ToolCore, ToolResult } from "../core/tool-core";
 import { mainCheckout } from "../core/worktree";
+import type { LockInput, LockResult, WriteCommand } from "../core/write-lock";
 import { renderInstructions } from "../guide";
 import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
@@ -28,7 +29,11 @@ import {
   formatAt,
   formatList,
   HELP,
-  hoverPlace,
+  leftoversNote,
+  noLockNote,
+  writeBusy,
+  writeInterrupted,
+  namePlace,
   type ListedMatch,
   needsInteger,
   needsWord,
@@ -81,6 +86,10 @@ export interface ShellDeps {
   realpath(path: string): Promise<string>;
   /** The files for `groot grep`; the command fails without it. */
   grep?: GrepFiles;
+  /** Takes the lock of a root for a command that writes; without it nothing is locked. */
+  writeLock?(input: Omit<LockInput, "runtime">): Promise<LockResult>;
+  /** See `Runtime.onSignal`; used by the commands that write. */
+  onSignal?(cb: (exitCode: number) => void): void;
 }
 
 /** What the bin writes to stderr for an output: every error line with the `groot: ` prefix. */
@@ -330,7 +339,14 @@ interface Target {
   twin?: string;
   /** "Declaration first": the same-named members that the answer is not for. */
   members?: Candidate[];
+  halves?: Halves | undefined;
 }
+
+/** The places of a type and a value of one name in one file, when the match is such a pair. */
+type Halves = readonly { line: number; column: number }[];
+
+/** Commands whose server answer covers only the half of such a pair that it is asked at. */
+const PER_HALF = new Set(["refs", "brief", "hover", "impl"]);
 
 /** One candidate place of a name, before it is shown as a ready command. */
 interface Candidate {
@@ -340,6 +356,7 @@ interface Candidate {
   tier: SymbolTier;
   member: boolean;
   topLevel: boolean;
+  halves?: Halves;
 }
 
 type Resolved = { target: Target } | { out: ShellOutput };
@@ -352,6 +369,8 @@ interface Resolver {
   fileHint?: boolean;
   /** True for the read commands that answer for one top-level declaration among members. */
   declarationFirst?: boolean;
+  /** True for the commands of `PER_HALF`. */
+  perHalf?: boolean;
   /** The ready command for one place (`path:line`). */
   command(place: string): string;
   /** A core call of this command (its root and working directory). */
@@ -365,8 +384,15 @@ function byRank(a: Candidate, b: Candidate): number {
 /** Several candidates: the ranked list of ready commands, exit 2. The order is not a choice. */
 function list(r: Resolver, candidates: readonly Candidate[], cut = false): ShellOutput {
   const sorted = [...candidates].sort(byRank);
+  /** A line names one half of a pair; the file alone names both, when nothing else is in it. */
+  const place = (c: Candidate) => {
+    const file = fromCwd(r.deps.cwd, c.file);
+    if (!r.perHalf || !c.halves || candidates.filter((o) => o.file === c.file).length > 1)
+      return `${file}:${c.line}`;
+    return file.includes("/") ? file : `./${file}`;
+  };
   const matches: ListedMatch[] = sorted.map((c) => ({
-    command: r.command(q(`${fromCwd(r.deps.cwd, c.file)}:${c.line}`)),
+    command: r.command(q(place(c))),
     name: c.name,
     inTest: c.tier === 3,
   }));
@@ -377,24 +403,34 @@ function list(r: Resolver, candidates: readonly Candidate[], cut = false): Shell
   };
 }
 
-/** One candidate per name and file: overloads and merged declarations are one symbol. */
-function onePerFile(entries: readonly SymbolMatch[]): Candidate[] {
-  const seen = new Map<string, Candidate>();
-  for (const e of entries) {
+/** One candidate per symbol: overloads, merged declarations, a type and a value of one name. */
+function onePerSymbol(entries: readonly SymbolMatch[]): Candidate[] {
+  const symbols = new Map<string, SymbolMatch[]>();
+  // In the order of the file, so the first declaration of a symbol stands for it.
+  for (const e of [...entries].sort((a, b) => (a.line ?? 0) - (b.line ?? 0))) {
     if (e.line === undefined) continue;
-    const key = `${e.name}\0${e.file}`;
-    if (!seen.has(key))
-      seen.set(key, {
-        file: e.file,
-        line: e.line,
-        name: e.name,
-        tier: e.tier,
-        member: e.member,
-        topLevel: e.topLevel,
-      });
+    // A declaration that the server could not place is a symbol of its own.
+    const key = `${e.name}\0${e.file}\0${e.same?.symbol ?? `line ${e.line}`}`;
+    symbols.set(key, [...(symbols.get(key) ?? []), e]);
   }
-  return [...seen.values()];
+  return [...symbols.values()].map((all) => {
+    const e = all[0] as SymbolMatch;
+    const halves = all.flatMap(({ same }, i) =>
+      same && all.findIndex((o) => o.same?.half === same.half) === i ? [same] : [],
+    );
+    return {
+      file: e.file,
+      line: e.line as number,
+      name: e.name,
+      tier: e.tier,
+      member: e.member,
+      topLevel: e.topLevel,
+      ...(halves.length > 1 ? { halves } : {}),
+    };
+  });
 }
+
+const targetOf = (c: Candidate): Target => ({ file: c.file, line: c.line, halves: c.halves });
 
 /** The exact-name matches of the workspace search, and whether the search may have dropped some. */
 interface Named {
@@ -406,7 +442,11 @@ interface Named {
 
 async function symbolsNamed(r: Resolver): Promise<Named | ShellOutput> {
   // The tool keeps every exact match of the query outside its own limit; the limit is only for the text.
-  const res = await r.run("lsp_workspace_symbol", { query: lastSegment(r.name), limit: 1 });
+  const res = await r.run("lsp_workspace_symbol", {
+    query: lastSegment(r.name),
+    limit: 1,
+    group: true,
+  });
   if (res.isError) return print(res);
   const data = res.data as SymbolSearch | undefined;
   return {
@@ -428,7 +468,7 @@ function declarationFirst(candidates: readonly Candidate[]): { at: Target } | un
   if (top.length !== 1 || !decl || decl.tier !== 1) return undefined;
   if (candidates.some((c) => !c.topLevel && !c.member)) return undefined;
   const members = candidates.filter((c) => c.member).sort(byRank);
-  return { at: { file: decl.file, line: decl.line, members } };
+  return { at: { ...targetOf(decl), members } };
 }
 
 /** The note after an answer for a declaration with same-named members. */
@@ -484,10 +524,9 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
   if (!("entries" in named)) return { out: named };
   // A cut search may have dropped a declaration of this file: then only the file itself is trusted.
   if (!named.cut) {
-    const declared = onePerFile(named.entries.filter((e) => e.file === file));
+    const declared = onePerSymbol(named.entries.filter((e) => e.file === file));
     if (declared.length === 1) {
-      const d = declared[0] as Candidate;
-      return { target: withTwin(named, { file, line: d.line }) };
+      return { target: withTwin(named, { ...targetOf(declared[0] as Candidate), file }) };
     }
     const first = r.declarationFirst ? declarationFirst(declared) : undefined;
     if (first) return { target: withTwin(named, { ...first.at, file }) };
@@ -496,7 +535,7 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
   // A word match cannot tell `A.run` from `B.run`: ask for the line instead of choosing.
   if (r.name.includes(".")) {
     if (!named.cut) return { out: fail(notResolvedInFile(r.name, typed)) };
-    const declared = onePerFile(named.entries.filter((e) => e.file === file));
+    const declared = onePerSymbol(named.entries.filter((e) => e.file === file));
     return { out: declared.length > 0 ? list(r, declared, true) : fail(cutInFile(r.name, typed)) };
   }
 
@@ -574,7 +613,7 @@ async function resolveName(r: Resolver, where: string | undefined): Promise<Reso
   }
   const named = await symbolsNamed(r);
   if (!("entries" in named)) return { out: named };
-  const candidates = onePerFile(named.entries);
+  const candidates = onePerSymbol(named.entries);
   if (candidates.length === 0) {
     if (named.cut) return { out: fail(noSymbolCut(r.name, lastSegment(r.name))) };
     // The name may be a file of this folder that the argument rule read as a name.
@@ -588,8 +627,7 @@ async function resolveName(r: Resolver, where: string | undefined): Promise<Reso
   // A cut list is never a complete answer: it is listed, so no command (a rename too) runs from it.
   if (named.cut) return { out: list(r, candidates, true) };
   if (candidates.length === 1) {
-    const c = candidates[0] as Candidate;
-    return { target: withTwin(named, { file: c.file, line: c.line }) };
+    return { target: withTwin(named, targetOf(candidates[0] as Candidate)) };
   }
   const first = r.declarationFirst ? declarationFirst(candidates) : undefined;
   if (first) return { target: withTwin(named, first.at) };
@@ -858,6 +896,57 @@ async function outlineCommand(
   return { stdout, stderr: errors.join("\n"), code: errors.length > 0 ? 1 : 0 };
 }
 
+/**
+ * Runs a command that writes: alone in the root, from before it looks up the name, so it never
+ * plans on a half-written tree. A signal cancels it before its write and lets a write end.
+ */
+async function writing(
+  deps: ShellDeps,
+  root: string,
+  command: WriteCommand,
+  work: (opts: Pick<RunOptions, "signal" | "beforeWrite">) => Promise<ShellOutput>,
+): Promise<ShellOutput> {
+  const cancel = new AbortController();
+  const { signal } = cancel;
+  let exitCode: number | undefined;
+  deps.onSignal?.((code) => {
+    exitCode ??= code;
+    cancel.abort();
+  });
+  const interrupted = () => ({
+    stdout: "",
+    stderr: writeInterrupted(command),
+    code: exitCode ?? 1,
+  });
+  const got = await deps.writeLock?.({ root, command, signal });
+  if (got && "cancelled" in got) return interrupted();
+  if (got && "busy" in got) return fail(writeBusy(command, got.busy));
+  const lock = got?.lock;
+  let writes = false;
+  let out: ShellOutput;
+  try {
+    out = await work({
+      signal,
+      beforeWrite: async (temps) => {
+        writes = (await lock?.beforeWrite(temps)) ?? true;
+        return writes;
+      },
+    });
+  } finally {
+    await lock?.release();
+  }
+  if (exitCode !== undefined) out = writes ? { ...out, code: exitCode } : interrupted();
+  const failed = out.stdout === "";
+  const notes = [
+    ...(lock?.leftovers ? [leftoversNote(lock.leftovers)] : []),
+    ...(lock?.missing !== undefined && !failed ? [noLockNote(lock.missing)] : []),
+  ];
+  if (notes.length === 0) return out;
+  return failed
+    ? { ...out, stderr: [out.stderr, ...notes].join("\n") }
+    : { ...out, stdout: `${out.stdout}${notes.join("\n")}\n` };
+}
+
 /** Runs one shell command. Never throws. */
 export async function runShell(deps: ShellDeps, argv: readonly string[]): Promise<ShellOutput> {
   const p = parseArgv(argv);
@@ -886,9 +975,18 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   if (cmd === "instructions") return answer(renderInstructions());
 
   const root = await findRoot(deps);
+  /** Set by `write` for the calls of a command that writes. */
+  let writeOpts: Pick<RunOptions, "signal" | "beforeWrite"> = {};
+  const write = (command: WriteCommand, work: () => Promise<ShellOutput>) =>
+    p.flags.has("dry-run")
+      ? work()
+      : writing(deps, root, command, (opts) => {
+          writeOpts = opts;
+          return work();
+        });
   /** A core call: paths are printed from the working directory. */
   const call = (tool: string, args: Record<string, unknown>) =>
-    deps.core.run(tool, args, { root, cwd: deps.cwd });
+    deps.core.run(tool, args, { root, cwd: deps.cwd, ...writeOpts });
   const run = async (tool: string, args: Record<string, unknown>) => print(await call(tool, args));
   /** A path argument, checked before the call so that the error names it as typed. */
   const file = async (typed: string): Promise<string | ShellOutput> => {
@@ -911,6 +1009,33 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     const found = await symbolsNamed(r);
     return "entries" in found ? withTwin(found, t) : t;
   };
+  /**
+   * A type and a value of one name: the answer for each, with its place, as for two names in one
+   * call. An answer that is the same for both is printed once.
+   */
+  const answerHalves = async (
+    name: string,
+    target: Target,
+    halves: Halves,
+    answerAt: (t: Target) => Promise<ShellOutput>,
+  ): Promise<ShellOutput> => {
+    const answers: { places: string[]; out: ShellOutput }[] = [];
+    for (const { line, column } of halves) {
+      const out = await answerAt({ ...target, line, column });
+      const place = `${fromCwd(deps.cwd, target.file)}:${line}:${column}`;
+      const same = answers.find((a) => a.out.stdout === out.stdout && a.out.stderr === out.stderr);
+      if (same) same.places.push(place);
+      else answers.push({ places: [place], out });
+    }
+    return combine(
+      answers.map(({ places, out }) =>
+        // The header of `brief` has the place.
+        cmd === "brief" || out.code !== 0
+          ? out
+          : { ...out, stdout: `${namePlace(name, places.join(", "))}\n${out.stdout}` },
+      ),
+    );
+  };
   const named = async (
     name: string,
     where: string | undefined,
@@ -920,11 +1045,24 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
   ) => {
     const command = (place: string) => `groot ${cmd} ${q(name)} ${place}${flags}`;
     const declarationFirst = cmd !== "impl";
-    const r: Resolver = { deps, root, name, command, run: call, fileHint, declarationFirst };
+    const perHalf = PER_HALF.has(cmd);
+    const r: Resolver = {
+      deps,
+      root,
+      name,
+      command,
+      run: call,
+      fileHint,
+      declarationFirst,
+      perHalf,
+    };
     const found = await resolveName(r, where);
     if ("out" in found) return found.out;
     const target = twins && where !== undefined ? await placeTwin(r, found.target) : found.target;
-    const out = await answerAt(target);
+    const out =
+      perHalf && target.halves
+        ? await answerHalves(name, target, target.halves, answerAt)
+        : await answerAt(target);
     const { members } = target;
     if (out.code !== 0 || !members) return out;
     return { ...out, stdout: `${out.stdout}${membersNote(r, members)}\n` };
@@ -992,9 +1130,9 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
         if (g.where !== undefined) return near("lsp_hover", g.name, t, { extra: true });
         // Found by name: the answer says where, as `def --no-body` does.
         const out = await near("lsp_hover", g.name, t, {});
-        if (out.code !== 0) return out;
+        if (out.code !== 0 || t.halves) return out;
         const where = `${fromCwd(deps.cwd, t.file)}:${t.line}${t.column === undefined ? "" : `:${t.column}`}`;
-        return { ...out, stdout: `${hoverPlace(g.name, where)}\n${out.stdout}` };
+        return { ...out, stdout: `${namePlace(g.name, where)}\n${out.stdout}` };
       });
     case "brief": {
       const body = p.flags.has("body");
@@ -1065,27 +1203,31 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       const [from, to, where] = rest as [string, string, string | undefined];
       const command = (place: string) => `groot rename ${q(from)} ${q(to)} ${place}${flags}`;
       const resolver: Resolver = { deps, root, name: from, command, run: call };
-      const r = await resolveName(resolver, where);
-      if ("out" in r) return r.out;
-      const target = where === undefined ? r.target : await placeTwin(resolver, r.target);
-      if (target.twin !== undefined)
-        return fail(renameMissesTwin(q(fromCwd(deps.cwd, target.twin))));
-      return run("lsp_rename", {
-        ...at(target, lastSegment(from)),
-        newName: to,
-        dryRun: p.flags.has("dry-run"),
+      return write("rename", async () => {
+        const r = await resolveName(resolver, where);
+        if ("out" in r) return r.out;
+        const target = where === undefined ? r.target : await placeTwin(resolver, r.target);
+        if (target.twin !== undefined)
+          return fail(renameMissesTwin(q(fromCwd(deps.cwd, target.twin))));
+        return run("lsp_rename", {
+          ...at(target, lastSegment(from)),
+          newName: to,
+          dryRun: p.flags.has("dry-run"),
+        });
       });
     }
     case "status":
       return run("groot_status", {});
     case "mv": {
       const [from, to] = rest as [string, string];
-      const f = await file(from);
-      if (typeof f !== "string") return f;
-      return run("lsp_move_file", {
-        file: f,
-        newPath: resolve(deps.cwd, to),
-        dryRun: p.flags.has("dry-run"),
+      return write("mv", async () => {
+        const f = await file(from);
+        if (typeof f !== "string") return f;
+        return run("lsp_move_file", {
+          file: f,
+          newPath: resolve(deps.cwd, to),
+          dryRun: p.flags.has("dry-run"),
+        });
       });
     }
   }

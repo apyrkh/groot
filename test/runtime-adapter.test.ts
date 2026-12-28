@@ -1,13 +1,22 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { detectRuntime } from "../src/runtime";
 import { createBunRuntime } from "../src/runtime/bun";
 import { createNodeRuntime, readStdout } from "../src/runtime/node";
+import { waitFor } from "./fake-lsp/helpers";
 
 const rt = detectRuntime();
 const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-rt-")));
@@ -45,6 +54,21 @@ describe("runtime adapter: fs", () => {
     expect(await rt.exists(a)).toBe(false);
   });
 
+  test("createFile only creates; isAlive tells a live process from a dead one", async () => {
+    for (const r of [createBunRuntime(), createNodeRuntime()]) {
+      const path = join(base, `create-${r.name}`);
+      expect(await r.createFile(path, "one")).toBe(true);
+      expect(await r.createFile(path, "two")).toBe(false);
+      expect(await r.readFile(path)).toBe("one");
+      await expect(r.createFile(join(base, "no/such/dir"), "x")).rejects.toThrow("ENOENT");
+      expect(r.isAlive(process.pid)).toBe(true);
+      // A process of another user counts as alive.
+      expect(r.isAlive(1)).toBe(true);
+      const child = spawnSync("true");
+      expect(r.isAlive(child.pid)).toBe(false);
+    }
+  });
+
   test("mkdir returns the folders it created; rmdir removes only an empty folder", async () => {
     for (const r of [createBunRuntime(), createNodeRuntime()]) {
       const dir = join(base, `mk-${r.name}`);
@@ -77,6 +101,35 @@ describe("runtime adapter: fs", () => {
 
   test("cwd", () => {
     expect(rt.cwd()).toBe(realpathSync(process.cwd()));
+  });
+});
+
+describe("runtime adapter: signals and a closed terminal", () => {
+  test("a signal calls the listener with its exit code; after the undo it does not", () => {
+    for (const r of [createBunRuntime(), createNodeRuntime()]) {
+      const codes: number[] = [];
+      const undo = r.onSignal((code) => codes.push(code));
+      for (const signal of ["SIGHUP", "SIGINT", "SIGTERM"] as const) process.emit(signal, signal);
+      expect(codes).toEqual([129, 130, 143]);
+      const before = process.listenerCount("SIGINT");
+      undo();
+      expect(process.listenerCount("SIGINT")).toBe(before - 1);
+    }
+  });
+
+  test("EIO on stdout is not a crash", async () => {
+    const write = process.stdout.write;
+    const eio = Object.assign(new Error("write EIO"), { code: "EIO" });
+    try {
+      process.stdout.write = ((_: string, done: (e: Error) => void) => {
+        process.stdout.emit("error", eio);
+        done(eio);
+        return false;
+      }) as never;
+      await createNodeRuntime().writeStdout("answer");
+    } finally {
+      process.stdout.write = write;
+    }
   });
 });
 
@@ -293,6 +346,21 @@ describe("runtime adapter: process info", () => {
     for (const r of [createNodeRuntime(), createBunRuntime()]) {
       expect(Number.isFinite(r.totalMemoryBytes)).toBe(true);
       expect(r.totalMemoryBytes).toBeGreaterThan(0);
+    }
+  });
+
+  const onLinux = test.skipIf(process.platform !== "linux");
+  onLinux("a process that ended but that its parent did not collect is not alive", async () => {
+    // `sleep` takes the place of the shell and never collects the child.
+    const parent = spawn("sh", ["-c", "true & echo $!; exec sleep 30"]);
+    try {
+      const pid = Number(
+        await new Promise<string>((r) => parent.stdout.once("data", (c) => r(`${c}`))),
+      );
+      await waitFor(() => !rt.isAlive(pid), 10_000, "the zombie to count as ended");
+      expect(existsSync(`/proc/${pid}`)).toBe(true);
+    } finally {
+      parent.kill("SIGKILL");
     }
   });
 

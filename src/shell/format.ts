@@ -2,6 +2,7 @@
 // Locked by golden tests, like the tool output.
 
 import { q } from "../core/notes";
+import type { Leftovers, WriteCommand } from "../core/write-lock";
 import { BODY_LINE_MAX, type Body, bodyLines } from "../tools/format/body";
 import { clip, headOf, symbolText } from "../tools/format/shared";
 
@@ -47,6 +48,7 @@ Exit 0: answer (grep with no hits prints "no hits"; check found no errors, or sa
 Exit 1: error, each line on stderr; with several targets the others are still answered.
 Exit 2: several matches; groot prints one ready command per match, run the right one.
 Exit 3: check listed errors on stdout; a file it could not check gives 1 instead.
+Exit 129, 130, 143: a signal stopped rename or mv; the text says if the files were written.
 def and hover at a place also ask the extra servers the project has (groot status lists them; GROOT_EXTRA_SERVERS=off: never).
 Output is capped: a cut line says how to read the rest, so | head is not needed. Several groot commands can share one line with ;.
 A flag value is written --flag N or --flag=N. groot --version prints the version.`;
@@ -242,6 +244,16 @@ export const checkedOnly = (symbol: string, file: string, n: number) =>
 /** A rename of a worktree symbol whose uses may bind to the main checkout's copy (`twin`). */
 export const renameMissesTwin = (twin: string) =>
   `not renamed: imports in this worktree resolve to the main checkout's copy, ${twin}, so a rename here would miss uses; install dependencies in this worktree so the package resolves here, then rename again`;
+/** `rename` and `mv` in the texts about a write. */
+const operation = (command: WriteCommand) => (command === "mv" ? "move" : "rename");
+export const writeBusy = (command: WriteCommand, pid: number | undefined) =>
+  `${operation(command)} not started, nothing written: another groot rename or mv is running here (process ${pid ?? "unknown"}); run the command again when it has ended`;
+export const writeInterrupted = (command: WriteCommand) =>
+  `${operation(command)} interrupted, nothing written`;
+export const noLockNote = (reason: string) =>
+  `(no lock: ${reason}; do not run another groot rename or mv here at the same time)`;
+export const leftoversNote = ({ command, temps }: Leftovers) =>
+  `(an earlier groot ${command} was killed during its write: ${temps} temp file${temps === 1 ? "" : "s"} removed; some of its files may be changed and some not, check git diff)`;
 /** `groot outline` of a folder: the agent names the files (a shell glob gives them). */
 export const outlineFolder = (folder: string) =>
   `${folder} is a folder; pass its files, e.g. groot outline ${folder.replace(/\/+$/, "")}/*.ts`;
@@ -250,5 +262,5 @@ export const outlineRest = (count: number, from: string) =>
   `+${count} more file${count === 1 ? "" : "s"} not shown, from ${from}; outline them in another call`;
 export const filesWithoutExports = (count: number) =>
   `(${count} file${count === 1 ? "" : "s"} with no exports)`;
-/** The first line of a hover found by name: where the name is, as `def --no-body` says it. */
-export const hoverPlace = (name: string, place: string) => `${name} → ${place}`;
+/** The first line of a hover found by name, and of each half of a type and a value: where it is. */
+export const namePlace = (name: string, place: string) => `${name} → ${place}`;

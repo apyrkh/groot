@@ -65,7 +65,10 @@ export function sortPlaces(places: Place[]): Place[] {
 export interface RefSearch {
   /** All references, sorted; without the declaration unless `withDeclaration`. */
   places: Place[];
-  /** Definition targets (empty when `withDeclaration` skipped the request, or it failed). */
+  /**
+   * Definition targets that the references cover, else all of them (empty when
+   * `withDeclaration` skipped the request, or it failed).
+   */
   defs: Place[];
   /** Asks again (for a retry after a file was synced). */
   ask(): Promise<{ places: Place[]; defs: Place[] }>;
@@ -154,7 +157,11 @@ export async function searchReferences(
         (p) => !decl.has(placeKey(p)),
       ),
     );
-    return { places, defs };
+    // A type and a value of one name share a definition, but not their references: only the
+    // half that was asked about is what the places belong to.
+    const covered = new Set(toLocations(raw).map((l) => placeKey(toPlace(ctx, l))));
+    const own = defs.filter((d) => covered.has(placeKey(d)));
+    return { places, defs: own.length > 0 ? own : defs };
   };
 
   // Skipped when the server already hit its readiness cap (the answer says "retry"; a
