@@ -16,7 +16,7 @@ There SHALL be one form of the block and no other guide text: no MCP form, no se
 
 #### Scenario: A line is a command that runs
 - **WHEN** the tests run
-- **THEN** a test takes the command and the flags of every command line of the groot side of every swap line and of the rule line, and fails when the command table of the shell command does not know them
+- **THEN** a test takes the command and the flags of every command line, of the groot side of every swap line and of the rule line, and fails when the command table of the shell command does not know them
 
 ### Requirement: Block shape
 After the header and the intro line, the block SHALL have, in this order:
