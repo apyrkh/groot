@@ -17,7 +17,7 @@
 - **THEN** the result is an error saying the name is unchanged, and nothing is written
 
 ### Requirement: Rename check and edit request
-The tool SHALL open the dependent projects of the symbol and wait for readiness before it asks for the edit, so cross-package uses are included. When the server supports `prepareRename`, the tool SHALL call it first, and a refusal SHALL give a clear "cannot rename here" error. When the server rejects `newName` or the rename, its message SHALL be returned as an error and nothing written. When files that use the name lie in projects that are not loaded (see read-tools "Dependents before references"), a real rename SHALL refuse with a one-line reason that names the files (at most 5, with a count) and writes nothing; a dry run SHALL go on and show the same `not searched:` lines. The reason SHALL start `rename not started, nothing written:` and SHALL name the way on with the flag: `use --dry-run for the edits known now and change the rest by hand`. In a process that stays alive (the MCP server), where a repeat loads more, it SHALL add the clause `repeat the command to load them (<N> more calls), or ` before that way; the clause SHALL be left out when the files cannot all stay open at once, and in a one-shot process. When the walk limit was hit, the capped note SHALL be shown too.
+The tool SHALL open the dependent projects of the symbol and wait for readiness before it asks for the edit, so cross-package uses are included. When the server supports `prepareRename`, the tool SHALL call it first, and a refusal SHALL give a clear "cannot rename here" error. When the server rejects `newName` or the rename, its message SHALL be returned as an error and nothing written. When files that use the name lie in projects that are not loaded (see read-tools "Dependents before references"), a real rename SHALL refuse with a one-line reason that names the files (at most 5, with a count) and writes nothing; a dry run SHALL go on and show the same `not searched:` lines. The reason SHALL start `rename not started, nothing written:` and SHALL name the way on with the flag: `use --dry-run for the edits known now and change the rest by hand`. It SHALL NOT say to repeat the command. When the walk limit was hit, the capped note SHALL be shown too.
 
 #### Scenario: Not renameable position
 - **WHEN** the position is not a renameable symbol (a keyword, a string, whitespace)
@@ -129,13 +129,6 @@ The tool SHALL accept `changes` and `documentChanges` with text edits. When an e
 - **WHEN** an edit targets a file outside the workspace root or under `node_modules`
 - **THEN** the result is an error naming the path and no file changes
 
-### Requirement: Sync after write (TS)
-After a write, the tool SHALL sync every written file through the document store, so the server gets a `didChange` with a higher version.
-
-#### Scenario: Follow-up call
-- **WHEN** `lsp_references` or `lsp_diagnostics` is called after a rename
-- **THEN** it sees the new name and a clean project
-
 ### Requirement: Output format (TS)
 The output SHALL start with `Renamed <old> → <new>: N edit(s) in M file(s) (applied)`, or with `Would rename <old> → <new>: N edit(s) in M file(s) (dry run, nothing written)` when `dryRun` is true. It SHALL be followed by one line per file, in path order: `<path>: <line>:<col>, <line>:<col>`, with 1-based positions in the text before the rename and paths relative to the root. At most 30 files and 8 positions per file SHALL be listed; every cut SHALL say how many are left. Edits whose new text is more than `newName` SHALL be listed in one `(old name kept at ...)` line. `dryRun` SHALL write nothing and touch no file.
 
@@ -228,3 +221,14 @@ A file that counts as source (see ts-provider "Source in build folders") SHALL b
 #### Scenario: Committed output
 - **WHEN** the server's edit holds a file in a committed `dist` that is the `outDir`
 - **THEN** the rename is refused and names the file
+
+### Requirement: Edit of a file that the server read itself
+Most files of an edit are first read by the server, and by groot only after the edit was computed. When the change time of such a file (`ctime`: a program that sets the old `mtime` back does not hide the write) is later than the start of the server, `lsp_rename` and `lsp_move_file` SHALL abort with nothing written and `<path> changed while the edit was computed (run the command again)`: the positions of the edit may belong to the older text. A file time in the future SHALL NOT count.
+
+#### Scenario: New line above an import during a move
+- **WHEN** another process adds a line at the top of an importer after the server computed the edit of `groot mv` and before groot reads that file
+- **THEN** nothing is written, no folder is left, and the error names the importer
+
+#### Scenario: Edit that keeps the old time and size
+- **WHEN** that other process moves the text of the importer and sets the old size and `mtime` again (`cp -p`, `rsync -t`)
+- **THEN** nothing is written, and the error names the importer

@@ -21,14 +21,6 @@ export interface SupervisorTimeouts {
    * (`requestMs`). 0 turns the timeout off.
    */
   requestMs: number;
-  /**
-   * A crash counts as "the second one" only if the previous crash was less than this long
-   * ago. The crash rule (restart once, fail on the second crash) means two crashes close
-   * together: a server that ran healthy for this long may be restarted again. 0 turns the
-   * reset off (the old behavior: two crashes in one session are final). A crash loop still
-   * stops at the second crash.
-   */
-  crashResetMs: number;
 }
 
 export interface SupervisorDeps {
@@ -41,8 +33,6 @@ export interface SupervisorDeps {
   startFile?: string;
   clock: Clock;
   timeouts: SupervisorTimeouts;
-  /** Called with the display name of each engine the start tries, in order. */
-  onEngine?: (name: string) => void;
   /** The engines to try instead of `provider.engines` (a server with a purpose). */
   engines?: (ctx: EngineContext) => Promise<Engine[]>;
 }
@@ -66,7 +56,7 @@ const STDERR_KEEP = 50;
 const STDERR_SHOWN = 10;
 const MAX_PARTIAL_LINE = 8192;
 
-/** Display name of an engine for status and logs. */
+/** Display name of an engine. */
 export function engineName(engine: Engine): string {
   return engine.name ?? engine.id;
 }
@@ -84,7 +74,7 @@ const CLIENT_CAPABILITIES = {
     applyEdit: true,
     didChangeConfiguration: {},
     // lsp_move_file asks for the import edits of a file move (willRenameFiles).
-    fileOperations: { dynamicRegistration: false, willRename: true, didRename: true },
+    fileOperations: { dynamicRegistration: false, willRename: true },
   },
   window: { workDoneProgress: true },
   textDocument: {
@@ -114,7 +104,6 @@ export class ServerSupervisor {
   private readonly logger: Logger;
   private readonly clock: Clock;
   private readonly timeouts: SupervisorTimeouts;
-  private readonly onEngine: ((name: string) => void) | undefined;
   private readonly enginesOf: ((ctx: EngineContext) => Promise<Engine[]>) | undefined;
   /** Engines after the one that runs, for a switch (see `EngineSetup.onNotification`). */
   private remaining: Engine[] = [];
@@ -123,13 +112,8 @@ export class ServerSupervisor {
   private _state: ServerState = "starting";
   private _caps: ServerCaps = parseCapabilities(null);
   private failure = "";
-  /** Set once a call got the failure error (from `request` or the `usable` gate). */
-  private failureShown = false;
-  /** Clock time of the last spawn (first start or restart). */
-  private launchAt = 0;
-  private restarts = 0;
-  /** Clock time of the last crash that was not during start. */
-  private lastCrashAt = 0;
+  /** The server crashed and was restarted; the next crash is final. */
+  private crashed = false;
   private restartPromise: Promise<void> = Promise.resolve();
   private _setup: EngineSetup | undefined;
   /** The engine that runs (or is being tried during start). */
@@ -151,7 +135,6 @@ export class ServerSupervisor {
     this.logger = deps.logger;
     this.clock = deps.clock;
     this.timeouts = deps.timeouts;
-    this.onEngine = deps.onEngine;
     this.enginesOf = deps.engines;
     this.hooks = hooks;
   }
@@ -207,21 +190,6 @@ export class ServerSupervisor {
     return this.proc?.pid;
   }
 
-  /** The error text of a failed server (with the last stderr lines); "" if it did not fail. */
-  get failureMessage(): string {
-    return this.failure;
-  }
-
-  /** Clock time when the current (or last) server process was spawned. */
-  get launchedAt(): number {
-    return this.launchAt;
-  }
-
-  /** True once a call got the failure error. */
-  get failureReported(): boolean {
-    return this.failureShown;
-  }
-
   /** Last stderr lines, oldest first. */
   lastStderr(n = STDERR_SHOWN): string[] {
     return this.stderrTail.slice(-n);
@@ -248,11 +216,6 @@ export class ServerSupervisor {
     } catch (e) {
       if (timedOut && e instanceof CancelledError && !signal?.aborted) {
         throw new RequestTimeoutError(method, ms);
-      }
-      // A call's request got the failure (pending at the crash). groot's own requests
-      // (a restart's initialize, a readiness pull) do not count.
-      if (this._state === "failed" && e instanceof Error && e.message === this.failure) {
-        this.failureShown = true;
       }
       throw e;
     } finally {
@@ -321,10 +284,7 @@ export class ServerSupervisor {
   /** Waits out a restart; throws if the server failed or is shut down. */
   async usable(): Promise<void> {
     while (this._state === "restarting") await this.restartPromise;
-    if (this._state === "failed") {
-      this.failureShown = true;
-      throw new Error(this.failure);
-    }
+    if (this._state === "failed") throw new Error(this.failure);
     if (this._state === "stopped") throw new Error(`${this.provider.id} server is shut down`);
   }
 
@@ -342,7 +302,6 @@ export class ServerSupervisor {
       const next = engines[i + 1];
       this._engine = engine;
       this.fallbackLeft = next !== undefined;
-      this.onEngine?.(engineName(engine));
       try {
         if (signal?.aborted) throw new Error("groot is shutting down");
         this._setup = await engine.prepare(ctx);
@@ -421,7 +380,6 @@ export class ServerSupervisor {
     const ctx = { root, runtime, logger, ...(startFile ? { startFile } : {}) };
     // Set before the first await: a caller that reads the engine meanwhile sees the next one.
     this._engine = next;
-    this.onEngine?.(engineName(next));
     this.restartPromise = (async () => {
       await this.discardAttempt();
       try {
@@ -464,7 +422,6 @@ export class ServerSupervisor {
     if (this.stopping) throw new Error(`${provider.id} server is shut down`);
     const setup = this._setup;
     if (!setup) throw new Error(`${provider.id}: no engine prepared`);
-    this.launchAt = this.clock.now();
     const proc = runtime.spawn(setup.command, setup.args, {
       cwd: root,
       ...(setup.env ? { env: setup.env } : {}),
@@ -570,17 +527,11 @@ export class ServerSupervisor {
       this._client?.failPending(new Error(`${id} server exited during start`));
       return;
     }
-    const now = this.clock.now();
-    const { crashResetMs } = this.timeouts;
-    if (this.restarts > 0 && crashResetMs > 0 && now - this.lastCrashAt >= crashResetMs) {
-      this.restarts = 0;
-    }
-    this.lastCrashAt = now;
-    if (this.restarts >= 1) {
+    if (this.crashed) {
       this.fail(`${id} server crashed twice:`, `${id} server crashed twice`);
       return;
     }
-    this.restarts++;
+    this.crashed = true;
     this._state = "restarting";
     this._client?.failPending(
       new Error(`${id} server crashed and was restarted; run the command again`),

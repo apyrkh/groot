@@ -1,7 +1,5 @@
 import { dirname } from "../../core/paths";
 import type { LspDiagnostic } from "../../lsp/diagnostics";
-import type { Runtime } from "../../runtime";
-import { diskChangeNotifier } from "../disk-changes";
 import type {
   DiagnosticsPullInput,
   Engine,
@@ -194,57 +192,15 @@ async function tsserverDiagnostics(
   return out;
 }
 
-/** A program file changed this recently may not have reached tsserver's watcher yet. */
-export const RECENT_EDIT_MS = 2000;
-/** Beyond this many paths to stat, just re-pull. */
-const MAX_LAG_STATS = 2000;
-
-/**
- * tsserver learns of a disk edit to a file that is not open from its own watcher, about
- * 50-100 ms late. So the answer may lag only when a program file outside the open documents
- * (or a directory of a program file: a file created or deleted) changed just now. Files under
- * node_modules are not checked.
- */
-async function tsserverMayLag(
-  input: DiagnosticsPullInput,
-  runtime: Runtime,
-  projectFileName: string | undefined,
-): Promise<boolean> {
-  const res = (await input.request("workspace/executeCommand", {
-    command: "typescript.tsserverRequest",
-    arguments: [
-      "projectInfo",
-      {
-        file: input.path,
-        needFileNameList: true,
-        ...(projectFileName ? { projectFileName } : {}),
-      },
-    ],
-  })) as { success?: boolean; body?: { fileNames?: unknown } } | null;
-  const names = res?.success === false ? undefined : res?.body?.fileNames;
-  if (!Array.isArray(names)) return true;
-  const paths = new Set<string>();
-  for (const name of names) {
-    if (typeof name !== "string" || name.includes("/node_modules/")) continue;
-    paths.add(dirname(name));
-    if (!input.isOpen(name)) paths.add(name);
-  }
-  if (paths.size > MAX_LAG_STATS) return true;
-  const since = Date.now() - RECENT_EDIT_MS;
-  const stats = await Promise.all([...paths].map((p) => runtime.stat(p).catch(() => null)));
-  return stats.some((st) => !st || st.mtimeMs >= since);
-}
-
 /** Diagnostics straight from tsserver, a test-config file in its own project (see test-project). */
 function tsserverPull(
   ctx: EngineContext,
   tsserverPath: string,
-): Pick<EngineSetup, "pullDiagnostics" | "diagnosticsMayLag" | "diagnosticsCheck"> {
+): Pick<EngineSetup, "pullDiagnostics" | "diagnosticsCheck"> {
   const tests = tsserverTestProjects(ctx, tsserverPath);
   return {
     diagnosticsCheck: (input) => tests.check(input),
     pullDiagnostics: (input) => tsserverDiagnostics(input, tests.projectOf(input.path)),
-    diagnosticsMayLag: (input) => tsserverMayLag(input, ctx.runtime, tests.projectOf(input.path)),
   };
 }
 
@@ -263,7 +219,6 @@ function tsLs(override: string | undefined): Engine {
       const bin = await findBinary(def, ctx, override);
       const ts = await pickTypeScript(ctx);
       return {
-        statusDetail: `TS ${ts.version} (${ts.source})`,
         command: bin.command,
         args: [...bin.prefix, "--stdio"],
         initializationOptions: {
@@ -314,7 +269,6 @@ function vtsls(override: string | undefined): Engine {
         javascript: {},
       };
       return {
-        statusDetail: `TS ${ts.version} (${ts.source})`,
         command: bin.command,
         args: [...bin.prefix, "--stdio"],
         configuration: (section) => getSection(settings, section),
@@ -435,24 +389,8 @@ function tsgoSource(source: TsgoBinary["source"]): string {
 }
 
 /**
- * Files that can be in a TS program or change it (sources, declarations, tsconfig,
- * package.json). Dot dirs are skipped, as TypeScript's `**` wildcard skips them. Above the cap,
- * diagnostics settle with a fixed wait instead.
- */
-export const TSGO_SCAN = {
-  watched: (name: string) => /\.(?:[cm]?[jt]sx?|json)$/.test(name),
-  skipped: new Set(["node_modules", "dist", "build", "coverage"]),
-  maxFiles: 5000,
-};
-
-/** Wait between tsgo diagnostics pulls when the disk scan hit its cap; above its watcher delay. */
-export const TSGO_SETTLE_MS = 250;
-
-/**
  * TypeScript 7 native server. It sends no progress and no push diagnostics for source files,
- * so readiness is the pull answer. It learns of disk edits to files groot has not opened
- * from its own file watcher, about 150 ms late, so before each diagnostics pull groot sends
- * it the edits it found by a scan of the root (see `diskChangeNotifier`).
+ * so readiness is the pull answer.
  */
 function tsgo(override: string | undefined): Engine {
   return {
@@ -482,15 +420,11 @@ function tsgo(override: string | undefined): Engine {
       return {
         onNotification: guard.notice,
         checkStart: guard.checkStart,
-        statusDetail: `TS ${bin.version ?? "?"} (${bin.source})`,
         command: bin.command,
         args: [...bin.prefix, "--lsp", "--stdio"],
         configuration: () => null,
         readiness: "pull-diagnostics",
-        diagnosticsMayLag: diskChangeNotifier(ctx, TSGO_SCAN),
         diagnosticsCheck: (input) => tsgoTestConfigCheck(ctx, input),
-        // Only for a root over the scan cap: its watcher saw back-to-back edits about 145 ms late.
-        diagnosticsSettleMs: TSGO_SETTLE_MS,
         unrelatedMoveEdit: samePathRewrite,
         // tsgo searches the projects it has loaded: those of open files and, from a root
         // tsconfig, the ones it references (checked with tsgo 7.1.2). Which ones is not told.

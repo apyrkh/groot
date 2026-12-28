@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SHELL_LOAD } from "../../src/core/budget";
+import { LOAD } from "../../src/core/budget";
 import { MAX_TEXT_FILE_BYTES } from "../../src/core/source-text";
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
@@ -413,16 +413,17 @@ describe("lsp_workspace_symbol with the fake server", () => {
         throw new Error("no stray server");
       },
     };
-    const core = createToolCore({
-      runtime: env.runtime,
-      logger: env.logger,
-      providers: [env.provider, stray],
-      tools: [workspaceSymbolTool],
-      // Each ask may try the failing start again.
-      restartBackoffMs: 0,
-    });
-    cleanups.push(() => core.dispose());
-    const ask = () => core.run("lsp_workspace_symbol", { query: "Thing" }, { root: env.root });
+    // A new core each time: a start that failed is not tried again by the same one.
+    const ask = () => {
+      const core = createToolCore({
+        runtime: env.runtime,
+        logger: env.logger,
+        providers: [env.provider, stray],
+        tools: [workspaceSymbolTool],
+      });
+      cleanups.push(() => core.dispose());
+      return core.run("lsp_workspace_symbol", { query: "Thing" }, { root: env.root });
+    };
     // Only stray files: that language is searched.
     expect((await ask()).isError).toBe(true);
     expect(starts).toBe(1);
@@ -448,13 +449,13 @@ describe("lsp_workspace_symbol with the fake server", () => {
   });
 
   test("the cap is said, and a repeat call goes on", async () => {
-    const total = SHELL_LOAD.warmProjects + 4;
+    const total = LOAD.warmProjects + 4;
     const { ask, open } = make({ workspaceSymbol: [] }, { perProject: true, projects: total });
     const first = await ask();
     expect(first.text).toBe(
-      `no symbol matches "Thing"\n(searched ${SHELL_LOAD.warmProjects} of ${total} projects; use a longer query, or rg for the rest)`,
+      `no symbol matches "Thing"\n(searched ${LOAD.warmProjects} of ${total} projects; use a longer query, or rg for the rest)`,
     );
-    expect(await open()).toHaveLength(SHELL_LOAD.warmProjects);
+    expect(await open()).toHaveLength(LOAD.warmProjects);
     // Projects left unsearched: an exact-name list may miss some, so the shell lists, never runs.
     expect((first.data as SymbolSearch).exactCut).toBe(true);
     const second = await ask();
@@ -506,10 +507,10 @@ describe("lsp_workspace_symbol with the fake server", () => {
       { workspaceSymbol: [] },
       { queryProjects: true, projects: 2, isolate: (rel) => rel.startsWith("pkg01/x") },
     );
-    for (let k = 0; k < SHELL_LOAD.maxDocs + 10; k++) env.file(`pkg01/x${k}.fake`, "Thing");
+    for (let k = 0; k < LOAD.maxDocs + 10; k++) env.file(`pkg01/x${k}.fake`, "Thing");
     env.file("pkg01/xlonely.fake", "Lonely");
     await ask();
-    expect(await open()).toHaveLength(SHELL_LOAD.maxDocs);
+    expect(await open()).toHaveLength(LOAD.maxDocs);
     const res = await ask("Lonely");
     expect(res.text).toBe('no symbol matches "Lonely"');
     expect((res.data as SymbolSearch).exactCut).toBe(false);
@@ -530,7 +531,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
   });
 
   test("a query engine: more projects hold the query than the cap, so the search is cut", async () => {
-    const total = SHELL_LOAD.warmProjects + 3;
+    const total = LOAD.warmProjects + 3;
     const { ask, open } = make(
       { workspaceSymbol: [] },
       { queryProjects: true, projects: total + 2 },
@@ -550,15 +551,15 @@ describe("lsp_workspace_symbol with the fake server", () => {
   });
 
   test("the warm-up stops at the open-file limit and closes nothing", async () => {
-    const total = SHELL_LOAD.maxDocs + 10;
+    const total = LOAD.maxDocs + 10;
     const { ask, open } = make({ workspaceSymbol: [] }, { perProject: true, projects: total });
     let last = "";
-    for (let i = 0; i < Math.ceil(total / SHELL_LOAD.warmProjects); i++) last = (await ask()).text;
+    for (let i = 0; i < Math.ceil(total / LOAD.warmProjects); i++) last = (await ask()).text;
     expect(last).toBe(
-      `no symbol matches "Thing"\n(searched ${SHELL_LOAD.maxDocs} of ${total} projects; the open-file limit is reached, use rg for the rest)`,
+      `no symbol matches "Thing"\n(searched ${LOAD.maxDocs} of ${total} projects; the open-file limit is reached, use rg for the rest)`,
     );
     const files = await open();
-    expect(files).toHaveLength(SHELL_LOAD.maxDocs);
+    expect(files).toHaveLength(LOAD.maxDocs);
     expect(files.some((f) => f.includes("/pkg00/"))).toBe(true);
   });
 
@@ -581,7 +582,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
   });
 
   test("every file isolated, more matches than can stay open: the count of the rest", async () => {
-    const total = SHELL_LOAD.maxDocs + 10;
+    const total = LOAD.maxDocs + 10;
     const { ask, open } = make(
       { workspaceSymbol: [] },
       { projects: 1, files: total, isolateAll: true },
@@ -590,11 +591,11 @@ describe("lsp_workspace_symbol with the fake server", () => {
     expect((await ask()).text).toBe(
       'no symbol matches "Thing"\n(10 more files hold the query but stayed closed at the open-file limit; use a longer query or rg)',
     );
-    expect(await open()).toHaveLength(SHELL_LOAD.maxDocs);
+    expect(await open()).toHaveLength(LOAD.maxDocs);
   });
 
   test("every file isolated: a broad query does not keep a later query's file closed", async () => {
-    const total = SHELL_LOAD.maxDocs + 10;
+    const total = LOAD.maxDocs + 10;
     const { ask, open, root } = make(
       { workspaceSymbol: [] },
       { projects: 1, files: total + 1, isolateAll: true },
@@ -602,7 +603,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
     for (let k = 0; k < total; k++) env.file(`pkg00/src/f${k}.fake`, "Thing");
     env.file(`pkg00/src/f${total}.fake`, "Lonely");
     await ask();
-    expect(await open()).toHaveLength(SHELL_LOAD.maxDocs);
+    expect(await open()).toHaveLength(LOAD.maxDocs);
     expect((await ask("Lonely")).text).toBe('no symbol matches "Lonely"');
     expect(await open()).toContain(`${root}/pkg00/src/f${total}.fake`);
   });

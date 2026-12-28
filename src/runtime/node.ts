@@ -14,12 +14,10 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
-import { totalmem } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import type { Readable } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
-import { parsePs, treeRss } from "./ps";
 import type { PureWorker, Runtime, SpawnedProcess, StderrConsole } from "./types";
 
 function startWorker(fnSource: string): PureWorker {
@@ -271,25 +269,6 @@ async function gitFileList(root: string): Promise<string[] | undefined> {
   return files && files.length > 0 ? files : undefined;
 }
 
-const PS_TIMEOUT_MS = 2000;
-
-async function processTreeRss(pids: readonly number[]): Promise<Map<number, number>> {
-  const out = new Map<number, number>();
-  if (process.platform === "win32" || pids.length === 0) return out;
-  const stdout = await readStdout(
-    pipeStdout("ps", ["-A", "-o", "pid=,ppid=,rss="], {}),
-    PS_TIMEOUT_MS,
-    16 * 1024 * 1024,
-  );
-  if (stdout === undefined) return out;
-  const rows = parsePs(stdout);
-  for (const pid of pids) {
-    const bytes = treeRss(rows, pid);
-    if (bytes !== undefined) out.set(pid, bytes);
-  }
-  return out;
-}
-
 /** The signals that ask a command to stop, with the exit code of a process they end. */
 const SIGNAL_EXITS = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
 
@@ -369,6 +348,7 @@ export function createNodeRuntime(): Runtime {
         const s = await stat(path);
         return {
           mtimeMs: s.mtimeMs,
+          ctimeMs: s.ctimeMs,
           size: s.size,
           isDirectory: s.isDirectory(),
           isFile: s.isFile(),
@@ -463,8 +443,6 @@ export function createNodeRuntime(): Runtime {
     // Bun leaves "@" raw, Node escapes it, servers answer with %40.
     toFileUri: (path) => pathToFileURL(path).href.replaceAll("@", "%40"),
     fromFileUri: (uri) => fileURLToPath(uri),
-    processTreeRss: (pids) => processTreeRss(pids),
-    totalMemoryBytes: totalmem(),
     resolvePackageDir: (name) => {
       // Walk up from this file: works in src/ (dev), dist/ and under npx.
       let dir = dirname(fileURLToPath(import.meta.url));

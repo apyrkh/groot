@@ -15,6 +15,7 @@ import {
   type Place,
   placeKey,
   positionArgs,
+  sendEdited,
   staleFiles,
   toLocations,
   toPlace,
@@ -305,10 +306,10 @@ export const definitionTool: ToolSpec = {
         if (!texts.has(p.path)) texts.set(p.path, (await ctx.readText(p.path)) ?? "");
     };
     await read(places.slice(offset, offset + size));
-    // A target file edited on disk and not open yet: send it, then ask again.
+    // A target file edited on disk meanwhile: send it, then ask again.
     const stale = await staleFiles(ctx, found.server, places.slice(offset, offset + size), texts);
     if (stale.length > 0) {
-      for (const path of stale) await handle.sync(path);
+      await sendEdited(ctx, found, stale);
       places = merge(await keep(await ask()));
       texts.clear();
       await read(places.slice(offset, offset + size));
@@ -379,14 +380,9 @@ export const definitionTool: ToolSpec = {
             ...extras.notes,
           ],
           projects ? undefined : found.server.warmingMs,
-          ctx.oneShot,
         ).concat(
           projects
-            ? gapNotes(
-                await projects.gaps(lost),
-                (p) => displayPath(ctx.base(handle.root), p),
-                ctx.oneShot,
-              )
+            ? gapNotes(await projects.gaps(lost), (p) => displayPath(ctx.base(handle.root), p))
             : [],
         ),
       }),

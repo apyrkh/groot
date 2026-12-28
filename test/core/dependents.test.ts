@@ -6,6 +6,10 @@ import type { LanguageProvider } from "../../src/providers/types";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
 
+/** Limits of these tests, small enough to reach. */
+const MAX_FILES = 12;
+const MAX_DOCS = 50;
+
 let env: TestEnv;
 let handle: ServerHandle | undefined;
 
@@ -26,6 +30,7 @@ async function boot() {
     logger: env.logger,
     provider: env.provider,
     root: env.root,
+    maxDocs: MAX_DOCS,
   });
   return handle;
 }
@@ -51,7 +56,7 @@ describe("openDependents", () => {
     env.file("packages/p9/a.fake", "nothing relevant");
     env.file("node_modules/x/a.fake", "Widget in ignored dir");
     const h = await boot();
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r.opened).toBe(3);
     expect(r.capped).toBe(false);
     expect((await openDocs(h)).sort()).toEqual([
@@ -67,7 +72,7 @@ describe("openDependents", () => {
     env.file("a.fake", "WidgetFactory and MyWidget and Widgets");
     env.file("b.fake", "new Widget()");
     const h = await boot();
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r.opened).toBe(1);
     expect(await openDocs(h)).toEqual(["b.fake"]);
   });
@@ -78,7 +83,7 @@ describe("openDependents", () => {
     const h = await boot();
     await h.open(`${env.root}/packages/p1/a.fake`);
     await h.open(`${env.root}/packages/p2/a.fake`);
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r).toEqual({
       opened: 0,
       allLoaded: true,
@@ -97,7 +102,7 @@ describe("openDependents", () => {
     env.file("packages/p1/c.fake", "Widget");
     const h = await boot();
     await h.open(`${env.root}/packages/p1/c.fake`);
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r.opened).toBe(1);
     expect(await openDocs(h)).toContain("packages/p2/a.fake");
   });
@@ -106,7 +111,7 @@ describe("openDependents", () => {
     await start({ progress: [{ beginMs: 10, endMs: 50 }] });
     monorepo(15);
     const h = await boot();
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r.opened).toBe(12);
     expect(r.capped).toBe(true);
     expect(await openDocs(h)).toHaveLength(12);
@@ -116,7 +121,7 @@ describe("openDependents", () => {
     await start({ progress: [{ beginMs: 10, endMs: 50 }] });
     monorepo(1);
     const h = await boot();
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r.opened).toBe(1);
     expect(r.ms).toBeGreaterThan(0);
   });
@@ -127,13 +132,13 @@ describe("openDependents", () => {
     env.file("packages/p2/proj.json", "{}");
     env.file("packages/p2/big.fake", "x".repeat(MAX_TEXT_FILE_BYTES + 1));
     const h = await boot();
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r.unsearched).toEqual([]);
     expect((await openDocs(h)).sort()).toEqual(["packages/p1/a.fake", "packages/p2/big.fake"]);
     // Past the cap it is named with no count.
     env.file("packages/p3/proj.json", "{}");
     env.file("packages/p3/big.fake", "x".repeat(MAX_TEXT_FILE_BYTES + 1));
-    const capped = await openDependents(env.runtime, h, "Widget", undefined, 0);
+    const capped = await openDependents(env.runtime, h, "Widget", 0);
     expect(capped.unsearched).toEqual([{ path: "packages/p3/big.fake", mentions: 0 }]);
   });
 
@@ -141,7 +146,7 @@ describe("openDependents", () => {
     await start();
     monorepo(2);
     const h = await boot();
-    expect((await openDependents(env.runtime, h, "Nope")).opened).toBe(0);
+    expect((await openDependents(env.runtime, h, "Nope", MAX_FILES)).opened).toBe(0);
   });
 });
 
@@ -151,7 +156,7 @@ describe("openDependents: files that stay unsearched", () => {
     monorepo(14);
     env.file("packages/p9/a.fake", "Widget Widget // Widget");
     const h = await boot();
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r.opened).toBe(12);
     expect(r.unsearched).toEqual([
       // Sorted by path as text: p8 and p9 come after p1, p10-p14 and p2-p7.
@@ -164,7 +169,7 @@ describe("openDependents: files that stay unsearched", () => {
     await start();
     monorepo(3);
     const h = await boot();
-    expect((await openDependents(env.runtime, h, "Widget")).unsearched).toEqual([]);
+    expect((await openDependents(env.runtime, h, "Widget", MAX_FILES)).unsearched).toEqual([]);
   });
 
   test("an isolated project opens every file that uses the name, not one", async () => {
@@ -184,8 +189,9 @@ describe("openDependents: files that stay unsearched", () => {
       logger: env.logger,
       provider,
       root: env.root,
+      maxDocs: MAX_DOCS,
     });
-    const r = await openDependents(env.runtime, handle, "Widget");
+    const r = await openDependents(env.runtime, handle, "Widget", MAX_FILES);
     expect(r.opened).toBe(3);
     expect((await openDocs(handle)).sort()).toEqual(["a.fake", "t/b.fake", "t/c.fake"]);
   });
@@ -204,6 +210,7 @@ describe("openDependents: isolated files and the open-file limit", () => {
       logger: env.logger,
       provider,
       root: env.root,
+      maxDocs: MAX_DOCS,
     });
     return handle;
   }
@@ -219,7 +226,7 @@ describe("openDependents: isolated files and the open-file limit", () => {
     env.file("z/proj.json", "{}");
     env.file("z/a.fake", "Widget");
     const h = await bootIsolated();
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r.opened).toBe(12);
     expect(await openDocs(h)).toContain("z/a.fake");
     expect(r.unsearched.map((f) => f.path)).toEqual([
@@ -239,7 +246,7 @@ describe("openDependents: isolated files and the open-file limit", () => {
     const h = await bootIsolated();
     for (let i = 0; i < 8; i++) await h.open(`${env.root}/o${i}.fake`);
     for (let i = 0; i < 40; i++) await h.open(`${env.root}/t/f${String(i).padStart(2, "0")}.fake`);
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r.opened).toBe(4);
     expect(r.unsearched).toEqual([]);
     expect(r.tooMany).toBe(false);
@@ -252,7 +259,7 @@ describe("openDependents: isolated files and the open-file limit", () => {
     many(55);
     const h = await bootIsolated();
     for (let i = 0; i < 45; i++) await h.open(`${env.root}/t/f${String(i).padStart(2, "0")}.fake`);
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     // 45 kept + 2 for the call's own files leave room for 3 new files.
     expect(r.opened).toBe(3);
     expect(r.tooMany).toBe(true);
@@ -269,12 +276,12 @@ describe("openDependents: isolated files and the open-file limit", () => {
     expect((await openDocs(h)).filter((p) => p.startsWith("t/"))).toHaveLength(48);
   });
 
-  test("every file isolated (no project config): the open-file limit bounds the step, not 12", async () => {
+  test("every file isolated (no project config): the open-file limit bounds the step, not the cap", async () => {
     await start();
     many(30);
     env.file("t/other.fake", "nothing");
     const h = await bootIsolated();
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r.opened).toBe(30);
     expect(r.unsearched).toEqual([]);
     expect(r.capped).toBe(false);
@@ -285,10 +292,10 @@ describe("openDependents: isolated files and the open-file limit", () => {
     many(26);
     for (let i = 0; i < 20; i++) env.file(`t/o${i}.fake`, "use Other");
     const h = await bootIsolated();
-    const first = await openDependents(env.runtime, h, "Widget");
+    const first = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(first.opened).toBe(26);
     const uses = { names: ["Widget", "Other"] };
-    const next = await openDependents(env.runtime, h, uses, undefined, 12, first.opened);
+    const next = await openDependents(env.runtime, h, uses, MAX_FILES, undefined, first.opened);
     expect(next.opened).toBe(20);
     expect(next.unsearched).toEqual([]);
     expect(await openDocs(h)).toHaveLength(46);
@@ -298,7 +305,7 @@ describe("openDependents: isolated files and the open-file limit", () => {
     await start();
     many(55);
     const h = await bootIsolated();
-    const r = await openDependents(env.runtime, h, "Widget");
+    const r = await openDependents(env.runtime, h, "Widget", MAX_FILES);
     expect(r.opened).toBe(48);
     expect(r.tooMany).toBe(true);
     expect(r.unsearched.map((f) => f.path)).toEqual([
@@ -331,9 +338,10 @@ describe("openDependents: a one-group provider with isolated files", () => {
       logger: env.logger,
       provider,
       root: env.root,
+      maxDocs: MAX_DOCS,
     });
     await handle.open(`${env.root}/a.fake`);
-    const r = await openDependents(env.runtime, handle, "Widget");
+    const r = await openDependents(env.runtime, handle, "Widget", MAX_FILES);
     expect(r.opened).toBe(2);
     expect((await openDocs(handle)).sort()).toEqual(["a.fake", "t/b.fake", "t/c.fake"]);
     expect(r.unsearched).toEqual([]);

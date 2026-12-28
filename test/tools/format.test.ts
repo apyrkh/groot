@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type {
-  ProviderFound,
-  ServerStatus,
-  StatusSnapshot,
-  StoppedStatus,
-} from "../../src/core/status";
+import type { ProviderFound, StatusSnapshot } from "../../src/core/status";
 import { tsSignatureLines } from "../../src/providers/ts/signature";
 import { formatDefinition, SIGNATURE_MAX_LINES } from "../../src/tools/format/definition";
 import {
@@ -700,95 +695,12 @@ describe("formatDiagnostics", () => {
 });
 
 describe("formatStatus", () => {
-  const MB = 1024 * 1024;
   const head = {
     version: "0.2.0",
-    pid: 4121,
     runtime: "node",
     runtimeVersion: "24.11.0",
     home: "/Users/me",
   };
-  const ts = (over: Partial<ServerStatus> = {}): ServerStatus => ({
-    language: "ts",
-    root: "/Users/me/repo",
-    engine: "typescript-language-server",
-    detail: "TS 6.0.3 (workspace)",
-    state: "ready",
-    rssBytes: 1229 * MB,
-    openDocs: 14,
-    idleMs: 125_000,
-    ...over,
-  });
-  const snap = (...servers: ServerStatus[]): StatusSnapshot => ({ ...head, servers });
-
-  test("no server", () => expectGolden("fmt-status-none", formatStatus(snap())));
-  test("ready", () => expectGolden("fmt-status-ready", formatStatus(snap(ts()))));
-  test("warming", () =>
-    expectGolden(
-      "fmt-status-warming",
-      formatStatus(
-        snap(ts({ state: "warming", warmingMs: 3400, rssBytes: 640 * MB, idleMs: 2000 })),
-      ),
-    ));
-  test("starting", () =>
-    expectGolden(
-      "fmt-status-starting",
-      formatStatus(
-        snap({
-          language: "ts",
-          root: "/Users/me/repo",
-          engine: "vtsls",
-          state: "starting",
-          openDocs: 0,
-        }),
-      ),
-    ));
-  test("starting, engine not known yet", () =>
-    expect(
-      formatStatus(
-        snap({
-          language: "ts",
-          root: "/Users/me/repo",
-          engine: "",
-          state: "starting",
-          openDocs: 0,
-        }),
-      ).split("\n")[1],
-    ).toBe("ts  ~/repo · starting"));
-  test("tsgo", () =>
-    expectGolden(
-      "fmt-status-tsgo",
-      formatStatus(snap(ts({ engine: "tsgo", detail: "TS 7.0.2 (workspace)", rssBytes: 90 * MB }))),
-    ));
-  test("tsgo with a diagnostics server", () =>
-    expectGolden(
-      "fmt-status-diagnostics-server",
-      formatStatus(
-        snap(
-          ts({ engine: "tsgo", detail: "TS 7.0.2 (bundled)", rssBytes: 90 * MB }),
-          ts({ purpose: "diagnostics", openDocs: 2, rssBytes: 640 * MB }),
-        ),
-      ),
-    ));
-  test("busy", () => {
-    const { idleMs: _idle, ...busy } = ts({ openDocs: 1 });
-    expectGolden("fmt-status-busy", formatStatus(snap(busy)));
-  });
-  test("rss unknown", () => {
-    const { rssBytes: _rss, ...noRss } = ts();
-    expectGolden("fmt-status-rss-unknown", formatStatus(snap(noRss)));
-  });
-  test("two roots, sorted, MB and GB", () =>
-    expectGolden(
-      "fmt-status-two-roots",
-      formatStatus(
-        snap(
-          ts({ root: "/work/b", rssBytes: 1.2 * 1024 * MB, openDocs: 3, idleMs: 30_000 }),
-          ts({ root: "/Users/me", rssBytes: 640 * MB, openDocs: 0, idleMs: 0 }),
-          ts({ root: "/Users/me/a", state: "restarting", rssBytes: 100 * MB, idleMs: 3_700_000 }),
-        ),
-      ),
-    ));
   const foundTs: ProviderFound = {
     label: "TypeScript",
     settings: [],
@@ -811,10 +723,8 @@ describe("formatStatus", () => {
       },
     ],
   };
-  const shellSnap = (found: ProviderFound[]): StatusSnapshot => ({
+  const snap = (found: ProviderFound[]): StatusSnapshot => ({
     ...head,
-    servers: [],
-    oneShot: true,
     root: "/Users/me/repo",
     found,
   });
@@ -825,16 +735,15 @@ describe("formatStatus", () => {
         { name: "tsgo", found: true as const, source: "project", path: "/home/u/proj/x/tsc" },
       ],
     };
-    const out = formatStatus({ ...shellSnap([p]), root: "/proj", home: "/Users/me" });
+    const out = formatStatus({ ...snap([p]), root: "/proj", home: "/Users/me" });
     expect(out).toContain("/home/u/proj/x/tsc");
   });
-  test("one-shot: no pid, no session, the found engines", () =>
-    expectGolden("fmt-status-found", formatStatus(shellSnap([foundTs]))));
-  test("one-shot: a missing engine, a setting, a wrong override", () =>
+  test("the found engines", () => expectGolden("fmt-status-found", formatStatus(snap([foundTs]))));
+  test("a missing engine, a setting, a wrong override", () =>
     expectGolden(
       "fmt-status-found-missing",
       formatStatus(
-        shellSnap([
+        snap([
           {
             label: "TypeScript",
             settings: ["GROOT_TS_ENGINE=vtsls"],
@@ -859,48 +768,8 @@ describe("formatStatus", () => {
         ]),
       ),
     ));
-  test("one-shot: no language server known", () =>
-    expectGolden("fmt-status-found-none", formatStatus(shellSnap([]))));
-  test("a session shows the running servers, then the found engines", () =>
-    expectGolden(
-      "fmt-status-session-found",
-      formatStatus({ ...snap(ts()), root: "/Users/me/repo", found: [foundTs] }),
-    ));
-  const stopped = (over: Partial<StoppedStatus>): StoppedStatus => ({
-    language: "ts",
-    root: "/Users/me/wt-a",
-    engine: "typescript-language-server",
-    ageMs: 180_000,
-    reason: { kind: "idle" },
-    ...over,
-  });
-  test("a server stopped for idle time", () =>
-    expectGolden(
-      "fmt-status-stopped-idle",
-      formatStatus({ ...snap(ts()), stopped: [stopped({ ageMs: 40_000 })] }),
-    ));
-  test("stopped by the memory budget and the server cap, newest first", () =>
-    expectGolden(
-      "fmt-status-stopped-budget",
-      formatStatus({
-        ...snap(ts()),
-        stopped: [
-          stopped({
-            root: "/work/b",
-            language: "ts",
-            engine: "tsgo",
-            ageMs: 2 * 3_600_000 + 60_000,
-            reason: { kind: "cap", limit: 8 },
-          }),
-          stopped({ reason: { kind: "memory", budgetBytes: 4.5 * 1024 * MB } }),
-        ],
-      }),
-    ));
-  test("all servers stopped", () =>
-    expectGolden(
-      "fmt-status-all-stopped",
-      formatStatus({ ...snap(), stopped: [stopped({ ageMs: 12 * 60_000 })] }),
-    ));
+  test("no language server known", () =>
+    expectGolden("fmt-status-found-none", formatStatus(snap([]))));
 });
 
 describe("formatTestReferences", () => {

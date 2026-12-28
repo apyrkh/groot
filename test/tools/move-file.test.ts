@@ -33,15 +33,14 @@ const importEdit = {
   },
 };
 
-/** The notifications the fake server got, and its open documents. */
+/** The messages the fake server got. */
 const stateTool: ToolSpec = {
   name: "state",
   args: [],
   async run(ctx) {
     const { handle } = await ctx.server("src/app.fake");
-    const s = await handle.request<{ received: string[]; openDocs: string[] }>("fake/state");
-    const open = s.openDocs.map((u) => ctx.fromFileUri(u).slice(handle.root.length + 1)).sort();
-    return { text: JSON.stringify({ received: s.received, open }) };
+    const { received } = await handle.request<{ received: string[] }>("fake/state");
+    return { text: JSON.stringify({ received }) };
   },
 };
 
@@ -70,7 +69,7 @@ function setup(scenario: Scenario, wrap?: (s: EngineSetup) => EngineSetup) {
 const move = { file: "src/util/math.fake", newPath: "src/lib/sum.fake" };
 
 describe("lsp_move_file", () => {
-  test("dry run writes nothing; a real move edits importers, moves the file, tells the server", async () => {
+  test("dry run writes nothing; a real move edits importers, moves the file", async () => {
     const { env, run, read } = setup({ willRenameEdit: importEdit });
     const dry = await run("lsp_move_file", { ...move, dryRun: true });
     expectGolden("move-dry", dry.text);
@@ -87,19 +86,13 @@ describe("lsp_move_file", () => {
     // The old folder stays, even when empty.
     expect(existsSync(`${env.root}/src/util`)).toBe(true);
 
-    const s = JSON.parse((await run("state", {})).text) as { received: string[]; open: string[] };
-    expect(s.received).toContain("workspace/willRenameFiles");
-    expect(s.received).toContain("workspace/didChangeWatchedFiles");
-    expect(s.received).not.toContain("workspace/didRenameFiles");
-    expect(s.open).toContain("src/lib/sum.fake");
-    expect(s.open).not.toContain("src/util/math.fake");
-  });
-
-  test("didRenameFiles only when the server declared it", async () => {
-    const { run } = setup({ willRenameEdit: importEdit, didRename: true });
-    await run("lsp_move_file", move);
-    const s = JSON.parse((await run("state", {})).text) as { received: string[] };
-    expect(s.received).toContain("workspace/didRenameFiles");
+    // The new folder is announced before the edit is asked for; nothing is sent after the write.
+    const { received } = JSON.parse((await run("state", {})).text) as { received: string[] };
+    const announced = received.indexOf("workspace/didChangeWatchedFiles");
+    expect(announced).toBeGreaterThan(0);
+    expect(received.lastIndexOf("workspace/didChangeWatchedFiles")).toBe(announced);
+    expect(announced).toBeLessThan(received.lastIndexOf("workspace/willRenameFiles"));
+    expect(received).not.toContain("textDocument/didClose");
   });
 
   test("a null answer moves the file with 0 edits", async () => {
@@ -381,9 +374,9 @@ describe("lsp_move_file refusals", () => {
     expect(existsSync(`${env.root}/src/util/math.fake`)).toBe(true);
   });
 
-  test("a cancel during the write: all is written, the server is not told", async () => {
+  test("a cancel during the write: all is written", async () => {
     const ac = new AbortController();
-    const { env, run, read } = setup({ willRenameEdit: importEdit, didRename: true });
+    const { env, run, read } = setup({ willRenameEdit: importEdit });
     const { rename } = env.runtime;
     env.runtime.rename = (from, to) => {
       ac.abort();
@@ -394,7 +387,6 @@ describe("lsp_move_file refusals", () => {
     expect(r.text).toEndWith("(interrupted during the write; the move was applied)");
     expect(read("src/lib/sum.fake")).toBe("export add\n");
     expect(read("src/app.fake")).toContain("./lib/sum");
-    expect((await run("state", {})).text).not.toContain("workspace/didRenameFiles");
   });
 
   test("a folder that existed before is kept after a failure", async () => {

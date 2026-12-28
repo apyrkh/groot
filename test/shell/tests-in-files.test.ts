@@ -140,7 +140,7 @@ for (const engine of ENGINES)
 
     test("outline: a runner's name declared in one scope is a runner outside it", async () => {
       const out = await answer("outline", "src/scopes.test.ts");
-      const shown = out.split("\n").flatMap((l) => /^ +(\d+-\d+  .*[)])$/.exec(l)?.[1] ?? []);
+      const shown = out.split("\n").flatMap((l) => /^ +(\d+-\d+ {2}.*[)])$/.exec(l)?.[1] ?? []);
       expect(shown).toEqual(parsedTests("a.ts", SCOPES, true));
       expect(shown).toEqual([
         '2-2  it("a")',

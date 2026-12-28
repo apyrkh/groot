@@ -147,7 +147,7 @@ When the server's type definition of the name is exactly one place, and the outl
 
 Each reference on the page SHALL carry its enclosing name: the deepest node of the file's `outline` tree (the same nodes `outline` builds, with the provider's labels and no locals of functions) whose range holds the reference, skipping nodes whose name is not a plain identifier (letters, digits, `_`, `$`, `#`). A reference on an import line (when the provider can tell import lines) SHALL have no name, and a file whose references on the page are all on import lines SHALL NOT be asked for symbols. When the name is declared more than once in that file's outline, it SHALL be qualified by its containers, joined with `.` (`Context.invoke`). A failed or slow symbols request SHALL leave the names of that file out and SHALL NOT fail the call.
 
-`snippets` is a boolean with no default value. When it is not given, it is auto: snippets are on when the total reference count is 10 or fewer, and off when it is more. The total is used, not the page size, so every page of a long result has the same form. The JSON schema SHALL show no `default` for `snippets`, and its description SHALL say that it is auto.
+`snippets` is a boolean with no default value. When it is not given, it is auto: snippets are on when the total reference count is 10 or fewer, and off when it is more. The total is used, not the page size, so every page of a long result has the same form.
 
 - **Snippets on:** each file path is on its own line, followed by one line per reference: `<line>:<col>`, then `in <name>: ` when the reference has an enclosing name, then the trimmed source line, at most 100 characters.
 - **Snippets off** (auto or `false`): one line per file: the path, two spaces, then runs. A run is a maximal sequence of the file's references (in position order) with the same enclosing name; it prints the name and a space when there is one, then its positions separated by one space. Runs are joined with ` · `. For example `src/hono-base.ts  31:36 · basePath 271:24 · #addRoute 406:12 409:39`.
@@ -223,10 +223,14 @@ When refs remain, a line SHALL say `+K more → --offset <next>`. When auto turn
 - **THEN** the file gets no `documentSymbol` request and its positions have no name
 
 ### Requirement: Fresh results after outside edits
-When a result range in a workspace source file that is not open no longer covers one whole identifier on disk, `lsp_definition` and `lsp_references` SHALL sync that file and query again in the same call.
+Another process may edit a file while a command runs. When a result of `lsp_definition`, `lsp_references` or `symbol_brief` lies in a workspace source file whose text on disk differs from the one groot gave the server, or, for a file that groot did not open, when a result range no longer covers one whole identifier on disk, the tool SHALL sync that file and query again in the same call.
 
 #### Scenario: Target file edited by another tool
-- **WHEN** a file groot never opened gets new lines at the top, and `lsp_definition` is called right after
+- **WHEN** a file groot never opened gets new lines at the top while the server runs, and `lsp_definition` is called right after
+- **THEN** the answer shows the new line of the definition
+
+#### Scenario: Open target file edited
+- **WHEN** a file that an earlier name of the command opened gets new lines at the top, and a later name is defined in it
 - **THEN** the answer shows the new line of the definition
 
 ### Requirement: Text mentions in files no server reads
@@ -264,7 +268,7 @@ When the provider of the server names extensions of files that can use its code 
 - **THEN** it prints the class's `get` and `(1 object literal without a name left out)`
 
 ### Requirement: Dependents before references (TS)
-`lsp_references` SHALL open one file per dependent project (see lifecycle) and wait for readiness before it queries. It SHALL repeat the query until two answers have the same count (at most 3 extra tries) when files were opened or the first answer was empty. When the first readiness wait hit its cap, or there is no identifier at the position, it SHALL skip this step and not wait again. Groups with a project config SHALL be picked before isolated files (see ts-provider). Open isolated files that use the name SHALL be touched before new files open, and new files SHALL open only while they and those files fit the open-file limit minus 2 (room for the call's own files), so no needed document is closed. When files that use the name lie in projects that are not loaded after the step (cut by the dependents cap of the process or the open-file limit), the answer SHALL end with `not searched: <file> — N mentions` lines (at most 5, one per unloaded project; comments and strings count, so the word is "mentions") and one line with the rest count and the way on: `search these files as text`. In a process that stays alive (the MCP server), where a repeat loads more, that line SHALL start with the clause `repeat the command to load them, <N> more calls; or ` (the dependents cap per call decides N); the clause SHALL be left out when the files that must stay open cannot all fit at once (the open isolated files that use the name plus one per unloaded group, more than the open-file limit minus 2), and in a one-shot process. Files that mention the name and have no result in loaded projects are not listed: on medium repos they are mostly comments or other symbols with the same name (measured on hono: 2 to 41 such files per query, all false alarms).
+`lsp_references` SHALL open one file per dependent project (see lifecycle) and wait for readiness before it queries. It SHALL repeat the query until two answers have the same count (at most 3 extra tries) when files were opened or the first answer was empty. When the first readiness wait hit its cap, or there is no identifier at the position, it SHALL skip this step and not wait again. Groups with a project config SHALL be picked before isolated files (see ts-provider). Open isolated files that use the name SHALL be touched before new files open, and new files SHALL open only while they and those files fit the open-file limit minus 2 (room for the call's own files), so no needed document is closed. When files that use the name lie in projects that are not loaded after the step (cut by the cap of 100 files or the open-file limit), the answer SHALL end with `not searched: <file> — N mentions` lines (at most 5, one per unloaded project; comments and strings count, so the word is "mentions") and one line with the rest count and the way on: `search these files as text`. Files that mention the name and have no result in loaded projects are not listed: on medium repos they are mostly comments or other symbols with the same name (measured on hono: 2 to 41 such files per query, all false alarms).
 
 #### Scenario: Monorepo
 - **WHEN** references are asked for a symbol of `core` on a cold server
@@ -366,3 +370,14 @@ The notes SHALL be:
 #### Scenario: Failed worktree request
 - **WHEN** the request for the main checkout's copy fails in a linked worktree
 - **THEN** `refs` ends with the last note, with `the main checkout`
+
+### Requirement: Asked place moved during the command
+When the file that has to be sent again is the asked one, and the text of the asked line is no longer at its line, the tool SHALL stop with `<path> changed while the command ran (run the command again)`: another symbol may be at the old place. A file deleted meanwhile SHALL NOT fail the call. `refs --tests` SHALL check for edited files before it looks for the tests.
+
+#### Scenario: Asked file edited
+- **WHEN** the asked file gets a new line at the top while `groot refs` runs, and a reference lies in it
+- **THEN** the call fails with that error, and lists no uses of another symbol
+
+#### Scenario: Open file deleted
+- **WHEN** a file that groot opened for the search is deleted before the answer is printed
+- **THEN** the references in the other files are listed

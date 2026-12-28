@@ -1,4 +1,4 @@
-// A shell on one core, in process, over a temp project: the shipped mode, for one engine.
+// The shell command, in process, over a temp project, for one engine.
 import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
@@ -7,6 +7,7 @@ import { detectRuntime } from "../../src/runtime";
 import { shellDeps } from "../../src/shell/deps";
 import { runShell } from "../../src/shell/shell";
 import { allTools } from "../../src/tools";
+import { commandCore } from "../command-core";
 import { type TempOptions, tempProject } from "../fixture-helpers";
 
 export const ENGINES = ["tsgo", "ts-ls"] as const;
@@ -21,7 +22,7 @@ export function tempShell(
 ) {
   const fx = tempProject(files, opts);
   const providers = [createTsProvider({ logger, engine })];
-  const core = createToolCore({ runtime, logger, providers, tools: allTools });
+  const core = commandCore(() => createToolCore({ runtime, logger, providers, tools: allTools }));
   const deps = shellDeps(runtime, core, providers, fx.dir);
   return {
     dir: fx.dir,

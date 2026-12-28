@@ -4,7 +4,7 @@ import type { Runtime } from "../runtime";
 import type { ServerCaps } from "./caps";
 import { CancelledError, RequestTimeoutError } from "./client";
 import { DIAGNOSTICS_CAP_MS, DIAGNOSTICS_QUIET_MS, type DiagnosticsResult } from "./diagnostics";
-import { DocumentStore, MAX_OPEN_DOCS, type SyncedDoc } from "./document-store";
+import { DocumentStore, type SyncedDoc } from "./document-store";
 import { type Clock, type ReadinessResult, type ReadinessTracker, systemClock } from "./readiness";
 import { type DiagnosticsTimeouts, ServerDiagnostics } from "./server-diagnostics";
 import { ServerReadiness } from "./server-readiness";
@@ -15,24 +15,23 @@ import {
   type SupervisorTimeouts,
 } from "./server-supervisor";
 
-export { engineName } from "./server-supervisor";
-
 export interface HandleTimeouts extends SupervisorTimeouts, DiagnosticsTimeouts {}
 
 export const DEFAULT_TIMEOUTS: HandleTimeouts = {
-  shutdownMs: 2000,
-  exitMs: 3000,
+  // The answer is printed and the files are written before a server is stopped, so a slow polite
+  // stop only costs time; past these the server is killed, and the `tsserver` children of
+  // `typescript-language-server` end with it. Measured: `shutdown` is answered in 5-50 ms; tsgo
+  // took 1.02 s in about 1 of 55 runs.
+  shutdownMs: 250,
+  exitMs: 350,
   initMs: 30_000,
   diagQuietMs: DIAGNOSTICS_QUIET_MS,
   diagCapMs: DIAGNOSTICS_CAP_MS,
-  diagSettleMs: 120,
   // Measured on hono (433 TS files): the slowest request (cold references or prepareRename
   // on `Context`) took 1.9 s. A call that waits longer is stuck. 40 s plus the 15 s
-  // readiness cap stays under a minute, so the agent gets this error, not a client timeout.
+  // readiness cap stays under a minute, so the agent gets this error before the time limit of
+  // its own shell.
   requestMs: 40_000,
-  // 5 minutes: long enough that a crash loop (seconds apart) never resets the count, short
-  // enough that one crash an hour does not wear the server out.
-  crashResetMs: 300_000,
 };
 
 export interface ServerHandleDeps {
@@ -47,23 +46,10 @@ export interface ServerHandleDeps {
   timeouts?: Partial<HandleTimeouts>;
   /** Aborting it during start kills the process at once (used by dispose). */
   signal?: AbortSignal;
-  /** Open-document limit of this server; default `MAX_OPEN_DOCS`. */
-  maxDocs?: number;
-  /** Called with the display name of each engine the start tries, in order. */
-  onEngine?: (name: string) => void;
+  /** Open-document limit of this server. */
+  maxDocs: number;
   /** The engines to try instead of `provider.engines` (a server with a purpose). */
   engines?: (ctx: EngineContext) => Promise<Engine[]>;
-}
-
-export interface ServerStatusInfo {
-  state: ServerState;
-  ready: boolean;
-  /** Clock time (the handle's clock) when it last became busy. */
-  busySince: number;
-  openDocs: number;
-  pid: number | undefined;
-  engine: string;
-  detail?: string;
 }
 
 /** One running language server: process, JSON-RPC client, readiness, open documents. */
@@ -72,6 +58,8 @@ export class ServerHandle {
   readonly provider: LanguageProvider;
   /** Open documents this server keeps; an open past it closes the oldest. */
   readonly maxDocs: number;
+  /** Wall-clock ms (as file times) before the server was started: it read every file after it. */
+  readonly startedAt = Date.now();
 
   private readonly runtime: Runtime;
   private readonly logger: Logger;
@@ -85,7 +73,7 @@ export class ServerHandle {
   private constructor(deps: ServerHandleDeps) {
     this.root = deps.root;
     this.provider = deps.provider;
-    this.maxDocs = deps.maxDocs ?? MAX_OPEN_DOCS;
+    this.maxDocs = deps.maxDocs;
     this.runtime = deps.runtime;
     this.logger = deps.logger;
     this.clock = deps.clock ?? systemClock;
@@ -99,7 +87,6 @@ export class ServerHandle {
         ...(deps.startFile ? { startFile: deps.startFile } : {}),
         clock: this.clock,
         timeouts: this.timeouts,
-        ...(deps.onEngine ? { onEngine: deps.onEngine } : {}),
         ...(deps.engines ? { engines: deps.engines } : {}),
       },
       {
@@ -167,7 +154,7 @@ export class ServerHandle {
     return handle;
   }
 
-  /** The engine's readiness strategy; chosen after the first `initialize`. */
+  /** The engine's readiness strategy; chosen after the first `initialize`. For tests. */
   get readiness(): ReadinessTracker {
     return this.ready.tracker;
   }
@@ -187,30 +174,17 @@ export class ServerHandle {
     return this.sup.switches;
   }
 
+  /** The process of the server, for tests that kill it. */
   get pid(): number | undefined {
     return this.sup.pid;
   }
 
+  /** For tests of a crash and a restart. */
   get status(): ServerState {
     return this.sup.state;
   }
 
-  /** The error text of a failed server (with the last stderr lines); "" if it did not fail. */
-  get failureMessage(): string {
-    return this.sup.failureMessage;
-  }
-
-  /** Clock time when the current (or last) server process was spawned. */
-  get launchedAt(): number {
-    return this.sup.launchedAt;
-  }
-
-  /** True once a call of this handle got the failure error. */
-  get failureReported(): boolean {
-    return this.sup.failureReported;
-  }
-
-  /** Last stderr lines, oldest first. */
+  /** Last stderr lines, oldest first; for tests. */
   lastStderr(n?: number): string[] {
     return this.sup.lastStderr(n);
   }
@@ -219,21 +193,6 @@ export class ServerHandle {
   get engineName(): string {
     const engine = this.sup.engine;
     return engine ? engineName(engine) : "";
-  }
-
-  /** Read-only view for `groot_status`. */
-  statusInfo(): ServerStatusInfo {
-    const { state, engine, setup } = this.sup;
-    return {
-      state,
-      ready: this.ready.tracker.isReady(),
-      busySince: this.ready.tracker.busySince(),
-      openDocs: this.docs.paths().length,
-      // A dead process's pid may be reused by another process: no RSS then.
-      pid: state === "running" ? this.sup.pid : undefined,
-      engine: engine ? engineName(engine) : "",
-      ...(setup?.statusDetail ? { detail: setup.statusDetail } : {}),
-    };
   }
 
   /** See `EngineSetup.callHierarchyPerProject`. */
@@ -340,11 +299,6 @@ export class ServerHandle {
       ]),
     );
     return this.docs.withTexts(docs, body);
-  }
-
-  /** Version of every open document now. */
-  openVersions(): Map<string, number> {
-    return new Map(this.docs.paths().map((p) => [p, this.docs.version(p) ?? 0]));
   }
 
   /** The state the server has for an open file, without touching the disk. */

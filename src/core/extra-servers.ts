@@ -10,7 +10,7 @@ import type {
 } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { extname, join } from "./paths";
-import type { Lease, ProviderRegistry } from "./registry";
+import type { ProviderRegistry } from "./registry";
 
 /**
  * The time an extra server gets for its start (with the first open of the file), and again for
@@ -18,7 +18,7 @@ import type { Lease, ProviderRegistry } from "./registry";
  */
 export const EXTRA_DEADLINE_MS = 1000;
 
-/** Deadlines missed in a row after which a server is not asked again for a root in this process. */
+/** Deadlines missed in a row after which a server is not asked again for a root by this command. */
 export const EXTRA_MAX_MISSES = 2;
 
 const METHODS: Record<ExtraRequest, string> = {
@@ -121,8 +121,6 @@ export interface ExtraCallDeps {
   path: string;
   text: string;
   signal: AbortSignal;
-  /** Called with each lease, to release it when the call ends. */
-  onLease(lease: Lease): void;
   deadlineMs?: number;
 }
 
@@ -176,12 +174,11 @@ export function startExtras(deps: ExtraCallDeps): (params: unknown) => Promise<E
     return timed(
       e,
       (async (): Promise<ServerHandle | undefined> => {
-        const lease = await deps.registry.acquireFor(e.provider, deps.root, deps.path);
-        held = lease.handle;
-        deps.onLease(lease);
-        if (!lease.handle.caps[DECLARED[deps.request]]) return undefined;
-        await lease.handle.sync(deps.path);
-        return lease.handle;
+        const handle = await deps.registry.acquireFor(e.provider, deps.root, deps.path);
+        held = handle;
+        if (!handle.caps[DECLARED[deps.request]]) return undefined;
+        await handle.sync(deps.path);
+        return handle;
       })(),
       () => held,
     );
@@ -217,7 +214,7 @@ export function startExtras(deps: ExtraCallDeps): (params: unknown) => Promise<E
         const stopped = ((asked[i] as ExtraEntry).misses.get(deps.root) ?? 0) >= EXTRA_MAX_MISSES;
         out.notes.push(
           stopped
-            ? `(${name} did not answer in ${secs} s, ${EXTRA_MAX_MISSES} times in a row: its answer is not included, and groot does not ask it again until it restarts)`
+            ? `(${name} did not answer in ${secs} s, ${EXTRA_MAX_MISSES} times in a row: its answer is not included, and this command does not ask it again)`
             : `(${name} did not answer in ${secs} s: its answer is not included)`,
         );
       } else {

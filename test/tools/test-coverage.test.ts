@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { SHELL_LOAD } from "../../src/core/budget";
+import { LOAD } from "../../src/core/budget";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
 import { detectRuntime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
+import { commandCore } from "../command-core";
 import { copyFixture } from "../fixture-helpers";
 import { expectGolden } from "./golden";
 
@@ -14,7 +15,7 @@ const runtime = { ...detectRuntime(), writeStderr: () => {} };
 const logger = createLogger(runtime, "error");
 
 /** More test files outside a config than one call opens: with the fixture's own, 5 stay out. */
-const OVER_CAP = SHELL_LOAD.dependentFiles + 2;
+const OVER_CAP = LOAD.dependentFiles + 2;
 const LAST = OVER_CAP - 1;
 
 const cleanups: (() => void | Promise<void>)[] = [];
@@ -32,12 +33,14 @@ function setup(opts: { ts7?: boolean; extraTests?: number } = {}) {
       `import { computeTotal } from "../../src/lib";\n\nexport const m${n} = computeTotal(${i}, 1);\n`,
     );
   }
-  const core = createToolCore({
-    runtime,
-    logger,
-    providers: [createTsProvider({ logger })],
-    tools: allTools,
-  });
+  const core = commandCore(() =>
+    createToolCore({
+      runtime,
+      logger,
+      providers: [createTsProvider({ logger })],
+      tools: allTools,
+    }),
+  );
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => core.dispose());
   const call = (tool: string, args: Record<string, unknown>) =>
@@ -96,7 +99,7 @@ describe("a test config that tsconfig.json does not reference", () => {
     expect(dry.text).toContain(`not searched: test/sub/m${LAST}.test.ts — 2 mentions`);
   }, 90_000);
 
-  test("past the cap a real rename refuses, then works once the rest is loaded", async () => {
+  test("past the cap a real rename refuses", async () => {
     const { call, read } = setup({ extraTests: OVER_CAP });
     const args = { ...at, newName: "sumUp" };
     const before = read("src/lib.ts");
@@ -104,10 +107,6 @@ describe("a test config that tsconfig.json does not reference", () => {
     expect(first.isError).toBe(true);
     expectGolden("rename-septests-refused", first.text);
     expect(read("src/lib.ts")).toBe(before);
-    // The refused call loaded the files up to the cap; the next one loads the rest.
-    const second = await call("lsp_rename", args);
-    expect(second.isError).toBeUndefined();
-    expect(read(`test/sub/m${LAST}.test.ts`)).toContain("sumUp");
   }, 90_000);
 });
 
@@ -123,7 +122,7 @@ describe("a file move past the dependents cap", () => {
 
 describe("more isolated test files than can stay open", () => {
   test("a real rename refuses with no repeat advice; a dry run says to search as text", async () => {
-    const { call, read } = setup({ extraTests: SHELL_LOAD.maxDocs + 10 });
+    const { call, read } = setup({ extraTests: LOAD.maxDocs + 10 });
     const args = { ...at, newName: "sumUp" };
     const before = read("src/lib.ts");
     const real = await call("lsp_rename", args);

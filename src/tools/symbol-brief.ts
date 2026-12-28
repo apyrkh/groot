@@ -15,6 +15,7 @@ import {
   type Place,
   placeKey,
   positionArgs,
+  sendEdited,
   staleFiles,
   type SymbolInformation,
 } from "./common";
@@ -71,7 +72,7 @@ export const symbolBriefTool: ToolSpec = {
     let texts = await readFirstFiles(ctx, places);
     const stale = await staleFiles(ctx, found.server, places, texts);
     if (stale.length > 0) {
-      for (const path of stale) await handle.sync(path);
+      await sendEdited(ctx, found, stale);
       places = (await search.ask()).places;
       texts = await readFirstFiles(ctx, places);
     }
@@ -85,7 +86,7 @@ export const symbolBriefTool: ToolSpec = {
       notes: [
         ...found.notes,
         ...(search.unread ? [unreadNote(search.unread)] : []),
-        ...gapNotes(search.gaps, (p) => displayPath(ctx.base(handle.root), p), ctx.oneShot),
+        ...gapNotes(search.gaps, (p) => displayPath(ctx.base(handle.root), p)),
       ],
     };
     // The shown uses get their enclosing names (as in lsp_references).

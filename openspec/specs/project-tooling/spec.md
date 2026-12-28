@@ -55,17 +55,9 @@ The repo SHALL run the built `groot` command on itself: `CLAUDE.md` SHALL say ho
 - **WHEN** `skills/groot/shell-instructions.md` changes and `CLAUDE.md` is not updated
 - **THEN** `bun run verify` fails
 
-### Requirement: Runtime adapter
-`Bun.*` and `node:*` APIs SHALL be used only inside the runtime adapter. The adapter SHALL pick Bun or Node at startup. It SHALL also report the runtime version, and SHALL measure the RSS of the process tree under each of a list of process ids, with one read of the process table per call. On a system where it cannot read the process table, the RSS SHALL be unknown, not an error.
+### Requirement: Runtime APIs only in the adapter
+`Bun.*` and `node:*` APIs SHALL be used only inside the runtime adapter. The adapter SHALL pick Bun or Node at startup and SHALL report the runtime and its version.
 
 #### Scenario: Runtime detected
 - **WHEN** `groot status` runs under Bun or Node
 - **THEN** its header names the matching runtime and its version
-
-#### Scenario: Tree RSS
-- **WHEN** the RSS of a process with one child is measured on macOS or Linux
-- **THEN** the result is the sum of the RSS of the process and its child, in bytes
-
-#### Scenario: No process table
-- **WHEN** the process table cannot be read (the `ps` command is missing or fails)
-- **THEN** the RSS of every asked process is unknown, and no error is thrown

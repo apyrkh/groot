@@ -141,6 +141,15 @@ describe("extra servers: merged answers", () => {
     expectGolden("extra-hover-merged", (await s.run("lsp_hover", at())).text);
   });
 
+  test("the first call asks it right after initialize: no wait, no loading note", async () => {
+    // It sends neither progress nor diagnostics, so any readiness wait would end in the note.
+    const s = setup("ok");
+    const r = await s.run("lsp_hover", at());
+    expect(r.text).toContain("fake-extra");
+    expect(r.text).not.toContain("still loading");
+    expect(s.methods().slice(0, 2)).toEqual(["initialize", "initialized"]);
+  });
+
   test("an empty answer of the extra server leaves the output as it is", async () => {
     const s = setup("empty");
     const def = (await s.run("lsp_definition", at())).text;
@@ -203,34 +212,25 @@ describe("extra servers: deadline, kill, failure", () => {
     // Killed at once: no polite stop, which this server would not answer.
     await s.allGone();
     expect(s.methods()).not.toContain("shutdown");
-    // The next call starts a new process.
+    // The next name starts a new process.
     await s.miss("lsp_definition", "textDocument/definition");
     expect(s.pids()).toHaveLength(2);
   });
 
-  test("long-lived: two misses in a row stop it for the session, with one note", async () => {
-    const s = setup("no-answer", { core: { oneShot: false } });
+  test("two misses in a row: the command asks it no more, with one note", async () => {
+    const s = setup("no-answer");
     const first = (await s.miss("lsp_definition", "textDocument/definition")).text;
     expect(first).toContain("(fake-extra did not answer in 77 s: its answer is not included)");
     const second = (await s.miss("lsp_hover", "textDocument/hover")).text;
     expect(second).toContain(
-      "(fake-extra did not answer in 77 s, 2 times in a row: its answer is not included, and groot does not ask it again until it restarts)",
+      "(fake-extra did not answer in 77 s, 2 times in a row: its answer is not included, and this command does not ask it again)",
     );
     expect(s.pids()).toHaveLength(2);
     await s.allGone();
-    // Calls 3 to 10: no new process, no note, the plain answer.
+    // Names 3 to 10: no new process, no note, the plain answer.
     const want = await plain("lsp_definition", at());
     for (let i = 3; i <= 10; i++) expect((await s.run("lsp_definition", at())).text).toBe(want);
     expect(s.pids()).toHaveLength(2);
-  });
-
-  test("an extra server never counts for the server budget", async () => {
-    const s = setup("ok", { core: { oneShot: false, maxServers: 1, minEvictIdleMs: 0 } });
-    await s.run("lsp_definition", at());
-    // The budget check of a server runs before the call asks it, so before this answer.
-    expect(s.env.logs.join("")).not.toContain("server cap");
-    const status = (await s.run("groot_status", {})).text;
-    expect(status.split("\n").some((l) => l.startsWith("fake-extra "))).toBe(true);
   });
 
   test("a server that never answers initialize is killed at the deadline", async () => {
@@ -275,14 +275,6 @@ describe("extra servers: status", () => {
     expect(b).toContain(
       "  fake-extra  not found · checked node_modules/.bin, PATH · get it: npm i -D fake-extra",
     );
-  });
-
-  test("a running extra server is ready at once in a long-lived process", async () => {
-    const s = setup("ok", { core: { oneShot: false } });
-    await s.run("lsp_hover", at());
-    const status = (await s.run("groot_status", {})).text;
-    const line = status.split("\n").find((l) => l.startsWith("fake-extra "));
-    expect(line).toContain("· ready ·");
   });
 });
 

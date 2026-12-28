@@ -57,12 +57,8 @@ export interface EngineContext {
 /** What an engine gets to pull the diagnostics of one open document. */
 export interface DiagnosticsPullInput {
   request(method: string, params: unknown): Promise<unknown>;
-  /** Sends a notification to the server (for example disk edits it may not have seen). */
-  notify(method: string, params: unknown): void;
   path: string;
   uri: string;
-  /** True when groot has this path open and synced (so the server got its text from us). */
-  isOpen(path: string): boolean;
 }
 
 /** Everything the lifecycle code needs to start one server. */
@@ -79,23 +75,11 @@ export interface EngineSetup {
    */
   pullDiagnostics?(input: DiagnosticsPullInput): Promise<LspDiagnostic[]>;
   /**
-   * True when a `pullDiagnostics` answer may still change soon: the server may not know yet
-   * of a recent disk edit to a file groot does not have open (it learns of those through its
-   * own file watcher). The handle then pulls again until two answers match. Missing: always
-   * for `pullDiagnostics`, never for standard pull diagnostics. With standard pull it runs
-   * before the pull, so the engine may first tell the server of such edits (`input.notify`).
-   */
-  diagnosticsMayLag?(input: DiagnosticsPullInput): Promise<boolean>;
-  /**
    * Runs before the diagnostics of a file are read. A result means the engine cannot check the
    * file in the project it belongs to: the file then gets no diagnostics, only that reason
    * (false errors from a project that leaves the file out would be worse).
    */
   diagnosticsCheck?(input: DiagnosticsPullInput): Promise<NotChecked | undefined>;
-  /** Wait between those pulls when the server's file watcher is slower than the default. */
-  diagnosticsSettleMs?: number;
-  /** Short detail for `groot_status` (for example the TypeScript version and source). */
-  statusDetail?: string;
   /**
    * Readiness strategy. Missing: progress, else the first push. `pull-diagnostics`:
    * ready when the server answered `textDocument/diagnostic` for every document groot opened
@@ -203,7 +187,7 @@ export type EngineLocation =
 
 export interface Engine {
   readonly id: string;
-  /** Display name for `groot_status`; the id is shown when missing. */
+  /** Display name for `groot status` and logs; the id is shown when missing. */
   readonly name?: string;
   /** Finds the binary like `prepare` does, but starts nothing and never throws. */
   locate?(ctx: EngineContext): Promise<EngineLocation>;

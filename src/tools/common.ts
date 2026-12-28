@@ -2,8 +2,10 @@ import { type ArgSpec, positionArgs } from "../core/args";
 import { isInside } from "../core/paths";
 import { isIdent, type ResolvedPosition } from "../core/position";
 import type { ServerAccess, ToolContext, ToolResult } from "../core/tool-core";
+import { MissingFileError } from "../lsp/document-store";
+import type { ServerHandle } from "../lsp/server-handle";
 import type { ExtraRequest } from "../providers/types";
-import { identifierAt, lineAt } from "./format/shared";
+import { displayPath, identifierAt, lineAt } from "./format/shared";
 
 export { positionArgs };
 
@@ -133,9 +135,10 @@ export function isResult(v: Located | ToolResult): v is ToolResult {
 }
 
 /**
- * tsserver watches files it has not been sent, but it lags behind an outside edit by up to
- * about 100 ms. A result range that no longer covers one whole identifier on disk shows that
- * lag. Returns the workspace source files of such places that are not open in the server.
+ * The workspace source files of these places that another process edited while the command ran, so
+ * the places may not fit the text on disk. An open file: its text differs from the one the server
+ * has. A file the server read itself: a range no longer covers one whole identifier (`tsserver`
+ * sees such an edit up to about 100 ms late).
  */
 export async function staleFiles(
   ctx: ToolContext,
@@ -147,17 +150,62 @@ export async function staleFiles(
   const out = new Set<string>();
   for (const p of places) {
     if (p.endColumn === undefined || p.endColumn <= p.column) continue; // no span to check
-    if (out.has(p.path) || handle.isOpen(p.path)) continue;
+    if (out.has(p.path)) continue;
     if (!isInside(p.path, handle.root) || handle.provider.languageIdFor(p.path) === undefined)
       continue;
     const text = texts.get(p.path);
     if (text === undefined) continue;
-    if (!isWholeIdentifier(lineAt(text, p.line - 1), p.column - 1, p.endColumn - 1))
-      out.add(p.path);
+    const sent = handle.snapshot(p.path)?.text;
+    const stale =
+      sent === undefined
+        ? !isWholeIdentifier(lineAt(text, p.line - 1), p.column - 1, p.endColumn - 1)
+        : sent !== text.replace(/^\uFEFF/, "");
+    if (stale) out.add(p.path);
   }
   if (out.size === 0) return [];
   const leftOut = await ctx.leftOut(handle);
   return [...out].filter((path) => leftOut(path) === undefined);
+}
+
+/**
+ * Sends the files of `staleFiles` to the server, so the caller can ask again. Throws when the edit
+ * moved the asked place: another symbol may be there now.
+ */
+export async function sendEdited(
+  ctx: ToolContext,
+  found: Located,
+  paths: readonly string[],
+): Promise<void> {
+  const { handle, path: asked } = found.server;
+  for (const path of paths) {
+    let text: string | undefined;
+    try {
+      text = (await handle.sync(path)).text;
+    } catch (e) {
+      // Deleted meanwhile: the server knows now, and the other files still have an answer.
+      if (!(e instanceof MissingFileError)) throw e;
+    }
+    if (path !== asked) continue;
+    if (text === undefined || lineAt(text, found.pos.lspLine) !== found.pos.lineText)
+      throw new Error(
+        `${displayPath(ctx.base(handle.root), path)} changed while the command ran (run the command again)`,
+      );
+  }
+}
+
+/**
+ * True when a file was written after the server started. For a file that the server read itself and
+ * groot reads only now: the server may have computed its edit for an older text. It takes the change
+ * time, as `cp -p` and `rsync -t` set the other one back. A time in the future (a disk with its own
+ * clock) is no sign of a write now.
+ */
+export function writtenMeanwhile(
+  handle: Pick<ServerHandle, "startedAt">,
+  ctimeMs: number,
+): boolean {
+  // File times are finer than the clock: compare whole ms.
+  const at = Math.floor(ctimeMs);
+  return at > handle.startedAt && at <= Date.now();
 }
 
 /** True when line[start, end) is one identifier with no identifier character around it. */

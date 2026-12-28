@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
+import { LOAD } from "../../src/core/budget";
 import { CancelledError } from "../../src/lsp/client";
 import { DiagnosticsCache, type LspDiagnostic } from "../../src/lsp/diagnostics";
 import { ServerHandle } from "../../src/lsp/server-handle";
@@ -141,7 +142,8 @@ describe("ServerHandle.diagnostics with the fake server", () => {
       logger: env.logger,
       provider: env.provider,
       root: env.root,
-      timeouts: { diagQuietMs: 50, diagCapMs: 1500, diagSettleMs: 0, ...timeouts },
+      maxDocs: LOAD.maxDocs,
+      timeouts: { diagQuietMs: 50, diagCapMs: 1500, ...timeouts },
     });
     const run = async (file: string, text: string) => {
       const path = env.file(file, text);
@@ -192,12 +194,15 @@ describe("ServerHandle.diagnostics with the fake server", () => {
     }
   });
 
-  test("pull diagnostics are used when the server supports them", async () => {
+  test("pull diagnostics are used when the server supports them, one pull per check", async () => {
     const t = await start({ diag: { mode: "pull" } });
     try {
       expect(t.h.caps.pullDiagnostics).toBe(true);
       const a = await t.run("a.fake", "ok\nERR\n");
       expect(messages(a.result)).toEqual([1]);
+      expect(a.result.fresh).toBe(true);
+      const { received } = await t.h.request<{ received: string[] }>("fake/state");
+      expect(received.filter((m) => m === "textDocument/diagnostic")).toHaveLength(1);
       writeFileSync(a.path, "ok\n");
       await t.h.sync(a.path);
       expect(messages(await t.h.diagnostics(a.path))).toEqual([]);
@@ -229,106 +234,9 @@ describe("ServerHandle.diagnostics with the fake server", () => {
   });
 });
 
-describe("ServerHandle.diagnostics: standard pull and the engine's lag check", () => {
-  async function start(
-    mayLag: boolean | undefined,
-    check?: (input: DiagnosticsPullInput) => Promise<boolean>,
-  ) {
-    const env = makeEnv({ diag: { mode: "pull" } });
-    const [base] = await env.provider.engines({} as never);
-    if (!base) throw new Error("no engine");
-    const provider: LanguageProvider = {
-      ...env.provider,
-      engines: async () => [
-        {
-          id: "fake-lag",
-          prepare: async (ctx) => ({
-            ...(await base.prepare(ctx)),
-            ...(mayLag === undefined ? {} : { diagnosticsMayLag: async () => mayLag }),
-            ...(check ? { diagnosticsMayLag: check } : {}),
-          }),
-        },
-      ],
-    };
-    const h = await ServerHandle.start({
-      runtime: env.runtime,
-      logger: env.logger,
-      provider,
-      root: env.root,
-      timeouts: { diagQuietMs: 50, diagCapMs: 1500, diagSettleMs: 40 },
-    });
-    const path = env.file("a.fake", "ok\nERR\n");
-    await h.sync(path);
-    const pulls = async () =>
-      (await h.request<{ received: string[] }>("fake/state")).received.filter(
-        (m) => m === "textDocument/diagnostic",
-      ).length;
-    return {
-      h,
-      path,
-      pulls,
-      stop: async () => {
-        await h.shutdown();
-        env.cleanup();
-      },
-    };
-  }
-
-  test("no lag check from the engine: one standard pull, as before", async () => {
-    const t = await start(undefined);
-    try {
-      const r = await t.h.diagnostics(t.path);
-      expect(r.items.map((i) => i.range.start.line)).toEqual([1]);
-      expect(r.fresh).toBe(true);
-      expect(await t.pulls()).toBe(1);
-    } finally {
-      await t.stop();
-    }
-  });
-
-  test("the engine says it may lag: pulls again until two answers match", async () => {
-    const t = await start(true);
-    try {
-      const r = await t.h.diagnostics(t.path);
-      expect(r.items.map((i) => i.range.start.line)).toEqual([1]);
-      expect(r.fresh).toBe(true);
-      expect(await t.pulls()).toBe(2);
-    } finally {
-      await t.stop();
-    }
-  });
-
-  test("the lag check runs before the pull and can notify the server first", async () => {
-    const t = await start(undefined, async (input) => {
-      input.notify("workspace/didChangeWatchedFiles", { changes: [] });
-      return false;
-    });
-    try {
-      await t.h.diagnostics(t.path);
-      const got = (await t.h.request<{ received: string[] }>("fake/state")).received;
-      const notified = got.indexOf("workspace/didChangeWatchedFiles");
-      expect(notified).toBeGreaterThanOrEqual(0);
-      expect(notified).toBeLessThan(got.indexOf("textDocument/diagnostic"));
-      expect(await t.pulls()).toBe(1);
-    } finally {
-      await t.stop();
-    }
-  });
-
-  test("the engine says no lag: one pull", async () => {
-    const t = await start(false);
-    try {
-      await t.h.diagnostics(t.path);
-      expect(await t.pulls()).toBe(1);
-    } finally {
-      await t.stop();
-    }
-  });
-});
-
 describe("ServerHandle.diagnostics with an engine pull", () => {
   /** The fake provider with an engine pull (through `textDocument/diagnostic`) that counts calls. */
-  type Pull = (input: DiagnosticsPullInput, n: number) => Promise<LspDiagnostic[]>;
+  type Pull = (input: DiagnosticsPullInput) => Promise<LspDiagnostic[]>;
   const standardPull: Pull = async (input) => {
     const r = (await input.request("textDocument/diagnostic", {
       textDocument: { uri: input.uri },
@@ -336,15 +244,11 @@ describe("ServerHandle.diagnostics with an engine pull", () => {
     return r.items;
   };
 
-  async function start(
-    mayLag: ((input: DiagnosticsPullInput) => Promise<boolean>) | undefined,
-    pullFn: Pull = standardPull,
-  ) {
+  async function start(pullFn: Pull = standardPull) {
     const env = makeEnv({ diag: { mode: "push" } }, { capMs: 300 });
     const [base] = await env.provider.engines({} as never);
     if (!base) throw new Error("no engine");
     let pulls = 0;
-    const lagChecks: string[] = [];
     const provider: LanguageProvider = {
       ...env.provider,
       engines: async () => [
@@ -352,15 +256,10 @@ describe("ServerHandle.diagnostics with an engine pull", () => {
           id: "fake-pull",
           prepare: async (ctx) => ({
             ...(await base.prepare(ctx)),
-            pullDiagnostics: (input) => pullFn(input, ++pulls),
-            ...(mayLag
-              ? {
-                  diagnosticsMayLag(input: DiagnosticsPullInput) {
-                    lagChecks.push(input.isOpen(input.path) ? "open" : "closed");
-                    return mayLag(input);
-                  },
-                }
-              : {}),
+            pullDiagnostics(input) {
+              pulls++;
+              return pullFn(input);
+            },
           }),
         },
       ],
@@ -370,7 +269,8 @@ describe("ServerHandle.diagnostics with an engine pull", () => {
       logger: env.logger,
       provider,
       root: env.root,
-      timeouts: { diagQuietMs: 50, diagCapMs: 1500, diagSettleMs: 40 },
+      maxDocs: LOAD.maxDocs,
+      timeouts: { diagQuietMs: 50, diagCapMs: 1500 },
     });
     const path = env.file("a.fake", "ok\nERR\n");
     await h.sync(path);
@@ -378,7 +278,6 @@ describe("ServerHandle.diagnostics with an engine pull", () => {
       h,
       path,
       pulls: () => pulls,
-      lagChecks,
       stop: async () => {
         await h.shutdown();
         env.cleanup();
@@ -386,66 +285,23 @@ describe("ServerHandle.diagnostics with an engine pull", () => {
     };
   }
 
-  test("no lag: one pull, no settle wait", async () => {
-    const t = await start(async () => false);
+  test("one pull per check", async () => {
+    const t = await start();
     try {
       const r = await t.h.diagnostics(t.path);
       expect(r.items.map((i) => i.range.start.line)).toEqual([1]);
       expect(r.fresh).toBe(true);
       expect(t.pulls()).toBe(1);
-      expect(t.lagChecks).toEqual(["open"]);
-    } finally {
-      await t.stop();
-    }
-  });
-
-  test("lag: pulls again until two answers match", async () => {
-    const t = await start(async () => true);
-    try {
-      const r = await t.h.diagnostics(t.path);
-      expect(r.items.map((i) => i.range.start.line)).toEqual([1]);
-      expect(t.pulls()).toBe(2);
-      expect(r.ms).toBeGreaterThanOrEqual(35);
-    } finally {
-      await t.stop();
-    }
-  });
-
-  test("an engine without a lag check, or a failing check, always settles", async () => {
-    for (const mayLag of [undefined, async () => Promise.reject(new Error("boom"))]) {
-      const t = await start(mayLag);
-      try {
-        await t.h.diagnostics(t.path);
-        expect(t.pulls()).toBe(2);
-      } finally {
-        await t.stop();
-      }
-    }
-  });
-
-  test("still moving after the last round: the answer is marked not fresh", async () => {
-    const t = await start(
-      async () => true,
-      async (_input, n) => [{ ...diag(`round ${n}`) }],
-    );
-    try {
-      const r = await t.h.diagnostics(t.path);
-      expect(t.pulls()).toBe(4);
-      expect(r.fresh).toBe(false);
-      expect(r.items).toMatchObject([{ message: "round 4" }]);
     } finally {
       await t.stop();
     }
   });
 
   test("a crash during the engine pull is an error, not a push fallback", async () => {
-    const t = await start(
-      async () => false,
-      async (input) => {
-        await input.request("fake/crash", {});
-        return [];
-      },
-    );
+    const t = await start(async (input) => {
+      await input.request("fake/crash", {});
+      return [];
+    });
     try {
       await expect(t.h.diagnostics(t.path)).rejects.toThrow(/crashed/);
     } finally {
@@ -454,12 +310,9 @@ describe("ServerHandle.diagnostics with an engine pull", () => {
   });
 
   test("an engine pull error from a live server falls back to push", async () => {
-    const t = await start(
-      async () => false,
-      async () => {
-        throw new Error("unknown command");
-      },
-    );
+    const t = await start(async () => {
+      throw new Error("unknown command");
+    });
     try {
       const r = await t.h.diagnostics(t.path);
       expect(r.fresh).toBe(true);

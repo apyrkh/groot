@@ -365,13 +365,6 @@ describe("runtime adapter: process info", () => {
     expect(rt.version).toBe(rt.name === "bun" ? Bun.version : process.versions.node);
   });
 
-  test("totalMemoryBytes is a positive number on both runtimes", () => {
-    for (const r of [createNodeRuntime(), createBunRuntime()]) {
-      expect(Number.isFinite(r.totalMemoryBytes)).toBe(true);
-      expect(r.totalMemoryBytes).toBeGreaterThan(0);
-    }
-  });
-
   const onLinux = test.skipIf(process.platform !== "linux");
   onLinux("a process that ended but that its parent did not collect is not alive", async () => {
     // `sleep` takes the place of the shell and never collects the child. The child ends only
@@ -390,22 +383,6 @@ describe("runtime adapter: process info", () => {
       expect(existsSync(`/proc/${pid}`)).toBe(true);
     } finally {
       parent.kill("SIGKILL");
-    }
-  });
-
-  test("processTreeRss counts the children of a pid", async () => {
-    const child = rt.spawn("sleep", ["5"]);
-    try {
-      await new Promise((r) => setTimeout(r, 100));
-      const map = await rt.processTreeRss([rt.pid, 2_000_000_000]);
-      const own = map.get(rt.pid) ?? 0;
-      expect(own).toBeGreaterThan(0);
-      expect(map.has(2_000_000_000)).toBe(false);
-      const childOnly = await rt.processTreeRss([child.pid as number]);
-      expect(childOnly.get(child.pid as number) ?? 0).toBeGreaterThan(0);
-      expect(own).toBeGreaterThanOrEqual(childOnly.get(child.pid as number) ?? 0);
-    } finally {
-      child.kill("SIGKILL");
     }
   });
 });

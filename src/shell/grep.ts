@@ -1,7 +1,7 @@
 // `groot grep <pattern> [path …]`: a text search; each hit in a TS/JS file is shown under the
 // symbol that encloses it, from the server's document symbols (as `groot at`).
 
-import { SHELL_LOAD } from "../core/budget";
+import { LOAD } from "../core/budget";
 import { escapeRegExp, MAX_WALKED_FILES } from "../core/dependents";
 import { extname, fromCwd, isInside, relative, resolve } from "../core/paths";
 import { MAX_TEXT_FILE_BYTES, readSource, type SourceText } from "../core/source-text";
@@ -29,10 +29,10 @@ import type { ShellDeps, ShellOutput } from "./shell";
 /** Hits (or files with `--files`) shown when `--limit` is not given. */
 export const GREP_LIMIT = 50;
 /**
- * TS/JS files of one call that get their symbols: the one-shot budget of files opened by one
- * step. Hits in further files of the page are shown without symbols, with a note.
+ * TS/JS files of one call that get their symbols: the budget of files opened by one step. Hits in
+ * further files of the page are shown without symbols, with a note.
  */
-export const STRUCTURE_FILES = SHELL_LOAD.dependentFiles;
+export const STRUCTURE_FILES = LOAD.dependentFiles;
 /** Files read at once. */
 const READ_BATCH = 64;
 /** Outline calls at once, after the first one has started the server. */

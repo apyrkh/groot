@@ -66,38 +66,12 @@ A `def` place of an extra server in a file that only a structure-only language r
 - **WHEN** `groot def card src/Card.tsx:9` runs and the extra server answers `Card.module.css` line 2
 - **THEN** the place line has `(lines 2-5)` and the four lines of the `.card` rule follow
 
-### Requirement: Deadline and kill
-An extra server SHALL have a deadline for its start (with its first open of the file) and one for each request. A server that misses a deadline SHALL be killed at once (no `shutdown` request) and its answer left out; the answer SHALL end with the note `(<server> did not answer in <n> s: its answer is not included)`. A server that fails (its binary exits, it crashes, it answers with an error) SHALL add the note `(<server> failed: <first line of the reason>; its answer is not included)`. The language server's answer SHALL be the same as without extra servers in both cases. The next call SHALL start a new process. A kill SHALL hit only the server the call holds. In a long-lived process, a server that misses the deadline 2 times in a row for a root SHALL not be asked again for that root until groot restarts: the second note SHALL say `(<server> did not answer in <n> s, 2 times in a row: its answer is not included, and groot does not ask it again until it restarts)`, and later calls SHALL get the language server's answer alone with no note. An extra server SHALL be outside the server budget: it SHALL never count for it and never stop a language server.
-
-#### Scenario: A server that hangs
-- **WHEN** an extra server never answers `definition`
-- **THEN** `def` answers with the language server's places within the deadline plus a little, adds the `did not answer` note, and the process of the extra server is gone
-
-#### Scenario: A server that always hangs, in the MCP server
-- **WHEN** an extra server misses the deadline on calls 1 and 2 of one session
-- **THEN** call 2 has the "not asked again" note, and calls 3 to 10 start no process and answer as without extra servers
-
-#### Scenario: Server budget
-- **WHEN** the server cap is 1 and the TypeScript server runs
-- **THEN** starting the extra server stops no server and logs no "server cap exceeded"
-
-#### Scenario: A server that exits at start
-- **WHEN** an extra server's binary exits at once
-- **THEN** `def` answers with the language server's places and the `failed` note, with no wait for a deadline
-
 ### Requirement: Ready after initialize
-An extra server SHALL count as ready as soon as `initialize` returns: no readiness wait, no warming note, and the status of a long-lived core shows it `ready`.
+An extra server SHALL count as ready as soon as `initialize` returns: no readiness wait and no warming note.
 
 #### Scenario: First call
 - **WHEN** the first `def` at a place starts the extra server
 - **THEN** its answer comes without a wait for progress or diagnostics, and no `still loading` note is added for it
-
-### Requirement: Long-lived and one-shot use
-In a long-lived core (no front end runs one), an extra server SHALL stay up between calls like a language server and stop after the same idle time. In the shell, it SHALL be started by the call that asks it and stopped when the call ends.
-
-#### Scenario: Leftover processes
-- **WHEN** a shell call that asked an extra server ends
-- **THEN** no process of the extra server is left
 
 ### Requirement: Off switch
 `GROOT_EXTRA_SERVERS=off` SHALL turn every extra server off: none is looked up, started or asked, and `groot status` says they are off. Any other value SHALL leave them on.
@@ -112,3 +86,31 @@ In a long-lived core (no front end runs one), an extra server SHALL stay up betw
 #### Scenario: Not installed
 - **WHEN** `groot status` runs in a project without the server
 - **THEN** the output has `CSS Modules (extra server: def and hover at a place)` and `  cssmodules-language-server  not found · checked node_modules/.bin, PATH · get it: npm i -D cssmodules-language-server`
+
+### Requirement: Extra server that keeps missing its deadline
+A server that misses the deadline 2 times in a row for a root SHALL NOT be asked again for that root in the same command. The second note SHALL say `(<server> did not answer in <n> s, 2 times in a row: its answer is not included, and this command does not ask it again)`. Later names SHALL get the language server's answer alone, with no note.
+
+#### Scenario: Several names
+- **WHEN** one `groot def` has 10 names with places and an extra server misses the deadline for the first two
+- **THEN** the second answer has the "does not ask it again" note, and names 3 to 10 start no process and answer as without extra servers
+
+### Requirement: Extra server that fails
+A server that fails (its binary exits, it crashes, it answers with an error) SHALL add the note `(<server> failed: <first line of the reason>; its answer is not included)`. The language server's answer SHALL be the same as without extra servers.
+
+#### Scenario: A server that exits at start
+- **WHEN** an extra server's binary exits at once
+- **THEN** `def` answers with the language server's places and the `failed` note, with no wait for a deadline
+
+### Requirement: Deadline of an extra server
+An extra server SHALL have a deadline for its start (with its first open of the file) and one for each request. A server that misses it SHALL be killed at once (no `shutdown` request), only the one the call holds. Its answer SHALL be left out, with the note `(<server> did not answer in <n> s: its answer is not included)`. The language server's answer SHALL be the same as without extra servers. A later name of the same command SHALL start a new process.
+
+#### Scenario: A server that hangs
+- **WHEN** an extra server never answers `definition`
+- **THEN** `def` answers with the language server's places within the deadline plus a little, adds the `did not answer` note, and the process of the extra server is gone
+
+### Requirement: Life of an extra server
+An extra server SHALL be started by the command that asks it, SHALL be shared by all names of that command, and SHALL be stopped when the command ends.
+
+#### Scenario: Leftover processes
+- **WHEN** a command that asked an extra server ends
+- **THEN** no process of the extra server is left

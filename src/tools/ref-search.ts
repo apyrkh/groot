@@ -197,7 +197,6 @@ export class UsingProjects {
     return {
       ...(await this.files),
       unsearched: this.last?.unsearched ?? [],
-      tooMany: this.last?.tooMany ?? false,
       lost: [...lost],
       warmingMs: this.warmingMs,
     };

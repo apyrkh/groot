@@ -61,15 +61,20 @@ describe("TS source scanner", () => {
   });
 
   test("one long line is read as fast as many lines", () => {
-    const time = (separator: string) => {
-      const text = `{${`a: b / 2,${separator}`.repeat(20_000)}}`;
+    const text = (separator: string) => `{${`a: b / 2,${separator}`.repeat(20_000)}}`;
+    const time = (source: string) => {
       const start = performance.now();
-      expect(closeOf(text, 0, false)).toBe(text.length);
+      expect(closeOf(source, 0, false)).toBe(source.length);
       return performance.now() - start;
     };
-    const lines = time("\n");
+    // The best of several runs in turns: other work on the machine only adds time to a run.
+    const best = { lines: Number.POSITIVE_INFINITY, line: Number.POSITIVE_INFINITY };
+    for (let i = 0; i < 7; i++) {
+      best.lines = Math.min(best.lines, time(text("\n")));
+      best.line = Math.min(best.line, time(text(" ")));
+    }
     // A look back to the start of the line at each `/` takes over 30 times as long.
-    expect(time(" ")).toBeLessThan(10 * lines);
+    expect(best.line).toBeLessThan(10 * best.lines);
   });
 
   test("the closing bracket", () => {

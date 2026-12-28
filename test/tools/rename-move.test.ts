@@ -25,7 +25,7 @@ const edit = {
   ],
 };
 
-/** The notifications the fake server got, in order. */
+/** The messages the fake server got, in order. */
 const receivedTool: ToolSpec = {
   name: "received",
   args: [],
@@ -81,31 +81,23 @@ test("the client declares no resource operations, so servers send no file rename
   expect((await run("edit-caps", {})).text).toBe("null");
 });
 
-test("a rename that only edits text tells the server the files changed; a dry run does not", async () => {
-  const textOnly = {
-    documentChanges: [
-      { textDocument: { uri: "{root}/Base.fake", version: 1 }, edits: [word(0, 6)] },
-      { textDocument: { uri: "{root}/Use.fake", version: 1 }, edits: [word(0, 0)] },
-    ],
-  };
-  const { run } = setup(textOnly);
-  const events = async () =>
-    (JSON.parse((await run("received", {})).text) as string[]).filter(
-      (m) => m === "workspace/didChangeWatchedFiles",
-    ).length;
-  await run("lsp_rename", { ...args, dryRun: true });
-  const dry = await events();
-  const r = await run("lsp_rename", args);
-  expect(r.isError).toBeUndefined();
-  expect(await events()).toBeGreaterThan(dry);
-});
-
 const textOnly = {
   documentChanges: [
     { textDocument: { uri: "{root}/Base.fake", version: 1 }, edits: [word(0, 6)] },
     { textDocument: { uri: "{root}/Use.fake", version: 1 }, edits: [word(0, 0)] },
   ],
 };
+
+test("nothing is sent to the server after the write", async () => {
+  const { run } = setup(textOnly);
+  const r = await run("lsp_rename", args);
+  expect(r.isError).toBeUndefined();
+  const received = JSON.parse((await run("received", {})).text) as string[];
+  expect(received).toContain("textDocument/rename");
+  expect(received).not.toContain("workspace/didChangeWatchedFiles");
+  // `received` itself opens Use.fake again, which the rename wrote.
+  expect(received.filter((m) => m === "textDocument/didChange")).toHaveLength(1);
+});
 
 test("a new name that no file holds costs no request; one in a comment is checked", async () => {
   const { env, run } = setup(textOnly);

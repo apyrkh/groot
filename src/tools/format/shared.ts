@@ -49,8 +49,8 @@ export function identifierAt(line: string, character: number, fallback: string):
 }
 
 /** Notes block that follows an answer: resolution notes, then the warming note. */
-export function trailer(notes: readonly string[], warmingMs?: number, oneShot = true): string[] {
-  return warmingMs === undefined ? [...notes] : [...notes, warmingNote(warmingMs, oneShot)];
+export function trailer(notes: readonly string[], warmingMs?: number): string[] {
+  return warmingMs === undefined ? [...notes] : [...notes, warmingNote(warmingMs)];
 }
 
 export { moreOnLineNote, resolvedAtNote };

@@ -1,4 +1,4 @@
-// One wording: no printed text names a tool or an argument of the old MCP API, and a one-shot
+// One wording: no printed text names a tool or an argument of the old MCP API, and a
 // process never tells the agent to repeat a command.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -56,8 +56,7 @@ describe("one wording", () => {
     expect(hits("x", literals("// lsp_hover in a comment\nconst a = 1;"), OLD_WORDS)).toEqual([]);
   });
 
-  test("no answer of the one-shot shell command says repeat or retry", () => {
-    // The shell goldens are answers of a one-shot process.
+  test("no answer of the shell command says repeat or retry", () => {
     const found = filesIn("test/shell/golden", ".txt").flatMap((f) =>
       hits(f, readFileSync(join(root, f), "utf8").split("\n"), /\brepeat|\bretry/i),
     );

@@ -45,6 +45,8 @@ export interface DirEntry {
 
 export interface FileStat {
   mtimeMs: number;
+  /** Time of the last change of any kind; unlike `mtimeMs`, no program can set it back. */
+  ctimeMs: number;
   size: number;
   isDirectory: boolean;
   isFile: boolean;
@@ -119,13 +121,6 @@ export interface Runtime {
   /** Always escapes "@" as "%40", whatever the runtime does. */
   toFileUri(path: string): string;
   fromFileUri(uri: string): string;
-  /**
-   * RSS in bytes of each asked pid and all its descendants, from one `ps` call. A pid that is
-   * not found is missing from the map; on Windows or on error the map is empty.
-   */
-  processTreeRss(pids: readonly number[]): Promise<Map<number, number>>;
-  /** Physical memory of the machine in bytes. */
-  readonly totalMemoryBytes: number;
   /** Directory of an installed dependency of groot, or undefined. */
   resolvePackageDir(name: string): string | undefined;
   /** A file shipped in groot's own package (`grammars/x.wasm`, a path from its root), or undefined. */

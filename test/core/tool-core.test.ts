@@ -1,17 +1,15 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { mkdirSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { positionArgs } from "../../src/core/args";
 import { warmingNote } from "../../src/core/notes";
 import { createToolCore, type ToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
-import { ServerHandle } from "../../src/lsp/server-handle";
+import { DEFAULT_TIMEOUTS, ServerHandle } from "../../src/lsp/server-handle";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { statusTool } from "../../src/tools/status";
-import { makeEnv, pidAlive, sleep, type TestEnv, waitFor } from "../fake-lsp/helpers";
+import { makeEnv, pidAlive, sleep, type TestEnv } from "../fake-lsp/helpers";
 import type { FakeOptions } from "../fake-lsp/provider";
 import type { Scenario } from "../fake-lsp/server";
-import { WatchedClock } from "../lsp/fake-clock";
 
 let env: TestEnv;
 const cores: ToolCore[] = [];
@@ -50,18 +48,25 @@ const slow: ToolSpec = {
   args: [{ name: "file", type: "string", required: true }],
   run: async (ctx, a) => {
     const s = await ctx.server(String(a.file));
-    await s.handle.request("fake/slow", { ms: 10_000 }, ctx.signal);
+    await s.handle.request("fake/slow", { ms: 600_000 }, ctx.signal);
     return { text: "done" };
   },
 };
 
-const sawCancel: ToolSpec = {
-  name: "sawCancel",
-  args: [{ name: "file", type: "string", required: true }],
+/** Waits until the server got a message of that method. */
+const sawMethod: ToolSpec = {
+  name: "sawMethod",
+  args: [
+    { name: "file", type: "string", required: true },
+    { name: "method", type: "string", required: true },
+  ],
   run: async (ctx, a) => {
     const s = await ctx.server(String(a.file));
-    const st = await s.handle.request<{ received: string[] }>("fake/state");
-    return { text: st.received.includes("$/cancelRequest") ? "yes" : "no" };
+    for (;;) {
+      const { received } = await s.handle.request<{ received: string[] }>("fake/state");
+      if (received.includes(String(a.method))) return { text: "yes" };
+      await sleep(5);
+    }
   },
 };
 
@@ -189,19 +194,16 @@ describe("ToolCore.run", () => {
   });
 
   test("cancel: $/cancelRequest is sent and run resolves cancelled", async () => {
-    const core = make([slow, sawCancel], { progress: [{ beginMs: 10, endMs: 30 }] });
+    const core = make([slow, sawMethod], { progress: [{ beginMs: 10, endMs: 30 }] });
     const f = env.file("a.fake");
     const ac = new AbortController();
     const p = core.run("slow", { file: f }, { root: env.root, signal: ac.signal });
-    await sleep(600);
+    const saw = (method: string) =>
+      core.run("sawMethod", { file: f, method }, { root: env.root }).then((r) => r.text);
+    expect(await saw("fake/slow")).toBe("yes");
     ac.abort();
     expect(await p).toEqual({ text: "cancelled", isError: true });
-    let seen = "no";
-    for (let i = 0; i < 50 && seen !== "yes"; i++) {
-      seen = (await core.run("sawCancel", { file: f }, { root: env.root })).text;
-      await sleep(20);
-    }
-    expect(seen).toBe("yes");
+    expect(await saw("$/cancelRequest")).toBe("yes");
   });
 
   test("an already aborted signal resolves cancelled without running", async () => {
@@ -448,20 +450,6 @@ describe("tool context helpers", () => {
 });
 
 describe("ToolCore status", () => {
-  const stat: ToolSpec = {
-    name: "stat",
-    args: [],
-    run: async (ctx) => ({ text: JSON.stringify(await ctx.status()) }),
-  };
-  const snap = async (core: ToolCore) =>
-    JSON.parse((await core.run("stat", {}, { root: env.root })).text) as {
-      version: string;
-      pid: number;
-      runtime: string;
-      servers: { language: string; state: string; openDocs: number; idleMs?: number }[];
-      stopped?: { language: string; root: string; ageMs: number; reason: { kind: string } }[];
-    };
-
   test("a fresh core starts nothing", async () => {
     let spawns = 0;
     env = makeEnv();
@@ -476,111 +464,13 @@ describe("ToolCore status", () => {
       runtime,
       logger: env.logger,
       providers: [env.provider],
-      tools: [stat],
+      tools: [statusTool],
       version: "9.9.9",
     });
     cores.push(core);
-    const s = await snap(core);
-    expect(s.servers).toEqual([]);
-    expect(s.version).toBe("9.9.9");
-    expect(s.pid).toBe(runtime.pid);
-    expect(s.runtime).toBe(runtime.name);
+    const { text } = await core.run("groot_status", {}, { root: env.root });
+    expect(text.split("\n")[0]).toBe(`groot 9.9.9 · ${runtime.name} ${runtime.version}`);
     expect(spawns).toBe(0);
-  });
-
-  test("long-lived: shows a used server, and a status call does not delay the idle shutdown", async () => {
-    const IDLE_MS = 500;
-    const clock = new WatchedClock(IDLE_MS, true);
-    env = makeEnv({ diagnosticsMs: 20 }, { quietMs: 50 });
-    const core = createToolCore({
-      runtime: env.runtime,
-      logger: env.logger,
-      providers: [env.provider],
-      tools: [stat, probe],
-      oneShot: false,
-      idleMs: IDLE_MS,
-      clock,
-    });
-    cores.push(core);
-    await core.run("probe", { file: env.file("a.fake") }, { root: env.root });
-    expect((await snap(core)).version).toBe("?");
-    await sleep(100);
-    const mid = await snap(core);
-    expect(mid.servers).toHaveLength(1);
-    expect(mid.servers[0]).toMatchObject({ language: "fake", openDocs: 1 });
-    expect(mid.servers[0]?.idleMs).toBeGreaterThanOrEqual(80);
-    // One idle timer, set by the probe: status set no new one.
-    expect(clock.started).toBe(1);
-    expect(clock.pending).toBe(1);
-    const stoppedAt = clock.now();
-    clock.fire();
-    const after = await snap(core);
-    expect(after.servers).toEqual([]);
-    // The idle stop is listed.
-    expect(after.stopped).toHaveLength(1);
-    expect(after.stopped?.[0]).toMatchObject({
-      language: "fake",
-      root: env.root,
-      reason: { kind: "idle" },
-    });
-    expect(after.stopped?.[0]?.ageMs).toBeLessThanOrEqual(clock.now() - stoppedAt + 1);
-  });
-});
-
-describe("long-lived: call to a root stopped by the server budget", () => {
-  /** Two roots: the env root and a git repo beside it, with one cap and a short idle minimum. */
-  function budgetCore(scenario: Scenario, opts: FakeOptions) {
-    env = makeEnv(scenario, { quietMs: 50, ...opts });
-    const spawned: number[] = [];
-    const runtime: Runtime = {
-      ...env.runtime,
-      spawn: (...a) => {
-        const p = env.runtime.spawn(...a);
-        spawned.push(p.pid ?? -1);
-        return p;
-      },
-    };
-    const core = createToolCore({
-      runtime,
-      logger: env.logger,
-      providers: [env.provider],
-      tools: [probe],
-      oneShot: false,
-      maxServers: 1,
-      minEvictIdleMs: 100,
-    });
-    cores.push(core);
-    // A git repo outside the root has its own server key.
-    const repo = `${env.root}-other`;
-    mkdirSync(join(repo, ".git"), { recursive: true });
-    writeFileSync(join(repo, "x.fake"), "x\n");
-    const cleanup = env.cleanup;
-    env.cleanup = () => {
-      cleanup();
-      rmSync(repo, { recursive: true, force: true });
-    };
-    const other = join(repo, "x.fake");
-    const a = env.file("a.fake");
-    const call = (file: string) => core.run("probe", { file }, { root: env.root });
-    /** Uses `other` after the idle minimum, so the `a` server is stopped. */
-    const evictA = async () => {
-      const first = spawned[0];
-      await sleep(150);
-      expect((await call(other)).isError).toBeUndefined();
-      await waitFor(() => !pidAlive(first), 30_000, "the stopped server to exit");
-    };
-    return { call, a, evictA, spawned };
-  }
-
-  test("a new server starts, waits for readiness and answers in the normal shape", async () => {
-    const b = budgetCore({ progress: [{ beginMs: 10, endMs: 250 }] }, { capMs: 3000 });
-    expect(await b.call(b.a)).toEqual({ text: "docs=1" });
-    await b.evictA();
-    const t0 = Date.now();
-    expect(await b.call(b.a)).toEqual({ text: "docs=1" });
-    expect(Date.now() - t0).toBeGreaterThanOrEqual(200);
-    expect(b.spawned).toHaveLength(3);
-    expect(pidAlive(b.spawned[2])).toBe(true);
   });
 });
 
@@ -680,17 +570,16 @@ describe("stopping the servers", () => {
     args: [{ name: "file", type: "string", required: true }],
     run: async (ctx, a) => ({ text: String((await ctx.server(String(a.file))).handle.pid) }),
   };
-  // The server answers `shutdown` only after this long.
-  const SLOW_MS = 1800;
 
-  async function stop(oneShot: boolean, scenario: Scenario = {}) {
-    env = makeEnv({ shutdownDelayMs: SLOW_MS, ...scenario }, { quietMs: 50 });
+  test("a server that hangs is killed after the short limits", async () => {
+    // It answers `shutdown` only after this long, and it ignores `exit`: only the kill ends it.
+    const SLOW_MS = 60_000;
+    env = makeEnv({ shutdownDelayMs: SLOW_MS, ignoreExit: true }, { quietMs: 50 });
     const core = createToolCore({
       runtime: env.runtime,
       logger: env.logger,
       providers: [env.provider],
       tools: [pid],
-      oneShot,
     });
     cores.push(core);
     const r = await core.run("pid", { file: env.file("a.fake") }, { root: env.root });
@@ -698,22 +587,9 @@ describe("stopping the servers", () => {
     expect(pidAlive(serverPid)).toBe(true);
     const t = Date.now();
     await core.dispose();
-    const took = Date.now() - t;
+    expect(Date.now() - t).toBeLessThan(SLOW_MS / 3);
     expect(pidAlive(serverPid)).toBe(false);
-    return { took, killed: env.logs.some((l) => l.includes("did not exit in time, killing")) };
-  }
-
-  test("one-shot: the short limits, then the server is killed", async () => {
-    // It ignores `exit` too: only the kill ends it.
-    const { took, killed } = await stop(true, { ignoreExit: true });
-    expect(killed).toBe(true);
-    // ONE_SHOT_EXIT_MS (350) plus the kill; far less than the slow answer.
-    expect(took).toBeLessThan(SLOW_MS - 100);
-  });
-
-  test("long-lived: the stop waits for the shutdown answer", async () => {
-    const { took, killed } = await stop(false);
-    expect(killed).toBe(false);
-    expect(took).toBeGreaterThanOrEqual(SLOW_MS - 100);
+    expect(env.logs.some((l) => l.includes("did not exit in time, killing"))).toBe(true);
+    expect(DEFAULT_TIMEOUTS).toMatchObject({ shutdownMs: 250, exitMs: 350 });
   });
 });

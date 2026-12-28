@@ -118,7 +118,7 @@ export const hoverTool: ToolSpec = {
           text: hoverText(a.result as HoverResult | null),
         })),
         ...(members ? { members } : {}),
-        notes: trailer([...found.notes, ...extras.notes], found.server.warmingMs, ctx.oneShot),
+        notes: trailer([...found.notes, ...extras.notes], found.server.warmingMs),
       }),
     };
   },

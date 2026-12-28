@@ -22,6 +22,7 @@ import {
 import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
+import { writtenMeanwhile } from "./common";
 import { formatMove } from "./format/move-file";
 import { plural, type RenameFile } from "./format/rename";
 import { displayPath, showPaths } from "./format/shared";
@@ -35,8 +36,6 @@ const moveArgs: readonly ArgSpec[] = [
   },
   { name: "dryRun", type: "boolean", default: false },
 ];
-
-const SYNC_NOTE = "(the server was not told of every change; run groot check on the changed files)";
 
 const droppedNote = (edits: number, files: number) =>
   `(${plural(edits, "edit")} in ${plural(files, "file")} not applied: the server also rewrote paths that do not name the moved file)`;
@@ -148,16 +147,15 @@ export const moveFileTool: ToolSpec = {
       );
     }
 
-    const oneShot = ctx.oneShot;
     let warmingMs = server.warmingMs;
     let deps: DependentsResult | undefined;
     const name = stem(from);
     if (warmingMs === undefined) {
       const module = await ctx.moduleUses(handle, from);
       const uses = { names: [name], modules: module ? [module] : [] };
-      // One step opens at most 12 projects; a move must not stop for that, so go on while
-      // each round opens files. The open-file limit ends it (a round then opens nothing); a round
-      // that is not ready ends it too, and the call then says the server is still warming.
+      // One step opens at most `LOAD.dependentFiles` projects; a move must not stop for that, so go
+      // on while each round opens files. The open-file limit ends it (a round then opens nothing);
+      // a round that is not ready ends it too, and the call then says the server is still warming.
       deps = await ctx.openDependents(handle, uses);
       let waited = deps.ms;
       while (deps.unsearched.length > 0 && !deps.tooMany && deps.opened > 0 && deps.ready) {
@@ -168,21 +166,16 @@ export const moveFileTool: ToolSpec = {
       if (deps.unsearched.length > 0 && !dryRun) {
         const base = ctx.base(handle.root);
         const files = deps.unsearched.map((f) => ({ ...f, path: displayPath(base, f.path) }));
-        return err(unsearchedRefusal(files, name, deps.tooMany, oneShot, "move"));
+        return err(unsearchedRefusal(files, name, deps.tooMany, "move"));
       }
     }
-    if (warmingMs !== undefined && !dryRun) return err(loadingRefusal("move", warmingMs, oneShot));
+    if (warmingMs !== undefined && !dryRun) return err(loadingRefusal("move", warmingMs));
 
     // A real move makes the target folder first and announces it: some servers compute the
     // edit only for a folder they know. A failure later removes it again.
     const made = dryRun ? [] : await ctx.makeDirs(dirname(to));
     const undoDirs = async () => {
       for (const d of [...made].reverse()) await ctx.removeDir(d).catch(() => {});
-      if (made.length > 0) {
-        handle.notify("workspace/didChangeWatchedFiles", {
-          changes: made.map((d) => ({ uri: ctx.toFileUri(d), type: 3 })),
-        });
-      }
     };
     if (made.length > 0) {
       handle.notify("workspace/didChangeWatchedFiles", {
@@ -255,7 +248,6 @@ async function planAndWrite(
   const { from, to, dryRun } = run;
   const root = handle.root;
   const base = ctx.base(root);
-  const versions = handle.openVersions();
 
   /**
    * The text the server computed the edit on: its open copy, else the disk without a BOM (server
@@ -326,14 +318,13 @@ async function planAndWrite(
         return err(`move aborted, nothing written: ${rel}: ${message(e)}`);
       }
       snap = handle.snapshot(f.path);
+      if (snap && writtenMeanwhile(handle, snap.ctimeMs)) {
+        return err(
+          `move aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
+        );
+      }
     }
     if (!snap) return err(`move aborted, nothing written: ${rel} could not be read`);
-    const before = versions.get(f.path);
-    if (before !== undefined && snap.version !== before) {
-      return err(
-        `move aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
-      );
-    }
     const located = locateEdits(snap.text, f.edits);
     if (!located) {
       return err(
@@ -405,14 +396,13 @@ async function planAndWrite(
     ...(await ctx.fileGaps(handle, stem(from))),
     unread: found.failed,
     unsearched: run.deps?.unsearched ?? [],
-    tooMany: run.deps?.tooMany ?? false,
     lost: [],
     warmingMs: run.warmingMs,
   };
-  notes.push(...gapNotes(gaps, (p) => displayPath(base, p), ctx.oneShot));
+  notes.push(...gapNotes(gaps, (p) => displayPath(base, p)));
 
-  // No edit while other files still name the old path: the server may be behind (just
-  // after a move) or blind to those files. Writing would leave them broken, so stop.
+  // No edit while other files still name the old path: the server may be blind to those files.
+  // Writing would leave them broken, so stop.
   // The moved file's own lines (its exports, comments) do not count: they move with it.
   // A string alone does not count either: no server edits those.
   const old = new RegExp(wanted.regex.source);
@@ -434,48 +424,14 @@ async function planAndWrite(
       .slice(1);
     return err(
       [
-        `move not done, nothing written: the server returned no import edits, but ${plural(elsewhere.length, "line")} in ${plural(files, "file")} still name the old path. The server may not be up to date: run the command again in a moment, or move by hand and fix these lines`,
+        `move not done, nothing written: the server returned no import edits, but ${plural(elsewhere.length, "line")} in ${plural(files, "file")} still name the old path. The server does not see them as imports of this file: move it by hand and fix these lines`,
         ...lines,
         ...(dropped ? [droppedNote(dropped.edits, dropped.files)] : []),
       ].join("\n"),
     );
   }
   if (!dryRun) {
-    let synced = true;
-    const res = await ctx.uncancellable(async () => {
-      const r = await ctx.writeFiles(writes);
-      // Asked to stop: the files are written, and this server ends with the process.
-      if (!r.ok || ctx.signal.aborted) return r;
-      // Close the old path first (the sync sees it gone), then the file events, then open the
-      // new path and sync the edited files.
-      await handle.sync(from).catch(() => {});
-      handle.notify("workspace/didChangeWatchedFiles", {
-        // Edited files too, as a client file watcher would: a server may otherwise find them
-        // out of sync with the disk in its next refactoring.
-        changes: [
-          { uri: ctx.toFileUri(from), type: 3 },
-          { uri: ctx.toFileUri(to), type: 1 },
-          ...writes
-            .filter((w) => w.path !== from)
-            .map((w) => ({ uri: ctx.toFileUri(w.path), type: 2 })),
-        ],
-      });
-      if (handle.caps.didRenameFiles) {
-        handle.notify("workspace/didRenameFiles", {
-          files: [{ oldUri: ctx.toFileUri(from), newUri: ctx.toFileUri(to) }],
-        });
-      }
-      for (const path of [to, ...writes.filter((w) => w.path !== from).map((w) => w.path)]) {
-        if (ctx.signal.aborted) break;
-        await handle.sync(path).catch((e: unknown) => {
-          synced = false;
-          ctx.logger.warn(
-            `mv: sync after the write failed for ${displayPath(base, path)}: ${message(e)}`,
-          );
-        });
-      }
-      return r;
-    });
+    const res = await ctx.uncancellable(() => ctx.writeFiles(writes));
     if (!res.ok)
       return err(
         showPaths(
@@ -484,7 +440,6 @@ async function planAndWrite(
           writes.flatMap((w) => (w.moveTo ? [w.path, w.moveTo] : [w.path])),
         ),
       );
-    if (!synced) notes.unshift(SYNC_NOTE);
     if (ctx.signal.aborted) {
       ctx.logger.warn(
         `mv ${displayPath(base, from)} -> ${displayPath(base, to)} was cancelled during the write and applied`,

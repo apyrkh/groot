@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import pkg from "../package.json" with { type: "json" };
-import { SHELL_LOAD } from "../src/core/budget";
+import { LOAD } from "../src/core/budget";
 import { copyFixture, realProcessTimeoutMs } from "./fixture-helpers";
 import { buildCli, root } from "./helpers";
 
@@ -55,7 +55,7 @@ describe("groot bin", () => {
     expect(res.code).toBe(0);
     expect(res.err).toBe("");
     const lines = res.out.split("\n");
-    // One-shot header: no pid, and no running-server part.
+    // No pid, and no running servers.
     expect(lines[0]).toMatch(/^groot \d+\.\d+\.\d+ · (node|bun) \S+$/);
     expect(lines[1]).toMatch(/^language servers for .* \(found, not started\):$/);
     expect(lines[2]).toBe("TypeScript");
@@ -351,8 +351,8 @@ function importers(prefix: string, count: number) {
   return ws;
 }
 
-describe("groot bin: a name used in more packages than a long-lived core loads at once", () => {
-  // 30 importing packages: over the long-lived budget (16 projects, 12 dependents), far under the shell's.
+describe("groot bin: a name used in many packages", () => {
+  // 30 importing packages: far under the limits of one command.
   const ws = importers("groot-shell-30-", 30);
 
   test("refs by name answers instead of listing a cut search", () => {
@@ -371,7 +371,7 @@ describe("groot bin: a name used in more packages than a long-lived core loads a
 });
 
 describe("groot bin: more importing packages than one run may load", () => {
-  const over = SHELL_LOAD.dependentFiles + 6;
+  const over = LOAD.dependentFiles + 6;
   const ws = importers("groot-shell-over-", over);
 
   test("a rename from a place is refused, nothing written, honest ways on", () => {
@@ -504,4 +504,65 @@ describe("groot bin: .gitignore", () => {
     expect(out.out).toContain("generated/x.ts:1");
     ws.unchanged();
   });
+});
+
+describe("groot check right after an edit of a dependency", () => {
+  for (const engine of ["tsgo", "ts-ls"]) {
+    test(`${engine}: the new error is listed, and gone when the edit is undone`, () => {
+      const project = copyFixture("single", { git: true, ts7: engine === "tsgo" });
+      try {
+        const check = () =>
+          spawnSync("node", [groot, "check", "src/index.ts"], {
+            cwd: project.dir,
+            encoding: "utf8",
+            timeout: realProcessTimeoutMs,
+            env: { ...process.env, GROOT_LOG: "", GROOT_TS_ENGINE: engine },
+          });
+        const dependency = join(project.dir, "src/math.ts");
+        const original = readFileSync(dependency, "utf8");
+        writeFileSync(dependency, original.replace("a: number, b", "a: string, b"));
+        const broken = check();
+        expect(broken.stdout).toContain("src/index.ts — 1 error");
+        expect(broken.stdout).toContain("TS2345");
+        expect(broken.status).toBe(3);
+        writeFileSync(dependency, original);
+        const fixed = check();
+        expect(fixed.stdout).toStartWith("clean: src/index.ts\n");
+        expect(fixed.status).toBe(0);
+      } finally {
+        project.cleanup();
+      }
+    });
+  }
+});
+
+describe("the command after a write", () => {
+  for (const engine of ["tsgo", "ts-ls"]) {
+    test(`${engine}: refs and check see a rename, then a move`, () => {
+      const project = copyFixture("single", { git: true, ts7: engine === "tsgo" });
+      try {
+        const command = (...args: string[]) =>
+          spawnSync("node", [groot, ...args], {
+            cwd: project.dir,
+            encoding: "utf8",
+            timeout: realProcessTimeoutMs,
+            env: { ...process.env, GROOT_LOG: "", GROOT_TS_ENGINE: engine },
+          });
+        expect(command("rename", "add", "plus").status).toBe(0);
+        expect(command("refs", "plus").stdout).toStartWith("plus: 4 refs in 2 files\n");
+        expect(command("refs", "add").status).toBe(1);
+        const files = ["src/index.ts", "src/other.ts"];
+        expect(command("check", ...files).stdout).toStartWith(
+          "clean: src/index.ts, src/other.ts\n",
+        );
+        expect(command("mv", "src/math.ts", "src/lib/math.ts").status).toBe(0);
+        expect(command("def", "plus").stdout).toStartWith("plus → src/lib/math.ts:1:17");
+        expect(command("check", ...files).stdout).toStartWith(
+          "clean: src/index.ts, src/other.ts\n",
+        );
+      } finally {
+        project.cleanup();
+      }
+    });
+  }
 });

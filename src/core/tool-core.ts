@@ -16,7 +16,7 @@ import type {
 } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
-import { type LoadBudget, SERVER_LOAD, SHELL_LOAD } from "./budget";
+import { LOAD } from "./budget";
 import {
   type CallRuntime,
   type DependentsResult,
@@ -40,15 +40,9 @@ import {
 import { CANCELLED_TEXT, unknownToolText } from "./notes";
 import { extname, join, type PathBase, relative, resolve, shownPath } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
-import { type Lease, ProviderRegistry, type ServerPurpose } from "./registry";
+import { ProviderRegistry, type ServerPurpose } from "./registry";
 import { realFilePath } from "./root-key";
-import type {
-  EngineFound,
-  ProviderFound,
-  ServerStatus,
-  StatusSnapshot,
-  StoppedStatus,
-} from "./status";
+import type { EngineFound, ProviderFound, StatusSnapshot } from "./status";
 import { hasLongLine, STRUCTURE_MAX_BYTES } from "./text-files";
 import { anchorFile, type WarmResult, warmProjects } from "./workspace";
 import { type FileWrite, type WriteResult, writeAll } from "./write-files";
@@ -143,10 +137,8 @@ export interface ToolContext {
   removeDir(path: string): Promise<void>;
   /** Replaces files all-or-nothing, after checking each against its snapshot. */
   writeFiles(files: readonly FileWrite[]): Promise<WriteResult>;
-  /** Read-only view of this process and its servers. Starts nothing and is not a use. */
+  /** This process, and the engines of each language found on disk for the root. Starts nothing. */
   status(): Promise<StatusSnapshot>;
-  /** The engines of each language for the root, found on disk. Starts nothing. */
-  found(): Promise<ProviderFound[]>;
   /**
    * One server per language that has source files in the root. Each has the files open that
    * a workspace-wide query needs (see `warmProjects`) and is ready, or warming at the cap.
@@ -176,8 +168,6 @@ export interface ToolContext {
   leftOut(handle: ServerHandle): Promise<LeftOut>;
   /** The group of files that the server loads together with an absolute path, as a key. */
   projectOf(handle: ServerHandle): Promise<(path: string) => string>;
-  /** True in a one-shot process (see `ToolCoreDeps.oneShot`). */
-  readonly oneShot: boolean;
   /** Where printed paths start, for files of the server rooted at `root` (see `RunOptions.cwd`). */
   base(root: string): PathBase;
   /** A path of an argument (absolute, or relative to the workspace root) as it is printed. */
@@ -239,24 +229,11 @@ export interface ToolCoreDeps {
   extraDeadlineMs?: number;
   /** The tool table. */
   tools: readonly ToolSpec[];
-  idleMs?: number;
-  /** See `RegistryDeps.restartBackoffMs`. */
-  restartBackoffMs?: number;
   clock?: Clock;
   timeouts?: Partial<HandleTimeouts>;
-  /** Server budget; see `RegistryDeps`. Missing = off. */
-  maxServers?: number;
-  memoryBudgetBytes?: number;
-  minEvictIdleMs?: number;
-  /**
-   * The process serves one call and exits (the shell command). Default true: it loads more per
-   * call (`SHELL_LOAD`), and its notes name no repeat call, as a repeat starts a new process.
-   * `false` is a long-lived process; no front end runs one.
-   */
-  oneShot?: boolean;
-  /** Overrides the open documents per server of the load budget; for tests. */
+  /** Overrides `LOAD.maxDocs`; for tests. */
   maxDocs?: number;
-  /** The groot version shown by `groot_status`. Default `?`. */
+  /** The groot version shown by `groot status`. Default `?`. */
   version?: string;
 }
 
@@ -269,51 +246,16 @@ export interface ToolCore {
 
 const never = new AbortController().signal;
 
-/** How long a one-shot process waits for the type check of a file. */
-export const ONE_SHOT_CHECK_MS = 30_000;
-
-/**
- * A one-shot process has printed its answer before it stops its servers, so a slow polite
- * stop only costs time. Past these deadlines the server is killed: the files of a rename or
- * a move are written by then, and the notices after the write are only for a server that
- * lives on. `typescript-language-server`'s `tsserver` children end with it.
- */
-// Measured: `shutdown` is answered in 5-50 ms; tsgo took 1.02 s in about 1 of 55 runs.
-export const ONE_SHOT_SHUTDOWN_MS = 250;
-// The whole polite stop (shutdown answer and exit); then SIGKILL.
-export const ONE_SHOT_EXIT_MS = 350;
-
 export function createToolCore(deps: ToolCoreDeps): ToolCore {
   const { logger, tools } = deps;
-  const oneShot = deps.oneShot ?? true;
-  const load: LoadBudget = oneShot ? SHELL_LOAD : SERVER_LOAD;
   const registry = new ProviderRegistry({
     runtime: deps.runtime,
     logger,
     providers: deps.providers,
     ...(deps.structures ? { structures: deps.structures } : {}),
-    ...(deps.idleMs !== undefined ? { idleMs: deps.idleMs } : {}),
-    ...(deps.restartBackoffMs !== undefined ? { restartBackoffMs: deps.restartBackoffMs } : {}),
     ...(deps.clock ? { clock: deps.clock } : {}),
-    // A one-shot process cannot answer later, so it waits longer for a type check.
-    ...(oneShot || deps.timeouts
-      ? {
-          timeouts: {
-            ...(oneShot
-              ? {
-                  diagCapMs: ONE_SHOT_CHECK_MS,
-                  shutdownMs: ONE_SHOT_SHUTDOWN_MS,
-                  exitMs: ONE_SHOT_EXIT_MS,
-                }
-              : {}),
-            ...deps.timeouts,
-          },
-        }
-      : {}),
-    ...(deps.maxServers !== undefined ? { maxServers: deps.maxServers } : {}),
-    ...(deps.memoryBudgetBytes !== undefined ? { memoryBudgetBytes: deps.memoryBudgetBytes } : {}),
-    ...(deps.minEvictIdleMs !== undefined ? { minEvictIdleMs: deps.minEvictIdleMs } : {}),
-    maxDocs: deps.maxDocs ?? load.maxDocs,
+    ...(deps.timeouts ? { timeouts: deps.timeouts } : {}),
+    maxDocs: deps.maxDocs ?? LOAD.maxDocs,
   });
   const table = new Map(tools.map((t) => [t.name, t]));
   const languageIdOf = (path: string) => {
@@ -327,58 +269,15 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     extraEntry(d, languageIdOf),
   );
 
-  async function status(): Promise<StatusSnapshot> {
-    const now = registry.now();
-    const entries = registry.snapshot();
-    const infos = entries.map((e) => e.handle?.statusInfo());
-    const pids = infos.flatMap((i) => (i?.pid !== undefined ? [i.pid] : []));
-    const rss = await deps.runtime.processTreeRss(pids);
-    const servers = entries.map((e, n): ServerStatus => {
-      const info = infos[n];
-      const base = {
-        language: e.provider.id,
-        root: e.keyRoot,
-        ...(e.purpose ? { purpose: e.purpose } : {}),
-      };
-      if (!info) return { ...base, engine: e.engine, state: "starting", openDocs: 0 };
-      const warmingMs = Math.max(0, Math.round(now - info.busySince));
-      const state =
-        info.state === "restarting"
-          ? "restarting"
-          : info.state === "running"
-            ? info.ready || info.openDocs === 0
-              ? "ready"
-              : "warming"
-            : "failed";
-      const bytes = info.pid === undefined ? undefined : rss.get(info.pid);
-      return {
-        ...base,
-        engine: info.engine,
-        ...(info.detail ? { detail: info.detail } : {}),
-        state,
-        ...(state === "warming" ? { warmingMs } : {}),
-        ...(bytes !== undefined ? { rssBytes: bytes } : {}),
-        openDocs: info.openDocs,
-        ...(e.inFlight === 0 ? { idleMs: Math.max(0, Math.round(now - e.lastUsedAt)) } : {}),
-      };
-    });
-    const stopped = registry.stopped().map((r): StoppedStatus => ({
-      language: r.provider.id,
-      root: r.keyRoot,
-      ...(r.purpose ? { purpose: r.purpose } : {}),
-      engine: r.engine,
-      ageMs: Math.max(0, Math.round(now - r.at)),
-      reason: r.reason,
-    }));
+  async function status(root: string): Promise<StatusSnapshot> {
     const home = deps.runtime.getEnv("HOME");
     return {
       version: deps.version ?? "?",
-      pid: deps.runtime.pid,
       runtime: deps.runtime.name,
       runtimeVersion: deps.runtime.version,
       ...(home ? { home } : {}),
-      servers,
-      ...(stopped.length > 0 ? { stopped } : {}),
+      root,
+      found: await foundEngines(root),
     };
   }
 
@@ -459,9 +358,6 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
 
   async function run(name: string, rawArgs: unknown, opts: RunOptions): Promise<ToolResult> {
     const signal = opts.signal ?? never;
-    const leases: Lease[] = [];
-    /** Set when the call ended: a lease that comes later (an extra server) is released at once. */
-    let ended = false;
     let onAbort: (() => void) | undefined;
     let shielded = 0;
     let madeDirs = false;
@@ -469,9 +365,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     let writing = false;
     /** Engine switches of each server when this call got it. */
     const switches = new Map<ServerHandle, number>();
-    const lend = (lease: Lease) => {
-      leases.push(lease);
-      if (!switches.has(lease.handle)) switches.set(lease.handle, lease.handle.switches);
+    const watch = (handle: ServerHandle) => {
+      if (!switches.has(handle)) switches.set(handle, handle.switches);
     };
     /**
      * One git listing per root and call, and one scan of each kind: the scans of one call (each
@@ -538,8 +433,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           const st = await deps.runtime.stat(path).catch(() => null);
           return st?.isDirectory ? "dir" : st ? "file" : undefined;
         },
-        status,
-        found: () => foundEngines(opts.root),
+        status: () => status(opts.root),
         async uncancellable(phase) {
           if (signal.aborted) throw new CancelledError();
           shielded++;
@@ -552,7 +446,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         },
         writeFiles: (files) => writeAll(deps.runtime, files, opts.beforeWrite),
         openDependents: (handle, uses, before) =>
-          openDependents(scanRuntime, handle, uses, signal, load.dependentFiles, before),
+          openDependents(scanRuntime, handle, uses, LOAD.dependentFiles, signal, before),
         moduleUses: async ({ provider, root }, path, asDefault) =>
           provider.moduleUses?.(
             scanRuntime,
@@ -580,7 +474,6 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           const { keyOf } = await projectGroups(scanRuntime, provider, root, scan);
           return (path) => keyOf(relative(root, path));
         },
-        oneShot,
         base: (root) => (opts.cwd === undefined ? root : { cwd: opts.cwd, root }),
         shown: (path) =>
           opts.cwd === undefined ? path : shownPath({ cwd: opts.cwd, root: opts.root }, path),
@@ -608,22 +501,22 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           const withProject = scans.filter((s) => s.scan.projectDirs.size > 0);
           for (const { provider, scan, anchor } of withProject.length > 0 ? withProject : scans) {
             try {
-              const lease = await registry.acquire(opts.root, join(realRoot, anchor));
-              lend(lease);
+              const handle = await registry.acquire(opts.root, join(realRoot, anchor));
+              watch(handle);
               const warm = await warmProjects(
-                lease.handle,
+                handle,
                 scan,
+                LOAD.warmProjects,
                 signal,
                 query === undefined ? undefined : { runtime: scanRuntime, text: query },
-                load.warmProjects,
               );
               // For the notes of the answer. After the warm-up, which reads most files itself.
               if (query !== undefined) unreadFiles(scanRuntime, realRoot, scan).catch(() => {});
               // The warm-up waited already when it opened files; one wait per call is enough.
-              const ready = warm.opened > 0 ? warm : await lease.handle.waitReady(signal);
+              const ready = warm.opened > 0 ? warm : await handle.waitReady(signal);
               found.push({
-                handle: lease.handle,
-                provider: lease.provider,
+                handle,
+                provider,
                 warm,
                 ...(ready.ready ? {} : { warmingMs: ready.ms }),
               });
@@ -637,11 +530,11 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           return found;
         },
         async server(file, how) {
-          const lease = await registry.acquire(opts.root, file, how?.purpose);
-          lend(lease);
+          const handle = await registry.acquire(opts.root, file, how?.purpose);
+          watch(handle);
           // The server is rooted at a realpath, so documents are keyed by realpath too.
           const path = await realFilePath(deps.runtime, resolve(opts.root, file));
-          const doc = await lease.handle.sync(path).catch((e: unknown) => {
+          const doc = await handle.sync(path).catch((e: unknown) => {
             // Name the file as the agent gave it, not as a realpath.
             throw e instanceof MissingFileError ? new Error(`${e.reason}: ${ctx.shown(file)}`) : e;
           });
@@ -655,19 +548,18 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
                   clock: deps.clock ?? systemClock,
                   entries: extras,
                   request: how.extra,
-                  root: lease.handle.root,
+                  root: handle.root,
                   path,
                   text: doc.text,
                   signal,
-                  onLease: (l) => (ended ? l.release() : leases.push(l)),
                   ...(deps.extraDeadlineMs !== undefined
                     ? { deadlineMs: deps.extraDeadlineMs }
                     : {}),
                 })
               : async () => NO_EXTRA;
           const access = {
-            handle: lease.handle,
-            provider: lease.provider,
+            handle,
+            provider: handle.provider,
             path,
             text: doc.text,
             version: doc.version,
@@ -676,7 +568,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           };
           // A file-level tool needs no project loading.
           if (tool.readiness === "file") return access;
-          const ready = await lease.handle.waitReady(signal);
+          const ready = await handle.waitReady(signal);
           return ready.ready ? access : { ...access, warmingMs: ready.ms };
         },
       };
@@ -712,8 +604,6 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
       return { text: message, isError: true };
     } finally {
       if (onAbort) signal.removeEventListener("abort", onAbort);
-      ended = true;
-      for (const l of leases) l.release();
     }
   }
 

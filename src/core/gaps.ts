@@ -26,8 +26,6 @@ export type LostRequest =
 export interface Gaps {
   /** Files that use the name in projects that were not loaded. */
   unsearched: readonly UnsearchedFile[];
-  /** True when those projects cannot all stay loaded at once. */
-  tooMany: boolean;
   /** True when the walk limit cut the scan: files past it were never read. */
   walkCapped: boolean;
   /** Source files and folders that are there but cannot be read, by the server neither. */

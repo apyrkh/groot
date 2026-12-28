@@ -11,7 +11,8 @@ export interface LspDiagnostic {
 }
 
 export const DIAGNOSTICS_QUIET_MS = 300;
-export const DIAGNOSTICS_CAP_MS = 5000;
+/** Long: the command cannot answer later, and a large project takes many seconds to check. */
+export const DIAGNOSTICS_CAP_MS = 30_000;
 
 interface Entry {
   version: number | undefined;
