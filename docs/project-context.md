@@ -1,8 +1,8 @@
 # groot — Project Context
 
-> **Status:** 0.15.0 is published (2026-12-28), and D12 items 1-7 are done. Item 8 (`rescan`) waits for at least 3 working days of real use.
+> **Status:** 0.15.0 is published (2026-12-28), and D12 is done. D13 is planned and approved; next is item 1, `faster-flow`. Item 3 (`rescan`) waits for at least 3 working days of real use.
 > This file is the single source of project context for humans and agents: the vision, the locked decisions, the current build order and the roadmap. Finished plans and spike results are in [history](history/README.md), release notes in [CHANGELOG.md](../CHANGELOG.md).
-> **Current build order: D12.** Part B is the roadmap after it: a proposed order, nothing in it is locked.
+> **Current build order: D13.** Part B is the roadmap after it: a proposed order, nothing in it is locked.
 > A name such as A5, C8, D9 or S16 that is not in this file is a section in [history](history/README.md).
 > **Judgement reset (2026-12-04):** the verdicts on groot's value from spikes S13-S18, from the D7 and D8 A/B tasks and from the session scans are provisional, not decisions. The numbers stay. Read "Judgement reset (2026-12-04)" in [history/v0.7.md](history/v0.7.md) (D9) before you use them.
 
@@ -56,39 +56,34 @@ It has one API, a command line (`groot refs <name>`), sent in a shell, backed by
 
 ---
 
-## D12. Trust — fixes from the three reviews (agreed 2026-12-27)
+## D13. Faster flow (agreed 2026-12-28)
 
-On 2026-12-27 three reviews (architecture, correctness, engineering excellence) read 0.14.0. The structure is clean and tests cover 96% of the lines, but `rename` and `mv` can damage code, and some answers are incomplete without a note. The owner gave the go for items 1-5 and their proposals on 2026-12-27.
+The way we build groot takes too long. The owner approved items 1 and 2 on 2026-12-28, with the go to build them: no second go is needed. They change dev tools only, not what groot does: no CHANGELOG entry, no version.
 
-Rules for this build order:
+Baseline, from the logs of the agents that built D12 (2026-12-27 and 2026-12-28, without the time when the laptop was off):
 
-- An answer that is not complete says so. A rename that is not complete is refused.
-- Each fix has a test that fails before it, on the shipped mode (one-shot).
-- One version, 0.15.0, for all of D12, with one CHANGELOG section that grows with each item that changes what users see. The owner publishes once, after item 7.
+- By step: build about 300 min, review and ship 285 min, proposals 50 min.
+- By command: own scripts to compare, measure and reproduce 198 min; single test files 102 min; reading 85 min; full test runs and `verify` 82 min (70 runs); waiting in `sleep` or loops 60 min; GitHub and CI 40 min.
+- `verify` takes 1 to 1.5 min alone, and took up to 6 min when agents shared the laptop. One small cleanup ran it 8 times.
+- The CI job `check` takes 4 min, nearly all of it tests. The two `e2e-node` jobs take 1 min.
+- The last item, `offline-test-types`, took 81 min for build and review.
 
-1. `fix-review-base` (built 2026-12-27) — a base for the rest, no change in what groot does, so no OpenSpec change and no CHANGELOG entry. Tests run the core in one-shot mode, the mode users have; the test timeout is set once, for all files; tests with small real-time limits wait for an event; a test checks the import directions and cycles; `docs/coding-standards.md`.
-2. `safe-writes` (needs: 1; built 2026-12-28) — `rename` and `mv` never leave a half-written tree and never apply an incomplete edit in silence. Evidence, reproduced on 0.14.0:
-   - An interrupt during the write left 15 of 1,501 files changed and 1,486 temp files.
-   - Two renames at once mixed the names in 7 of 8 runs.
-   - `rename limit max` gave `Math.min(max, max)` where a parameter `max` exists.
-   - Two functions of one name in one file: groot took the first with no list.
-   - `mv` left `vi.mock("./math")` on the old path with no note.
-   - `rename` with a place skipped a 1.1 MB file that uses the name and said "Renamed".
-   - Done when: each case is refused, finished or named in the answer, with a test.
-3. No silent gap in a reading command (needs: 2). Two changes: `source-scanner` (built 2026-12-28) is about how groot reads one file, the last piece of evidence here; `honest-answers-2` (built 2026-12-28) is about what groot searched. Evidence: `refs` says "no references found" for a default export or a renamed export that another package imports; `brief` and `impl` drop the "not searched" note of `refs`; code in a tracked folder `build` "does not exist"; a repo that mixes TS 6 and TS 7 configs fails on every run with "run the command again"; outside git, sibling packages are not searched and nothing says so; files that cannot be read are dropped; "still loading" is never said for the default engine; `outline --exports` says "no exports" after a regex with a backtick.
-   - Done when: each case gives the right answer or a note, with a test.
-4. `test-all-forms` (needs: 3; built 2026-12-28) — `outline`, `at` and `grep` know every test call, whatever its callback: wrapped (`test("x", wrap(() => {}))`), named, or none (`it.todo("x")`). The range is the whole call. Added by the owner on 2026-12-28: `refs <name> --tests`, and `at` answers for a line outside every symbol. Evidence: in a usage project whole test files look empty.
-   - Done when: on the test files of a real project the entries equal the test calls that the TypeScript parser finds.
-5. The end of the long-lived server (needs: 4). Two changes: `one-shot-cleanup` (built 2026-12-28) changes what runs; `repo-tidy` (built 2026-12-28) changes names, places and texts of the repo and `spikes/`; the git tags come after its merge. Remove what only a long-lived server needed: idle stop, server limits, memory numbers, the list of running servers, the second set of limits and texts, the restart wait. The cancel path of `rename` and `mv` stays: a signal uses it (item 2). Stale specs, `spikes/` and old names with it, where it is safe. Git tags for the published versions 0.10.0 to 0.14.0.
-   - Done when: no code path needs a long-lived process, the specs say what the code does, `bun run verify` is green.
-6. `release-fixes` (needs: 5; built 2026-12-28) — what the acceptance test of 0.15.0 on real projects found. Approved by the owner on 2026-12-28. Evidence: a rename of a class writes `const { Boom: Crash } = lib` where `{ Crash: Boom }` is right; `mv` misses paths with a query and paths to stylesheets, and lists correct ones; `impl T` counts `const r: T[] = []`.
-   - Done when: each case has a test, and renames and moves on two real projects add no type error. On 2026-12-28 a few renames of a property or an export still added some: TypeScript does not link a string key (`row[key]`) or an object without a type to the property, on 0.14.0 too.
-7. `offline-test-types` (needs: 6; built 2026-12-28) — groot never starts npm, and files that no loaded config owns get their real types. Evidence: for a test file outside `tsconfig.json` the TypeScript server runs `npm install` in the background, and the same `rename` gave 368 or 351 edits; with the types installed, 4 of 7 edits in every run, and `check` prints `Cannot find module 'bun:test'`. Approved by the owner on 2026-12-28.
-   - Done when: a test with a fake `npm` proves that it is never called, and renames in projects with a separate test config are complete and the same each time, on both engines.
-8. `rescan` (needs: 1-7 published, and at least 3 working days of real use with the new version) — no change, a scan run: `bun bench/usage-scan.ts --since …` on the new sessions, with the same rules as the baseline. Compare with the baseline in D10 item 8 (TS script): share of navigation 11%, "several matches" lists after which the agent fell back to hand reads (47 of 109 in the scratch scan; 42 by hand and 33 nothing related of 108 in the TS script), same-file read after `outline` 53%. Done when: the numbers are written here and the next order is planned from them, including the cleanup of long-lived code.
-   - **First run, 2026-12-12** (sessions from 2026-12-10T21:57Z to 2026-12-12, groot 0.10.x, one usage project, 56 agents, 1,804 tool calls). It showed where answers made agents guess or fall back to `rg`, `sed` and `cat`: `outline` gave only start lines, and in about 8 cases agents guessed the end of a symbol and read overlapping `sed` ranges; `outline` of `.tsx` files was noisy (105 entries for an 803-line component file, 170 for another; one agent cut it with `| head -40`, two switched to `--exports`), because an arrow component with typed, destructured props was not seen as a function and a style object listed every key; `groot brief A B` answered only `file not found: B`; the most common habit is `rg -n X file`, then `sed -n a,bp file` (about 360 of 518 range reads start near a line that an earlier `rg` printed). These fixes are item 6. The full comparison with the baseline waits for more days of use.
+Goal: about 55 min for an item of that size. This is an estimate: measure it on the next item that changes groot, and write the number here.
 
-Not in D12: new commands, a daemon, "which tests reach this function" and a hook that suggests groot (ideas from agent feedback of 2026-12-27, see "Candidates").
+Rule for this build order: no test and no check is dropped, and the fresh review stays. On 2026-12-28 it found a rename that wrote 5 of 11 places.
+
+1. `faster-flow` — the skills and CI. No OpenSpec change; branch `faster-flow`.
+   - **One heavy job at a time** (skill `dev`): a full test run, a comparison of builds or a stability run never overlaps with another one, also not between two agents. Reading, planning and small edits may run next to it.
+   - **Full `verify` once, before the last commit of a step that ships** (skills `dev-build` and `dev-ship`). While building: only the test files that fit the change. After a review that changed code: once more.
+   - **A light path for texts** (skills `dev-build` and `dev-ship`): a change of docs, texts or comments only needs the tests that read these files, one read of the diff and CI. No review by a second agent, no comparison of builds.
+   - **CI in parallel:** the job `check` becomes `static` (build, typecheck, lint, format check) and `test` with three shards: `bun run test --shard=<n>/3 --timings=<file>`, where the committed file holds the time of each test file and balances the shards. `bun run verify` stays as it is for local use. The branch has no required checks on GitHub, so job names may change.
+   - Done when: the skills say this; the three shards together run as many tests as one full run, shown in the pull request; CI is green in less than 2 min.
+2. `compare-builds` (needs: 1) — one script that compares two builds of groot, for the builder and the reviewer. OpenSpec change `compare-builds`, written on 2026-12-28 and ready to build. With it, the skill `dev-ship` says that the reviewer runs the script once and does not repeat the other proofs of the builder, but spends the time on new cases.
+   - Done when: the script gives the numbers that the builder of `offline-test-types` measured by hand (same answers, times, stability, correctness), and both skills name it.
+3. `rescan` (from D12; needs: at least 3 working days of real use with 0.15.0, published on 2026-12-28) — no change, a scan run: `bun bench/usage-scan.ts --since …` on the new sessions, with the same rules as the baseline. Compare with the baseline in D10 item 8 (TS script): share of navigation 11%, "several matches" lists after which the agent fell back to hand reads (47 of 109 in the scratch scan; 42 by hand and 33 nothing related of 108 in the TS script), same-file read after `outline` 53%. Done when: the numbers are written here and the next order is planned from them, including the cleanup of long-lived code.
+   - **First run, 2026-12-12** (sessions from 2026-12-10T21:57Z to 2026-12-12, groot 0.10.x, one usage project, 56 agents, 1,804 tool calls). It showed where answers made agents guess or fall back to `rg`, `sed` and `cat`: `outline` gave only start lines, and in about 8 cases agents guessed the end of a symbol and read overlapping `sed` ranges; `outline` of `.tsx` files was noisy (105 entries for an 803-line component file, 170 for another; one agent cut it with `| head -40`, two switched to `--exports`), because an arrow component with typed, destructured props was not seen as a function and a style object listed every key; `groot brief A B` answered only `file not found: B`; the most common habit is `rg -n X file`, then `sed -n a,bp file` (about 360 of 518 range reads start near a line that an earlier `rg` printed). These fixes are D11 item 6. The full comparison with the baseline waits for more days of use.
+
+Not in D13: new commands, the reminder hook and the command for tests (see "Next steps" in Part B).
 
 ---
 
@@ -115,7 +110,7 @@ The evidence and the steps built as D10 are in [history/v0.8.md](history/v0.8.md
 Feedback from agents that use groot: it saves few tokens, but it helps them to know the code. So the next steps are about mistakes, not tokens. Each step that changes groot still gets its own proposal and "go".
 
 1. Done (2026-12-28): 0.15.0 is published.
-2. Use it in real work and count mistakes: missed uses, broken callers, tests not updated. This goes together with `rescan` (D12 item 8), after at least 3 working days of real use.
+2. Use it in real work and count mistakes: missed uses, broken callers, tests not updated. This goes together with `rescan` (D13 item 3), after at least 3 working days of real use.
 3. Try a reminder hook: it suggests `groot refs` before an agent changes or deletes a function.
 4. Try the command for tests: which tests reach a function, and by which path. Needs a spike first.
 
@@ -144,6 +139,7 @@ Feedback from agents that use groot: it saves few tokens, but it helps them to k
 1. The usage day and the rescan (D10 item 8). Done by the usage scan of 2026-12-10; it continues as the D11 rescan. Original text: after the scope is built, with groot offered to the agents. Subagents make 85% of the calls, so the instructions must reach subagents.
 2. Adoption and trust: no model was asked "what makes you call `groot` instead of `grep`?" and "when do you check a tool's answer again?".
 3. Custom servers by config (`groot server add`) would change the locked decision "No config file. Only env vars." ([history/v0.1.md](history/v0.1.md)). Not in step 6; it needs a real case first.
+4. A known bug, reproduced on 0.15.0 (2026-12-28): with two files of one name in a folder (`t2.ts` and `t2.js` under `allowJs`), TypeScript loads only the `.ts` file, but groot counts both as loaded. A `rename` leaves the uses in `t2.js` and exits with 0; the answer lists the lines as "text mentions not renamed". It needs a small fix, not in D13: the owner decides when.
 
 ---
 
@@ -153,4 +149,4 @@ Feedback from agents that use groot: it saves few tokens, but it helps them to k
 - When a build order is done, move it to `docs/history/` and add it to the index there. This file stays short: agents read it before every plan.
 - Release notes go to `CHANGELOG.md`.
 - Implementation details do not go here. They live in OpenSpec: the open changes, and `openspec/specs/` after they ship.
-- Part B is the one roadmap. When a step is agreed, add it to a build order here in the same format as D12, and update "Current build order" at the top. When the roadmap changes, rewrite Part B; do not keep an old roadmap next to the new one.
+- Part B is the one roadmap. When a step is agreed, add it to a build order here in the same format as D13, and update "Current build order" at the top. When the roadmap changes, rewrite Part B; do not keep an old roadmap next to the new one.

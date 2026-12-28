@@ -6,7 +6,7 @@ Control over your code: groot helps coding agents avoid mistakes. It is code nav
 
 - **`docs/project-context.md`: what and why.**
   - §1 has the locked decisions.
-  - The top names the current build order (D12 now).
+  - The top names the current build order (D13 now).
   - Part B has the roadmap: a proposed order, not locked.
 - **`docs/history/`: finished plans and spike results.** Read it only for the reason behind something. A name such as A5 or D9 is a section there; its `README.md` is the index.
 - **`CHANGELOG.md`: release notes.**
