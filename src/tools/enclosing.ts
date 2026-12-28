@@ -15,6 +15,7 @@ import {
 import type { Body } from "./format/body";
 import type { OutlineNode } from "./format/outline";
 import { HAS_LOCALS, SYMBOL_KINDS, toNodes } from "./outline";
+import { type RangeChain, rangesAt } from "./ranges";
 
 export type RawSymbol = DocumentSymbol | SymbolInformation;
 
@@ -25,27 +26,23 @@ export interface FileSymbols {
 }
 
 /**
- * Symbols of a file, borrowed in this server without a readiness wait (documentSymbol needs only
- * the file): a file that was not open is closed again, so a look at many files neither fills
- * the open-file limit nor closes the call's own documents. Undefined when the server has no
- * documentSymbol, the file is not one this server holds, or the request fails. A cancel and a
- * timeout throw: a stuck server would make every next file wait the whole timeout again.
+ * What `ask` finds out about a file, borrowed in this server without a readiness wait: a file
+ * that was not open is closed again, so a look at many files neither fills the open-file limit
+ * nor closes the call's own documents. Undefined when the file is not one this server holds, or
+ * the request fails. A cancel and a timeout throw: a stuck server would make every next file
+ * wait the whole timeout again.
  */
-export async function fileSymbols(
+async function borrowed<T>(
   ctx: ToolContext,
   handle: ServerHandle,
   path: string,
-): Promise<FileSymbols | undefined> {
-  if (!holds(handle, path) || !handle.caps.documentSymbol) return undefined;
+  ask: (uri: string, text: string) => Promise<T>,
+): Promise<T | undefined> {
+  if (!holds(handle, path)) return undefined;
   try {
     const { doc, release } = await handle.borrow(path);
     try {
-      const raw = await handle.request<RawSymbol[] | null>(
-        "textDocument/documentSymbol",
-        { textDocument: { uri: ctx.toFileUri(path) } },
-        ctx.signal,
-      );
-      return { text: doc.text, raw: raw ?? [] };
+      return await ask(ctx.toFileUri(path), doc.text);
     } finally {
       // A failed close (a server that just died) does not spoil the answer.
       await release().catch(() => {});
@@ -54,6 +51,43 @@ export async function fileSymbols(
     if (ctx.signal.aborted || e instanceof RequestTimeoutError) throw e;
     return undefined;
   }
+}
+
+/** Symbols of a file (see `borrowed`); undefined also when the server has no documentSymbol. */
+export async function fileSymbols(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  path: string,
+): Promise<FileSymbols | undefined> {
+  if (!handle.caps.documentSymbol) return undefined;
+  return borrowed(ctx, handle, path, async (uri, text) => {
+    const raw = await handle.request<RawSymbol[] | null>(
+      "textDocument/documentSymbol",
+      { textDocument: { uri } },
+      ctx.signal,
+    );
+    return { text, raw: raw ?? [] };
+  });
+}
+
+/**
+ * The server's ranges around the places, keyed by `placeKey`, one request per file; a place
+ * without an answer has none. A timeout ends the looks.
+ */
+export async function placeRanges(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  places: readonly Place[],
+): Promise<Map<string, RangeChain>> {
+  const out = new Map<string, RangeChain>();
+  if (!handle.caps.selectionRange) return out;
+  await untilTimeout(ctx, new Set(places.map((p) => p.path)), async (path) => {
+    const here = places.filter((p) => p.path === path);
+    const at = here.map((p) => ({ line: p.line - 1, character: p.column - 1 }));
+    const chains = await borrowed(ctx, handle, path, (uri) => rangesAt(ctx, handle, uri, at));
+    for (const [i, p] of here.entries()) out.set(placeKey(p), chains?.[i]);
+  });
+  return out;
 }
 
 /** Runs `look` over the items; a timeout ends the looks (what was found stays), a cancel throws. */

@@ -1,7 +1,6 @@
 // Test calls that the server lists without a name or not at all (a table of cases, a
 // condition), added to its document symbols with the exact ranges the server gives.
-import type { ToolContext } from "../core/tool-core";
-import type { ServerHandle } from "../lsp/server-handle";
+import type { LanguageProvider } from "../providers/types";
 import {
   type DocumentSymbol,
   type LspPosition,
@@ -9,11 +8,8 @@ import {
   PLAIN_NAME,
   type SymbolInformation,
 } from "./common";
+import type { RangeChain } from "./ranges";
 
-interface SelectionRange {
-  range: LspRange;
-  parent?: SelectionRange;
-}
 interface TestCall {
   name: string;
   range: LspRange;
@@ -65,57 +61,23 @@ function place(symbols: readonly DocumentSymbol[], call: TestCall): DocumentSymb
 
 type RawSymbols = readonly (DocumentSymbol | SymbolInformation)[];
 
-export interface WithTestCalls {
-  symbols: RawSymbols;
-  /** 1-based lines of possible test calls that the server gave no ranges for. */
-  unread: number[];
-}
-
-/** Lines that the note names, at most. */
-const NOTE_LINES = 10;
-
-/** One line that says which tests an outline may leave out. */
-export function unreadTestsNote(unread: readonly number[]): string {
-  const more = unread.length > NOTE_LINES ? ", …" : "";
-  const at = `line${unread.length > 1 ? "s" : ""} ${unread.slice(0, NOTE_LINES).join(", ")}${more}`;
-  return `(tests may be missing, see ${at}: the language server gave no ranges for them)`;
-}
-
 /**
- * The server's symbols with the test calls it does not name. Without such a call in the text
- * there is no request; calls without an answer are in `unread`.
+ * The server's symbols with the test calls it does not name, from the ranges around each place
+ * of `outlineTestCalls.find`. Undefined for a flat answer: it has no tree to place a call in.
  */
-export async function withTestCalls(
-  ctx: ToolContext,
-  handle: ServerHandle,
-  uri: string,
+export function withTestCalls(
   symbols: RawSymbols,
   lines: readonly string[],
-): Promise<WithTestCalls> {
-  const rules = handle.provider.outlineTestCalls;
-  const positions = rules?.find(lines) ?? [];
-  if (!rules || positions.length === 0) return { symbols, unread: [] };
-  const linesOf = (ps: readonly LspPosition[]) => [...new Set(ps.map((p) => p.line + 1))];
+  rules: NonNullable<LanguageProvider["outlineTestCalls"]>,
+  positions: readonly LspPosition[],
+  chains: readonly RangeChain[],
+): DocumentSymbol[] | undefined {
   const tree = symbols.filter((s): s is DocumentSymbol => !("location" in s));
-  // A flat answer has no tree to place a call in.
-  if (!handle.caps.selectionRange || tree.length !== symbols.length)
-    return { symbols, unread: linesOf(positions) };
-  let answer: (SelectionRange | null)[] | null;
-  try {
-    answer = await handle.request<(SelectionRange | null)[] | null>(
-      "textDocument/selectionRange",
-      { textDocument: { uri }, positions },
-      ctx.signal,
-    );
-  } catch (e) {
-    if (ctx.signal.aborted) throw e;
-    answer = null;
-  }
+  if (tree.length !== symbols.length) return undefined;
   // In source order an outer call is placed before the calls inside it.
-  const placed = positions.reduce<DocumentSymbol[]>((out, start, i) => {
+  return positions.reduce<DocumentSymbol[]>((out, start, i) => {
     let callee: LspRange | undefined;
-    for (let s = answer?.[i] ?? undefined; s; s = s.parent) {
-      const { range } = s;
+    for (const range of chains[i] ?? []) {
       if (range.start.line !== start.line || range.start.character !== start.character) continue;
       const name = callee && rules.name(textIn(lines, callee), textIn(lines, range));
       if (callee && name !== undefined) return place(out, { name, range, callee });
@@ -123,5 +85,4 @@ export async function withTestCalls(
     }
     return out;
   }, tree);
-  return { symbols: placed, unread: linesOf(positions.filter((_, i) => !answer?.[i])) };
 }

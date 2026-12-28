@@ -4,7 +4,6 @@ import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
 import {
-  tsOutlineExports,
   tsOutlineLabel,
   tsOutlineLocal,
   tsOutlineTest,
@@ -20,7 +19,7 @@ import {
   type OutlineNode,
 } from "../../src/tools/format/outline";
 import { type OutlineData, outlineTool } from "../../src/tools/outline";
-import { unreadTestsNote } from "../../src/tools/test-calls";
+import { noRangesNote } from "../../src/tools/ranges";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
 import { copyFixture } from "../fixture-helpers";
@@ -214,7 +213,7 @@ describe("test entries", () => {
     );
     const nested = "`tbl ${a ? `x, z` : `y`} end`";
     expect(named("test.each([1])", `(${nested}, fn)`)).toBe(`test.each(${nested})`);
-    expect(named("test.each([1])", "(/it's/.source, fn)")).toBe("test.each(…)");
+    expect(named("test.each([1])", "(/it's/.source, fn)")).toBe("test.each(/it's/.source)");
     // The call that makes the test function is not a test.
     expect(named("test.each", "([1, 2])")).toBeUndefined();
   });
@@ -720,9 +719,60 @@ describe("outline with the fake server", () => {
     expect(await outline({ selectionRange: null })).toBe(plain + note);
   });
 
-  test("the note on missing tests names at most 10 lines", () => {
-    expect(unreadTestsNote([3, 8])).toContain("see lines 3, 8:");
-    expect(unreadTestsNote(Array.from({ length: 12 }, (_, i) => i + 1))).toContain("9, 10, …:");
+  test("possible exports: one request for both, a note and not `no exports` without ranges", async () => {
+    const word = { start: { line: 1, character: 0 }, end: { line: 1, character: 3 } };
+    const outline = async (selectionRange: unknown, exports: boolean, places = [word.start]) => {
+      env = makeEnv({ diagnosticsMs: 0, documentSymbol: [], selectionRange }, { quietMs: 50 });
+      env.file("a.fake", "one\ntwo\n");
+      env.file("fake.root", "");
+      const core = createToolCore({
+        runtime: env.runtime,
+        logger: env.logger,
+        providers: [
+          {
+            ...env.provider,
+            // The second place of the one request is the export's.
+            outlineTestCalls: { find: () => [word.start], name: () => undefined },
+            outlineExports: {
+              find: () => places,
+              read: (_, statements) => ({
+                declared: [],
+                named: statements.flatMap((s) =>
+                  s.ranges ? [{ name: `x${s.ranges[0]?.end.character}`, line: s.at.line }] : [],
+                ),
+                reexports: [],
+                statements: [],
+              }),
+            },
+          },
+        ],
+        tools: [outlineTool],
+      });
+      cleanups.push(() => core.dispose());
+      const res = await core.run("outline", { file: "a.fake", exports }, { root: env.root });
+      return res.text;
+    };
+    const long = { ...word, end: { line: 1, character: 9 } };
+    expect(await outline([{ range: word }, { range: long }], true)).toBe(
+      "a.fake — 1 export\n  2  export x9",
+    );
+    const note = (what: string) =>
+      `(${what} may be missing, see line 2: the language server gave no ranges for them)`;
+    expect(await outline("error", true)).toBe(`a.fake — exports not read\n${note("exports")}`);
+    expect(await outline(null, false)).toBe(
+      `a.fake — no symbols\n${note("tests")}\n${note("exports")}`,
+    );
+    expect(await outline("error", true, [])).toBe("a.fake — no exports");
+  });
+
+  test("the note on missing ranges names at most 10 lines", () => {
+    expect(noRangesNote("tests", [3, 8])).toContain("(tests may be missing, see lines 3, 8:");
+    expect(
+      noRangesNote(
+        "tests",
+        Array.from({ length: 12 }, (_, i) => i + 1),
+      ),
+    ).toContain("9, 10, …:");
   });
 
   test("an empty answer", async () => {
@@ -733,109 +783,5 @@ describe("outline with the fake server", () => {
     const res = await run({});
     expect(res.isError).toBe(true);
     expect(res.text).toBe("this language server has no outline support; read the file");
-  });
-});
-
-describe("tsOutlineExports", () => {
-  const exp = (text: string) => tsOutlineExports(text.split("\n"));
-
-  test("declarations with export, lists over lines with aliases, default by name", () => {
-    const e = exp(
-      [
-        "export const a = 1;",
-        "export default async function d() {}",
-        "export declare abstract class K {}",
-        "export type { T } from './t';",
-        "const b = 2;",
-        "export {",
-        "  parse,",
-        "  format as fmt,",
-        "  b as default,",
-        "};",
-        "export default Store;",
-        "export const { x, y } = obj;",
-      ].join("\n"),
-    );
-    expect([...e.declared]).toEqual([
-      [0, false],
-      [1, true],
-      [2, false],
-      [11, false],
-    ]);
-    expect(e.named).toEqual([
-      { name: "parse", line: 5 },
-      { name: "format", alias: "fmt", line: 5 },
-      { name: "b", isDefault: true, line: 5 },
-      { name: "Store", isDefault: true, line: 10 },
-    ]);
-    expect(e.reexports).toEqual([{ line: 3, endLine: 3, text: "type { T } from './t'" }]);
-    expect([...e.statementLines]).toEqual([3, 5, 6, 7, 8, 9, 10]);
-  });
-
-  test("re-exports: star, star as, a list over lines, `from` on the next line", () => {
-    const e = exp(
-      [
-        'export * from "./a";',
-        'export * as ns from "./b";',
-        "export {",
-        "  one,",
-        "  two as three,",
-        '} from "./c";',
-        "export { four }",
-        '  from "./d";',
-      ].join("\n"),
-    );
-    expect(e.reexports.map((r) => [r.line, r.endLine, r.text])).toEqual([
-      [0, 0, '* from "./a"'],
-      [1, 1, '* as ns from "./b"'],
-      [2, 5, '{ one, two as three } from "./c"'],
-      [6, 7, '{ four } from "./d"'],
-    ]);
-    expect(e.named).toEqual([]);
-  });
-
-  test("a name that starts with a keyword is a default by name, not a declaration", () => {
-    const e = exp("const typeDefs = 1;\nexport default typeDefs;");
-    expect(e.declared.size).toBe(0);
-    expect(e.named).toEqual([{ name: "typeDefs", isDefault: true, line: 1 }]);
-  });
-
-  test("anonymous and expression defaults are named `default`, with the text to show", () => {
-    const e = exp(
-      "export default function () {}\nexport default class {}\nexport default defineConfig({",
-    );
-    expect(e.named).toEqual([
-      { name: "default", isDefault: true, line: 0, text: "default function () {}" },
-      { name: "default", isDefault: true, line: 1, text: "default class {}" },
-      { name: "default", isDefault: true, line: 2, text: "default defineConfig({" },
-    ]);
-  });
-
-  test("lines in block comments and template strings are not export data", () => {
-    const e = exp(
-      [
-        "/*",
-        "export const inComment = 1;",
-        "*/",
-        "const src = `",
-        'export * from "./x";',
-        "export { hidden };",
-        "${`export const nested = 1;`}",
-        "export const stillInside = 1;",
-        "`;",
-        'const s = "`"; // `',
-        "export const real = 1;",
-      ].join("\n"),
-    );
-    expect([...e.declared]).toEqual([[10, false]]);
-    expect(e.named).toEqual([]);
-    expect(e.reexports).toEqual([]);
-  });
-
-  test("CommonJS is not export data; a file with only CommonJS exports says so", () => {
-    const e = exp("function run() {}\nmodule.exports = { run };\nexports.x = 1;");
-    expect(e.declared.size + e.named.length + e.reexports.length).toBe(0);
-    expect(e.unread).toBe("CommonJS exports are not read");
-    expect(exp("export const a = 1;\nexports.x = 1;").unread).toBeUndefined();
   });
 });

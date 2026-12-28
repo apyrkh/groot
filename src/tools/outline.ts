@@ -1,13 +1,21 @@
 import { fileArg } from "../core/args";
 import { splitLines } from "../core/position";
 import type { ToolSpec } from "../core/tool-core";
+import { RequestTimeoutError } from "../lsp/client";
 import type {
   LanguageProvider,
   OutlineExports,
   OutlineSymbol,
+  SourceRange,
   StructureNode,
 } from "../providers/types";
-import { type DocumentSymbol, type LspRange, PLAIN_NAME, type SymbolInformation } from "./common";
+import {
+  type DocumentSymbol,
+  type LspPosition,
+  type LspRange,
+  PLAIN_NAME,
+  type SymbolInformation,
+} from "./common";
 import {
   OUTLINE_MAX_DEPTH,
   type OutlineNode,
@@ -17,7 +25,8 @@ import {
   structureRefused,
 } from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
-import { unreadTestsNote, withTestCalls } from "./test-calls";
+import { linesWithoutRanges, noRangesNote, type RangeChain, rangesAt } from "./ranges";
+import { withTestCalls } from "./test-calls";
 
 /** LSP SymbolKind names. */
 export const SYMBOL_KINDS: Record<number, string> = {
@@ -63,8 +72,8 @@ export interface OutlineData {
   entries: number;
   /** Exported top-level symbols and re-exports of the file. */
   exports: number;
-  /** Exports that the provider does not read (see `OutlineExports.unread`). */
-  exportsUnread?: string;
+  /** True when the text says that exports of the file were not read. */
+  exportsUnread?: boolean;
 }
 
 /** Label of a test entry (see `LanguageProvider.outlineTest`): printed as its name alone. */
@@ -74,7 +83,10 @@ export const TEST_LABEL = "test";
 export const HAS_LOCALS = new Set(["function", "method", "constructor", TEST_LABEL]);
 
 /** What `toNodes` asks the provider. */
-export type OutlineRules = Pick<LanguageProvider, "outlineLabel" | "outlineLocal" | "outlineTest">;
+export type OutlineRules = Pick<
+  LanguageProvider,
+  "outlineLabel" | "outlineLocal" | "outlineTest" | "interfaceHead"
+>;
 
 /** Without a provider rule, a function body shows its named inner functions and methods. */
 const defaultLocal = (_: OutlineSymbol, label: string) =>
@@ -117,6 +129,9 @@ export function labelLines(lines: readonly string[]): readonly string[] {
   if (!lines.some((l) => l.length > LABEL_LINE_CHARS)) return lines;
   return lines.map((l) => (l.length > LABEL_LINE_CHARS ? l.slice(0, LABEL_LINE_CHARS) : l));
 }
+
+const before = (a: LspPosition, b: LspPosition) =>
+  a.line < b.line || (a.line === b.line && a.character < b.character);
 
 const startOf = (s: DocumentSymbol | SymbolInformation) =>
   "location" in s ? s.location.range.start : s.selectionRange.start;
@@ -161,7 +176,13 @@ export function toNodes(
     const kindLabel = custom ?? SYMBOL_KINDS[kind] ?? "symbol";
     if (inBody && !keepLocals && testName === undefined && !local(sym, kindLabel)) return undefined;
     const body = inBody || HAS_LOCALS.has(kindLabel);
-    const kids = inSource(children).flatMap((c) => one(c, kindLabel, body));
+    const head =
+      kindLabel === "interface" && children.length > 0
+        ? rules?.interfaceHead?.(ruleLines, index + 1, name)
+        : undefined;
+    const kids = inSource(children)
+      .filter((c) => !head || !before(c.selectionRange.start, head.body))
+      .flatMap((c) => one(c, kindLabel, body));
     // A value made by a call around one function on its line (`const X = wrap((p) => {…})`,
     // `wrap(function X…)`): the function's kept symbols are the value's own, one level up.
     // Not for `at` (keepLocals), which wants the function's own range.
@@ -174,6 +195,7 @@ export function toNodes(
       (only.name === name || !PLAIN_NAME.test(only.name));
     return {
       line: index + 1,
+      nameColumn: column,
       // A server may send a range that does not hold the name: widen it.
       startLine: Math.min(range.start.line, index) + 1,
       endLine: Math.max(range.end.line, index) + 1,
@@ -255,6 +277,12 @@ const REEXPORT_MAX = 120;
 const cut = (text: string) =>
   text.length > REEXPORT_MAX ? `${text.slice(0, REEXPORT_MAX)}…` : text;
 
+/** Whether the node's name is in the range. */
+const namedIn = (n: OutlineNode, { start, end }: SourceRange) => {
+  const name = { line: n.line - 1, character: n.nameColumn ?? 0 };
+  return !before(name, start) && before(name, end);
+};
+
 /**
  * Top-level nodes with the provider's export data: exported symbols marked, the servers' own
  * symbols on export statements left out (they differ per server), re-exports added as entries.
@@ -266,10 +294,10 @@ export function withExports(
   if (!exp) return [...nodes];
   const used = new Set<OutlineExports["named"][number]>();
   const marked = nodes
-    .filter((n) => !exp.statementLines.has(n.line - 1))
+    .filter((n) => !exp.statements.some((r) => namedIn(n, r)))
     .map((n): OutlineNode => {
-      const byLine = exp.declared.get(n.line - 1);
-      if (byLine !== undefined) return { ...n, exported: byLine ? "default" : "export" };
+      const own = exp.declared.find((d) => namedIn(n, d.range));
+      if (own) return { ...n, exported: own.isDefault ? "default" : "export" };
       const named = exp.named.find((x) => x.name === n.name);
       if (!named) return n;
       used.add(named);
@@ -377,14 +405,31 @@ export const outlineTool: ToolSpec = {
       ctx.signal,
     );
     const lines = splitLines(server.text);
-    const { symbols: raw, unread } = await withTestCalls(
-      ctx,
-      server.handle,
-      uri,
-      symbols ?? [],
+    const { outlineTestCalls: testRules, outlineExports: exportRules } = server.provider;
+    const testPlaces = testRules?.find(lines) ?? [];
+    const exportPlaces = exportRules?.find(lines) ?? [];
+    const places = [...testPlaces, ...exportPlaces];
+    // An outline with a note is better than none, so a timeout is a missing answer here.
+    const chains = await rangesAt(ctx, server.handle, uri, places).catch((e: unknown) => {
+      if (!(e instanceof RequestTimeoutError)) throw e;
+      return places.map((): RangeChain => undefined);
+    });
+    const testChains = chains.slice(0, testPlaces.length);
+    const exportChains = chains.slice(testPlaces.length);
+    const withTests = testRules
+      ? withTestCalls(symbols ?? [], lines, testRules, testPlaces, testChains)
+      : undefined;
+    const raw = withTests ?? symbols ?? [];
+    const unreadTests = linesWithoutRanges(testPlaces, withTests ? testChains : []);
+    const unreadExports = linesWithoutRanges(exportPlaces, exportChains);
+    const notes = [
+      ...(unreadTests.length > 0 && !exportsOnly ? [noRangesNote("tests", unreadTests)] : []),
+      ...(unreadExports.length > 0 ? [noRangesNote("exports", unreadExports)] : []),
+    ];
+    const exp = exportRules?.read(
       lines,
+      exportPlaces.map((at, i) => ({ at, ranges: exportChains[i] })),
     );
-    const exp = server.provider.outlineExports?.(lines);
     const nodes = withExports(toNodes(raw, lines, server.provider), exp);
     let all: OutlineNode[] | undefined;
     const out = outlineText({
@@ -395,11 +440,8 @@ export const outlineTool: ToolSpec = {
       testsAnyDepth: asked === undefined || asked >= OUTLINE_DEFAULT_DEPTH,
       exportsOnly,
       exportsUnread: exp?.unread,
-      notes: trailer(
-        unread.length > 0 && !exportsOnly ? [unreadTestsNote(unread)] : [],
-        server.warmingMs,
-        ctx.oneShot,
-      ),
+      exportsUnsure: unreadExports.length > 0,
+      notes: trailer(notes, server.warmingMs, ctx.oneShot),
     });
     return {
       text: out.text,
@@ -408,7 +450,7 @@ export const outlineTool: ToolSpec = {
         lines,
         entries: out.entries,
         exports: nodes.filter((n) => n.exported !== undefined || n.label === REEXPORT_LABEL).length,
-        ...(exp?.unread ? { exportsUnread: exp.unread } : {}),
+        ...(exp?.unread || unreadExports.length > 0 ? { exportsUnread: true } : {}),
         // Built on first read: a caller that reads only the text pays nothing for locals.
         get nodes() {
           all ??= withExports(toNodes(raw, lines, server.provider, true), exp);

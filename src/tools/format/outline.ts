@@ -17,6 +17,8 @@ export interface OutlineNode {
    */
   startColumn?: number;
   endColumn?: number;
+  /** 0-based UTF-16 column of the symbol's name, for a node of a language server. */
+  nameColumn?: number;
   /**
    * Empty for a node of groot's own parse (a structure-only file): the name is the whole entry,
    * and the node always counts as a place for `at` and `grep`.
@@ -48,6 +50,8 @@ export interface OutlineInput {
   exportsOnly?: boolean;
   /** Exports that the provider does not read, said when the file shows none. */
   exportsUnread?: string | undefined;
+  /** True when a note names exports that could not be read: "no exports" would be a guess. */
+  exportsUnsure?: boolean;
   notes?: readonly string[];
 }
 
@@ -93,7 +97,11 @@ export function outlineText(input: OutlineInput): OutlineText {
     const nodes = input.nodes.filter(isExport).map((n) => ({ ...n, children: [] }));
     const out = outlineText({ ...input, nodes, depth: 1, exportsOnly: false });
     const k = nodes.length;
-    const none = input.exportsUnread ? `no exports found (${input.exportsUnread})` : "no exports";
+    const none = input.exportsUnsure
+      ? "exports not read"
+      : input.exportsUnread
+        ? `no exports found (${input.exportsUnread})`
+        : "no exports";
     const head = `${input.file} — ${k === 0 ? none : `${k} export${k === 1 ? "" : "s"}`}`;
     return { text: [head, ...out.text.split("\n").slice(1)].join("\n"), entries: out.entries };
   }

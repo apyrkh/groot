@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { tsNamelessImplementation } from "../../src/providers/ts/implementations";
+import { tsNamelessImplementations } from "../../src/providers/ts/implementations";
+
+const { test: isNameless, needsRanges } = tsNamelessImplementations;
 
 /** The target is the first `{` on the last line, or the `class` keyword when there is none. */
 function nameless(src: string): boolean {
@@ -7,7 +9,7 @@ function nameless(src: string): boolean {
   const index = lines.length - 1;
   const line = lines[index] as string;
   const column = line.includes("{") ? line.indexOf("{") : line.indexOf("class");
-  return tsNamelessImplementation(lines, index, column);
+  return isNameless(lines, index, column);
 }
 
 describe("TS nameless implementations", () => {
@@ -43,39 +45,65 @@ describe("TS nameless implementations", () => {
 
   test("classes are never nameless", () => {
     expect(nameless("const StoreClass = class implements Store {".replace("{", ""))).toBe(false);
-    expect(tsNamelessImplementation(["export class A implements S {"], 0, 13)).toBe(false);
+    expect(isNameless(["export class A implements S {"], 0, 13)).toBe(false);
   });
 
   test("members: nameless when their object literal is", () => {
-    // The target is the first `get` of the source.
-    const member = (src: string) => {
+    // The target is the first `get` of the source; `around`: the texts of the server's ranges
+    // around it, the smallest first.
+    const member = (src: string, ...around: string[]) => {
       const lines = src.split("\n");
-      const index = lines.findIndex((l) => l.includes("get"));
-      return tsNamelessImplementation(lines, index, (lines[index] as string).indexOf("get"));
+      const place = (offset: number) => {
+        const above = src.slice(0, offset).split("\n");
+        return { line: above.length - 1, character: (above.at(-1) as string).length };
+      };
+      const at = src.indexOf("get");
+      const ranges = around.map((text) => {
+        // The last start at or before the target: a class can hold a class.
+        const start = src.lastIndexOf(text, at);
+        expect(start).toBeGreaterThanOrEqual(0);
+        return { start: place(start), end: place(start + text.length) };
+      });
+      const { line, character } = place(at);
+      expect(needsRanges(lines, line, character)).toBe(true);
+      return isNameless(lines, line, character, ranges);
     };
-    expect(member("function f() {\n  return {\n    get() {")).toBe(true);
-    expect(member("use({ get: () => 1 });")).toBe(true);
-    expect(member("const f = () => ({\n  get() {")).toBe(true);
-    expect(member("const s = `${a}{`;\nreturn { /* { */ get() {")).toBe(true);
-    expect(member("export const nullStore: Store = {\n  get() {")).toBe(false);
-    expect(member("export const other = {\n  get: () => 1,")).toBe(false);
-    expect(member("module.exports = {\n  get() {")).toBe(false);
-    expect(member("    this.store = {\n      get() {")).toBe(false);
-    expect(member("export class A implements Store {\n  get() {")).toBe(false);
-    expect(member("function f() {\n  class A implements Store<T> {\n    get() {")).toBe(false);
-    expect(member("const A = class {\n  get() {")).toBe(false);
-    expect(member("const A = mixin(Base) {\n  get() {")).toBe(false);
-    expect(member("get() {")).toBe(false);
-    // An escaped brace or `/*` in a regex literal opens nothing.
+    const literal = "{\n  get() {}\n}";
+    expect(member(`function f() {\n  return ${literal}\n}`, "get", "get() {}", literal)).toBe(true);
+    // typescript-language-server: also the text inside the brackets.
+    expect(member(`const f = () => (${literal})`, "get() {}", "\n  get() {}\n", literal)).toBe(
+      true,
+    );
+    expect(member("use({ async get() {} })", "get", "async get() {}", "{ async get() {} }")).toBe(
+      true,
+    );
+    expect(member(`export const nullStore: Store = ${literal}`, "get() {}", literal)).toBe(false);
+    expect(member(`module.exports = ${literal}`, "get() {}", literal)).toBe(false);
+    expect(member(`    this.store = ${literal}`, "get() {}", literal)).toBe(false);
+    // The body of a module, around a member of an interface.
+    const inModule = `declare module "m" { interface S ${literal} }`;
     expect(
-      member("const re = /\\{/;\nconst g = /src\\/*/;\nexport const a: S = {\n  get() {},"),
+      member(inModule, "get() {}", `interface S ${literal}`, `{ interface S ${literal} }`),
     ).toBe(false);
+    expect(member(`const A = mixin(Base) ${literal}`, "get() {}", literal)).toBe(false);
+    // A class or a local of a function, inside a literal without a name.
+    const inClass = "class A<T> { get() {} }";
+    expect(member(`use({ A: ${inClass} })`, "get() {}", inClass, `{ A: ${inClass} }`)).toBe(false);
+    for (const nameless of ["class { get() {} }", "class<T> { get() {} }"])
+      expect(member(`use({ A: ${nameless} })`, "get() {}", nameless, `{ A: ${nameless} }`)).toBe(
+        false,
+      );
+    const local = "{ m() { const get = 1; } }";
+    expect(member(`use(${local})`, "get = 1", "const get = 1;", local)).toBe(false);
+    // Without an answer of the server the target stays.
+    expect(member(`return ${literal}`)).toBe(false);
   });
 
   test("a class inside an object literal is not a member", () => {
-    expect(tsNamelessImplementation(["use({ A: class B implements S {} });"], 0, 9)).toBe(false);
-    expect(tsNamelessImplementation(["use({ A: class B implements S {} });"], 0, 15)).toBe(false);
+    expect(isNameless(["use({ A: class B implements S {} });"], 0, 9)).toBe(false);
+    expect(isNameless(["use({ A: class B implements S {} });"], 0, 15)).toBe(false);
+    expect(needsRanges(["use({ A: class B implements S {} });"], 0, 9)).toBe(false);
     // A member whose name starts with `class` is a member.
-    expect(tsNamelessImplementation(["use({ className() {} });"], 0, 6)).toBe(true);
+    expect(needsRanges(["use({ className() {} });"], 0, 6)).toBe(true);
   });
 });
