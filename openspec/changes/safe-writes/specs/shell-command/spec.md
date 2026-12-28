@@ -81,14 +81,14 @@ stdout SHALL carry the answer only. An error SHALL go to stderr, as every line o
 ## ADDED Requirements
 
 ### Requirement: Same name twice in one file
-Declarations with the same name in one file SHALL count as one match only when the language server says that they are one symbol: overloads, merged interfaces, a function with a namespace, a getter with its setter. A type and a value with one name, where the server gives both as the definition of either, SHALL count as one match for every command too, never as a list. `def` and `rename` SHALL cover both. `refs`, `brief`, `hover` and `impl` SHALL answer for both declarations, in the order of the file, as for two names in one call, each answer with its place: `<name> → <path>:<line>:<column>` before it, or for `brief` in its own header. An answer with nothing found SHALL still say so in one line. When both answers are the same, it SHALL be printed once, with both places. In a list with other matches, the ready command of such a pair SHALL name the file alone for these four commands, when the file has no other match, so that it answers for both. Any other two declarations are two matches, and "Never guess" applies.
+Declarations with the same name in one file SHALL count as one match only when the language server says that they are one symbol (they share their uses), or two halves with one definition, such as a type and a value. Members never are halves. `def` and `rename` SHALL cover both halves from one place; `refs`, `brief`, `hover` and `impl` SHALL answer for each half, in the order of the file, with its place. Any other two declarations are two matches, and "Never guess" applies.
 
 #### Scenario: Two local functions
 - **WHEN** a test file has a function `setup` in each of two `describe` callbacks, and `groot rename setup init` runs
 - **THEN** nothing is written, both ready commands are listed, each with its line, and the exit code is 2; `def` and `refs` list them too
 
 #### Scenario: Overloads
-- **WHEN** `groot refs over` runs for a function with two overload signatures, or `groot refs Merged` for an interface declared twice in a file
+- **WHEN** `groot refs <name>` runs for a function with two overload signatures, an interface declared twice in a file, a function with a namespace, or a getter with its setter
 - **THEN** the references are printed with exit code 0
 
 #### Scenario: Type and constant
@@ -98,6 +98,22 @@ Declarations with the same name in one file SHALL count as one match only when t
 #### Scenario: References of a type and a value
 - **WHEN** a file has `export const User = z.object({ ... })` and `export type User = z.infer<typeof User>`, both used in another file, and `groot refs User` runs
 - **THEN** the exit code is 0, and stdout has `User → <path>:<line>:<column>` of the constant with its uses, an empty line, and the same for the type; no list is printed
+
+#### Scenario: Place of each half
+- **WHEN** `refs`, `hover` or `impl` answers for a type and a value
+- **THEN** `<name> → <path>:<line>:<column>` stands before each answer; `brief` has the place in its own header
+
+#### Scenario: Same answer for both halves
+- **WHEN** the answers for the two halves are the same
+- **THEN** the answer is printed once, with both places
+
+#### Scenario: A pair in a list
+- **WHEN** a type and a value `Twice` are in `src/twice.ts`, another `Twice` is in `src/other.ts`, and `groot refs Twice` runs
+- **THEN** the ready command for the pair is `groot refs Twice src/twice.ts`, with no line, so that it answers for both
+
+#### Scenario: CommonJS export
+- **WHEN** a file has `function save() {}` and `module.exports.save = save`, in any order, and `groot def save` or `groot refs save` runs
+- **THEN** the exit code is 0 and no list is printed
 
 #### Scenario: One half without uses
 - **WHEN** only the type of such a pair is used, and `groot refs User` runs

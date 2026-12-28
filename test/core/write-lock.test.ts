@@ -8,6 +8,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
@@ -182,6 +183,16 @@ describe("another lock", () => {
     expect(clock.now()).toBeLessThan(LOCK_WAIT_MS);
   });
 
+  test("a lock with an id that no process has is like an empty one", async () => {
+    for (const pid of [0, -1, 1.5]) {
+      const { root, path } = repo();
+      writeFileSync(path, JSON.stringify({ pid }));
+      age(path, LOCK_EMPTY_MS + 1000);
+      await take(root, { clock: new FakeClock() });
+      expect(JSON.parse(readFileSync(path, "utf8")).pid).toBe(33);
+    }
+  });
+
   test("20 waiters on one dead lock: one at a time holds it", async () => {
     const { root, path } = repo();
     writeFileSync(path, JSON.stringify({ pid: DEAD, id: "x" }));
@@ -221,7 +232,15 @@ describe("leftovers of a killed write", () => {
       return join(dir, name);
     };
     const own = temp(root);
-    const kept = [temp(outside), temp(root, "a.ts"), temp(root, ".groot-rename-notes.md")];
+    symlinkSync(outside, join(root, "link"));
+    const kept = [
+      temp(outside, ".groot-rename-22-3-a.ts.tmp"),
+      temp(join(root, "link")),
+      temp(root, "a.ts"),
+      temp(root, ".groot-rename-notes.md"),
+      // Of another process: not from the write that the lock tells of.
+      temp(root, ".groot-rename-44-1-a.ts.tmp"),
+    ];
     const killed = await take(root, { runtime: { ...runtime, pid: DEAD }, command: "mv" });
     expect(
       await killed.beforeWrite([own, join(root, "gone/.groot-rename-22-2-b.ts.tmp"), ...kept]),

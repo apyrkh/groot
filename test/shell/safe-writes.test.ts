@@ -130,6 +130,61 @@ const NAMES: [what: string, files: Record<string, string>, string, string, strin
     undefined,
   ],
   [
+    "a new name that starts the old one",
+    {
+      "pre.ts":
+        "const userId = 1; // user\nexport const o = { userId };\nexport const { userId: other } = o;\n",
+    },
+    "userId",
+    "user",
+    undefined,
+  ],
+  [
+    "a constant that nothing uses",
+    { "lone.ts": "export const lone1 = 1;\nexport const lone2 = 2;\n" },
+    "lone1",
+    "lone2",
+    "src/lone.ts:2",
+  ],
+  [
+    "a local that nothing uses",
+    {
+      "loc.ts": "export function l() {\n  const loc1 = 1;\n  const loc2 = 2;\n  return loc1;\n}\n",
+    },
+    "loc1",
+    "loc2",
+    "src/loc.ts:3",
+  ],
+  [
+    "an import that nothing uses",
+    {
+      "un1.ts": "export const un1 = 1;\n",
+      "un2.ts": "export const un2 = 2;\n",
+      "un3.ts":
+        'import { un1 } from "./un1";\nimport { un2 } from "./un2";\nexport const s = un1;\n',
+    },
+    "un1",
+    "un2",
+    "src/un3.ts:2",
+  ],
+  [
+    "the type of a value with the new name",
+    { "ty.ts": "export type Ty1 = number;\nexport const Ty2 = 2;\nexport const s: Ty1 = Ty2;\n" },
+    "Ty1",
+    "Ty2",
+    undefined,
+  ],
+  [
+    "a file that had errors at the new name",
+    {
+      "err.ts":
+        'export const err1 = 1;\nexport function f() {\n  const err3: number = "x";\n  return err3;\n}\n',
+    },
+    "err1",
+    "err3",
+    undefined,
+  ],
+  [
     "a re-export that keeps the old name",
     {
       "re1.ts": "export const re1 = 1; // re2\n",

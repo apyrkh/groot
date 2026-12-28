@@ -51,7 +51,7 @@ When SIGINT, SIGTERM or SIGHUP comes during the write, `rename` and `mv` SHALL w
 - **THEN** all files are written, and no temp file or lock is left
 
 ### Requirement: Leftovers of a killed write
-A lock whose process is gone, or that is older than 10 minutes, SHALL NOT block the next command. When that process was killed during its write, the next `rename` or `mv` SHALL remove its temp files and say so, also when the command itself fails: `(an earlier groot <command> was killed during its write: <n> temp files removed; some of its files may be changed and some not, check git diff)`. It SHALL delete only files that groot named as temp files, inside the root.
+A lock whose process is gone, or that is older than 10 minutes, SHALL NOT block the next command. When that process was killed during its write, the next `rename` or `mv` SHALL remove its temp files and say so, also when the command itself fails. A process that ended but that its parent has not collected (a zombie, on Linux) is gone.
 
 #### Scenario: Killed while planning
 - **WHEN** a rename was killed with SIGKILL before its write and the next rename runs
@@ -59,4 +59,11 @@ A lock whose process is gone, or that is older than 10 minutes, SHALL NOT block 
 
 #### Scenario: Killed during the write
 - **WHEN** a rename of `widget` was killed with SIGKILL during its write, and `groot rename widget gizmo` runs next
-- **THEN** no temp file is left, and the note is printed, on stderr when the answer is the error `no symbol named "widget"`
+- **THEN** no temp file is left, and the note `(an earlier groot rename was killed during its write: <n> temp files removed; some of its files may be changed and some not, check git diff)` is printed, on stderr when the answer is the error `no symbol named "widget"`
+
+### Requirement: The lock file is not trusted
+The cleanup SHALL delete only files with a temp name of groot that holds the process id of the lock, in a folder whose real path is inside the root.
+
+#### Scenario: Lock file with other paths
+- **WHEN** the lock of a dead process names a file outside the root, one behind a link that leads outside, a source file, and a temp file of another process
+- **THEN** none of them is deleted

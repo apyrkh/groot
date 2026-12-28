@@ -119,7 +119,8 @@ async function dropMainCopies(
 /**
  * Asks the server which declarations of one name in one file are one symbol: they share their
  * uses (overloads, merged interfaces, a getter and its setter), or they are a type and a value,
- * which have uses of their own but one definition. When the server cannot say, each is its own.
+ * which have uses of their own but one definition. So has a CommonJS export of a function by its
+ * name, where only the export leads to the function. When the server cannot say, each is its own.
  */
 async function groupDeclarations(
   ctx: ToolContext,
@@ -186,14 +187,15 @@ async function groupDeclarations(
       }
       if (halves < 2) continue;
       for (const { match, at } of places) {
-        const { same } = match;
         // A member and its namesake are two symbols, whatever the server shows for them.
-        if (!same || match.member || same.symbol !== same.half) continue;
+        if (!match.same || match.member) continue;
         const defs = await answer("textDocument/definition", at);
-        for (const p of places)
-          if (p.match.same && p.match.same.half > same.half && defs.has(placeOf(p.at)))
-            for (const q of places)
-              if (q.match.same?.half === p.match.same.half) q.match.same.symbol = same.symbol;
+        for (const p of places) {
+          const [a, b] = [match.same.symbol, p.match.same?.symbol];
+          if (b === undefined || a === b || p.match.member || !defs.has(placeOf(p.at))) continue;
+          for (const { match: q } of places)
+            if (q.same?.symbol === a || q.same?.symbol === b) q.same.symbol = Math.min(a, b);
+        }
       }
     } finally {
       await release();

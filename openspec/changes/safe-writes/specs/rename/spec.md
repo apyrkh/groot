@@ -50,11 +50,11 @@ When a source file or a folder of the workspace exists but cannot be read, a rea
 - **THEN** the edits are listed, followed by a note that names the file
 
 ### Requirement: New name already in use
-Before the write, a rename SHALL prove with the language server that no name changes its meaning: every renamed place still means the renamed symbol, and no other place starts to mean it. Otherwise a real rename SHALL be refused: `rename not started, nothing written: "<new>" is already used here, and <n> place(s) would change meaning: <path>:<line>, ...` (at most 5, with a count), with the way on: another name, or `--dry-run`. When the server cannot answer, the rename SHALL be refused too.
+Before the write, a rename SHALL prove with the language server that every renamed place still means the renamed symbol, that no other place starts to mean it, and that no file that had the new name gets a new error at it. Otherwise, or when the server cannot answer, a real rename SHALL be refused. The error SHALL name the places (at most 5, with a count) and the way on: another name, or `--dry-run`.
 
 #### Scenario: A parameter hides the new name
 - **WHEN** `limit` is renamed to `max`, and `clamp(max: number)` returns `Math.min(max, limit)`
-- **THEN** nothing is written, and stderr names the line of `Math.min`
+- **THEN** nothing is written, and stderr starts with `groot: rename not started, nothing written: "max" is already used here, and 1 place would change meaning:` and names the line of `Math.min`
 
 #### Scenario: The new name takes over another use
 - **WHEN** `a` is renamed to `fetch` in a file that calls the global `fetch`
@@ -63,6 +63,14 @@ Before the write, a rename SHALL prove with the language server that no name cha
 #### Scenario: Two declarations in one scope or type
 - **WHEN** a constant, function, import, property or method is renamed to the name of another one in the same scope, type or base class of the workspace
 - **THEN** nothing is written, and stderr names a line of the other one
+
+#### Scenario: Another declaration that nothing uses
+- **WHEN** `const p = 1; const q = 2; return p;` is in a function, and `p` is renamed to `q`
+- **THEN** nothing is written, and stderr names the line of `q`
+
+#### Scenario: The new name starts the old one
+- **WHEN** `userId`, used in `{ userId }`, is renamed to `user`, and `user` is in a comment
+- **THEN** the rename is applied
 
 #### Scenario: The name in an unrelated place
 - **WHEN** the new name is only used in another function, as a property of another object, in a string or in a comment

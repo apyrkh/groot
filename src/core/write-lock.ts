@@ -1,6 +1,6 @@
 import { type Clock, systemClock } from "../lsp/readiness";
 import type { Runtime } from "../runtime";
-import { basename, isInside, join, resolve } from "./paths";
+import { basename, dirname, isInside, join, resolve } from "./paths";
 import { gitDirOf } from "./worktree";
 import { TEMP_NAME } from "./write-files";
 
@@ -74,7 +74,8 @@ function parse(text: string): Held {
     const raw = JSON.parse(text) as Record<string, unknown> | null;
     const { pid, command, temps } = raw ?? {};
     return {
-      ...(typeof pid === "number" ? { pid } : {}),
+      // 0 and negative numbers name process groups, which always look alive.
+      ...(Number.isSafeInteger(pid) && (pid as number) > 0 ? { pid: pid as number } : {}),
       ...(command === "rename" || command === "mv" ? { command } : {}),
       ...(Array.isArray(temps) ? { temps: temps.filter((t) => typeof t === "string") } : {}),
     };
@@ -85,13 +86,18 @@ function parse(text: string): Held {
 
 const reasonOf = (e: unknown) => (e instanceof Error ? e.message : String(e)).split(",")[0] ?? "";
 
-/** Removes the temp files that a killed write named: only names groot gives, inside the root. */
-async function removeTemps(runtime: Runtime, root: string, temps: readonly string[]) {
+/**
+ * Removes the temp files that a killed write named. The lock file is not trusted: only files with
+ * a name that groot gives in the process `pid`, in a folder whose real path is inside the root.
+ */
+async function removeTemps(runtime: Runtime, root: string, { pid, temps = [] }: Held) {
   let removed = 0;
   for (const temp of temps) {
     const path = resolve(root, temp);
-    if (!isInside(path, root) || !TEMP_NAME.test(basename(path))) continue;
-    if (!(await runtime.exists(path))) continue;
+    if (TEMP_NAME.exec(basename(path))?.[1] !== String(pid)) continue;
+    const dir = await runtime.realpath(dirname(path)).catch(() => undefined);
+    if (dir === undefined || !isInside(dir, root)) continue;
+    if (!(await runtime.stat(path))?.isFile) continue;
     await runtime.remove(path).then(
       () => removed++,
       () => {}, // still there: the count says what was removed
@@ -189,7 +195,7 @@ export async function acquireWriteLock(input: LockInput): Promise<LockResult> {
         if (held.temps && held.command)
           leftovers = {
             command: held.command,
-            temps: await removeTemps(runtime, root, held.temps),
+            temps: await removeTemps(runtime, root, held),
           };
         continue;
       }

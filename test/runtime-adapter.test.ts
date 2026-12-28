@@ -1,13 +1,22 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { detectRuntime } from "../src/runtime";
 import { createBunRuntime } from "../src/runtime/bun";
 import { createNodeRuntime, readStdout } from "../src/runtime/node";
+import { waitFor } from "./fake-lsp/helpers";
 
 const rt = detectRuntime();
 const base = realpathSync(mkdtempSync(join(tmpdir(), "groot-rt-")));
@@ -337,6 +346,21 @@ describe("runtime adapter: process info", () => {
     for (const r of [createNodeRuntime(), createBunRuntime()]) {
       expect(Number.isFinite(r.totalMemoryBytes)).toBe(true);
       expect(r.totalMemoryBytes).toBeGreaterThan(0);
+    }
+  });
+
+  const onLinux = test.skipIf(process.platform !== "linux");
+  onLinux("a process that ended but that its parent did not collect is not alive", async () => {
+    // `sleep` takes the place of the shell and never collects the child.
+    const parent = spawn("sh", ["-c", "true & echo $!; exec sleep 30"]);
+    try {
+      const pid = Number(
+        await new Promise<string>((r) => parent.stdout.once("data", (c) => r(`${c}`))),
+      );
+      await waitFor(() => !rt.isAlive(pid), 10_000, "the zombie to count as ended");
+      expect(existsSync(`/proc/${pid}`)).toBe(true);
+    } finally {
+      parent.kill("SIGKILL");
     }
   });
 

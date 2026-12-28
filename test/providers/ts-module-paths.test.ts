@@ -23,6 +23,22 @@ describe("relative module paths in strings", () => {
     expect(leads('x("./m.js")', "/w/src/m.js", "/w/src/m.ts")).toBe("/w/src/m.ts");
   });
 
+  test("JavaScript before the types beside it; the types when there is nothing else", () => {
+    const both = ["/w/src/m.d.ts", "/w/src/m.js"];
+    for (const path of ["./m", "./m.js"]) {
+      expect(leads(`x("${path}")`, ...both)).toBe("/w/src/m.js");
+      expect(leads(`x("${path}")`, "/w/src/m.d.ts")).toBe("/w/src/m.d.ts");
+    }
+    expect(leads('x("./m.mjs")', "/w/src/m.d.mts")).toBe("/w/src/m.d.mts");
+  });
+
+  test("a bare dot is a path in a mock or require call only", () => {
+    for (const call of ["vi.mock", "jest.doMock", "require", "require.resolve", "vi.importActual"])
+      expect(leads(`${call}(".")`, "/w/src/index.ts")).toBe("/w/src/index.ts");
+    expect(leads("jest.mock('..')", "/w/index.ts")).toBe("/w/index.ts");
+    expect(tsRelativePaths('a.split("."); join("..")', "/w/src/a.ts")).toEqual([]);
+  });
+
   test("another file, another folder, a package, no string", () => {
     expect(leads('x("./math2")', "/w/src/math.ts")).toBeUndefined();
     expect(leads('x("./sub/math")', "/w/src/math.ts")).toBeUndefined();

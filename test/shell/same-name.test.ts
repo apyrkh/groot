@@ -43,6 +43,11 @@ export const alone: Alone = "y";
   "src/twice.ts": `export type Twice = { t: number };
 export const Twice = { t: 1 };
 `,
+  "src/cjs.js": `exports.save = save;
+function save() { return load(1); }
+function load() { return 1; }
+module.exports.load = load;
+`,
   "src/other.ts": `export const Twice = 3;
 `,
   "src/page.ts": `import { Dual, User } from "./user";
@@ -149,6 +154,24 @@ src/page.ts
       expect(impl.code).toBe(0);
       expect(impl.stdout).toStartWith("Dual → src/user.ts:4:18\nDual: 1 implementation\n");
       expect(impl.stdout).toContain("\n\nDual → src/user.ts:7:14\nDual: 1 implementation\n");
+    });
+
+    test("a CommonJS export of a function by its name: one match, in any order", async () => {
+      for (const [name, edits] of [
+        ["save", 2],
+        ["load", 3],
+      ] as const) {
+        const def = await p.sh("def", name, "--no-body");
+        expect(def).toMatchObject({ code: 0, stderr: "" });
+        expect(def.stdout).toContain(`function ${name}()`);
+        const refs = await p.sh("refs", name);
+        expect(refs.code).toBe(0);
+        expect(refs.stdout.match(new RegExp(`^${name} → `, "gm"))).toHaveLength(2);
+        const dry = await p.sh("rename", name, `${name}All`, "--dry-run");
+        expect(dry.stdout).toStartWith(
+          `Would rename ${name} → ${name}All: ${edits} edits in 1 file`,
+        );
+      }
     });
 
     test("a type and a value: def prints both, rename renames both with all uses", async () => {

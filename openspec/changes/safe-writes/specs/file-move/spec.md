@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Relative paths in strings
-After the edit is planned, `mv` SHALL also look for strings that start with `./` or `../` and lead to the moved file from the file they are in, by the module path rules of the language (no extension, `.js` for `.ts`, a folder for its `index` file). Each line with such a string that the edit does not change SHALL be in the list `text mentions not updated`, once. groot SHALL NOT edit it.
+After the edit is planned, `mv` SHALL also look for strings that start with `./` or `../` (`"."` and `".."` only as the argument of a mock or `require` call) and lead to the moved file from the file they are in, by the module path rules of the language. Each line with such a string that the edit does not change SHALL be in the list `text mentions not updated`, once. groot SHALL NOT edit it.
 
 #### Scenario: Mock of the moved file
 - **WHEN** `src/util/math.test.ts` imports `./math` and has `vi.mock("./math")`, `jest.mock("./math.js")` and `require.resolve("./math")`, and `src/util/math.ts` moves to `src/lib/math.ts`
@@ -11,6 +11,14 @@ After the edit is planned, `mv` SHALL also look for strings that start with `./`
 
 #### Scenario: Index file
 - **WHEN** `src/util/index.ts` moves to `src/lib/index.ts` and `src/app.test.ts` has `vi.mock("./util")`
+- **THEN** the output lists that line
+
+#### Scenario: Index file of the same folder
+- **WHEN** `src/lib/index.ts` moves and `src/lib/a.test.ts` has `vi.mock(".")` and `"a.b".split(".")`
+- **THEN** the output lists the first line only
+
+#### Scenario: Types beside the moved file
+- **WHEN** `src/math.js` moves, `src/math.d.ts` is beside it, and `src/u.test.ts` has `vi.mock("./math.js")`
 - **THEN** the output lists that line
 
 #### Scenario: Same string for another file

@@ -1,3 +1,4 @@
+import { wordRegex } from "../core/dependents";
 import { splitLines } from "../core/position";
 import type { ToolContext } from "../core/tool-core";
 import { type Located as Edit, type LspPos, lineStarts, positionAt } from "../core/workspace-edit";
@@ -39,6 +40,8 @@ function lastAt(starts: readonly number[], offset: number): number {
 function offsets(file: EditedFile, newName: string) {
   const oldLines = lineStarts(file.before);
   const newLines = lineStarts(file.after);
+  // The new name can be a part of the old one: `userId: user`.
+  const nameWord = wordRegex(newName);
   const starts = file.edits.map((e) => e.start);
   const newStarts: number[] = [];
   let shift = 0;
@@ -47,6 +50,8 @@ function offsets(file: EditedFile, newName: string) {
     shift += e.newText.length - (e.end - e.start);
   }
   const offsetIn = (lines: readonly number[], p: LspPos) => (lines[p.line] ?? 0) + p.character;
+  const textAt = (range: Pick<Ref, "start" | "end">) =>
+    file.after.slice(offsetIn(newLines, range.start), offsetIn(newLines, range.end));
   return {
     /** Where a place of the old text is in the new one; an edited place: its new name. */
     moved(p: LspPos): LspPos {
@@ -56,7 +61,7 @@ function offsets(file: EditedFile, newName: string) {
       if (!edit) return p;
       const from = newStarts[i] as number;
       // `new as old` starts with the new name, `old: new` ends with it.
-      const inEdit = edit.newText.startsWith(newName) ? 0 : edit.newText.lastIndexOf(newName);
+      const inEdit = edit.newText.search(nameWord);
       return positionAt(
         newLines,
         offset === edit.start
@@ -64,6 +69,8 @@ function offsets(file: EditedFile, newName: string) {
           : offset - edit.end + from + edit.newText.length,
       );
     },
+    /** True when the file had the new name before the edit. */
+    hadName: file.before.search(nameWord) >= 0,
     /** True for a place that the edit itself wrote (also the old name in `new as old`). */
     written(p: LspPos): boolean {
       const offset = offsetIn(newLines, p);
@@ -71,8 +78,9 @@ function offsets(file: EditedFile, newName: string) {
       const edit = file.edits[i];
       return edit !== undefined && offset < (newStarts[i] as number) + edit.newText.length;
     },
-    textAt: (ref: Ref) =>
-      file.after.slice(offsetIn(newLines, ref.start), offsetIn(newLines, ref.end)),
+    textAt,
+    /** True for a range of the new text that is the new name. */
+    isName: (range: Pick<Ref, "start" | "end">) => textAt(range) === newName,
   };
 }
 
@@ -93,10 +101,40 @@ function linesOf(refs: readonly Ref[]): { path: string; line: number }[] {
 }
 
 /**
+ * The places where an edited file has an error at the new name that it did not have before: two
+ * declarations of one name in a scope, which share no use. `show` gives the server other texts.
+ */
+async function newErrors(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  files: readonly EditedFile[],
+  maps: ReadonlyMap<string, ReturnType<typeof offsets>>,
+  show: (texts: ReadonlyMap<string, string>) => void,
+): Promise<Ref[]> {
+  const errorsIn = async (path: string) =>
+    (await handle.diagnostics(path, ctx.signal)).items.filter((d) => (d.severity ?? 1) === 1);
+  const out: Ref[] = [];
+  for (const { path, before } of files) {
+    const map = maps.get(path);
+    if (!map?.hadName) continue;
+    const errors = (await errorsIn(path)).filter((d) => map.isName(d.range));
+    if (errors.length === 0) continue;
+    show(new Map([[path, before]]));
+    const old = new Set(
+      (await errorsIn(path)).map((d) => `${keyOf(path, map.moved(d.range.start))} ${d.code}`),
+    );
+    for (const { range, code } of errors)
+      if (!old.has(`${keyOf(path, range.start)} ${code}`)) out.push({ path, ...range });
+  }
+  return out;
+}
+
+/**
  * The places whose meaning a rename would change, by path and line: a renamed place that no
  * longer means the renamed symbol, or another use of the new name that starts to mean it. The
  * server gets the edited texts without a write, and its references before and after must be the
- * same places. Undefined when the server gives no answer to compare.
+ * same places. Then it must see no new error at the new name (two declarations that clash, but
+ * share no use). Undefined when the server gives no answer to compare.
  *
  * `declarations`: every place where the symbol is declared (a type and a value of one name have
  * references of their own).
@@ -160,6 +198,7 @@ export async function changedMeanings(
         const text = map ? map.textAt(ref) : await textIn(ctx, ref);
         if (text.includes(newName)) changed.push(ref);
       }
+      if (changed.length === 0) changed.push(...(await newErrors(ctx, handle, files, maps, show)));
       return linesOf(changed);
     });
   } catch (e) {

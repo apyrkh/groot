@@ -20,8 +20,8 @@ export type WriteResult = { ok: true } | { ok: false; error: string };
 const BOM = "﻿";
 const full = (text: string, bom: boolean) => (bom ? BOM + text : text);
 
-/** The names `writeAll` gives its temp files, next to the files they replace. */
-export const TEMP_NAME = /^\.groot-rename-\d+-\d+-.+\.tmp$/;
+/** The names `writeAll` gives its temp files, next to the files they replace, with the process id. */
+export const TEMP_NAME = /^\.groot-rename-(\d+)-\d+-.+\.tmp$/;
 
 const utf8 = new TextEncoder();
 let counter = 0;

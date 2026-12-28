@@ -1,6 +1,6 @@
 import { spawn as cpSpawn } from "node:child_process";
 import { Console } from "node:console";
-import { constants, statSync } from "node:fs";
+import { constants, readFileSync, statSync } from "node:fs";
 import {
   access,
   chmod,
@@ -293,6 +293,20 @@ async function processTreeRss(pids: readonly number[]): Promise<Map<number, numb
 /** The signals that ask a command to stop, with the exit code of a process they end. */
 const SIGNAL_EXITS = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
 
+/**
+ * True for a process that ended but that its parent has not collected: it still takes signals.
+ * Linux only, where a container without an init process keeps such ones for good.
+ */
+function isZombie(pid: number): boolean {
+  if (process.platform !== "linux") return false;
+  try {
+    // `<pid> (<name>) <state> …`; the name may hold any character.
+    return /^ Z/.test(readFileSync(`/proc/${pid}/stat`, "utf8").replace(/^.*\)/s, ""));
+  } catch {
+    return false; // ended meanwhile: the next look finds it gone
+  }
+}
+
 let stderrGuarded = false;
 
 export function createNodeRuntime(): Runtime {
@@ -424,7 +438,7 @@ export function createNodeRuntime(): Runtime {
     isAlive: (pid) => {
       try {
         process.kill(pid, 0);
-        return true;
+        return !isZombie(pid);
       } catch (e) {
         return (e as NodeJS.ErrnoException).code === "EPERM";
       }
