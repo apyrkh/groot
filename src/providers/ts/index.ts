@@ -7,7 +7,7 @@ import {
   tsNamelessImplementations,
   tsOnlyHoldsType,
 } from "./implementations";
-import { extensionOf, LANGUAGE_IDS } from "./language";
+import { extensionOf, isTestPath, LANGUAGE_IDS } from "./language";
 import { tsRelativePaths } from "./module-paths";
 import { tsExportedAs, tsModuleUses } from "./other-names";
 import { tsImportLine, tsInterfaceHead, tsOutlineLabel, tsOutlineLocal } from "./outline";
@@ -25,15 +25,10 @@ const RESERVED = new Set(
   ),
 );
 
-const SPEC_FILE = /\.(test|spec)\.[^/]+$/;
-const SPEC_DIR = /(^|\/)(test|tests|__tests__)\//;
 /** A declaration that starts with `export` (`export class`, `export default function`, ...). */
 const EXPORTED = /^\s*export\s/;
 /** Tool configs (`vite.config.ts`, `.eslintrc.cjs`) and declaration files. */
 const AUXILIARY_FILE = /(?:^|\/)(?:[^/]*\.config\.[^/.]+|\.[^/]+|[^/]*\.d\.[cm]?ts)$/;
-
-/** A test file by its path from the root: `*.test.*`, `*.spec.*`, or under a test folder. */
-const isTestPath = (relPath: string) => SPEC_FILE.test(relPath) || SPEC_DIR.test(relPath);
 
 /** The nearest directory of `relPath` that holds a project marker ("" is the root). */
 function projectDirOf(relPath: string, isProjectDir: (relDir: string) => boolean): string {
@@ -47,7 +42,7 @@ function projectDirOf(relPath: string, isProjectDir: (relDir: string) => boolean
 /** A spec file of the project in `dir`: `*.test.*`, `*.spec.*`, or under a test folder. */
 function isSpec(relPath: string, dir: string): boolean {
   const rel = dir === "" ? relPath : relPath.slice(dir.length + 1);
-  return SPEC_FILE.test(rel) || SPEC_DIR.test(rel);
+  return isTestPath(rel);
 }
 
 export { extensionOf } from "./language";

@@ -26,6 +26,10 @@ export interface ProjectConfig {
   baseUrl?: string;
   /** `compilerOptions.paths`: each key with its targets as root-relative paths. */
   paths: { key: string; target: string }[];
+  /** `compilerOptions.types`, when it is set; a relative one is relative to `dir`. */
+  types?: { dir: string; names: string[] };
+  /** Root-relative folders of `typeRoots`. */
+  typeRoots: string[];
   /** Root-relative paths of the configs it links in `references`. */
   refs: string[];
   /** True when the file, or one it extends, could not be read: a missing setting is then not known. */
@@ -149,6 +153,8 @@ export function configReader(runtime: Runtime, root: string) {
           : resolveIn(base, t);
         if (target !== undefined) paths.push({ key, target });
       }
+    const types = options.get("types");
+    const typeRoots = options.get("typeRoots");
     const found: ProjectConfig = {
       path,
       dir,
@@ -159,6 +165,15 @@ export function configReader(runtime: Runtime, root: string) {
       ),
       ...(baseUrl === undefined ? {} : { baseUrl }),
       paths,
+      ...(Array.isArray(types?.value)
+        ? { types: { dir: types.dir, names: stringList(types.value) } }
+        : {}),
+      typeRoots: stringList(typeRoots?.value).flatMap((r) => {
+        const at = CONFIG_DIR.test(r)
+          ? resolveIn(dir, r.replace(CONFIG_DIR, ""))
+          : resolveIn(typeRoots?.dir ?? dir, r);
+        return at === undefined ? [] : [at];
+      }),
       refs,
       unclear,
     };

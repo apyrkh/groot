@@ -1,12 +1,14 @@
 import type { ArgSpec } from "../core/args";
 import { fileArg } from "../core/args";
 import { type DependentsResult, escapeRegExp } from "../core/dependents";
+import type { Gaps } from "../core/gaps";
 import type { EditRange, Mention, MentionPattern } from "../core/mentions";
 import {
   gapNotes,
   filesUnreadRefusal,
   loadingRefusal,
   notScannedNote,
+  partlyRefusal,
   unsearchedRefusal,
 } from "../core/notes";
 import { basename, dirname, extname, isInside, resolve } from "../core/paths";
@@ -22,6 +24,7 @@ import {
 import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
+import type { ModuleUses } from "../providers/types";
 import { writtenMeanwhile } from "./common";
 import { formatMove } from "./format/move-file";
 import { plural, type RenameFile } from "./format/rename";
@@ -230,11 +233,10 @@ export const moveFileTool: ToolSpec = {
 
     let warmingMs = server.warmingMs;
     let deps: DependentsResult | undefined;
-    let names: readonly string[] = [];
+    let module: ModuleUses | undefined;
     const name = stem(from);
     if (warmingMs === undefined) {
-      const module = await ctx.moduleUses(handle, from);
-      names = module?.names ?? [];
+      module = await ctx.moduleUses(handle, from);
       const uses = { names: [name], modules: module ? [module] : [] };
       // One step opens at most `LOAD.dependentFiles` projects; a move must not stop for that, so go
       // on while each round opens files. The open-file limit ends it (a round then opens nothing);
@@ -272,7 +274,7 @@ export const moveFileTool: ToolSpec = {
         dryRun,
         deps,
         warmingMs,
-        names,
+        module,
       });
       if (result.isError) await undoDirs();
       return result;
@@ -328,8 +330,7 @@ interface MoveRun {
   dryRun: boolean;
   deps: DependentsResult | undefined;
   warmingMs: number | undefined;
-  /** See `ModuleUses.names`. */
-  names: readonly string[];
+  module: ModuleUses | undefined;
 }
 
 async function planAndWrite(
@@ -398,6 +399,8 @@ async function planAndWrite(
   const writes: FileWrite[] = [];
   const listed: RenameFile[] = [];
   const ranges = new Map<string, EditRange[]>();
+  /** How many edits of a file change a path that is not relative. */
+  const aliasEdits = new Map<string, number>();
   for (const f of files) {
     const rel = displayPath(base, f.path);
     let snap = handle.snapshot(f.path);
@@ -421,6 +424,11 @@ async function planAndWrite(
         `move aborted, nothing written: the edit does not fit ${rel} (changed on disk? run the command again)`,
       );
     }
+    const old = snap.text;
+    aliasEdits.set(
+      f.path,
+      located.filter((e) => !/^["'`]?\./.test(old.slice(e.start, e.start + 2))).length,
+    );
     writes.push({
       path: f.path,
       oldText: snap.text,
@@ -447,7 +455,7 @@ async function planAndWrite(
     .map((l) => ({ ...l, path: `${root}/${l.path}` }))
     .filter((l) => !ranges.get(l.path)?.some((r) => r.start.line === l.line));
   // A name that a config line gives stays right when that line, which is listed, is changed.
-  const names = inConfigs.length > 0 ? [] : run.names;
+  const names = inConfigs.length > 0 ? [] : (run.module?.names ?? []);
   const pattern = mentionPattern(root, from, to, extensions, names);
   // On a pure move no server edits the files it does not read, so their imports from inside the
   // old folder (`./math`) count too: those files are searched as `near` searches.
@@ -475,15 +483,13 @@ async function planAndWrite(
   if (found.failed.length > 0 && !dryRun)
     return err(filesUnreadRefusal("move", shown(found.failed), stem(from)));
   if (found.tooLarge.length > 0) notes.push(notScannedNote(shown(found.tooLarge)));
-  const gaps = {
+  const gaps: Gaps = {
     ...(await ctx.fileGaps(handle, stem(from))),
     unread: found.failed,
     unsearched: run.deps?.unsearched ?? [],
     lost: [],
     warmingMs: run.warmingMs,
   };
-  notes.push(...gapNotes(gaps, (p) => displayPath(base, p)));
-
   // No edit while other files still name the old path: the server may be blind to those files.
   // Writing would leave them broken, so stop.
   // The moved file's own lines (its exports, comments) do not count: they move with it.
@@ -492,6 +498,15 @@ async function planAndWrite(
   const elsewhere = mentions.lines.filter(
     (m) => m.path !== from && m.path !== to && old.test(m.text) && (!near || near.keep(m)),
   );
+  gaps.partly = (run.deps?.partly ?? []).filter(({ path }) => {
+    const file = `${root}/${path}`;
+    // A relative path needs no config: the server has it.
+    const text = handle.snapshot(file)?.text.replace(/(["'`])\.[^"'`\n]*\1/g, "");
+    return (run.module?.(text ?? "", file) ?? 0) > (aliasEdits.get(file) ?? 0);
+  });
+  if (gaps.partly.length > 0 && !dryRun)
+    return err(partlyRefusal("move", gaps.partly, stem(from), (p) => displayPath(base, p)));
+  notes.push(...gapNotes(gaps, (p) => displayPath(base, p)));
   if (!dryRun && noEdits && elsewhere.length > 0) {
     const files = new Set(elsewhere.map((m) => m.path)).size;
     const lines = formatMove({

@@ -1,5 +1,6 @@
 import type { ArgSpec } from "../core/args";
 import type { DependentsResult } from "../core/dependents";
+import { partlyLeft } from "../core/gaps";
 import type { LeftOut } from "../core/ignored";
 import {
   gapNotes,
@@ -10,9 +11,10 @@ import {
   nameInUseNote,
   nameInUseRefusal,
   notScannedNote,
+  partlyRefusal,
   unsearchedRefusal,
 } from "../core/notes";
-import { isInside, resolve } from "../core/paths";
+import { isInside, relative, resolve } from "../core/paths";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
   applyEdits,
@@ -165,6 +167,12 @@ export const renameTool: ToolSpec = {
     if ("error" in read) return err(read.error);
     const sides = await rightSides(ctx, handle, target.declarations, read.edited, oldName, newName);
     const planned = plan(sides, read.snaps, oldName, newName, !dryRun);
+    const partly = partlyLeft(
+      deps?.partly,
+      planned.files.flatMap((f) => f.positions.map(() => relative(handle.root, f.path))),
+    );
+    if (partly.length > 0 && !dryRun)
+      return err(partlyRefusal("rename", partly, oldName, (p) => displayPath(base, p)));
 
     // On the text before the write, so the edit positions match.
     const mentions = await ctx.findMentions(
@@ -224,6 +232,7 @@ export const renameTool: ToolSpec = {
           ...files,
           unread: mentions.failed,
           unsearched: deps?.unsearched ?? [],
+          partly,
           lost: [],
           warmingMs,
         },

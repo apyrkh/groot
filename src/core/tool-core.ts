@@ -371,6 +371,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     const watch = (handle: ServerHandle) => {
       if (!switches.has(handle)) switches.set(handle, handle.switches);
     };
+    const switched = () => [...switches].some(([handle, before]) => handle.switches > before);
     /**
      * One git listing per root and call, and one scan of each kind: the scans of one call (each
      * provider, the dependents, the mentions) all run before any write, so they share them.
@@ -439,6 +440,8 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         status: () => status(opts.root),
         async uncancellable(phase) {
           if (signal.aborted) throw new CancelledError();
+          // The plan mixes answers of two engines: `attempt` drops it and runs the tool again.
+          if (switched()) throw new Error("the language server was switched before the write");
           shielded++;
           writing = true;
           try {
@@ -594,8 +597,10 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         );
         // Looked at after a success too: a tool may drop the error of a request. Not only the
         // request is sent again: positions and loaded projects belong to the old server.
-        const switched = [...switches].some(([handle, before]) => handle.switches > before);
-        if (switched && !writing && !signal.aborted) return tool.run(ctx, checked.value);
+        if (switched() && !writing && !signal.aborted) {
+          switches.clear();
+          return tool.run(ctx, checked.value);
+        }
         if ("error" in first) throw first.error;
         return first.result;
       };

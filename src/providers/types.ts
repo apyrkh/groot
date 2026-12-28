@@ -65,6 +65,15 @@ export interface DiagnosticsPullInput {
   uri: string;
 }
 
+/** What `EngineSetup.beforeOpen` gets. */
+export interface BeforeOpenInput {
+  /**
+   * Opens a document that is not on the disk with this text, or shows a file that is with another
+   * text; again with a new text changes it. groot never opens the file itself.
+   */
+  show(path: string, languageId: string, text: string): void;
+}
+
 /** Everything the lifecycle code needs to start one server. */
 export interface EngineSetup {
   command: string;
@@ -78,6 +87,21 @@ export interface EngineSetup {
    * push diagnostics cannot say "done" (no version, no message for a clean file).
    */
   pullDiagnostics?(input: DiagnosticsPullInput): Promise<LspDiagnostic[]>;
+  /**
+   * Prepares the server for a file, before the file is opened (each time it is synced, so do the
+   * work once): the documents that the server needs beside it.
+   */
+  beforeOpen?(path: string, io: BeforeOpenInput): Promise<void>;
+  /**
+   * True for an isolated file that the server read with the project of another file since
+   * `beforeOpen` of that one: it need not be open to be searched. False when not sure.
+   */
+  readBeside?(path: string): Promise<boolean>;
+  /**
+   * The config whose settings the server does not have for an open file with this text, when an
+   * import of the file needs them: names that come through it are not found there.
+   */
+  partlyRead?(path: string, text: string): Promise<string | undefined>;
   /**
    * Runs before the diagnostics of a file are read. A result means the engine cannot check the
    * file in the project it belongs to: the file then gets no diagnostics, only that reason

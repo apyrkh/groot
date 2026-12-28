@@ -1,5 +1,6 @@
 import { dirname } from "../../core/paths";
 import type { LspDiagnostic } from "../../lsp/diagnostics";
+import { getSection } from "../config-files";
 import type {
   DiagnosticsPullInput,
   Engine,
@@ -10,7 +11,8 @@ import type {
 import { configGuard } from "./config-guard";
 import { samePathRewrite } from "./move-edits";
 import { NAVTO_MAX_RESULTS, tsserverWorkspaceSymbols, vtslsWorkspaceSymbols } from "./navto";
-import { tsgoTestConfigCheck, tsserverTestProjects } from "./test-project";
+import { linkedTestProjects, outsideFiles } from "./outside-files";
+import { tsserverTestProjects } from "./test-project";
 import {
   majorOf,
   pickTypeScript,
@@ -128,17 +130,6 @@ async function bundledScript(
   }
 }
 
-/** Reads `a.b.c` from a nested settings object. */
-function getSection(settings: Record<string, unknown>, section: string | undefined): unknown {
-  if (section === undefined) return settings;
-  let cur: unknown = settings;
-  for (const part of section.split(".")) {
-    if (typeof cur !== "object" || cur === null || !(part in cur)) return null;
-    cur = (cur as Record<string, unknown>)[part];
-  }
-  return cur;
-}
-
 interface TsDiagnostic {
   start: { line: number; offset: number };
   end: { line: number; offset: number };
@@ -192,13 +183,14 @@ async function tsserverDiagnostics(
   return out;
 }
 
-/** Diagnostics straight from tsserver, a test-config file in its own project (see test-project). */
-function tsserverPull(
+/** The projects of test configs in tsserver, and diagnostics straight from it (see test-project). */
+function tsserverTests(
   ctx: EngineContext,
   tsserverPath: string,
-): Pick<EngineSetup, "pullDiagnostics" | "diagnosticsCheck"> {
+): Pick<EngineSetup, "beforeOpen" | "partlyRead" | "pullDiagnostics" | "diagnosticsCheck"> {
   const tests = tsserverTestProjects(ctx, tsserverPath);
   return {
+    ...outsideFiles(ctx),
     diagnosticsCheck: (input) => tests.check(input),
     pullDiagnostics: (input) => tsserverDiagnostics(input, tests.projectOf(input.path)),
   };
@@ -223,13 +215,15 @@ function tsLs(override: string | undefined): Engine {
         args: [...bin.prefix, "--stdio"],
         initializationOptions: {
           hostInfo: "groot",
+          // No `npm install` of types in the background: see TSGO_SETTINGS.
+          disableAutomaticTypingAcquisition: true,
           tsserver: { path: ts.tsserverPath },
           // Keeps `{ x }` shorthand and re-export names valid on rename (`{ x: y }`).
           // rename starts at the declaration, so imports are renamed, not aliased.
           preferences: { providePrefixAndSuffixTextForRename: true },
         },
         configuration: () => null,
-        ...tsserverPull(ctx, ts.tsserverPath),
+        ...tsserverTests(ctx, ts.tsserverPath),
         // tsserver answers implementations from the declaring project only.
         implementationFromUseSites: true,
         callHierarchyPerProject: true,
@@ -265,14 +259,18 @@ function vtsls(override: string | undefined): Engine {
       const tsdk = ts.tsserverPath.replace(/\/tsserver\.js$/, "");
       const settings = {
         vtsls: { autoUseWorkspaceTsdk: false, typescript: { globalTsdk: tsdk } },
-        typescript: { tsdk, preferences: { useAliasesForRenames: true } },
+        typescript: {
+          tsdk,
+          preferences: { useAliasesForRenames: true },
+          disableAutomaticTypeAcquisition: true,
+        },
         javascript: {},
       };
       return {
         command: bin.command,
         args: [...bin.prefix, "--stdio"],
         configuration: (section) => getSection(settings, section),
-        ...tsserverPull(ctx, ts.tsserverPath),
+        ...tsserverTests(ctx, ts.tsserverPath),
         implementationFromUseSites: true,
         callHierarchyPerProject: true,
         // navto searches the loaded projects only; vtsls asks it for all of them (checked
@@ -422,9 +420,9 @@ function tsgo(override: string | undefined): Engine {
         checkStart: guard.checkStart,
         command: bin.command,
         args: [...bin.prefix, "--lsp", "--stdio"],
-        configuration: () => null,
+        configuration: (section) => getSection(TSGO_SETTINGS, section),
         readiness: "pull-diagnostics",
-        diagnosticsCheck: (input) => tsgoTestConfigCheck(ctx, input),
+        ...outsideFiles(ctx, linkedTestProjects(ctx)),
         unrelatedMoveEdit: samePathRewrite,
         // tsgo searches the projects it has loaded: those of open files and, from a root
         // tsconfig, the ones it references (checked with tsgo 7.1.2). Which ones is not told.
@@ -435,6 +433,15 @@ function tsgo(override: string | undefined): Engine {
     },
   };
 }
+
+/**
+ * No automatic type acquisition. For a file outside every config the server runs `npm install`
+ * of `@types` packages in the background and takes them in when they are there, so the same
+ * question gets another answer a moment later. `outsideFiles` gives it the installed types.
+ */
+const TSGO_SETTINGS = {
+  "js/ts": { tsserver: { automaticTypeAcquisition: { enabled: false } } },
+};
 
 /** Most matches one `workspace/symbol` answer of tsgo holds. */
 const TSGO_WORKSPACE_SYMBOL_CAP = 256;

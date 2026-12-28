@@ -1,5 +1,5 @@
 // `groot check` on a test file that only a sibling test config owns: checked in that config's
-// project on typescript-language-server, "not checked" on tsgo, never the false errors.
+// project, never with the false errors of a project without its types.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
@@ -87,13 +87,25 @@ describe("test file of a test config that tsc cannot read (typescript-language-s
   });
 });
 
+describe("a tsconfig.json that groot cannot extend, on TypeScript 7 (tsgo)", () => {
+  const fx = copyFixture("test-config", { git: true, ts7: true });
+  afterAll(() => fx.cleanup());
+
+  test("not checked, with the config named", () => {
+    appendFileSync(join(fx.dir, "tsconfig.json"), "// end }\n");
+    expect(runIn(fx.dir, "check", "src/lib.ts", "test/a.test.ts").out).toBe(
+      "test/a.test.ts — not checked\n(it belongs to tsconfig.test.json, which groot could not load; run the project's own check for that config)\nclean: src/lib.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
+    );
+  });
+});
+
 describe("test file of a test config on TypeScript 7 (tsgo)", () => {
   const fx = copyFixture("test-config", { git: true, ts7: true });
   afterAll(() => fx.cleanup());
 
-  test("not checked, with the config named; the source file is checked", () => {
+  test("no false errors, and the source file is checked", () => {
     expect(runIn(fx.dir, "check", "src/lib.ts", "test/a.test.ts")).toEqual({
-      out: "test/a.test.ts — not checked\n(it belongs to tsconfig.test.json, which tsgo cannot load; run the project's own check for that config)\nclean: src/lib.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
+      out: "clean: src/lib.ts, test/a.test.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
       err: "",
       code: 0,
     });

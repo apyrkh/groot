@@ -90,6 +90,19 @@ export function loadingRefusal(op: "rename" | "move", elapsedMs: number): string
   return `${op} not started, nothing written: the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s, so the edit could be incomplete. Use --dry-run for the edits known now`;
 }
 
+type Partly = NonNullable<Gaps["partly"]>;
+const notLoaded = (partly: Partly, shown: (path: string) => string) =>
+  `the language server did not load ${shown(partly[0]?.config ?? "")}, whose \`paths\` or \`baseUrl\` are used in ${someOf(partly.map((f) => shown(f.path)))}`;
+
+/** A rename or move refused because files import through settings that the server does not have. */
+export const partlyRefusal = (
+  op: "rename" | "move",
+  partly: Partly,
+  name: string,
+  shown: (path: string) => string,
+) =>
+  `${op} not started, nothing written: ${notLoaded(partly, shown)}, so uses of "${name}" there may be missed. Use --dry-run for the edits known now and change the rest by hand`;
+
 const unread = (paths: readonly string[], name: string) =>
   `${plural(paths.length, "file")} could not be read and may use "${name}": ${someOf(paths)}`;
 
@@ -106,8 +119,9 @@ export const firstOf = (items: readonly string[], max: number) =>
  * turns a path of the record into the printed one.
  */
 export function gapNotes(gaps: Gaps, shown: (path: string) => string): string[] {
-  const { unsearched, walkCapped, unread, unknown, lost, warmingMs } = gaps;
+  const { unsearched, partly = [], walkCapped, unread, unknown, lost, warmingMs } = gaps;
   const out = unsearchedNotes(unsearched.map((f) => ({ ...f, path: shown(f.path) })));
+  if (partly.length > 0) out.push(`(${notLoaded(partly, shown)}; uses there may be missing)`);
   if (walkCapped)
     out.push(
       `(the scan stopped after ${MAX_WALKED_FILES.toLocaleString("en-US")} files; uses in the rest may be missing)`,

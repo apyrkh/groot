@@ -1,8 +1,8 @@
 import type { ArgSpec } from "../core/args";
 import { type DependentsResult, escapeRegExp, type Uses } from "../core/dependents";
-import type { FileGaps, Gaps, LostRequest } from "../core/gaps";
+import { type FileGaps, type Gaps, type LostRequest, partlyLeft } from "../core/gaps";
 import type { UnreadMentions } from "../core/mentions";
-import { isInside } from "../core/paths";
+import { isInside, relative } from "../core/paths";
 import { splitLines } from "../core/position";
 import type { ToolContext } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
@@ -192,11 +192,15 @@ export class UsingProjects {
     return found;
   }
 
-  /** The record of what an answer may miss. */
-  async gaps(lost: Iterable<LostRequest>): Promise<Gaps> {
+  /** The record of what an answer with these places may miss. */
+  async gaps(lost: Iterable<LostRequest>, places: readonly Place[]): Promise<Gaps> {
     return {
       ...(await this.files),
       unsearched: this.last?.unsearched ?? [],
+      partly: partlyLeft(
+        this.last?.partly,
+        places.map((p) => relative(this.handle.root, p.path)),
+      ),
       lost: [...lost],
       warmingMs: this.warmingMs,
     };
@@ -292,7 +296,7 @@ export async function searchReferences(
     if (!(await projects.load())) break;
     cur = await askStable(ask, (a) => a.places.length);
   }
-  const gaps = await projects.gaps(lost);
+  const gaps = await projects.gaps(lost, [...cur.places, ...cur.defs]);
 
   let unread = symbol === "" ? undefined : await ctx.unreadMentions(handle, symbol);
   // A local cannot be used by a file no server reads: no note for it. Checked only when there

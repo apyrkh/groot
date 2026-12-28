@@ -39,6 +39,8 @@ export interface DependentsResult {
    * load them all.
    */
   tooMany: boolean;
+  /** Open isolated files that use the name and that the server cannot read in full, with the config it lacks. */
+  partly: readonly (UnsearchedFile & { config: string })[];
   /** Time spent in the extra readiness wait, 0 when nothing was opened. */
   ms: number;
   /** False when that wait hit the readiness cap. */
@@ -454,11 +456,10 @@ export async function openDependents(
   const projectFiles = Math.min(before, handle.openPaths().length - openSolo.length);
   const room = Math.max(0, handle.maxDocs - OPEN_MARGIN - keep.length - projectFiles);
   const cap = everyFileIsolated(candidates, solo) ? room : maxFiles - before;
-  const chosen = ordered.slice(0, Math.max(0, Math.min(cap, room)));
-  const tooMany = keep.length + all.length + OPEN_MARGIN > handle.maxDocs;
+  const most = Math.max(0, Math.min(cap, room));
 
   const gone = new Set<string>();
-  if (chosen.length > 0) {
+  if (ordered.length > 0 && most > 0) {
     for (const { rel } of keep) {
       try {
         await handle.open(join(root, rel));
@@ -470,7 +471,21 @@ export async function openDependents(
     }
   }
   let opened = 0;
-  for (const { rel } of chosen) {
+  const chosen: typeof ordered = [];
+  const left: typeof ordered = [];
+  const beside = new Set<string>();
+  for (const pick of ordered) {
+    const { rel } = pick;
+    // An engine may read an isolated file with the project of one opened before.
+    if (solo(rel) && (await handle.readBeside(join(root, rel)))) {
+      beside.add(rel);
+      continue;
+    }
+    if (chosen.length >= most) {
+      left.push(pick);
+      continue;
+    }
+    chosen.push(pick);
     try {
       await handle.open(join(root, rel));
       opened++;
@@ -483,14 +498,20 @@ export async function openDependents(
   const lost = [...keep, ...chosen.filter((p) => solo(p.rel))].filter(
     (f) => !gone.has(f.rel) && !handle.isOpen(join(root, f.rel)),
   );
-  const unsearched = [...ordered.slice(chosen.length), ...lost].map(({ path, mentions }) => ({
+  const tooMany = keep.length + chosen.length + left.length + OPEN_MARGIN > handle.maxDocs;
+  const unsearched = [...left, ...lost].map(({ path, mentions }) => ({
     path,
     mentions,
   }));
   const capped = unsearched.length > 0 || walkCapped;
-  const loaded = new Set(chosen.map((c) => keyOf(c.rel)));
+  const loaded = new Set([...chosen.map((c) => c.rel), ...beside].map(keyOf));
   const allLoaded = lost.length === 0 && todo.every((c) => loaded.has(c.key));
-  const base = { capped, walkCapped, unsearched, tooMany, allLoaded };
+  const partly: (UnsearchedFile & { config: string })[] = [];
+  for (const { path, mentions } of [...keep, ...chosen.filter((p) => solo(p.rel))]) {
+    const config = await handle.partlyRead(join(root, path));
+    if (config) partly.push({ path, mentions, config: relative(root, config) });
+  }
+  const base = { capped, walkCapped, unsearched, tooMany, partly, allLoaded };
 
   if (opened === 0) return { opened: 0, ms: 0, ready: true, ...base };
   const ready = await handle.waitReady(signal);

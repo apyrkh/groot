@@ -69,6 +69,8 @@ export class ServerHandle {
   private readonly ready: ServerReadiness;
   private readonly docs: DocumentStore;
   private readonly diags: ServerDiagnostics;
+  /** Documents that the engine opened beside the files (see `EngineSetup.beforeOpen`). */
+  private readonly beside = new Map<string, SyncedDoc>();
 
   private constructor(deps: ServerHandleDeps) {
     this.root = deps.root;
@@ -98,8 +100,13 @@ export class ServerHandle {
           this.ready.reset();
           this.diags.clear();
         },
-        switched: (setup, caps) => this.ready.choose(setup, caps, true),
+        switched: async (setup, caps) => {
+          this.beside.clear();
+          this.ready.choose(setup, caps, true);
+          for (const path of this.docs.paths()) await this.runBeforeOpen(setup, path);
+        },
         restarted: () => {
+          for (const [path, doc] of this.beside) this.sendDidOpen(path, doc);
           for (const [path, doc] of this.docs.entries()) {
             this.sendDidOpen(path, doc);
             this.ready.opened(path);
@@ -247,6 +254,17 @@ export class ServerHandle {
     return this.sup.setup?.implementationFromUseSites === true;
   }
 
+  /** See `EngineSetup.readBeside`. */
+  async readBeside(path: string): Promise<boolean> {
+    return (await this.sup.setup?.readBeside?.(path)) === true;
+  }
+
+  /** See `EngineSetup.partlyRead`; asked with the text that the server has. */
+  async partlyRead(path: string): Promise<string | undefined> {
+    const doc = this.docs.peek(path);
+    return doc && (await this.sup.setup?.partlyRead?.(path, doc.text));
+  }
+
   openPaths(): string[] {
     return this.docs.paths();
   }
@@ -269,7 +287,7 @@ export class ServerHandle {
    * Returns the text and version the server now has.
    */
   async sync(path: string): Promise<SyncedDoc> {
-    await this.sup.usable();
+    await this.prepareOpen(path);
     const languageId = this.provider.languageIdFor(path) ?? this.provider.id;
     return this.docs.sync(path, languageId);
   }
@@ -291,7 +309,7 @@ export class ServerHandle {
     texts: ReadonlyMap<string, string>,
     body: (show: (texts: ReadonlyMap<string, string>) => void) => Promise<T>,
   ): Promise<T> {
-    await this.sup.usable();
+    for (const path of texts.keys()) await this.prepareOpen(path);
     const docs = new Map(
       [...texts].map(([path, text]) => [
         path,
@@ -336,6 +354,33 @@ export class ServerHandle {
   /** SIGKILL now, no polite shutdown. Safe to call twice, and after `shutdown`. */
   kill(): Promise<void> {
     return this.sup.kill();
+  }
+
+  /** Waits for a usable server and has its engine prepare the file, again after a switch. */
+  private async prepareOpen(path: string): Promise<void> {
+    let setup: EngineSetup | undefined;
+    do {
+      await this.sup.usable();
+      setup = this.sup.setup;
+      if (setup) await this.runBeforeOpen(setup, path);
+    } while (this.sup.setup !== setup);
+  }
+
+  private async runBeforeOpen(setup: EngineSetup, path: string): Promise<void> {
+    await setup.beforeOpen?.(path, {
+      show: (file, languageId, text) => {
+        // The server was switched meanwhile: the new engine prepares the file itself.
+        if (this.sup.setup !== setup) return;
+        const known = this.beside.get(file);
+        if (known?.text === text) return;
+        const doc = { languageId, version: (known?.version ?? 0) + 1, text, bom: false };
+        this.beside.set(file, doc);
+        // The end of the restart opens all of them.
+        if (this.sup.state === "restarting") return;
+        if (known) this.sendDidChange(file, doc);
+        else this.sendDidOpen(file, doc);
+      },
+    });
   }
 
   private sendDidOpen(path: string, doc: SyncedDoc): void {

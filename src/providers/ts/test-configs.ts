@@ -1,8 +1,9 @@
 import { dirname, isInside, join, relative } from "../../core/paths";
 import type { Runtime } from "../../runtime";
-import { parseJsonc, stringList } from "../config-files";
+import { configGlob, parseJsonc, stringList } from "../config-files";
 import type { DirListing } from "../types";
 import { configOwns } from "./owners";
+import { configReader, type ProjectConfig } from "./project-configs";
 
 /**
  * A sibling config that holds the tests: `tsconfig.test.json`, `tsconfig.lib.node.spec.json`,
@@ -85,55 +86,99 @@ export async function isolatedTsDirs(
   return out;
 }
 
+/** What the configs around one file say about it. */
+export interface FileOwner {
+  /** The nearest tsconfig.json or jsconfig.json (an absolute path), if any. */
+  config?: string;
+  /** True when that config, or one it references, owns the file. */
+  owned: boolean;
+  /** Absolute paths of the test configs that own a file which `config` leaves out, by name. */
+  tests: string[];
+  /** True when everything that says so in those test configs could be read. */
+  sure?: boolean;
+  /** True when no test config owns the file, and the config of a folder above does: the server loads that one. */
+  above?: boolean;
+}
+
+/** False when only a wildcard could hold a file with a dot name in its path: TypeScript skips those. */
+function namesHidden({ files, include }: ProjectConfig, rel: string): boolean {
+  const written = [...(files?.entries ?? []), ...(include?.entries ?? [])].flatMap((e) =>
+    e.split("/"),
+  );
+  const from = include?.base ?? files?.base ?? "";
+  const inner = from === "" ? rel : rel.slice(from.length + 1);
+  return inner.split("/").every((part) => !part.startsWith(".") || written.includes(part));
+}
+
 /**
- * The test configs that own a file which its nearest tsconfig.json leaves out: sibling configs
- * whose name marks tests (`TEST_CONFIG`), not linked by `references` or `extends` of that
- * tsconfig.json, that list their own `include` or `files` and own the file by the clear-case
- * rules (absolute paths, by name). Empty for every other file. tsserver loads only
- * `tsconfig.json` and `jsconfig.json`, so such a file is checked in an inferred project, with
- * false errors. Reads the folders up to the nearest tsconfig.json and, only when that folder
- * has a test config, the configs.
+ * Who owns a file, by the clear-case rules of `configOwns`. A test config is a sibling of the
+ * nearest tsconfig.json whose name marks tests (`TEST_CONFIG`) and which that tsconfig.json does
+ * not link by `references` or `extends`: the server does not load it. Each config is read once.
  */
-export async function testConfigsOf(
-  runtime: Runtime,
-  root: string,
-  file: string,
-): Promise<string[]> {
-  if (!isInside(file, root)) return [];
-  let dir = dirname(file);
-  while (!(await runtime.exists(join(dir, "tsconfig.json")))) {
-    // A nearer jsconfig.json is the file's project, as tsserver picks it.
-    if (dir === root || (await runtime.exists(join(dir, "jsconfig.json")))) return [];
-    dir = dirname(dir);
-  }
-  try {
+export function fileOwners(runtime: Runtime, root: string): (file: string) => Promise<FileOwner> {
+  const readConfigs = configReader(runtime, root);
+  const configs = new Map<string, Promise<string | undefined>>();
+  /** The config the servers pick for the files of a folder. */
+  const configOf = (dir: string): Promise<string | undefined> => {
+    let found = configs.get(dir);
+    if (!found) {
+      found = (async () => {
+        for (const name of ["tsconfig.json", "jsconfig.json"])
+          if (await runtime.exists(join(dir, name))) return join(dir, name);
+        return dir === root ? undefined : configOf(dirname(dir));
+      })();
+      configs.set(dir, found);
+    }
+    return found;
+  };
+
+  const unlinkedTests = async (config: string): Promise<string[]> => {
+    const dir = dirname(config);
     const names = (await runtime.readdir(dir))
       .filter((e) => !e.isDirectory && TEST_CONFIG.test(e.name))
       .map((e) => e.name)
       .sort();
     if (names.length === 0) return [];
-    const main = parseJsonc(await runtime.readFile(join(dir, "tsconfig.json")));
+    const main = parseJsonc(await runtime.readFile(config));
     if (main === null || typeof main !== "object" || Array.isArray(main)) return [];
     const linked = linkedConfigs(main as Record<string, unknown>);
-    const unlinked = names.filter((n) => !linked.has(n));
-    if (unlinked.length === 0) return [];
+    return names.filter((n) => !linked.has(n)).map((n) => join(dir, n));
+  };
+
+  return async (file) => {
+    if (!isInside(file, root)) return { owned: true, tests: [] };
+    const config = await configOf(dirname(file));
+    if (!config) return { owned: false, tests: [] };
     const rel = relative(root, file);
-    const configRel = (name: string) => relative(root, join(dir, name));
-    if (await configOwns(runtime, root, configRel("tsconfig.json"), rel)) return [];
-    const out: string[] = [];
-    for (const n of unlinked) {
-      // Only a config that names its own files: one with `extends` and no `include` would
-      // claim every file that tsconfig.json leaves out (an unclear case owns the file).
-      const cfg = parseJsonc(await runtime.readFile(join(dir, n))) as Record<
-        string,
-        unknown
-      > | null;
-      if (!Array.isArray(cfg?.include) && !Array.isArray(cfg?.files)) continue;
-      if (await configOwns(runtime, root, configRel(n), rel)) out.push(join(dir, n));
+    const owns = (path: string) =>
+      configOwns(runtime, root, relative(root, path), rel, readConfigs);
+    if (await owns(config)) return { config, owned: true, tests: [] };
+    const tests: string[] = [];
+    let sure = true;
+    try {
+      if (config.endsWith("tsconfig.json")) {
+        for (const path of await unlinkedTests(config)) {
+          // A config that names no files, and extends one that cannot be read, would claim
+          // every file that tsconfig.json leaves out (an unclear case owns the file).
+          const [cfg] = await readConfigs([relative(root, path)]);
+          if (!cfg || (cfg.unclear && !cfg.include && !cfg.files)) continue;
+          if (!(await owns(path)) || !namesHidden(cfg, rel)) continue;
+          tests.push(path);
+          const { base = "", entries = [] } = cfg.include ?? {};
+          if (cfg.unclear || !entries.every((e) => configGlob(base, e))) sure = false;
+        }
+      }
+    } catch {
+      // An unreadable folder or config: the file is in no test config.
     }
-    return out;
-  } catch {
-    // An unreadable folder or config: checked as before.
-    return [];
-  }
+    let above = false;
+    for (let at = config; tests.length === 0 && !above;) {
+      const dir = dirname(at);
+      const next = dir === root ? undefined : await configOf(dirname(dir));
+      if (!next) break;
+      above = await owns(next);
+      at = next;
+    }
+    return { config, owned: false, tests, sure, above };
+  };
 }

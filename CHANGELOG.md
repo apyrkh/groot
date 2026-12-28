@@ -36,6 +36,13 @@ Honest answers:
 - `outline` finds every export: after a regex or JSX text with a quote, with `export` on its own line, two statements on one line, a decorator on the same line, lists with comments, `export =`. When it cannot tell, it says so, and not `no exports`.
 - An export inside `declare module "x" { … }` or a namespace is no longer listed as an export of the file.
 - `def --no-body` no longer prints the body after a regex such as `re = /[(]/`. `outline` and `hover` leave out the members of a type literal in the head of an interface. `impl` of a method is right below a regex or JSX text.
+- groot never starts `npm` and never uses the network. Before, the TypeScript server installed types in the background when a test file was in no loaded config, and the same `rename` could give 368 or 351 edits.
+- `vtsls` now gets the settings of groot (the TypeScript to use, alias style of a rename, no install of types). Before, it got none.
+- Tests in a config that `tsconfig.json` does not link (`tsconfig.test.json`), or in no config, get their real types. `refs`, `brief`, `impl` and `rename` find the names inside `expect(…).toEqual({ … })` and `test.each<…>` tables there, and `check` no longer says `Cannot find module 'bun:test'` when the types are installed.
+- `check` in a TypeScript 7 project checks the files of such a test config. Before, it said `not checked`.
+- `rename` also works when a test config owns more test files than groot can hold open. Before, it was refused.
+- On `typescript-language-server`, a line names the test files that use `paths` or `baseUrl` of a test config: `(the language server did not load tsconfig.test.json, …; uses there may be missing)`. A real `rename` or `mv` that would miss uses there is refused.
+- A real `rename` or `mv` never writes a plan that was made while groot switched from tsgo to `typescript-language-server`: it starts again on the new engine.
 
 Tests:
 - New: `groot refs <name> --tests` lists the tests that use a name directly, each with its title and range. Uses in helpers and files that only import the name are named apart.
