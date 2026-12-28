@@ -1,6 +1,6 @@
 import type { ExportStatement, OutlineExports, SourceRange } from "../types";
 import { lineStarts, placesOf } from "./places";
-import { skipSpace, withoutComments } from "./scan";
+import { closeOf, skipSpace, withoutComments } from "./scan";
 
 /**
  * Where an export statement may start: `export` at the start of a line, or after a statement, a
@@ -9,9 +9,27 @@ import { skipSpace, withoutComments } from "./scan";
 const EXPORT_PLACE =
   /(?<=(?:^|[;})]|\*\/|@[\w$.]+)[ \t]*)export(?![\p{L}\p{N}_$])(?=\s*[\p{L}_$*{=/@])/gmu;
 
-/** Text of only words, comments and decorators that stand before what is declared. */
-const MODIFIERS =
-  /^(?:export|default|declare|abstract|async|const|\s|\/\*(?:(?!\*\/)[^])*\*\/|\/\/[^\n]*(?=\n|$)|@[\w$.]+(?:\([^]*\))?)+$/;
+/** A word or a decorator's name that stands before what is declared. */
+const MODIFIER =
+  /(?:(?:export|default|declare|abstract|async|const)(?![\p{L}\p{N}_$])|@[\p{L}\p{N}_$.]*)/uy;
+
+/** True for a text of only modifiers, decorators and comments. */
+function onlyModifiers(text: string): boolean {
+  let i = skipSpace(text, 0);
+  while (i < text.length) {
+    MODIFIER.lastIndex = i;
+    const word = MODIFIER.exec(text)?.[0];
+    if (!word) return false;
+    i = skipSpace(text, i + word.length);
+    // The arguments of a decorator.
+    if (word.startsWith("@") && text[i] === "(") {
+      const end = closeOf(text, i, false);
+      if (end < 0) return false;
+      i = skipSpace(text, end);
+    }
+  }
+  return true;
+}
 
 /** Forms of `export …` that declare no name right after it. */
 const NOT_DECLARED = /^(?:(?:default|type|as|import)(?![\p{L}\p{N}_$])|[{*=])/u;
@@ -36,8 +54,11 @@ const firstLine = (text: string) => (text.split("\n")[0] as string).replace(/\s*
 /** The text of the lines, and the offset in it of a place. */
 function source(lines: readonly string[]) {
   const starts = lineStarts(lines);
+  const text = lines.join("\n");
   return {
-    text: lines.join("\n"),
+    text,
+    /** Where the code starts, after comments. */
+    first: skipSpace(text, 0),
     offset: (p: SourceRange["start"]) => (starts[p.line] ?? 0) + p.character,
   };
 }
@@ -49,16 +70,18 @@ function source(lines: readonly string[]) {
  * more than modifiers: the first statement of a file starts where the whole file does.
  */
 function statementEnd(
-  { text, offset }: ReturnType<typeof source>,
+  { text, first, offset }: ReturnType<typeof source>,
   { at, ranges = [] }: ExportStatement,
 ): SourceRange["end"] | undefined {
   const from = offset(at);
   if (!ranges[0] || offset(ranges[0].start) !== from) return undefined;
   // JSX text starts at its first word: a tag is around it. An export in `declare module "x" {`
-  // or a namespace is no export of the file.
-  if (ranges.some((r) => AROUND.has(`${text[offset(r.start)]}${text[offset(r.end) - 1]}`)))
-    return undefined;
-  return ranges.find((r) => !MODIFIERS.test(text.slice(from, offset(r.end))))?.end;
+  // or a namespace is no export of the file. Before both stands other code; a file that starts
+  // with a block and ends with `}` looks the same.
+  const around = (r: SourceRange) =>
+    offset(r.start) > first && AROUND.has(`${text[offset(r.start)]}${text[offset(r.end) - 1]}`);
+  if (ranges.some(around)) return undefined;
+  return ranges.find((r) => !onlyModifiers(text.slice(from, offset(r.end))))?.end;
 }
 
 type ListName = Omit<OutlineExports["named"][number], "line">;

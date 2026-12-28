@@ -86,6 +86,24 @@ export class Box implements Shape {
 export const holder = { Inner: class implements Shape { area() { return 4; } } };
 `;
 
+const BLOCKS = `{ console.log("setup"); }
+/** Foo's options */ export interface Foo {
+  a: { x: 1 };
+  b: string;
+}
+/*
+*/ export function run(foo: Foo) {
+  return foo;
+}`;
+
+const AMBIENT = `declare module "lib" {
+  interface Options {
+    size?: number;
+  }
+  function open(o: Options): void;
+}
+`;
+
 for (const engine of ["tsgo", "ts-ls"] as const)
   describe(`source forms on ${engine}`, () => {
     let fx: ReturnType<typeof copyFixture>;
@@ -101,6 +119,8 @@ for (const engine of ["tsgo", "ts-ls"] as const)
       writeFileSync(join(fx.dir, "src/exports.tsx"), EXPORTS);
       writeFileSync(join(fx.dir, "src/signatures.ts"), SIGNATURES);
       writeFileSync(join(fx.dir, "src/shapes.tsx"), SHAPES);
+      writeFileSync(join(fx.dir, "src/blocks.ts"), BLOCKS);
+      writeFileSync(join(fx.dir, "src/ambient.d.ts"), AMBIENT);
       core = createToolCore({
         runtime,
         logger,
@@ -160,6 +180,30 @@ for (const engine of ["tsgo", "ts-ls"] as const)
       expect(text).toContain("src/shapes.tsx:16:");
       expect(text).not.toContain("src/shapes.tsx:6:");
       expect(text).toContain("(1 object literal without a name left out)");
+    });
+
+    test("a file that starts with a block; comments on the line of a declaration", async () => {
+      const file = "src/blocks.ts";
+      const { text } = await call("outline", { file, depth: 3 });
+      expect(text.split("\n").slice(1)).toEqual([
+        "  2-5  export interface Foo",
+        "    3  property a",
+        "    4  property b",
+        "  7-9  export function run",
+      ]);
+      const def = await call("lsp_definition", { file, line: 7, symbol: "run" });
+      expect(def.text).toContain("export function run(foo: Foo) {");
+      expect(def.text).not.toContain("return foo");
+    });
+
+    test("impl of a member of an interface in an ambient module", async () => {
+      const { text } = await call("lsp_definition", {
+        file: "src/ambient.d.ts",
+        line: 3,
+        symbol: "size",
+        kind: "implementation",
+      });
+      expect(text).toContain("src/ambient.d.ts:3:5");
     });
 
     test("the exports of src/ are those of the TypeScript parser", async () => {

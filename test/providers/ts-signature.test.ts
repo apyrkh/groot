@@ -36,6 +36,12 @@ describe("TS signature lines", () => {
       open: false,
     });
   });
+  test("a block comment that ends on the first line", () => {
+    const signature = "export function f(a = b / 2) {\n  return a;\n}";
+    expect(lines(`*/ ${signature}`)).toEqual({ count: 1, open: false });
+    expect(lines(` * it's */ ${signature}`)).toEqual({ count: 1, open: false });
+    expect(lines("function f(re = /a*/,\n  b = 1,\n) {")).toEqual({ count: 3, open: false });
+  });
   test("a value over several lines ends the signature at its first line", () => {
     expect(lines("const text = `\n(\n`;")).toEqual({ count: 1, open: false });
   });

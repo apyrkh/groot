@@ -45,12 +45,16 @@ The TS provider SHALL give the export data of outline "Export marks" from the ex
 - **WHEN** a `.d.ts` file has `declare module "*.css" { const classes: object; export default classes; }`, and another one has `export = lib;`
 - **THEN** `--exports` says `no exports` for the first and lists `export = lib` for the second
 
+#### Scenario: A file that starts with a block
+- **WHEN** a file starts with `{ setup(); }` and ends with `export function run() {}`
+- **THEN** `run` is marked `export`, on both engines
+
 #### Scenario: Comment inside a list
 - **WHEN** a file has `export { tick as Zed, /* note, more, } */ one as W };`
 - **THEN** `tick` is marked with ` as Zed` and `one` with ` as W`
 
 ### Requirement: Nameless object literals
-For an implementation target, the TS provider SHALL name the target a nameless object literal when the character at its start is `{` and the text before it (on its line, or at the end of the previous non-blank line when nothing is before it) does not end in one of: `const`/`let`/`var` with a name and an optional type, then `=`; a member assignment (`this.store =`, `module.exports =`); a class property (a name at the start of the line, after optional modifiers, with an optional type, then `=`), unless the previous non-blank line ends in `(` or `,` (a parameter of a signature over several lines); `export default`. A `{` after an open `(` (more `(` than `)` in that text) SHALL be nameless: an argument or a default value. Classes and class expressions SHALL never be nameless object literals (a member named like `className` is not a class). Any other target (a method or a property, for `impl` on a method) SHALL be nameless when it is a member of such an object literal: the innermost `{` around it (from the ranges of the language server; without them the target is not nameless) does not follow a name, a `)`, a `>` or a `}` (a class body or a block; `return`, `yield`, `await`, `default`, `case`, `in` and `of` are not names here), and that `{` is nameless by the rule above.
+For an implementation target, the TS provider SHALL name the target a nameless object literal when the character at its start is `{` and the text before it (on its line, or at the end of the previous non-blank line when nothing is before it) does not end in one of: `const`/`let`/`var` with a name and an optional type, then `=`; a member assignment (`this.store =`, `module.exports =`); a class property (a name at the start of the line, after optional modifiers, with an optional type, then `=`), unless the previous non-blank line ends in `(` or `,` (a parameter of a signature over several lines); `export default`. A `{` after an open `(` (more `(` than `)` in that text) SHALL be nameless: an argument or a default value. Classes and class expressions SHALL never be nameless object literals (a member named like `className` is not a class). Any other target (a method or a property, for `impl` on a method) SHALL be nameless when it is a member of such an object literal: the innermost `{` around it (from the ranges of the language server; without them the target is not nameless) does not follow a name, a `)`, a `>`, a `}` or a string (a class body, a block or the body of `declare module "x"`; `return`, `yield`, `await`, `default`, `case`, `in` and `of` are not names here), and that `{` is nameless by the rule above.
 
 #### Scenario: Rules on both engines
 - **WHEN** `impl Store` runs on tsgo and on typescript-language-server with targets `class MemoryStore implements Store`, `return {`, `export const nullStore: Store = {`, `export const other = { … } satisfies Store`, `const StoreClass = class implements Store` and a default parameter `s: Store = { … }`
@@ -72,10 +76,14 @@ For an implementation target, the TS provider SHALL name the target a nameless o
 - **WHEN** a component above has a text with one backtick, and `impl Shape.area` has targets in `return { area() {…} }`, in `const named: Shape = { … }` and in a class
 - **THEN** both engines list `named` and the class, and leave out the member of `return {`
 
+#### Scenario: Member of an interface in an ambient module
+- **WHEN** `impl` of a property has a target in an interface inside `declare module "x" { … }`
+- **THEN** both engines list it
+
 ## ADDED Requirements
 
 ### Requirement: Brackets inside literals of a declaration
-When groot reads a signature, the value of a variable or the head of an interface, brackets and quotes inside strings, template strings, comments and regex literals SHALL NOT count. The members that a server lists from a type literal in the head of an interface SHALL NOT be members of the interface. A `/` that divides SHALL NOT start a regex literal.
+When groot reads a signature, the value of a variable or the head of an interface, brackets and quotes inside strings, template strings, comments and regex literals SHALL NOT count. The members that a server lists from a type literal in the head of an interface SHALL NOT be members of the interface. A `/` that divides SHALL NOT start a regex literal. A comment that ends on the declaration's line before it SHALL NOT be read as part of it.
 
 #### Scenario: Regex as a default value
 - **WHEN** `groot def parse --no-body` runs on `export default function parse(re = /[(]/, n = 1) {` with a body of 3 lines
@@ -89,6 +97,10 @@ When groot reads a signature, the value of a variable or the head of an interfac
 - **WHEN** a file has `interface Foo<T = "{">`, on the next line `extends Bar<{ a: T }> {`, and then the property `x`
 - **THEN** `outline` lists the property `x` of `Foo` and not `a`, on both engines
 
+#### Scenario: A comment before the declaration on its line
+- **WHEN** a line is `*/ export function f(a) {`, or `/** Foo's options */ export interface Foo {`
+- **THEN** `def f --no-body` prints that line only, and `outline` lists every member of `Foo`
+
 #### Scenario: Division
-- **WHEN** a parameter list has `(a = b / 2, c = d / 4) => {`
+- **WHEN** a parameter list has `(a = b / 2, c = d / 4) => {` or `(a = i++ / 2, b = g(c / 4)) => {`
 - **THEN** it is read to its closing bracket

@@ -21,13 +21,13 @@ Changed in every command with a name:
 
 Changed in how one file is read (D12 item 3, first part):
 - `outline` takes the start and end of an export statement from the language server. A regex literal or JSX text with a quote no longer hides the exports below it, and text in JSX is no export.
-- `outline` also marks: `export` on a line of its own, two statements on one line, a decorator before `export` on the same line, every name of `export const a = 1,` / `b = 2`, and the names of a list with a comment in it.
+- `outline` also marks: `export` on a line of its own, two statements on one line, a decorator before `export` on the same line, every name of `export const a = 1,` / `b = 2`, the names of a list with a comment in it, and an alias in quotes (`a as "b-c"`).
 - `export = x`, `export import a = b` and `export as namespace X` are export entries.
 - An export inside `declare module "x" { … }` or a namespace is no longer listed as an export of the file.
 - When the language server gives no ranges for an export, `outline` ends with a note that names the lines, and `--exports` says `exports not read`, not `no exports`.
 - `def --no-body` and the `function` label read regex literals: `parse(re = /[(]/)` no longer prints the body.
 - `outline` and `hover` leave out the members of a type literal in the head of an interface (`extends Base<{ a: T }>`).
-- `impl` of a method finds the object literal around it with the server's ranges, so JSX text above no longer changes the answer.
+- `impl` of a method finds the object literal around it with the server's ranges, so a regex literal or JSX text above no longer changes the answer.
 
 How to move (**breaking**):
 - A `rename` that worked may now be refused, or print a list with exit code 2. Follow the error: use another name, or run a listed command. `--dry-run` still shows the edits.

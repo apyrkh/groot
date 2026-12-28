@@ -36,12 +36,40 @@ describe("TS source scanner", () => {
   });
 
   test("a division is no literal", () => {
-    for (const before of ["b ", "2 ", "f(x) ", "a[0] ", "b! ", "myreturn ", "x.of ", "b /* c */ "])
+    for (const before of [
+      "b ",
+      "2 ",
+      "f(x) ",
+      "a[0] ",
+      "b! ",
+      "b++ ",
+      "b-- ",
+      "myreturn ",
+      "x.of ",
+      "b /* c */ ",
+    ])
       expect(literal(`${before}^/ 2, c = d / 4`)).toBe("");
     expect(literal("b // two\n  ^/ 2 / 3")).toBe("");
     // No end on the line, or a closing tag.
     expect(literal("x = ^/ 2\n/ 3")).toBe("");
     expect(literal("<b>a<^/b></b>")).toBe("");
+  });
+
+  test("the end of a comment that starts above the text", () => {
+    expect(literal('*/ ^/a"/')).toBe('/a"/');
+    expect(literal("*^/ a")).toBe("");
+  });
+
+  test("one long line is read as fast as many lines", () => {
+    const time = (separator: string) => {
+      const text = `{${`a: b / 2,${separator}`.repeat(200_000)}}`;
+      const start = performance.now();
+      expect(closeOf(text, 0, false)).toBe(text.length);
+      return performance.now() - start;
+    };
+    const lines = time("\n");
+    // A look back to the start of the line at each `/` takes over 30 times as long.
+    expect(time(" ")).toBeLessThan(10 * lines);
   });
 
   test("the closing bracket", () => {

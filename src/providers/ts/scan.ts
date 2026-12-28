@@ -59,7 +59,7 @@ function afterTemplate(text: string, i: number): number {
 }
 
 /** The end of the text before a `/` that divides: a value, or the `<` of a closing JSX tag. */
-const VALUE_END = /(?:[\p{L}\p{N}_$)\]}"'`<]|[\p{L}\p{N}_$)\]]!)$/u;
+const VALUE_END = /(?:[\p{L}\p{N}_$)\]}"'`<]|[\p{L}\p{N}_$)\]]!|\+\+|--)$/u;
 /** A word that an expression follows. */
 const OPERATOR_WORD =
   /(?<![\p{L}\p{N}_$.])(?:return|typeof|case|in|of|do|else|void|delete|throw|new|await|yield|instanceof|default)$/u;
@@ -71,13 +71,14 @@ function startsRegex(text: string, i: number): boolean {
   let end = i;
   for (;;) {
     while (end > 0 && SPACE.test(text[end - 1] as string)) end--;
-    if (text.startsWith("*/", end - 2)) {
+    if (end >= 2 && text.startsWith("*/", end - 2)) {
       end = Math.max(0, text.lastIndexOf("/*", end - 2));
       continue;
     }
-    // A line comment on the line above.
+    // A line comment on the line above. Only then: a minified file is one long line.
+    if (!text.slice(end, i).includes("\n")) break;
     const line = text.slice(text.lastIndexOf("\n", end - 1) + 1, end);
-    const comment = end < i && text.slice(end, i).includes("\n") ? line.search(/(?:^|\s)\/\//) : -1;
+    const comment = line.search(/(?:^|\s)\/\//);
     if (comment < 0) break;
     end -= line.length - comment;
   }

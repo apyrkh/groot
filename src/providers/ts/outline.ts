@@ -233,7 +233,10 @@ export function tsInterfaceHead(
   name: string,
 ): { body: SourcePosition; inherits?: string } | undefined {
   const first = lines[line - 1] ?? "";
-  const at = first.search(new RegExp(`(?<![\\w$])${escapeRegExp(name)}(?![\\w$])`));
+  // At its declaration: a comment before it on the line may hold the name and a quote.
+  const word = `(?<![\\w$])${escapeRegExp(name)}(?![\\w$])`;
+  const declared = first.search(new RegExp(`(?<=\\binterface\\s+)${word}`));
+  const at = declared < 0 ? first.search(new RegExp(word)) : declared;
   if (at < 0) return undefined;
   const text = [first.slice(at + name.length), ...lines.slice(line, line + HEAD_LINES - 1)].join(
     "\n",

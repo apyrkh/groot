@@ -45,6 +45,12 @@ describe("TS interface head", () => {
     });
   });
 
+  test("the name in a comment before the declaration", () => {
+    const src = "/** Foo's (a) */ export interface Foo {\n  a: { x: 1 };\n}";
+    expect(head(src, "Foo")).toEqual({ bodyLine: 1 });
+    expect(head("/** Foo*/ interface Foo {", "Foo")).toEqual({ bodyLine: 1 });
+  });
+
   test("no body near the name: undefined", () => {
     expect(head(`interface P extends A,${"\n".repeat(20)}{`, "P")).toBeUndefined();
     expect(head("interface Q {", "P")).toBeUndefined();

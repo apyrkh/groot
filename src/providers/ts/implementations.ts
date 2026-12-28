@@ -28,14 +28,17 @@ const PROPERTY = new RegExp(
 
 const count = (text: string, ch: string) => text.split(ch).length - 1;
 
-/** Text that ends a statement or a type before a block `{`: the `{` opens no object literal. */
-const BLOCK_BEFORE = new RegExp(`(?:[)>}]|${NAME})\\s*$`, "u");
+/**
+ * Text that ends a statement, a type or `declare module "x"` before a block `{`: the `{` opens no
+ * object literal.
+ */
+const BLOCK_BEFORE = new RegExp(`(?:[)>}"']|${NAME})\\s*$`, "u");
 /** Keywords before a `{` that is an object literal value, not a block. */
 const VALUE_KEYWORD = /(?:^|[^\p{ID_Continue}$])(?:return|yield|await|default|case|in|of)\s*$/u;
 
 /** A class, a decorated member (only a class has one) or a local: no member of a literal. */
 const NO_LITERAL_MEMBER =
-  /^(?:@|(?:(?:export|default|declare|abstract)\s+)*(?:class|const|let|var)(?:\s+[\p{L}_$[{]|\s*\{))/u;
+  /^(?:@|(?:(?:export|default|declare|abstract)\s+)*(?:class|const|let|var)(?:\s+[\p{L}_$[{]|\s*[{<]))/u;
 
 /** True when a target is a member of what is around it (not `{` and not a class). */
 function isMember(lines: readonly string[], index: number, column: number): boolean {
@@ -52,8 +55,7 @@ function isMember(lines: readonly string[], index: number, column: number): bool
 /**
  * True for a member implementation (a method or property of a method's `impl`) that sits in an
  * object literal without a name: the smallest of the server's `ranges` around it that starts at
- * `{`, with no class between, opens an object literal (not a block, which follows a name, a `)`
- * or a `>`) that `namelessLiteral` calls nameless.
+ * `{`, with no class between, opens an object literal (not a block, see `BLOCK_BEFORE`) that `namelessLiteral` calls nameless.
  */
 function namelessMember(lines: readonly string[], ranges: readonly SourceRange[]): boolean {
   for (const { start } of ranges) {

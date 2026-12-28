@@ -149,6 +149,27 @@ test("an export in a module's body is not the file's", () => {
   expect(tsOutlineExports.read(lines, [{ at, ranges: [own, body] }]).named).toEqual([]);
 });
 
+test("a file that starts with a block and ends with `}` keeps its exports", () => {
+  for (const above of ["", "// first"]) {
+    const lines = [above, "{ setup(); }", "export function a() { }"];
+    const at = { line: 2, character: 0 };
+    const end = { line: 2, character: 23 };
+    const own = { start: at, end };
+    const file = { start: { line: 1, character: 0 }, end };
+    const e = tsOutlineExports.read(lines, [{ at, ranges: [own, file] }]);
+    expect(e.declared).toEqual([{ range: own, isDefault: false }]);
+  }
+});
+
+test("many decorators after `export` are read in one pass", () => {
+  const line = `export ${"@D() ".repeat(40)}class A {}`;
+  const at = { line: 0, character: 0 };
+  const own = { start: at, end: { line: 0, character: line.length } };
+  const word = { start: at, end: { line: 0, character: 6 } };
+  const e = tsOutlineExports.read([line], [{ at, ranges: [word, own] }]);
+  expect(e.declared).toEqual([{ range: own, isDefault: false }]);
+});
+
 test("JSX text that starts with `export`: the range of the text starts there", () => {
   const lines = ["const j = <p>", "export default nothing", "</p>;"];
   const at = { line: 1, character: 0 };

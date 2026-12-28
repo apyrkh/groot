@@ -59,7 +59,7 @@ A whole `outline` on tsgo takes about 80 ms, so the TypeScript parser would more
 
 1. **Whole-file questions go to the server** (where does a statement start and end, which literal is around this place). It has a real parser, both engines agree, and nothing is added to the package. `codeLineStarts` and `enclosingBrace` are deleted.
 2. **Questions about a few lines from a known place stay in groot**, with one shared scanner in place of three: the end of a parameter list, the `=>` of a function value, the head of an interface. JSX text cannot stand there.
-3. **Regex or division** is decided by the token before the `/`: after a name, a number, `)`, `]` or `}` it divides, after anything else (`=`, `(`, `,`, `=>`, `return`) it starts a regex. This is wrong for `if (x) /re/`, which cannot stand in the places of decision 2.
+3. **Regex or division** is decided by the token before the `/`: after a name, a number, `)`, `]`, `}`, `++` or `--` it divides, after anything else (`=`, `(`, `,`, `=>`, `return`) it starts a regex. This is wrong for `if (x) /re/`, which cannot stand in the places of decision 2.
 4. **The text of an export statement is read inside its exact range**, with comments removed first. So a list, a default expression and the end of a re-export need no search for `}` or `from` over the next 50 lines.
 5. **No answer from the server is a note** (also a timeout: the symbols are already there), as for test calls: `(exports may be missing, see lines …: the language server gave no ranges for them)`.
 6. **One helper for the range request**, taken out of `test-calls.ts`: places in, for each place its ranges out, the smallest first, or nothing. `outline` sends one request for test calls and exports together. Item 4 will use it for all test calls.

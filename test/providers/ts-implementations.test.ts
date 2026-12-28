@@ -80,15 +80,19 @@ describe("TS nameless implementations", () => {
     expect(member(`export const nullStore: Store = ${literal}`, "get() {}", literal)).toBe(false);
     expect(member(`module.exports = ${literal}`, "get() {}", literal)).toBe(false);
     expect(member(`    this.store = ${literal}`, "get() {}", literal)).toBe(false);
-    expect(member(`declare module "m" ${literal}`, "get() {}", literal)).toBe(true);
+    // The body of a module, around a member of an interface.
+    const inModule = `declare module "m" { interface S ${literal} }`;
+    expect(
+      member(inModule, "get() {}", `interface S ${literal}`, `{ interface S ${literal} }`),
+    ).toBe(false);
     expect(member(`const A = mixin(Base) ${literal}`, "get() {}", literal)).toBe(false);
     // A class or a local of a function, inside a literal without a name.
     const inClass = "class A<T> { get() {} }";
     expect(member(`use({ A: ${inClass} })`, "get() {}", inClass, `{ A: ${inClass} }`)).toBe(false);
-    const nameless = "class { get() {} }";
-    expect(member(`use({ A: ${nameless} })`, "get() {}", nameless, `{ A: ${nameless} }`)).toBe(
-      false,
-    );
+    for (const nameless of ["class { get() {} }", "class<T> { get() {} }"])
+      expect(member(`use({ A: ${nameless} })`, "get() {}", nameless, `{ A: ${nameless} }`)).toBe(
+        false,
+      );
     const local = "{ m() { const get = 1; } }";
     expect(member(`use(${local})`, "get = 1", "const get = 1;", local)).toBe(false);
     // Without an answer of the server the target stays.
