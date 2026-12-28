@@ -47,6 +47,14 @@ Changed for tests (D12 item 4):
 - New: `groot refs <name> --tests` lists the tests that use a name directly, each with its title and range. Uses in helpers and files that only import the name are named apart.
 - `groot at` for a line outside every symbol prints that line, with exit code 0. A missing line or file is still an error.
 
+Changed in speed and life of a server (D12 item 5):
+- `rename` and `mv` end after the write, and do not check all open files each time they open one. With 300 files to change they take about 0.4 s, not 2.5 s.
+- `check` in a project over 5,000 files takes about 0.2 s, not 0.4 s: it no longer scans the project for late edits, and checks each file once.
+- `mv` stops with nothing written when another process changes an importer while the edit is computed. Before, the new path could land at a wrong place in that file.
+- When a server fails, each later name of the same command gets the same error. The line `groot tries a new start in 10 s` is gone: it never did.
+- When an extra server is late twice, the note says `this command does not ask it again`.
+- `GROOT_MAX_SERVERS` and `GROOT_MEMORY_MB` are no longer read. They had no effect on a command.
+
 How to move (**breaking**):
 - A `rename` that worked may now be refused, or print a list with exit code 2. Follow the error: use another name, or run a listed command. `--dry-run` still shows the edits.
 - Exit codes 129, 130 and 143 are new, for `rename` and `mv` stopped by a signal.

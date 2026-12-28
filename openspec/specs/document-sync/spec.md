@@ -1,7 +1,7 @@
 # document-sync Specification
 
 ## Purpose
-Agents edit files outside groot, so the disk is the source of truth. The server's open documents SHALL follow the disk before every request. This is the sync part of A5.
+Agents edit files outside groot, so the disk is the source of truth. Each file that a command asks for is read from the disk, and the server gets that text. The server starts after the edits of the agent and ends with the command.
 
 ## Requirements
 

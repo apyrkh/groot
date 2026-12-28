@@ -29,7 +29,8 @@ import type { ShellDeps, ShellOutput } from "./shell";
 /** Hits (or files with `--files`) shown when `--limit` is not given. */
 export const GREP_LIMIT = 50;
 /**
- * TS/JS files of one call that get their symbols: the budget of files opened by one step. Hits in further files of the page are shown without symbols, with a note.
+ * TS/JS files of one call that get their symbols: the budget of files opened by one step. Hits in
+ * further files of the page are shown without symbols, with a note.
  */
 export const STRUCTURE_FILES = LOAD.dependentFiles;
 /** Files read at once. */

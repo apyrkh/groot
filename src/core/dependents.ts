@@ -479,7 +479,7 @@ export async function openDependents(
       gone.add(rel);
     }
   }
-  // A parallel call may still have closed some isolated files: those are not searched.
+  // An isolated file that the open-file limit closed again is not searched.
   const lost = [...keep, ...chosen.filter((p) => solo(p.rel))].filter(
     (f) => !gone.has(f.rel) && !handle.isOpen(join(root, f.rel)),
   );

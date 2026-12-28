@@ -193,7 +193,7 @@ async function queryHolders(
       if (found[k] !== undefined && !picks.has(c.key)) picks.set(c.key, c.rel);
     });
   }
-  // Found in warm-up order, so a repeat call is deterministic.
+  // Found in warm-up order, so the pick is always the same.
   return [...picks.values()];
 }
 

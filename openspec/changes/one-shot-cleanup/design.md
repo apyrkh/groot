@@ -51,6 +51,8 @@ macOS, Node, medians of 5 runs, prototype with only these parts cut, made before
 | `refs` in 90 packages | 0.51 s | 0.48 s |
 | `rename` in 3 packages | 0.10 s | 0.10 s |
 
+The built change, old and new build in turns, in the same order: 0.20 → 0.17, 0.43 → 0.17, 1.10 → 0.96, 2.52 → 0.37, 4.21 → 1.11, 2.51 → 0.36, 0.91 → 0.46, 0.46 → 0.44, 0.10 → 0.10 s.
+
 For the 300 files, without the sync after the write alone: 0.44 s. Without the check of open files alone: 0.74 s.
 
 The whole test suite ran on the prototype, made from the code with `honest-answers-2`: 1,572 tests pass, 14 fail. All 14 send a second call to the same core after an edit or a write, or test the removed step itself.
@@ -70,6 +72,8 @@ The whole test suite ran on the prototype, made from the code with `honest-answe
 - The count of uses goes too, though the first list of this item kept "leases". What the list wanted to keep, one shared server per root, is the map.
 - The two env variables go with no warning. The README named them until 0.8.1 (`groot-mcp`); since the MCP server was removed they have had no effect.
 - The sync after a write goes, and with it the note `(the server was not told of every change; ...)`.
+- `pid`, `status`, `readiness` and `lastStderr` of a server handle stay: tests of crash, restart and readiness read them, and a comment says so.
+- groot no longer declares `didRename` to a server, as it never sends that notice.
 - The note of an extra server that hangs twice says "this command does not ask it again".
 - Two changes for item 5. The seam: this one changes what runs, `repo-tidy` changes names, places and texts of the repo.
 

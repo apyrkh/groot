@@ -1,7 +1,7 @@
 # tool-core Specification
 
 ## Purpose
-The tool core is the one entry point for every groot tool. It knows nothing about a front end, so the shell command today and a daemon later can share it unchanged.
+The tool core is the one entry point for every groot tool. It knows nothing about a front end. One core serves one command: it starts the language servers that the command needs and stops them at its end.
 
 ## Requirements
 

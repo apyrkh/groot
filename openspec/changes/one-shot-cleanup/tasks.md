@@ -31,7 +31,7 @@ Each numbered group is one commit, and `bun run verify` is green after each. The
 
 ## 6. Texts and numbers
 
-- [ ] 6.1 The Purpose of `server-status`, `document-sync` and `tool-core` by hand: an archive does not change it. Comments in `src/` that speak of a process that lives on. Verify: `rg -i "long-lived|idle|stays alive|server budget"` in `src/` and `openspec/specs/` finds only text about something else.
-- [ ] 6.2 Lines in the CHANGELOG section `0.15.0`: faster `rename`, `mv` and `check`, the two env variables, the two texts.
-- [ ] 6.3 Fix the lint warning `no-regex-spaces` in `test/shell/tests-in-files.test.ts`. Verify: `bun lint` prints no warning.
-- [ ] 6.4 Measure the table of design.md again on the built command. Verify: numbers in the report; no language server is left running.
+- [x] 6.1 The Purpose of `server-status`, `document-sync` and `tool-core` by hand: an archive does not change it. Comments in `src/` that speak of a process that lives on. Verify: `rg -i "long-lived|idle|stays alive|server budget"` in `src/` and `openspec/specs/` finds only text about something else.
+- [x] 6.2 Lines in the CHANGELOG section `0.15.0`: faster `rename`, `mv` and `check`, the two env variables, the two texts.
+- [x] 6.3 Fix the lint warning `no-regex-spaces` in `test/shell/tests-in-files.test.ts`. Verify: `bun lint` prints no warning.
+- [x] 6.4 Measure the table of design.md again on the built command. Verify: numbers in the report; no language server is left running.

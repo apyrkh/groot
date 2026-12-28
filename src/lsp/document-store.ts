@@ -106,6 +106,7 @@ export class DocumentStore {
     return [...this.docs.keys()];
   }
 
+  /** For tests. */
   get size(): number {
     return this.docs.size;
   }

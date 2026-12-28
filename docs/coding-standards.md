@@ -32,7 +32,7 @@ Each rule says how it is checked. "Review" means the review in `/dev-ship`. No t
 
 ## Tests
 
-- Test what users run: one-shot is the default of `createToolCore`. (review)
+- Test what users run: a core serves one command. After a write, or an edit by the test, the next command gets a new core (`test/command-core.ts`). (review)
 - Core and LSP logic: the fake server in `test/fake-lsp/`. Real engines: a fixture in a temp copy. (review)
 - Pin the engine when a golden depends on it. (review)
 - Whole answers are goldens. `UPDATE_GOLDEN=1` rewrites them; then read the diff. (review)

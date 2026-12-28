@@ -15,8 +15,6 @@ import {
   type SupervisorTimeouts,
 } from "./server-supervisor";
 
-export { engineName } from "./server-supervisor";
-
 export interface HandleTimeouts extends SupervisorTimeouts, DiagnosticsTimeouts {}
 
 export const DEFAULT_TIMEOUTS: HandleTimeouts = {
@@ -31,7 +29,8 @@ export const DEFAULT_TIMEOUTS: HandleTimeouts = {
   diagCapMs: DIAGNOSTICS_CAP_MS,
   // Measured on hono (433 TS files): the slowest request (cold references or prepareRename
   // on `Context`) took 1.9 s. A call that waits longer is stuck. 40 s plus the 15 s
-  // readiness cap stays under a minute, so the agent gets this error, not a client timeout.
+  // readiness cap stays under a minute, so the agent gets this error before the time limit of
+  // its own shell.
   requestMs: 40_000,
 };
 
@@ -155,7 +154,7 @@ export class ServerHandle {
     return handle;
   }
 
-  /** The engine's readiness strategy; chosen after the first `initialize`. */
+  /** The engine's readiness strategy; chosen after the first `initialize`. For tests. */
   get readiness(): ReadinessTracker {
     return this.ready.tracker;
   }
@@ -175,15 +174,17 @@ export class ServerHandle {
     return this.sup.switches;
   }
 
+  /** The process of the server, for tests that kill it. */
   get pid(): number | undefined {
     return this.sup.pid;
   }
 
+  /** For tests of a crash and a restart. */
   get status(): ServerState {
     return this.sup.state;
   }
 
-  /** Last stderr lines, oldest first. */
+  /** Last stderr lines, oldest first; for tests. */
   lastStderr(n?: number): string[] {
     return this.sup.lastStderr(n);
   }
