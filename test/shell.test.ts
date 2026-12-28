@@ -191,9 +191,8 @@ describe("groot bin", () => {
     const out = run("at", "src/store.ts:19", "nope.ts:1", "src/store.ts:1", "--no-body");
     expect(out.code).toBe(1);
     expect(out.out).toStartWith("src/store.ts:19 → function collect (lines 16-22)\n");
-    expect(out.err).toBe(
-      "groot: file not found: nope.ts\ngroot: line 1 of src/store.ts is at the top level of the file, outside every symbol; see groot outline src/store.ts\n",
-    );
+    expect(out.out).toContain("\n\nsrc/store.ts:1 → top level, outside every symbol\n  import ");
+    expect(out.err).toBe("groot: file not found: nope.ts\n");
   });
 
   test("def after a name: a missing file with a line is a file, a bare one is a name", () => {

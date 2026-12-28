@@ -108,12 +108,12 @@ describe("test entries", () => {
     expect(out).toContain('\n    7-9  it("adds an item")\n');
     expect(out).toContain('\n      17-19  it("works in a function expression")\n');
     expect(out).toContain('\n    28-30  test.each("adds %i")\n');
-    // `it.todo` without a callback has no entry; a map callback in a test is not one.
-    expect(out).not.toContain("todo");
+    expect(out).toContain('\n    31-31  it.todo("later")\n');
+    // A map callback in a test is no entry.
     expect(out).not.toContain("map()");
     const top = await both("outline", "src/cart.test.ts", "--depth", "1");
     expect(top).toContain('  3-35  describe("cart")\n  37-43');
-    expect(top).toContain("+14 nested → --depth 2");
+    expect(top).toContain("+15 nested → --depth 2");
     // A depth asked for to see more (the hint) never hides a test entry.
     expect(await both("outline", "src/cart.test.ts", "--depth", "2")).toBe(out);
     expect(await both("outline", "src/cart.test.ts", "--depth", "3")).toContain(

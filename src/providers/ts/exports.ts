@@ -1,4 +1,4 @@
-import type { ExportStatement, OutlineExports, SourceRange } from "../types";
+import type { OutlineExports, SourcePlace, SourceRange } from "../types";
 import { lineStarts, placesOf } from "./places";
 import { closeOf, skipSpace, withoutComments } from "./scan";
 
@@ -71,7 +71,7 @@ function source(lines: readonly string[]) {
  */
 function statementEnd(
   { text, first, offset }: ReturnType<typeof source>,
-  { at, ranges = [] }: ExportStatement,
+  { at, ranges = [] }: SourcePlace,
 ): SourceRange["end"] | undefined {
   const from = offset(at);
   if (!ranges[0] || offset(ranges[0].start) !== from) return undefined;
@@ -103,7 +103,7 @@ function listNames(text: string): ListName[] {
  * (`export *`, `export { … } from`). CommonJS exports are not read; a file that has only those
  * says so.
  */
-function readExports(lines: readonly string[], places: readonly ExportStatement[]): OutlineExports {
+function readExports(lines: readonly string[], places: readonly SourcePlace[]): OutlineExports {
   const src = source(lines);
   const declared: OutlineExports["declared"][number][] = [];
   const named: OutlineExports["named"][number][] = [];

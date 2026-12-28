@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { fileArg } from "../../src/core/args";
 import { createToolCore, type ToolSpec } from "../../src/core/tool-core";
 import type { Clock } from "../../src/lsp/readiness";
+import type { LanguageProvider } from "../../src/providers/types";
 import { allTools } from "../../src/tools";
 import { makeEnv, type TestEnv } from "../fake-lsp/helpers";
 import type { FakeOptions } from "../fake-lsp/provider";
@@ -191,6 +192,28 @@ describe("enclosing names with the fake server", () => {
     expect(res.isError).toBeUndefined();
     expect(res.text.split("\n").slice(1, 4)).toEqual(["b.fake  1:8", "c.fake  3:3", "d.fake  1:1"]);
     expect(await symbolFiles()).toEqual(["b.fake"]);
+  });
+
+  test("refs in tests without ranges: said, never `no test uses it`", async () => {
+    const { env } = setup({ referencesIn, documentSymbol: [], selectionRange: "error" }, files);
+    const provider: LanguageProvider = {
+      ...env.provider,
+      isTestFile: (path) => path !== "b.fake",
+      outlineTestCalls: { find: () => [{ line: 0, character: 0 }], read: () => [] },
+    };
+    const { runtime, logger } = env;
+    const core = createToolCore({ runtime, logger, providers: [provider], tools: allTools });
+    cleanups.push(() => core.dispose());
+    const res = await core.run("lsp_references", { ...args, tests: true }, { root: env.root });
+    expect(res.text.split("\n")).toEqual([
+      "one: 2 uses in 2 test files",
+      "c.fake",
+      "  tests not read: 3:3",
+      "d.fake",
+      "  tests not read: 1:1",
+      "(direct uses only: a test that reaches it through another function is not listed)",
+      "(tests not read in b.fake, c.fake, d.fake: the language server gave no ranges for them)",
+    ]);
   });
 
   test("symbol_brief uses: the enclosing name, not the import line", async () => {

@@ -45,6 +45,20 @@ function stub(exact: SymbolMatch[], exactCut: boolean) {
   return { deps, calls };
 }
 
+describe("at", () => {
+  test("a line outside every symbol says when tests may be missing", async () => {
+    const { deps } = stub([], false);
+    const testsNote = "(tests may be missing, see line 1: no ranges)";
+    const data = { path: "/w/a.test.ts", lines: ['test("x", f);', ""], nodes: [], testsNote };
+    deps.core.run = async () => ({ text: "", data });
+    expect(await runShell(deps, ["at", "a.test.ts:1"])).toEqual({
+      stdout: `a.test.ts:1 → top level, outside every symbol\n  test("x", f);\n${testsNote}\n`,
+      stderr: "",
+      code: 0,
+    });
+  });
+});
+
 describe("exact-name lookup", () => {
   test("every exact match is listed, whatever the tool limit", async () => {
     const exact = Array.from({ length: 130 }, (_, i) => match(`src/f${i}.ts`, 1));

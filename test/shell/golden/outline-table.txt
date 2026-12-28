@@ -21,6 +21,6 @@ src/table.test.ts — 24 symbols
   66-66  test(`nested ${rows ? `x, z` : `y`} end`)
   67-67  test.each(`table ${rows ? `x, z` : `y`} end`)
   68-80  describe("far callback")
-    78-78  it("far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far end")
-  82-82  it(`template title over lines more words more words more words more words more words more words more words more words more words more words more words more words more words more words more words more words last`)
+    69-79  it("far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far title far end")
+  81-82  it(`template title over lines more words more words more words more words more words more words more words more words more words more words more words more words more words more words more words more words last`)
 

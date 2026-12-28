@@ -22,7 +22,7 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot at src/hono-base.ts:120
   groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N] - text search, hits under their function
     groot grep 'basePath' src --limit 20
-  groot refs <name> [<place>] [<name> …] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration] - every use, with its function
+  groot refs <name> [<place>] [<name> …] [--offset N] [--limit N] [--tests | --snippets | --no-snippets] [--declaration] - every use, with its function; --tests: the tests that use it
     groot refs mergePath
   groot hover <name> [<place>] [<name> …] - the type and the docs of a name
     groot hover c src/context.ts:120
@@ -235,8 +235,11 @@ export const noSuchLine = (file: string, line: number, count: number) =>
 /** `groot at` on a file with a very long line (minified, bundled): the symbols are not asked for. */
 export const atLongLine = (file: string, chars: number) =>
   `${file} has a line over ${chars} characters (minified or bundled): no symbols for it; find the line with groot grep, or read it`;
-export const atTopLevel = (file: string, line: number) =>
-  `line ${line} of ${file} is at the top level of the file, outside every symbol; see groot outline ${file}`;
+/** `groot at` for a line of the file that no symbol holds: an answer, with the line itself. */
+export function atTopLevel(file: string, line: number, text: string): string {
+  const shown = clip(text, NAME_LINE_MAX);
+  return `${file}:${line} → top level, outside every symbol${shown === "" ? "" : `\n  ${shown}`}`;
+}
 export const fileWithoutName = (file: string, usage: string) =>
   `${file} is a file with no name before it; usage: ${usage}`;
 export const checkedOnly = (symbol: string, file: string, n: number) =>

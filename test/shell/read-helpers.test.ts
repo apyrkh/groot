@@ -92,12 +92,15 @@ describe("groot at", () => {
     expect(out.stdout.split("\n")[0]).toBe("src/store.ts:8 → class Store (lines 6-14)");
   });
 
-  test("a line outside every symbol is an error, never a neighbour", async () => {
-    for (const line of [1, 2, 15, 24])
+  test("a line outside every symbol is an answer with the line, never a neighbour", async () => {
+    for (const [line, text] of [
+      [1, '\n  import { mergePath } from "./router/path";'],
+      [15, ""],
+    ] as const)
       expect(await sh("at", `src/store.ts:${line}`)).toEqual({
-        stdout: "",
-        stderr: `line ${line} of src/store.ts is at the top level of the file, outside every symbol; see groot outline src/store.ts`,
-        code: 1,
+        stdout: `src/store.ts:${line} → top level, outside every symbol${text}\n`,
+        stderr: "",
+        code: 0,
       });
   });
 

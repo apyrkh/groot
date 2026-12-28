@@ -7,6 +7,7 @@ import { enclosingNames } from "./enclosing";
 import { formatReferences, type RefItem } from "./format/references";
 import { displayPath, lineAt, trailer } from "./format/shared";
 import { searchReferences, twinArg, twinPosition } from "./ref-search";
+import { testReferences } from "./test-references";
 
 export const DEFAULT_LIMIT = 100;
 /** Auto snippets: on when the total reference count is at most this. */
@@ -37,6 +38,8 @@ const referenceArgs: readonly ArgSpec[] = [
     name: "snippets",
     type: "boolean",
   },
+  // Only the uses in tests, each under its test.
+  { name: "tests", type: "boolean", default: false },
 ];
 
 export const referencesTool: ToolSpec = {
@@ -51,10 +54,22 @@ export const referencesTool: ToolSpec = {
       twin: await twinPosition(ctx, found, args),
     });
     let places = search.places;
-    const warmingMs = search.warmingMs;
 
     const limit = args.limit as number;
     const offset = args.offset as number;
+    const base = ctx.base(handle.root);
+    const unsearched = search.unsearched.map((f) => ({ ...f, path: displayPath(base, f.path) }));
+    const notes = trailer(
+      [
+        ...found.notes,
+        ...unsearchedNotes(unsearched, search.tooMany, ctx.oneShot),
+        ...(search.unread ? [unreadNote(search.unread)] : []),
+      ],
+      search.warmingMs,
+      ctx.oneShot,
+    );
+    if (args.tests === true)
+      return { text: await testReferences(ctx, found, search, { limit, offset }, notes) };
     const texts = new Map<string, string>();
     const read = async (page: readonly Place[]) => {
       for (const r of page)
@@ -82,7 +97,7 @@ export const referencesTool: ToolSpec = {
     }
     return {
       text: formatReferences({
-        root: ctx.base(handle.root),
+        root: base,
         symbol: found.symbol,
         at: found.at,
         refs,
@@ -90,22 +105,7 @@ export const referencesTool: ToolSpec = {
         offset,
         snippets,
         snippetsHint: auto && !snippets,
-        notes: trailer(
-          [
-            ...found.notes,
-            ...unsearchedNotes(
-              search.unsearched.map((f) => ({
-                ...f,
-                path: displayPath(ctx.base(handle.root), f.path),
-              })),
-              search.tooMany,
-              ctx.oneShot,
-            ),
-            ...(search.unread ? [unreadNote(search.unread)] : []),
-          ],
-          warmingMs,
-          ctx.oneShot,
-        ),
+        notes,
       }),
     };
   },

@@ -11,7 +11,7 @@ Give a symbol NAME; add a place (<file>, <file>:<line> or <file>:<line>:<col>) o
     groot at src/hono-base.ts:120
   groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N] - text search, hits under their function
     groot grep 'basePath' src --limit 20
-  groot refs <name> [<place>] [<name> …] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration] - every use, with its function
+  groot refs <name> [<place>] [<name> …] [--offset N] [--limit N] [--tests | --snippets | --no-snippets] [--declaration] - every use, with its function; --tests: the tests that use it
     groot refs mergePath
   groot hover <name> [<place>] [<name> …] - the type and the docs of a name
     groot hover c src/context.ts:120

@@ -199,8 +199,8 @@ export const COMMANDS: Record<string, CommandSpec> = {
     required: 1,
     optional: Number.POSITIVE_INFINITY,
     usage:
-      "groot refs <name> [<place>] [<name> [<place>] …] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]",
-    flags: ["offset", "limit", "snippets", "no-snippets", "declaration"],
+      "groot refs <name> [<place>] [<name> [<place>] …] [--offset N] [--limit N] [--tests | --snippets | --no-snippets] [--declaration]",
+    flags: ["offset", "limit", "tests", "snippets", "no-snippets", "declaration"],
   },
   hover: {
     required: 1,
@@ -712,7 +712,7 @@ interface AtFound {
   data: OutlineData;
   symbol: OutlineData["nodes"][number];
   parent?: OutlineData["nodes"][number] | undefined;
-  /** The parse error note, when the first asked line is at or after a parse error. */
+  /** What the answer may miss: a parse error above an asked line, or tests without ranges. */
   note?: string;
 }
 
@@ -778,13 +778,13 @@ async function atCommand(
     }
     const found = enclosingSymbol(data.nodes, line);
     // At or after a parse error of groot's own parse, the entries may be missing or moved.
-    const parseNote =
+    const note =
       data.errorLine !== undefined && line >= data.errorLine
         ? parseErrorNote(data.errorLine)
-        : undefined;
+        : data.testsNote;
     if (!found) {
-      const top = atTopLevel(q(typed), line);
-      items.push(fail(parseNote ? `${top}\n${parseNote}` : top));
+      const top = atTopLevel(q(typed), line, data.lines[line - 1] ?? "");
+      items.push(answer(note ? `${top}\n${note}` : top));
       continue;
     }
     const { symbol, parent } = found;
@@ -793,7 +793,7 @@ async function atCommand(
     if (seen) {
       if (!seen.lines.includes(line)) seen.lines.push(line);
       seen.lines.sort((a, b) => a - b);
-      if (parseNote) seen.note = parseNote;
+      if (note) seen.note = note;
       continue;
     }
     const item: AtFound = {
@@ -803,7 +803,7 @@ async function atCommand(
       data,
       symbol,
       parent,
-      ...(parseNote ? { note: parseNote } : {}),
+      ...(note ? { note } : {}),
     };
     byKey.set(key, item);
     items.push(item);
@@ -970,6 +970,9 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     ["body", "no-body"],
     ["tests", "no-tests"],
     ["exports", "depth"],
+    // The answer of `refs --tests` has its own form.
+    ["tests", "snippets"],
+    ["tests", "declaration"],
   ] as const)
     if (p.flags.has(a) && p.flags.has(b)) return fail(notBoth(a, b));
   if (cmd === "instructions") return answer(renderInstructions());
@@ -1107,6 +1110,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
         ...(limit ? { limit } : {}),
         ...(snippets === null ? {} : { snippets }),
         ...(p.flags.has("declaration") ? { includeDeclaration: true } : {}),
+        ...(p.flags.has("tests") ? { tests: true } : {}),
       };
       return reading(
         (g, t) =>

@@ -26,7 +26,7 @@ import {
 } from "./format/outline";
 import { displayPath, trailer } from "./format/shared";
 import { linesWithoutRanges, noRangesNote, type RangeChain, rangesAt } from "./ranges";
-import { withTestCalls } from "./test-calls";
+import { isTestFile, withTestCalls } from "./test-calls";
 
 /** LSP SymbolKind names. */
 export const SYMBOL_KINDS: Record<number, string> = {
@@ -74,9 +74,11 @@ export interface OutlineData {
   exports: number;
   /** True when the text says that exports of the file were not read. */
   exportsUnread?: boolean;
+  /** The note that tests may be missing, when the server gave no ranges for them. */
+  testsNote?: string;
 }
 
-/** Label of a test entry (see `LanguageProvider.outlineTest`): printed as its name alone. */
+/** Label of a test entry (see `LanguageProvider.outlineTestCalls`): printed as its name alone. */
 export const TEST_LABEL = "test";
 
 /** Bodies of these hold locals, which are not part of a file's shape. */
@@ -85,7 +87,7 @@ export const HAS_LOCALS = new Set(["function", "method", "constructor", TEST_LAB
 /** What `toNodes` asks the provider. */
 export type OutlineRules = Pick<
   LanguageProvider,
-  "outlineLabel" | "outlineLocal" | "outlineTest" | "interfaceHead"
+  "outlineLabel" | "outlineLocal" | "testCallback" | "interfaceHead"
 >;
 
 /** Without a provider rule, a function body shows its named inner functions and methods. */
@@ -133,6 +135,9 @@ export function labelLines(lines: readonly string[]): readonly string[] {
 const before = (a: LspPosition, b: LspPosition) =>
   a.line < b.line || (a.line === b.line && a.character < b.character);
 
+const holdsTest = (s: DocumentSymbol): boolean =>
+  s.children?.some((c) => c.test !== undefined || holdsTest(c)) ?? false;
+
 const startOf = (s: DocumentSymbol | SymbolInformation) =>
   "location" in s ? s.location.range.start : s.selectionRange.start;
 
@@ -170,11 +175,12 @@ export function toNodes(
   ): OutlineNode | undefined => {
     const line = labelLine(lines[index] ?? "", column);
     const sym: OutlineSymbol = { kind, name, line, lines: ruleLines, index, parent };
-    const testName = test ?? rules?.outlineTest?.(sym);
-    const custom = testName === undefined ? rules?.outlineLabel?.(sym) : TEST_LABEL;
+    const testName = test ?? rules?.testCallback?.(sym);
+    const isTest = testName !== undefined;
+    const custom = isTest ? TEST_LABEL : rules?.outlineLabel?.(sym);
     if (custom === null) return undefined;
     const kindLabel = custom ?? SYMBOL_KINDS[kind] ?? "symbol";
-    if (inBody && !keepLocals && testName === undefined && !local(sym, kindLabel)) return undefined;
+    if (inBody && !keepLocals && !isTest && !local(sym, kindLabel)) return undefined;
     const body = inBody || HAS_LOCALS.has(kindLabel);
     const head =
       kindLabel === "interface" && children.length > 0
@@ -205,6 +211,10 @@ export function toNodes(
     };
   };
   const one = (s: DocumentSymbol, parent?: string, inBody = false): OutlineNode[] => {
+    // A callback around tests (`rows.forEach() callback`) gives its place to what it holds.
+    const around = !keepLocals && s.test === undefined && holdsTest(s);
+    const lifted = () => inSource(s.children ?? []).flatMap((c) => one(c, "function", true));
+    if (around && !PLAIN_NAME.test(s.name)) return lifted();
     const n = make(
       s.name,
       s.name,
@@ -217,7 +227,7 @@ export function toNodes(
       inBody,
       s.test,
     );
-    return n ? [n] : [];
+    return n ? [n] : around ? lifted() : [];
   };
   // A flat answer (SymbolInformation) has no tree: every symbol is top level.
   const nodes = inSource(raw).flatMap((s) => {
@@ -416,21 +426,29 @@ export const outlineTool: ToolSpec = {
     });
     const testChains = chains.slice(0, testPlaces.length);
     const exportChains = chains.slice(testPlaces.length);
-    const withTests = testRules
-      ? withTestCalls(symbols ?? [], lines, testRules, testPlaces, testChains)
-      : undefined;
+    const testFile = isTestFile(server.provider, server.handle.root, server.path);
+    const calls = testRules?.read(
+      lines,
+      testPlaces.map((at, i) => ({ at, ranges: testChains[i] })),
+      testFile,
+    );
+    const withTests = withTestCalls(symbols ?? [], calls ?? []);
     const raw = withTests ?? symbols ?? [];
     const unreadTests = linesWithoutRanges(testPlaces, withTests ? testChains : []);
     const unreadExports = linesWithoutRanges(exportPlaces, exportChains);
+    const testsNote = unreadTests.length > 0 ? noRangesNote("tests", unreadTests) : undefined;
     const notes = [
-      ...(unreadTests.length > 0 && !exportsOnly ? [noRangesNote("tests", unreadTests)] : []),
+      ...(testsNote !== undefined && !exportsOnly ? [testsNote] : []),
       ...(unreadExports.length > 0 ? [noRangesNote("exports", unreadExports)] : []),
     ];
     const exp = exportRules?.read(
       lines,
       exportPlaces.map((at, i) => ({ at, ranges: exportChains[i] })),
     );
-    const nodes = withExports(toNodes(raw, lines, server.provider), exp);
+    // Every test is a call with a range now: a callback that is left has no title.
+    const rules: OutlineRules = { ...server.provider };
+    if (unreadTests.length === 0) delete rules.testCallback;
+    const nodes = withExports(toNodes(raw, lines, rules), exp);
     let all: OutlineNode[] | undefined;
     const out = outlineText({
       file: displayPath(ctx.base(server.handle.root), server.path),
@@ -451,9 +469,10 @@ export const outlineTool: ToolSpec = {
         entries: out.entries,
         exports: nodes.filter((n) => n.exported !== undefined || n.label === REEXPORT_LABEL).length,
         ...(exp?.unread || unreadExports.length > 0 ? { exportsUnread: true } : {}),
+        ...(testsNote === undefined ? {} : { testsNote }),
         // Built on first read: a caller that reads only the text pays nothing for locals.
         get nodes() {
-          all ??= withExports(toNodes(raw, lines, server.provider, true), exp);
+          all ??= withExports(toNodes(raw, lines, rules, true), exp);
           return all;
         },
       } satisfies OutlineData,

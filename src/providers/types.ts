@@ -222,11 +222,23 @@ export interface SourceRange {
   end: SourcePosition;
 }
 
-/** A possible export statement (see `LanguageProvider.outlineExports`). */
-export interface ExportStatement {
+/** A place where a statement or a call may start, found by text. */
+export interface SourcePlace {
   at: SourcePosition;
   /** The server's ranges around `at`, the smallest first; undefined when it gave none. */
   ranges?: readonly SourceRange[] | undefined;
+}
+
+/** A test, a group of tests or a test hook (see `LanguageProvider.outlineTestCalls`). */
+export interface OutlineTestCall {
+  /** `step`: a part of a test (`test.step`). */
+  kind: "test" | "group" | "hook" | "step";
+  /** Shown name, printed without a label word: `it("adds an item")`. */
+  name: string;
+  /** The whole call. */
+  range: SourceRange;
+  /** Its callee, with a table of cases: symbols in it are no part of the test. */
+  callee: SourceRange;
 }
 
 /** What a file exports (see `LanguageProvider.outlineExports`). Lines are 0-based. */
@@ -457,21 +469,25 @@ export interface LanguageProvider {
    */
   outlineLocal?(symbol: OutlineSymbol, label: string): boolean;
   /**
-   * The shown name of a test entry (a test, a group of tests or a test hook), or undefined for
-   * any other symbol. A test entry is listed at any depth, also inside a function body, with its
-   * range; its name is printed without a label word.
-   */
-  outlineTest?(symbol: OutlineSymbol): string | undefined;
-  /**
-   * Test calls that the server does not name (a table of cases, a condition). `find` gives the
-   * 0-based places where such a call may start, by text only: the server's ranges at a place
-   * decide. `name` is the shown name of the call `call`, whose callee (with the table) is
-   * `callee`, both as written; undefined when it is not a test call.
+   * The test calls of a file, whatever their callback. `find` gives the 0-based places where one
+   * may start, by text only; `read` decides with the server's ranges there. `testFile`: the
+   * file is one by `isTestFile`. A test call is an outline entry at any depth, also inside a
+   * function body.
    */
   outlineTestCalls?: {
     find(lines: readonly string[]): SourcePosition[];
-    name(callee: string, call: string): string | undefined;
+    read(
+      lines: readonly string[],
+      places: readonly SourcePlace[],
+      testFile: boolean,
+    ): OutlineTestCall[];
   };
+  /**
+   * The call (`beforeEach()`) for a symbol that the server names after a test call that it is the
+   * callback of; undefined for any other symbol. Its named inner functions are kept, as in any
+   * function, where only the server's symbols are read.
+   */
+  testCallback?(symbol: OutlineSymbol): string | undefined;
   /**
    * What a file exports (the servers do not say it): `outline` marks the exported top-level
    * symbols and lists re-exports as entries of their own. `find` gives the places where an
@@ -479,7 +495,7 @@ export interface LanguageProvider {
    */
   outlineExports?: {
     find(lines: readonly string[]): SourcePosition[];
-    read(lines: readonly string[], places: readonly ExportStatement[]): OutlineExports;
+    read(lines: readonly string[], places: readonly SourcePlace[]): OutlineExports;
   };
   /**
    * True when the 0-based line `index` is part of an import statement. `symbol_brief` then
