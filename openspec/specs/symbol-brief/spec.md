@@ -85,3 +85,14 @@ A failed or unsupported hover, documentSymbol or call hierarchy request SHALL NO
 #### Scenario: Brief of a name used in Vue files
 - **WHEN** `useCart` is declared in `src/cart.ts` and named in 2 `.vue` files
 - **THEN** `groot brief useCart` ends with `(also 2 text mentions in 2 .vue files, not checked)`
+
+### Requirement: Same completeness as references
+`brief` SHALL count the same references as `refs` for the same place, uses under another name included, and SHALL end with the same notes for an incomplete answer (see read-tools "Notes for an incomplete answer").
+
+#### Scenario: Default export used in another package
+- **WHEN** a default export is used in another package under another name
+- **THEN** `groot brief <name>` counts these uses
+
+#### Scenario: Projects not searched
+- **WHEN** `groot refs <name> <place>` ends with `not searched:` lines
+- **THEN** `groot brief <name> <place>` ends with the same lines
