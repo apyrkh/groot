@@ -712,7 +712,7 @@ interface AtFound {
   data: OutlineData;
   symbol: OutlineData["nodes"][number];
   parent?: OutlineData["nodes"][number] | undefined;
-  /** The parse error note, when the first asked line is at or after a parse error. */
+  /** What the answer may miss: a parse error above an asked line, or tests without ranges. */
   note?: string;
 }
 
@@ -778,13 +778,13 @@ async function atCommand(
     }
     const found = enclosingSymbol(data.nodes, line);
     // At or after a parse error of groot's own parse, the entries may be missing or moved.
-    const parseNote =
+    const note =
       data.errorLine !== undefined && line >= data.errorLine
         ? parseErrorNote(data.errorLine)
-        : undefined;
+        : data.testsNote;
     if (!found) {
       const top = atTopLevel(q(typed), line, data.lines[line - 1] ?? "");
-      items.push(answer(parseNote ? `${top}\n${parseNote}` : top));
+      items.push(answer(note ? `${top}\n${note}` : top));
       continue;
     }
     const { symbol, parent } = found;
@@ -793,7 +793,7 @@ async function atCommand(
     if (seen) {
       if (!seen.lines.includes(line)) seen.lines.push(line);
       seen.lines.sort((a, b) => a - b);
-      if (parseNote) seen.note = parseNote;
+      if (note) seen.note = note;
       continue;
     }
     const item: AtFound = {
@@ -803,7 +803,7 @@ async function atCommand(
       data,
       symbol,
       parent,
-      ...(parseNote ? { note: parseNote } : {}),
+      ...(note ? { note } : {}),
     };
     byKey.set(key, item);
     items.push(item);

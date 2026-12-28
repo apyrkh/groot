@@ -41,6 +41,13 @@ describe("enclosingSymbol", () => {
     expect(nameAt([compose], 31)).toBeUndefined();
   });
 
+  test("a test in a loop names the test or the function around it, not the loop", () => {
+    const loop = node("function", "rows.forEach() callback", 2, 8, [node("test", "it(n)", 3, 5)]);
+    expect(nameAt([node("test", 'describe("a")', 1, 9, [loop])], 4)).toBe('it(n) in describe("a")');
+    expect(nameAt([node("function", "suite", 1, 9, [loop])], 4)).toBe("it(n) in suite");
+    expect(nameAt([loop], 4)).toBe("it(n)");
+  });
+
   test("a field of a class counts; a property of an object literal does not", () => {
     const nodes = [
       node("class", "Store", 1, 10, [node("property", "base", 2, 2), node("method", "add", 4, 9)]),

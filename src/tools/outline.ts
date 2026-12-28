@@ -74,6 +74,8 @@ export interface OutlineData {
   exports: number;
   /** True when the text says that exports of the file were not read. */
   exportsUnread?: boolean;
+  /** The note that tests may be missing, when the server gave no ranges for them. */
+  testsNote?: string;
 }
 
 /** Label of a test entry (see `LanguageProvider.outlineTestCalls`): printed as its name alone. */
@@ -173,7 +175,8 @@ export function toNodes(
   ): OutlineNode | undefined => {
     const line = labelLine(lines[index] ?? "", column);
     const sym: OutlineSymbol = { kind, name, line, lines: ruleLines, index, parent };
-    const isTest = test !== undefined || rules?.testCallback?.(sym) === true;
+    const testName = test ?? rules?.testCallback?.(sym);
+    const isTest = testName !== undefined;
     const custom = isTest ? TEST_LABEL : rules?.outlineLabel?.(sym);
     if (custom === null) return undefined;
     const kindLabel = custom ?? SYMBOL_KINDS[kind] ?? "symbol";
@@ -203,7 +206,7 @@ export function toNodes(
       startLine: Math.min(range.start.line, index) + 1,
       endLine: Math.max(range.end.line, index) + 1,
       label: kindLabel,
-      name: test ?? shown,
+      name: testName ?? shown,
       children: unwrap ? only.children : kids,
     };
   };
@@ -433,8 +436,9 @@ export const outlineTool: ToolSpec = {
     const raw = withTests ?? symbols ?? [];
     const unreadTests = linesWithoutRanges(testPlaces, withTests ? testChains : []);
     const unreadExports = linesWithoutRanges(exportPlaces, exportChains);
+    const testsNote = unreadTests.length > 0 ? noRangesNote("tests", unreadTests) : undefined;
     const notes = [
-      ...(unreadTests.length > 0 && !exportsOnly ? [noRangesNote("tests", unreadTests)] : []),
+      ...(testsNote !== undefined && !exportsOnly ? [testsNote] : []),
       ...(unreadExports.length > 0 ? [noRangesNote("exports", unreadExports)] : []),
     ];
     const exp = exportRules?.read(
@@ -465,6 +469,7 @@ export const outlineTool: ToolSpec = {
         entries: out.entries,
         exports: nodes.filter((n) => n.exported !== undefined || n.label === REEXPORT_LABEL).length,
         ...(exp?.unread || unreadExports.length > 0 ? { exportsUnread: true } : {}),
+        ...(testsNote === undefined ? {} : { testsNote }),
         // Built on first read: a caller that reads only the text pays nothing for locals.
         get nodes() {
           all ??= withExports(toNodes(raw, lines, rules, true), exp);

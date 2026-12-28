@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Test calls in the outline
-Every call with a title of `describe`, `it`, `test`, `suite`, `context` or `bench`, with any of `.only`, `.skip`, `.todo`, `.concurrent`, `.sequential`, `.fails`, `.fixme`, `.serial`, `.describe`, `.step`, SHALL be a test entry, whatever its callback: written in place, wrapped, named or missing, with options before or after it. So SHALL a call of `beforeAll`, `beforeEach`, `afterAll` or `afterEach` with an argument. A wrapper, options or a callback SHALL NOT be an entry. Both engines SHALL agree.
+Every call with a title of `describe`, `it`, `test`, `suite`, `context`, `bench`, `xdescribe`, `fdescribe`, `xit`, `fit` or `xtest`, with any of `.only`, `.skip`, `.todo`, `.concurrent`, `.sequential`, `.fails`, `.failing`, `.fixme`, `.serial`, `.describe`, `.step`, SHALL be a test entry, whatever its callback: written in place, wrapped, named or missing, with options before or after it. So SHALL a call of `beforeAll`, `beforeEach`, `afterAll` or `afterEach` with an argument, also as a member of `test` or `it` (`test.beforeEach(…)`), and of `before` or `after` when the name is the runner's own and the call holds a function or has one name as its only argument. A wrapper, options or a callback SHALL NOT be an entry. Both engines SHALL agree.
 
 #### Scenario: Forms of test calls
 - **WHEN** a test file holds `describe`, `it`, `it.skip`, `test.only`, `test.describe`, `beforeEach` and a nested `describe` with a `function () {}` callback
@@ -24,6 +24,10 @@ Every call with a title of `describe`, `it`, `test`, `suite`, `context` or `benc
 #### Scenario: Callback that is not written in place
 - **WHEN** a file holds `test("wrapped", wrap(() => {…}))` on lines 3-5, `test("named", check);`, `it.todo("later");`, `test("options", { timeout: 5 }, check);` and `beforeEach(reset);`
 - **THEN** the entries are `3-5  test("wrapped")`, `test("named")`, `it.todo("later")`, `test("options")` and `beforeEach()`, each with the range of its call, and there is no entry for `wrap` or `timeout`
+
+#### Scenario: Short names, failing tests and other hooks
+- **WHEN** a test file holds `xit("a", f)`, `fdescribe("b", f)`, `test.failing("c", f)`, `test.beforeEach(f)`, `before(() => {})` and `after(reset)`
+- **THEN** each is an entry; `before(a, b)` and `after({ a: 1 })` are none
 
 #### Scenario: Title on its own line
 - **WHEN** `test(` is on line 6, the title on line 7, `() => {},` on line 8 and `);` on line 9
@@ -61,11 +65,15 @@ A call SHALL NOT be a test entry when it is a member of another value (`regex.te
 - **THEN** there is no entry
 
 ### Requirement: Own names that look like a test runner
-A name that the file declares or takes as a parameter (`const context = (id) => …`, `(it) => it("x")`) is no test runner: its calls SHALL be entries only with a literal title and a function written in the call. The same holds outside test files for a name from a module that is no known runner. `<base>.extend(…)` makes a runner.
+A name that is declared around the call or is a parameter of a function or method around it (`const context = (id) => …`, `(it) => it("x")`) is no test runner: its calls SHALL be entries only with a literal title and a function written in the call. The same holds for a name from a module that is no known runner outside test files, and in every file for `xit`, `fit` and the like. `<base>.extend(…)` makes a runner.
 
 #### Scenario: Helper with a runner's name
 - **WHEN** a file declares `const context = (id: string, name: string) => …` and calls `context("c-1", "home")`, or holds `names.map((it) => it("x"))`
 - **THEN** there is no entry for these calls
+
+#### Scenario: Predicate with a runner's name in a source file
+- **WHEN** a source file holds `function filter<T>(xs: T[], test: Pred<T>) { return xs.filter((x, i) => test(x, i)); }`, a method with a parameter `test`, or `for (const [name, test] of checks) { test(name, ctx); }`
+- **THEN** there is no entry
 
 #### Scenario: Own wrapper of a runner
 - **WHEN** a file declares `function test(name: string, run: () => void)` and calls `test("works", () => {…})`
@@ -74,3 +82,10 @@ A name that the file declares or takes as a parameter (`const context = (id) => 
 #### Scenario: Extended runner
 - **WHEN** a file declares `const test = base.extend({…})` and calls `test("opens", check)`
 - **THEN** the call is an entry `test("opens")`
+
+### Requirement: Where a declared runner name holds
+A declaration of a runner's name SHALL count only in the part of the file where it holds, and only when the server's ranges show it as code: a comment `// let it crash` declares nothing.
+
+#### Scenario: A word in a comment, a local of one test
+- **WHEN** a file with global runners holds `// let it crash`, or `const test = make()` inside one test body
+- **THEN** every other `it("x", check)` and `test("y", check)` of the file is an entry

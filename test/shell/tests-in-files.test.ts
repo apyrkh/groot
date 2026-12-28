@@ -39,6 +39,27 @@ function wrap(f: () => void) { return f; }
 function outer(f: () => void) { return f; }
 `;
 
+// Runner names as globals, and the same names as ordinary ones.
+const SCOPES = `// let it crash
+it("a", () => { const test = make(); test(value, 1); });
+test("b", check);
+{
+  const { retries = 1, context } = make();
+  context(value, 1);
+}
+context(value, check);
+for (const [name, describe] of rows) { describe(name, 1); }
+describe(value, check);
+export function filter<T>(xs: T[], test: (x: T, i: number) => boolean) {
+  return xs.filter((x, i) => test(x, i));
+}
+class A { matches(test: any, v: string) { return test(v, 1); } }
+test.beforeEach(check);
+before(() => {});
+after(value, 1);
+xit("c", check);
+`;
+
 const ADD = `export const add = (a: number, b: number) => a + b;
 export const twice = (a: number) => add(a, a);
 export const unused = 1;
@@ -78,6 +99,7 @@ export const base = add(1, 1);
 
 const FILES = {
   "src/forms.test.ts": FORMS,
+  "src/scopes.test.ts": SCOPES,
   "src/add.ts": ADD,
   "src/add.test.ts": ADD_TEST,
   "src/contract.ts": CONTRACT,
@@ -116,10 +138,31 @@ for (const engine of ENGINES)
 `);
     });
 
+    test("outline: a runner's name declared in one scope is a runner outside it", async () => {
+      const out = await answer("outline", "src/scopes.test.ts");
+      const shown = out.split("\n").flatMap((l) => /^ +(\d+-\d+  .*[)])$/.exec(l)?.[1] ?? []);
+      expect(shown).toEqual(parsedTests("a.ts", SCOPES, true));
+      expect(shown).toEqual([
+        '2-2  it("a")',
+        '3-3  test("b")',
+        "8-8  context(value)",
+        "10-10  describe(value)",
+        "15-15  test.beforeEach()",
+        "16-16  before()",
+        '18-18  xit("c")',
+      ]);
+    });
+
     test("at and grep: the test around a line, wrapped or named", async () => {
       const at = await answer("at", "src/forms.test.ts:5", "src/forms.test.ts:7", "--no-body");
       expect(at).toContain('src/forms.test.ts:5 → test("wrapped") (lines 3-5)\n');
       expect(at).toContain('src/forms.test.ts:7 → test("own line") (lines 6-9)\n');
+      // In a loop: the describe around it, not `forEach() callback`.
+      expect(
+        await answer("at", "src/forms.test.ts:13", "src/forms.test.ts:18", "--no-body"),
+      ).toMatch(
+        /size \$\{n\}`\) \(lines 13-13\) in describe\("sizes"\) \(lines 10-16\)\n[^]*it\("top " \+ n\) \(lines 18-18\)\n/,
+      );
       expect(await answer("grep", "timeout", "src/forms.test.ts")).toContain(
         'test("options") (lines 15-15) in describe("sizes") (lines 10-16)',
       );

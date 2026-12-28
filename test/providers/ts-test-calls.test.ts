@@ -202,6 +202,99 @@ const o = { test(a, b) { return a + b; } };
     expect(names("describe(title, check);", false)).toEqual(["describe(title)"]);
   });
 
+  test("a declaration counts only as code, and only where it holds", () => {
+    // Words in a comment, a string or JSX text declare nothing.
+    const words = `// let it crash
+/* class test */ const s = "const describe = 1";
+const jsx = <p>let context be</p>;
+`;
+    expect(
+      names(
+        `${words}it("named", check);\nit.todo("later");\ntest(name, () => {});\ndescribe(name, f);`,
+      ),
+    ).toEqual(['it("named")', 'it.todo("later")', "test(name)", "describe(name)"]);
+    // A local of one test body says nothing about the rest of the file.
+    expect(
+      names(`it("a", () => { const test = makeTest(); test(value, 1); });
+it("b", () => { const { context } = setUp(); context(value, 1); });
+test("c", check);
+context(name, check);`),
+    ).toEqual(['it("a")', 'it("b")', 'test("c")', "context(name)"]);
+  });
+
+  test("no test in a source file: a parameter or a local with a runner's name", () => {
+    const src = (text: string) => names(text, false);
+    for (const text of [
+      "export function filter<T>(xs: T[], test: (x: T, i: number) => boolean) { return xs.filter((x, i) => test(x, i)); }",
+      "export const find = <T,>(xs: T[], test: Pred<T>) => xs.find((x, i) => test(x, i));",
+      "class A { private async matches(test: Pred, v: V, c: C) { return test(v, c); } }",
+      "const o = { matches(it: Pred, v: V) { return it(v, 1); }, 'b-c'(it: Pred) { return it(v, 1); } };",
+      "for (const [name, test] of Object.entries(checks)) { test(name, ctx); }",
+      "const { retries = 1, test } = opts;\ntest(name, ctx);",
+      "let a: string, test: Pred;\ntest(name, ctx);",
+      "try { run(); } catch (it) { it(name, ctx); }",
+      "const fit = (a: Box, b: Box) => a;\nfit(box, page);",
+      'import { fit } from "./layout";\nfit(box, page);',
+      "const after = (state: S, n: number) => state;\nafter(state, 5);",
+      "xs.sort((a, b) => before(a, b) ? -1 : 1);\nafter(start, end);\nafter({ a: 1 });",
+      'import { after } from "next/server";\nafter(() => log());',
+    ])
+      expect(src(text)).toEqual([]);
+    expect(names('import { fit } from "./layout";\nfit(box, page);')).toEqual([]);
+  });
+
+  test("short names, failing tests, and hooks as members or by Mocha's names", () => {
+    expect(
+      names(`xdescribe("a", f);
+fdescribe("b", () => {});
+xit("c", f);
+fit("d", f);
+xtest.each([1])("e", f);
+test.failing("f", f);
+it.failing.each([1])("g", f);
+test.beforeEach(async ({ page }) => {});
+test.afterAll("title", f);
+test.before(f);
+before(() => {});
+after(reset);
+before("title", function () {});
+`),
+    ).toEqual([
+      'xdescribe("a")',
+      'fdescribe("b")',
+      'xit("c")',
+      'fit("d")',
+      'xtest.each("e")',
+      'test.failing("f")',
+      'it.failing.each("g")',
+      "test.beforeEach()",
+      "test.afterAll()",
+      "test.before()",
+      "before()",
+      "after()",
+      "before()",
+    ]);
+  });
+
+  test("the text around many tests is read once, not for each", () => {
+    const count = 15_000;
+    const line = '  test("title", check);';
+    // Statements that start with a call and end with a body look like a method.
+    const lines = ['describe("all", () => {', ...Array(count).fill(line), "});", "function f() {}"];
+    const whole = {
+      start: { line: 0, character: 0 },
+      end: { line: lines.length - 1, character: 15 },
+    };
+    const places = find(lines).map((at) => {
+      const to = (character: number) => ({ start: at, end: { line: at.line, character } });
+      return { at, ranges: at.line === 0 ? [whole] : [to(6), to(line.length - 1), whole] };
+    });
+    const start = performance.now();
+    expect(read(lines, places, true)).toHaveLength(count);
+    // Read for each test, it takes about 20 s.
+    expect(performance.now() - start).toBeLessThan(5_000);
+  });
+
   test("the kind: a group, a hook, a step or a test", () => {
     const text =
       'test.describe.only("a", f);\ndescribe.each([1])("b", f);\nbeforeAll(f);\ntest.step("c", f);\nit("d", f);';
@@ -218,12 +311,12 @@ const o = { test(a, b) { return a + b; } };
   });
 
   test("the server's name of a test callback, whole or cut", () => {
-    const is = (name: string) =>
+    const call = (name: string) =>
       tsTestCallback({ kind: 12, name, line: "", lines: [""], index: 0 });
-    for (const name of ['it("adds") callback', "it() callback", 'test.only("long ti...'])
-      expect(is(name)).toBe(true);
-    expect(is("beforeEach() callback")).toBe(true);
+    expect(call('it("adds") callback')).toBe('it("adds")');
+    expect(call('test.only("long ti...')).toBe('test.only("long ti...');
+    expect(call("beforeEach() callback")).toBe("beforeEach()");
     for (const name of ["<function>", "items.map() callback", "useEffect() callback", "iterate"])
-      expect(is(name)).toBe(false);
+      expect(call(name)).toBeUndefined();
   });
 });

@@ -30,7 +30,7 @@ Changed in how one file is read (D12 item 3, first part):
 - `impl` of a method finds the object literal around it with the server's ranges, so a regex literal or JSX text above no longer changes the answer.
 
 Changed for tests (D12 item 4):
-- `outline`, `at` and `grep` know every test call and hook, whatever its callback: wrapped (`test("x", wrap(() => {}))`), named (`test("x", check)`, `beforeEach(reset)`) or missing (`it.todo("x")`). Before, these tests were missing with no note.
+- `outline`, `at` and `grep` know every test call and hook, whatever its callback: wrapped (`test("x", wrap(() => {}))`), named (`test("x", check)`, `beforeEach(reset)`) or missing (`it.todo("x")`). Also `xit`, `fit`, `xtest`, `xdescribe`, `fdescribe`, `test.failing`, `test.beforeEach(…)` and Mocha's `before` and `after`. Before, these tests were missing with no note.
 - The range of a test is the whole call, also when the title or the callback is on a line of its own.
 - Tests inside `rows.forEach(…)` in a `describe` are listed.
 - A call without a title (`test(() => {})`) is no test entry, and neither is a call of a helper or a parameter with a runner's name (`const context = (id) => …`), unless it has a literal title and a function written in the call.

@@ -483,10 +483,11 @@ export interface LanguageProvider {
     ): OutlineTestCall[];
   };
   /**
-   * True for a symbol that the server names after a test call that it is the callback of. Its
-   * named inner functions are kept, as in any function, where only the server's symbols are read.
+   * The call (`beforeEach()`) for a symbol that the server names after a test call that it is the
+   * callback of; undefined for any other symbol. Its named inner functions are kept, as in any
+   * function, where only the server's symbols are read.
    */
-  testCallback?(symbol: OutlineSymbol): boolean;
+  testCallback?(symbol: OutlineSymbol): string | undefined;
   /**
    * What a file exports (the servers do not say it): `outline` marks the exported top-level
    * symbols and lists re-exports as entries of their own. `find` gives the places where an

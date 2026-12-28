@@ -3,12 +3,13 @@
 import * as ts from "typescript-6";
 import { type OutlineData, TEST_LABEL } from "../../src/tools/outline";
 
-const RUNNERS = new Set(["describe", "it", "test", "suite", "context", "bench"]);
+const SHORT = new Set(["xdescribe", "fdescribe", "xit", "fit", "xtest"]);
+const RUNNERS = new Set(["describe", "it", "test", "suite", "context", "bench", ...SHORT]);
 const MODIFIERS = new Set(
-  "only skip todo concurrent sequential fails fixme serial describe step".split(" "),
+  "only skip todo concurrent sequential fails failing fixme serial describe step".split(" "),
 );
 const MAKERS = new Set("each for skipIf runIf todoIf if".split(" "));
-const HOOKS = new Set(["beforeAll", "beforeEach", "afterAll", "afterEach"]);
+const HOOKS = new Set(["beforeAll", "beforeEach", "afterAll", "afterEach", "before", "after"]);
 const RUNNER_MODULE = /^(?:bun:test|node:test|vitest|mocha|@jest\/globals|@playwright\/test)$/;
 
 /** Name parts of a callee without its tables: `it.only.each` for `it.only.each(rows)`. */
@@ -62,6 +63,7 @@ function declaredBy(s: ts.Node, name: string): Origin | undefined {
 function originOf(at: ts.Node, name: string): Origin {
   for (let n: ts.Node | undefined = at.parent; n; n = n.parent) {
     if (ts.isFunctionLike(n) && n.parameters.some((p) => bindsName(p.name, name))) return "local";
+    if (ts.isCatchClause(n) && bindsName(n.variableDeclaration?.name, name)) return "local";
     if (ts.isForStatement(n) || ts.isForOfStatement(n) || ts.isForInStatement(n)) {
       const found = n.initializer && declaredBy(n.initializer, name);
       if (found) return found;
@@ -97,8 +99,31 @@ function isTest(c: ts.CallExpression, parts: readonly string[], testFile: boolea
   if (second ? startsWithText(second) : !text) return false;
   const origin = originOf(c, parts[0] as string);
   if (origin === "global" || origin === "runner") return true;
-  if (origin === "import" && testFile) return second !== undefined || parts.length > 1;
+  if (origin === "import" && testFile && !SHORT.has(parts[0] as string))
+    return second !== undefined || parts.length > 1;
   return text && second !== undefined && [second, ...more].some(holdsFunction);
+}
+
+/** `beforeEach()`, `test.beforeEach()`; undefined when the call is no hook. */
+function hookName(c: ts.CallExpression, testFile: boolean): string | undefined {
+  const e = c.expression;
+  const member = ts.isPropertyAccessExpression(e) ? e : undefined;
+  const root = member ? member.expression : e;
+  const hook = member ? member.name.text : ts.isIdentifier(e) ? e.text : "";
+  if (!ts.isIdentifier(root) || !HOOKS.has(hook) || c.arguments.length === 0) return undefined;
+  if (member && root.text !== "test" && root.text !== "it") return undefined;
+  const origin = originOf(c, root.text);
+  const known = origin === "global" || origin === "runner";
+  const written = c.arguments.some(holdsFunction);
+  const [first, second] = c.arguments;
+  // Ordinary words: `before(a, b)` compares two values.
+  const common = !member && (hook === "before" || hook === "after");
+  const named =
+    !second && first && (ts.isIdentifier(first) || ts.isPropertyAccessExpression(first));
+  const counts = common
+    ? known && (written || named)
+    : known || (origin === "import" && testFile) || written;
+  return counts ? `${member ? `${root.text}.` : ""}${hook}()` : undefined;
 }
 
 const TITLE_MAX = 300;
@@ -117,20 +142,7 @@ export function parsedTests(file: string, text: string, testFile: boolean): stri
       const parts = calleeParts(n.expression);
       if (parts && isTest(n, parts, testFile))
         name = `${parts.join(".")}(${shown(n.arguments[0] as ts.Expression, sf)})`;
-      else if (
-        ts.isIdentifier(n.expression) &&
-        HOOKS.has(n.expression.text) &&
-        n.arguments.length > 0
-      ) {
-        const origin = originOf(n, n.expression.text);
-        if (
-          origin === "global" ||
-          origin === "runner" ||
-          (origin === "import" && testFile) ||
-          n.arguments.some(holdsFunction)
-        )
-          name = `${n.expression.text}()`;
-      }
+      else name = hookName(n, testFile);
       if (name !== undefined) out.push(`${line(n.getStart(sf))}-${line(n.end)}  ${name}`);
     }
     ts.forEachChild(n, walk);

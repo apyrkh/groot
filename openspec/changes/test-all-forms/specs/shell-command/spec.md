@@ -65,7 +65,7 @@ Each command SHALL print the text of the core operation it runs (read-tools, sym
 ### Requirement: Symbol around a line
 `groot at <file>:<line>` SHALL print the smallest named symbol that holds the line, found in the language server's document symbols (what `outline` uses), with no text heuristics for the range. An optional `:column` after the line SHALL be accepted and ignored. A symbol SHALL count unless it has no name (the server names it in angle brackets, such as `<function>`) or it is a value (not a function, method, constructor, class, interface, type, enum or namespace) inside a function or inside a value; so locals and the properties of an object literal do not count, a top-level variable and a class field do. A test entry (outline "Test entries") counts. Among overlapping siblings the smallest range wins. There SHALL be no automatic widening: a one-line symbol is the answer.
 
-The answer SHALL be a header line `<file>:<line>[,<line>…] → <kind> <name> (lines <a>-<b>)`, followed by ` in <kind> <name> (lines <c>-<d>)` naming the next symbol that counts around it (absent at the top level), with the file as typed and each symbol printed as `outline` prints it (a test entry as its name alone). Then the source:
+The answer SHALL be a header line `<file>:<line>[,<line>…] → <kind> <name> (lines <a>-<b>)`, followed by ` in <kind> <name> (lines <c>-<d>)` naming the next symbol that counts around it (absent at the top level; for a test entry the next test entry or symbol with a plain name, not a callback such as `rows.forEach() callback`), with the file as typed and each symbol printed as `outline` prints it (a test entry as its name alone). Then the source:
 - A symbol that the body rule of read-tools prints whole (at most 80 lines) SHALL be printed whole in the form of `def` (2-space prefix, no line numbers).
 - A longer symbol SHALL be printed as a window. For each asked line L the window is lines L-20 to L+20 inside the symbol; when the largest node inside the symbol that holds L and has at most 80 lines (a local, an object or array literal, a callback, a place of a structure-only file) is not inside it, the window grows to hold that node, and when it is then over 80 lines, the window is that node. Windows of several asked lines that overlap or touch SHALL be merged. Before the first window, the symbol's lines from its first line to the line of its name (at most 3) SHALL be shown, unless the window holds them. Every shown line SHALL be `  <n>  <text>` (its 1-based number, the text cut at 200 characters with `…`). Each run of lines not shown SHALL be one line `  … lines <a>-<b>`; when the last shown line is before the symbol's end, that last gap line SHALL end with `; another place: groot at <file>:<line>`.
 - With `--no-body`, the source line of the symbol's name.
@@ -74,7 +74,7 @@ A file with a line over 50000 characters (minified or bundled) SHALL be an error
 
 Several places SHALL be answered in order; places inside the same symbol SHALL print it once, at the first of them, with every asked line in the header. Each of these SHALL be an error line for its place, with the others still answered: a place without a line (`give a line: groot at <file>:<line>`), a missing file (`file not found: <file>`), a line before 1 or past the end (`no line <n> in <file>: it has <count> lines`).
 
-A line of the file that no symbol holds SHALL be an answer, not an error: `<file>:<line> → top level, outside every symbol`, then the line itself, trimmed and cut at 120 characters, when it is not empty. groot SHALL NOT answer a neighbouring symbol for such a line.
+A line of the file that no symbol holds SHALL be an answer, not an error: `<file>:<line> → top level, outside every symbol`, then the line itself, trimmed and cut at 120 characters, when it is not empty. groot SHALL NOT answer a neighbouring symbol for such a line. When the server gave no ranges for possible tests of the file, the answer SHALL end with the note of ts-provider "Note on tests that may be missing".
 
 #### Scenario: A line in a method
 - **WHEN** `groot at src/store.ts:10` runs and line 10 is a local inside method `add` of class `Store`
@@ -115,6 +115,14 @@ A line of the file that no symbol holds SHALL be an answer, not an error: `<file
 #### Scenario: A large JSON array
 - **WHEN** `groot at files.json:150` runs and line 150 is a string inside the array `files` on lines 20-322
 - **THEN** the answer is line 20, `  … lines 21-129`, lines 130 to 170 with their numbers, and `  … lines 171-322; another place: groot at files.json:<line>`
+
+#### Scenario: A test in a loop
+- **WHEN** line 13 is in `test(…)` inside `[1, 2].forEach((n) => {…})` inside `describe("sizes")` on lines 10-16
+- **THEN** the header ends with ` in describe("sizes") (lines 10-16)`
+
+#### Scenario: Tests without ranges
+- **WHEN** the server gives no ranges and `groot at` names a line with `test("named", check);`
+- **THEN** the answer ends with the note that tests may be missing
 
 #### Scenario: A line in a test
 - **WHEN** `groot at src/cart.test.ts:8` runs and line 8 is inside `it("adds an item", () => {…})` on lines 7-9 inside `describe("cart", …)` on lines 3-46

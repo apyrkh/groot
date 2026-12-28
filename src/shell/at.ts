@@ -1,6 +1,7 @@
 // `groot at <file>:<line>`: the symbol around a line, from the server's document symbols.
 import type { OutlineNode } from "../tools/format/outline";
-import { HAS_LOCALS } from "../tools/outline";
+import { PLAIN_NAME } from "../tools/common";
+import { HAS_LOCALS, TEST_LABEL } from "../tools/outline";
 
 /** Labels of symbols whose value members (fields, properties) are symbols of their own. */
 const TYPE_LIKE = new Set(["class", "interface", "type", "enum", "namespace", "module", "struct"]);
@@ -48,7 +49,10 @@ function smaller(n: OutlineNode, best: OutlineNode, column: number | undefined):
 
 export interface Enclosing {
   symbol: OutlineNode;
-  /** The next symbol that counts around it; undefined at the top level. */
+  /**
+   * The next symbol that counts around it, for a test the next test or name: a loop around it
+   * (`rows.forEach() callback`) says nothing. Undefined at the top level.
+   */
   parent?: OutlineNode;
 }
 
@@ -76,7 +80,11 @@ export function enclosingSymbol(
   }
   const symbol = chain.at(-1);
   if (!symbol) return undefined;
-  const around = chain.at(-2);
+  const around = chain
+    .slice(0, -1)
+    .findLast(
+      (n) => symbol.label !== TEST_LABEL || n.label === TEST_LABEL || PLAIN_NAME.test(n.name),
+    );
   return around ? { symbol, parent: around } : { symbol };
 }
 
