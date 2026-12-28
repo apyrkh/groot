@@ -307,6 +307,14 @@ function isZombie(pid: number): boolean {
   }
 }
 
+/** The text of a file by its byte order mark, which stays its first character. */
+function decodeText(bytes: Buffer): string {
+  const mark = bytes.length < 2 ? 0 : bytes.readUInt16BE(0);
+  if (mark !== 0xfffe && mark !== 0xfeff) return bytes.toString("utf8");
+  const encoding = mark === 0xfffe ? "utf-16le" : "utf-16be";
+  return new TextDecoder(encoding, { ignoreBOM: true }).decode(bytes);
+}
+
 let stderrGuarded = false;
 
 export function createNodeRuntime(): Runtime {
@@ -355,7 +363,7 @@ export function createNodeRuntime(): Runtime {
     },
 
     spawn: spawnProcess,
-    readFile: (path) => readFile(path, "utf8"),
+    readFile: async (path) => decodeText(await readFile(path)),
     stat: async (path) => {
       try {
         const s = await stat(path);
@@ -420,6 +428,15 @@ export function createNodeRuntime(): Runtime {
         return true;
       } catch {
         return false;
+      }
+    },
+    isReadable: async (path) => {
+      try {
+        await access(path, constants.R_OK);
+        return true;
+      } catch (e) {
+        const { code } = e as NodeJS.ErrnoException;
+        return code !== "EACCES" && code !== "EPERM";
       }
     },
     which: async (bin, pathEnv = process.env.PATH ?? "") => {

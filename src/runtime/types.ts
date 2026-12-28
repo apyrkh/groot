@@ -75,7 +75,7 @@ export interface Runtime {
   onSignal(cb: (exitCode: number) => void): () => void;
 
   spawn(cmd: string, args: string[], opts?: SpawnOptions): SpawnedProcess;
-  /** Reads a UTF-8 text file. */
+  /** Reads a text file: UTF-16 with a byte order mark (kept in the text), else UTF-8. */
   readFile(path: string): Promise<string>;
   /** Returns null when the path does not exist. */
   stat(path: string): Promise<FileStat | null>;
@@ -102,6 +102,8 @@ export interface Runtime {
    */
   gitFileList(root: string): Promise<string[] | undefined>;
   exists(path: string): Promise<boolean>;
+  /** False when the path is there but this user may not read it; true also when it is gone. */
+  isReadable(path: string): Promise<boolean>;
   /** Finds an executable on PATH (or on the given PATH string). */
   which(bin: string, pathEnv?: string): Promise<string | undefined>;
   cwd(): string;
