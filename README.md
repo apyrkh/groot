@@ -6,11 +6,14 @@
   ▀▟▙▀   I am Groot.
 ```
 
-Code navigation for coding agents on JS/TS: a shell command backed by a real language server. One command line in, short plain text out. Smaller and more exact than `rg` + `cat`. TypeScript and JavaScript only for now (CSS, HTML and JSON: structure only).
+**Control over your code.**
 
-Before 0.10.0 this package was named `groot-mcp`.
+Groot helps your agent avoid mistakes in code. Saving tokens is only a bonus.
+For TypeScript and JavaScript.
 
 ## What an agent gets
+
+A shell command backed by a real language server: one command line in, short plain text out.
 
 Who uses a function, with its signature and doc line, in one call. Text mentions in files that no server reads (here a `.vue` file) are counted, not hidden:
 
@@ -62,6 +65,8 @@ groot --version
 ```
 
 Without an install: `npx -y @apyrkh/groot def <name>` or `bunx @apyrkh/groot def <name>`.
+
+Before 0.10.0 this package was named `groot-mcp`.
 
 ## Teach your agent
 

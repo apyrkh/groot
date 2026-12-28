@@ -10,7 +10,7 @@
 
 ## 0. One-liner
 
-`groot` is low-token **code navigation by a real language server** for CLI coding agents.
+**Control over your code.** `groot` helps coding agents avoid mistakes in code; saving tokens is only a bonus (owner's decision, 2026-12-28; before: "low-token code navigation"). It does this with code navigation and safe refactors by a real language server.
 It has one API, a command line (`groot refs <name>`), sent in a shell, backed by real language servers (changed by `shell-only`, 2026-12-10; before: sent in a shell or over MCP, "one root interface"). The MCP server is removed, and the package is `@apyrkh/groot` (before: `groot-mcp`).
 
 ### Who it is for
@@ -21,7 +21,8 @@ It has one API, a command line (`groot refs <name>`), sent in a shell, backed by
 ### Why it wins (positioning)
 
 - **Works for any agent with a shell.** Claude Code's built-in `LSP` tool only works inside Claude Code; groot is a shell command that any agent can call (changed by `shell-only`, 2026-12-10; before: "works with any MCP client").
-- **Fewest tokens per answer.** Compact plain-text output, grouped and truncated with counts. Competitors return raw JSON or full source.
+- **Knows the code.** Who uses a symbol, which tests use it, and renames and moves that update every place or refuse. An answer that may miss something says so.
+- **Short answers.** Plain text, grouped and truncated with counts. Competitors return raw JSON or full source.
 - **Agent-friendly addressing.** By name. A place (`<file>[:<line>[:<col>]]`) only when groot lists several matches; `at <file>:<line>` for a line. (Until `mcp-sync`: `file + line + symbol`.)
 - **Zero-config for TS/JS.** It uses the project's TypeScript when it can and falls back to a bundled server.
 - **Small, stable tool surface.** Serena has a large surface that clashes with other servers' tool names. groot has one command line and no MCP tools; the surface that grows is the command list (changed by `shell-only`, 2026-12-10: "small command surface"; before: "small, stable tool surface", with two MCP tools).
@@ -39,7 +40,7 @@ It has one API, a command line (`groot refs <name>`), sent in a shell, backed by
 
 | Topic | Decision |
 |---|---|
-| Positioning | A shell command for agents, tested first on Claude Code (changed by `shell-only`, 2026-12-10; before: client-agnostic MCP). The main KPI is safe refactors and precise answers; tokens are second. Some extra tokens are fine when they buy precision (the user's decision, 2026-12-02, after the `ab-test` data). All capabilities stay, as commands (`mcp-sync`, 2026-12-04; before: "all tools stay"); the README leads with refactors and claims token savings only where measured (A/B rerun: renames and multi-site callers) or for tool output, never for small lookups (user, 2026-12-02). A number measured on the 10 typed tools is history, not a claim. Old KPI until then: fewest tokens per answer |
+| Positioning | A shell command for agents, tested first on Claude Code (changed by `shell-only`, 2026-12-10; before: client-agnostic MCP). The main KPI is safe refactors and precise answers; tokens are second. Some extra tokens are fine when they buy precision (the user's decision, 2026-12-02, after the `ab-test` data). All capabilities stay, as commands (`mcp-sync`, 2026-12-04; before: "all tools stay"); the README opens with why people need groot, "Control over your code.", and calls token savings only a bonus; commands and details come lower. "Avoid mistakes" is the purpose, not a measured result: no numbers or promises on it (owner's decision, 2026-12-28; before: the README leads with refactors and claims token savings only where measured). A number measured on the 10 typed tools is history, not a claim. Old KPI until then: fewest tokens per answer |
 | Target | groot does not try to beat `rg`/`tsc` on tiny repos: there, built-in CLI tools are faster and cheaper. It pays off on medium and large repos with path aliases, barrel re-exports, overloaded names and multi-file refactors. Keep formatting and heuristics simple and tune them for those cases; never add tricks to save a few tokens on tiny outputs |
 | Symbol addressing | By name; a place (`<file>[:<line>[:<col>]]`) when groot lists several matches; `at <file>:<line>` for a line. groot never picks among several matches (changed by `mcp-sync`, 2026-12-04; before: `file + line + symbol`, optional `column` / `occurrence`). One exception (from `trust-fixes` `declaration-first`, owner's decision 2026-12-10; before: no exception): when the matches are exactly one top-level declaration and the rest are only members (properties, methods), groot answers with the declaration (exported, outside tests) and adds a note with the members and their ready commands. Two top-level matches stay a list. Evidence: agents chose the declaration 14 of 14 times |
 | `rename` | Applies edits to disk and returns a compact summary. `--dry-run` previews (changed by `shell-only`, 2026-12-10; before: the same over MCP, through the one `groot` tool; before `mcp-sync`: the tool `lsp_rename` with `dryRun: true`) |
@@ -109,10 +110,19 @@ groot is a layer on top of standard LSP. A language server answers small editor 
 
 The evidence and the steps built as D10 are in [history/v0.8.md](history/v0.8.md).
 
+## Next steps (agreed 2026-12-28)
+
+Feedback from agents that use groot: it saves few tokens, but it helps them to know the code. So the next steps are about mistakes, not tokens. Each step that changes groot still gets its own proposal and "go".
+
+1. Publish 0.15.0.
+2. Use it in real work and count mistakes: missed uses, broken callers, tests not updated. This goes together with `rescan` (D12 item 8).
+3. Try a reminder hook: it suggests `groot refs` before an agent changes or deletes a function.
+4. Try the command for tests: which tests reach a function, and by which path. Needs a spike first.
+
 ## Candidates without a place in the order yet
 
-- **Which tests reach a function, and by which path** (agent feedback, 2026-12-27): callers up to test entries. Needs a spike first: callbacks and tables break the path, and the answer must say where it stops.
-- **A hook that suggests groot at the right moment** (same feedback: 3 of 87 workers used groot although the instructions name it).
+- **Which tests reach a function, and by which path** (step 4 above; agent feedback, 2026-12-27): callers up to test entries. Needs a spike first: callbacks and tables break the path, and the answer must say where it stops.
+- **A hook that suggests groot at the right moment** (step 3 above; same feedback: 3 of 87 workers used groot although the instructions name it).
 - **Call tree with depth** (`callers <name> --depth N`): the standard callers request, repeated per level; both engines answered two levels. Named by all three models. `brief` shows one level today. Logs: 72 searches shaped `name(`.
 - **`ctx <name>`**: a function body, then definition and hover for each name used in it. One model's first choice. Many requests per call.
 - **Library symbol by name**: `def` and `outline` reach `.d.ts` files with a file place; by name the standard symbol search returns no dependency symbols. Logs: 47 searches into `node_modules`.
