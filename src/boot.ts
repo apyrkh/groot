@@ -7,11 +7,10 @@ import { extraServers, webStructures } from "./providers/web";
 import type { Runtime } from "./runtime";
 import { allTools } from "./tools";
 
-/** The providers and the tool core, for the shell front end. See `ToolCoreDeps.oneShot`. */
+/** The providers and the tool core, for the shell front end. */
 export function bootCore(
   runtime: Runtime,
   logger: Logger,
-  oneShot = true,
 ): {
   core: ToolCore;
   providers: LanguageProvider[];
@@ -33,7 +32,6 @@ export function bootCore(
     extraServersOff: runtime.getEnv("GROOT_EXTRA_SERVERS") === "off",
     tools: allTools,
     version: pkg.version,
-    oneShot,
   });
   return { core, providers, structures: webStructures };
 }

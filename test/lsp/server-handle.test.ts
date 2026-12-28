@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { rmSync, utimesSync, writeFileSync } from "node:fs";
+import { LOAD } from "../../src/core/budget";
 import { CancelledError, RequestTimeoutError } from "../../src/lsp/client";
 import { PullReadiness } from "../../src/lsp/pull-readiness";
 import { Readiness } from "../../src/lsp/readiness";
@@ -31,6 +32,7 @@ async function start(scenario: Scenario = {}, opts = {}, timeouts = {}) {
     logger: env.logger,
     provider: env.provider,
     root: env.root,
+    maxDocs: LOAD.maxDocs,
     timeouts,
   });
   handles.push(h);
@@ -378,6 +380,7 @@ describe("crash and restart", () => {
       logger: env.logger,
       provider: env.provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
       timeouts: { initMs: 300 },
     });
     handles.push(h);
@@ -397,6 +400,7 @@ describe("crash and restart", () => {
       logger: env.logger,
       provider: env.provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
     });
     handles.push(h);
     await waitFor(() => h.status === "failed", 5000, "failed");
@@ -451,15 +455,15 @@ describe("document sync", () => {
     expect(h.isOpen(f)).toBe(false);
   });
 
-  test("the 51st file closes the least recently used one", async () => {
+  test("the 201st file closes the least recently used one", async () => {
     const h = await start();
-    const files = Array.from({ length: 51 }, (_, i) => env.file(`m${i}.fake`, `${i}\n`));
+    const files = Array.from({ length: 201 }, (_, i) => env.file(`m${i}.fake`, `${i}\n`));
     for (const f of files) await h.sync(f);
     const s = await state(h);
-    expect(s.openDocs).toHaveLength(50);
+    expect(s.openDocs).toHaveLength(200);
     expect(count(s, "textDocument/didClose")).toBe(1);
     expect(h.isOpen(files[0] as string)).toBe(false);
-    expect(h.isOpen(files[50] as string)).toBe(true);
+    expect(h.isOpen(files[200] as string)).toBe(true);
   });
 
   test("concurrent syncs of an edited file send one didChange", async () => {
@@ -612,6 +616,7 @@ describe("engine fallback", () => {
       logger: env.logger,
       provider: env.provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
       timeouts,
     });
     handles.push(h);
@@ -654,6 +659,7 @@ describe("engine fallback", () => {
       logger: env.logger,
       provider: env.provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
     });
     handles.push(h);
     expect(h.engineName).toBe("fake-engine");
@@ -702,6 +708,7 @@ describe("engine fallback", () => {
       logger: env.logger,
       provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
     }).catch((e: Error) => e);
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).toContain("tsc: bad option --lsp");
@@ -711,7 +718,8 @@ describe("engine fallback", () => {
 
 describe("shutdown message shape", () => {
   test("a strict server gets shutdown and exit without params", async () => {
-    const h = await start({ strictParams: true });
+    // Long limits: only a server that did not get `exit` would be killed.
+    const h = await start({ strictParams: true }, {}, { shutdownMs: 20_000, exitMs: 30_000 });
     const pid = h.pid;
     await h.shutdown();
     expect(pidAlive(pid)).toBe(false);
@@ -748,6 +756,7 @@ describe("start cleanup", () => {
       logger: env.logger,
       provider: env.provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
     }).catch((e: Error) => e);
     expect((err as Error).message).toBe("bad readiness");
     expect(pid).toBeDefined();
@@ -778,6 +787,7 @@ describe("engine hooks (start check, switch, file style)", () => {
       logger: env.logger,
       provider: env.provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
     });
     handles.push(h);
     expect(h.engineName).toBe("fake-engine");
@@ -799,6 +809,7 @@ describe("engine hooks (start check, switch, file style)", () => {
       logger: env.logger,
       provider: env.provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
     });
     handles.push(h);
     expect(h.engineName).toBe("fake-engine");
@@ -827,6 +838,7 @@ describe("engine hooks (start check, switch, file style)", () => {
       logger: env.logger,
       provider: env.provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
     });
     handles.push(h);
     expect(h.engineName).toBe("guarded-engine");

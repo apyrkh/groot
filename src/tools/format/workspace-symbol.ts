@@ -25,10 +25,9 @@ export interface WorkspaceSymbolInput {
 
 /**
  * Says how much of the workspace was searched, when the warm-up could not cover it: one line for
- * the query files left closed, one for the projects or the scan limit; both when both apply. A
- * process that stays alive adds that a repeat loads more.
+ * the query files left closed, one for the projects or the scan limit; both when both apply.
  */
-export function warmupNote(warm: WarmResult, oneShot = true): string | undefined {
+export function warmupNote(warm: WarmResult): string | undefined {
   const lines: string[] = [];
   if (warm.filesLeft)
     lines.push(
@@ -42,7 +41,7 @@ export function warmupNote(warm: WarmResult, oneShot = true): string | undefined
       lines.push(
         warm.full
           ? `(${searched}; the open-file limit is reached, use rg for the rest)`
-          : `(${searched}; ${oneShot ? "" : "repeat the command to load more, or "}use a longer query, or rg for the rest)`,
+          : `(${searched}; use a longer query, or rg for the rest)`,
       );
     }
   }

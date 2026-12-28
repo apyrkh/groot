@@ -85,7 +85,7 @@ export const symbolBriefTool: ToolSpec = {
       notes: [
         ...found.notes,
         ...(search.unread ? [unreadNote(search.unread)] : []),
-        ...gapNotes(search.gaps, (p) => displayPath(ctx.base(handle.root), p), ctx.oneShot),
+        ...gapNotes(search.gaps, (p) => displayPath(ctx.base(handle.root), p)),
       ],
     };
     // The shown uses get their enclosing names (as in lsp_references).

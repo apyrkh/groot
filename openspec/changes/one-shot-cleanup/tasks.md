@@ -15,8 +15,8 @@ Each numbered group is one commit, and `bun run verify` is green after each. The
 
 ## 3. One set of limits and texts
 
-- [ ] 3.1 Remove `oneShot`, `SERVER_LOAD`, the defaults 12, 16 and 50, and the text branches; the stop limits and the check wait become the defaults. Verify: the goldens of the shell do not change; the test that no note says `repeat` or `retry` stays, on the only form.
-- [ ] 3.2 The new second note of an extra server. Verify: its test with several names.
+- [x] 3.1 Remove `oneShot`, `SERVER_LOAD`, the defaults 12, 16 and 50, and the text branches; the stop limits and the check wait become the defaults. Verify: the goldens of the shell do not change; the test that no note says `repeat` or `retry` stays, on the only form.
+- [x] 3.2 The new second note of an extra server. Verify: its test with several names.
 
 ## 4. No look for late edits
 

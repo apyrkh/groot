@@ -1,17 +1,12 @@
 /**
- * What one call may load: open documents per server, projects opened by one workspace-wide
- * search, files opened by the dependents step. The long-lived values hold memory down for a
- * process that lives for hours (repeat calls load the rest). A one-shot shell process exits
- * after one call, so it uses larger ones.
+ * What one command may load. Large values: the process ends after the command, so nothing it
+ * loads stays in memory. The one set of limits, given to each step that needs one.
  */
-export interface LoadBudget {
-  maxDocs: number;
-  warmProjects: number;
-  dependentFiles: number;
-}
-
-/** The budget of a long-lived core (no front end runs one). */
-export const SERVER_LOAD: LoadBudget = { maxDocs: 50, warmProjects: 16, dependentFiles: 12 };
-
-/** The shell command's budget: one process, one call. */
-export const SHELL_LOAD: LoadBudget = { maxDocs: 200, warmProjects: 100, dependentFiles: 100 };
+export const LOAD = {
+  /** Open documents per server. */
+  maxDocs: 200,
+  /** Projects opened by one workspace-wide search. */
+  warmProjects: 100,
+  /** Files opened by one dependents step. */
+  dependentFiles: 100,
+};

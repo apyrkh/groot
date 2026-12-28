@@ -349,12 +349,12 @@ export async function searchWorkspaceSymbols(
     if (space.warm.filesLeft) exactCut = true;
     // A per-project engine searched only the projects the warm-up loaded (or the scan stopped early).
     if (space.warm.projectsCapped) exactCut = true;
-    const note = warmupNote(space.warm, ctx.oneShot);
+    const note = warmupNote(space.warm);
     if (note) notes.push(note);
     if (space.warmingMs !== undefined) warmingMs = Math.max(warmingMs ?? 0, space.warmingMs);
     // The scan limit has its own note, and cuts the search.
-    const gaps = { ...(await files), walkCapped: false, unsearched: [], tooMany: false, lost: [] };
-    fileNotes.push(...gapNotes(gaps, (p) => displayPath(ctx.base(handle.root), p), ctx.oneShot));
+    const gaps = { ...(await files), walkCapped: false, unsearched: [], lost: [] };
+    fileNotes.push(...gapNotes(gaps, (p) => displayPath(ctx.base(handle.root), p)));
   }
   const found = { entries, total, exact };
   const twins = await dropMainCopies(ctx, found);
@@ -367,7 +367,7 @@ export async function searchWorkspaceSymbols(
       );
   return {
     ...found,
-    notes: trailer([...notes, ...fileNotes], warmingMs, ctx.oneShot),
+    notes: trailer([...notes, ...fileNotes], warmingMs),
     fileNotes,
     exactCut: exactCut || warmingMs !== undefined,
     ...(warmingMs === undefined ? {} : { warmingMs }),

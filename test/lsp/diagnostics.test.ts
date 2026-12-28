@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
+import { LOAD } from "../../src/core/budget";
 import { CancelledError } from "../../src/lsp/client";
 import { DiagnosticsCache, type LspDiagnostic } from "../../src/lsp/diagnostics";
 import { ServerHandle } from "../../src/lsp/server-handle";
@@ -141,6 +142,7 @@ describe("ServerHandle.diagnostics with the fake server", () => {
       logger: env.logger,
       provider: env.provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
       timeouts: { diagQuietMs: 50, diagCapMs: 1500, diagSettleMs: 0, ...timeouts },
     });
     const run = async (file: string, text: string) => {
@@ -255,6 +257,7 @@ describe("ServerHandle.diagnostics: standard pull and the engine's lag check", (
       logger: env.logger,
       provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
       timeouts: { diagQuietMs: 50, diagCapMs: 1500, diagSettleMs: 40 },
     });
     const path = env.file("a.fake", "ok\nERR\n");
@@ -370,6 +373,7 @@ describe("ServerHandle.diagnostics with an engine pull", () => {
       logger: env.logger,
       provider,
       root: env.root,
+      maxDocs: LOAD.maxDocs,
       timeouts: { diagQuietMs: 50, diagCapMs: 1500, diagSettleMs: 40 },
     });
     const path = env.file("a.fake", "ok\nERR\n");

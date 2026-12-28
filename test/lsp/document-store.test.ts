@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DocumentStore, type SyncedDoc } from "../../src/lsp/document-store";
+import { LOAD } from "../../src/core/budget";
+import {
+  DocumentStore,
+  type DocumentStoreOptions,
+  type SyncedDoc,
+} from "../../src/lsp/document-store";
 import { detectRuntime } from "../../src/runtime";
 
 const runtime = detectRuntime();
@@ -28,7 +33,7 @@ function edit(p: string, content: string, ageSec = 100): void {
   age(p, ageSec);
 }
 
-function setup(opts: ConstructorParameters<typeof DocumentStore>[2] = {}) {
+function setup(opts: Partial<DocumentStoreOptions> = {}) {
   const calls: string[] = [];
   const store = new DocumentStore(
     runtime,
@@ -37,7 +42,7 @@ function setup(opts: ConstructorParameters<typeof DocumentStore>[2] = {}) {
       change: (p, d: SyncedDoc) => calls.push(`change ${short(p)} v${d.version}`),
       close: (p) => calls.push(`close ${short(p)}`),
     },
-    opts,
+    { max: LOAD.maxDocs, ...opts },
   );
   return { store, calls };
 }
@@ -195,11 +200,15 @@ describe("deleted files", () => {
     rt.readFile = (p: string) =>
       failRead ? Promise.reject(new Error("ENOENT")) : runtime.readFile(p);
     const calls: string[] = [];
-    const store = new DocumentStore(rt, {
-      open: (p) => calls.push(`open ${short(p)}`),
-      change: (p) => calls.push(`change ${short(p)}`),
-      close: (p) => calls.push(`close ${short(p)}`),
-    });
+    const store = new DocumentStore(
+      rt,
+      {
+        open: (p) => calls.push(`open ${short(p)}`),
+        change: (p) => calls.push(`change ${short(p)}`),
+        close: (p) => calls.push(`close ${short(p)}`),
+      },
+      { max: LOAD.maxDocs },
+    );
     await store.sync(f, "text");
     failRead = true;
     await expect(store.sync(f, "text")).rejects.toThrow(`file not found: ${f}`);
@@ -236,13 +245,13 @@ describe("LRU", () => {
     expect(store.has(fs[0] as string)).toBe(true);
   });
 
-  test("the default cap is 50 and the target is never evicted", async () => {
+  test("the 201st file closes one file, and never the target", async () => {
     const { store, calls } = setup();
-    const fs = Array.from({ length: 51 }, (_, i) => file(String(i), `many${i}.txt`));
+    const fs = Array.from({ length: 201 }, (_, i) => file(String(i), `many${i}.txt`));
     for (const f of fs) await store.sync(f, "text");
-    expect(store.size).toBe(50);
+    expect(store.size).toBe(200);
     expect(calls.filter((c) => c.startsWith("close"))).toEqual([`close ${short(fs[0] as string)}`]);
-    expect(store.has(fs[50] as string)).toBe(true);
+    expect(store.has(fs[200] as string)).toBe(true);
   });
 });
 

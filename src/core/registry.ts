@@ -14,8 +14,8 @@ export interface RegistryDeps {
   structures?: readonly StructureProvider[];
   clock?: Clock;
   timeouts?: Partial<HandleTimeouts>;
-  /** Open-document limit of each server; default `MAX_OPEN_DOCS`. */
-  maxDocs?: number;
+  /** Open-document limit of each server. */
+  maxDocs: number;
 }
 
 /**

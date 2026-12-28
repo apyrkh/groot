@@ -4,6 +4,7 @@
 // single-package fixture), GROOT_HARNESS_FIXTURE_TS7 (a copy with TypeScript 7, for tsgo).
 import { execFileSync } from "node:child_process";
 import { appendFileSync, utimesSync } from "node:fs";
+import { LOAD } from "../../src/core/budget";
 import { ProviderRegistry } from "../../src/core/registry";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
@@ -115,7 +116,12 @@ async function runCase(name: string, fn: () => Promise<void>): Promise<void> {
 }
 
 for (const t of targets) {
-  const registry = new ProviderRegistry({ runtime: quietRuntime, logger, providers: [t.provider] });
+  const registry = new ProviderRegistry({
+    runtime: quietRuntime,
+    logger,
+    providers: [t.provider],
+    maxDocs: LOAD.maxDocs,
+  });
   let handle: Handle | undefined;
   let pid = 0;
   let kids: number[] = [];

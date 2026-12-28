@@ -18,7 +18,7 @@ import type { ProviderRegistry } from "./registry";
  */
 export const EXTRA_DEADLINE_MS = 1000;
 
-/** Deadlines missed in a row after which a server is not asked again for a root in this process. */
+/** Deadlines missed in a row after which a server is not asked again for a root by this command. */
 export const EXTRA_MAX_MISSES = 2;
 
 const METHODS: Record<ExtraRequest, string> = {
@@ -214,7 +214,7 @@ export function startExtras(deps: ExtraCallDeps): (params: unknown) => Promise<E
         const stopped = ((asked[i] as ExtraEntry).misses.get(deps.root) ?? 0) >= EXTRA_MAX_MISSES;
         out.notes.push(
           stopped
-            ? `(${name} did not answer in ${secs} s, ${EXTRA_MAX_MISSES} times in a row: its answer is not included, and groot does not ask it again until it restarts)`
+            ? `(${name} did not answer in ${secs} s, ${EXTRA_MAX_MISSES} times in a row: its answer is not included, and this command does not ask it again)`
             : `(${name} did not answer in ${secs} s: its answer is not included)`,
         );
       } else {

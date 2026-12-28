@@ -148,14 +148,13 @@ export const moveFileTool: ToolSpec = {
       );
     }
 
-    const oneShot = ctx.oneShot;
     let warmingMs = server.warmingMs;
     let deps: DependentsResult | undefined;
     const name = stem(from);
     if (warmingMs === undefined) {
       const module = await ctx.moduleUses(handle, from);
       const uses = { names: [name], modules: module ? [module] : [] };
-      // One step opens at most 12 projects; a move must not stop for that, so go on while
+      // One step opens at most `LOAD.dependentFiles` projects; a move must not stop for that, so go on while
       // each round opens files. The open-file limit ends it (a round then opens nothing); a round
       // that is not ready ends it too, and the call then says the server is still warming.
       deps = await ctx.openDependents(handle, uses);
@@ -168,10 +167,10 @@ export const moveFileTool: ToolSpec = {
       if (deps.unsearched.length > 0 && !dryRun) {
         const base = ctx.base(handle.root);
         const files = deps.unsearched.map((f) => ({ ...f, path: displayPath(base, f.path) }));
-        return err(unsearchedRefusal(files, name, deps.tooMany, oneShot, "move"));
+        return err(unsearchedRefusal(files, name, deps.tooMany, "move"));
       }
     }
-    if (warmingMs !== undefined && !dryRun) return err(loadingRefusal("move", warmingMs, oneShot));
+    if (warmingMs !== undefined && !dryRun) return err(loadingRefusal("move", warmingMs));
 
     // A real move makes the target folder first and announces it: some servers compute the
     // edit only for a folder they know. A failure later removes it again.
@@ -405,11 +404,10 @@ async function planAndWrite(
     ...(await ctx.fileGaps(handle, stem(from))),
     unread: found.failed,
     unsearched: run.deps?.unsearched ?? [],
-    tooMany: run.deps?.tooMany ?? false,
     lost: [],
     warmingMs: run.warmingMs,
   };
-  notes.push(...gapNotes(gaps, (p) => displayPath(base, p), ctx.oneShot));
+  notes.push(...gapNotes(gaps, (p) => displayPath(base, p)));
 
   // No edit while other files still name the old path: the server may be behind (just
   // after a move) or blind to those files. Writing would leave them broken, so stop.

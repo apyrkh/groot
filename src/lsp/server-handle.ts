@@ -4,7 +4,7 @@ import type { Runtime } from "../runtime";
 import type { ServerCaps } from "./caps";
 import { CancelledError, RequestTimeoutError } from "./client";
 import { DIAGNOSTICS_CAP_MS, DIAGNOSTICS_QUIET_MS, type DiagnosticsResult } from "./diagnostics";
-import { DocumentStore, MAX_OPEN_DOCS, type SyncedDoc } from "./document-store";
+import { DocumentStore, type SyncedDoc } from "./document-store";
 import { type Clock, type ReadinessResult, type ReadinessTracker, systemClock } from "./readiness";
 import { type DiagnosticsTimeouts, ServerDiagnostics } from "./server-diagnostics";
 import { ServerReadiness } from "./server-readiness";
@@ -20,8 +20,12 @@ export { engineName } from "./server-supervisor";
 export interface HandleTimeouts extends SupervisorTimeouts, DiagnosticsTimeouts {}
 
 export const DEFAULT_TIMEOUTS: HandleTimeouts = {
-  shutdownMs: 2000,
-  exitMs: 3000,
+  // The answer is printed and the files are written before a server is stopped, so a slow polite
+  // stop only costs time; past these the server is killed, and the `tsserver` children of
+  // `typescript-language-server` end with it. Measured: `shutdown` is answered in 5-50 ms; tsgo
+  // took 1.02 s in about 1 of 55 runs.
+  shutdownMs: 250,
+  exitMs: 350,
   initMs: 30_000,
   diagQuietMs: DIAGNOSTICS_QUIET_MS,
   diagCapMs: DIAGNOSTICS_CAP_MS,
@@ -44,8 +48,8 @@ export interface ServerHandleDeps {
   timeouts?: Partial<HandleTimeouts>;
   /** Aborting it during start kills the process at once (used by dispose). */
   signal?: AbortSignal;
-  /** Open-document limit of this server; default `MAX_OPEN_DOCS`. */
-  maxDocs?: number;
+  /** Open-document limit of this server. */
+  maxDocs: number;
   /** The engines to try instead of `provider.engines` (a server with a purpose). */
   engines?: (ctx: EngineContext) => Promise<Engine[]>;
 }
@@ -69,7 +73,7 @@ export class ServerHandle {
   private constructor(deps: ServerHandleDeps) {
     this.root = deps.root;
     this.provider = deps.provider;
-    this.maxDocs = deps.maxDocs ?? MAX_OPEN_DOCS;
+    this.maxDocs = deps.maxDocs;
     this.runtime = deps.runtime;
     this.logger = deps.logger;
     this.clock = deps.clock ?? systemClock;

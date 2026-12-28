@@ -8,9 +8,6 @@ import { MAX_TEXT_FILE_BYTES } from "./source-text";
 
 const BATCH = 64;
 
-/** Most projects one call opens a file in. A repeat call goes on with the rest. */
-export const MAX_WARM_PROJECTS = 16;
-
 export interface WarmResult {
   /** Projects found in the workspace. */
   projects: number;
@@ -22,7 +19,7 @@ export interface WarmResult {
   capped: boolean;
   /** `capped` without the query files: only projects or the scan limit left something out. */
   projectsCapped: boolean;
-  /** True when the open-file limit left projects unloaded, so a repeat call loads no more. */
+  /** True when the open-file limit left projects unloaded, so a longer query loads no more. */
   full: boolean;
   /** False when the readiness wait after opening hit its cap. */
   ready: boolean;
@@ -65,15 +62,15 @@ export function anchorFile(provider: LanguageProvider, scan: TreeScan): string |
  * document yet, up to the cap and never past the open-file limit (so the warm-up closes no
  * document). A server that loads projects groot cannot see (`workspaceSymbolQueryProjects`)
  * gets, the same way, one file of each such project whose files hold the query. Any other server
- * gets one file, as it needs at least one. Picks follow the warm-up order, so a repeat call is
- * deterministic.
+ * gets one file, as it needs at least one. Picks follow the warm-up order, so the picks of a query are
+ * always the same.
  */
 export async function warmProjects(
   handle: ServerHandle,
   scan: TreeScan,
+  maxProjects: number,
   signal?: AbortSignal,
   query?: WarmQuery,
-  maxProjects = MAX_WARM_PROJECTS,
 ): Promise<WarmResult> {
   const { provider, root } = handle;
   const isProjectDir = (dir: string) => scan.projectDirs.has(dir);

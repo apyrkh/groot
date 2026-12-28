@@ -61,7 +61,7 @@ export const referencesTool: ToolSpec = {
     const notes = [
       ...found.notes,
       ...(search.unread ? [unreadNote(search.unread)] : []),
-      ...gapNotes(search.gaps, (p) => displayPath(base, p), ctx.oneShot),
+      ...gapNotes(search.gaps, (p) => displayPath(base, p)),
     ];
     if (args.tests === true)
       return { text: await testReferences(ctx, found, search, { limit, offset }, notes) };

@@ -42,24 +42,27 @@ describe("not searched notes", () => {
     expect(u.way).toEqual({ kind: "text" });
   });
 
-  test("repeat 1 call (recorded outputs of a long-lived server)", () => {
-    const files = [{ path: "t/a.test.ts", mentions: 1 }];
-    const u = parseUnsearched(unsearchedNotes(files, false, false).join("\n"));
+  // The recorded outputs have ways on that groot no longer prints.
+  test("repeat 1 call (recorded outputs)", () => {
+    const u = parseUnsearched(
+      "not searched: t/a.test.ts — 1 mention\n(repeat the command to load them, 1 more call; or search these files as text)",
+    );
     expect(u.files).toEqual(["t/a.test.ts"]);
     expect(u.way).toEqual({ kind: "repeat", calls: 1 });
   });
 
   test("+N more not searched, repeat 2 calls", () => {
-    const files = Array.from({ length: 14 }, (_, i) => ({ path: `t/m${i}.test.ts`, mentions: 2 }));
-    const u = parseUnsearched(unsearchedNotes(files, false, false).join("\n"));
+    const files = Array.from({ length: 5 }, (_, i) => `not searched: t/m${i}.test.ts — 2 mentions`);
+    const u = parseUnsearched(
+      `${files.join("\n")}\n(+9 more not searched; repeat the command to load them, 2 more calls; or search these files as text)`,
+    );
     expect(u.files).toHaveLength(5);
     expect(u.more).toBe(9);
     expect(u.way).toEqual({ kind: "repeat", calls: 2 });
   });
 
   test("search as text", () => {
-    const files = [{ path: "t/a.test.ts", mentions: 1 }];
-    const u = parseUnsearched(unsearchedNotes(files, true, false).join("\n"));
+    const u = parseUnsearched(unsearchedNotes([{ path: "t/a.test.ts", mentions: 1 }]).join("\n"));
     expect(u.files).toEqual(["t/a.test.ts"]);
     expect(u.way).toEqual({ kind: "text" });
   });

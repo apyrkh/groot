@@ -1,4 +1,4 @@
-import { MAX_DEPENDENT_FILES, MAX_WALKED_FILES } from "./dependents";
+import { MAX_WALKED_FILES } from "./dependents";
 import type { Gaps } from "./gaps";
 import { MAX_TEXT_FILE_BYTES } from "./source-text";
 
@@ -7,11 +7,11 @@ export const q = (word: string) =>
   /^[\w./:@+-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`;
 
 /**
- * Appended to an answer when the server was not ready at the cap. A process that stays alive
- * goes on loading, so there a repeat helps; a one-shot process starts again from nothing.
+ * Appended to an answer when the server was not ready at the cap. No note says to repeat the
+ * command: a repeat starts a new server from nothing.
  */
-export function warmingNote(elapsedMs: number, oneShot = true): string {
-  return `(the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s; the answer may be incomplete${oneShot ? "" : "; repeat the command"})`;
+export function warmingNote(elapsedMs: number): string {
+  return `(the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s; the answer may be incomplete)`;
 }
 
 export function unknownToolText(name: string, known: readonly string[]): string {
@@ -51,20 +51,12 @@ interface Unsearched {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** How many more calls load the rest, at 12 files per call (the budget of a process that stays alive). */
-const callsLeft = (n: number) => plural(Math.ceil(n / MAX_DEPENDENT_FILES), "more call");
-
 /**
  * Files that use the name in projects that were not loaded. They are "mentions", not
  * references: a comment or a string counts too. The list is cut, with a count and the way on:
- * a text search. A process that stays alive adds that a repeat loads more, when it does (not
- * when the projects cannot all stay loaded at once).
+ * a text search.
  */
-export function unsearchedNotes(
-  files: readonly Unsearched[],
-  tooMany: boolean,
-  oneShot = true,
-): string[] {
+export function unsearchedNotes(files: readonly Unsearched[]): string[] {
   if (files.length === 0) return [];
   const shown = files.slice(0, MAX_UNSEARCHED_LISTED);
   const out = shown.map(
@@ -72,22 +64,16 @@ export function unsearchedNotes(
       `not searched: ${f.path} — ${f.mentions > 0 ? plural(f.mentions, "mention") : `over ${MAX_MB} MB, not read`}`,
   );
   const more = files.length - shown.length;
-  const repeat =
-    oneShot || tooMany ? "" : `repeat the command to load them, ${callsLeft(files.length)}; or `;
-  const hint = `${repeat}search these files as text`;
+  const hint = "search these files as text";
   out.push(more > 0 ? `(+${more} more not searched; ${hint})` : `(${hint})`);
   return out;
 }
 
-/**
- * The one-line reason of a refused rename or move: files named, a count, and the way on. A
- * process that stays alive adds that a repeat loads more, when it does.
- */
+/** The one-line reason of a refused rename or move: files named, a count, and the way on. */
 export function unsearchedRefusal(
   files: readonly Unsearched[],
   symbol: string,
   tooMany: boolean,
-  oneShot = true,
   op: "rename" | "move" = "rename",
 ): string {
   const list = someOf(files.map((f) => f.path));
@@ -96,17 +82,12 @@ export function unsearchedRefusal(
   const where = tooMany
     ? "in more separate projects than can stay loaded at once"
     : "in projects that are not loaded";
-  const byHand = "--dry-run for the edits known now and change the rest by hand";
-  const way =
-    oneShot || tooMany
-      ? `Use ${byHand}`
-      : `Repeat the command to load them (${callsLeft(n)}), or use ${byHand}`;
-  return `${op} not started, nothing written: ${uses} ${where}: ${list}. ${way}`;
+  return `${op} not started, nothing written: ${uses} ${where}: ${list}. Use --dry-run for the edits known now and change the rest by hand`;
 }
 
 /** A rename or move refused because the server was not ready at the cap: nothing is written. */
-export function loadingRefusal(op: "rename" | "move", elapsedMs: number, oneShot = true): string {
-  return `${op} not started, nothing written: the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s, so the edit could be incomplete. Use --dry-run for the edits known now${oneShot ? "" : ", or repeat the command"}`;
+export function loadingRefusal(op: "rename" | "move", elapsedMs: number): string {
+  return `${op} not started, nothing written: the language server was still loading after ${(elapsedMs / 1000).toFixed(1)} s, so the edit could be incomplete. Use --dry-run for the edits known now`;
 }
 
 const unread = (paths: readonly string[], name: string) =>
@@ -124,13 +105,9 @@ export const firstOf = (items: readonly string[], max: number) =>
  * The notes for what an answer may miss, in a fixed order; none when nothing is missing. `shown`
  * turns a path of the record into the printed one.
  */
-export function gapNotes(gaps: Gaps, shown: (path: string) => string, oneShot = true): string[] {
-  const { unsearched, tooMany, walkCapped, unread, unknown, lost, warmingMs } = gaps;
-  const out = unsearchedNotes(
-    unsearched.map((f) => ({ ...f, path: shown(f.path) })),
-    tooMany,
-    oneShot,
-  );
+export function gapNotes(gaps: Gaps, shown: (path: string) => string): string[] {
+  const { unsearched, walkCapped, unread, unknown, lost, warmingMs } = gaps;
+  const out = unsearchedNotes(unsearched.map((f) => ({ ...f, path: shown(f.path) })));
   if (walkCapped)
     out.push(
       `(the scan stopped after ${MAX_WALKED_FILES.toLocaleString("en-US")} files; uses in the rest may be missing)`,
@@ -149,7 +126,7 @@ export function gapNotes(gaps: Gaps, shown: (path: string) => string, oneShot = 
   }
   for (const what of lost)
     out.push(`(the language server gave no answer for ${what}; the answer may be incomplete)`);
-  if (warmingMs !== undefined) out.push(warmingNote(warmingMs, oneShot));
+  if (warmingMs !== undefined) out.push(warmingNote(warmingMs));
   return out;
 }
 

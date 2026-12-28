@@ -4,7 +4,7 @@ import { positionArgs } from "../../src/core/args";
 import { warmingNote } from "../../src/core/notes";
 import { createToolCore, type ToolCore, type ToolSpec } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
-import { ServerHandle } from "../../src/lsp/server-handle";
+import { DEFAULT_TIMEOUTS, ServerHandle } from "../../src/lsp/server-handle";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { statusTool } from "../../src/tools/status";
 import { makeEnv, pidAlive, sleep, type TestEnv } from "../fake-lsp/helpers";
@@ -566,17 +566,16 @@ describe("stopping the servers", () => {
     args: [{ name: "file", type: "string", required: true }],
     run: async (ctx, a) => ({ text: String((await ctx.server(String(a.file))).handle.pid) }),
   };
-  // The server answers `shutdown` only after this long.
-  const SLOW_MS = 1800;
 
-  async function stop(oneShot: boolean, scenario: Scenario = {}) {
-    env = makeEnv({ shutdownDelayMs: SLOW_MS, ...scenario }, { quietMs: 50 });
+  test("a server that hangs is killed after the short limits", async () => {
+    // It answers `shutdown` only after this long, and it ignores `exit`: only the kill ends it.
+    const SLOW_MS = 60_000;
+    env = makeEnv({ shutdownDelayMs: SLOW_MS, ignoreExit: true }, { quietMs: 50 });
     const core = createToolCore({
       runtime: env.runtime,
       logger: env.logger,
       providers: [env.provider],
       tools: [pid],
-      oneShot,
     });
     cores.push(core);
     const r = await core.run("pid", { file: env.file("a.fake") }, { root: env.root });
@@ -584,22 +583,9 @@ describe("stopping the servers", () => {
     expect(pidAlive(serverPid)).toBe(true);
     const t = Date.now();
     await core.dispose();
-    const took = Date.now() - t;
+    expect(Date.now() - t).toBeLessThan(SLOW_MS / 3);
     expect(pidAlive(serverPid)).toBe(false);
-    return { took, killed: env.logs.some((l) => l.includes("did not exit in time, killing")) };
-  }
-
-  test("one-shot: the short limits, then the server is killed", async () => {
-    // It ignores `exit` too: only the kill ends it.
-    const { took, killed } = await stop(true, { ignoreExit: true });
-    expect(killed).toBe(true);
-    // ONE_SHOT_EXIT_MS (350) plus the kill; far less than the slow answer.
-    expect(took).toBeLessThan(SLOW_MS - 100);
-  });
-
-  test("long-lived: the stop waits for the shutdown answer", async () => {
-    const { took, killed } = await stop(false);
-    expect(killed).toBe(false);
-    expect(took).toBeGreaterThanOrEqual(SLOW_MS - 100);
+    expect(env.logs.some((l) => l.includes("did not exit in time, killing"))).toBe(true);
+    expect(DEFAULT_TIMEOUTS).toMatchObject({ shutdownMs: 250, exitMs: 350 });
   });
 });

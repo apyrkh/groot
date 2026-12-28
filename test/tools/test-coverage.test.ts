@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { SHELL_LOAD } from "../../src/core/budget";
+import { LOAD } from "../../src/core/budget";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
@@ -14,7 +14,7 @@ const runtime = { ...detectRuntime(), writeStderr: () => {} };
 const logger = createLogger(runtime, "error");
 
 /** More test files outside a config than one call opens: with the fixture's own, 5 stay out. */
-const OVER_CAP = SHELL_LOAD.dependentFiles + 2;
+const OVER_CAP = LOAD.dependentFiles + 2;
 const LAST = OVER_CAP - 1;
 
 const cleanups: (() => void | Promise<void>)[] = [];
@@ -123,7 +123,7 @@ describe("a file move past the dependents cap", () => {
 
 describe("more isolated test files than can stay open", () => {
   test("a real rename refuses with no repeat advice; a dry run says to search as text", async () => {
-    const { call, read } = setup({ extraTests: SHELL_LOAD.maxDocs + 10 });
+    const { call, read } = setup({ extraTests: LOAD.maxDocs + 10 });
     const args = { ...at, newName: "sumUp" };
     const before = read("src/lib.ts");
     const real = await call("lsp_rename", args);

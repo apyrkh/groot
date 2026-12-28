@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import pkg from "../package.json" with { type: "json" };
-import { SHELL_LOAD } from "../src/core/budget";
+import { LOAD } from "../src/core/budget";
 import { copyFixture, realProcessTimeoutMs } from "./fixture-helpers";
 import { buildCli, root } from "./helpers";
 
@@ -55,7 +55,7 @@ describe("groot bin", () => {
     expect(res.code).toBe(0);
     expect(res.err).toBe("");
     const lines = res.out.split("\n");
-    // One-shot header: no pid, and no running-server part.
+    // No pid, and no running servers.
     expect(lines[0]).toMatch(/^groot \d+\.\d+\.\d+ · (node|bun) \S+$/);
     expect(lines[1]).toMatch(/^language servers for .* \(found, not started\):$/);
     expect(lines[2]).toBe("TypeScript");
@@ -351,8 +351,8 @@ function importers(prefix: string, count: number) {
   return ws;
 }
 
-describe("groot bin: a name used in more packages than a long-lived core loads at once", () => {
-  // 30 importing packages: over the long-lived budget (16 projects, 12 dependents), far under the shell's.
+describe("groot bin: a name used in many packages", () => {
+  // 30 importing packages: far under the limits of one command.
   const ws = importers("groot-shell-30-", 30);
 
   test("refs by name answers instead of listing a cut search", () => {
@@ -371,7 +371,7 @@ describe("groot bin: a name used in more packages than a long-lived core loads a
 });
 
 describe("groot bin: more importing packages than one run may load", () => {
-  const over = SHELL_LOAD.dependentFiles + 6;
+  const over = LOAD.dependentFiles + 6;
   const ws = importers("groot-shell-over-", over);
 
   test("a rename from a place is refused, nothing written, honest ways on", () => {

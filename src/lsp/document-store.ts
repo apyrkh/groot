@@ -21,7 +21,7 @@ export interface DocumentSink {
 
 export interface DocumentStoreOptions {
   /** Most open documents; the least recently used is closed beyond it. */
-  max?: number;
+  max: number;
   /** A file modified this recently before our read is re-read even if stat looks equal. */
   coarseMs?: number;
   /** Wall-clock ms, to compare with `mtimeMs`. */
@@ -44,7 +44,6 @@ export class MissingFileError extends Error {
   }
 }
 
-export const MAX_OPEN_DOCS = 50;
 export const COARSE_MTIME_MS = 2000;
 
 interface Entry extends SyncedDoc {
@@ -81,9 +80,9 @@ export class DocumentStore {
   constructor(
     private readonly runtime: Runtime,
     private readonly sink: DocumentSink,
-    opts: DocumentStoreOptions = {},
+    opts: DocumentStoreOptions,
   ) {
-    this.max = Math.max(1, opts.max ?? MAX_OPEN_DOCS);
+    this.max = Math.max(1, opts.max);
     this.coarseMs = opts.coarseMs ?? COARSE_MTIME_MS;
     this.now = opts.now ?? Date.now;
     this.gate = opts.gate ?? (async () => {});

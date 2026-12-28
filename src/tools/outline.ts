@@ -459,7 +459,7 @@ export const outlineTool: ToolSpec = {
       exportsOnly,
       exportsUnread: exp?.unread,
       exportsUnsure: unreadExports.length > 0,
-      notes: trailer(notes, server.warmingMs, ctx.oneShot),
+      notes: trailer(notes, server.warmingMs),
     });
     return {
       text: out.text,

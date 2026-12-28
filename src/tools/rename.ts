@@ -93,11 +93,10 @@ export const renameTool: ToolSpec = {
       if (!deps.ready) warmingMs = deps.ms;
       if (deps.unsearched.length > 0 && !dryRun) {
         const files = deps.unsearched.map((f) => ({ ...f, path: displayPath(base, f.path) }));
-        return err(unsearchedRefusal(files, found.symbol, deps.tooMany, ctx.oneShot));
+        return err(unsearchedRefusal(files, found.symbol, deps.tooMany));
       }
     }
-    if (warmingMs !== undefined && !dryRun)
-      return err(loadingRefusal("rename", warmingMs, ctx.oneShot));
+    if (warmingMs !== undefined && !dryRun) return err(loadingRefusal("rename", warmingMs));
 
     const leftOut = await ctx.leftOut(handle);
     const target = await declarationOf(ctx, found, leftOut);
@@ -211,12 +210,10 @@ export const renameTool: ToolSpec = {
           ...files,
           unread: mentions.failed,
           unsearched: deps?.unsearched ?? [],
-          tooMany: deps?.tooMany ?? false,
           lost: [],
           warmingMs,
         },
         (p) => displayPath(base, p),
-        ctx.oneShot,
       ),
     );
 

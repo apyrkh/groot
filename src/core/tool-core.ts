@@ -16,7 +16,7 @@ import type {
 } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
-import { type LoadBudget, SERVER_LOAD, SHELL_LOAD } from "./budget";
+import { LOAD } from "./budget";
 import {
   type CallRuntime,
   type DependentsResult,
@@ -168,8 +168,6 @@ export interface ToolContext {
   leftOut(handle: ServerHandle): Promise<LeftOut>;
   /** The group of files that the server loads together with an absolute path, as a key. */
   projectOf(handle: ServerHandle): Promise<(path: string) => string>;
-  /** True in a one-shot process (see `ToolCoreDeps.oneShot`). */
-  readonly oneShot: boolean;
   /** Where printed paths start, for files of the server rooted at `root` (see `RunOptions.cwd`). */
   base(root: string): PathBase;
   /** A path of an argument (absolute, or relative to the workspace root) as it is printed. */
@@ -233,13 +231,7 @@ export interface ToolCoreDeps {
   tools: readonly ToolSpec[];
   clock?: Clock;
   timeouts?: Partial<HandleTimeouts>;
-  /**
-   * The process serves one call and exits (the shell command). Default true: it loads more per
-   * call (`SHELL_LOAD`), and its notes name no repeat call, as a repeat starts a new process.
-   * `false` is a long-lived process; no front end runs one.
-   */
-  oneShot?: boolean;
-  /** Overrides the open documents per server of the load budget; for tests. */
+  /** Overrides `LOAD.maxDocs`; for tests. */
   maxDocs?: number;
   /** The groot version shown by `groot status`. Default `?`. */
   version?: string;
@@ -254,46 +246,16 @@ export interface ToolCore {
 
 const never = new AbortController().signal;
 
-/** How long a one-shot process waits for the type check of a file. */
-export const ONE_SHOT_CHECK_MS = 30_000;
-
-/**
- * A one-shot process has printed its answer before it stops its servers, so a slow polite
- * stop only costs time. Past these deadlines the server is killed: the files of a rename or
- * a move are written by then, and the notices after the write are only for a server that
- * lives on. `typescript-language-server`'s `tsserver` children end with it.
- */
-// Measured: `shutdown` is answered in 5-50 ms; tsgo took 1.02 s in about 1 of 55 runs.
-export const ONE_SHOT_SHUTDOWN_MS = 250;
-// The whole polite stop (shutdown answer and exit); then SIGKILL.
-export const ONE_SHOT_EXIT_MS = 350;
-
 export function createToolCore(deps: ToolCoreDeps): ToolCore {
   const { logger, tools } = deps;
-  const oneShot = deps.oneShot ?? true;
-  const load: LoadBudget = oneShot ? SHELL_LOAD : SERVER_LOAD;
   const registry = new ProviderRegistry({
     runtime: deps.runtime,
     logger,
     providers: deps.providers,
     ...(deps.structures ? { structures: deps.structures } : {}),
     ...(deps.clock ? { clock: deps.clock } : {}),
-    // A one-shot process cannot answer later, so it waits longer for a type check.
-    ...(oneShot || deps.timeouts
-      ? {
-          timeouts: {
-            ...(oneShot
-              ? {
-                  diagCapMs: ONE_SHOT_CHECK_MS,
-                  shutdownMs: ONE_SHOT_SHUTDOWN_MS,
-                  exitMs: ONE_SHOT_EXIT_MS,
-                }
-              : {}),
-            ...deps.timeouts,
-          },
-        }
-      : {}),
-    maxDocs: deps.maxDocs ?? load.maxDocs,
+    ...(deps.timeouts ? { timeouts: deps.timeouts } : {}),
+    maxDocs: deps.maxDocs ?? LOAD.maxDocs,
   });
   const table = new Map(tools.map((t) => [t.name, t]));
   const languageIdOf = (path: string) => {
@@ -484,7 +446,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         },
         writeFiles: (files) => writeAll(deps.runtime, files, opts.beforeWrite),
         openDependents: (handle, uses, before) =>
-          openDependents(scanRuntime, handle, uses, signal, load.dependentFiles, before),
+          openDependents(scanRuntime, handle, uses, LOAD.dependentFiles, signal, before),
         moduleUses: async ({ provider, root }, path, asDefault) =>
           provider.moduleUses?.(
             scanRuntime,
@@ -512,7 +474,6 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           const { keyOf } = await projectGroups(scanRuntime, provider, root, scan);
           return (path) => keyOf(relative(root, path));
         },
-        oneShot,
         base: (root) => (opts.cwd === undefined ? root : { cwd: opts.cwd, root }),
         shown: (path) =>
           opts.cwd === undefined ? path : shownPath({ cwd: opts.cwd, root: opts.root }, path),
@@ -545,9 +506,9 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
               const warm = await warmProjects(
                 handle,
                 scan,
+                LOAD.warmProjects,
                 signal,
                 query === undefined ? undefined : { runtime: scanRuntime, text: query },
-                load.warmProjects,
               );
               // For the notes of the answer. After the warm-up, which reads most files itself.
               if (query !== undefined) unreadFiles(scanRuntime, realRoot, scan).catch(() => {});

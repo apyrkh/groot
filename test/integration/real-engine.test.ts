@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { utimesSync, writeFileSync } from "node:fs";
+import { LOAD } from "../../src/core/budget";
 import { openDependents } from "../../src/core/dependents";
 import { resolvePosition } from "../../src/core/position";
 import { ProviderRegistry } from "../../src/core/registry";
@@ -29,6 +30,7 @@ function setup(name: "single" | "monorepo", opts: { ts7?: boolean } = {}) {
     runtime,
     logger,
     providers: [createTsProvider({ logger, ...(opts.ts7 ? {} : { engine: "ts-ls" }) })],
+    maxDocs: LOAD.maxDocs,
   });
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => registry.dispose());
@@ -118,7 +120,7 @@ describe("real engine: typescript-language-server", () => {
     await handle.open(file);
     expect((await handle.waitReady()).ready).toBe(true);
 
-    const dep = await openDependents(runtime, handle, "computeTotal");
+    const dep = await openDependents(runtime, handle, "computeTotal", LOAD.dependentFiles);
     // app-a (build), app-b (build), app-b (spec)
     expect(dep.opened).toBe(3);
     expect(dep.capped).toBe(false);
@@ -213,7 +215,7 @@ describe("real engine: tsgo on a TS 7 workspace", () => {
     const handle = await registry.acquire(fx.dir, file);
     await handle.open(file);
     expect((await handle.waitReady()).ready).toBe(true);
-    const dep = await openDependents(runtime, handle, "computeTotal");
+    const dep = await openDependents(runtime, handle, "computeTotal", LOAD.dependentFiles);
     expect(dep.opened).toBe(3);
     expect(dep.ready).toBe(true);
     const refs = await handle.request<Loc[]>("textDocument/references", {

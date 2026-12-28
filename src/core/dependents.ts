@@ -5,7 +5,6 @@ import type { Runtime } from "../runtime";
 import { extname, join, relative } from "./paths";
 import { isGone, readSource } from "./source-text";
 
-export const MAX_DEPENDENT_FILES = 12;
 export const MAX_WALKED_FILES = 50_000;
 const BATCH = 64;
 /** Open documents kept free for the call's own files (the target, the declaration). */
@@ -36,7 +35,7 @@ export interface DependentsResult {
   unsearched: readonly UnsearchedFile[];
   /**
    * True when more files must stay open at once than the open-file limit allows (the open
-   * isolated files that use the name plus one per unloaded group), so repeat calls cannot
+   * isolated files that use the name plus one per unloaded group), so no call can
    * load them all.
    */
   tooMany: boolean;
@@ -320,7 +319,7 @@ async function walkTree(
  * True when the provider isolates every source file of the root (for TS: no tsconfig.json or
  * jsconfig.json anywhere). There is no project to load then: an open adds one file to what the
  * server sees, so only the open-file limit bounds the opens of one call, not the file cap
- * (that cap bounds project loads). A one-shot shell call could not "repeat the call" either.
+ * (that cap bounds project loads).
  */
 export function everyFileIsolated(
   candidates: readonly string[],
@@ -391,8 +390,8 @@ export async function openDependents(
   runtime: CallRuntime,
   handle: ServerHandle,
   uses: string | Uses,
+  maxFiles: number,
   signal?: AbortSignal,
-  maxFiles = MAX_DEPENDENT_FILES,
   before = 0,
 ): Promise<DependentsResult> {
   const { provider, root } = handle;

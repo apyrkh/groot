@@ -147,7 +147,7 @@ export const diagnosticsTool: ToolSpec = {
     const text = formatDiagnostics(
       failed ? sections : sections.filter((_, i) => !isFailed(i)),
       filter,
-      trailer(failed ? [] : [IMPORTERS_NOTE], warming > 0 ? warming : undefined, ctx.oneShot),
+      trailer(failed ? [] : [IMPORTERS_NOTE], warming > 0 ? warming : undefined),
     );
     const errors = sections.reduce(
       (n, s) => n + (s.items ?? []).filter((i) => i.level === 1).length,

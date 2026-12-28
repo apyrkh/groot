@@ -379,14 +379,9 @@ export const definitionTool: ToolSpec = {
             ...extras.notes,
           ],
           projects ? undefined : found.server.warmingMs,
-          ctx.oneShot,
         ).concat(
           projects
-            ? gapNotes(
-                await projects.gaps(lost),
-                (p) => displayPath(ctx.base(handle.root), p),
-                ctx.oneShot,
-              )
+            ? gapNotes(await projects.gaps(lost), (p) => displayPath(ctx.base(handle.root), p))
             : [],
         ),
       }),

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { LOAD } from "../../src/core/budget";
 import { ProviderRegistry } from "../../src/core/registry";
 import { resolveKeyRoot } from "../../src/core/root-key";
 import type { Engine, EngineSetup, LanguageProvider } from "../../src/providers/types";
@@ -37,6 +38,7 @@ function setup(scenario: Scenario = {}) {
     runtime,
     logger: env.logger,
     providers: [env.provider],
+    maxDocs: LOAD.maxDocs,
   });
   return { reg, spawns: () => spawns, pids: () => pids };
 }
@@ -225,7 +227,12 @@ describe("diagnostics server (provider purpose)", () => {
         return env.runtime.spawn(...a);
       },
     };
-    reg = new ProviderRegistry({ runtime, logger: env.logger, providers: [provider] });
+    reg = new ProviderRegistry({
+      runtime,
+      logger: env.logger,
+      providers: [provider],
+      maxDocs: LOAD.maxDocs,
+    });
     return { reg, served, spawns: () => spawns };
   }
 

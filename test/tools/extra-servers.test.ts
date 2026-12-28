@@ -212,22 +212,22 @@ describe("extra servers: deadline, kill, failure", () => {
     // Killed at once: no polite stop, which this server would not answer.
     await s.allGone();
     expect(s.methods()).not.toContain("shutdown");
-    // The next call starts a new process.
+    // The next name starts a new process.
     await s.miss("lsp_definition", "textDocument/definition");
     expect(s.pids()).toHaveLength(2);
   });
 
-  test("long-lived: two misses in a row stop it for the session, with one note", async () => {
-    const s = setup("no-answer", { core: { oneShot: false } });
+  test("two misses in a row: the command asks it no more, with one note", async () => {
+    const s = setup("no-answer");
     const first = (await s.miss("lsp_definition", "textDocument/definition")).text;
     expect(first).toContain("(fake-extra did not answer in 77 s: its answer is not included)");
     const second = (await s.miss("lsp_hover", "textDocument/hover")).text;
     expect(second).toContain(
-      "(fake-extra did not answer in 77 s, 2 times in a row: its answer is not included, and groot does not ask it again until it restarts)",
+      "(fake-extra did not answer in 77 s, 2 times in a row: its answer is not included, and this command does not ask it again)",
     );
     expect(s.pids()).toHaveLength(2);
     await s.allGone();
-    // Calls 3 to 10: no new process, no note, the plain answer.
+    // Names 3 to 10: no new process, no note, the plain answer.
     const want = await plain("lsp_definition", at());
     for (let i = 3; i <= 10; i++) expect((await s.run("lsp_definition", at())).text).toBe(want);
     expect(s.pids()).toHaveLength(2);
