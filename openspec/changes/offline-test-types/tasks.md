@@ -23,6 +23,8 @@
 - [x] 4.5 Files that the server read beside another are not opened. Verify: more test files than the open-file limit, `refs` and `rename`.
 - [x] 4.6 The line about `paths` that the server lacks. Verify: a test on both engines.
 
+- [x] 4.7 A real rename or move that misses uses behind `paths` or `baseUrl` is refused, and no write after an engine switch. Verify: tests of a test config with `paths`, and of one with an option that TypeScript 7 removed.
+
 ## 5. Release and check
 
 - [x] 5.1 CHANGELOG `0.15.0`, D12 in `docs/project-context.md`. Verify: review.

@@ -48,11 +48,19 @@ Before the server opens a file that its nearest `tsconfig.json` or `jsconfig.jso
 - **THEN** `refs` of a property lists the places inside `expect(…).toEqual({…})`
 
 ### Requirement: Note on settings that the server lacks
-When an open file that no loaded config owns imports an existing file through a `paths` key of its test config (else of its nearest config), no installed package has that name, and the file has more mentions of the symbol than the answer has places, the answer of `refs`, `brief`, `impl` and `rename` SHALL have one line: `(the language server did not load <config>, whose `paths` are used in <files>; uses there may be missing)`.
+When an open file that no loaded config owns imports an existing file through a `paths` key or the `baseUrl` of its test config (else of its nearest config), no installed package has that name, and the file has more mentions of the symbol than the answer has places, the answer of `refs`, `brief`, `impl` and a dry `rename` SHALL have one line: `(the language server did not load <config>, whose `paths` or `baseUrl` are used in <files>; uses there may be missing)`. A real `rename` SHALL then be refused, with nothing written: `rename not started, nothing written: the language server did not load <config>, whose `paths` or `baseUrl` are used in <files>, so uses of "<name>" there may be missed. Use --dry-run for the edits known now and change the rest by hand`. `mv` SHALL do the same, with `move` in the text, when such a file still names the old path of the moved file after the edit.
 
 #### Scenario: Paths of the test config on typescript-language-server
 - **WHEN** `tests/model.test.ts` imports `#app/model`, a key that only `tsconfig.test.json` has, and uses the property
 - **THEN** `refs` ends with that line, which names `tsconfig.test.json` and `tests/model.test.ts`
+
+#### Scenario: Real rename or move
+- **WHEN** in that project a real `rename` of the property, or a real `mv` of `src/model.ts`, runs on typescript-language-server
+- **THEN** nothing is written, the exit code is 1, and stderr names `tsconfig.test.json` and `tests/model.test.ts`
+
+#### Scenario: Test config with a removed option
+- **WHEN** `tsconfig.test.json` sets `baseUrl`, which TypeScript 7 removed, and a real `rename` runs with the default engine
+- **THEN** the call ends on typescript-language-server: all places are written, or, when a test imports through that `baseUrl`, none
 
 #### Scenario: All uses found
 - **WHEN** another test imports the symbol by a relative path and something else through the key

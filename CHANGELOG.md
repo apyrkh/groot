@@ -40,7 +40,8 @@ Honest answers:
 - Tests in a config that `tsconfig.json` does not link (`tsconfig.test.json`), or in no config, get their real types. `refs`, `brief`, `impl` and `rename` find the names inside `expect(…).toEqual({ … })` and `test.each<…>` tables there, and `check` no longer says `Cannot find module 'bun:test'` when the types are installed.
 - `check` in a TypeScript 7 project checks the files of such a test config. Before, it said `not checked`.
 - `rename` also works when a test config owns more test files than groot can hold open. Before, it was refused.
-- On `typescript-language-server`, a line names the test files that use `paths` of a test config: `(the language server did not load tsconfig.test.json, …; uses there may be missing)`.
+- On `typescript-language-server`, a line names the test files that use `paths` or `baseUrl` of a test config: `(the language server did not load tsconfig.test.json, …; uses there may be missing)`. A real `rename` or `mv` that would miss uses there is refused.
+- A real `rename` or `mv` never writes a plan that was made while groot switched from tsgo to `typescript-language-server`: it starts again on the new engine.
 
 Tests:
 - New: `groot refs <name> --tests` lists the tests that use a name directly, each with its title and range. Uses in helpers and files that only import the name are named apart.

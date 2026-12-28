@@ -31,7 +31,7 @@ One rename in a small project: 7 right places in `src`, 5 more in `tests/`. `@ty
    - The link stands before the last brace of the text. Every other place keeps its line and column, because tsgo edits `tsconfig.json` itself on a file move.
    - One config is linked for each file, and `readBeside` tells the core that the other files of that config need not be opened. So a project with more test files than the limit is searched in full, and its rename is no longer refused.
 2. **tsserver gets the types only.** It does not read configs from open documents. Its external projects, which `check` uses, were tried for all commands and dropped: an external project takes the source files that its tests import, tsserver then drops the project of their `tsconfig.json`, and uses in files that no test imports were lost (50 of 55 and 47 of 48 edits in a real project). So there the types document of decision 3 holds the `types` and `typeRoots` of the test config, and `check` keeps its external project.
-   - `paths` of the test config are not known there. When a file imports through such a key and holds mentions that the answer does not have, one line names the config and the file.
+   - `paths` of the test config are not known there. When a file imports through such a key and holds mentions that the answer does not have, one line names the config and the file, and a real rename or move is refused (the rule of D12). The same holds for `baseUrl`.
 3. **No config owns the file: a types document.** `<package>/node_modules/.groot/types.d.ts` is open in the server and never on the disk. It names the types of Node and Bun, and for a test file those of the runners. It joins the one inferred project. `<package>` is the nearest folder with a `package.json`, so names resolve as they do for the file, also with pnpm and hoisted packages. A name that is not installed is skipped by the server.
 4. **The step runs before each open, in one hook of the engine** (`EngineSetup.beforeOpen`). So it holds for every command, `check` and `outline` too, not only for the search of dependents. The core knows only "documents beside".
 5. **Only for a file that its own project leaves out.** All other files cost one look at their config.
@@ -41,10 +41,11 @@ One rename in a small project: 7 right places in `src`, 5 more in `tests/`. `@ty
 
 - A test config that takes over its `include` through `extends` now counts too, when all configs it extends can be read.
 - `not checked` stays for ts-ls when the project's TypeScript cannot read the test config.
-- The line about `paths` does not refuse a rename: the lines with the old name are already listed as "text mentions not renamed".
+- The line about `paths` and `baseUrl` refuses a real rename, and a move when the file still names the old path. The count is of mentions, as for files that were not searched, so a comment with the name can refuse a rename that is complete.
+- A run whose engine was switched never writes: the call starts again on the new engine. Before, a real rename could write the few edits that it had after the switch (5 of 11).
 - `composite` is not passed to the external project of `check`: without the references each import was a false `TS6307`.
 
 ## Risks
 
-- A test config with an option that TypeScript 7 removed is now loaded by tsgo, so groot switches to ts-ls for that call. That is the rule for every loaded config.
+- A test config with an option that TypeScript 7 removed is now loaded by tsgo, so groot switches to ts-ls for that call. That is the rule for every loaded config. Tests hold it: a real rename is complete or refused.
 - The link makes the server report "must have setting composite" for `tsconfig.json`. groot does not print the diagnostics of configs.
