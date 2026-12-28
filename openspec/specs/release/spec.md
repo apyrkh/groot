@@ -1,7 +1,7 @@
 # release Specification
 
 ## Purpose
-Release evidence and packaging for v0.1: benchmark scripts with committed results, a clean npm package, and a user README.
+Release evidence and packaging: benchmark scripts with committed results, a clean npm package, and a user README.
 
 ## Requirements
 

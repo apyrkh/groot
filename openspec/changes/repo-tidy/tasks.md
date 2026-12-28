@@ -20,8 +20,8 @@ Start after `one-shot-cleanup` is merged. Each numbered group is one commit, and
 
 ## 4. CI and docs
 
-- [ ] 4.1 `actions/checkout@v7`, `actions/setup-node@v7`, `permissions: contents: read`. Verify: CI is green, with no warning about an old Node version.
-- [ ] 4.2 Mark D12 item 5 as built in `docs/project-context.md`. Verify: review. No CHANGELOG line: users see no change.
+- [ ] 4.1 `actions/checkout@v7`, `actions/setup-node@v7`, `permissions: contents: read`. Verify: CI is green, with no warning about an old Node version. (The file is changed; the CI run waits for the pull request.)
+- [x] 4.2 Mark D12 item 5 as built in `docs/project-context.md`. Verify: review. No CHANGELOG line: users see no change.
 
 ## After the merge, for the shipper
 
