@@ -8,6 +8,7 @@ import {
   INSTRUCTION_FACTS,
   INSTRUCTION_IDEA,
   INSTRUCTION_LINES,
+  INSTRUCTION_RULE,
   INSTRUCTION_SWAPS,
   INSTRUCTIONS_BUDGET,
   INSTRUCTIONS_HEADER,
@@ -455,7 +456,7 @@ describe("the instructions block", () => {
     expect(read("CLAUDE.md")).toContain(block);
   });
 
-  test("header, intro, swaps, the idea, Commands:, one line per command, facts, --help last", () => {
+  test("header, intro, swaps, the idea, the rule, Commands:, one line per command, facts, --help last", () => {
     const lines = block.trimEnd().split("\n");
     const swaps = INSTRUCTION_SWAPS.length;
     const cmds = INSTRUCTION_LINES.length;
@@ -465,13 +466,17 @@ describe("the instructions block", () => {
     for (const l of lines.slice(2, 2 + swaps)) expect(l).toMatch(/^- `[^`]+`.* → `groot [^`]+`/);
     expect(lines[2 + swaps]).toBe(INSTRUCTION_IDEA);
     expect(INSTRUCTION_IDEA).toContain("line ranges");
-    expect(lines[3 + swaps]).toBe("Commands:");
-    const commandLines = lines.slice(4 + swaps, 4 + swaps + cmds);
+    expect(lines[3 + swaps]).toBe(INSTRUCTION_RULE);
+    expect(INSTRUCTION_RULE).toStartWith("Before you change or delete a function");
+    expect(INSTRUCTION_RULE).toContain("`groot refs <name>`");
+    expect(INSTRUCTION_RULE).toContain("`groot refs <name> --tests`");
+    expect(lines[4 + swaps]).toBe("Commands:");
+    const commandLines = lines.slice(5 + swaps, 5 + swaps + cmds);
     for (const l of commandLines) expect(l).toMatch(/^- `groot [^`]+` - \S/);
     // `status` is in --help only: the block is paid for in every session.
     for (const c of Object.keys(COMMANDS).filter((c) => c !== "instructions" && c !== "status"))
       expect(commandLines.filter((l) => l.startsWith(`- \`groot ${c} `))).toHaveLength(1);
-    expect(lines.slice(4 + swaps + cmds)).toEqual(INSTRUCTION_FACTS.map((f) => `- ${f}`));
+    expect(lines.slice(5 + swaps + cmds)).toEqual(INSTRUCTION_FACTS.map((f) => `- ${f}`));
     expect(block).toContain("no `| head`");
     expect(block).toContain("unless `--tests`");
     expect(block).toContain("exit code 2");
@@ -490,12 +495,13 @@ describe("the instructions block", () => {
     expect(withSed[0]).toEndWith("→ `groot def X`");
   });
 
-  test("every command line and the groot side of every swap is a command and flags that the table knows", () => {
+  test("every command line, the groot side of every swap and the rule is a command and flags that the table knows", () => {
     const groot = [
       ...INSTRUCTION_LINES.map((l) => [...l.matchAll(/`([^`]+)`/g)].map((m) => m[1] as string)),
       ...INSTRUCTION_SWAPS.map((l) =>
         [...(l.split("→")[1] ?? "").matchAll(/`([^`]+)`/g)].map((m) => m[1] as string),
       ),
+      [...INSTRUCTION_RULE.matchAll(/`([^`]+)`/g)].map((m) => m[1] as string),
     ];
     for (const code of groot) {
       const cmd = /^groot ([a-z]+)/.exec(code[0] ?? "")?.[1] as string;

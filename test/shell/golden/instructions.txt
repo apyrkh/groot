@@ -6,6 +6,7 @@
 - `rg "it\(|test\(" a.test.ts` → `groot outline a.test.ts`
 - `rg X src` for the uses of a symbol → `groot refs X`
 Every answer has line ranges: read exactly those lines (`sed -n 40,80p a.ts`), not the whole file.
+Before you change or delete a function, run `groot refs <name>` and `groot refs <name> --tests`: who uses it, and which tests.
 Commands:
 - `groot def <name> [<name> …]` - the source of a function, class or type; `--no-body`: only where; `--type`: a value's type
 - `groot impl <name>` - implementations of an interface or a method

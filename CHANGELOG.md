@@ -75,7 +75,7 @@ How to move (**breaking**):
 - `rename` and `mv` stopped by a signal exit with 129 (SIGHUP), 130 (SIGINT) or 143 (SIGTERM).
 - `groot at` outside every symbol exits with 0. A script that used exit code 1 for this reads the text now.
 - Remove `GROOT_MAX_SERVERS` and `GROOT_MEMORY_MB` from your settings.
-- The instructions block changed. Replace the copy in your `AGENTS.md` or `CLAUDE.md` with the output of `groot instructions`.
+- The instructions block changed: it now also says to run `groot refs <name>` and `groot refs <name> --tests` before you change or delete a function. Replace the copy in your `AGENTS.md` or `CLAUDE.md` with the output of `groot instructions`.
 - `outline` of `.d.ts` files with `declare module` has fewer entries.
 
 ## 0.14.0

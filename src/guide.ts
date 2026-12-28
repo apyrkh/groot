@@ -1,5 +1,5 @@
 /** Most tokens of the block (o200k_base as a proxy). */
-export const INSTRUCTIONS_BUDGET = 620;
+export const INSTRUCTIONS_BUDGET = 660;
 
 export const INSTRUCTIONS_HEADER = "## Code navigation: `groot` (on PATH)";
 
@@ -19,6 +19,10 @@ export const INSTRUCTION_SWAPS: readonly string[] = [
 /** The idea in one line: groot finds the place, the agent reads exactly those lines. */
 export const INSTRUCTION_IDEA =
   "Every answer has line ranges: read exactly those lines (`sed -n 40,80p a.ts`), not the whole file.";
+
+/** The habit that avoids mistakes: know who uses the code before an edit. */
+export const INSTRUCTION_RULE =
+  "Before you change or delete a function, run `groot refs <name>` and `groot refs <name> --tests`: who uses it, and which tests.";
 
 /** One line per command, `` `groot <form>` - what it does ``. */
 export const INSTRUCTION_LINES: readonly string[] = [
@@ -53,6 +57,7 @@ export function renderInstructions(): string {
 ${INSTRUCTIONS_INTRO}
 ${items(INSTRUCTION_SWAPS)}
 ${INSTRUCTION_IDEA}
+${INSTRUCTION_RULE}
 Commands:
 ${items(INSTRUCTION_LINES)}
 ${items(INSTRUCTION_FACTS)}
