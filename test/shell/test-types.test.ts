@@ -359,6 +359,99 @@ describe.each([...ENGINES])("%s", (engine) => {
     });
   });
 
+  describe("two test configs of one name in one package", () => {
+    const app = (name: string, types: string, runner: string) => ({
+      [`${name}/tsconfig.json`]: MAIN,
+      [`${name}/tsconfig.test.json`]: testConfig(types),
+      [`${name}/src/use.ts`]: 'import { make } from "../../src/model";\nmake({ state: "u" });\n',
+      [`${name}/tests/x.test.ts`]: suite(runner, "../../src/model"),
+    });
+    const shell = tempShell(engine, {
+      ...SINGLE,
+      "tsconfig.test.json": testConfig("bun"),
+      ...app("one", "jest", ""),
+      ...app("two", "bun", BUN),
+      ...typesPackage("node_modules/@types/bun", "bun", BUN_TYPES),
+      ...typesPackage("node_modules/@types/jest", "jest", JEST_TYPES),
+    });
+    afterAll(() => shell.cleanup());
+
+    test("each test has the types of its own config", async () => {
+      const { stdout } = await shell.sh("rename", "state", "status", "src/model.ts:1:25");
+      expect(count(stdout)).toBe(TWO_SUITES + 2 * (1 + USES_PER_SUITE));
+    });
+  });
+
+  describe("a test in a folder that starts with a dot", () => {
+    const shell = tempShell(engine, {
+      ...SINGLE,
+      "tsconfig.test.json": testConfig("bun", '["**/*.test.ts"]'),
+      ".book/x.test.ts": suite(BUN, "../src/model"),
+      ...typesPackage("node_modules/@types/bun", "bun", BUN_TYPES),
+    });
+    afterAll(() => shell.cleanup());
+
+    test("a wildcard does not hold it, so it is opened itself", async () => {
+      const { stdout } = await shell.sh("rename", "state", "status", "src/model.ts:1:25");
+      expect(count(stdout)).toBe(TWO_SUITES + USES_PER_SUITE);
+    });
+  });
+
+  describe("a config above that holds the test", () => {
+    const shell = tempShell(engine, {
+      "package.json": '{"name":"mono","private":true}\n',
+      "tsconfig.json": `{"compilerOptions":{${OPTIONS},"types":["bun"],"paths":{"@app/*":["./a/src/*"]}}}\n`,
+      "a/tsconfig.json": '{"extends":"../tsconfig.json","include":["src"]}\n',
+      "a/src/model.ts": MODEL,
+      "a/tests/x.test.ts": `${suite(BUN, "@app/model")}// state\n`,
+      ...typesPackage("node_modules/@types/bun", "bun", BUN_TYPES),
+    });
+    afterAll(() => shell.cleanup());
+
+    test("a comment with the name does not refuse a complete rename", async () => {
+      const res = await shell.sh("rename", "state", "status", "a/src/model.ts:1:25");
+      expect([res.stderr, count(res.stdout)]).toEqual(["", USES_IN_MODEL + USES_PER_SUITE]);
+    });
+  });
+
+  describe("moves and imports through `paths` in other forms", () => {
+    const shell = tempShell(engine, {
+      ...SINGLE,
+      "package.json": '{"name":"app","type":"module","main":"./src/model.ts"}\n',
+      "src/more.mts": "export const more = { amount: 1 };\n",
+      "tests/model.test.ts": suite(BUN, "#app/model"),
+      "tests/more.test.ts":
+        'import { more } from "#app/more.mjs";\nexport const s = more.amount;\n',
+      // Its import by a path is updated; the path of a mock is only listed.
+      "tests/mock.test.ts":
+        'import { make } from "../src/other2";\nimport { more } from "#app/more.mjs";\nmock("../src/other2");\nexport const o = [make, more];\n',
+      "src/other2.ts": "export const make = 1;\n",
+      "tsconfig.test.json": testConfig("bun").replace(
+        '"types":["bun"]',
+        '"types":["bun"],"paths":{"#app/*":["./src/*"]}',
+      ),
+      ...typesPackage("node_modules/@types/bun", "bun", BUN_TYPES),
+    });
+    afterAll(() => shell.cleanup());
+
+    test("complete, or refused with the file named", async () => {
+      const mjs = await shell.sh("rename", "amount", "total", "src/more.mts:1:23");
+      const mv = await shell.sh("mv", "src/model.ts", "src/core/model.ts");
+      if (engine === "tsgo") {
+        expect([mjs.code, count(mjs.stdout), mv.code]).toEqual([0, 2, 0]);
+        expect(readFileSync(shell.path("tests/model.test.ts"), "utf8")).toContain("core/model");
+      } else {
+        expect([mjs.code, mjs.stderr]).toEqual([1, expect.stringContaining("tests/more.test.ts")]);
+        expect([mv.code, mv.stderr]).toEqual([1, expect.stringContaining("tests/model.test.ts")]);
+      }
+    });
+
+    test("a path of a mock does not refuse the move", async () => {
+      const mv = await shell.sh("mv", "src/other2.ts", "src/core/other2.ts");
+      expect([mv.code, mv.stderr]).toEqual([0, ""]);
+    });
+  });
+
   describe("a plain JS project", () => {
     const shell = tempShell(engine, {
       "package.json": '{"name":"js","type":"module"}\n',

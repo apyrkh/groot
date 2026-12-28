@@ -4,7 +4,7 @@
 
 ### Requirement: Test files owned by a test config
 A TypeScript or JavaScript file is owned by a test config when the `tsconfig.json` of its nearest folder that has one does not own it (also through its `references`), and a sibling config in that folder whose name marks tests (such as `tsconfig.test.json`, `tsconfig.spec.json`, `tsconfig.vitest.json`), not linked by `references` or `extends` of that `tsconfig.json`, includes it through its `include` or `files` (its own, or taken over through `extends` when every extended config can be read). A nearer `jsconfig.json` is the file's project: then no test config owns it. Such a file SHALL be checked with that config's options and files, never with a config or an inferred project that leaves it out:
-- With tsgo, the server SHALL load the test config itself (see ts-provider "Types of files outside every loaded config").
+- With tsgo, the server SHALL load the test config itself (see ts-provider "Types of files outside every loaded config"). When groot cannot add the link to `tsconfig.json`, the file is `not checked`.
 - With typescript-language-server, groot SHALL read the test config through the project's own TypeScript (`tsc -p <config> --showConfig`) and have the server check the file in a project of that config. No file SHALL be written for this.
 - Relative paths in the config's options SHALL be read from the config's folder.
 - When the project's TypeScript reads the config and its files do not hold the file, the file is not the config's: it SHALL be checked as before.

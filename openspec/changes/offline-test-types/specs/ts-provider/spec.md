@@ -23,6 +23,14 @@ Before the server opens a file that its nearest `tsconfig.json` or `jsconfig.jso
 - **WHEN** two packages of a monorepo each have an unlinked test config with other types
 - **THEN** a rename of a property of one package that both use in tests edits all places
 
+#### Scenario: Two test configs of one name in one package
+- **WHEN** two folders of one package each have an unlinked `tsconfig.test.json` with other types
+- **THEN** `rename` edits the places inside `expect(…)` in the tests of both
+
+#### Scenario: Test in a folder that starts with a dot
+- **WHEN** a test config includes `**/*.test.ts`, which leaves out `.book/x.test.ts`, and that file uses the property
+- **THEN** the file is opened itself, and `rename` edits its places
+
 #### Scenario: Paths of the test config on tsgo
 - **WHEN** a test imports the source through a `paths` key that only the test config has
 - **THEN** `refs` lists the uses in that test
@@ -48,7 +56,7 @@ Before the server opens a file that its nearest `tsconfig.json` or `jsconfig.jso
 - **THEN** `refs` of a property lists the places inside `expect(…).toEqual({…})`
 
 ### Requirement: Note on settings that the server lacks
-When an open file that no loaded config owns imports an existing file through a `paths` key or the `baseUrl` of its test config (else of its nearest config), no installed package has that name, and the file has more mentions of the symbol than the answer has places, the answer of `refs`, `brief`, `impl` and a dry `rename` SHALL have one line: `(the language server did not load <config>, whose `paths` or `baseUrl` are used in <files>; uses there may be missing)`. A real `rename` SHALL then be refused, with nothing written: `rename not started, nothing written: the language server did not load <config>, whose `paths` or `baseUrl` are used in <files>, so uses of "<name>" there may be missed. Use --dry-run for the edits known now and change the rest by hand`. `mv` SHALL do the same, with `move` in the text, when such a file still names the old path of the moved file after the edit.
+When an open file that no loaded config owns imports an existing file through a `paths` key or the `baseUrl` of its test config (else of its nearest config), no installed package has that name, and the file has more mentions of the symbol than the answer has places, the answer of `refs`, `brief`, `impl` and a dry `rename` SHALL have one line: `(the language server did not load <config>, whose `paths` or `baseUrl` are used in <files>; uses there may be missing)`. A real `rename` SHALL then be refused, with nothing written: `rename not started, nothing written: the language server did not load <config>, whose `paths` or `baseUrl` are used in <files>, so uses of "<name>" there may be missed. Use --dry-run for the edits known now and change the rest by hand`. `mv` SHALL do the same, with `move` in the text, when such a file imports the moved file by a path that is not relative and the edit does not change that import. A file that the config of a folder above holds is not such a file: the server loads that config.
 
 #### Scenario: Paths of the test config on typescript-language-server
 - **WHEN** `tests/model.test.ts` imports `#app/model`, a key that only `tsconfig.test.json` has, and uses the property

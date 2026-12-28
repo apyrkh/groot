@@ -87,6 +87,18 @@ describe("test file of a test config that tsc cannot read (typescript-language-s
   });
 });
 
+describe("a tsconfig.json that groot cannot extend, on TypeScript 7 (tsgo)", () => {
+  const fx = copyFixture("test-config", { git: true, ts7: true });
+  afterAll(() => fx.cleanup());
+
+  test("not checked, with the config named", () => {
+    appendFileSync(join(fx.dir, "tsconfig.json"), "// end }\n");
+    expect(runIn(fx.dir, "check", "src/lib.ts", "test/a.test.ts").out).toBe(
+      "test/a.test.ts — not checked\n(it belongs to tsconfig.test.json, which groot could not load; run the project's own check for that config)\nclean: src/lib.ts\n(files that import these were not checked: after a change of an export, run the project's type check)\n",
+    );
+  });
+});
+
 describe("test file of a test config on TypeScript 7 (tsgo)", () => {
   const fx = copyFixture("test-config", { git: true, ts7: true });
   afterAll(() => fx.cleanup());

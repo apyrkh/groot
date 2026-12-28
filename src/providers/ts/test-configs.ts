@@ -3,7 +3,7 @@ import type { Runtime } from "../../runtime";
 import { configGlob, parseJsonc, stringList } from "../config-files";
 import type { DirListing } from "../types";
 import { configOwns } from "./owners";
-import { configReader } from "./project-configs";
+import { configReader, type ProjectConfig } from "./project-configs";
 
 /**
  * A sibling config that holds the tests: `tsconfig.test.json`, `tsconfig.lib.node.spec.json`,
@@ -96,6 +96,18 @@ export interface FileOwner {
   tests: string[];
   /** True when everything that says so in those test configs could be read. */
   sure?: boolean;
+  /** True when no test config owns the file, and the config of a folder above does: the server loads that one. */
+  above?: boolean;
+}
+
+/** False when only a wildcard could hold a file with a dot name in its path: TypeScript skips those. */
+function namesHidden({ files, include }: ProjectConfig, rel: string): boolean {
+  const written = [...(files?.entries ?? []), ...(include?.entries ?? [])].flatMap((e) =>
+    e.split("/"),
+  );
+  const from = include?.base ?? files?.base ?? "";
+  const inner = from === "" ? rel : rel.slice(from.length + 1);
+  return inner.split("/").every((part) => !part.startsWith(".") || written.includes(part));
 }
 
 /**
@@ -150,7 +162,7 @@ export function fileOwners(runtime: Runtime, root: string): (file: string) => Pr
           // every file that tsconfig.json leaves out (an unclear case owns the file).
           const [cfg] = await readConfigs([relative(root, path)]);
           if (!cfg || (cfg.unclear && !cfg.include && !cfg.files)) continue;
-          if (!(await owns(path))) continue;
+          if (!(await owns(path)) || !namesHidden(cfg, rel)) continue;
           tests.push(path);
           const { base = "", entries = [] } = cfg.include ?? {};
           if (cfg.unclear || !entries.every((e) => configGlob(base, e))) sure = false;
@@ -159,6 +171,14 @@ export function fileOwners(runtime: Runtime, root: string): (file: string) => Pr
     } catch {
       // An unreadable folder or config: the file is in no test config.
     }
-    return { config, owned: false, tests, sure };
+    let above = false;
+    for (let at = config; tests.length === 0 && !above;) {
+      const dir = dirname(at);
+      const next = dir === root ? undefined : await configOf(dirname(dir));
+      if (!next) break;
+      above = await owns(next);
+      at = next;
+    }
+    return { config, owned: false, tests, sure, above };
   };
 }

@@ -11,7 +11,7 @@ import {
   partlyRefusal,
   unsearchedRefusal,
 } from "../core/notes";
-import { basename, dirname, extname, isInside, relative, resolve } from "../core/paths";
+import { basename, dirname, extname, isInside, resolve } from "../core/paths";
 import type { ServerAccess, ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
   applyEdits,
@@ -24,6 +24,7 @@ import {
 import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
+import type { ModuleUses } from "../providers/types";
 import { writtenMeanwhile } from "./common";
 import { formatMove } from "./format/move-file";
 import { plural, type RenameFile } from "./format/rename";
@@ -232,11 +233,10 @@ export const moveFileTool: ToolSpec = {
 
     let warmingMs = server.warmingMs;
     let deps: DependentsResult | undefined;
-    let names: readonly string[] = [];
+    let module: ModuleUses | undefined;
     const name = stem(from);
     if (warmingMs === undefined) {
-      const module = await ctx.moduleUses(handle, from);
-      names = module?.names ?? [];
+      module = await ctx.moduleUses(handle, from);
       const uses = { names: [name], modules: module ? [module] : [] };
       // One step opens at most `LOAD.dependentFiles` projects; a move must not stop for that, so go
       // on while each round opens files. The open-file limit ends it (a round then opens nothing);
@@ -274,7 +274,7 @@ export const moveFileTool: ToolSpec = {
         dryRun,
         deps,
         warmingMs,
-        names,
+        module,
       });
       if (result.isError) await undoDirs();
       return result;
@@ -330,8 +330,7 @@ interface MoveRun {
   dryRun: boolean;
   deps: DependentsResult | undefined;
   warmingMs: number | undefined;
-  /** See `ModuleUses.names`. */
-  names: readonly string[];
+  module: ModuleUses | undefined;
 }
 
 async function planAndWrite(
@@ -400,6 +399,8 @@ async function planAndWrite(
   const writes: FileWrite[] = [];
   const listed: RenameFile[] = [];
   const ranges = new Map<string, EditRange[]>();
+  /** How many edits of a file change a path that is not relative. */
+  const aliasEdits = new Map<string, number>();
   for (const f of files) {
     const rel = displayPath(base, f.path);
     let snap = handle.snapshot(f.path);
@@ -423,6 +424,11 @@ async function planAndWrite(
         `move aborted, nothing written: the edit does not fit ${rel} (changed on disk? run the command again)`,
       );
     }
+    const old = snap.text;
+    aliasEdits.set(
+      f.path,
+      located.filter((e) => !/^["'`]?\./.test(old.slice(e.start, e.start + 2))).length,
+    );
     writes.push({
       path: f.path,
       oldText: snap.text,
@@ -449,7 +455,7 @@ async function planAndWrite(
     .map((l) => ({ ...l, path: `${root}/${l.path}` }))
     .filter((l) => !ranges.get(l.path)?.some((r) => r.start.line === l.line));
   // A name that a config line gives stays right when that line, which is listed, is changed.
-  const names = inConfigs.length > 0 ? [] : run.names;
+  const names = inConfigs.length > 0 ? [] : (run.module?.names ?? []);
   const pattern = mentionPattern(root, from, to, extensions, names);
   // On a pure move no server edits the files it does not read, so their imports from inside the
   // old folder (`./math`) count too: those files are searched as `near` searches.
@@ -492,8 +498,12 @@ async function planAndWrite(
   const elsewhere = mentions.lines.filter(
     (m) => m.path !== from && m.path !== to && old.test(m.text) && (!near || near.keep(m)),
   );
-  const missed = new Set(elsewhere.map((m) => relative(root, m.path)));
-  gaps.partly = (run.deps?.partly ?? []).filter((f) => missed.has(f.path));
+  gaps.partly = (run.deps?.partly ?? []).filter(({ path }) => {
+    const file = `${root}/${path}`;
+    // A relative path needs no config: the server has it.
+    const text = handle.snapshot(file)?.text.replace(/(["'`])\.[^"'`\n]*\1/g, "");
+    return (run.module?.(text ?? "", file) ?? 0) > (aliasEdits.get(file) ?? 0);
+  });
   if (gaps.partly.length > 0 && !dryRun)
     return err(partlyRefusal("move", gaps.partly, stem(from), (p) => displayPath(base, p)));
   notes.push(...gapNotes(gaps, (p) => displayPath(base, p)));

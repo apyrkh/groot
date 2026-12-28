@@ -58,6 +58,12 @@ export function absoluteOptions(
   return out;
 }
 
+/** The result of a check of a file whose test config the server does not have. */
+export const couldNotLoad = (config: string): NotChecked => ({
+  config,
+  why: `which groot could not load; ${OWN_CHECK}`,
+});
+
 /** `tsc -p <config> --showConfig` with the TypeScript the server runs; undefined on a failure. */
 function showConfig(
   ctx: EngineContext,
@@ -155,7 +161,7 @@ export function tsserverTestProjects(ctx: EngineContext, tsserverPath: string) {
       }
       // tsc read every config and none lists the file: it is not theirs, so checked as before.
       if (failed === undefined) return undefined;
-      return { config: failed, why: `which groot could not load; ${OWN_CHECK}` };
+      return couldNotLoad(failed);
     },
   };
 }

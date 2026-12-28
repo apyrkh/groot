@@ -41,7 +41,7 @@ One rename in a small project: 7 right places in `src`, 5 more in `tests/`. `@ty
 
 - A test config that takes over its `include` through `extends` now counts too, when all configs it extends can be read.
 - `not checked` stays for ts-ls when the project's TypeScript cannot read the test config.
-- The line about `paths` and `baseUrl` refuses a real rename, and a move when the file still names the old path. The count is of mentions, as for files that were not searched, so a comment with the name can refuse a rename that is complete.
+- The line about `paths` and `baseUrl` refuses a real rename, and a move when the file imports the moved file through them. The count is of mentions, as for files that were not searched, so a comment with the name can refuse a rename that is complete.
 - A run whose engine was switched never writes: the call starts again on the new engine. Before, a real rename could write the few edits that it had after the switch (5 of 11).
 - `composite` is not passed to the external project of `check`: without the references each import was a false `TS6307`.
 

@@ -43,12 +43,17 @@ export interface Gaps {
   warmingMs?: number | undefined;
 }
 
-/** The `partly` files with more mentions than `places` (paths relative to the root, one per place). */
+/**
+ * The `partly` files with more mentions than `places` (paths relative to the root, one per place).
+ * A file with 0 mentions was too large to count them.
+ */
 export function partlyLeft(
   partly: DependentsResult["partly"] | undefined,
   places: readonly string[],
 ): DependentsResult["partly"] {
-  return (partly ?? []).filter((f) => places.filter((p) => p === f.path).length < f.mentions);
+  return (partly ?? []).filter(
+    (f) => f.mentions === 0 || places.filter((p) => p === f.path).length < f.mentions,
+  );
 }
 
 export type FileGaps = Pick<Gaps, "walkCapped" | "unread" | "unknown">;
