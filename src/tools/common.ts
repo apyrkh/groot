@@ -199,7 +199,10 @@ export async function sendEdited(
  * time, as `cp -p` and `rsync -t` set the other one back. A time in the future (a disk with its own
  * clock) is no sign of a write now.
  */
-export function writtenMeanwhile(handle: ServerHandle, ctimeMs: number): boolean {
+export function writtenMeanwhile(
+  handle: Pick<ServerHandle, "startedAt">,
+  ctimeMs: number,
+): boolean {
   // File times are finer than the clock: compare whole ms.
   const at = Math.floor(ctimeMs);
   return at > handle.startedAt && at <= Date.now();

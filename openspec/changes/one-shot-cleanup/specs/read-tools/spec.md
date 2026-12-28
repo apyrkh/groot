@@ -1,5 +1,18 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: Asked place moved during the command
+When the file that has to be sent again is the asked one, and the text of the asked line is no longer at its line, the tool SHALL stop with `<path> changed while the command ran (run the command again)`: another symbol may be at the old place. A file deleted meanwhile SHALL NOT fail the call. `refs --tests` SHALL check for edited files before it looks for the tests.
+
+#### Scenario: Asked file edited
+- **WHEN** the asked file gets a new line at the top while `groot refs` runs, and a reference lies in it
+- **THEN** the call fails with that error, and lists no uses of another symbol
+
+#### Scenario: Open file deleted
+- **WHEN** a file that groot opened for the search is deleted before the answer is printed
+- **THEN** the references in the other files are listed
+
 ## MODIFIED Requirements
 
 ### Requirement: lsp_references output
@@ -90,7 +103,7 @@ When refs remain, a line SHALL say `+K more → --offset <next>`. When auto turn
 - **THEN** the uses in `app-a`, `app-b` and the `app-b` test file are all returned
 
 ### Requirement: Fresh results after outside edits
-Another process may edit a file while a command runs. When a result of `lsp_definition`, `lsp_references` or `symbol_brief` lies in a workspace source file whose text on disk differs from the one groot gave the server, or, for a file that groot did not open, when a result range no longer covers one whole identifier on disk, the tool SHALL sync that file and query again in the same call. When that file is the asked one and the text of the asked line changed or moved, the tool SHALL stop with `<path> changed while the command ran (run the command again)`: another symbol may be at the old place. A file deleted meanwhile SHALL NOT fail the call. `refs --tests` SHALL do the same before it looks for the tests.
+Another process may edit a file while a command runs. When a result of `lsp_definition`, `lsp_references` or `symbol_brief` lies in a workspace source file whose text on disk differs from the one groot gave the server, or, for a file that groot did not open, when a result range no longer covers one whole identifier on disk, the tool SHALL sync that file and query again in the same call.
 
 #### Scenario: Target file edited by another tool
 - **WHEN** a file groot never opened gets new lines at the top while the server runs, and `lsp_definition` is called right after
@@ -99,11 +112,3 @@ Another process may edit a file while a command runs. When a result of `lsp_defi
 #### Scenario: Open target file edited
 - **WHEN** a file that an earlier name of the command opened gets new lines at the top, and a later name is defined in it
 - **THEN** the answer shows the new line of the definition
-
-#### Scenario: Asked file edited
-- **WHEN** the asked file gets a new line at the top while `groot refs` runs, and a reference lies in it
-- **THEN** the call fails with `<path> changed while the command ran (run the command again)`, and lists no uses of another symbol
-
-#### Scenario: Open file deleted
-- **WHEN** a file that groot opened for the search is deleted before the answer is printed
-- **THEN** the references in the other files are listed

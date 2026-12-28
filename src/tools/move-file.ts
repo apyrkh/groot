@@ -176,11 +176,6 @@ export const moveFileTool: ToolSpec = {
     const made = dryRun ? [] : await ctx.makeDirs(dirname(to));
     const undoDirs = async () => {
       for (const d of [...made].reverse()) await ctx.removeDir(d).catch(() => {});
-      if (made.length > 0) {
-        handle.notify("workspace/didChangeWatchedFiles", {
-          changes: made.map((d) => ({ uri: ctx.toFileUri(d), type: 3 })),
-        });
-      }
     };
     if (made.length > 0) {
       handle.notify("workspace/didChangeWatchedFiles", {

@@ -23,11 +23,16 @@ async function race(
   edit: (dir: string) => void,
   tool: string,
   args: Record<string, unknown>,
+  /** Put before the text of the asked file. */
+  mark = "",
 ) {
   const fx = copyFixture(fixture, { ts7: engine === "tsgo" });
+  if (mark) prepend(String(args.file), mark)(fx.dir);
   cleanups.push(() => fx.cleanup());
   const real = detectRuntime();
   let edited = false;
+  /** Requests of that method. */
+  let asked = 0;
   const runtime: Runtime = {
     ...real,
     writeStderr: () => {},
@@ -35,9 +40,10 @@ async function race(
       const proc = real.spawn(...a);
       const write = proc.write.bind(proc);
       proc.write = (bytes) => {
-        if (!edited && new TextDecoder().decode(bytes).includes(`"${method}"`)) {
+        if (new TextDecoder().decode(bytes).includes(`"${method}"`)) {
+          asked++;
+          if (!edited) edit(fx.dir);
           edited = true;
-          edit(fx.dir);
         }
         return write(bytes);
       };
@@ -54,7 +60,7 @@ async function race(
   cleanups.push(() => core.dispose());
   const result = await core.run(tool, args, { root: fx.dir });
   expect(edited).toBe(true);
-  return result;
+  return { ...result, asked };
 }
 
 const REFERENCES = "textDocument/references";
@@ -79,7 +85,7 @@ for (const engine of ["tsgo", "ts-ls"] as const)
           tool,
           { file: "src/index.ts", line: 3, symbol: "add" },
         );
-        expect(result).toEqual({
+        expect(result).toMatchObject({
           text: "src/index.ts changed while the command ran (run the command again)",
           isError: true,
         });
@@ -93,6 +99,21 @@ for (const engine of ["tsgo", "ts-ls"] as const)
         symbol: "add",
       });
       expect(result.text).toStartWith("add: 4 refs in 2 files\n");
+    });
+
+    test("a byte order mark in an open file is no change", async () => {
+      const args = { file: "src/index.ts", line: 3, symbol: "add" };
+      const plain = await race(engine, "single", REFERENCES, () => {}, "lsp_references", args);
+      const marked = await race(
+        engine,
+        "single",
+        REFERENCES,
+        () => {},
+        "lsp_references",
+        args,
+        "\uFEFF",
+      );
+      expect(marked).toEqual(plain);
     });
 
     test("a file that groot opened is deleted: the other files are listed", async () => {

@@ -98,11 +98,11 @@ Start SHALL send `initialize` with the root as `rootUri` and the only workspace 
 - **THEN** the parsed capabilities say `willRename` is supported
 
 ### Requirement: Request timeout
-Every LSP request sent through the handle SHALL have a timeout (`HandleTimeouts.requestMs`, default 40 s, so that with the 15 s readiness cap it ends within a minute). The timer SHALL start when the request is sent, so server start and readiness waits do not count. On timeout groot SHALL send `$/cancelRequest` and fail the request with a one-line error that names the method and the time and says that a new command starts from nothing, which the tool returns as its answer; a tool SHALL NOT swallow it into a fallback or a partial answer. `requestMs: 0` turns the timeout off. A caller's own abort SHALL stay a cancel, not a timeout. The timeout SHALL NOT apply to the disk write of a rename. A readiness pull that gets no answer SHALL be cancelled at the readiness cap.
+Every LSP request sent through the handle SHALL have a timeout (`HandleTimeouts.requestMs`, default 40 s, so that with the 15 s readiness cap it ends within a minute). The timer SHALL start when the request is sent, so server start and readiness waits do not count. On timeout groot SHALL send `$/cancelRequest` and fail the request with a one-line error that names the method and the time, which the tool returns as its answer; a tool SHALL NOT swallow it into a fallback or a partial answer. `requestMs: 0` turns the timeout off. A caller's own abort SHALL stay a cancel, not a timeout. The timeout SHALL NOT apply to the disk write of a rename. A readiness pull that gets no answer SHALL be cancelled at the readiness cap.
 
 #### Scenario: Hung method
 - **WHEN** the server never answers one method
-- **THEN** that request fails with "<method> timed out after <time>", the server gets `$/cancelRequest`, and later requests still work
+- **THEN** that request fails with "<method> timed out after <time>", the error says that a new command starts from nothing, the server gets `$/cancelRequest`, and later requests still work
 
 #### Scenario: Unanswered readiness pull
 - **WHEN** the server never answers the `textDocument/diagnostic` pull sent after an open

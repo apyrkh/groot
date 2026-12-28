@@ -8,6 +8,7 @@ import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
+import { writtenMeanwhile } from "../../src/tools/common";
 import { copyFixture } from "../fixture-helpers";
 
 const cleanups: (() => void | Promise<void>)[] = [];
@@ -110,6 +111,14 @@ const swapQuietly = (path: string) => quietly(path, (t) => t.replace("next = ", 
 /** Also moves the import by one column. */
 const shiftQuietly = (path: string) =>
   quietly(path, (t) => t.replace("import {", "import  {").replace(";\n", "\n"));
+
+test("only a change time between the start of the server and now is a write meanwhile", () => {
+  const startedAt = Date.now() - 1000;
+  const at = (ms: number) => writtenMeanwhile({ startedAt }, startedAt + ms);
+  expect([at(-1), at(0.9), at(1), at(500)]).toEqual([false, false, true, true]);
+  // A disk with a clock of its own: a refusal would last until the time has passed.
+  expect(at(3_600_000)).toBe(false);
+});
 
 for (const engine of ["tsgo", "ts-ls"] as const)
   for (const op of ["rename", "move"] as const)
