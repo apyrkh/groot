@@ -144,6 +144,13 @@ The output SHALL start with `Renamed <old> → <new>: N edit(s) in M file(s) (ap
 - **WHEN** a rename answers with a kept old name and the printed command is run
 - **THEN** the old name there is renamed too, and the code still has no type error
 
+### Requirement: Files of the same name (TS)
+An import of `src/lib.ts` can also mean a source file of the same folder and name with another extension (`src/lib.js`, `src/lib.d.ts`): TypeScript takes one, and at run time it may be another. When a rename (applied or `dryRun`) edits files other than those of the declarations, and such a file next to a declaration still holds the old name and is not edited, the answer SHALL have the note `(<files> still use "<old>": an import of <file> can also mean them. Rename there too, or build again if it is compiler output)`. A file that git ignores SHALL NOT be named.
+
+#### Scenario: Compiler output kept in git
+- **WHEN** git keeps `src/lib.ts`, `src/lib.js`, `src/lib.d.ts`, `src/use.ts` and `src/use.js`, and `boom` of `src/lib.ts` is renamed
+- **THEN** `src/use.ts` and `src/use.js` are edited, `src/lib.js` and `src/lib.d.ts` are not, and the note names these two, with and without `allowJs`
+
 ### Requirement: Large files count as uses
 When groot looks for the projects that use a name, it SHALL read files up to 8 MB. A larger file SHALL count as a file that may use the name, so its project is loaded and the language server decides.
 

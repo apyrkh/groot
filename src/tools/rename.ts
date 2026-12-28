@@ -2,7 +2,9 @@ import type { ArgSpec } from "../core/args";
 import type { DependentsResult } from "../core/dependents";
 import { partlyLeft } from "../core/gaps";
 import type { LeftOut } from "../core/ignored";
+import type { MentionsResult } from "../core/mentions";
 import {
+  besideRenameNote,
   gapNotes,
   filesUnreadRefusal,
   keptSideNote,
@@ -240,6 +242,9 @@ export const renameTool: ToolSpec = {
       ),
     );
 
+    const targets = target.declarations.map((d) => ctx.fromFileUri(d.textDocument.uri));
+    notes.push(...(await besideNotes(ctx, handle, targets, planned.files, mentions, oldName)));
+
     let cancelNote: string | undefined;
     if (!dryRun) {
       // The write phase is never cut: a cancel waits for it, and the answer says what was written.
@@ -274,6 +279,34 @@ export const renameTool: ToolSpec = {
     };
   },
 };
+
+/**
+ * Uses in other files get the new name, but at run time their import may lead to another file of the
+ * same name, which still has the old one.
+ */
+async function besideNotes(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  declarations: readonly string[],
+  edited: readonly RenameFile[],
+  mentions: MentionsResult,
+  oldName: string,
+): Promise<string[]> {
+  const base = ctx.base(handle.root);
+  const changed = new Set(edited.map((f) => f.path));
+  const declared = new Set(declarations.filter((p) => changed.has(p)));
+  if (changed.size === declared.size) return [];
+  const named = new Set(mentions.lines.map((m) => m.path));
+  const out: string[] = [];
+  for (const path of declared) {
+    const beside = (await ctx.sameModule(handle, path)).filter(
+      (p) => named.has(p) && !changed.has(p),
+    );
+    const shown = beside.map((p) => displayPath(base, p));
+    if (beside.length > 0) out.push(besideRenameNote(shown, displayPath(base, path), oldName));
+  }
+  return out;
+}
 
 interface RenameTarget {
   params: Located["params"];

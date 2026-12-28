@@ -27,6 +27,13 @@ const SAME_NAME = [
  */
 const BOTH_LOADED = new Set([".d.ts .js", ".d.ts .jsx", ".mts .d.mts", ".cts .d.cts"]);
 
+/** `ext` with `.d`; `group`: its list in `SAME_NAME`, empty for another extension. */
+function nameParts(relPath: string) {
+  const ext = /(?:\.d)?\.[^./]+$/.exec(relPath)?.[0] ?? "";
+  const group = SAME_NAME.find((g) => g.includes(ext)) ?? [];
+  return { stem: relPath.slice(0, relPath.length - ext.length), ext, group };
+}
+
 /** A file next to another one, with the same name and an extension of higher priority. */
 interface Rival {
   path: string;
@@ -38,10 +45,14 @@ interface Rival {
 
 /** The paths that may hide a file from an `include`; the caller keeps those that exist. */
 function rivalsOf(relPath: string): Rival[] {
-  const over = /(?:\.d)?\.[^./]+$/.exec(relPath)?.[0] ?? "";
-  const group = SAME_NAME.find((g) => g.includes(over)) ?? [];
-  const stem = relPath.slice(0, relPath.length - over.length);
+  const { stem, ext: over, group } = nameParts(relPath);
   return group.slice(0, group.indexOf(over)).map((ext) => ({ path: stem + ext, ext, over }));
+}
+
+/** See `LanguageProvider.sameModule`. */
+export function tsSameModule(relPath: string): string[] {
+  const { stem, ext, group } = nameParts(relPath);
+  return group.filter((e) => e !== ext).map((e) => stem + e);
 }
 
 /** The ownership rule of one config. */

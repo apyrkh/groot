@@ -70,8 +70,50 @@ describe.each([...ENGINES])("files of one name (%s)", (engine) => {
     });
   });
 
+  // TypeScript takes `./lib` for lib.ts, so the uses in the output change and lib.js does not.
+  describe.each([true, false])("compiler output kept in git, allowJs %p", (allowJs) => {
+    const files = {
+      ...FILES,
+      "tsconfig.json": CONFIG.replace('"allowJs":true', `"allowJs":${allowJs}`),
+      "src/lib.js": "export const boom = 1;\n",
+      "src/lib.d.ts": "export declare const boom = 1;\n",
+      "src/use.ts": use,
+      "src/use.js": use,
+    };
+    const shell = tempShell(engine, files);
+    afterAll(() => shell.cleanup());
+    const read = (rel: string) => readFileSync(shell.path(rel), "utf8");
+    const beside = "src/lib.d.ts, src/lib.js";
+    const same = "an import of src/lib.ts can also mean them";
+
+    test("rename and mv name the files that stay as they are", async () => {
+      const renamed = `(${beside} still use "boom": ${same}. Rename there too, or build again if it is compiler output)`;
+      const dry = await shell.sh("rename", "boom", "crash", "src/lib.ts", "--dry-run");
+      expect(dry.stdout).toContain(renamed);
+      const rename = await shell.sh("rename", "boom", "crash", "src/lib.ts");
+      expect([rename.stderr, rename.code]).toEqual(["", 0]);
+      expect(rename.stdout).toContain(renamed);
+      expect(read("src/use.js")).toContain("own = crash");
+      expect(read("src/lib.js")).toBe(files["src/lib.js"]);
+
+      const alone = await shell.sh("rename", "own", "mine", "src/use.ts");
+      expect(alone.stdout).not.toContain("compiler output");
+
+      const mv = await shell.sh("mv", "src/lib.ts", "src/core/lib.ts");
+      expect([mv.stderr, mv.code]).toEqual(["", 0]);
+      expect(mv.stdout).toContain(
+        `(${beside} do not move: ${same}. Move them too, or build again if it is compiler output)`,
+      );
+      expect(read("src/use.js")).toContain('from "./core/lib"');
+    });
+  });
+
   describe("compiler output next to the sources, ignored by git", () => {
-    const output = { "src/used.js": use, "src/used.d.ts": types };
+    const output = {
+      "src/lib.js": "export const boom = 1;\n",
+      "src/used.js": use,
+      "src/used.d.ts": types,
+    };
     const shell = tempShell(engine, {
       ...FILES,
       ".gitignore": "src/*.js\nsrc/*.d.ts\n",
@@ -84,6 +126,7 @@ describe.each([...ENGINES])("files of one name (%s)", (engine) => {
     test("rename leaves it alone", async () => {
       const rename = await shell.sh("rename", "boom", "crash", "src/lib.ts");
       expect([rename.stderr, rename.code]).toEqual(["", 0]);
+      expect(rename.stdout).not.toContain("compiler output");
       expect(readFileSync(shell.path("src/used.ts"), "utf8")).toContain("own = crash");
       for (const [rel, text] of Object.entries(output))
         expect(readFileSync(shell.path(rel), "utf8")).toBe(text);

@@ -11,7 +11,7 @@ import { extensionOf, isTestPath, LANGUAGE_IDS } from "./language";
 import { tsRelativePaths } from "./module-paths";
 import { tsExportedAs, tsModuleUses } from "./other-names";
 import { tsImportLine, tsInterfaceHead, tsOutlineLabel, tsOutlineLocal } from "./outline";
-import { tsBuildFiles, unownedTsFiles } from "./owners";
+import { tsBuildFiles, tsSameModule, unownedTsFiles } from "./owners";
 import { tsConfigLines } from "./project-configs";
 import { tsSignatureLines } from "./signature";
 import { tsOutlineTestCalls, tsTestCallback } from "./test-calls";
@@ -110,6 +110,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     exportedAs: tsExportedAs,
     moduleUses: tsModuleUses,
     configLines: tsConfigLines,
+    sameModule: tsSameModule,
     declaresType: (lineStart) => /(?:^|\s)(?:class|interface)\s+$/.test(lineStart),
     readiness: { quietMs: 500, capMs: 15_000 },
     languageIdFor: (path) => LANGUAGE_IDS[extensionOf(path)],

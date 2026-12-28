@@ -163,6 +163,8 @@ export interface ToolContext {
   ): Promise<ModuleUses | undefined>;
   /** See `LanguageProvider.configLines`: for the file at an absolute path. */
   configLines(handle: ServerHandle, path: string): Promise<ConfigLine[]>;
+  /** The source files that an import of a file can also mean (see `LanguageProvider.sameModule`). */
+  sameModule(handle: ServerHandle, path: string): Promise<string[]>;
   /** What an answer about `name` may miss for the files alone: not read, or left out unknown. */
   fileGaps(handle: ServerHandle, name: string): Promise<FileGaps>;
   /** See `closestWords`. */
@@ -468,6 +470,12 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
             await scanSources(scanRuntime, provider, root),
             relative(root, path),
           )) ?? [],
+        sameModule: async ({ provider, root }, path) => {
+          const paths = provider.sameModule?.(relative(root, path)) ?? [];
+          if (paths.length === 0) return [];
+          const files = new Set((await scanSources(scanRuntime, provider, root)).candidates);
+          return paths.filter((rel) => files.has(rel)).map((rel) => join(root, rel));
+        },
         fileGaps: ({ provider, root }, name) => fileGaps(scanRuntime, provider, root, name, signal),
         closestWords: ({ provider, root }, name) =>
           closestWords(scanRuntime, provider, root, name, signal),

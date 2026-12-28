@@ -445,6 +445,11 @@ export interface LanguageProvider {
     scan: ScanView,
     relPath: string,
   ): Promise<ConfigLine[]>;
+  /**
+   * The paths, there or not, that an import of the file at `relPath` can also mean: in TS `a.js`
+   * and `a.d.ts` for `a.ts`. The server takes one of them, and at run time it may be another.
+   */
+  sameModule?(relPath: string): string[];
   /** True when the name after this start of a line declares a type that others can implement. */
   declaresType?(lineStart: string): boolean;
   readonly readiness: ReadinessConfig;
