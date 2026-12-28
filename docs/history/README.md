@@ -8,9 +8,10 @@ Finished plans, spike results and measurements, moved out of `docs/project-conte
 - [v0.7.md](v0.7.md): D8, D9 with "Judgement reset (2026-12-04)", spikes S13-S18, the usage scan baseline.
 - [v0.8.md](v0.8.md): D10, spike S19, the evidence of Part B.
 - [v0.9-to-v0.14.md](v0.9-to-v0.14.md): D11.
+- [v0.15.md](v0.15.md): D12.
 - [CHANGELOG.md](../../CHANGELOG.md): release notes from 0.7.0.
 
-D12 and Part B are in [project-context.md](../project-context.md).
+D13 and Part B are in [project-context.md](../project-context.md).
 
 The spike scripts and their raw results were in `spikes/`. They are no longer in the tree: read them from git, at the last commit that changed them, for example `git show 184dc52:spikes/README.md` (list the files with `git ls-tree -r --name-only 184dc52 spikes`).
 
