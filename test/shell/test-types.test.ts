@@ -326,17 +326,17 @@ describe.each([...ENGINES])("%s", (engine) => {
 
   // tsgo cannot serve these configs, so the call ends on typescript-language-server.
   describe("a test config with an option that TypeScript 7 removed", () => {
-    const project = (model: string) => ({
+    const project = (text: string) => ({
       ...SINGLE,
-      "tests/model.test.ts": suite(BUN, model),
+      "tests/model.test.ts": text,
       "tsconfig.test.json": testConfig("bun").replace(
         '"types":["bun"]',
         '"types":["bun"],"baseUrl":".","ignoreDeprecations":"6.0"',
       ),
       ...typesPackage("node_modules/@types/bun", "bun", BUN_TYPES),
     });
-    const plain = tempShell(engine, project("../src/model"));
-    const byBase = tempShell(engine, project("src/model"));
+    const plain = tempShell(engine, project(suite(BUN, "../src/model")));
+    const byBase = tempShell(engine, project(suite(BUN, "src/model")));
     afterAll(async () => {
       await plain.cleanup();
       await byBase.cleanup();

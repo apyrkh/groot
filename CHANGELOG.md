@@ -37,6 +37,7 @@ Honest answers:
 - An export inside `declare module "x" { … }` or a namespace is no longer listed as an export of the file.
 - `def --no-body` no longer prints the body after a regex such as `re = /[(]/`. `outline` and `hover` leave out the members of a type literal in the head of an interface. `impl` of a method is right below a regex or JSX text.
 - groot never starts `npm` and never uses the network. Before, the TypeScript server installed types in the background when a test file was in no loaded config, and the same `rename` could give 368 or 351 edits.
+- `vtsls` now gets the settings of groot (the TypeScript to use, alias style of a rename, no install of types). Before, it got none.
 - Tests in a config that `tsconfig.json` does not link (`tsconfig.test.json`), or in no config, get their real types. `refs`, `brief`, `impl` and `rename` find the names inside `expect(…).toEqual({ … })` and `test.each<…>` tables there, and `check` no longer says `Cannot find module 'bun:test'` when the types are installed.
 - `check` in a TypeScript 7 project checks the files of such a test config. Before, it said `not checked`.
 - `rename` also works when a test config owns more test files than groot can hold open. Before, it was refused.

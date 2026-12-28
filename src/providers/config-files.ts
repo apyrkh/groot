@@ -115,7 +115,8 @@ export function getSection(
   settings: Record<string, unknown>,
   section: string | undefined,
 ): unknown {
-  if (section === undefined) return settings;
+  // vtsls asks for everything with an empty name.
+  if (!section) return settings;
   let cur: unknown = settings;
   for (const part of section.split(".")) {
     if (typeof cur !== "object" || cur === null || !(part in cur)) return null;

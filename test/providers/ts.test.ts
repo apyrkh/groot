@@ -490,6 +490,10 @@ describe("TypeScript pick", () => {
       disableAutomaticTypeAcquisition: true,
     });
     expect(setup.configuration("typescript.tsdk")).toBe(tsdk);
+    // The one request of vtsls, at its start.
+    expect(setup.configuration("")).toMatchObject({
+      typescript: { tsdk, disableAutomaticTypeAcquisition: true },
+    });
     expect(setup.configuration("javascript")).toEqual({});
     expect(setup.configuration("unknown.section")).toBeNull();
   });
