@@ -19,3 +19,10 @@
 #### Scenario: Import by package name
 - **WHEN** `exports` of `@m/a` maps `./kit` to `./src/button.ts`, another package imports `@m/a/kit`, and `groot mv` renames `button.ts`
 - **THEN** that import is updated, on both engines
+
+### Requirement: Lines of config files that name the file
+`mv` SHALL list, first in `text mentions not updated`, each line that names the moved file and that the edit does not change: in the `package.json` of a folder above it, and in every `tsconfig*.json` and `jsconfig*.json` of a project folder. A line names it when a string in it, from the folder of the config or from its `baseUrl`, is the path of the file, with or without its extension. groot SHALL NOT edit these lines.
+
+#### Scenario: Entry of a package
+- **WHEN** `packages/a/package.json` has `"main": "./src/cli.ts"` on line 3, a tsconfig maps `@a` to that file in `paths`, and `groot mv` renames `cli.ts`
+- **THEN** both lines are in the list, applied or with `--dry-run`, and both files are unchanged

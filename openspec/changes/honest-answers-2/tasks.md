@@ -48,3 +48,12 @@ Start after `safe-writes` is merged; rebase first. Tests use the one-shot core o
 - [x] 7.1 Lines in the CHANGELOG section `0.15.0`. Verify: review.
 - [x] 7.2 `docs/project-context.md`: D12 item 3 is `honest-answers-2` and `source-scanner`. Verify: review.
 - [x] 7.3 Run the probes of design.md again with the built command, on both engines, and compare the time of `refs`, `def` and `brief` in this repo with 0.14.0. Verify: numbers in the pull request; `bun run verify` is green.
+
+## 8. Found in the review
+
+- [x] 8.1 `other-names.ts`: the folder of a package, `imports`, `baseUrl`, `exports.default`, several exports in one assignment, a namespace that is exported again; not a path into another package. Verify: unit tests, tests on both engines.
+- [x] 8.2 `definition.ts`: open the file that `impl` asks from; send requests in batches. Verify: a use in a file that was not open.
+- [x] 8.3 `dependents.ts`: a later step has all free places when every file is isolated; `.vue` files of a source folder named `build` are counted. Verify: unit test, refs and rename with a `.vue` file.
+- [x] 8.4 `workspace-root.ts`: a workspace is the root only for its own packages. Verify: unit tests.
+- [x] 8.5 A name with a file argument while the server is loading: a list or the "yet" error. Verify: the lookup test of 1.2.
+- [x] 8.6 `mv`: lines of `package.json` and tsconfig files that name the moved file. Verify: golden on both engines.

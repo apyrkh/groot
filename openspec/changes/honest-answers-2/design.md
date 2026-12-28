@@ -56,7 +56,7 @@ macOS, Node 24.18, 0.14.0 and a scratch prototype (not kept), both engines: `tsg
 ## Decisions
 
 1. **Aliases come from the server's own answer, step by step.** For each returned place, a provider hook says under which name the file exports it, or that it is the default export. New names go through the same step that loads projects; then groot asks again, until nothing new comes. No import graph and no resolver in groot. The step is skipped when every project is loaded.
-2. **A default export is searched by its module, not by a name.** A project counts when a file holds, in quotes, a name that the package gives the module (`main`, `exports`), a `paths` key of a tsconfig that leads to it, a relative path that leads to it, or another path that ends in its file name (the folder name for `index`). It may load a project too many, never one too few for these forms. `mv` uses the same search: an import by package name, by `paths` or by folder does not hold the file name, and such importers in projects that were not loaded were missed on both engines.
+2. **A default export is searched by its module, not by a name.** A project counts when a file holds, in quotes, a name that the package gives the module (`main`, `exports`), a `paths` key of a tsconfig that leads to it, a relative path that leads to it, or another path that ends in its file name (the folder name for `index`). Also: a key of `imports`, the folder of a package, a path from `baseUrl`. A path into another known package does not count: in a repo with 200 files called `utils`, each would be a false `not searched:` line. It may load a project too many. `mv` uses the same search: an import by package name, by `paths` or by folder does not hold the file name, and such importers in projects that were not loaded were missed on both engines.
 3. **No line for `.default`.** Planned as a `not searched:` line, dropped: the gap was a mistake of the probe (see above), and the note would have been false.
 4. **`rename` does not follow aliases**: it is complete without them (probe a). Tests lock this.
 5. **One value for what is missing, one function that prints it.** The step that loads projects and the name search return the same small record (files not searched, too many, scan limit, unread files, files in skipped folders, failed requests, time still loading). `notes.ts` prints it in a fixed order. This replaces the lists of notes that each command makes by hand, and a new command cannot forget one. A failed `definition` or worktree request is a part of this record, not "none".
@@ -71,7 +71,7 @@ macOS, Node 24.18, 0.14.0 and a scratch prototype (not kept), both engines: `tsg
 7. **"Still loading" is not added for tsgo.** D12 item 3 lists it as a gap, and the first idea was to fix the race of the two timers, so that the note appears. The probe says that the note would be false, and `rename` would refuse complete edits in large repos. A server that does not answer at all ends in the request timeout, which is an error. So the timers stay, the comment and the spec say why, and a test holds it.
 8. **Name lookup while ts-ls is loading counts as a cut search**: a match is listed, never run (exit 2), and "no symbol" names the reason.
 9. **Engine switch: run the tool once more inside the same call**, when the engine of a server changed during the run and no write started. The check is made at the end of the run, also after a success, since some requests hide their errors. Sending only the failed request again is not enough: positions and loaded projects belong to the old server.
-10. **Root outside git:** the nearest folder above with a workspace marker. A plain `package.json` does not move the root, it only gives the note. The home folder and folders above it are never looked at: a stray `~/package.json` is common.
+10. **Root outside git:** the nearest folder above with a workspace marker, when its patterns match the package of the current folder. A workspace that leaves the package out is another project: to search it makes the answer slow or cut. A plain `package.json` does not move the root, it only gives the note. The home folder and folders above it are never looked at: a stray `~/package.json` is common.
 11. **UTF-16 is decoded in the runtime adapter**, so each reader gets the right text. The write check compares sizes in UTF-8, so it still refuses such a file.
 12. **Two changes for item 3.** The seam: this change is about what groot searched, `source-scanner` is about how it reads one file. They share no code.
 
@@ -85,6 +85,7 @@ macOS, Node 24.18, 0.14.0 and a scratch prototype (not kept), both engines: `tsg
 
 - `mv` prints the root note too: imports in the rest of the project are not updated.
 - `impl` on ts-ls asks from one use in every project, not from the first 8 files: the limit had no note.
+- `mv` lists the lines of `package.json` and tsconfig files that name the moved file, and does not edit them (asked for in the review).
 - Files are checked for read permission in each call that looks up a name. Those that were read already are not checked again.
 
 ## Risks / Trade-offs
@@ -93,7 +94,9 @@ macOS, Node 24.18, 0.14.0 and a scratch prototype (not kept), both engines: `tsg
 - [A file over 8 MB in a build folder, in no config] → left out with no note: most likely a bundle.
 
 - [A default export under a specifier that names neither the package, the file nor a `paths` key, for example a bundler alias] → not found, no note. Such an alias is unknown to TypeScript too, unless `paths` has it.
-- [`mv` of the entry of a package, or of a file that a `paths` key names] → the imports are updated, `package.json` and `tsconfig.json` are not, and nothing says so.
+- [`mv` of the entry of a package, or of a file that a `paths` key names] → the imports are updated, `package.json` and `tsconfig.json` are not. The list of text mentions names these lines. To edit them is a guess: a package may name built files.
+- [`module.exports = exports = f`] → both engines return no use in other files for this order (they do for `exports = module.exports = f`). A fault of the engine, no note.
+- [A chain of new names through very many projects] → one step for each name: 100 projects in a chain take about 13 s with tsgo and 60 s with ts-ls. It ends at 100 projects.
 - [An `import()` with no `.default`, as in `lazy(() => import("./Button"))`] → no server lists it as a use of the function.
 - [A common alias or file name (`utils`) loads more projects] → slower, and past 100 projects a `not searched` note. Only for symbols that have such an export.
 - [Outside git, two projects side by side with no marker above them] → groot searches one and does not know of the other. There is no fact to print.

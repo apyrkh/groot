@@ -31,11 +31,11 @@ Changed in how one file is read (D12 item 3, first part):
 
 Changed in what is searched (D12 item 3, second part):
 - `refs`, `brief` and `impl` find uses under another name in packages that are not loaded: default exports, `export { a as b }`, an import that is exported again, `module.exports =`. `impl` also follows types in between (`class C implements Sub`, where `Sub extends Shape`).
-- `mv` updates imports by package name, by a `paths` key and by folder (`../ui` for `ui/index.ts`) in packages that are not loaded. Before, it left them.
+- `mv` updates imports by package name, by a `paths` key and by folder (`../ui` for `ui/index.ts`) in packages that are not loaded. Before, it left them. It lists the lines of `package.json` and tsconfig files that name the moved file; it does not edit them.
 - `refs`, `brief`, `impl`, `rename` and `mv` print the same notes when something may be missing: projects not searched, the 50,000-file limit, files that could not be read, a failed request, a server that is still loading. No note means that nothing is known to be missing.
 - A repo that mixes TypeScript 6 and 7 configs works: the command repeats itself on the other engine. Before, it failed with "run the command again".
 - Source in a folder named `build`, `dist` or `coverage` is searched and edited when git keeps it and a project config includes it. Output (`outDir`) stays out. Other files there are not searched; a note counts those that hold the name.
-- Without git, the root is the folder with `workspaces` or `pnpm-workspace.yaml`. Without one, a note says when the folder is only a part of a project.
+- Without git, the root is the folder with `workspaces` or `pnpm-workspace.yaml` that holds the package. Without one, a note says when the folder is only a part of a project.
 - UTF-16 files are read. `grep` names files that it could not read.
 - While `typescript-language-server` is still loading, a name lookup lists its match (exit 2) or says `no symbol named "x" yet`.
 

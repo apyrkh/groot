@@ -14,7 +14,7 @@
 - **THEN** `groot refs deep` lists the uses in `b`
 
 ### Requirement: Uses of a default export
-`refs` SHALL also find the uses of a default export (`export default`, `export { a as default }`, `export { default as X }`, and in JavaScript `module.exports =`), whatever the local name is. Projects SHALL be loaded when one of their files names the module: by the package name, by a path, or by a `paths` key of a tsconfig.
+`refs` SHALL also find the uses of a default export (`export default`, `export { a as default }`, `export { default as X }`, and in JavaScript `module.exports =`), whatever the local name is. Projects SHALL be loaded when one of their files names the module: by the package name, by a path (also the folder of a package, as in `require("..")`), by a key of `imports` in its `package.json`, or by a `paths` key or the `baseUrl` of a tsconfig. A path that starts with the name of another package SHALL NOT count. When a file exports the whole module as one object (`export * as ns`), projects that read a member `default` SHALL be loaded too.
 
 #### Scenario: Default import in another package
 - **WHEN** package `a` has `export default function makeWidget`, package `b` has `import build from "@m/a"` and calls `build(1)`, and `groot refs makeWidget` runs
@@ -28,8 +28,16 @@
 - **WHEN** `lib/widget.js` has `module.exports = makeWidget`, and `test/w.test.js` has `const mk = require("../lib/widget.js")` and calls `mk`
 - **THEN** `groot refs makeWidget` lists both lines of the test file
 
+#### Scenario: Default export through a namespace
+- **WHEN** `a` has `export * as db from "./client"`, `b` has `export { db as store }` from `a`, and `c` calls `store.default()`
+- **THEN** `groot refs` of the default export of `client.ts` lists the call in `c`
+
+#### Scenario: Same file name in many packages
+- **WHEN** 200 packages import `@m/p7/utils`, and `groot refs` asks for the default export of `utils.ts` in `@m/p3`
+- **THEN** these packages are not loaded, and there is no `not searched:` line
+
 ### Requirement: Implementations through other types
-`impl` SHALL load projects by the rules of "Uses under another name". It SHALL also follow the types it finds: when an interface or class in the answer is implemented or extended in a project that is not loaded, that project SHALL be loaded and its implementations listed. With an engine that answers for one project at a time, it SHALL ask from a use in every loaded project that uses the type.
+`impl` SHALL load projects by the rules of "Uses under another name". It SHALL also follow the types it finds: when an interface or class in the answer is implemented or extended in a project that is not loaded, that project SHALL be loaded and its implementations listed. With an engine that answers for one project at a time, it SHALL ask from a use in every loaded project that uses the type, in a file that is open.
 
 #### Scenario: Interface in between
 - **WHEN** `Shape` is in one package, `interface Sub extends Shape` in a second, `class Real implements Sub` in a third that does not name `Shape`, and `groot impl Shape` runs
