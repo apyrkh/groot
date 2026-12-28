@@ -60,6 +60,7 @@ The whole test suite ran on the prototype, made from the code with `honest-answe
 1. **A failed start stays in the registry map** as its rejected promise. Each later use gets the same error, with no second map, clock or flag. A server that crashed twice needs no code there at all: each request on it fails with its error text.
 2. **`acquire` returns the server handle.** The count of uses goes with its readers.
 3. **Edits during a command.** Before, an edit of another process in the 0.1 to 1 s of a command was seen when a later file was opened. Now a reading command may answer for the state at its start. It never mixes the two: a place in an open file whose text on disk is another one is asked for again, as it was before for files that groot had not opened. A write is as safe as before: just before it, each file is compared with the text that the edit was made for (time, size and content).
+   That comparison does not see an edit made between the read of the server and the first read of groot. `rename` mostly noticed it, as each place must hold the old name; `mv` wrote its new path over other text (a hole of 0.14.0, found by the tests of this change). Both now stop when the file was written after the server started. It takes the place of the comparison of document versions, which only a second call at the same time could change.
 4. **One value per limit**, in `budget.ts`, given to each step. The steps have no defaults of their own.
 5. **Which engine answered** is read in tests from the commands that the runtime adapter started. No code in `src/` for it.
 6. **Requirement names.** OpenSpec does not let a changed requirement lose a scenario. Where one goes, the old requirement is removed and a new one with a new name keeps the rest.
@@ -77,4 +78,5 @@ The whole test suite ran on the prototype, made from the code with `honest-answe
 - [An edit in the middle of a command] → decision 3. It may be missing in a reading answer; the next command has it.
 - [A server that answers a first check too early] → not seen on either engine in the suite. The version check of pushed diagnostics stays.
 - [A daemon later] → it must bring its own management. Nothing is planned; the code is in git.
+- [An edit that keeps an old file time, between the two reads of 3.] → `mv` does not see it (`rename` still compares the name at each place). It needs `cp -p` within about 0.1 s.
 - [Many tests change] → a test that only made a second call for convenience starts a new core. A test goes only when its behaviour goes; the commit message lists each removed test with the removed behaviour.

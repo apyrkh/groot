@@ -127,6 +127,23 @@ for (const engine of ["tsgo", "ts-ls"] as const)
         expect(now).toStartWith("// new\nimport { computeTotal }");
       });
 
+      test("a file that the server read itself, edited before groot reads it", async () => {
+        const rel = "src/other.ts";
+        const { result, now } = await race(
+          engine,
+          op,
+          "single",
+          rel,
+          { stat: rel, nth: 1 },
+          addLine,
+        );
+        expect(result).toEqual({
+          text: `${op} aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
+          isError: true,
+        });
+        expect(now).toStartWith("// new\nimport { add, ZERO }");
+      });
+
       test("a file that the server read itself, edited after groot read it, with its old time and size", async () => {
         const rel = "src/other.ts";
         const { result, now } = await race(

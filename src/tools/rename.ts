@@ -24,7 +24,14 @@ import {
 import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
-import { isResult, type Located, locate, positionArgs, toLocations } from "./common";
+import {
+  isResult,
+  type Located,
+  locate,
+  positionArgs,
+  toLocations,
+  writtenMeanwhile,
+} from "./common";
 import { fileLocal } from "./enclosing";
 import { formatRename, type RenameFile } from "./format/rename";
 import { type EditedFile, changedMeanings } from "./name-in-use";
@@ -127,10 +134,6 @@ export const renameTool: ToolSpec = {
     const invalid = handle.provider.validateNewName?.(newName, oldName);
     if (invalid) return err(`bad new name: ${invalid}`);
 
-    // A parallel call may sync an open file after the server computed the edit; the store
-    // then holds newer text than the edit was made for, so the guard alone would not see it.
-    const versions = handle.openVersions();
-
     let edit: unknown;
     try {
       edit = await handle.request("textDocument/rename", { ...target.params, newName }, ctx.signal);
@@ -155,7 +158,7 @@ export const renameTool: ToolSpec = {
     if (parsed.files.length === 0)
       return err("the server returned an empty edit; nothing to rename");
 
-    const planned = await plan(handle, base, parsed.files, oldName, newName, versions);
+    const planned = await plan(handle, base, parsed.files, oldName, newName);
     if ("error" in planned) return err(planned.error);
 
     // On the text before the write, so the edit positions match.
@@ -347,34 +350,34 @@ async function plan(
   files: readonly FileEdits[],
   oldName: string,
   newName: string,
-  versions: ReadonlyMap<string, number>,
 ): Promise<{ writes: FileWrite[]; files: RenameFile[]; edited: EditedFile[] } | { error: string }> {
   const writes: FileWrite[] = [];
   const edited: EditedFile[] = [];
   const listed: RenameFile[] = [];
   const rels = new Map(files.map((f) => [f.path, displayPath(base, f.path)]));
-  // Snapshots of open files first: a later sync refreshes them, and a change on disk
-  // after the server computed the edit must stay visible to the guard.
+  // Snapshots of open files first, before the other files are opened: the limit of open files may
+  // close them.
   const snaps = new Map(files.map((f) => [f.path, handle.snapshot(f.path)]));
   for (const f of files) {
     if (snaps.get(f.path)) continue;
+    const rel = rels.get(f.path) as string;
     try {
       await handle.sync(f.path);
     } catch (e) {
-      return { error: `rename aborted, nothing written: ${rels.get(f.path)}: ${message(e)}` };
+      return { error: `rename aborted, nothing written: ${rel}: ${message(e)}` };
     }
-    snaps.set(f.path, handle.snapshot(f.path));
+    const snap = handle.snapshot(f.path);
+    if (snap && writtenMeanwhile(handle, snap.mtimeMs)) {
+      return {
+        error: `rename aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
+      };
+    }
+    snaps.set(f.path, snap);
   }
   for (const f of files) {
     const rel = rels.get(f.path) as string;
     const snap = snaps.get(f.path);
     if (!snap) return { error: `rename aborted, nothing written: ${rel} could not be read` };
-    const before = versions.get(f.path);
-    if (before !== undefined && snap.version !== before) {
-      return {
-        error: `rename aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
-      };
-    }
     // A wide edit that only renames uses inside it becomes one edit per use.
     const edits = splitWideEdits(snap.text, f.edits, oldName, newName);
     const located = locateEdits(snap.text, edits);

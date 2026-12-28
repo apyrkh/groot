@@ -1,5 +1,14 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: Edit of a file that the server read itself
+Most files of an edit are first read by the server, and by groot only after the edit was computed. When the time of such a file shows that it was written after the server started, `lsp_rename` and `lsp_move_file` SHALL abort with nothing written and `<path> changed while the edit was computed (run the command again)`: the positions of the edit may belong to the older text. A file time in the future SHALL NOT count.
+
+#### Scenario: New line above an import during a move
+- **WHEN** another process adds a line at the top of an importer after the server computed the edit of `groot mv` and before groot reads that file
+- **THEN** nothing is written, no folder is left, and the error names the importer
+
 ## MODIFIED Requirements
 
 ### Requirement: Rename check and edit request

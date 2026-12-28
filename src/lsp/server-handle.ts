@@ -59,6 +59,8 @@ export class ServerHandle {
   readonly provider: LanguageProvider;
   /** Open documents this server keeps; an open past it closes the oldest. */
   readonly maxDocs: number;
+  /** Wall-clock ms (as file times) before the server was started: it read every file after it. */
+  readonly startedAt = Date.now();
 
   private readonly runtime: Runtime;
   private readonly logger: Logger;
@@ -296,11 +298,6 @@ export class ServerHandle {
       ]),
     );
     return this.docs.withTexts(docs, body);
-  }
-
-  /** Version of every open document now. */
-  openVersions(): Map<string, number> {
-    return new Map(this.docs.paths().map((p) => [p, this.docs.version(p) ?? 0]));
   }
 
   /** The state the server has for an open file, without touching the disk. */

@@ -23,6 +23,7 @@ Each numbered group is one commit, and `bun run verify` is green after each. The
 - [x] 4.1 A test first, on the built command and on both engines: a dependency is edited, `groot check` runs at once and lists the error; it is undone, and the next `groot check` is clean.
 - [x] 4.2 Remove `disk-changes.ts`, `diagnosticsMayLag`, `diagnosticsSettleMs` and the second pull. Verify: 4.1; one diagnostics request per file in a root over 5,000 files.
 - [x] 4.3 `DocumentStore`: opening a file checks no other file. Verify: a test counts the `stat` calls; a file that another process changes while a rename is planned still stops the rename with nothing written.
+- [x] 4.4 Found while testing 4.3, also in 0.14.0: `mv` put its edit at a wrong place when a file changed between the read of the server and the read of groot. Stop by the time of the file. Verify: `test/tools/write-race.test.ts` on both engines.
 
 ## 5. Nothing after the write
 

@@ -22,6 +22,7 @@ import {
 import type { FileWrite } from "../core/write-files";
 import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
+import { writtenMeanwhile } from "./common";
 import { formatMove } from "./format/move-file";
 import { plural, type RenameFile } from "./format/rename";
 import { displayPath, showPaths } from "./format/shared";
@@ -254,7 +255,6 @@ async function planAndWrite(
   const { from, to, dryRun } = run;
   const root = handle.root;
   const base = ctx.base(root);
-  const versions = handle.openVersions();
 
   /**
    * The text the server computed the edit on: its open copy, else the disk without a BOM (server
@@ -325,14 +325,13 @@ async function planAndWrite(
         return err(`move aborted, nothing written: ${rel}: ${message(e)}`);
       }
       snap = handle.snapshot(f.path);
+      if (snap && writtenMeanwhile(handle, snap.mtimeMs)) {
+        return err(
+          `move aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
+        );
+      }
     }
     if (!snap) return err(`move aborted, nothing written: ${rel} could not be read`);
-    const before = versions.get(f.path);
-    if (before !== undefined && snap.version !== before) {
-      return err(
-        `move aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
-      );
-    }
     const located = locateEdits(snap.text, f.edits);
     if (!located) {
       return err(

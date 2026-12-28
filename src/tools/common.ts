@@ -2,6 +2,7 @@ import { type ArgSpec, positionArgs } from "../core/args";
 import { isInside } from "../core/paths";
 import { isIdent, type ResolvedPosition } from "../core/position";
 import type { ServerAccess, ToolContext, ToolResult } from "../core/tool-core";
+import type { ServerHandle } from "../lsp/server-handle";
 import type { ExtraRequest } from "../providers/types";
 import { identifierAt, lineAt } from "./format/shared";
 
@@ -163,6 +164,17 @@ export async function staleFiles(
   if (out.size === 0) return [];
   const leftOut = await ctx.leftOut(handle);
   return [...out].filter((path) => leftOut(path) === undefined);
+}
+
+/**
+ * True when a file was written after the server started. For a file that the server read itself and
+ * groot reads only now: the server may have computed its edit for an older text. A time in the
+ * future is no sign of a write now.
+ */
+export function writtenMeanwhile(handle: ServerHandle, mtimeMs: number): boolean {
+  // File times are finer than the clock: compare whole ms.
+  const at = Math.floor(mtimeMs);
+  return at > handle.startedAt && at <= Date.now();
 }
 
 /** True when line[start, end) is one identifier with no identifier character around it. */
