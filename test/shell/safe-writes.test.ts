@@ -179,6 +179,7 @@ const NAMES: [what: string, files: Record<string, string>, string, string, strin
     {
       "err.ts":
         'export const err1 = 1;\nexport function f() {\n  const err3: number = "x";\n  return err3;\n}\n',
+      "erruse.ts": 'import { err1 } from "./err"; // err3\nexport const s = err1;\n',
     },
     "err1",
     "err3",

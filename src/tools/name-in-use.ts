@@ -113,20 +113,22 @@ async function newErrors(
 ): Promise<Ref[]> {
   const errorsIn = async (path: string) =>
     (await handle.diagnostics(path, ctx.signal)).items.filter((d) => (d.severity ?? 1) === 1);
-  const out: Ref[] = [];
-  for (const { path, before } of files) {
+  const found: { ref: Ref; key: string }[] = [];
+  for (const { path } of files) {
     const map = maps.get(path);
     if (!map?.hadName) continue;
-    const errors = (await errorsIn(path)).filter((d) => map.isName(d.range));
-    if (errors.length === 0) continue;
-    show(new Map([[path, before]]));
-    const old = new Set(
-      (await errorsIn(path)).map((d) => `${keyOf(path, map.moved(d.range.start))} ${d.code}`),
-    );
-    for (const { range, code } of errors)
-      if (!old.has(`${keyOf(path, range.start)} ${code}`)) out.push({ path, ...range });
+    for (const { range, code } of await errorsIn(path))
+      if (map.isName(range))
+        found.push({ ref: { path, ...range }, key: `${keyOf(path, range.start)} ${code}` });
   }
-  return out;
+  if (found.length === 0) return [];
+  // All texts at once: a file must not be checked against the other half of the rename.
+  show(new Map(files.map((f) => [f.path, f.before])));
+  const old = new Set<string>();
+  for (const path of new Set(found.map((f) => f.ref.path)))
+    for (const { range, code } of await errorsIn(path))
+      old.add(`${keyOf(path, maps.get(path)?.moved(range.start) ?? range.start)} ${code}`);
+  return found.flatMap(({ ref, key }) => (old.has(key) ? [] : [ref]));
 }
 
 /**
