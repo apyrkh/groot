@@ -56,7 +56,7 @@ const definitionProbe = (dir: string) => async (h: Handle) => {
   return defs.length === 1 && runtime.fromFileUri(defs[0]?.uri ?? "").endsWith("src/math.ts");
 };
 
-type Handle = Awaited<ReturnType<ProviderRegistry["acquire"]>>["handle"];
+type Handle = Awaited<ReturnType<ProviderRegistry["acquire"]>>;
 
 interface Target {
   name: string;
@@ -116,54 +116,53 @@ async function runCase(name: string, fn: () => Promise<void>): Promise<void> {
 
 for (const t of targets) {
   const registry = new ProviderRegistry({ runtime: quietRuntime, logger, providers: [t.provider] });
-  let lease: Awaited<ReturnType<ProviderRegistry["acquire"]>> | undefined;
+  let handle: Handle | undefined;
   let pid = 0;
   let kids: number[] = [];
 
   await runCase(`${t.name}:start`, async () => {
-    lease = await registry.acquire(t.root, t.file);
-    pid = lease.handle.pid as number;
+    handle = await registry.acquire(t.root, t.file);
+    pid = handle.pid as number;
     if (!alive(pid)) throw new Error("server process not running");
   });
 
   await runCase(`${t.name}:readiness`, async () => {
-    if (!lease) throw new Error("no server");
-    await lease.handle.open(t.file);
-    const r = await lease.handle.waitReady();
+    if (!handle) throw new Error("no server");
+    await handle.open(t.file);
+    const r = await handle.waitReady();
     if (!r.ready) throw new Error(`not ready after ${r.ms} ms`);
-    if (!(await t.probe(lease.handle))) throw new Error("probe request gave a wrong answer");
+    if (!(await t.probe(handle))) throw new Error("probe request gave a wrong answer");
     kids = descendants(pid);
   });
 
   await runCase(`${t.name}:sync`, async () => {
-    if (!lease) throw new Error("no server");
+    if (!handle) throw new Error("no server");
     appendFileSync(t.file, "\n// edited outside groot\n");
     const old = Date.now() / 1000 - 60;
     utimesSync(t.file, old, old);
-    const doc = await lease.handle.sync(t.file);
+    const doc = await handle.sync(t.file);
     if (doc.version !== 2 || !doc.text.endsWith("// edited outside groot\n")) {
       throw new Error(`bad sync result: version ${doc.version}`);
     }
-    if (!(await t.probe(lease.handle))) throw new Error("probe failed after sync");
+    if (!(await t.probe(handle))) throw new Error("probe failed after sync");
   });
 
   await runCase(`${t.name}:restart`, async () => {
-    if (!lease) throw new Error("no server");
+    if (!handle) throw new Error("no server");
     process.kill(pid, "SIGKILL");
     const end = Date.now() + 20_000;
-    while (lease.handle.pid === pid || lease.handle.status !== "running") {
+    while (handle.pid === pid || handle.status !== "running") {
       if (Date.now() > end) throw new Error("no restart");
       await sleep(50);
     }
-    const r = await lease.handle.waitReady();
+    const r = await handle.waitReady();
     if (!r.ready) throw new Error(`not ready after restart (${r.ms} ms)`);
-    if (!(await t.probe(lease.handle))) throw new Error("probe failed after restart");
-    kids = descendants(lease.handle.pid as number);
-    pid = lease.handle.pid as number;
+    if (!(await t.probe(handle))) throw new Error("probe failed after restart");
+    kids = descendants(handle.pid as number);
+    pid = handle.pid as number;
   });
 
   await runCase(`${t.name}:exit`, async () => {
-    lease?.release();
     await registry.dispose();
     // Poll: the supervisor's fallback (SIGKILL) can take a while under load.
     const end = Date.now() + 5000;

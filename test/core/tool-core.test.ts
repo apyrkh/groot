@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { mkdirSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { positionArgs } from "../../src/core/args";
 import { warmingNote } from "../../src/core/notes";
 import { createToolCore, type ToolCore, type ToolSpec } from "../../src/core/tool-core";
@@ -8,7 +7,7 @@ import { createLogger } from "../../src/logger";
 import { ServerHandle } from "../../src/lsp/server-handle";
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { statusTool } from "../../src/tools/status";
-import { makeEnv, pidAlive, sleep, type TestEnv, waitFor } from "../fake-lsp/helpers";
+import { makeEnv, pidAlive, sleep, type TestEnv } from "../fake-lsp/helpers";
 import type { FakeOptions } from "../fake-lsp/provider";
 import type { Scenario } from "../fake-lsp/server";
 
@@ -468,63 +467,6 @@ describe("ToolCore status", () => {
     const { text } = await core.run("groot_status", {}, { root: env.root });
     expect(text.split("\n")[0]).toBe(`groot 9.9.9 · ${runtime.name} ${runtime.version}`);
     expect(spawns).toBe(0);
-  });
-});
-
-describe("long-lived: call to a root stopped by the server budget", () => {
-  /** Two roots: the env root and a git repo beside it, with one cap and a short idle minimum. */
-  function budgetCore(scenario: Scenario, opts: FakeOptions) {
-    env = makeEnv(scenario, { quietMs: 50, ...opts });
-    const spawned: number[] = [];
-    const runtime: Runtime = {
-      ...env.runtime,
-      spawn: (...a) => {
-        const p = env.runtime.spawn(...a);
-        spawned.push(p.pid ?? -1);
-        return p;
-      },
-    };
-    const core = createToolCore({
-      runtime,
-      logger: env.logger,
-      providers: [env.provider],
-      tools: [probe],
-      oneShot: false,
-      maxServers: 1,
-      minEvictIdleMs: 100,
-    });
-    cores.push(core);
-    // A git repo outside the root has its own server key.
-    const repo = `${env.root}-other`;
-    mkdirSync(join(repo, ".git"), { recursive: true });
-    writeFileSync(join(repo, "x.fake"), "x\n");
-    const cleanup = env.cleanup;
-    env.cleanup = () => {
-      cleanup();
-      rmSync(repo, { recursive: true, force: true });
-    };
-    const other = join(repo, "x.fake");
-    const a = env.file("a.fake");
-    const call = (file: string) => core.run("probe", { file }, { root: env.root });
-    /** Uses `other` after the idle minimum, so the `a` server is stopped. */
-    const evictA = async () => {
-      const first = spawned[0];
-      await sleep(150);
-      expect((await call(other)).isError).toBeUndefined();
-      await waitFor(() => !pidAlive(first), 30_000, "the stopped server to exit");
-    };
-    return { call, a, evictA, spawned };
-  }
-
-  test("a new server starts, waits for readiness and answers in the normal shape", async () => {
-    const b = budgetCore({ progress: [{ beginMs: 10, endMs: 250 }] }, { capMs: 3000 });
-    expect(await b.call(b.a)).toEqual({ text: "docs=1" });
-    await b.evictA();
-    const t0 = Date.now();
-    expect(await b.call(b.a)).toEqual({ text: "docs=1" });
-    expect(Date.now() - t0).toBeGreaterThanOrEqual(200);
-    expect(b.spawned).toHaveLength(3);
-    expect(pidAlive(b.spawned[2])).toBe(true);
   });
 });
 

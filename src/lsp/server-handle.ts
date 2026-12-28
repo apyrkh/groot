@@ -30,9 +30,6 @@ export const DEFAULT_TIMEOUTS: HandleTimeouts = {
   // on `Context`) took 1.9 s. A call that waits longer is stuck. 40 s plus the 15 s
   // readiness cap stays under a minute, so the agent gets this error, not a client timeout.
   requestMs: 40_000,
-  // 5 minutes: long enough that a crash loop (seconds apart) never resets the count, short
-  // enough that one crash an hour does not wear the server out.
-  crashResetMs: 300_000,
 };
 
 export interface ServerHandleDeps {
@@ -179,21 +176,6 @@ export class ServerHandle {
 
   get status(): ServerState {
     return this.sup.state;
-  }
-
-  /** The error text of a failed server (with the last stderr lines); "" if it did not fail. */
-  get failureMessage(): string {
-    return this.sup.failureMessage;
-  }
-
-  /** Clock time when the current (or last) server process was spawned. */
-  get launchedAt(): number {
-    return this.sup.launchedAt;
-  }
-
-  /** True once a call of this handle got the failure error. */
-  get failureReported(): boolean {
-    return this.sup.failureReported;
   }
 
   /** Last stderr lines, oldest first. */

@@ -9,9 +9,9 @@ Each numbered group is one commit, and `bun run verify` is green after each. The
 
 ## 2. Servers live until the command ends
 
-- [ ] 2.1 A test first: `groot def A B` with an engine that cannot start gives the error for both names, starts each engine once and promises nothing. The same for a server that crashed twice.
-- [ ] 2.2 Remove idle stop, server cap, memory budget, the two env variables, `ps.ts` and total memory. Verify: no `ps` starts during `groot check` with two servers.
-- [ ] 2.3 Remove the 10 s wait, the replacement of a failed server, the crash count reset and the count of uses; `acquire` returns the handle. Verify: 2.1; the tests of one restart, engine fallback, engine switch and extra server deadlines pass unchanged in meaning.
+- [x] 2.1 A test first: `groot def A B` with an engine that cannot start gives the error for both names, starts each engine once and promises nothing. The same for a server that crashed twice.
+- [x] 2.2 Remove idle stop, server cap, memory budget, the two env variables, `ps.ts` and total memory. Verify: no `ps` starts during `groot check` with two servers.
+- [x] 2.3 Remove the 10 s wait, the replacement of a failed server, the crash count reset and the count of uses; `acquire` returns the handle. Verify: 2.1; the tests of one restart, engine fallback, engine switch and extra server deadlines pass unchanged in meaning.
 
 ## 3. One set of limits and texts
 

@@ -413,16 +413,17 @@ describe("lsp_workspace_symbol with the fake server", () => {
         throw new Error("no stray server");
       },
     };
-    const core = createToolCore({
-      runtime: env.runtime,
-      logger: env.logger,
-      providers: [env.provider, stray],
-      tools: [workspaceSymbolTool],
-      // Each ask may try the failing start again.
-      restartBackoffMs: 0,
-    });
-    cleanups.push(() => core.dispose());
-    const ask = () => core.run("lsp_workspace_symbol", { query: "Thing" }, { root: env.root });
+    // A new core each time: a start that failed is not tried again by the same one.
+    const ask = () => {
+      const core = createToolCore({
+        runtime: env.runtime,
+        logger: env.logger,
+        providers: [env.provider, stray],
+        tools: [workspaceSymbolTool],
+      });
+      cleanups.push(() => core.dispose());
+      return core.run("lsp_workspace_symbol", { query: "Thing" }, { root: env.root });
+    };
     // Only stray files: that language is searched.
     expect((await ask()).isError).toBe(true);
     expect(starts).toBe(1);

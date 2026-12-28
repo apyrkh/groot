@@ -10,7 +10,7 @@ import type {
 } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { extname, join } from "./paths";
-import type { Lease, ProviderRegistry } from "./registry";
+import type { ProviderRegistry } from "./registry";
 
 /**
  * The time an extra server gets for its start (with the first open of the file), and again for
@@ -121,8 +121,6 @@ export interface ExtraCallDeps {
   path: string;
   text: string;
   signal: AbortSignal;
-  /** Called with each lease, to release it when the call ends. */
-  onLease(lease: Lease): void;
   deadlineMs?: number;
 }
 
@@ -176,12 +174,11 @@ export function startExtras(deps: ExtraCallDeps): (params: unknown) => Promise<E
     return timed(
       e,
       (async (): Promise<ServerHandle | undefined> => {
-        const lease = await deps.registry.acquireFor(e.provider, deps.root, deps.path);
-        held = lease.handle;
-        deps.onLease(lease);
-        if (!lease.handle.caps[DECLARED[deps.request]]) return undefined;
-        await lease.handle.sync(deps.path);
-        return lease.handle;
+        const handle = await deps.registry.acquireFor(e.provider, deps.root, deps.path);
+        held = handle;
+        if (!handle.caps[DECLARED[deps.request]]) return undefined;
+        await handle.sync(deps.path);
+        return handle;
       })(),
       () => held,
     );

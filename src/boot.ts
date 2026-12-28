@@ -1,5 +1,4 @@
 import pkg from "../package.json" with { type: "json" };
-import { parseServerLimits } from "./core/budget";
 import { createToolCore, type ToolCore } from "./core/tool-core";
 import type { Logger } from "./logger";
 import { createTsProvider } from "./providers/ts";
@@ -25,14 +24,6 @@ export function bootCore(
       logger,
     }),
   ];
-  const limits = parseServerLimits(
-    {
-      maxServers: runtime.getEnv("GROOT_MAX_SERVERS"),
-      memoryMb: runtime.getEnv("GROOT_MEMORY_MB"),
-    },
-    runtime.totalMemoryBytes,
-    logger,
-  );
   const core = createToolCore({
     runtime,
     logger,
@@ -43,7 +34,6 @@ export function bootCore(
     tools: allTools,
     version: pkg.version,
     oneShot,
-    ...limits,
   });
   return { core, providers, structures: webStructures };
 }

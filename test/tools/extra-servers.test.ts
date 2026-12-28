@@ -233,13 +233,6 @@ describe("extra servers: deadline, kill, failure", () => {
     expect(s.pids()).toHaveLength(2);
   });
 
-  test("an extra server never counts for the server budget", async () => {
-    const s = setup("ok", { core: { oneShot: false, maxServers: 1, minEvictIdleMs: 0 } });
-    await s.run("lsp_definition", at());
-    // The budget check of a server runs before the call asks it, so before this answer.
-    expect(s.env.logs.join("")).not.toContain("server cap");
-  });
-
   test("a server that never answers initialize is killed at the deadline", async () => {
     const s = setup("no-init");
     const r = await s.miss("lsp_hover", "initialize");
