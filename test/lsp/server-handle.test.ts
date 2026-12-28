@@ -173,7 +173,7 @@ describe("request timeout", () => {
     expect(err).toBeInstanceOf(RequestTimeoutError);
     expect(err).not.toBeInstanceOf(CancelledError);
     expect((err as Error).message).toBe(
-      "fake/slow timed out after 150 ms; the server may be overloaded or stuck. Retry, or narrow the request.",
+      "fake/slow timed out after 150 ms; the server may be overloaded or stuck. A new command starts from nothing: if it is slow too, use a text search.",
     );
     await sleep(100);
     expect((await state(h)).received).toContain("$/cancelRequest");

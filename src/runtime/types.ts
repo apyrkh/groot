@@ -45,6 +45,8 @@ export interface DirEntry {
 
 export interface FileStat {
   mtimeMs: number;
+  /** Time of the last change of any kind; unlike `mtimeMs`, no program can set it back. */
+  ctimeMs: number;
   size: number;
   isDirectory: boolean;
   isFile: boolean;

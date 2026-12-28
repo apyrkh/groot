@@ -348,6 +348,7 @@ export function createNodeRuntime(): Runtime {
         const s = await stat(path);
         return {
           mtimeMs: s.mtimeMs,
+          ctimeMs: s.ctimeMs,
           size: s.size,
           isDirectory: s.isDirectory(),
           isFile: s.isFile(),

@@ -42,7 +42,8 @@ export async function writeAll(
   files: readonly FileWrite[],
   beforeWrite?: (temps: readonly string[]) => Promise<boolean>,
 ): Promise<WriteResult> {
-  const modes = new Map<string, number>();
+  /** The mode and the change time of each file at the check. */
+  const checked = new Map<string, { mode: number; ctimeMs: number }>();
   for (const f of files) {
     const st = await runtime.stat(f.path);
     if (!st?.isFile) return changed(f.path, "was deleted");
@@ -62,7 +63,7 @@ export async function writeAll(
     if (f.moveTo !== undefined && (await runtime.stat(f.moveTo))) {
       return refused(f.moveTo, "exists (a file would be moved there)");
     }
-    modes.set(f.path, st.mode);
+    checked.set(f.path, st);
   }
 
   const temps = new Map<string, string>();
@@ -92,7 +93,7 @@ export async function writeAll(
   try {
     for (const f of files) {
       const tmp = temps.get(f.path) as string;
-      await runtime.writeFile(tmp, full(f.newText, f.bom), modes.get(f.path));
+      await runtime.writeFile(tmp, full(f.newText, f.bom), checked.get(f.path)?.mode);
     }
   } catch (e) {
     await cleanTemps();
@@ -104,7 +105,8 @@ export async function writeAll(
   try {
     for (const f of files) {
       const st = await runtime.stat(f.path);
-      if (!st?.isFile || st.mtimeMs !== f.mtimeMs || st.size !== f.size) {
+      // The change time also shows an edit that kept the size and the old mtime.
+      if (!st?.isFile || st.ctimeMs !== checked.get(f.path)?.ctimeMs || st.size !== f.size) {
         throw new ChangedError(f.path);
       }
       const target = f.moveTo ?? f.path;
@@ -122,7 +124,7 @@ export async function writeAll(
     await cleanTemps();
     const stuck: string[] = [];
     for (const f of done.reverse()) {
-      if (!(await restore(runtime, f, modes.get(f.path), doneStat.get(f.path), tempFor))) {
+      if (!(await restore(runtime, f, checked.get(f.path)?.mode, doneStat.get(f.path), tempFor))) {
         stuck.push(f.path);
       }
     }

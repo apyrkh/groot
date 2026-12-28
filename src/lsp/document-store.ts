@@ -42,11 +42,13 @@ export class MissingFileError extends Error {
 
 interface Entry extends SyncedDoc {
   mtimeMs: number;
+  ctimeMs: number;
   size: number;
 }
 
 interface Stat {
   mtimeMs: number;
+  ctimeMs: number;
   size: number;
 }
 
@@ -88,7 +90,7 @@ export class DocumentStore {
   }
 
   /** What the server believes about an open document, with the stat it was read at. No refresh. */
-  peek(path: string): (SyncedDoc & { mtimeMs: number; size: number }) | undefined {
+  peek(path: string): (SyncedDoc & { mtimeMs: number; ctimeMs: number; size: number }) | undefined {
     const e = this.docs.get(path);
     return (
       e && {
@@ -97,6 +99,7 @@ export class DocumentStore {
         text: e.text,
         bom: e.bom,
         mtimeMs: e.mtimeMs,
+        ctimeMs: e.ctimeMs,
         size: e.size,
       }
     );
@@ -192,7 +195,7 @@ export class DocumentStore {
             set(path, text);
             continue;
           }
-          const e = { languageId, version: 1, text, bom: false, mtimeMs: 0, size: 0 };
+          const e = { languageId, version: 1, text, bom: false, mtimeMs: 0, ctimeMs: 0, size: 0 };
           this.docs.set(path, e);
           lent.push(path);
           this.sink.open(path, e, true);
@@ -263,6 +266,7 @@ export class DocumentStore {
     await this.gate();
     const { text, bom } = stripBom(raw);
     e.mtimeMs = st.mtimeMs;
+    e.ctimeMs = st.ctimeMs;
     e.size = st.size;
     if (text === e.text && bom === e.bom) return;
     e.text = text;
@@ -291,6 +295,7 @@ export class DocumentStore {
       text,
       bom,
       mtimeMs: st.mtimeMs,
+      ctimeMs: st.ctimeMs,
       size: st.size,
     };
     this.docs.set(path, e);

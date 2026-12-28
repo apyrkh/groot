@@ -48,18 +48,25 @@ const slow: ToolSpec = {
   args: [{ name: "file", type: "string", required: true }],
   run: async (ctx, a) => {
     const s = await ctx.server(String(a.file));
-    await s.handle.request("fake/slow", { ms: 10_000 }, ctx.signal);
+    await s.handle.request("fake/slow", { ms: 600_000 }, ctx.signal);
     return { text: "done" };
   },
 };
 
-const sawCancel: ToolSpec = {
-  name: "sawCancel",
-  args: [{ name: "file", type: "string", required: true }],
+/** Waits until the server got a message of that method. */
+const sawMethod: ToolSpec = {
+  name: "sawMethod",
+  args: [
+    { name: "file", type: "string", required: true },
+    { name: "method", type: "string", required: true },
+  ],
   run: async (ctx, a) => {
     const s = await ctx.server(String(a.file));
-    const st = await s.handle.request<{ received: string[] }>("fake/state");
-    return { text: st.received.includes("$/cancelRequest") ? "yes" : "no" };
+    for (;;) {
+      const { received } = await s.handle.request<{ received: string[] }>("fake/state");
+      if (received.includes(String(a.method))) return { text: "yes" };
+      await sleep(5);
+    }
   },
 };
 
@@ -187,19 +194,16 @@ describe("ToolCore.run", () => {
   });
 
   test("cancel: $/cancelRequest is sent and run resolves cancelled", async () => {
-    const core = make([slow, sawCancel], { progress: [{ beginMs: 10, endMs: 30 }] });
+    const core = make([slow, sawMethod], { progress: [{ beginMs: 10, endMs: 30 }] });
     const f = env.file("a.fake");
     const ac = new AbortController();
     const p = core.run("slow", { file: f }, { root: env.root, signal: ac.signal });
-    await sleep(600);
+    const saw = (method: string) =>
+      core.run("sawMethod", { file: f, method }, { root: env.root }).then((r) => r.text);
+    expect(await saw("fake/slow")).toBe("yes");
     ac.abort();
     expect(await p).toEqual({ text: "cancelled", isError: true });
-    let seen = "no";
-    for (let i = 0; i < 50 && seen !== "yes"; i++) {
-      seen = (await core.run("sawCancel", { file: f }, { root: env.root })).text;
-      await sleep(20);
-    }
-    expect(seen).toBe("yes");
+    expect(await saw("$/cancelRequest")).toBe("yes");
   });
 
   test("an already aborted signal resolves cancelled without running", async () => {

@@ -15,6 +15,7 @@ import {
   type Place,
   placeKey,
   positionArgs,
+  sendEdited,
   staleFiles,
   type SymbolInformation,
 } from "./common";
@@ -71,7 +72,7 @@ export const symbolBriefTool: ToolSpec = {
     let texts = await readFirstFiles(ctx, places);
     const stale = await staleFiles(ctx, found.server, places, texts);
     if (stale.length > 0) {
-      for (const path of stale) await handle.sync(path);
+      await sendEdited(ctx, found, stale);
       places = (await search.ask()).places;
       texts = await readFirstFiles(ctx, places);
     }

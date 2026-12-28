@@ -153,9 +153,9 @@ export const moveFileTool: ToolSpec = {
     if (warmingMs === undefined) {
       const module = await ctx.moduleUses(handle, from);
       const uses = { names: [name], modules: module ? [module] : [] };
-      // One step opens at most `LOAD.dependentFiles` projects; a move must not stop for that, so go on while
-      // each round opens files. The open-file limit ends it (a round then opens nothing); a round
-      // that is not ready ends it too, and the call then says the server is still warming.
+      // One step opens at most `LOAD.dependentFiles` projects; a move must not stop for that, so go
+      // on while each round opens files. The open-file limit ends it (a round then opens nothing);
+      // a round that is not ready ends it too, and the call then says the server is still warming.
       deps = await ctx.openDependents(handle, uses);
       let waited = deps.ms;
       while (deps.unsearched.length > 0 && !deps.tooMany && deps.opened > 0 && deps.ready) {
@@ -323,7 +323,7 @@ async function planAndWrite(
         return err(`move aborted, nothing written: ${rel}: ${message(e)}`);
       }
       snap = handle.snapshot(f.path);
-      if (snap && writtenMeanwhile(handle, snap.mtimeMs)) {
+      if (snap && writtenMeanwhile(handle, snap.ctimeMs)) {
         return err(
           `move aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
         );
@@ -429,7 +429,7 @@ async function planAndWrite(
       .slice(1);
     return err(
       [
-        `move not done, nothing written: the server returned no import edits, but ${plural(elsewhere.length, "line")} in ${plural(files, "file")} still name the old path. The server may not be up to date: run the command again in a moment, or move by hand and fix these lines`,
+        `move not done, nothing written: the server returned no import edits, but ${plural(elsewhere.length, "line")} in ${plural(files, "file")} still name the old path. The server does not see them as imports of this file: move it by hand and fix these lines`,
         ...lines,
         ...(dropped ? [droppedNote(dropped.edits, dropped.files)] : []),
       ].join("\n"),

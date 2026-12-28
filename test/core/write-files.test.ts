@@ -87,6 +87,21 @@ describe("writeAll", () => {
     expect(readFileSync(a.path, "utf8")).toBe("old2\n");
   });
 
+  test("an edit after the check that keeps the size and the mtime stops the write", async () => {
+    const d = tmp();
+    const a = entry(d, "a.ts", "old1\n");
+    const b = entry(d, "b.ts", "old1\n");
+    const res = await writeAll(rt, [a, b], async () => {
+      writeFileSync(b.path, "old2\n");
+      utimesSync(b.path, a.mtimeMs / 1000, a.mtimeMs / 1000);
+      b.mtimeMs = (await rt.stat(b.path))?.mtimeMs ?? 0;
+      return true;
+    });
+    expect(!res.ok && res.error).toContain("b.ts changed on disk; restored");
+    expect(readFileSync(a.path, "utf8")).toBe("old1\n");
+    expect(readFileSync(b.path, "utf8")).toBe("old2\n");
+  });
+
   test("a failed temp write removes the temps and writes nothing", async () => {
     const d = tmp();
     const a = entry(d, "a.ts");

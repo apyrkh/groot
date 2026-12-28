@@ -53,6 +53,8 @@ Changed in speed and life of a server (D12 item 5):
 - `mv` stops with nothing written when another process changes an importer while the edit is computed. Before, the new path could land at a wrong place in that file.
 - When a server fails, each later name of the same command gets the same error. The line `groot tries a new start in 10 s` is gone: it never did.
 - When an extra server is late twice, the note says `this command does not ask it again`.
+- `refs`, `def` and `brief` stop with `changed while the command ran` when another process moves the asked line meanwhile. Before, they could answer for another symbol.
+- The errors of a request that takes over 40 s, and of a `mv` with no import edits, no longer say to run the same command again.
 - `GROOT_MAX_SERVERS` and `GROOT_MEMORY_MB` are no longer read. They had no effect on a command.
 
 How to move (**breaking**):

@@ -347,7 +347,7 @@ async function plan(
       return { error: `rename aborted, nothing written: ${rel}: ${message(e)}` };
     }
     const snap = handle.snapshot(f.path);
-    if (snap && writtenMeanwhile(handle, snap.mtimeMs)) {
+    if (snap && writtenMeanwhile(handle, snap.ctimeMs)) {
       return {
         error: `rename aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
       };

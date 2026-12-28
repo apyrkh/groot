@@ -100,12 +100,16 @@ async function race(
 }
 
 const addLine = (path: string) => writeFileSync(path, `// new\n${readFileSync(path, "utf8")}`);
-/** Same size and same mtime, as `cp -p` can leave it. */
-const swapQuietly = (path: string) => {
+const quietly = (path: string, change: (text: string) => string) => {
   const { atime, mtime } = statSync(path);
-  writeFileSync(path, readFileSync(path, "utf8").replace("next = ", "neXt = "));
+  writeFileSync(path, change(readFileSync(path, "utf8")));
   utimesSync(path, atime, mtime);
 };
+/** Same size and same mtime, as `cp -p` can leave it. */
+const swapQuietly = (path: string) => quietly(path, (t) => t.replace("next = ", "neXt = "));
+/** Also moves the import by one column. */
+const shiftQuietly = (path: string) =>
+  quietly(path, (t) => t.replace("import {", "import  {").replace(";\n", "\n"));
 
 for (const engine of ["tsgo", "ts-ls"] as const)
   for (const op of ["rename", "move"] as const)
@@ -142,6 +146,23 @@ for (const engine of ["tsgo", "ts-ls"] as const)
           isError: true,
         });
         expect(now).toStartWith("// new\nimport { add, ZERO }");
+      });
+
+      test("a file that the server read itself, edited before groot reads it, with its old time and size", async () => {
+        const rel = "src/other.ts";
+        const { result, now } = await race(
+          engine,
+          op,
+          "single",
+          rel,
+          { stat: rel, nth: 1 },
+          shiftQuietly,
+        );
+        expect(result).toEqual({
+          text: `${op} aborted, nothing written: ${rel} changed while the edit was computed (run the command again)`,
+          isError: true,
+        });
+        expect(now).toStartWith("import  { add, ZERO } from");
       });
 
       test("a file that the server read itself, edited after groot read it, with its old time and size", async () => {

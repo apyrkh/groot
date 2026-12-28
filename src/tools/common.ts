@@ -2,9 +2,10 @@ import { type ArgSpec, positionArgs } from "../core/args";
 import { isInside } from "../core/paths";
 import { isIdent, type ResolvedPosition } from "../core/position";
 import type { ServerAccess, ToolContext, ToolResult } from "../core/tool-core";
+import { MissingFileError } from "../lsp/document-store";
 import type { ServerHandle } from "../lsp/server-handle";
 import type { ExtraRequest } from "../providers/types";
-import { identifierAt, lineAt } from "./format/shared";
+import { displayPath, identifierAt, lineAt } from "./format/shared";
 
 export { positionArgs };
 
@@ -167,13 +168,40 @@ export async function staleFiles(
 }
 
 /**
- * True when a file was written after the server started. For a file that the server read itself and
- * groot reads only now: the server may have computed its edit for an older text. A time in the
- * future is no sign of a write now.
+ * Sends the files of `staleFiles` to the server, so the caller can ask again. Throws when the edit
+ * moved the asked place: another symbol may be there now.
  */
-export function writtenMeanwhile(handle: ServerHandle, mtimeMs: number): boolean {
+export async function sendEdited(
+  ctx: ToolContext,
+  found: Located,
+  paths: readonly string[],
+): Promise<void> {
+  const { handle, path: asked } = found.server;
+  for (const path of paths) {
+    let text: string | undefined;
+    try {
+      text = (await handle.sync(path)).text;
+    } catch (e) {
+      // Deleted meanwhile: the server knows now, and the other files still have an answer.
+      if (!(e instanceof MissingFileError)) throw e;
+    }
+    if (path !== asked) continue;
+    if (text === undefined || lineAt(text, found.pos.lspLine) !== found.pos.lineText)
+      throw new Error(
+        `${displayPath(ctx.base(handle.root), path)} changed while the command ran (run the command again)`,
+      );
+  }
+}
+
+/**
+ * True when a file was written after the server started. For a file that the server read itself and
+ * groot reads only now: the server may have computed its edit for an older text. It takes the change
+ * time, as `cp -p` and `rsync -t` set the other one back. A time in the future (a disk with its own
+ * clock) is no sign of a write now.
+ */
+export function writtenMeanwhile(handle: ServerHandle, ctimeMs: number): boolean {
   // File times are finer than the clock: compare whole ms.
-  const at = Math.floor(mtimeMs);
+  const at = Math.floor(ctimeMs);
   return at > handle.startedAt && at <= Date.now();
 }
 

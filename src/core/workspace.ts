@@ -62,8 +62,8 @@ export function anchorFile(provider: LanguageProvider, scan: TreeScan): string |
  * document yet, up to the cap and never past the open-file limit (so the warm-up closes no
  * document). A server that loads projects groot cannot see (`workspaceSymbolQueryProjects`)
  * gets, the same way, one file of each such project whose files hold the query. Any other server
- * gets one file, as it needs at least one. Picks follow the warm-up order, so the picks of a query are
- * always the same.
+ * gets one file, as it needs at least one. Picks follow the warm-up order, so a query always gets
+ * the same ones.
  */
 export async function warmProjects(
   handle: ServerHandle,

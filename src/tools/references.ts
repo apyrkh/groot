@@ -2,7 +2,7 @@ import type { ArgSpec } from "../core/args";
 import { unreadNote } from "../core/mentions";
 import { gapNotes } from "../core/notes";
 import type { ToolSpec } from "../core/tool-core";
-import { isResult, locate, type Place, placeKey, positionArgs, staleFiles } from "./common";
+import { isResult, locate, placeKey, positionArgs, sendEdited, staleFiles } from "./common";
 import { enclosingNames } from "./enclosing";
 import { formatReferences, type RefItem } from "./format/references";
 import { displayPath, lineAt } from "./format/shared";
@@ -63,22 +63,26 @@ export const referencesTool: ToolSpec = {
       ...(search.unread ? [unreadNote(search.unread)] : []),
       ...gapNotes(search.gaps, (p) => displayPath(base, p)),
     ];
-    if (args.tests === true)
-      return { text: await testReferences(ctx, found, search, { limit, offset }, notes) };
     const texts = new Map<string, string>();
-    const read = async (page: readonly Place[]) => {
-      for (const r of page)
+    // The uses in tests are picked from all places, by the text of their files.
+    const looked = () => (args.tests === true ? places : places.slice(offset, offset + limit));
+    const read = async () => {
+      for (const r of looked())
         if (!texts.has(r.path)) texts.set(r.path, (await ctx.readText(r.path)) ?? "");
     };
-    await read(places.slice(offset, offset + limit));
+    await read();
     // Files edited on disk meanwhile: send them, then ask again.
-    const stale = await staleFiles(ctx, found.server, places.slice(offset, offset + limit), texts);
+    const stale = await staleFiles(ctx, found.server, looked(), texts);
     if (stale.length > 0) {
-      for (const path of stale) await handle.sync(path);
+      await sendEdited(ctx, found, stale);
       places = (await search.ask()).places;
       texts.clear();
-      await read(places.slice(offset, offset + limit));
+      await read();
     }
+    if (args.tests === true)
+      return {
+        text: await testReferences(ctx, found, { places, texts }, { limit, offset }, notes),
+      };
     const auto = args.snippets === undefined;
     const snippets = auto ? places.length <= AUTO_SNIPPETS_MAX : args.snippets === true;
     const refs: RefItem[] = places;

@@ -6,7 +6,7 @@ import { type Located, type Place, placeKey } from "./common";
 import { enclosingNames, holdsPos, testCallsOf } from "./enclosing";
 import { displayPath } from "./format/shared";
 import { formatTestReferences, type TestUse } from "./format/test-references";
-import { type RefSearch, sortPlaces } from "./ref-search";
+import { sortPlaces } from "./ref-search";
 import { isTestFile } from "./test-calls";
 
 /** The nearest test or hook around the place; a use right in a group is in no test. */
@@ -25,19 +25,18 @@ function testAround(calls: readonly OutlineTestCall[], p: Place): TestUse["test"
   };
 }
 
-/** Text of the answer; `notes` are those of the reference search. */
+/** Text of the answer. `texts`: of each file with a place. `notes` are those of the reference search. */
 export async function testReferences(
   ctx: ToolContext,
   found: Located,
-  search: RefSearch,
+  { places: all, texts }: { places: readonly Place[]; texts: ReadonlyMap<string, string> },
   { limit, offset }: { limit: number; offset: number },
   notes: readonly string[],
 ): Promise<string> {
   const { handle } = found.server;
   const { provider } = handle;
-  const texts = new Map<string, string>();
   const byFile = new Map<string, Place[]>();
-  for (const p of search.places) {
+  for (const p of all) {
     const list = byFile.get(p.path);
     if (list) list.push(p);
     else byFile.set(p.path, [p]);
@@ -47,9 +46,7 @@ export async function testReferences(
   const inTestFiles: Place[] = [];
   const inOthers: Place[] = [];
   for (const [path, places] of byFile) {
-    const text = (await ctx.readText(path)) ?? "";
-    texts.set(path, text);
-    const lines = splitLines(text);
+    const lines = splitLines(texts.get(path) ?? "");
     const own = places.filter((p) => !provider.importLine?.(lines, p.line - 1));
     if (isTestFile(provider, handle.root, path)) {
       inTestFiles.push(...own);
@@ -86,7 +83,7 @@ export async function testReferences(
     root: base,
     symbol: found.symbol,
     uses,
-    refs: search.places.length,
+    refs: all.length,
     onlyImport,
     limit,
     offset,
