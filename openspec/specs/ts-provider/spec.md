@@ -94,7 +94,7 @@ For `typescript-language-server`, the provider SHALL pass `hostInfo: "groot"` an
 - **THEN** its `initializationOptions` hold `hostInfo: "groot"`
 
 ### Requirement: Project grouping for dependent projects
-For the "open dependent projects" step, the TS provider SHALL group files by their nearest directory with a `package.json`, a `tsconfig.json` or a `jsconfig.json`, and by kind (spec files such as `*.test.*`, `*.spec.*` or files under `test/`, `tests/`, `__tests__/`, against build files). It SHALL skip `node_modules`, `.git`, `dist`, `build` and `coverage`. Reason: tsserver finds a file's project by the nearest `tsconfig.json` or `jsconfig.json`, so a folder with its own config is its own project even without a `package.json`.
+For the "open dependent projects" step, the TS provider SHALL group files by their nearest directory with a `package.json`, a `tsconfig.json` or a `jsconfig.json`, and by kind (spec files such as `*.test.*`, `*.spec.*` or files under `test/`, `tests/`, `__tests__/`, against build files). It SHALL skip what "Source in build folders" leaves out. Reason: tsserver finds a file's project by the nearest `tsconfig.json` or `jsconfig.json`, so a folder with its own config is its own project even without a `package.json`.
 
 The provider SHALL mark a file as isolated (see lsp-lifecycle) in two cases. Reason: a file that no config owns is an inferred project of its own, which tsserver sees only while it is open.
 

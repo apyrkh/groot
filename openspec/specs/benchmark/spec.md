@@ -24,11 +24,11 @@ For each flow the benchmark SHALL report `requests`, the number of steps, and `t
 - **THEN** its flow has 9 requests in 3 turns: one `rg`, 4 Reads together, then 4 Edits together
 
 ### Requirement: groot flow follows the answer
-The `groot` flow SHALL do what the answer tells the agent to do to reach a full answer. It SHALL page until all results are shown. When the answer ends with `not searched:` lines and says to repeat the call, the flow SHALL repeat it up to the number of calls the answer names. When the answer says to search those files as text, the flow SHALL add one `rg -w` step over them. These steps SHALL count in tokens, requests and turns.
+The `groot` flow SHALL do what the answer tells the agent to do to reach a full answer. It SHALL page until all results are shown. When the answer says to search files as text, the flow SHALL add one `rg -w` step over them. These steps SHALL count in tokens, requests and turns.
 
 #### Scenario: Not-searched note
-- **WHEN** a references answer ends with `not searched:` lines and says one more call loads the rest
-- **THEN** the groot flow makes that call, and the task shows one more request and one more turn
+- **WHEN** a references answer ends with `not searched:` lines
+- **THEN** the groot flow adds one `rg -w` step over these files, and the task shows one more request and one more turn
 
 ### Requirement: Completeness against rg
 For each task whose answer is a set of places (references and rename), the benchmark SHALL compute an oracle file set with `rg -w <name>` over the whole workspace, limited to the task's file globs and to files that `rg` does not ignore. It SHALL sort each oracle file into one class:
@@ -296,3 +296,10 @@ A list SHALL be found by the text of the shell answer (`N matches for "<name>"; 
 #### Scenario: An unrelated folder
 - **WHEN** the root holds `-a-b-groot-foo` and `--project groot` is given
 - **THEN** that folder is not scanned
+
+### Requirement: Pinned clones
+The clones that the benchmark reads SHALL be in `bench/.cache/`, which git ignores. `bench/README.md` SHALL give the repository, the commit and the setup commands of each clone. A script that finds no clone SHALL name that file.
+
+#### Scenario: Clone missing
+- **WHEN** `bun bench/tokens.ts` runs with no hono clone
+- **THEN** its tasks are skipped with one line that points to `bench/README.md`

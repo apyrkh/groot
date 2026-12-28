@@ -108,3 +108,10 @@ Every text that the core reads from disk SHALL be decoded by its byte order mark
 #### Scenario: Uses in a UTF-16 file
 - **WHEN** a UTF-16 source file with a byte order mark imports and uses `widget`
 - **THEN** `groot refs widget` lists both uses with their source lines, and `groot rename widget w` writes nothing and names the file
+
+### Requirement: Operation names
+The operations of the core SHALL have the names of the commands: `def`, `refs`, `hover`, `brief`, `outline`, `symbols`, `check`, `rename`, `mv` and `status`. `impl` is the operation `def` with a kind; `at` and `grep` use `outline`.
+
+#### Scenario: No old names
+- **WHEN** the tests run
+- **THEN** a test fails when a file in `src/` holds `lsp_`, `symbol_brief` or `groot_status`
