@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { LOAD } from "../../src/core/budget";
 import { createToolCore } from "../../src/core/tool-core";
@@ -23,9 +23,13 @@ afterEach(async () => {
   for (const c of cleanups.splice(0).reverse()) await c();
 });
 
-/** `sep-tests`: tsconfig.json leaves the tests out and does not reference tsconfig.test.json. */
-function setup(opts: { ts7?: boolean; extraTests?: number } = {}) {
+/**
+ * `sep-tests`: tsconfig.json leaves the tests out and does not reference tsconfig.test.json.
+ * With `noTestConfig` no config owns them, so each one is seen only while it is open.
+ */
+function setup(opts: { ts7?: boolean; extraTests?: number; noTestConfig?: boolean } = {}) {
   const fx = copyFixture("sep-tests", opts.ts7 ? { ts7: true } : {});
+  if (opts.noTestConfig) rmSync(join(fx.dir, "tsconfig.test.json"));
   for (let i = 0; i < (opts.extraTests ?? 0); i++) {
     const n = String(i).padStart(3, "0");
     writeFileSync(
@@ -86,21 +90,32 @@ describe("a test config that tsconfig.json does not reference", () => {
     }
   });
 
+  test("more tests than the cap: one open file loads them all, and a rename is written", async () => {
+    const { call, read } = setup({ extraTests: LOAD.maxDocs + 10 });
+    const files = LOAD.maxDocs + 10 + 4;
+    const refs = await call("refs", { ...at, limit: 1 });
+    expect(refs.text).toContain(`computeTotal: ${files * 2} refs in ${files} files`);
+    expect(refs.text).not.toContain("not searched");
+    const real = await call("rename", { ...at, newName: "sumUp" });
+    expect(real.isError).toBeUndefined();
+    expect(read(`test/sub/m${LAST}.test.ts`)).not.toContain("computeTotal");
+  });
+
   test("past the dependents cap the rest is named as not searched", async () => {
-    const { call } = setup({ extraTests: OVER_CAP });
+    const { call } = setup({ extraTests: OVER_CAP, noTestConfig: true });
     const refs = await call("refs", { ...at, limit: 1 });
     expectGolden("refs-septests-unsearched", refs.text);
   }, 90_000);
 
   test("past the cap a dry run shows the note", async () => {
-    const { call } = setup({ extraTests: OVER_CAP });
+    const { call } = setup({ extraTests: OVER_CAP, noTestConfig: true });
     const dry = await call("rename", { ...at, newName: "sumUp", dryRun: true });
     expect(dry.isError).toBeUndefined();
     expect(dry.text).toContain(`not searched: test/sub/m${LAST}.test.ts — 2 mentions`);
   }, 90_000);
 
   test("past the cap a real rename refuses", async () => {
-    const { call, read } = setup({ extraTests: OVER_CAP });
+    const { call, read } = setup({ extraTests: OVER_CAP, noTestConfig: true });
     const args = { ...at, newName: "sumUp" };
     const before = read("src/lib.ts");
     const first = await call("rename", args);
@@ -112,7 +127,7 @@ describe("a test config that tsconfig.json does not reference", () => {
 
 describe("a file move past the dependents cap", () => {
   test("one real call loads every project and moves the file", async () => {
-    const { call, read } = setup({ extraTests: OVER_CAP });
+    const { call, read } = setup({ extraTests: OVER_CAP, noTestConfig: true });
     const r = await call("mv", { file: "src/lib.ts", newPath: "src/core/lib.ts" });
     expect(r.isError).toBeUndefined();
     expect(r.text).not.toContain("not started");
@@ -122,7 +137,7 @@ describe("a file move past the dependents cap", () => {
 
 describe("more isolated test files than can stay open", () => {
   test("a real rename refuses with no repeat advice; a dry run says to search as text", async () => {
-    const { call, read } = setup({ extraTests: LOAD.maxDocs + 10 });
+    const { call, read } = setup({ extraTests: LOAD.maxDocs + 10, noTestConfig: true });
     const args = { ...at, newName: "sumUp" };
     const before = read("src/lib.ts");
     const real = await call("rename", args);

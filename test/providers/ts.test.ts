@@ -343,6 +343,7 @@ describe("TypeScript pick", () => {
     const setup = await t.run();
     expect(setup.initializationOptions).toEqual({
       hostInfo: "groot",
+      disableAutomaticTypingAcquisition: true,
       tsserver: { path: join(root, "node_modules/typescript/lib/tsserver.js") },
       preferences: { providePrefixAndSuffixTextForRename: true },
     });
@@ -486,6 +487,7 @@ describe("TypeScript pick", () => {
     expect(setup.configuration("typescript")).toEqual({
       tsdk,
       preferences: { useAliasesForRenames: true },
+      disableAutomaticTypeAcquisition: true,
     });
     expect(setup.configuration("typescript.tsdk")).toBe(tsdk);
     expect(setup.configuration("javascript")).toEqual({});

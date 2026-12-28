@@ -17,3 +17,8 @@ export function extensionOf(path: string): string {
 
 /** LSP languageId of a TS or JS file, or undefined for other files. */
 export const languageIdOf = (path: string): string | undefined => LANGUAGE_IDS[extensionOf(path)];
+
+const SPEC_FILE = /\.(test|spec)\.[^/]+$/;
+const SPEC_DIR = /(^|\/)(test|tests|__tests__)\//;
+/** A test file by its path from the root: `*.test.*`, `*.spec.*`, or under a test folder. */
+export const isTestPath = (relPath: string) => SPEC_FILE.test(relPath) || SPEC_DIR.test(relPath);

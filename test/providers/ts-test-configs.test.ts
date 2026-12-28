@@ -2,7 +2,9 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isolatedTsDirs, testConfigsOf } from "../../src/providers/ts/test-configs";
+import { fileOwners, isolatedTsDirs } from "../../src/providers/ts/test-configs";
+import { parseJsonc } from "../../src/providers/config-files";
+import { withReferences } from "../../src/providers/ts/outside-files";
 import { detectRuntime } from "../../src/runtime";
 import { root as repoRoot } from "../helpers";
 
@@ -89,27 +91,30 @@ describe("isolatedTsDirs", () => {
   });
 });
 
-describe("testConfigsOf: the test config that owns a file its tsconfig.json leaves out", () => {
+/** The test configs that own a file. */
+const testsOf = async (root: string, file: string) => (await fileOwners(runtime, root)(file)).tests;
+
+describe("fileOwners: the test config that owns a file its tsconfig.json leaves out", () => {
   const fixture = (name: string) => join(repoRoot, "test/fixtures", name);
 
   test("a test file of the test-config fixture: tsconfig.test.json", async () => {
     const dir = fixture("test-config");
-    expect(await testConfigsOf(runtime, dir, join(dir, "test/a.test.ts"))).toEqual([
+    expect(await testsOf(dir, join(dir, "test/a.test.ts"))).toEqual([
       join(dir, "tsconfig.test.json"),
     ]);
   });
 
   test("a source file that tsconfig.json owns: none", async () => {
     const dir = fixture("test-config");
-    expect(await testConfigsOf(runtime, dir, join(dir, "src/lib.ts"))).toEqual([]);
+    expect(await testsOf(dir, join(dir, "src/lib.ts"))).toEqual([]);
   });
 
   test("sep-tests: a spec file next to the source and a test folder file", async () => {
     const dir = fixture("sep-tests");
     const want = [join(dir, "tsconfig.test.json")];
-    expect(await testConfigsOf(runtime, dir, join(dir, "test/a.test.ts"))).toEqual(want);
-    expect(await testConfigsOf(runtime, dir, join(dir, "src/c.spec.ts"))).toEqual(want);
-    expect(await testConfigsOf(runtime, dir, join(dir, "src/lib.ts"))).toEqual([]);
+    expect(await testsOf(dir, join(dir, "test/a.test.ts"))).toEqual(want);
+    expect(await testsOf(dir, join(dir, "src/c.spec.ts"))).toEqual(want);
+    expect(await testsOf(dir, join(dir, "src/lib.ts"))).toEqual([]);
   });
 
   test("a tsconfig.json that references the test config: none", async () => {
@@ -121,7 +126,7 @@ describe("testConfigsOf: the test config that owns a file its tsconfig.json leav
     );
     writeFileSync(join(root, "tsconfig.test.json"), `{ "include": ["test"] }`);
     writeFileSync(join(root, "test/a.test.ts"), "");
-    expect(await testConfigsOf(runtime, root, join(root, "test/a.test.ts"))).toEqual([]);
+    expect(await testsOf(root, join(root, "test/a.test.ts"))).toEqual([]);
   });
 
   test("a test config with extends and no include of its own (ts-jest style): none", async () => {
@@ -130,7 +135,7 @@ describe("testConfigsOf: the test config that owns a file its tsconfig.json leav
     writeFileSync(join(root, "tsconfig.json"), `{ "include": ["src"] }`);
     writeFileSync(join(root, "tsconfig.jest.json"), `{ "extends": "./tsconfig.json" }`);
     writeFileSync(join(root, "scripts/build.ts"), "");
-    expect(await testConfigsOf(runtime, root, join(root, "scripts/build.ts"))).toEqual([]);
+    expect(await testsOf(root, join(root, "scripts/build.ts"))).toEqual([]);
   });
 
   test("a nearer jsconfig.json is the file's project: none", async () => {
@@ -140,7 +145,7 @@ describe("testConfigsOf: the test config that owns a file its tsconfig.json leav
     writeFileSync(join(root, "tsconfig.test.json"), `{ "include": ["src", "app"] }`);
     writeFileSync(join(root, "app/jsconfig.json"), `{}`);
     writeFileSync(join(root, "app/x.js"), "");
-    expect(await testConfigsOf(runtime, root, join(root, "app/x.js"))).toEqual([]);
+    expect(await testsOf(root, join(root, "app/x.js"))).toEqual([]);
   });
 
   test("no test config next to the nearest tsconfig.json: none", async () => {
@@ -148,6 +153,29 @@ describe("testConfigsOf: the test config that owns a file its tsconfig.json leav
     mkdirSync(join(root, "test"), { recursive: true });
     writeFileSync(join(root, "tsconfig.json"), `{ "include": ["src"] }`);
     writeFileSync(join(root, "test/a.test.ts"), "");
-    expect(await testConfigsOf(runtime, root, join(root, "test/a.test.ts"))).toEqual([]);
+    expect(await testsOf(root, join(root, "test/a.test.ts"))).toEqual([]);
+  });
+});
+
+describe("withReferences", () => {
+  const link = { path: "./tsconfig.test.json" };
+  test.each([
+    ["plain", '{\n  "include": ["src"]\n}\n', [link]],
+    ["empty", "{}", [link]],
+    ["trailing comma and a comment", '{\n  "include": ["src"], // sources\n}\n', [link]],
+    [
+      "old references",
+      '{ "references": [{ "path": "./a" }], "files": [] }',
+      [{ path: "./a" }, link],
+    ],
+  ])("%s: added at the end, all old places stay", (_name, raw, want) => {
+    const text = withReferences(raw, [link.path]) as string;
+    expect(parseJsonc(text)).toEqual({ ...(parseJsonc(raw) as object), references: want });
+    expect(text.startsWith(raw.slice(0, raw.lastIndexOf("}")))).toBe(true);
+  });
+
+  test("no place before the last brace: none", () => {
+    expect(withReferences('{ "files": [] }\n// }\n', [link.path])).toBeUndefined();
+    expect(withReferences("", [link.path])).toBeUndefined();
   });
 });

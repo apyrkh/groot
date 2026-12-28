@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { rmSync, utimesSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { LOAD } from "../../src/core/budget";
 import { CancelledError, RequestTimeoutError } from "../../src/lsp/client";
 import { PullReadiness } from "../../src/lsp/pull-readiness";
@@ -52,6 +53,68 @@ describe("fake server smoke", () => {
     await h.shutdown();
     expect(pidAlive(pid)).toBe(false);
     await h.shutdown(); // idempotent
+  });
+});
+
+describe("documents beside the files", () => {
+  const besideText = (h: ServerHandle) => join(h.root, "beside.d.ts");
+
+  /** A handle whose engine shows one document beside each file, with the names of the files. */
+  async function startBeside() {
+    env = makeEnv({});
+    const asked: string[] = [];
+    const [base] = await env.provider.engines(env);
+    const engine: Engine = {
+      ...(base as Engine),
+      async prepare(ctx) {
+        const setup = await (base as Engine).prepare(ctx);
+        return {
+          ...setup,
+          async beforeOpen(path, io) {
+            if (!asked.includes(path)) asked.push(path);
+            io.show(join(ctx.root, "beside.d.ts"), "fake", asked.join("\n"));
+          },
+        } satisfies EngineSetup;
+      },
+    };
+    const h = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider: { ...env.provider, engines: async () => [engine] },
+      root: env.root,
+      maxDocs: LOAD.maxDocs,
+    });
+    handles.push(h);
+    return h;
+  }
+
+  test("opened before the file, changed with a new text, and no open file of groot", async () => {
+    const h = await startBeside();
+    const [a, b] = ["a.fake", "b.fake"].map((n) => join(env.root, n)) as [string, string];
+    writeFileSync(a, "a");
+    writeFileSync(b, "b");
+    await h.open(a);
+    await h.open(a);
+    const uri = env.runtime.toFileUri(besideText(h));
+    let s = await state(h);
+    expect(s.openDocs[0]).toBe(uri);
+    expect(s.docs[uri]).toMatchObject({ version: 1, text: a });
+    await h.open(b);
+    s = await state(h);
+    expect(s.docs[uri]).toMatchObject({ version: 2, text: `${a}\n${b}` });
+    expect(h.openPaths()).toEqual([a, b]);
+  });
+
+  test("opened again before the files after a restart", async () => {
+    const h = await startBeside();
+    const a = join(env.root, "a.fake");
+    writeFileSync(a, "a");
+    await h.open(a);
+    const pid = h.pid as number;
+    process.kill(pid, "SIGKILL");
+    await waitFor(() => h.pid !== pid && h.status === "running");
+    const s = await state(h);
+    expect(s.openDocs).toEqual([besideText(h), a].map((f) => env.runtime.toFileUri(f)));
   });
 });
 

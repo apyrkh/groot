@@ -137,9 +137,9 @@ export async function configOwns(
   root: string,
   configRel: string,
   relPath: string,
+  readConfigs = configReader(runtime, root),
 ): Promise<boolean> {
   const ignoreCase = caseInsensitivePlatform(runtime.platform);
-  const readConfigs = configReader(runtime, root);
   const seen = new Set<string>();
   const todo = [configRel];
   for (let path = todo.pop(); path !== undefined; path = todo.pop()) {
