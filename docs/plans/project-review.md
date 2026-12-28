@@ -1,6 +1,6 @@
 # Brief: project review (discovery)
 
-The brief for D13 item 3, `project-review`, from the owner (2026-12-28). This file is the spec of that item. Delete it when the review is done.
+The brief for D13 item 4, `project-review`, from the owner (2026-12-28). This file is the spec of that item. Delete it when the review is done.
 
 Review this project and prepare a plan to improve it. Read-only: do not change code, tests or settings. Write only the review documents.
 
@@ -66,7 +66,7 @@ Ask a fresh reviewer to attack your most important and your weakest claims. Test
 
 - Start with the 3-5 root causes.
 - Then list the work in order. For each item: title, why, what changes, size (S/M/L), risk, and how we know it is done.
-- First comes a baseline that proves the product still works the same. A safety net comes before big refactoring. `bench/compare.ts` (D13 item 2) is made for this: say if it is enough.
+- First comes a baseline that proves the product still works the same. A safety net comes before big refactoring. `bench/compare.ts` (D13 item 3) is made for this: say if it is enough.
 - Before an old test is replaced, break the code on purpose: the old and the new test must both fail.
 - List what you leave out, and why.
 - End with the questions only the owner can answer, each with your recommendation.
