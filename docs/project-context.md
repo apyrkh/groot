@@ -1,6 +1,6 @@
 # groot — Project Context
 
-> **Status:** 0.15.0 is published (2026-12-28), and D12 is done. D13 is planned and approved; next is item 1, `faster-flow`. Item 3 (`rescan`) waits for at least 3 working days of real use.
+> **Status:** 0.15.0 is published (2026-12-28), and D12 is done. D13 is planned and approved; next is item 1, `faster-flow`. Item 4 (`rescan`) waits for at least 3 working days of real use.
 > This file is the single source of project context for humans and agents: the vision, the locked decisions, the current build order and the roadmap. Finished plans and spike results are in [history](history/README.md), release notes in [CHANGELOG.md](../CHANGELOG.md).
 > **Current build order: D13.** Part B is the roadmap after it: a proposed order, nothing in it is locked.
 > A name such as A5, C8, D9 or S16 that is not in this file is a section in [history](history/README.md).
@@ -80,7 +80,9 @@ Rule for this build order: no test and no check is dropped, and the fresh review
    - Done when: the skills say this; the three shards together run as many tests as one full run, shown in the pull request; CI is green in less than 2 min.
 2. `compare-builds` (needs: 1) — one script that compares two builds of groot, for the builder and the reviewer. OpenSpec change `compare-builds`, written on 2026-12-28 and ready to build. With it, the skill `dev-ship` says that the reviewer runs the script once and does not repeat the other proofs of the builder, but spends the time on new cases.
    - Done when: the script gives the numbers that the builder of `offline-test-types` measured by hand (same answers, times, stability, correctness), and both skills name it.
-3. `rescan` (from D12; needs: at least 3 working days of real use with 0.15.0, published on 2026-12-28) — no change, a scan run: `bun bench/usage-scan.ts --since …` on the new sessions, with the same rules as the baseline. Compare with the baseline in D10 item 8 (TS script): share of navigation 11%, "several matches" lists after which the agent fell back to hand reads (47 of 109 in the scratch scan; 42 by hand and 33 nothing related of 108 in the TS script), same-file read after `outline` 53%. Done when: the numbers are written here and the next order is planned from them, including the cleanup of long-lived code.
+3. `project-review` (needs: 1, 2, and the owner's answers to the three open questions in the brief) — discovery: a review of the architecture, the tests, the checks and the way of working, and a plan to improve them. Read-only: no change in code, tests or settings, no OpenSpec change. The brief of the owner is the spec: [plans/project-review.md](plans/project-review.md). It comes after item 2 because its plan needs a proof that the product still works the same, and that script gives it.
+   - Done when: the two documents that the brief names are written, and the owner has the plan. Then stop: the work needs the owner's go.
+4. `rescan` (from D12; needs: at least 3 working days of real use with 0.15.0, published on 2026-12-28) — no change, a scan run: `bun bench/usage-scan.ts --since …` on the new sessions, with the same rules as the baseline. Compare with the baseline in D10 item 8 (TS script): share of navigation 11%, "several matches" lists after which the agent fell back to hand reads (47 of 109 in the scratch scan; 42 by hand and 33 nothing related of 108 in the TS script), same-file read after `outline` 53%. Done when: the numbers are written here and the next order is planned from them, including the cleanup of long-lived code.
    - **First run, 2026-12-12** (sessions from 2026-12-10T21:57Z to 2026-12-12, groot 0.10.x, one usage project, 56 agents, 1,804 tool calls). It showed where answers made agents guess or fall back to `rg`, `sed` and `cat`: `outline` gave only start lines, and in about 8 cases agents guessed the end of a symbol and read overlapping `sed` ranges; `outline` of `.tsx` files was noisy (105 entries for an 803-line component file, 170 for another; one agent cut it with `| head -40`, two switched to `--exports`), because an arrow component with typed, destructured props was not seen as a function and a style object listed every key; `groot brief A B` answered only `file not found: B`; the most common habit is `rg -n X file`, then `sed -n a,bp file` (about 360 of 518 range reads start near a line that an earlier `rg` printed). These fixes are D11 item 6. The full comparison with the baseline waits for more days of use.
 
 Not in D13: new commands, the reminder hook and the command for tests (see "Next steps" in Part B).
@@ -110,7 +112,7 @@ The evidence and the steps built as D10 are in [history/v0.8.md](history/v0.8.md
 Feedback from agents that use groot: it saves few tokens, but it helps them to know the code. So the next steps are about mistakes, not tokens. Each step that changes groot still gets its own proposal and "go".
 
 1. Done (2026-12-28): 0.15.0 is published.
-2. Use it in real work and count mistakes: missed uses, broken callers, tests not updated. This goes together with `rescan` (D13 item 3), after at least 3 working days of real use.
+2. Use it in real work and count mistakes: missed uses, broken callers, tests not updated. This goes together with `rescan` (D13 item 4), after at least 3 working days of real use.
 3. Try a reminder hook: it suggests `groot refs` before an agent changes or deletes a function.
 4. Try the command for tests: which tests reach a function, and by which path. Needs a spike first.
 
