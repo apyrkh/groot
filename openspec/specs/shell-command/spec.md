@@ -10,7 +10,7 @@ The package SHALL ship one bin, `groot`. Its commands are the one API of groot. 
 - `groot def <name> [<place>] [<name> [<place>] …] [--no-body] [--type] [--offset N]`: the definition of each name, with its source unless `--no-body` (see "Several names in def"). `--type` gives the definition of the type of the value. `--offset` pages the targets of one name and SHALL be a usage error with several names.
 - `groot impl <name> [<place>] [<name> [<place>] …] [--offset N]`: the implementations of each interface or method (see "Several names in refs, impl and hover").
 - `groot at <file>:<line> [<file>:<line> …] [--no-body]`: the symbol around each line (see "Symbol around a line").
-- `groot refs <name> [<place>] [<name> [<place>] …] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]`: every use of each name (see "Several names in refs, impl and hover").
+- `groot refs <name> [<place>] [<name> [<place>] …] [--offset N] [--limit N] [--tests | --snippets | --no-snippets] [--declaration]`: every use of each name (see "Several names in refs, impl and hover"); `--tests`: only the uses in tests (see "Uses in tests").
 - `groot grep <pattern> [<path> …] [-F] [-i] [-w] [--tests] [--files] [--limit N] [--offset N]`: a text search; hits in TS/JS files are shown under their enclosing symbol (see "Text search").
 - `groot hover <name> [<place>] [<name> [<place>] …]`: the type and the docs of each name (see "Several names in refs, impl and hover").
 - `groot brief <name> [<place>] [<name> [<place>] …] [--body]`: what each symbol is and who uses it (see symbol-brief and "Several names in brief").
@@ -94,7 +94,7 @@ stdout SHALL carry the answer only. An error SHALL go to stderr, as every line o
 
 #### Scenario: Several targets, one failed
 - **WHEN** `groot at src/store.ts:19 nope.ts:1 src/store.ts:1 --no-body` runs and line 1 is an import
-- **THEN** stdout holds the answer for line 19, stderr is two lines, each starting `groot: ` (the missing file, then the top-level line), and the exit code is 1
+- **THEN** stdout holds the answer for line 19 and the top-level answer for line 1, stderr is one line that starts `groot: ` (the missing file), and the exit code is 1
 
 #### Scenario: Check with errors
 - **WHEN** `groot check src/cli.ts` runs and the file has one type error
@@ -246,14 +246,16 @@ The help text, the list, the errors, the `instructions` output and the text of e
 ### Requirement: Symbol around a line
 `groot at <file>:<line>` SHALL print the smallest named symbol that holds the line, found in the language server's document symbols (what `outline` uses), with no text heuristics for the range. An optional `:column` after the line SHALL be accepted and ignored. A symbol SHALL count unless it has no name (the server names it in angle brackets, such as `<function>`) or it is a value (not a function, method, constructor, class, interface, type, enum or namespace) inside a function or inside a value; so locals and the properties of an object literal do not count, a top-level variable and a class field do. A test entry (outline "Test entries") counts. Among overlapping siblings the smallest range wins. There SHALL be no automatic widening: a one-line symbol is the answer.
 
-The answer SHALL be a header line `<file>:<line>[,<line>…] → <kind> <name> (lines <a>-<b>)`, followed by ` in <kind> <name> (lines <c>-<d>)` naming the next symbol that counts around it (absent at the top level), with the file as typed and each symbol printed as `outline` prints it (a test entry as its name alone). Then the source:
+The answer SHALL be a header line `<file>:<line>[,<line>…] → <kind> <name> (lines <a>-<b>)`, followed by ` in <kind> <name> (lines <c>-<d>)` naming the next symbol that counts around it (absent at the top level; for a test entry the next test entry or symbol with a plain name, not a callback such as `rows.forEach() callback`), with the file as typed and each symbol printed as `outline` prints it (a test entry as its name alone). Then the source:
 - A symbol that the body rule of read-tools prints whole (at most 80 lines) SHALL be printed whole in the form of `def` (2-space prefix, no line numbers).
 - A longer symbol SHALL be printed as a window. For each asked line L the window is lines L-20 to L+20 inside the symbol; when the largest node inside the symbol that holds L and has at most 80 lines (a local, an object or array literal, a callback, a place of a structure-only file) is not inside it, the window grows to hold that node, and when it is then over 80 lines, the window is that node. Windows of several asked lines that overlap or touch SHALL be merged. Before the first window, the symbol's lines from its first line to the line of its name (at most 3) SHALL be shown, unless the window holds them. Every shown line SHALL be `  <n>  <text>` (its 1-based number, the text cut at 200 characters with `…`). Each run of lines not shown SHALL be one line `  … lines <a>-<b>`; when the last shown line is before the symbol's end, that last gap line SHALL end with `; another place: groot at <file>:<line>`.
 - With `--no-body`, the source line of the symbol's name.
 
 A file with a line over 50000 characters (minified or bundled) SHALL be an error line for its place, saying so: its symbols are made-up short names and cost the language server seconds and memory, so the server is not asked.
 
-Several places SHALL be answered in order; places inside the same symbol SHALL print it once, at the first of them, with every asked line in the header. Each of these SHALL be an error line for its place, with the others still answered: a place without a line (`give a line: groot at <file>:<line>`), a missing file (`file not found: <file>`), a line before 1 or past the end (`no line <n> in <file>: it has <count> lines`), a line outside every symbol (`line <n> of <file> is at the top level of the file, outside every symbol; see groot outline <file>`). groot SHALL NOT answer a neighbouring symbol for a top-level line.
+Several places SHALL be answered in order; places inside the same symbol SHALL print it once, at the first of them, with every asked line in the header. Each of these SHALL be an error line for its place, with the others still answered: a place without a line (`give a line: groot at <file>:<line>`), a missing file (`file not found: <file>`), a line before 1 or past the end (`no line <n> in <file>: it has <count> lines`).
+
+A line of the file that no symbol holds SHALL be an answer, not an error: `<file>:<line> → top level, outside every symbol`, then the line itself, trimmed and cut at 120 characters, when it is not empty. groot SHALL NOT answer a neighbouring symbol for such a line. When the server gave no ranges for possible tests of the file, the answer SHALL end with the note of ts-provider "Note on tests that may be missing".
 
 #### Scenario: A line in a method
 - **WHEN** `groot at src/store.ts:10` runs and line 10 is a local inside method `add` of class `Store`
@@ -269,7 +271,7 @@ Several places SHALL be answered in order; places inside the same symbol SHALL p
 
 #### Scenario: Top-level line
 - **WHEN** `groot at src/store.ts:1` runs and line 1 is an import
-- **THEN** stderr is `groot: line 1 of src/store.ts is at the top level of the file, outside every symbol; see groot outline src/store.ts`, stdout is empty, and the exit code is 1
+- **THEN** stdout is `src/store.ts:1 → top level, outside every symbol` and the import line under it, stderr is empty, and the exit code is 0
 
 #### Scenario: Bad places among good ones
 - **WHEN** `groot at src/nope.ts:3 src/store.ts:99 src/store.ts:10` runs on a 24-line file
@@ -294,6 +296,14 @@ Several places SHALL be answered in order; places inside the same symbol SHALL p
 #### Scenario: A large JSON array
 - **WHEN** `groot at files.json:150` runs and line 150 is a string inside the array `files` on lines 20-322
 - **THEN** the answer is line 20, `  … lines 21-129`, lines 130 to 170 with their numbers, and `  … lines 171-322; another place: groot at files.json:<line>`
+
+#### Scenario: A test in a loop
+- **WHEN** line 13 is in `test(…)` inside `[1, 2].forEach((n) => {…})` inside `describe("sizes")` on lines 10-16
+- **THEN** the header ends with ` in describe("sizes") (lines 10-16)`
+
+#### Scenario: Tests without ranges
+- **WHEN** the server gives no ranges and `groot at` names a line with `test("named", check);`
+- **THEN** the answer ends with the note that tests may be missing
 
 #### Scenario: A line in a test
 - **WHEN** `groot at src/cart.test.ts:8` runs and line 8 is inside `it("adds an item", () => {…})` on lines 7-9 inside `describe("cart", …)` on lines 3-46
@@ -788,3 +798,40 @@ Declarations with the same name in one file SHALL count as one match only when t
 #### Scenario: Static and instance member
 - **WHEN** a class has a static and an instance method `make`, and `groot refs make` runs
 - **THEN** two ready commands are listed, and the exit code is 2
+
+### Requirement: Uses in tests
+`groot refs <name> --tests` SHALL list only the direct uses in test files, and in test calls of other files, under their file. Each test with a use SHALL be one line, `  <a>-<b>  <title>`, with the range of its call. A hook SHALL name the group around it. `test.step` counts as its test. A last line SHALL say that only direct uses are listed. Without `--tests` the answer of `refs` SHALL NOT change.
+
+#### Scenario: Tests of a function
+- **WHEN** `groot refs add --tests` runs, `test("adds twice")` on lines 5-8 uses `add` two times, and a helper `make` of the same file uses it on line 12
+- **THEN** the file is followed by `  5-8  test("adds twice")` and `  outside every test: make 12:10`, and its import is not shown
+
+#### Scenario: A hook
+- **WHEN** the use is in `beforeEach(…)` on lines 4-6 inside `describe("cart")`
+- **THEN** the line is `  4-6  beforeEach() in describe("cart")`
+
+#### Scenario: Suite in a file of another name
+- **WHEN** `src/contract.ts` is no test file, and holds a use inside `it("keeps order", …)` and one in an exported function
+- **THEN** only the first is listed, under `src/contract.ts`
+
+### Requirement: Uses outside every test
+With `--tests`, the uses in a test file outside every test, also right in a `describe`, SHALL be one line `  outside every test: ` with their positions after the enclosing function, as in `refs`. Imports SHALL NOT count as uses; the test files that only import the name SHALL be one line `only imported in <file>, …`, at most 5 named.
+
+#### Scenario: A helper of the tests
+- **WHEN** a function `make` right in a `describe` uses the name on line 12
+- **THEN** the line is `  outside every test: make 12:10`
+
+#### Scenario: Only an import
+- **WHEN** a test file imports the name and does not use it
+- **THEN** the answer has the line `only imported in <file>`, and the file does not count in the header
+
+### Requirement: Header and pages of uses in tests
+With `--tests` the header SHALL be `<name>: <n> uses in <m> test files`, or start with `<name>: no test uses it directly` when no test has a use. Several names, places, `--limit`, `--offset` (in uses) and the notes about files not searched SHALL work as in `refs`. `--snippets` or `--declaration` with `--tests` SHALL be a usage error.
+
+#### Scenario: No test
+- **WHEN** the name has 4 references and none is in a test file
+- **THEN** the answer is `<name>: no test uses it directly (4 refs in all)` and the line about direct uses, with exit code 0
+
+#### Scenario: Pages
+- **WHEN** there are more uses than `--limit`
+- **THEN** the header ends with ` (showing <a>-<b>)` and the page with `+<k> more → --offset <n>`
