@@ -1,3 +1,4 @@
+import { basename } from "../../core/paths";
 import type { Runtime } from "../../runtime";
 import { caseInsensitivePlatform, configGlob, entryParts, globRegex } from "../config-files";
 import type { BuildFile, ScanView } from "../types";
@@ -36,13 +37,20 @@ const STAR = "(?:[^./]|\\.(?!min\\.js$))*";
  * - a last name with no dot and no wildcard is a folder with all its files; any other names files
  *   only, so `.storybook` alone holds nothing;
  * - an entry that ends in `**` holds nothing.
- * Undefined when the entry cannot be read (see `entryParts`).
+ * `root` is the absolute path of the root. Undefined when the entry cannot be read (see `entryParts`).
  */
-export function includeGlob(base: string, entry: string, ignoreCase = false): RegExp | undefined {
+export function includeGlob(
+  root: string,
+  base: string,
+  entry: string,
+  ignoreCase = false,
+): RegExp | undefined {
   const parts = entryParts(base, entry);
   if (!parts) return undefined;
-  if (parts.at(-1) === "**") return /(?!)/;
-  if (!/[.*?]/.test(parts.at(-1) ?? "")) parts.push("**", "*");
+  // `.` in the root itself: the name of the root decides.
+  const last = parts.at(-1) ?? basename(root);
+  if (last === "**") return /(?!)/;
+  if (!/[.*?]/.test(last)) parts.push("**", "*");
   const re = parts.map((part, i) => {
     if (part === "**") return `(?:${NO_PACKAGES}[^./][^/]*/)*`;
     const start = part.startsWith("*") ? `[^./]${STAR}` : part.startsWith("?") ? "[^./]" : "";
@@ -57,7 +65,7 @@ export function includeGlob(base: string, entry: string, ignoreCase = false): Re
  * one it extends, an entry that cannot be read) counts as owning the file, so a wrong guess never
  * isolates a whole package.
  */
-function compile(cfg: ProjectConfig, ignoreCase: boolean): Config {
+function compile(root: string, cfg: ProjectConfig, ignoreCase: boolean): Config {
   const { dir, refs, unclear } = cfg;
   const fold = (p: string) => (ignoreCase ? p.toLowerCase() : p);
   const files =
@@ -65,9 +73,9 @@ function compile(cfg: ProjectConfig, ignoreCase: boolean): Config {
     new Set(cfg.files.entries.map((f) => fold(resolveIn(cfg.files?.base ?? dir, f) ?? "")));
   // The default `include`. It also stands for one that cannot be read: a file that it leaves out
   // (a dot folder) is then opened itself, which is right in both cases.
-  const all = includeGlob(dir, "**/*", ignoreCase) as RegExp;
+  const all = includeGlob(root, dir, "**/*", ignoreCase) as RegExp;
   const include = cfg.include?.entries.map(
-    (e) => includeGlob(cfg.include?.base ?? dir, e, ignoreCase) ?? all,
+    (e) => includeGlob(root, cfg.include?.base ?? dir, e, ignoreCase) ?? all,
   ) ?? [all];
   // Without `exclude`, TypeScript leaves out what the compiler writes.
   const { base, entries } = cfg.exclude ?? { base: "", entries: cfg.outputs };
@@ -119,7 +127,7 @@ export async function unownedTsFiles(
   while (level.length > 0) {
     const next = new Set<string>();
     for (const cfg of await readConfigs(level)) {
-      configs.set(cfg.path, compile(cfg, ignoreCase));
+      configs.set(cfg.path, compile(root, cfg, ignoreCase));
       for (const r of cfg.refs) next.add(r);
     }
     level = [...next].filter((p) => !configs.has(p));
@@ -175,7 +183,7 @@ export async function configOwns(
     seen.add(path);
     const [read] = await readConfigs([path]);
     if (!read) continue;
-    const cfg = compile(read, ignoreCase);
+    const cfg = compile(root, read, ignoreCase);
     if (!holds(cfg.dir, relPath)) continue;
     if (cfg.owns(relPath)) return true;
     todo.push(...cfg.refs);

@@ -283,6 +283,22 @@ describe("include entries, against the compiler", () => {
     expect(FILES.filter((_, i) => owned[i])).toEqual(expected);
   });
 
+  test("`.` is a folder only when the name of that folder has no dot", async () => {
+    const config = { include: ["."], compilerOptions: { noEmit: true, types: [] } };
+    for (const name of ["plain", "app.js"]) {
+      const dir = join(base, name);
+      mkdirSync(dir);
+      writeFileSync(join(dir, "a.ts"), "export {};\n");
+      writeFileSync(join(dir, "tsconfig.json"), JSON.stringify(config));
+      const tsc = join(packages, "typescript-7/bin/tsc");
+      const { stdout } = spawnSync("node", [tsc, "-p", dir, "--listFilesOnly"], {
+        encoding: "utf8",
+      });
+      expect(stdout.includes(`/${name}/a.ts`)).toBe(name === "plain");
+      expect(await configOwns(runtime, dir, "tsconfig.json", "a.ts")).toBe(name === "plain");
+    }
+  });
+
   test("a config that cannot be read in full does not own a dot folder", async () => {
     const tree = { "a.ts": "", ".sb/a.ts": "" };
     const known = { ".sb/a.ts": "isolated", "a.ts": "-" };

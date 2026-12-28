@@ -93,6 +93,43 @@ describe.each([...ENGINES])("files with a dot name (%s)", (engine) => {
     });
   });
 
+  describe.each([
+    [
+      // A declaration map makes the server show the source as the definition.
+      "the build output, by `imports` of package.json",
+      {
+        "package.json": '{"name":"app","type":"module","imports":{"#app/*":"./dist/*.js"}}\n',
+        "dist/theme.js": "export const brand = 1;\n",
+        "dist/theme.d.ts": "export declare const brand = 1;\n//# sourceMappingURL=theme.d.ts.map\n",
+        "dist/theme.d.ts.map":
+          '{"version":3,"file":"theme.d.ts","sourceRoot":"","sources":["../src/theme.ts"],"names":[],"mappings":"AAAA,eAAO,MAAM,KAAK,IAAI,CAAC"}',
+        "tools/used.ts": use("#app/theme"),
+      },
+    ],
+    [
+      "a `declare module`",
+      {
+        "tools/modules.d.ts": 'declare module "#app/*" {\n  export const brand: number;\n}\n',
+        "tools/used.ts": `/// <reference path="./modules.d.ts" />\n${use("#app/theme")}`,
+      },
+    ],
+  ])("a `paths` key that leads the server to %s", (_where, files) => {
+    const shell = tempShell(engine, {
+      ...FILES,
+      "tsconfig.json": `{"compilerOptions":{${OPTIONS},"paths":{"#app/*":["./src/*","./dist/*"]}},"include":["src"]}\n`,
+      ...files,
+    });
+    afterAll(() => shell.cleanup());
+
+    test("rename is refused and names the file", async () => {
+      const { stderr, code } = await shell.sh("rename", "brand", "accent", "src/theme.ts:1");
+      expect(code).toBe(1);
+      expect(stderr).toContain("nothing written");
+      expect(stderr).toContain("tools/used.ts");
+      expect(readFileSync(shell.path("tools/used.ts"), "utf8")).toBe(files["tools/used.ts"]);
+    });
+  });
+
   describe("check of a file that no config loads", () => {
     const shell = tempShell(engine, {
       ...FILES,

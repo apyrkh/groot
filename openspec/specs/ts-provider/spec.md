@@ -101,11 +101,11 @@ The provider SHALL mark a file as isolated (see lsp-lifecycle) in two cases. Rea
 1. **Unlinked test config (v0.2.1).** When a package has `tsconfig.json` and a sibling test config (`tsconfig.<x>.json` where a dot- or dash-separated part is `test`, `tests`, `spec`, `specs`, `e2e`, `vitest`, `jest`, `unittest` or `testing`) that `tsconfig.json` does not link through a sibling path in `references` or `extends` (read as JSON with comments), and `tsconfig.json` leaves tests out (an `exclude` entry names tests, it has `files` or `extends` and no `include`, or its `include` misses a `test`, `tests`, `spec`, `e2e` or `__tests__` folder of the package), each test file of that package is isolated.
 2. **No config owns the file.** When the root holds at least one `tsconfig.json` or `jsconfig.json`, a file is isolated when no config owns it: not its nearest config, and not a config that it links in `references` (followed further) and whose folder holds the file. An ancestor config does not count: tsserver may put the file in that project (TypeScript 5.6 and later) or in an inferred one, and opening another file of the file's group loads neither, so the file must be opened itself. A config owns a file unless it clearly leaves it out:
    - it has `files` and no `include` and no `extends`, and `files` does not list the file (for example a solution config with `files: []`);
-   - it has its own `include` and no entry matches the file (a path, a folder above the file, or a glob with `*`, `**` or `?`; a last part with a wildcard names files only, so `src/*` does not match `src/util/x.ts`);
+   - no entry of its `include` matches the file; with no `include` (and no `files`) the entry is `**/*`. Entries match as in the compiler. An entry is a folder with all its files only when its last name has no dot and no wildcard (`.` stands for the name of the config's folder); any other entry names files only, so `src/*` does not match `src/util/x.ts`, and `.storybook` matches nothing. A wildcard (`*`, `**` or `?`) at the start of a name does not match a dot, so `**/*` leaves out `.storybook/preview.ts` and `.lint.ts`; `.storybook/*` matches the first. A wildcard does not enter `node_modules`, `bower_components` or `jspm_packages`, and `*` does not match a `.min.js` ending;
    - an `exclude` entry matches the file;
    - the file is JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`), the config is a `tsconfig.json` with no `extends`, and `compilerOptions` sets neither `allowJs` nor `checkJs`.
 
-   A config that cannot be read, an `extends` with no local `include`, or an entry that cannot be parsed counts as owning the file (today's behavior), so a wrong guess never isolates a whole package. A file with no config above it is isolated. When the root holds no `tsconfig.json` or `jsconfig.json` at all, every file is isolated by this rule: both engines (tsgo and typescript-language-server) then build one inferred project from the open files and what they import, so a file that uses the name is seen only once it is open.
+   A config that cannot be read, an `extends` that cannot be read with no local `include`, or an entry that cannot be parsed counts as `**/*`, so a wrong guess never isolates a whole package: such a config owns every file under it but those with a name in their path that starts with a dot. A file with no config above it is isolated. When the root holds no `tsconfig.json` or `jsconfig.json` at all, every file is isolated by this rule: both engines (tsgo and typescript-language-server) then build one inferred project from the open files and what they import, so a file that uses the name is seen only once it is open.
 
 The rules read only config files of folders found by the tree scan (`tsconfig.json`, `jsconfig.json` and their test configs and linked configs), once per step. On macOS and Windows, config paths match without case, as tsserver does there.
 
@@ -122,8 +122,12 @@ The rules read only config files of folders found by the tree scan (`tsconfig.js
 - **THEN** `refs` lists `scripts/check.mjs`, or names it as `not searched` when the cap cuts it
 
 #### Scenario: Unknown include
-- **WHEN** a package `tsconfig.json` has `extends` and no local `include`
-- **THEN** its files are not isolated by rule 2, and the package is still one group
+- **WHEN** a package `tsconfig.json` has an `extends` that cannot be read and no local `include`
+- **THEN** its files, but those with a dot name in their path, are not isolated by rule 2, and the package is still one group
+
+#### Scenario: File in a dot folder
+- **WHEN** the root `tsconfig.json` has no `include`, and `.storybook/preview.ts` imports and uses the symbol by a relative path
+- **THEN** the file is isolated, `refs` lists it, and `rename` edits it, on tsgo and on ts-ls
 
 #### Scenario: Plain JavaScript with no config
 - **WHEN** the root has a `package.json` and `.js`, `.mjs` and `.jsx` files and no `tsconfig.json` or `jsconfig.json`, and three files import `joinPath` from `src/path.js`
@@ -557,7 +561,7 @@ Before the server opens a file that its nearest `tsconfig.json` or `jsconfig.jso
 - **THEN** `refs` of a property lists the places inside `expect(…).toEqual({…})`
 
 ### Requirement: Note on settings that the server lacks
-When an open file that no loaded config owns imports an existing file through a `paths` key or the `baseUrl` of its test config (else of its nearest config), no installed package has that name, and the file has more mentions of the symbol than the answer has places, the answer of `refs`, `brief`, `impl` and a dry `rename` SHALL have one line: `(the language server did not load <config>, whose `paths` or `baseUrl` are used in <files>; uses there may be missing)`. A real `rename` SHALL then be refused, with nothing written: `rename not started, nothing written: the language server did not load <config>, whose `paths` or `baseUrl` are used in <files>, so uses of "<name>" there may be missed. Use --dry-run for the edits known now and change the rest by hand`. `mv` SHALL do the same, with `move` in the text, when such a file imports the moved file by a path that is not relative and the edit does not change that import. A file that the config of a folder above holds is not such a file: the server loads that config.
+When an open file that no loaded config owns imports an existing file through a `paths` key or the `baseUrl` of its test config (else of its nearest config), no installed package has that name, and the file has more mentions of the symbol than the answer has places, the answer of `refs`, `brief`, `impl` and a dry `rename` SHALL have one line: `(the language server did not load <config>, whose `paths` or `baseUrl` are used in <files>; uses there may be missing)`. A real `rename` SHALL then be refused, with nothing written: `rename not started, nothing written: the language server did not load <config>, whose `paths` or `baseUrl` are used in <files>, so uses of "<name>" there may be missed. Use --dry-run for the edits known now and change the rest by hand`. `mv` SHALL do the same, with `move` in the text, when such a file imports the moved file by a path that is not relative and the edit does not change that import. A file that the config of a folder above holds is not such a file: the server loads that config. An import counts as loaded, with no line and no refusal, when the server resolves it to the file that the config names (a file of the project imports this one, so the server has the settings). It does not count when the server finds nothing or another file, or when a `package.json` above the file may name the module too (a `#` name with `imports`, or the package's own name): that may be the build output.
 
 #### Scenario: Paths of the test config on typescript-language-server
 - **WHEN** `tests/model.test.ts` imports `#app/model`, a key that only `tsconfig.test.json` has, and uses the property
@@ -570,6 +574,14 @@ When an open file that no loaded config owns imports an existing file through a 
 #### Scenario: Test config with a removed option
 - **WHEN** `tsconfig.test.json` sets `baseUrl`, which TypeScript 7 removed, and a real `rename` runs with the default engine
 - **THEN** the call ends on typescript-language-server: all places are written, or, when a test imports through that `baseUrl`, none
+
+#### Scenario: File that the project imports
+- **WHEN** `tools/used.ts` is outside `include`, imports `@/theme` through `paths` of `tsconfig.json`, and a file of the project imports `tools/used.ts`
+- **THEN** a real `rename` and a real `mv` run and edit `tools/used.ts`
+
+#### Scenario: Key that leads to another file
+- **WHEN** `paths` maps `#app/*` to `src/*`, `imports` of `package.json` maps it to `dist/*`, and `tools/used.ts` outside `include` uses the symbol through `#app/theme`
+- **THEN** a real `rename` is refused, with nothing written, and stderr names `tools/used.ts`
 
 #### Scenario: All uses found
 - **WHEN** another test imports the symbol by a relative path and something else through the key
