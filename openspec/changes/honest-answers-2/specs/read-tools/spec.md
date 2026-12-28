@@ -28,16 +28,16 @@
 - **WHEN** `lib/widget.js` has `module.exports = makeWidget`, and `test/w.test.js` has `const mk = require("../lib/widget.js")` and calls `mk`
 - **THEN** `groot refs makeWidget` lists both lines of the test file
 
-#### Scenario: A default use that the server does not return
-- **WHEN** a package was loaded for the module, has `.default` in its text, and the server returns no use there
-- **THEN** the answer has a `not searched:` line for that file
-
 ### Requirement: Implementations through other types
-`impl` SHALL load projects by the rules of "Uses under another name". It SHALL also follow the types it finds: when an interface or class in the answer is implemented or extended in a project that is not loaded, that project SHALL be loaded and its implementations listed.
+`impl` SHALL load projects by the rules of "Uses under another name". It SHALL also follow the types it finds: when an interface or class in the answer is implemented or extended in a project that is not loaded, that project SHALL be loaded and its implementations listed. With an engine that answers for one project at a time, it SHALL ask from a use in every loaded project that uses the type.
 
 #### Scenario: Interface in between
 - **WHEN** `Shape` is in one package, `interface Sub extends Shape` in a second, `class Real implements Sub` in a third that does not name `Shape`, and `groot impl Shape` runs
 - **THEN** both `Sub` and `Real` are listed, on both engines
+
+#### Scenario: Many projects
+- **WHEN** 12 projects each have a class that implements an interface of another project
+- **THEN** `groot impl` lists 12 implementations, on both engines
 
 ### Requirement: Notes for an incomplete answer
 When `refs`, `brief`, `impl`, or a `rename` or `mv` that is not refused, may miss something, the answer SHALL end with a note for each reason, in this order: the `not searched:` lines, the scan limit, unread files, files in a build folder, a failed request, the warming note. With no reason, no note SHALL be printed.
@@ -63,11 +63,15 @@ The notes SHALL be:
 - `(the scan stopped after 50,000 files; uses in the rest may be missing)`
 - `(could not read <paths>; uses there may be missing)`, at most 5 paths, then `+N more`
 - `(<n> files under <folders> name "<name>" and were not searched: groot grep <name> <folders>)`, for unknown files in a build folder
-- `(the language server gave no answer for <what>; the answer may be incomplete)`, where `<what>` is `the definition` or `the main checkout`
+- `(the language server gave no answer for <what>; the answer may be incomplete)`
 
 #### Scenario: Two reasons
 - **WHEN** a file cannot be read and `build/gen.js`, which is in no project config, holds the name
 - **THEN** the answer ends with the note about the unread file, then the one about `build`
+
+#### Scenario: Failed request of impl
+- **WHEN** the references request, or an implementation request in another project, fails during `groot impl`
+- **THEN** the answer ends with the last note, with `the references` or `the implementations in another project`
 
 #### Scenario: Failed worktree request
 - **WHEN** the request for the main checkout's copy fails in a linked worktree

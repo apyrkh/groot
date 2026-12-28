@@ -103,6 +103,17 @@ describe("notes of an incomplete answer", () => {
     );
   });
 
+  test("impl: the references request that leads to other names fails", async () => {
+    const { call } = setup(
+      { referencesErrorIn: "a.fake" },
+      { "a.fake": "one two\n", "p/proj.json": "{}", "p/x.fake": "other\n" },
+    );
+    const res = await call("lsp_definition", { ...AT, kind: "implementation" });
+    expect(res.text.split("\n").at(-1)).toBe(
+      "(the language server gave no answer for the references; the answer may be incomplete)",
+    );
+  });
+
   test("a server that never answers the readiness pull: the answer has no note", async () => {
     const { call } = setup(
       { diag: { mode: "pull" }, pullDelayMs: 600_000 },

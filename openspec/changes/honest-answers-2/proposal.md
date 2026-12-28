@@ -7,6 +7,7 @@ An agent deletes, moves and rewrites code because groot said "no references foun
 ## What Changes
 
 - **Uses under another name are found.** `refs`, `brief` and `impl` follow a default export and a renamed export (`export { a as b }`, `export { default as X }`) into packages that are not loaded. `impl` also follows types in between (`class C implements Sub`, where `Sub extends Shape`).
+- **`mv` finds importers by package name, `paths` key or folder** in projects that are not loaded.
 - **One set of notes for all commands.** `brief` and `impl` print what `refs` prints: projects not searched, the 50,000-file limit, unread files, a request that failed, a server that is still loading. A name lookup on a server that is still loading no longer says flatly "no symbol named".
 - **An engine switch is invisible.** In a repo that mixes TypeScript 6 and 7 configs the command repeats itself once on the other engine. Today it fails on every run.
 - **Code in tracked folders named `build`, `dist` or `coverage` counts as source** when git keeps it and a project config includes it. Build output stays out. Files that are neither get a note when they hold the name.
@@ -27,7 +28,7 @@ None.
 - `read-tools`: uses under another name, implementations through other types, notes for an incomplete answer.
 - `symbol-brief`: the same notes.
 - `rename`: a symbol that is exported under another name; edits in source under a build folder.
-- `file-move`: the same rule for build folders.
+- `file-move`: the same rule for build folders; importers that do not name the file.
 - `workspace-symbol`: which folders are left out.
 - `shell-command`: name lookup that may be incomplete, workspace root, unread files in `grep`.
 - `lsp-lifecycle`: readiness of a pull engine, the tree scan and build folders.

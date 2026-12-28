@@ -93,6 +93,22 @@ for (const engine of ENGINES) {
       expect(out).not.toContain("\n(");
     });
 
+    test("impl in more projects than one answer of the server covers", async () => {
+      const files: Record<string, string> = {
+        "package.json": "{}",
+        "p/base/tsconfig.json": TSCONFIG,
+        "p/base/src/x.ts": "export interface Shape { area(): number }\n",
+      };
+      for (let i = 10; i < 22; i++) {
+        files[`p/u${i}/tsconfig.json`] = TSCONFIG;
+        files[`p/u${i}/src/x.ts`] =
+          `import type { Shape } from "../../base/src/x";\nexport class C${i} implements Shape { area() { return 1; } }\n`;
+      }
+      expect(await answer(shell(engine, files), "impl", "Shape")).toStartWith(
+        "Shape: 12 implementations",
+      );
+    });
+
     test("through a `paths` key, a pattern key and a folder import", async () => {
       const p = shell(engine, PATHS_FILES);
       expect((await refs(p, "kitMain")).places).toEqual([

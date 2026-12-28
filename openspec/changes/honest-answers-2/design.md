@@ -32,7 +32,7 @@ macOS, Node 24.18, 0.14.0 and a scratch prototype (not kept), both engines: `tsg
 - ts-ls found all of these by name already, because its name search loads every project (up to 100). In a plain JS repo it missed `module.exports = makeWidget` with `const mk = require("./widget")`: 3 of 5 uses; tsgo found 1 of 5. The prototype finds 5 on both.
 - The extra step took 2-20 ms when an alias exists (0.5 s on ts-ls when it had to load one more file).
 - Looking for aliases in the places of the answer took about 270 ms for 3,000 files, read one by one. It is not needed when every project is loaded.
-- One gap stays on tsgo: package `d` uses the default export only as `ns.default()` and `(await import("@m/a")).default()`. With `d` loaded, tsgo does not return these 2 uses; ts-ls does. Inside one project tsgo finds them.
+- The probe also showed 2 uses that tsgo did not return: `ns.default()` and `(await import("@m/a")).default()` in package `d`. Found while building: the probe was wrong. Its packages are CommonJS under `nodenext`, where `import()` gives the exports as `.default`, so the second line does not compile. With `"type": "module"` both engines return all forms.
 - `rename` gives the same, complete edit with and without the alias projects, on both engines: a use under another name does not hold the old name, so there is nothing to change there.
 
 **a2. `impl` through a type in between.** `Shape` ← `interface Sub extends Shape` ← `class Real implements Sub`, three packages. Both engines listed only `Sub`. With the names of the found types added to the search, both list `Real` too, in 7-9 ms more.
@@ -56,14 +56,16 @@ macOS, Node 24.18, 0.14.0 and a scratch prototype (not kept), both engines: `tsg
 ## Decisions
 
 1. **Aliases come from the server's own answer, step by step.** For each returned place, a provider hook says under which name the file exports it, or that it is the default export. New names go through the same step that loads projects; then groot asks again, until nothing new comes. No import graph and no resolver in groot. The step is skipped when every project is loaded.
-2. **A default export is searched by its module, not by a name.** A project counts when a file holds, in quotes, the package name of the module, a path that ends in its file name (the folder name for `index`), or a `paths` key of a tsconfig that leads to it. It may load a project too many, never one too few for these forms.
-3. **The gap of tsgo with `.default` gets the line that exists already.** A file that was opened for the module, has `.default` in its text and gives no use is listed as `not searched: <file> — N mentions`.
+2. **A default export is searched by its module, not by a name.** A project counts when a file holds, in quotes, a name that the package gives the module (`main`, `exports`), a `paths` key of a tsconfig that leads to it, a relative path that leads to it, or another path that ends in its file name (the folder name for `index`). It may load a project too many, never one too few for these forms. `mv` uses the same search: an import by package name, by `paths` or by folder does not hold the file name, and such importers in projects that were not loaded were missed on both engines.
+3. **No line for `.default`.** Planned as a `not searched:` line, dropped: the gap was a mistake of the probe (see above), and the note would have been false.
 4. **`rename` does not follow aliases**: it is complete without them (probe a). Tests lock this.
 5. **One value for what is missing, one function that prints it.** The step that loads projects and the name search return the same small record (files not searched, too many, scan limit, unread files, files in skipped folders, failed requests, time still loading). `notes.ts` prints it in a fixed order. This replaces the lists of notes that each command makes by hand, and a new command cannot forget one. A failed `definition` or worktree request is a part of this record, not "none".
 6. **Build folders: source, output or unknown.** `node_modules` and `.git` stay out always. For `dist`, `build` and `coverage` in a git tree:
    - *source*: git keeps the file and the nearest project config includes it. It is like any other file, for reading and for edits.
    - *output*: it lies in the `outDir` or `declarationDir` of a config. It stays out with no note: nothing is missing there.
    - *unknown*: all others (a script in no config, a bundle of another tool). Not searched, and a note counts the files that hold the name.
+
+   Configs are read with what they extend: an `outDir` is often in a base config or in `tsconfig.build.json`.
 
    To search everything that git keeps was the other choice. A repo that commits `dist` would then list two matches for each symbol. A note for everything would add a line to each answer in such a repo.
 7. **"Still loading" is not added for tsgo.** D12 item 3 lists it as a gap, and the first idea was to fix the race of the two timers, so that the note appears. The probe says that the note would be false, and `rename` would refuse complete edits in large repos. A server that does not answer at all ends in the request timeout, which is an error. So the timers stay, the comment and the spec say why, and a test holds it.
@@ -81,9 +83,17 @@ macOS, Node 24.18, 0.14.0 and a scratch prototype (not kept), both engines: `tsg
 - The root rule outside git (10), and a note instead of a guess.
 - Item 3 is two changes; `docs/project-context.md` gets a line for it.
 
+- `mv` prints the root note too: imports in the rest of the project are not updated.
+- `impl` on ts-ls asks from one use in every project, not from the first 8 files: the limit had no note.
+- Files are checked for read permission in each call that looks up a name. Those that were read already are not checked again.
+
 ## Risks / Trade-offs
 
+- [A CommonJS package under `nodenext` that loads one module by `import()` and by `* as` in one file] → tsgo returns no use of that file. A fault of the engine, no note.
+- [A file over 8 MB in a build folder, in no config] → left out with no note: most likely a bundle.
+
 - [A default export under a specifier that names neither the package, the file nor a `paths` key, for example a bundler alias] → not found, no note. Such an alias is unknown to TypeScript too, unless `paths` has it.
+- [`mv` of the entry of a package, or of a file that a `paths` key names] → the imports are updated, `package.json` and `tsconfig.json` are not, and nothing says so.
 - [An `import()` with no `.default`, as in `lazy(() => import("./Button"))`] → no server lists it as a use of the function.
 - [A common alias or file name (`utils`) loads more projects] → slower, and past 100 projects a `not searched` note. Only for symbols that have such an export.
 - [Outside git, two projects side by side with no marker above them] → groot searches one and does not know of the other. There is no fact to print.
