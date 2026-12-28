@@ -1,7 +1,7 @@
 import { dirname, join } from "../../core/paths";
 import type { Runtime } from "../../runtime";
 import { parseJsonc, stringList } from "../config-files";
-import type { ScanView } from "../types";
+import type { ConfigLine, ScanView } from "../types";
 
 /** Entries of a config list and the folder they are relative to. Paths are root-relative. */
 export interface ConfigList {
@@ -22,6 +22,8 @@ export interface ProjectConfig {
   checkJs?: boolean;
   /** Folders the compiler writes to, without one that holds the config itself. */
   outputs: string[];
+  /** Root-relative folder of `baseUrl`, when it is set. */
+  baseUrl?: string;
   /** `compilerOptions.paths`: each key with its targets as root-relative paths. */
   paths: { key: string; target: string }[];
   /** Root-relative paths of the configs it links in `references`. */
@@ -138,7 +140,8 @@ export function configReader(runtime: Runtime, root: string) {
     };
     const paths: ProjectConfig["paths"] = [];
     const map = options.get("paths");
-    const base = place("baseUrl") ?? map?.dir ?? "";
+    const baseUrl = place("baseUrl");
+    const base = baseUrl ?? map?.dir ?? "";
     for (const [key, targets] of Object.entries((map?.value ?? {}) as object))
       for (const t of stringList(targets)) {
         const target = CONFIG_DIR.test(t)
@@ -154,6 +157,7 @@ export function configReader(runtime: Runtime, root: string) {
       outputs: [place("outDir"), place("declarationDir")].filter(
         (o): o is string => o !== undefined && o !== "" && !holds(o, `${dir}/`),
       ),
+      ...(baseUrl === undefined ? {} : { baseUrl }),
       paths,
       refs,
       unclear,
@@ -182,22 +186,108 @@ export const configFiles = (listings: ScanView["listings"]): string[] =>
       .map((f) => (dir === "" ? f : `${dir}/${f}`)),
   );
 
-/** The nearest package.json of a file that has a name, up to the root, with its root-relative folder. */
-export async function packageOf(
+/** See `LanguageProvider.configLines`. */
+export async function tsConfigLines(
+  runtime: Runtime,
+  root: string,
+  scan: ScanView,
+  relPath: string,
+): Promise<ConfigLine[]> {
+  const packages: string[] = [];
+  for (let dir = parentOf(relPath); ; dir = parentOf(dir)) {
+    packages.push(dir === "" ? "package.json" : `${dir}/package.json`);
+    if (dir === "") break;
+  }
+  const configs = configFiles(scan.listings);
+  const bases = new Map<string, string>();
+  for (const c of await configReader(runtime, root)(configs))
+    if (c.baseUrl !== undefined) bases.set(c.path, c.baseUrl);
+  const stem = relPath.replace(/\.[^./]+$/, "");
+  const out: ConfigLine[] = [];
+  for (let i = 0; i < packages.length + configs.length; i += BATCH) {
+    const batch = [...packages, ...configs].slice(i, i + BATCH);
+    const texts = await Promise.all(
+      batch.map((path) => runtime.readFile(join(root, path)).catch(() => "")),
+    );
+    for (const [k, path] of batch.entries()) {
+      const dir = parentOf(path);
+      const from = [dir, bases.get(path) ?? dir];
+      const names = (entry: string) =>
+        from.some((base) => {
+          const to = resolveIn(base, entry.replace(CONFIG_DIR, ""));
+          return to === relPath || to === stem;
+        });
+      for (const [n, text] of (texts[k] as string).split(/\r\n|\r|\n/).entries())
+        if ([...text.matchAll(/"([^"]+)"/g)].some(([, entry = ""]) => names(entry)))
+          out.push({ path, line: n + 1, text });
+    }
+  }
+  return out;
+}
+
+/** One package.json with its root-relative folder. */
+interface Package {
+  dir: string;
+  name?: string;
+  data: Record<string, unknown>;
+}
+
+const DEPENDENCIES = [
+  "dependencies",
+  "devDependencies",
+  "peerDependencies",
+  "optionalDependencies",
+] as const;
+
+/** The names of the packages in the root and of those they depend on. */
+export async function packageNames(
+  runtime: Runtime,
+  root: string,
+  scan: ScanView,
+): Promise<Set<string>> {
+  const out = new Set<string>();
+  const dirs = [...scan.listings].filter(([, l]) => l.files.includes("package.json"));
+  for (let i = 0; i < dirs.length; i += BATCH) {
+    const texts = await Promise.all(
+      dirs
+        .slice(i, i + BATCH)
+        .map(([dir]) => runtime.readFile(join(root, dir, "package.json")).catch(() => "null")),
+    );
+    for (const text of texts) {
+      try {
+        const data = parseJsonc(text) as Record<string, unknown> | null;
+        if (typeof data?.name === "string") out.add(data.name);
+        for (const k of DEPENDENCIES)
+          for (const [name, version] of Object.entries((data?.[k] ?? {}) as object))
+            // `workspace:@m/a@*`, `file:../a`: may be a package of the root under another name.
+            if (typeof version === "string" && !version.includes(":")) out.add(name);
+      } catch {
+        // Not JSON: as if it were not there.
+      }
+    }
+  }
+  return out;
+}
+
+/** The package.json files above a file, up to the first one with a name or to the root. */
+export async function packagesOf(
   runtime: Runtime,
   root: string,
   relPath: string,
-): Promise<{ dir: string; name: string; data: Record<string, unknown> } | undefined> {
+): Promise<Package[]> {
+  const out: Package[] = [];
   for (let file = relPath; file !== "";) {
     file = dirname(file) === "." ? "" : dirname(file);
     const text = await runtime.readFile(join(root, file, "package.json")).catch(() => undefined);
     if (text === undefined) continue;
     try {
       const data = parseJsonc(text) as Record<string, unknown> | null;
-      if (typeof data?.name === "string") return { dir: file, name: data.name, data };
+      if (!data || typeof data !== "object") continue;
+      if (typeof data.name === "string") return [...out, { dir: file, name: data.name, data }];
+      out.push({ dir: file, data });
     } catch {
       // Not JSON: as if it were not there.
     }
   }
-  return undefined;
+  return out;
 }

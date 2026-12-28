@@ -4,6 +4,7 @@ import { MissingFileError } from "../lsp/document-store";
 import { type Clock, systemClock } from "../lsp/readiness";
 import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
 import type {
+  ConfigLine,
   Engine,
   EngineLocation,
   ExtraRequest,
@@ -161,8 +162,14 @@ export interface ToolContext {
     uses: string | Uses,
     before?: number,
   ): Promise<DependentsResult>;
-  /** How other files name the module at an absolute path; undefined when the language cannot say. */
-  moduleUses(handle: ServerHandle, path: string): Promise<ModuleUses | undefined>;
+  /** See `LanguageProvider.moduleUses`; undefined when the language cannot say. */
+  moduleUses(
+    handle: ServerHandle,
+    path: string,
+    asDefault?: boolean,
+  ): Promise<ModuleUses | undefined>;
+  /** See `LanguageProvider.configLines`: for the file at an absolute path. */
+  configLines(handle: ServerHandle, path: string): Promise<ConfigLine[]>;
   /** What an answer about `name` may miss for the files alone: not read, or left out unknown. */
   fileGaps(handle: ServerHandle, name: string): Promise<FileGaps>;
   /** Which files are no source, for reads and for edits. */
@@ -546,13 +553,21 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         writeFiles: (files) => writeAll(deps.runtime, files, opts.beforeWrite),
         openDependents: (handle, uses, before) =>
           openDependents(scanRuntime, handle, uses, signal, load.dependentFiles, before),
-        moduleUses: async ({ provider, root }, path) =>
+        moduleUses: async ({ provider, root }, path, asDefault) =>
           provider.moduleUses?.(
             scanRuntime,
             root,
             await scanSources(scanRuntime, provider, root),
             relative(root, path),
+            asDefault,
           ),
+        configLines: async ({ provider, root }, path) =>
+          (await provider.configLines?.(
+            scanRuntime,
+            root,
+            await scanSources(scanRuntime, provider, root),
+            relative(root, path),
+          )) ?? [],
         fileGaps: ({ provider, root }, name) => fileGaps(scanRuntime, provider, root, name, signal),
         leftOut: async ({ provider, root }) =>
           leftOutRule(

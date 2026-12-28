@@ -32,6 +32,13 @@ export type ExportedAs = { name: string } | "module";
 /** How many strings in the text of `file` (an absolute path) can name one module. */
 export type ModuleUses = (text: string, file: string) => number;
 
+/** One line of a config file (a path relative to the root, a 1-based line). */
+export interface ConfigLine {
+  path: string;
+  line: number;
+  text: string;
+}
+
 /** Provider-owned readiness numbers; the rule itself lives in `lsp/readiness`. */
 export interface ReadinessConfig {
   quietMs: number;
@@ -405,18 +412,29 @@ export interface LanguageProvider {
     scan: ScanView,
   ): Promise<(relPath: string) => BuildFile>;
   /**
-   * Tells how a source text exports the name at a 0-based line and column; undefined there when it
-   * is no export, and undefined alone when the text exports nothing. Another name and a module lead
-   * to uses that do not hold the symbol's own name.
+   * Tells how a source text exports the name at a 0-based line and column: empty there when it is no
+   * export, and undefined alone when the text exports nothing. Another name and a module lead to
+   * uses that do not hold the symbol's own name.
    */
-  exportedAs?(text: string): ((line: number, column: number) => ExportedAs | undefined) | undefined;
-  /** Finds the strings that can name the module at `relPath` (relative to the root) in other files. */
+  exportedAs?(text: string): ((line: number, column: number) => readonly ExportedAs[]) | undefined;
+  /**
+   * Finds the strings that can name the module at `relPath` (relative to the root) in other files.
+   * `asDefault`: also what uses its default export through an object that holds the whole module.
+   */
   moduleUses?(
     runtime: Runtime,
     root: string,
     scan: ScanView & { candidates: readonly string[] },
     relPath: string,
+    asDefault?: boolean,
   ): Promise<ModuleUses>;
+  /** The lines of the project and package files that name the source file at `relPath`: no server edits all of them. */
+  configLines?(
+    runtime: Runtime,
+    root: string,
+    scan: ScanView,
+    relPath: string,
+  ): Promise<ConfigLine[]>;
   /** True when the name after this start of a line declares a type that others can implement. */
   declaresType?(lineStart: string): boolean;
   readonly readiness: ReadinessConfig;

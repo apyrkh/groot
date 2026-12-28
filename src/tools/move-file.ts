@@ -393,6 +393,10 @@ async function planAndWrite(
   const mentions = near
     ? { ...found, lines: found.lines.filter((m) => m.also || near.keep(m)) }
     : found;
+  // First in the list: a package or a project that loses a file fails as a whole.
+  const inConfigs = (await ctx.configLines(handle, from))
+    .map((l) => ({ ...l, path: `${root}/${l.path}` }))
+    .filter((l) => !ranges.get(l.path)?.some((r) => r.start.line === l.line));
   const shown = (paths: readonly string[]) => paths.map((p) => displayPath(base, p));
   if (found.failed.length > 0 && !dryRun)
     return err(filesUnreadRefusal("move", shown(found.failed), stem(from)));
@@ -495,7 +499,7 @@ async function planAndWrite(
       to,
       files: listed,
       applied: !dryRun,
-      mentions,
+      mentions: { ...mentions, lines: [...inConfigs, ...mentions.lines] },
       mentionText: pattern.contains,
       notes,
     }),

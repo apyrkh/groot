@@ -178,13 +178,13 @@ export class UsingProjects {
         const exported = exportedAs(texts[k]?.replace(/^\uFEFF/, "") ?? "");
         if (!exported) continue;
         for (const p of own) {
-          const as = exported(p.line - 1, p.column - 1);
-          if (as === undefined) continue;
-          if (as !== "module") found = this.add(as.name) || found;
-          else if (!this.modules.has(path)) {
-            const uses = await ctx.moduleUses(handle, path);
-            if (uses) this.modules.set(path, uses);
-            found = uses !== undefined || found;
+          for (const as of exported(p.line - 1, p.column - 1)) {
+            if (as !== "module") found = this.add(as.name) || found;
+            else if (!this.modules.has(path)) {
+              const uses = await ctx.moduleUses(handle, path, true);
+              if (uses) this.modules.set(path, uses);
+              found = uses !== undefined || found;
+            }
           }
         }
       }

@@ -1,5 +1,5 @@
 import { q } from "../core/notes";
-import { dirname, fromCwd, isInside, join, resolve } from "../core/paths";
+import { fromCwd, resolve } from "../core/paths";
 import { hasLongLine, LONG_LINE_CHARS } from "../core/text-files";
 import type { RunOptions, ToolCore, ToolResult } from "../core/tool-core";
 import { mainCheckout } from "../core/worktree";
@@ -55,6 +55,7 @@ import {
   unknownFlag,
 } from "./format";
 import { type GrepFiles, grepCommand } from "./grep";
+import { findRoot } from "./workspace-root";
 
 export { HELP } from "./format";
 
@@ -324,40 +325,6 @@ function parseArgv(argv: readonly string[]): Parsed | string {
   return { positional, flags, shorts };
 }
 
-const WORKSPACE_FILE = "pnpm-workspace.yaml";
-const PROJECT_FILES = ["package.json", "tsconfig.json", "jsconfig.json"];
-
-/** True when a package.json text names workspaces (npm, yarn, bun). */
-function hasWorkspaces(text: string | undefined): boolean {
-  if (!text?.includes('"workspaces"')) return false;
-  try {
-    return Boolean((JSON.parse(text) as { workspaces?: unknown } | null)?.workspaces);
-  } catch {
-    return false;
-  }
-}
-
-/**
- * The workspace root: the nearest folder with `.git` from `cwd` up, else the nearest one with a
- * workspace file, else `cwd`. In the last case `project` is the nearest folder above with a project
- * file: the root is then only a part of that project.
- */
-async function findRoot(deps: ShellDeps): Promise<{ root: string; project?: string }> {
-  const above = (dir: string) => (dirname(dir) === dir ? undefined : dirname(dir));
-  for (let dir: string | undefined = deps.cwd; dir !== undefined; dir = above(dir))
-    if (await deps.exists(join(dir, ".git"))) return { root: dir };
-  let project: string | undefined;
-  for (let dir: string | undefined = deps.cwd; dir !== undefined; dir = above(dir)) {
-    // The home folder and those above it: a stray package.json is common there.
-    if (dirname(dir) === dir || (deps.home !== undefined && isInside(deps.home, dir))) break;
-    if (await deps.exists(join(dir, WORKSPACE_FILE))) return { root: dir };
-    if (hasWorkspaces(await deps.readText(join(dir, "package.json")))) return { root: dir };
-    if (dir === deps.cwd || project !== undefined) continue;
-    for (const f of PROJECT_FILES) if (await deps.exists(join(dir, f))) project = dir;
-  }
-  return { root: deps.cwd, ...(project === undefined ? {} : { project }) };
-}
-
 const lastSegment = (name: string) => name.slice(name.lastIndexOf(".") + 1);
 
 /** True when a symbol entry is exactly `name` (`Class.method` input matches the full name). */
@@ -566,6 +533,12 @@ function wordMatches(
 async function resolveInFile(r: Resolver, file: string, typed: string): Promise<Resolved> {
   const named = await symbolsNamed(r);
   if (!("entries" in named)) return { out: named };
+  // The server still loads: it cannot tell what a word match is either.
+  if (named.warmingMs !== undefined) {
+    const declared = onePerSymbol(named.entries.filter((e) => e.file === file));
+    if (declared.length > 0) return { out: list(r, declared, true) };
+    return { out: fail(noSymbolYet(r.name, lastSegment(r.name), named.warmingMs)) };
+  }
   // A cut search may have dropped a declaration of this file: then only the file itself is trusted.
   if (!named.cut) {
     const declared = onePerSymbol(named.entries.filter((e) => e.file === file));

@@ -70,6 +70,16 @@ const NO_SUPPORT: Record<DefinitionKind, string | undefined> = {
 const byPlace = (a: Place, b: Place) =>
   a.path === b.path ? a.line - b.line || a.column - b.column : a.path < b.path ? -1 : 1;
 
+/** Requests sent at once: each one has its own time limit, also while it waits for the others. */
+const REQUEST_BATCH = 16;
+
+async function inBatches<T, R>(items: readonly T[], ask: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += REQUEST_BATCH)
+    out.push(...(await Promise.all(items.slice(i, i + REQUEST_BATCH).map(ask))));
+  return out;
+}
+
 const byUse = (a: LspLocation, b: LspLocation) =>
   a.uri === b.uri
     ? a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character
@@ -110,7 +120,7 @@ async function implementations(
     for (let load = true; load;) {
       load = false;
       if (!projects.more && !fromSites) break;
-      const uses = await Promise.all(types.map(usesOf));
+      const uses = await inBatches(types, usesOf);
       const all = uses.flat().map((l) => toPlace(ctx, l));
       if (projects.more && (await projects.follow(all))) load = await projects.load();
       opened ||= load;
@@ -120,9 +130,15 @@ async function implementations(
         const home = projectOf(ctx.fromFileUri(textDocument.uri));
         // In no stable order: the same places are asked from on every call.
         for (const { uri, range } of (uses[i] ?? []).sort(byUse)) {
-          const project = projectOf(ctx.fromFileUri(uri));
+          const path = ctx.fromFileUri(uri);
+          const project = projectOf(path);
           const key = `${textDocument.uri}:${position.line}:${position.character}→${project}`;
           if (project === home || sites.has(key)) continue;
+          // The server answers only for a file that is open.
+          if (!handle.isOpen(path)) {
+            // Gone since: the request at this place fails then, and the answer says so.
+            await handle.open(path).catch(() => {});
+          }
           sites.set(key, { textDocument: { uri }, position: range.start });
           news = true;
         }
@@ -192,13 +208,13 @@ export const definitionTool: ToolSpec = {
     const ask = async () => {
       const lists = await Promise.all([
         askAt(found.params),
-        ...[...sites.values()].map((p) =>
+        inBatches([...sites.values()], (p) =>
           askAt(p).catch((e: unknown) => {
             softError(ctx, e);
             lost.add("the implementations in another project");
             return [];
           }),
-        ),
+        ).then((found) => found.flat()),
       ]);
       const seen = new Set<string>();
       const places = lists.flat().filter((p) => {

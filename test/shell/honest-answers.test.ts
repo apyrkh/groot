@@ -132,6 +132,89 @@ for (const engine of ENGINES) {
       ]);
     });
 
+    test("CommonJS through the folder of the package, with two exports at once", async () => {
+      const p = shell(engine, {
+        "package.json": '{"name":"plain","main":"lib/app.js"}\n',
+        "lib/app.js": "function createApp() {}\nexports = module.exports = createApp;\n",
+        "test/app.js": 'const make = require("..");\nmake();\n',
+      });
+      expect((await refs(p, "createApp")).places).toEqual([
+        "lib/app.js:2",
+        "test/app.js:1",
+        "test/app.js:2",
+      ]);
+    });
+
+    test("a default export through a key of `imports` and through a namespace", async () => {
+      const p = shell(engine, {
+        "package.json":
+          '{"name":"r","type":"module","imports":{"#db":"./src/database/client.ts"}}\n',
+        "src/tsconfig.json": TSCONFIG,
+        "src/database/client.ts": "export default function connect() { return 1; }\n",
+        "src/index.ts": 'export * as db from "./database/client";\n',
+        "test/tsconfig.json": TSCONFIG,
+        "test/src/a.ts": 'import open from "#db";\nexport const t = open();\n',
+        "app/tsconfig.json": TSCONFIG,
+        "app/src/a.ts":
+          'import { db as d } from "../../src/index";\nexport const c = d.default();\n',
+        "web/tsconfig.json": TSCONFIG,
+        "web/src/a.ts": 'export { db as store } from "../../src/index";\n',
+        "web2/tsconfig.json": TSCONFIG,
+        "web2/src/a.ts":
+          'import { store } from "../../web/src/a";\nexport const w = store.default();\n',
+      });
+      expect((await refs(p, "connect")).places).toEqual([
+        "app/src/a.ts:2",
+        "test/src/a.ts:1",
+        "test/src/a.ts:2",
+        "web2/src/a.ts:2",
+      ]);
+    });
+
+    test("impl asks from a use in a file that was not open", async () => {
+      const p = shell(engine, {
+        "package.json": "{}",
+        "a/tsconfig.json": TSCONFIG,
+        "a/src/x.ts": "export class Base {}\n",
+        "b/tsconfig.json": TSCONFIG,
+        // The first file in the project that names it; the implementation is in the second.
+        "b/src/a.ts": "// Base\nexport const n = 1;\n",
+        "b/src/z.ts": 'import { Base } from "../../a/src/x";\nexport class Sub extends Base {}\n',
+      });
+      expect(await answer(p, "impl", "Base")).toContain("b/src/z.ts:2");
+    });
+
+    test("mv lists the lines of package.json and the project configs that name the file", async () => {
+      const files = {
+        "package.json": '{"private":true,"bin":{"x":"./packages/a/src/cli.ts"}}\n',
+        "packages/a/package.json":
+          '{\n  "name": "a",\n  "main": "./src/cli.ts",\n  "types": "src/cli",\n  "module": "./dist/cli.js"\n}\n',
+        "packages/a/tsconfig.json": TSCONFIG,
+        "packages/a/src/cli.ts": "export const one = 1;\n",
+        "packages/a/src/other.ts": 'import { one } from "./cli";\nexport const s = one;\n',
+        "packages/b/tsconfig.json":
+          '{\n  "compilerOptions": { "strict": true,\n    "paths": { "@a": ["../a/src/cli.ts"] }\n  },\n  "files": ["../a/src/cli.ts"]\n}\n',
+      };
+      const p = shell(engine, files);
+      const dry = await answer(
+        p,
+        "mv",
+        "packages/a/src/cli.ts",
+        "packages/a/src/main.ts",
+        "--dry-run",
+      );
+      const out = await answer(p, "mv", "packages/a/src/cli.ts", "packages/a/src/main.ts");
+      const list = out.slice(out.indexOf("text mentions"));
+      // Only the import differs: it is shown as it is in the file.
+      expect(dry.slice(dry.indexOf("text mentions")).split("\n").slice(0, 6)).toEqual(
+        list.split("\n").slice(0, 6),
+      );
+      golden("mv-configs", list);
+      expect(readFileSync(p.path("packages/a/package.json"), "utf8")).toBe(
+        files["packages/a/package.json"],
+      );
+    });
+
     test("rename keeps the other name and leaves its uses alone", async () => {
       const p = shell(engine, ALIAS_FILES, { links: ALIAS_LINKS });
       const outs: string[] = [];
@@ -267,6 +350,21 @@ for (const engine of ENGINES) {
         expect(grep).not.toContain("left out");
       });
 
+    test("a component file of a source folder is counted, one of the output is not", async () => {
+      const p = shell(
+        engine,
+        {
+          ...files({ compilerOptions, include: ["src"] }),
+          "packages/build/src/App.vue": "<script>base()</script>\n",
+          "dist/App.vue": "<script>base()</script>\n",
+        },
+        { git: "init" },
+      );
+      const note = "(also 1 text mention in 1 .vue file, not checked";
+      expect(await answer(p, "refs", "base")).toContain(`${note})`);
+      expect(await answer(p, "rename", "base", "root")).toContain(`${note}, not renamed)`);
+    });
+
     test("without git they are left out by name", async () => {
       const p = shell(engine, files({ compilerOptions, include: ["src"] }));
       expect((await p.sh("def", "makePlan")).code).toBe(1);
@@ -355,6 +453,20 @@ describe("the root outside git", () => {
     const { "home/r/package.json": _, ...rest } = WORKSPACE;
     const q = outside({ ...rest, "home/r/pnpm-workspace.yaml": "packages: []\n" });
     expect((await at(q, "home/r/packages/a", "refs", "shared")).stdout).toBe(out.stdout);
+  });
+
+  test("not the folder of a workspace that leaves the package out", async () => {
+    const p = outside({
+      "home/r/package.json": '{"workspaces":{"packages":["packages/*","!packages/no"]}}\n',
+      "home/r/packages/a/x.ts": "export const shared = 1;\n",
+      "home/r/old/mine/package.json": '{"name":"mine"}\n',
+      "home/r/old/mine/src/a.ts": "export const shared = 1;\n",
+      "home/r/scripts/b.ts": "export const other = 1;\n",
+    });
+    const mine = await at(p, "home/r/old/mine", "refs", "shared");
+    expect(mine.stdout).toBe("no references found for shared at 1:14\n");
+    // A folder with no package.json of its own belongs to the root package.
+    expect((await at(p, "home/r/scripts", "def", "shared")).stdout).toContain("packages/a/x.ts");
   });
 
   test("a git repository first", async () => {

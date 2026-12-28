@@ -9,14 +9,15 @@ import { createTsProvider } from "../../src/providers/ts";
 import { tsExportedAs, tsModuleUses } from "../../src/providers/ts/other-names";
 import { detectRuntime } from "../../src/runtime";
 
-/** `|` marks the place of the name. */
+/** `|` marks the place of the name; one export comes without its list. */
 function exportedAs(marked: string) {
   const offset = marked.indexOf("|");
   const before = marked.slice(0, offset).split("\n");
-  return tsExportedAs(marked.replace("|", ""))?.(
+  const all = tsExportedAs(marked.replace("|", ""))?.(
     before.length - 1,
     (before.at(-1) as string).length,
   );
+  return all === undefined || all.length > 1 ? all : all[0];
 }
 
 describe("what a file exports a name as", () => {
@@ -53,6 +54,11 @@ describe("what a file exports a name as", () => {
     "export { |default } from './x';",
     "module.exports = |a;",
     "module.exports = class |A {};",
+    "exports.default = |a;",
+    "module.exports.default = |a;",
+    "exports.|default = a;",
+    "module.exports = exports = |a;",
+    "exports = module.exports = function |a() {};",
     "export = |a;",
   ])
     test(`${JSON.stringify(text)}: the module`, () => {
@@ -70,10 +76,18 @@ describe("what a file exports a name as", () => {
     "export function f() { return { |a }; }",
     "module.exports = { run: |a };",
     "my.exports.x = |a;",
+    "exports.x = |a.b;",
+    "exports = |a;",
   ])
     test(`${JSON.stringify(text)}: no export`, () => {
       expect(exportedAs(text)).toBeUndefined();
     });
+});
+
+test("an assignment to several exports has all of them", () => {
+  const names = [{ name: "b" }, { name: "a" }];
+  expect(exportedAs("exports.a = exports.b = |c;")).toEqual(names);
+  expect(exportedAs("module.exports = exports.b =\n  |c;")).toEqual([{ name: "b" }, "module"]);
 });
 
 const runtime = detectRuntime();
@@ -173,6 +187,52 @@ describe("the strings that can name a module", () => {
     expect(await bundle("src/kit.ts", "a.ts", ["@m/a"])).toEqual(["@m/a"]);
     const none = await modules({ "index.ts": "", "package.json": { name: "@m/a" } });
     expect(await none("index.ts", "a.ts", ["@m/a"])).toEqual(["@m/a"]);
+  });
+
+  test("not by a path into another package, nor by the bare file name", async () => {
+    const files = {
+      "a/package.json": { name: "@m/a", dependencies: { lib: "^1.0.0", al: "workspace:@m/a@*" } },
+      "a/src/utils.ts": "",
+      "b/package.json": { name: "@m/b" },
+    };
+    const ask = ["@m/b/utils", "lib/utils", "utils", "@m/a/utils", "al/utils", "@/utils"];
+    const named = await modules(files);
+    expect(await named("a/src/utils.ts", "b/x.ts", ask)).toEqual([
+      "@m/a/utils",
+      "al/utils",
+      "@/utils",
+    ]);
+    const based = await modules({
+      ...files,
+      "a/tsconfig.json": { compilerOptions: { baseUrl: "src" } },
+    });
+    expect(await based("a/src/utils.ts", "a/x.ts", ["utils", "src/utils"])).toEqual([
+      "utils",
+      "src/utils",
+    ]);
+  });
+
+  test("by the folder of a package, and by a key of `imports`", async () => {
+    const named = await modules({
+      "package.json": {
+        main: "lib/widget.js",
+        imports: { "#db": { default: "./src/client.ts" }, "#in/*": "./src/*.ts" },
+      },
+      "lib/widget.js": "",
+      "src/client.ts": "",
+      "packages/b/package.json": { name: "b", main: "./src/b.js" },
+      "packages/b/src/b.js": "",
+    });
+    const up = ["..", "../", ".", "../lib", "../.."];
+    expect(await named("lib/widget.js", "test/w.js", up)).toEqual(["..", "../"]);
+    expect(await named("packages/b/src/b.js", "packages/c/x.js", ["../b", "../c", "b"])).toEqual([
+      "../b",
+      "b",
+    ]);
+    expect(await named("src/client.ts", "a.ts", ["#db", "#in/client", "#x"])).toEqual([
+      "#db",
+      "#in/client",
+    ]);
   });
 
   test("by a `paths` key, also of an extended config", async () => {

@@ -161,6 +161,15 @@ describe("a name lookup while the server is loading", () => {
     });
   });
 
+  test("a name in a file: its match is listed, and none is not 'no declaration'", async () => {
+    const found = await start(["foo"])("rename", "foo", "bar", "a.fake");
+    expect(found).toMatchObject({ code: 2, stderr: "" });
+    expect(found.stdout).toStartWith('at least 1 match for "foo"; the search was cut');
+    const none = await start(["other"])("rename", "foo", "bar", "a.fake");
+    expect(none).toMatchObject({ code: 1, stdout: "" });
+    expect(none.stderr).toStartWith('no symbol named "foo" yet: the language server was still');
+  });
+
   test("one match is listed, and no command runs from it", async () => {
     const sh = start(["foo"]);
     for (const argv of [

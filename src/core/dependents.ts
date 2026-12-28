@@ -67,7 +67,7 @@ export interface TreeScan {
   listings: ReadonlyMap<string, DirListing>;
   /** The files of `candidates` in a build folder (see `LanguageProvider.buildDirs`). */
   buildSources: ReadonlySet<string>;
-  /** Claimed files in a build folder that are no source and no known output, with that folder. */
+  /** Claimed and `extra` files in a build folder that are no source and no known output, with that folder. */
   unknown: readonly { path: string; dir: string }[];
   /**
    * Relative paths of the other kept files (not claimed by the provider), in walk order; empty
@@ -206,8 +206,8 @@ async function walkTree(
   const candidates: string[] = []; // relative paths of files with the right extension
   const others: string[] = [];
   const extra: string[] = [];
-  /** Claimed files under a build folder: not candidates before the provider says what they are. */
-  const built: string[] = [];
+  /** Files under a build folder: not listed before the provider says what they are. */
+  const built: { path: string; claimed: boolean }[] = [];
   const unread: string[] = [];
   const extraExts = new Set(opts.extensions ?? []);
   let walked = 0;
@@ -238,11 +238,11 @@ async function walkTree(
           } else if (e.isFile && keepFile(rel, path)) {
             if (markers.has(e.name)) projectDirs.add(rel);
             const claimed = provider.languageIdFor(e.name) !== undefined;
+            const isExtra = !claimed && extraExts.size > 0 && extraExts.has(extname(e.name));
             if (buildDirOf(path) !== undefined) {
-              if (claimed) built.push(path);
+              if (claimed || isExtra) built.push({ path, claimed });
               continue;
             }
-            const isExtra = !claimed && extraExts.size > 0 && extraExts.has(extname(e.name));
             if (claimed || opts.others || isExtra) {
               if (++walked > MAX_WALKED_FILES) {
                 walkCapped = true;
@@ -272,10 +272,12 @@ async function walkTree(
   const unknown: { path: string; dir: string }[] = [];
   if (built.length > 0) {
     const kind = await provider.buildFiles?.(runtime, root, { projectDirs, listings });
-    for (const path of built) {
+    for (const { path, claimed } of built) {
       const what = kind?.(path) ?? "unknown";
-      if (what === "source") buildSources.add(path);
-      else if (what === "unknown") unknown.push({ path, dir: buildDirOf(path) as string });
+      if (what === "source") {
+        if (claimed) buildSources.add(path);
+        else extra.push(path);
+      } else if (what === "unknown") unknown.push({ path, dir: buildDirOf(path) as string });
     }
     candidates.push(...buildSources);
   }
@@ -449,9 +451,11 @@ export async function openDependents(
   const ordered = [...all.filter((p) => !solo(p.rel)), ...all.filter((p) => solo(p.rel))];
   // Kept files, new picks and the call's own files must fit the open-file limit together:
   // a new open past it would close the oldest documents, the call's target among them.
-  const room = Math.max(0, handle.maxDocs - OPEN_MARGIN - keep.length);
-  const cap = everyFileIsolated(candidates, solo) ? room : maxFiles;
-  const chosen = ordered.slice(0, Math.max(0, Math.min(cap, room) - before));
+  // Of the files of earlier steps, `keep` holds the isolated ones already.
+  const projectFiles = Math.min(before, handle.openPaths().length - openSolo.length);
+  const room = Math.max(0, handle.maxDocs - OPEN_MARGIN - keep.length - projectFiles);
+  const cap = everyFileIsolated(candidates, solo) ? room : maxFiles - before;
+  const chosen = ordered.slice(0, Math.max(0, Math.min(cap, room)));
   const tooMany = keep.length + all.length + OPEN_MARGIN > handle.maxDocs;
 
   const gone = new Set<string>();

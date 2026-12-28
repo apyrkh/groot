@@ -8,6 +8,7 @@ import { tsRelativePaths } from "./module-paths";
 import { tsExportedAs, tsModuleUses } from "./other-names";
 import { tsImportLine, tsInterfaceHead, tsOutlineLabel, tsOutlineLocal } from "./outline";
 import { tsBuildFiles, unownedTsFiles } from "./owners";
+import { tsConfigLines } from "./project-configs";
 import { tsSignatureLines } from "./signature";
 import { tsOutlineTestCalls, tsTestCallback } from "./test-calls";
 import { isolatedTsDirs } from "./test-configs";
@@ -119,6 +120,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     buildFiles: tsBuildFiles,
     exportedAs: tsExportedAs,
     moduleUses: tsModuleUses,
+    configLines: tsConfigLines,
     declaresType: (lineStart) => /(?:^|\s)(?:class|interface)\s+$/.test(lineStart),
     readiness: { quietMs: 500, capMs: 15_000 },
     languageIdFor: (path) => LANGUAGE_IDS[extensionOf(path)],
