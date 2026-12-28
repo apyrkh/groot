@@ -14,7 +14,7 @@
 - **THEN** `groot refs deep` lists the uses in `b`
 
 ### Requirement: Uses of a default export
-`refs` SHALL also find the uses of a default export (`export default`, `export { a as default }`, `export { default as X }`, and in JavaScript `module.exports =`), whatever the local name is. Projects SHALL be loaded when one of their files names the module: by the package name, by a path (also the folder of a package, as in `require("..")`), by a key of `imports` in its `package.json`, or by a `paths` key or the `baseUrl` of a tsconfig. A path that starts with the name of another package SHALL NOT count. When a file exports the whole module as one object (`export * as ns`), projects that read a member `default` SHALL be loaded too.
+`refs` SHALL also find the uses of a default export (`export default`, `export { a as default }`, `export { default as X }`, and in JavaScript `module.exports =`), whatever the local name is. Projects SHALL be loaded when one of their files names the module (see "Names of a module"). When a file exports the whole module as one object (`export * as ns`), projects that read a member `default` SHALL be loaded too.
 
 #### Scenario: Default import in another package
 - **WHEN** package `a` has `export default function makeWidget`, package `b` has `import build from "@m/a"` and calls `build(1)`, and `groot refs makeWidget` runs
@@ -31,6 +31,13 @@
 #### Scenario: Default export through a namespace
 - **WHEN** `a` has `export * as db from "./client"`, `b` has `export { db as store }` from `a`, and `c` calls `store.default()`
 - **THEN** `groot refs` of the default export of `client.ts` lists the call in `c`
+
+### Requirement: Names of a module
+A string SHALL name a module when it is its package name or subpath, a path that leads to it (also the folder of a package, as in `require("..")`), a key of `imports` in its `package.json`, or a path by `paths` or `baseUrl` of a tsconfig. Any other path that ends in the file name SHALL count too, unless it starts with the name of another package.
+
+#### Scenario: Key of imports
+- **WHEN** `package.json` maps `#db` to `./src/client.ts` in `imports`, and a test project that is not loaded has `import open from "#db"`
+- **THEN** `groot refs` of the default export of `client.ts` lists that import
 
 #### Scenario: Same file name in many packages
 - **WHEN** 200 packages import `@m/p7/utils`, and `groot refs` asks for the default export of `utils.ts` in `@m/p3`

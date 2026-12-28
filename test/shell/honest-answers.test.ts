@@ -85,6 +85,24 @@ for (const engine of ENGINES) {
       expect(await answer(p, "brief", "makeWidget")).toContain("8 refs in 3 files");
     });
 
+    test("refs --tests finds tests that use another name, with the notes of refs", async () => {
+      const p = shell(
+        engine,
+        {
+          ...ALIAS_FILES,
+          "packages/c/src/index.test.ts":
+            'import build from "@m/a";\ntest("builds", () => {\n  build(1);\n});\n',
+          "build/gen.js": "makeWidget();\n",
+        },
+        { links: ALIAS_LINKS, git: "init" },
+      );
+      const out = await answer(p, "refs", "makeWidget", "--tests");
+      expect(out).toContain("builds");
+      expect(out).toEndWith(
+        '(1 file under build names "makeWidget" and was not searched: groot grep makeWidget build)\n',
+      );
+    });
+
     test("impl goes on from the types it finds", async () => {
       const p = shell(engine, ALIAS_FILES, { links: ALIAS_LINKS });
       const out = await answer(p, "impl", "Shape");

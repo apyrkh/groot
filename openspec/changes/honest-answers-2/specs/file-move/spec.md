@@ -10,7 +10,7 @@
 - **THEN** the import becomes `../lib/base`
 
 ### Requirement: Importers that do not name the file
-`mv` SHALL load the projects whose files name the moved module in any way of read-tools "Uses of a default export": by its package name or a subpath of `exports`, by a `paths` key of a tsconfig, or by its folder for an index file. A project that is found and cannot be loaded SHALL refuse the move, as one that names the file does.
+`mv` SHALL load the projects whose files name the moved module in any way of read-tools "Names of a module": by its package name or a subpath of `exports`, by a `paths` key of a tsconfig, or by its folder for an index file. A project that is found and cannot be loaded SHALL refuse the move, as one that names the file does.
 
 #### Scenario: Import by a paths key
 - **WHEN** a tsconfig maps `@org/kit` to `libs/ui/src/index.ts`, an app that is not loaded imports `@org/kit`, and `groot mv` renames that file
