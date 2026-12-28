@@ -162,11 +162,7 @@ stdout SHALL carry the answer only. An error SHALL go to stderr, as every line o
 ## ADDED Requirements
 
 ### Requirement: Uses in tests
-`groot refs <name> --tests` SHALL list only the direct uses in test files, and in test calls of other files, under their file. Each test that uses the name SHALL be one line, `  <a>-<b>  <title>` with the range of the test call, also with several uses in it. A hook SHALL name the group around it. `test.step` counts as its test.
-
-Uses in a test file outside every test, also right in a `describe`, SHALL be one line `  outside every test: ` with their positions after the enclosing function, as in `refs`. Imports SHALL NOT count as uses; a file that only imports the name SHALL say `  only imports it`.
-
-The header SHALL be `<name>: <n> uses in <m> test files`. Without a use in a test it SHALL say `<name>: no test uses it directly`. A last line SHALL say that only direct uses are listed. Several names, places, `--limit`, `--offset` (in uses) and the notes about files not searched SHALL work as in `refs`. `--snippets` and `--declaration` with `--tests` SHALL be a usage error. Without `--tests` the answer of `refs` SHALL NOT change.
+`groot refs <name> --tests` SHALL list only the direct uses in test files, and in test calls of other files, under their file. Each test with a use SHALL be one line, `  <a>-<b>  <title>`, with the range of its call. A hook SHALL name the group around it. `test.step` counts as its test. A last line SHALL say that only direct uses are listed. Without `--tests` the answer of `refs` SHALL NOT change.
 
 #### Scenario: Tests of a function
 - **WHEN** `groot refs add --tests` runs, `test("adds twice")` on lines 5-8 uses `add` two times, and a helper `make` of the same file uses it on line 12
@@ -176,13 +172,27 @@ The header SHALL be `<name>: <n> uses in <m> test files`. Without a use in a tes
 - **WHEN** the use is in `beforeEach(…)` on lines 4-6 inside `describe("cart")`
 - **THEN** the line is `  4-6  beforeEach() in describe("cart")`
 
-#### Scenario: No test
-- **WHEN** the name has 4 references and none is in a test file
-- **THEN** the answer is `<name>: no test uses it directly (4 refs outside tests)` and the line about direct uses, with exit code 0
-
 #### Scenario: Suite in a file of another name
 - **WHEN** `src/contract.ts` is no test file, and holds a use inside `it("keeps order", …)` and one in an exported function
 - **THEN** only the first is listed, under `src/contract.ts`
+
+### Requirement: Uses outside every test
+With `--tests`, the uses in a test file outside every test, also right in a `describe`, SHALL be one line `  outside every test: ` with their positions after the enclosing function, as in `refs`. Imports SHALL NOT count as uses; the test files that only import the name SHALL be one line `only imported in <file>, …`, at most 5 named.
+
+#### Scenario: A helper of the tests
+- **WHEN** a function `make` right in a `describe` uses the name on line 12
+- **THEN** the line is `  outside every test: make 12:10`
+
+#### Scenario: Only an import
+- **WHEN** a test file imports the name and does not use it
+- **THEN** the answer has the line `only imported in <file>`, and the file does not count in the header
+
+### Requirement: Header and pages of uses in tests
+With `--tests` the header SHALL be `<name>: <n> uses in <m> test files`, or start with `<name>: no test uses it directly` when no test has a use. Several names, places, `--limit`, `--offset` (in uses) and the notes about files not searched SHALL work as in `refs`. `--snippets` or `--declaration` with `--tests` SHALL be a usage error.
+
+#### Scenario: No test
+- **WHEN** the name has 4 references and none is in a test file
+- **THEN** the answer is `<name>: no test uses it directly (4 refs in all)` and the line about direct uses, with exit code 0
 
 #### Scenario: Pages
 - **WHEN** there are more uses than `--limit`

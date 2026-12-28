@@ -46,5 +46,5 @@ See proposal.md for the why. Until now a test entry came from the server's symbo
 ## Risks / Trade-offs
 
 - [A wrapper of a runner that the file declares, called with a named function, `test("x", check)`] → no entry. Counting it would list calls of data helpers.
-- [1,000 tests in one `describe`: the server needs about 25 ms for the ranges] → accepted; a usual test file costs 1 ms more.
+- [1,000 tests in one `describe`: the ranges cost about 40 ms on tsgo and 140 ms on typescript-language-server] → accepted; a usual test file costs a few ms more.
 - [The server gives no ranges] → the tests with a callback in place are listed by the server's name, and the note names the lines.

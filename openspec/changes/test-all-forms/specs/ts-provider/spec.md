@@ -3,9 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Test calls in the outline
-Every call of a test runner with a title SHALL be a test entry, whatever its callback: written in place, wrapped (`test("x", wrap(() => {…}))`), named (`test("x", check)`) or missing (`it.todo("x")`), with options before or after it. The callee is `describe`, `it`, `test`, `suite`, `context` or `bench`, with any of `.only`, `.skip`, `.todo`, `.concurrent`, `.sequential`, `.fails`, `.fixme`, `.serial`, `.describe`, `.step`. A call of `beforeAll`, `beforeEach`, `afterAll` or `afterEach` with an argument SHALL be one too.
-
-The range SHALL be the whole call, as the language server gives it. The name SHALL come from the source: `<callee>(<title>)` on one line, the title cut at 300 characters with `…`, and `<callee>()` for a hook. A wrapper, an options object or a callback SHALL NOT be an entry. Both engines SHALL give the same entries.
+Every call with a title of `describe`, `it`, `test`, `suite`, `context` or `bench`, with any of `.only`, `.skip`, `.todo`, `.concurrent`, `.sequential`, `.fails`, `.fixme`, `.serial`, `.describe`, `.step`, SHALL be a test entry, whatever its callback: written in place, wrapped, named or missing, with options before or after it. So SHALL a call of `beforeAll`, `beforeEach`, `afterAll` or `afterEach` with an argument. A wrapper, options or a callback SHALL NOT be an entry. Both engines SHALL agree.
 
 #### Scenario: Forms of test calls
 - **WHEN** a test file holds `describe`, `it`, `it.skip`, `test.only`, `test.describe`, `beforeEach` and a nested `describe` with a `function () {}` callback
@@ -44,6 +42,13 @@ When the server gives no ranges for a possible test call, the outline SHALL end 
 
 ## ADDED Requirements
 
+### Requirement: Range and name of a test call
+The range of a test entry SHALL be the whole call, as the language server gives it. Its name SHALL come from the source, on one line: `<callee>(<title>)`, the title cut at 300 characters with `…`, and `<callee>()` for a hook.
+
+#### Scenario: Range of the call
+- **WHEN** a test has its title and its callback on lines of their own
+- **THEN** the range starts at the line of `test(` and ends at the line of its `)`
+
 ### Requirement: Calls that are no test
 A call SHALL NOT be a test entry when it is a member of another value (`regex.test("x")`), has another method after the runner's name (`test.use(…)`, `test.extend(…)`, `describe.configure(…)`), has no title (`test(() => {})`), or gives a reason in place of a body (`test.skip(isMobile, "reason")`).
 
@@ -56,7 +61,7 @@ A call SHALL NOT be a test entry when it is a member of another value (`regex.te
 - **THEN** there is no entry
 
 ### Requirement: Own names that look like a test runner
-A name that the file declares itself or takes as a parameter (`const context = (id) => …`, `(it) => it("x")`) is no test runner: its calls SHALL be entries only with a literal title and a function written in the call. The same holds outside test files for a name imported from a module that is no known runner. A name that is `<base>.extend(…)` is a runner.
+A name that the file declares or takes as a parameter (`const context = (id) => …`, `(it) => it("x")`) is no test runner: its calls SHALL be entries only with a literal title and a function written in the call. The same holds outside test files for a name from a module that is no known runner. `<base>.extend(…)` makes a runner.
 
 #### Scenario: Helper with a runner's name
 - **WHEN** a file declares `const context = (id: string, name: string) => …` and calls `context("c-1", "home")`, or holds `names.map((it) => it("x"))`
