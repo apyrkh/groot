@@ -106,8 +106,13 @@ export const firstOf = (items: readonly string[], max: number) =>
  * turns a path of the record into the printed one.
  */
 export function gapNotes(gaps: Gaps, shown: (path: string) => string): string[] {
-  const { unsearched, walkCapped, unread, unknown, lost, warmingMs } = gaps;
+  const { unsearched, partly = [], walkCapped, unread, unknown, lost, warmingMs } = gaps;
   const out = unsearchedNotes(unsearched.map((f) => ({ ...f, path: shown(f.path) })));
+  const [first] = partly;
+  if (first)
+    out.push(
+      `(the language server did not load ${shown(first.config)}, whose \`paths\` are used in ${someOf(partly.map((f) => shown(f.path)))}; uses there may be missing)`,
+    );
   if (walkCapped)
     out.push(
       `(the scan stopped after ${MAX_WALKED_FILES.toLocaleString("en-US")} files; uses in the rest may be missing)`,

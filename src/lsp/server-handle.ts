@@ -258,6 +258,12 @@ export class ServerHandle {
     return (await this.sup.setup?.readBeside?.(path)) === true;
   }
 
+  /** See `EngineSetup.partlyRead`; asked with the text that the server has. */
+  async partlyRead(path: string): Promise<string | undefined> {
+    const doc = this.docs.peek(path);
+    return doc && (await this.sup.setup?.partlyRead?.(path, doc.text));
+  }
+
   openPaths(): string[] {
     return this.docs.paths();
   }

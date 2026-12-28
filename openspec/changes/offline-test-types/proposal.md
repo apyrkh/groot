@@ -9,7 +9,8 @@ The server then runs `npm install` for types in the background. So groot uses th
 ## What Changes
 
 - groot never starts npm and never uses the network, on every engine.
-- A test file that a test config owns is read with that config: its types, options and paths. `refs`, `rename`, `brief` and `impl` are complete there, on tsgo and typescript-language-server.
+- A test file that a test config owns is read with that config on tsgo: its types, options and paths. On typescript-language-server it gets the types of that config, and a line says when its `paths` would be needed too. `refs`, `rename`, `brief` and `impl` find the uses there.
+- On tsgo, more test files than the open-file limit are searched in full when a test config owns them. Before, such a rename was refused.
 - `check` on tsgo checks such a file. Before, the answer was `not checked`.
 - A file that no config owns gets the installed types of Node, Bun and the test runners, from its nearest package.
 - Nothing is written to the disk. When no types are installed, the answer is as before, and it is the same each time.

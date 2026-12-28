@@ -11,7 +11,7 @@ No engine SHALL install type packages: groot SHALL turn off the automatic type a
 
 ### Requirement: Types of files outside every loaded config
 Before the server opens a file that its nearest `tsconfig.json` or `jsconfig.json` leaves out (also through `references`), groot SHALL give the server the types of that file. Nothing SHALL be written to the disk.
-- **A test config owns the file** (see diagnostics "Test files owned by a test config"): the server SHALL read the file in the project of that config, with its types, options and `paths`.
+- **A test config owns the file** (see diagnostics "Test files owned by a test config"): tsgo SHALL read the file in the project of that config, with its types, options and `paths`, and the other files of that config SHALL be searched without being opened. typescript-language-server and vtsls SHALL know the `types` of that config, looked up in its `typeRoots` too.
 - **No config owns the file:** the installed types of Node and Bun, and for a test file also those of Jest, Mocha, Jasmine and the Vitest globals, SHALL be known in it. They are looked up from the nearest folder with a `package.json`, as the file's own imports are.
 - Types that are not installed SHALL be skipped with no error in the answer.
 
@@ -23,9 +23,21 @@ Before the server opens a file that its nearest `tsconfig.json` or `jsconfig.jso
 - **WHEN** two packages of a monorepo each have an unlinked test config with other types
 - **THEN** a rename of a property of one package that both use in tests edits all places
 
-#### Scenario: Paths of the test config
+#### Scenario: Paths of the test config on tsgo
 - **WHEN** a test imports the source through a `paths` key that only the test config has
 - **THEN** `refs` lists the uses in that test
+
+#### Scenario: Source file that no test imports
+- **WHEN** `src/other.ts` uses the property and no test imports that file
+- **THEN** `refs` and `rename` have its places too, on tsgo and typescript-language-server
+
+#### Scenario: More test files than can stay open
+- **WHEN** a test config owns more test files with the name than the open-file limit, on tsgo
+- **THEN** `refs` lists all of them with no `not searched` line, and `rename` writes them all
+
+#### Scenario: Move of a file that tsconfig.json lists
+- **WHEN** `mv` moves a file that `tsconfig.json` lists in `files`, and an unlinked test config is there
+- **THEN** only that path changes in `tsconfig.json`
 
 #### Scenario: No test config
 - **WHEN** no config owns the test file, and the types of the runner are installed in its package or in a folder above
@@ -34,3 +46,14 @@ Before the server opens a file that its nearest `tsconfig.json` or `jsconfig.jso
 #### Scenario: JavaScript project without a config
 - **WHEN** a project has only `.js` files and a `package.json`, and the types of the runner are installed
 - **THEN** `refs` of a property lists the places inside `expect(…).toEqual({…})`
+
+### Requirement: Note on settings that the server lacks
+When an open file that no loaded config owns imports an existing file through a `paths` key of its test config (else of its nearest config), no installed package has that name, and the file has more mentions of the symbol than the answer has places, the answer of `refs`, `brief`, `impl` and `rename` SHALL have one line: `(the language server did not load <config>, whose `paths` are used in <files>; uses there may be missing)`.
+
+#### Scenario: Paths of the test config on typescript-language-server
+- **WHEN** `tests/model.test.ts` imports `#app/model`, a key that only `tsconfig.test.json` has, and uses the property
+- **THEN** `refs` ends with that line, which names `tsconfig.test.json` and `tests/model.test.ts`
+
+#### Scenario: All uses found
+- **WHEN** another test imports the symbol by a relative path and something else through the key
+- **THEN** the line does not name that test

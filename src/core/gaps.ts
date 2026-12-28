@@ -2,6 +2,7 @@ import type { LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import {
   type CallRuntime,
+  type DependentsResult,
   scanSources,
   type TreeScan,
   type UnsearchedFile,
@@ -26,6 +27,11 @@ export type LostRequest =
 export interface Gaps {
   /** Files that use the name in projects that were not loaded. */
   unsearched: readonly UnsearchedFile[];
+  /**
+   * Files that use the name and import something in a way that only their config explains, which
+   * the server did not load. Only those with a mention that the answer does not have.
+   */
+  partly?: DependentsResult["partly"];
   /** True when the walk limit cut the scan: files past it were never read. */
   walkCapped: boolean;
   /** Source files and folders that are there but cannot be read, by the server neither. */
@@ -35,6 +41,14 @@ export interface Gaps {
   lost: readonly LostRequest[];
   /** Set when readiness hit its cap: elapsed ms. */
   warmingMs?: number | undefined;
+}
+
+/** The `partly` files with more mentions than `places` (paths relative to the root, one per place). */
+export function partlyLeft(
+  partly: DependentsResult["partly"] | undefined,
+  places: readonly string[],
+): DependentsResult["partly"] {
+  return (partly ?? []).filter((f) => places.filter((p) => p === f.path).length < f.mentions);
 }
 
 export type FileGaps = Pick<Gaps, "walkCapped" | "unread" | "unknown">;

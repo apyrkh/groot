@@ -17,8 +17,11 @@
 
 - [ ] 4.1 `test-configs.ts`: who owns a file, with one config reader per server; an inherited `include` counts. Verify: unit tests.
 - [ ] 4.2 tsgo: the link in an in-memory `tsconfig.json`; `check` no longer says `not checked`. Verify: 1.1, `check-test-config.test.ts`.
-- [ ] 4.3 ts-ls and vtsls: the external project before the open, for all commands. Verify: 1.1.
+- [ ] 4.3 ts-ls and vtsls: the types of the test config in the types document; the external project stays for `check`. Verify: 1.1, with a source file that no test imports.
 - [ ] 4.4 The types document for files that no config owns, on every engine. Verify: 1.1.
+
+- [ ] 4.5 Files that the server read beside another are not opened. Verify: more test files than the open-file limit, `refs` and `rename`.
+- [ ] 4.6 The line about `paths` that the server lacks. Verify: a test on both engines.
 
 ## 5. Release and check
 

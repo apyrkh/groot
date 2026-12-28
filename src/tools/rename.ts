@@ -1,5 +1,6 @@
 import type { ArgSpec } from "../core/args";
 import type { DependentsResult } from "../core/dependents";
+import { partlyLeft } from "../core/gaps";
 import type { LeftOut } from "../core/ignored";
 import {
   gapNotes,
@@ -12,7 +13,7 @@ import {
   notScannedNote,
   unsearchedRefusal,
 } from "../core/notes";
-import { isInside, resolve } from "../core/paths";
+import { isInside, relative, resolve } from "../core/paths";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
   applyEdits,
@@ -224,6 +225,10 @@ export const renameTool: ToolSpec = {
           ...files,
           unread: mentions.failed,
           unsearched: deps?.unsearched ?? [],
+          partly: partlyLeft(
+            deps?.partly,
+            planned.files.flatMap((f) => f.positions.map(() => relative(handle.root, f.path))),
+          ),
           lost: [],
           warmingMs,
         },

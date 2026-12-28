@@ -387,7 +387,9 @@ export const definitionTool: ToolSpec = {
           projects ? undefined : found.server.warmingMs,
         ).concat(
           projects
-            ? gapNotes(await projects.gaps(lost), (p) => displayPath(ctx.base(handle.root), p))
+            ? gapNotes(await projects.gaps(lost, places), (p) =>
+                displayPath(ctx.base(handle.root), p),
+              )
             : [],
         ),
       }),

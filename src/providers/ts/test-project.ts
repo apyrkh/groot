@@ -5,8 +5,8 @@
 
 import { dirname, resolve } from "../../core/paths";
 import type { NotChecked } from "../../lsp/diagnostics";
-import type { BeforeOpenInput, DiagnosticsPullInput, EngineContext } from "../types";
-import type { FileOwner } from "./test-configs";
+import type { DiagnosticsPullInput, EngineContext } from "../types";
+import { fileOwners } from "./test-configs";
 
 /** The end of the "not checked" reason. */
 const OWN_CHECK = "run the project's own check for that config";
@@ -104,62 +104,58 @@ function showConfig(
 }
 
 /**
- * Per tsserver server: the test configs opened as external projects (each once), and the project
- * to ask for each file. After `load`, `projectOf` names it for the diagnostics requests, and
- * `check` says "not checked" for a file whose config could not be opened.
+ * Per tsserver server: the test configs opened as external projects, and the project to ask for
+ * each checked file. `diagnosticsCheck` opens the project (once per config) and says "not checked"
+ * when that fails; `projectOf` then names it for the diagnostics requests. For `check` only: an
+ * external project takes the source files that its tests import, tsserver then drops the project
+ * of their tsconfig.json, and a search would miss the files that no test imports.
  */
 export function tsserverTestProjects(ctx: EngineContext, tsserverPath: string) {
   const tsc = `${dirname(dirname(tsserverPath))}/bin/tsc`;
+  const ownerOf = fileOwners(ctx.runtime, ctx.root);
   const opened = new Map<string, Promise<Set<string> | undefined>>();
-  const loaded: ReadonlySet<string>[] = [];
   const projects = new Map<string, string>();
-  const failures = new Map<string, string>();
 
-  const open = async (request: BeforeOpenInput["request"], config: string) => {
+  const open = async (input: DiagnosticsPullInput, config: string) => {
     const shown = await showConfig(ctx, tsc, config);
     if (!shown) return undefined;
-    const res = (await request("workspace/executeCommand", {
-      command: "typescript.tsserverRequest",
-      arguments: [
-        "openExternalProject",
-        {
-          projectFileName: config,
-          rootFiles: shown.files.map((fileName) => ({ fileName })),
-          options: shown.options,
-        },
-      ],
-    }).catch(() => null)) as { success?: boolean } | null;
-    if (!res || res.success === false) return undefined;
-    const files = new Set(shown.files);
-    loaded.push(files);
-    return files;
+    const res = (await input
+      .request("workspace/executeCommand", {
+        command: "typescript.tsserverRequest",
+        arguments: [
+          "openExternalProject",
+          {
+            projectFileName: config,
+            rootFiles: shown.files.map((fileName) => ({ fileName })),
+            options: shown.options,
+          },
+        ],
+      })
+      .catch(() => null)) as { success?: boolean } | null;
+    return res && res.success !== false ? new Set(shown.files) : undefined;
   };
 
   return {
     projectOf: (path: string): string | undefined => projects.get(path),
-    holds: (path: string) => loaded.some((files) => files.has(path)),
-    async load({ request }: BeforeOpenInput, path: string, owner: FileOwner): Promise<boolean> {
+    async check(input: DiagnosticsPullInput): Promise<NotChecked | undefined> {
+      const { tests } = await ownerOf(input.path);
       let failed: string | undefined;
-      for (const config of owner.tests) {
+      for (const config of tests) {
         let pending = opened.get(config);
         if (!pending) {
-          pending = open(request, config);
+          pending = open(input, config);
           opened.set(config, pending);
         }
         const files = await pending;
         if (!files) failed ??= config;
-        else if (files.has(path)) {
-          projects.set(path, config);
-          return true;
+        else if (files.has(input.path)) {
+          projects.set(input.path, config);
+          return undefined;
         }
       }
-      // When tsc read every config and none lists the file, it is not theirs.
-      if (failed !== undefined) failures.set(path, failed);
-      return false;
-    },
-    async check(input: DiagnosticsPullInput): Promise<NotChecked | undefined> {
-      const config = failures.get(input.path);
-      return config ? { config, why: `which groot could not load; ${OWN_CHECK}` } : undefined;
+      // tsc read every config and none lists the file: it is not theirs, so checked as before.
+      if (failed === undefined) return undefined;
+      return { config: failed, why: `which groot could not load; ${OWN_CHECK}` };
     },
   };
 }

@@ -187,10 +187,10 @@ async function tsserverDiagnostics(
 function tsserverTests(
   ctx: EngineContext,
   tsserverPath: string,
-): Pick<EngineSetup, "beforeOpen" | "readBeside" | "pullDiagnostics" | "diagnosticsCheck"> {
+): Pick<EngineSetup, "beforeOpen" | "partlyRead" | "pullDiagnostics" | "diagnosticsCheck"> {
   const tests = tsserverTestProjects(ctx, tsserverPath);
   return {
-    ...outsideFiles(ctx, tests),
+    ...outsideFiles(ctx),
     diagnosticsCheck: (input) => tests.check(input),
     pullDiagnostics: (input) => tsserverDiagnostics(input, tests.projectOf(input.path)),
   };

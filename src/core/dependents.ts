@@ -39,6 +39,8 @@ export interface DependentsResult {
    * load them all.
    */
   tooMany: boolean;
+  /** Open isolated files that use the name and that the server cannot read in full, with the config it lacks. */
+  partly: readonly (UnsearchedFile & { config: string })[];
   /** Time spent in the extra readiness wait, 0 when nothing was opened. */
   ms: number;
   /** False when that wait hit the readiness cap. */
@@ -504,7 +506,12 @@ export async function openDependents(
   const capped = unsearched.length > 0 || walkCapped;
   const loaded = new Set([...chosen.map((c) => c.rel), ...beside].map(keyOf));
   const allLoaded = lost.length === 0 && todo.every((c) => loaded.has(c.key));
-  const base = { capped, walkCapped, unsearched, tooMany, allLoaded };
+  const partly: (UnsearchedFile & { config: string })[] = [];
+  for (const { path, mentions } of [...keep, ...chosen.filter((p) => solo(p.rel))]) {
+    const config = await handle.partlyRead(join(root, path));
+    if (config) partly.push({ path, mentions, config: relative(root, config) });
+  }
+  const base = { capped, walkCapped, unsearched, tooMany, partly, allLoaded };
 
   if (opened === 0) return { opened: 0, ms: 0, ready: true, ...base };
   const ready = await handle.waitReady(signal);

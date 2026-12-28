@@ -99,6 +99,11 @@ export interface EngineSetup {
    */
   readBeside?(path: string): Promise<boolean>;
   /**
+   * The config whose settings the server does not have for an open file with this text, when an
+   * import of the file needs them: names that come through it are not found there.
+   */
+  partlyRead?(path: string, text: string): Promise<string | undefined>;
+  /**
    * Runs before the diagnostics of a file are read. A result means the engine cannot check the
    * file in the project it belongs to: the file then gets no diagnostics, only that reason
    * (false errors from a project that leaves the file out would be worse).

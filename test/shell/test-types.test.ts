@@ -55,6 +55,8 @@ const BUN = 'import { expect, test } from "bun:test";\n';
 const USES_PER_SUITE = 5;
 /** The declaration and the default in `make`. */
 const USES_IN_MODEL = 2;
+/** A source file that no test imports: seen only while the project of tsconfig.json is loaded. */
+const OTHER = 'import { make } from "./model";\n\nexport const other = make({ state: "other" });\n';
 
 const OPTIONS = '"strict":true,"module":"esnext","moduleResolution":"bundler","noEmit":true';
 const MAIN = `{"compilerOptions":{${OPTIONS},"types":[]},"include":["src"],"exclude":["src/**/*.test.ts"]}\n`;
@@ -65,10 +67,11 @@ const SINGLE = {
   "package.json": '{"name":"app","type":"module"}\n',
   "tsconfig.json": MAIN,
   "src/model.ts": MODEL,
+  "src/other.ts": OTHER,
   "src/model.test.ts": suite(BUN, "./model"),
   "tests/model.test.ts": suite(BUN, "../src/model"),
 };
-const TWO_SUITES = USES_IN_MODEL + 2 * USES_PER_SUITE;
+const TWO_SUITES = USES_IN_MODEL + 1 + 2 * USES_PER_SUITE;
 
 const LAYOUTS: Record<
   string,
@@ -123,13 +126,12 @@ const LAYOUTS: Record<
     tests: ["src/model.test.ts", "tests/model.test.ts"],
     uses: TWO_SUITES + 1,
   },
-  "paths and typeRoots of the test config": {
+  "typeRoots of the test config": {
     files: {
       ...SINGLE,
-      "tests/model.test.ts": suite(BUN, "#app/model"),
       "tsconfig.test.json": testConfig("bun").replace(
         '"types":["bun"]',
-        '"types":["bun"],"typeRoots":["./types"],"paths":{"#app/*":["./src/*"]}',
+        '"types":["bun"],"typeRoots":["./types"]',
       ),
       ...typesPackage("types/bun", "bun", BUN_TYPES),
     },
@@ -144,6 +146,7 @@ const LAYOUTS: Record<
       "packages/a/tsconfig.json": MAIN,
       "packages/a/tsconfig.test.json": testConfig("bun"),
       "packages/a/src/model.ts": MODEL,
+      "packages/a/src/other.ts": OTHER,
       "packages/a/tests/a.test.ts": suite(BUN, "../src/model"),
       ...typesPackage("packages/a/node_modules/@types/bun", "bun", BUN_TYPES),
       "packages/b/package.json": '{"name":"@m/b","type":"module"}\n',
@@ -171,12 +174,13 @@ const LAYOUTS: Record<
       "packages/a/package.json": '{"name":"@m/a","type":"module"}\n',
       "packages/a/tsconfig.json": MAIN,
       "packages/a/src/model.ts": MODEL,
+      "packages/a/src/other.ts": OTHER,
       "packages/a/tests/a.test.ts": suite("", "../src/model"),
       ...typesPackage("packages/a/node_modules/@types/jest", "jest", JEST_TYPES),
     },
     at: "packages/a/src/model.ts:1:25",
     tests: ["packages/a/tests/a.test.ts"],
-    uses: USES_IN_MODEL + USES_PER_SUITE,
+    uses: USES_IN_MODEL + 1 + USES_PER_SUITE,
   },
   "no test config, hoisted types": {
     files: {
@@ -184,12 +188,13 @@ const LAYOUTS: Record<
       "packages/a/package.json": '{"name":"@m/a","type":"module"}\n',
       "packages/a/tsconfig.json": MAIN,
       "packages/a/src/model.ts": MODEL,
+      "packages/a/src/other.ts": OTHER,
       "packages/a/tests/a.test.ts": suite("", "../src/model"),
       ...typesPackage("node_modules/@types/jest", "jest", JEST_TYPES),
     },
     at: "packages/a/src/model.ts:1:25",
     tests: ["packages/a/tests/a.test.ts"],
-    uses: USES_IN_MODEL + USES_PER_SUITE,
+    uses: USES_IN_MODEL + 1 + USES_PER_SUITE,
   },
   "no test config, pnpm layout": {
     files: {
@@ -252,11 +257,51 @@ describe.each([...ENGINES])("%s", (engine) => {
       const res = await shell.sh("mv", "src/model.ts", "src/core/model.ts");
       expect(res.code).toBe(0);
       const now = readFileSync(shell.path("tsconfig.json"), "utf8");
-      // tsgo edits the config itself; ts-ls names the line in a note.
       const moved = main.replace("src/model.ts", "src/core/model.ts");
-      expect(now).toBe(engine === "tsgo" ? moved : main);
+      expect(now).toBe(moved);
       for (const f of ["src/a.ts", "src/model.test.ts", "tests/model.test.ts"])
         expect(readFileSync(shell.path(f), "utf8")).toContain("core/model");
+    });
+  });
+
+  describe("paths that only the test config has", () => {
+    const shell = tempShell(engine, {
+      ...SINGLE,
+      "tests/model.test.ts": suite(BUN, "#app/model"),
+      "tests/plain.test.ts":
+        'import { make } from "../src/model";\nimport { other } from "#app/other";\nexport const o = [other, make({})];\n',
+      "tsconfig.test.json": testConfig("bun").replace(
+        '"types":["bun"]',
+        '"types":["bun"],"paths":{"#app/*":["./src/*"]}',
+      ),
+      ...typesPackage("node_modules/@types/bun", "bun", BUN_TYPES),
+    });
+    afterAll(() => shell.cleanup());
+    const NOTE =
+      "(the language server did not load tsconfig.test.json, whose `paths` are used in tests/model.test.ts; uses there may be missing)";
+
+    test("complete, or one line says what is missing", async () => {
+      const at = "src/model.ts:1:25";
+      for (const argv of [
+        ["refs", "state", at],
+        ["rename", "state", "status", at, "--dry-run"],
+      ]) {
+        const { stdout } = await shell.sh(...argv);
+        const all = argv[0] === "refs" ? TWO_SUITES - 1 : TWO_SUITES;
+        if (engine === "tsgo") {
+          expect(count(stdout)).toBe(all);
+          expect(stdout).not.toContain("did not load");
+        } else {
+          expect(count(stdout)).toBeLessThan(all);
+          expect(stdout).toContain(NOTE);
+        }
+      }
+    });
+
+    test("a file whose uses are all found is not named", async () => {
+      const { stdout } = await shell.sh("refs", "make", "src/model.ts");
+      expect(stdout).toContain("tests/plain.test.ts");
+      expect(stdout.includes(NOTE)).toBe(engine === "ts-ls");
     });
   });
 

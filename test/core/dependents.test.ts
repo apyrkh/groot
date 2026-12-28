@@ -90,6 +90,7 @@ describe("openDependents", () => {
       capped: false,
       walkCapped: false,
       unsearched: [],
+      partly: [],
       tooMany: false,
       ms: 0,
       ready: true,

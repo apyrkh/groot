@@ -6,12 +6,15 @@ import { dirname, join, relative } from "../../core/paths";
 import { parseJsonc } from "../config-files";
 import type { BeforeOpenInput, EngineContext, EngineSetup } from "../types";
 import { isTestPath } from "./language";
+import { configReader, resolveIn } from "./project-configs";
 import { type FileOwner, fileOwners } from "./test-configs";
 
 /** Asked for in every outside file; the server skips a package that is not installed. */
 const RUNTIME_TYPES = ["node", "bun"];
 /** Test runners with global names, for test files. */
 const RUNNER_TYPES = ["jest", "mocha", "jasmine", "vitest/globals"];
+/** What an import path may leave out; `.js` stands for `.ts` too. */
+const ENDINGS = ["", ".ts", ".tsx", ".d.ts", ".js", ".jsx", "/index.ts", "/index.tsx", "/index.js"];
 
 /** How one server loads the test configs that own a file. */
 export interface TestProjects {
@@ -22,28 +25,48 @@ export interface TestProjects {
 }
 
 /**
- * Before an open: the project of its test config for a file that one owns, else the installed
- * types. A document in `node_modules/.groot` names them: it is on no disk and in no
- * tsconfig, so it joins the inferred project, and names resolve as in the files of its package.
+ * Before an open: the project of its test config for a file that one owns, when the server can
+ * load it (`projects`), else the types of that config, else the installed ones. A document in
+ * `node_modules/.groot` names them: it is on no disk and in no tsconfig, so it joins the
+ * inferred project, and names resolve as in the files of its package.
  */
 export function outsideFiles(
   ctx: EngineContext,
-  projects: TestProjects,
-): Required<Pick<EngineSetup, "beforeOpen" | "readBeside">> {
+  projects?: TestProjects,
+): Required<Pick<EngineSetup, "beforeOpen" | "readBeside" | "partlyRead">> {
   const { runtime, root } = ctx;
   const ownerOf = fileOwners(runtime, root);
+  const readConfigs = configReader(runtime, root);
   const done = new Map<string, Promise<void>>();
+  /** The files in the inferred project, with the config that holds their settings. */
+  const inferred = new Map<string, string | undefined>();
 
   const packageDir = async (file: string): Promise<string> => {
     let dir = dirname(file);
     while (dir !== root && !(await runtime.exists(join(dir, "package.json")))) dir = dirname(dir);
     return dir;
   };
+  /** The `types` of a config for a document in `from`; undefined when it names none. */
+  const typesOf = async (config: string, from: string): Promise<string[] | undefined> => {
+    const [cfg] = await readConfigs([relative(root, config)]);
+    if (!cfg?.types || cfg.types.names.includes("*")) return undefined;
+    const up = "../".repeat(relative(root, from).split("/").length);
+    return Promise.all(
+      cfg.types.names.map(async (name) => {
+        if (/^\.\.?\//.test(name)) return up + (resolveIn(cfg.types?.dir ?? "", name) ?? name);
+        for (const at of cfg.typeRoots)
+          if (await runtime.exists(join(root, at, name))) return `${up}${at}/${name}`;
+        return name;
+      }),
+    );
+  };
   const prepare = async (path: string, io: BeforeOpenInput) => {
     if (path.includes("/node_modules/")) return;
     const owner = await ownerOf(path);
     if (owner.owned) return;
-    if (owner.tests.length > 0 && (await projects.load(io, path, owner))) return;
+    const [config] = owner.tests;
+    if (config && (await projects?.load(io, path, owner))) return;
+    inferred.set(path, config ?? owner.config);
     const dir = join(await packageDir(path), "node_modules/.groot");
     const show = (name: string, types: readonly string[]) =>
       io.show(
@@ -51,8 +74,19 @@ export function outsideFiles(
         "typescript",
         types.map((t) => `/// <reference types="${t}" />\n`).join(""),
       );
+    const own = config && (await typesOf(config, dir));
+    if (config && own) return show(`${relative(dirname(config), config)}.d.ts`, own);
     show("types.d.ts", RUNTIME_TYPES);
     if (isTestPath(relative(root, path))) show("test-types.d.ts", RUNNER_TYPES);
+  };
+
+  /** True when a folder above the file has the package that an import names. */
+  const installed = async (file: string, name: string): Promise<boolean> => {
+    const id = name.split("/", name.startsWith("@") ? 2 : 1).join("/");
+    for (let dir = dirname(file); ; dir = dirname(dir)) {
+      if (await runtime.exists(join(dir, "node_modules", id))) return true;
+      if (dir === root) return false;
+    }
   };
 
   return {
@@ -66,7 +100,24 @@ export function outsideFiles(
     },
     async readBeside(path) {
       const owner = await ownerOf(path);
-      return owner.tests.length > 0 && projects.holds(path, owner);
+      return owner.tests.length > 0 && projects?.holds(path, owner) === true;
+    },
+    async partlyRead(path, text) {
+      const config = inferred.get(path);
+      if (!config) return undefined;
+      const [cfg] = await readConfigs([relative(root, config)]);
+      for (const { key, target } of cfg?.paths ?? []) {
+        const [start = "", end] = key.split("*");
+        for (const [, name = ""] of text.matchAll(/["']([^"'\n]+)["']/g)) {
+          if (end === undefined ? name !== key : !name.startsWith(start) || !name.endsWith(end))
+            continue;
+          const rest = end === undefined ? "" : name.slice(start.length, name.length - end.length);
+          const to = join(root, target.replace("*", rest)).replace(/\.[cm]?js$/, "");
+          const found = await Promise.all(ENDINGS.map((e) => runtime.exists(to + e)));
+          if (found.includes(true) && !(await installed(path, name))) return config;
+        }
+      }
+      return undefined;
     },
   };
 }
