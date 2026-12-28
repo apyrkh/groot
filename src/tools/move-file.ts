@@ -37,8 +37,6 @@ const moveArgs: readonly ArgSpec[] = [
   { name: "dryRun", type: "boolean", default: false },
 ];
 
-const SYNC_NOTE = "(the server was not told of every change; run groot check on the changed files)";
-
 const droppedNote = (edits: number, files: number) =>
   `(${plural(edits, "edit")} in ${plural(files, "file")} not applied: the server also rewrote paths that do not name the moved file)`;
 
@@ -408,8 +406,8 @@ async function planAndWrite(
   };
   notes.push(...gapNotes(gaps, (p) => displayPath(base, p)));
 
-  // No edit while other files still name the old path: the server may be behind (just
-  // after a move) or blind to those files. Writing would leave them broken, so stop.
+  // No edit while other files still name the old path: the server may be blind to those files.
+  // Writing would leave them broken, so stop.
   // The moved file's own lines (its exports, comments) do not count: they move with it.
   // A string alone does not count either: no server edits those.
   const old = new RegExp(wanted.regex.source);
@@ -438,41 +436,7 @@ async function planAndWrite(
     );
   }
   if (!dryRun) {
-    let synced = true;
-    const res = await ctx.uncancellable(async () => {
-      const r = await ctx.writeFiles(writes);
-      // Asked to stop: the files are written, and this server ends with the process.
-      if (!r.ok || ctx.signal.aborted) return r;
-      // Close the old path first (the sync sees it gone), then the file events, then open the
-      // new path and sync the edited files.
-      await handle.sync(from).catch(() => {});
-      handle.notify("workspace/didChangeWatchedFiles", {
-        // Edited files too, as a client file watcher would: a server may otherwise find them
-        // out of sync with the disk in its next refactoring.
-        changes: [
-          { uri: ctx.toFileUri(from), type: 3 },
-          { uri: ctx.toFileUri(to), type: 1 },
-          ...writes
-            .filter((w) => w.path !== from)
-            .map((w) => ({ uri: ctx.toFileUri(w.path), type: 2 })),
-        ],
-      });
-      if (handle.caps.didRenameFiles) {
-        handle.notify("workspace/didRenameFiles", {
-          files: [{ oldUri: ctx.toFileUri(from), newUri: ctx.toFileUri(to) }],
-        });
-      }
-      for (const path of [to, ...writes.filter((w) => w.path !== from).map((w) => w.path)]) {
-        if (ctx.signal.aborted) break;
-        await handle.sync(path).catch((e: unknown) => {
-          synced = false;
-          ctx.logger.warn(
-            `mv: sync after the write failed for ${displayPath(base, path)}: ${message(e)}`,
-          );
-        });
-      }
-      return r;
-    });
+    const res = await ctx.uncancellable(() => ctx.writeFiles(writes));
     if (!res.ok)
       return err(
         showPaths(
@@ -481,7 +445,6 @@ async function planAndWrite(
           writes.flatMap((w) => (w.moveTo ? [w.path, w.moveTo] : [w.path])),
         ),
       );
-    if (!synced) notes.unshift(SYNC_NOTE);
     if (ctx.signal.aborted) {
       ctx.logger.warn(
         `mv ${displayPath(base, from)} -> ${displayPath(base, to)} was cancelled during the write and applied`,

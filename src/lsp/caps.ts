@@ -20,8 +20,6 @@ export interface ServerCaps {
   pullDiagnostics: boolean;
   /** `workspace/willRenameFiles`: import edits for a file move. */
   willRenameFiles: boolean;
-  /** The server wants `workspace/didRenameFiles` after a move. */
-  didRenameFiles: boolean;
 }
 
 type Obj = Record<string, unknown>;
@@ -66,6 +64,5 @@ export function parseCapabilities(initializeResult: unknown): ServerCaps {
     pullDiagnostics: flag(caps.diagnosticProvider),
     // Registration options with file filters; groot does not match them (the provider claims the file).
     willRenameFiles: isObj(fileOps.willRename),
-    didRenameFiles: isObj(fileOps.didRename),
   };
 }

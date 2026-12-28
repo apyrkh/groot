@@ -27,7 +27,7 @@ Each numbered group is one commit, and `bun run verify` is green after each. The
 
 ## 5. Nothing after the write
 
-- [ ] 5.1 Remove the sync and the notices after the write of `rename` and `mv`. Verify: the tests of interrupts and rollback pass; tests that asked the same core after a write start a new one; `rename`, then `refs` and `check` of the new name, on the built command.
+- [x] 5.1 Remove the sync and the notices after the write of `rename` and `mv`. Verify: the tests of interrupts and rollback pass; tests that asked the same core after a write start a new one; `rename`, then `refs` and `check` of the new name, on the built command.
 
 ## 6. Texts and numbers
 

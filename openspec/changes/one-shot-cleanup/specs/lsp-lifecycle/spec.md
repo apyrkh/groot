@@ -82,6 +82,21 @@ Server stderr SHALL always be read, given to the logger with an `[lsp:<id>]` pre
 - **WHEN** a server writes megabytes to stderr and `GROOT_LOG` is set
 - **THEN** it does not block, the lines appear on groot's stderr with the prefix, and stdout stays pure
 
+### Requirement: Initialize handshake and capabilities
+Start SHALL send `initialize` with the root as `rootUri` and the only workspace folder, the provider's `initializationOptions`, and client capabilities that include `window.workDoneProgress`, UTF-16 positions, `workspace.fileOperations` with `willRename` (no dynamic registration). Then it SHALL send `initialized`. Server capabilities SHALL be parsed into plain values, accepting both number and object forms where LSP allows both; this includes whether the server declared `workspace.fileOperations.willRename`. Server-to-client requests (`window/workDoneProgress/create`, `workspace/configuration`, `client/registerCapability`, `workspace/workspaceFolders`) SHALL get valid answers; unknown ones SHALL get a "method not found" error.
+
+#### Scenario: Object-form sync capability
+- **WHEN** the server returns `textDocumentSync` as an object
+- **THEN** the parsed sync kind is read from its `change` field and start succeeds
+
+#### Scenario: Configuration request
+- **WHEN** the server sends `workspace/configuration`
+- **THEN** groot answers with the engine's settings for each requested section, in order
+
+#### Scenario: File operations
+- **WHEN** the server declares `workspace.fileOperations.willRename` with filters
+- **THEN** the parsed capabilities say `willRename` is supported
+
 ### Requirement: Request timeout
 Every LSP request sent through the handle SHALL have a timeout (`HandleTimeouts.requestMs`, default 40 s, so that with the 15 s readiness cap it ends within a minute). The timer SHALL start when the request is sent, so server start and readiness waits do not count. On timeout groot SHALL send `$/cancelRequest` and fail the request with a one-line error that names the method and the time, which the tool returns as its answer; a tool SHALL NOT swallow it into a fallback or a partial answer. `requestMs: 0` turns the timeout off. A caller's own abort SHALL stay a cancel, not a timeout. The timeout SHALL NOT apply to the disk write of a rename. A readiness pull that gets no answer SHALL be cancelled at the readiness cap.
 

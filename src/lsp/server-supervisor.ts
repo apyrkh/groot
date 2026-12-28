@@ -74,7 +74,7 @@ const CLIENT_CAPABILITIES = {
     applyEdit: true,
     didChangeConfiguration: {},
     // lsp_move_file asks for the import edits of a file move (willRenameFiles).
-    fileOperations: { dynamicRegistration: false, willRename: true, didRename: true },
+    fileOperations: { dynamicRegistration: false, willRename: true },
   },
   window: { workDoneProgress: true },
   textDocument: {

@@ -101,12 +101,10 @@ export interface Scenario {
    */
   renameEdit?: unknown;
   /**
-   * Declare `workspace.fileOperations.willRename` (and `didRename` when `didRename` is true) and
-   * answer `workspace/willRenameFiles` with this edit; `{root}` becomes the root URI. `null`
-   * answers null.
+   * Declare `workspace.fileOperations.willRename` and answer `workspace/willRenameFiles` with this
+   * edit; `{root}` becomes the root URI. `null` answers null.
    */
   willRenameEdit?: unknown;
-  didRename?: boolean;
   /**
    * Answer `textDocument/definition` with a location in this URI (line 3, col 5); `{root}`
    * becomes the root URI.
@@ -260,9 +258,6 @@ async function onRequest(id: number | string, method: string, params: Params): P
                 workspace: {
                   fileOperations: {
                     willRename: { filters: [{ pattern: { glob: "**/*.fake" } }] },
-                    ...(scenario.didRename
-                      ? { didRename: { filters: [{ pattern: { glob: "**/*.fake" } }] } }
-                      : {}),
                   },
                 },
               }

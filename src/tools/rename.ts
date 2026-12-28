@@ -223,27 +223,7 @@ export const renameTool: ToolSpec = {
     let cancelNote: string | undefined;
     if (!dryRun) {
       // The write phase is never cut: a cancel waits for it, and the answer says what was written.
-      const res = await ctx.uncancellable(async () => {
-        const r = await ctx.writeFiles(planned.writes);
-        if (r.ok) {
-          for (const w of planned.writes) {
-            // Asked to stop: the files are written, and this server ends with the process.
-            if (ctx.signal.aborted) break;
-            // As a client file watcher would: a server may otherwise find the file out of sync
-            // with the disk in its next refactoring.
-            handle.notify("workspace/didChangeWatchedFiles", {
-              changes: [{ uri: ctx.toFileUri(w.path), type: 2 }],
-            });
-            const path = w.path;
-            await handle.sync(path).catch((e: unknown) => {
-              ctx.logger.warn(
-                `rename: sync after the write failed for ${displayPath(base, path)}: ${message(e)}`,
-              );
-            });
-          }
-        }
-        return r;
-      });
+      const res = await ctx.uncancellable(() => ctx.writeFiles(planned.writes));
       if (!res.ok)
         return err(
           showPaths(

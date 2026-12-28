@@ -535,3 +535,34 @@ describe("groot check right after an edit of a dependency", () => {
     });
   }
 });
+
+describe("the command after a write", () => {
+  for (const engine of ["tsgo", "ts-ls"]) {
+    test(`${engine}: refs and check see a rename, then a move`, () => {
+      const project = copyFixture("single", { git: true, ts7: engine === "tsgo" });
+      try {
+        const command = (...args: string[]) =>
+          spawnSync("node", [groot, ...args], {
+            cwd: project.dir,
+            encoding: "utf8",
+            timeout: realProcessTimeoutMs,
+            env: { ...process.env, GROOT_LOG: "", GROOT_TS_ENGINE: engine },
+          });
+        expect(command("rename", "add", "plus").status).toBe(0);
+        expect(command("refs", "plus").stdout).toStartWith("plus: 4 refs in 2 files\n");
+        expect(command("refs", "add").status).toBe(1);
+        const files = ["src/index.ts", "src/other.ts"];
+        expect(command("check", ...files).stdout).toStartWith(
+          "clean: src/index.ts, src/other.ts\n",
+        );
+        expect(command("mv", "src/math.ts", "src/lib/math.ts").status).toBe(0);
+        expect(command("def", "plus").stdout).toStartWith("plus → src/lib/math.ts:1:17");
+        expect(command("check", ...files).stdout).toStartWith(
+          "clean: src/index.ts, src/other.ts\n",
+        );
+      } finally {
+        project.cleanup();
+      }
+    });
+  }
+});
