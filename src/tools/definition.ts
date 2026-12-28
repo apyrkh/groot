@@ -1,12 +1,16 @@
 import { type ArgSpec, bodyArg } from "../core/args";
+import type { LostRequest } from "../core/gaps";
+import { gapNotes } from "../core/notes";
 import { splitLines } from "../core/position";
-import type { ToolSpec } from "../core/tool-core";
-import { RequestTimeoutError } from "../lsp/client";
+import { isInside } from "../core/paths";
+import type { ToolContext, ToolSpec } from "../core/tool-core";
+import type { ServerHandle } from "../lsp/server-handle";
 import {
   extraArg,
   isResult,
   type LspLocation,
   type LspLocationLink,
+  type LspPosition,
   locate,
   type Place,
   placeKey,
@@ -23,15 +27,13 @@ import {
   pageSize,
   SIGNATURE_MAX_LINES,
 } from "./format/definition";
-import { lineAt, trailer } from "./format/shared";
+import { displayPath, identifierAt, lineAt, trailer } from "./format/shared";
+import { askStable, softError, UsingProjects } from "./ref-search";
 
 /** The targets as data (`ToolResult.data` of `lsp_definition`): every place, not one page. */
 export interface DefinitionData {
   places: readonly Place[];
 }
-
-const MAX_STABLE_TRIES = 3;
-const MAX_USE_SITES = 8;
 
 const KINDS = ["definition", "type", "implementation"] as const;
 
@@ -68,10 +70,113 @@ const NO_SUPPORT: Record<DefinitionKind, string | undefined> = {
 const byPlace = (a: Place, b: Place) =>
   a.path === b.path ? a.line - b.line || a.column - b.column : a.path < b.path ? -1 : 1;
 
-const byPosition = (
-  a: { line: number; character: number },
-  b: { line: number; character: number },
-) => a.line - b.line || a.character - b.character;
+/** Requests sent at once: each one has its own time limit, also while it waits for the others. */
+const REQUEST_BATCH = 16;
+
+async function inBatches<T, R>(items: readonly T[], ask: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += REQUEST_BATCH)
+    out.push(...(await Promise.all(items.slice(i, i + REQUEST_BATCH).map(ask))));
+  return out;
+}
+
+const byUse = (a: LspLocation, b: LspLocation) =>
+  a.uri === b.uri
+    ? a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character
+    : a.uri < b.uri
+      ? -1
+      : 1;
+
+type Params = { textDocument: { uri: string }; position: LspPosition };
+
+interface ImplementationRequests {
+  /** Implementations as seen from the declaration and from every use site. */
+  ask(): Promise<Place[]>;
+  usesOf(params: Params): Promise<LspLocation[]>;
+  /** Filled for an engine that answers for one project at a time: a use in each other project. */
+  sites: Map<string, Params>;
+}
+
+/**
+ * The implementations of a symbol. Projects that use it, also under another name, are loaded
+ * first, like for references. Then the types that were found are followed in the same way: a class
+ * may implement one of them in a project that never names the symbol.
+ */
+async function implementations(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  projects: UsingProjects,
+  start: Params,
+  { ask, usesOf, sites }: ImplementationRequests,
+): Promise<Place[]> {
+  const fromSites = handle.implementationFromUseSites;
+  const projectOf = fromSites ? await ctx.projectOf(handle) : undefined;
+  // Skipped when the server already hit its readiness cap.
+  const search = projects.warmingMs === undefined;
+  let opened = search && (await projects.load());
+  /** Loads the projects that use the types and notes a use in each; true when any is new. */
+  const reach = async (types: readonly Params[]): Promise<boolean> => {
+    let news = false;
+    for (let load = true; load;) {
+      load = false;
+      if (!projects.more && !fromSites) break;
+      const uses = await inBatches(types, usesOf);
+      const all = uses.flat().map((l) => toPlace(ctx, l));
+      if (projects.more && (await projects.follow(all))) load = await projects.load();
+      opened ||= load;
+      news ||= load;
+      if (!projectOf) continue;
+      for (const [i, { textDocument, position }] of types.entries()) {
+        const home = projectOf(ctx.fromFileUri(textDocument.uri));
+        // In no stable order: the same places are asked from on every call.
+        for (const { uri, range } of (uses[i] ?? []).sort(byUse)) {
+          const path = ctx.fromFileUri(uri);
+          const project = projectOf(path);
+          const key = `${textDocument.uri}:${position.line}:${position.character}→${project}`;
+          if (project === home || sites.has(key)) continue;
+          // The server answers only for a file that is open.
+          if (!handle.isOpen(path)) {
+            // Gone since: the request at this place fails then, and the answer says so.
+            await handle.open(path).catch(() => {});
+          }
+          sites.set(key, { textDocument: { uri }, position: range.start });
+          news = true;
+        }
+      }
+    }
+    return news;
+  };
+
+  // Most often nothing new is found, so the first answer is asked for at the same time.
+  const [news, first] = await Promise.all([reach([start]), fromSites ? undefined : ask()]);
+  let places = first === undefined || news ? await ask() : first;
+  if (opened || places.length === 0) places = await askStable(ask, (a) => a.length, places);
+  if (!search) return places;
+
+  const { declaresType } = handle.provider;
+  const followed = new Set<string>();
+  for (let news = true; news && declaresType;) {
+    news = false;
+    if (!projects.more && !fromSites) break;
+    const types: Params[] = [];
+    let named = false;
+    for (const p of places) {
+      if (p.external || followed.has(placeKey(p)) || !isInside(p.path, handle.root)) continue;
+      followed.add(placeKey(p));
+      const line = lineAt((await ctx.readText(p.path)) ?? "", p.line - 1);
+      if (!declaresType(line.slice(0, p.column - 1))) continue;
+      named = projects.add(identifierAt(line, p.column - 1, "")) || named;
+      types.push({
+        textDocument: { uri: ctx.toFileUri(p.path) },
+        position: { line: p.line - 1, character: p.column - 1 },
+      });
+    }
+    if (named && projects.more) news = await projects.load();
+    if (types.length > 0) news = (await reach(types)) || news;
+    if (news) places = await askStable(ask, (a) => a.length);
+  }
+  return places;
+}
 
 export const definitionTool: ToolSpec = {
   name: "lsp_definition",
@@ -96,17 +201,20 @@ export const definitionTool: ToolSpec = {
       const raw = await handle.request<unknown>(METHODS[kind], params, ctx.signal);
       return toLocations(raw as LspLocation | LspLocationLink | null).map((l) => toPlace(ctx, l));
     };
-    // Use sites to ask from as well, for engines that need it (set below, once per call).
-    let sites: (typeof found.params)[] = [];
+    /** Requests of an implementation search that failed: they cost a part of the answer. */
+    const lost = new Set<LostRequest>();
+    // Use sites to ask from as well, for engines that need it.
+    const sites = new Map<string, typeof found.params>();
     const ask = async () => {
       const lists = await Promise.all([
         askAt(found.params),
-        ...sites.map((p) =>
+        inBatches([...sites.values()], (p) =>
           askAt(p).catch((e: unknown) => {
-            if (ctx.signal?.aborted || e instanceof RequestTimeoutError) throw e;
+            softError(ctx, e);
+            lost.add("the implementations in another project");
             return [];
           }),
-        ),
+        ).then((found) => found.flat()),
       ]);
       const seen = new Set<string>();
       const places = lists.flat().filter((p) => {
@@ -118,55 +226,30 @@ export const definitionTool: ToolSpec = {
       // Servers answer implementations in no stable order.
       return kind === "implementation" ? places.sort(byPlace) : places;
     };
-    // The first use in each other file, sorted so that the same files are picked on every call
-    // (paging). includeDeclaration: true, because the server's false depends on where it is
-    // asked (see lsp_references).
-    const useSites = async (): Promise<(typeof found.params)[]> => {
+    const usesOf = async (params: typeof found.params): Promise<LspLocation[]> => {
       if (!handle.caps.references) return [];
+      // includeDeclaration: true, because the server's false depends on where it is asked (see
+      // lsp_references).
       const refs = await handle
         .request<LspLocation[] | null>(
           "textDocument/references",
-          { ...found.params, context: { includeDeclaration: true } },
+          { ...params, context: { includeDeclaration: true } },
           ctx.signal,
         )
         .catch((e: unknown) => {
-          if (ctx.signal?.aborted || e instanceof RequestTimeoutError) throw e;
+          softError(ctx, e);
+          lost.add("the references");
           return null;
         });
-      const here = ctx.fromFileUri(found.params.textDocument.uri);
-      const firstPerFile = new Map<string, { path: string; site: typeof found.params }>();
-      for (const r of toLocations(refs) as LspLocation[]) {
-        const path = ctx.fromFileUri(r.uri);
-        const site = { textDocument: { uri: r.uri }, position: r.range.start };
-        const old = firstPerFile.get(path);
-        if (path === here) continue;
-        if (!old || byPosition(site.position, old.site.position) < 0)
-          firstPerFile.set(path, { path, site });
-      }
-      return [...firstPerFile.values()]
-        .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
-        .slice(0, MAX_USE_SITES)
-        .map((s) => s.site);
+      return toLocations(refs) as LspLocation[];
     };
-    // Implementations in other projects need those projects loaded first, like
-    // references. Skipped when the server already hit its readiness cap.
-    let warmingMs = found.server.warmingMs;
-    let opened = 0;
-    if (kind === "implementation" && warmingMs === undefined && found.symbol !== "") {
-      const deps = await ctx.openDependents(handle, found.symbol);
-      opened = deps.opened;
-      if (!deps.ready) warmingMs = deps.ms;
-    }
-    if (kind === "implementation" && handle.implementationFromUseSites) sites = await useSites();
-    let places = await ask();
-    if (opened > 0 || (kind === "implementation" && places.length === 0)) {
-      for (let i = 0; i < MAX_STABLE_TRIES; i++) {
-        const again = await ask();
-        const same = again.length === places.length;
-        places = again;
-        if (same) break;
-      }
-    }
+    let projects: UsingProjects | undefined;
+    let places: Place[];
+    if (kind === "implementation" && found.symbol !== "") {
+      projects = new UsingProjects(ctx, handle, found.symbol);
+      projects.warmingMs = found.server.warmingMs;
+      places = await implementations(ctx, handle, projects, found.params, { ask, usesOf, sites });
+    } else places = await ask();
     // Targets without a name (a TS `return {`) are not implementations an agent looks for.
     let nameless = 0;
     const rule = handle.provider.namelessImplementations;
@@ -223,7 +306,7 @@ export const definitionTool: ToolSpec = {
     };
     await read(places.slice(offset, offset + size));
     // A target file edited on disk and not open yet: send it, then ask again.
-    const stale = staleFiles(found.server, places.slice(offset, offset + size), texts);
+    const stale = await staleFiles(ctx, found.server, places.slice(offset, offset + size), texts);
     if (stale.length > 0) {
       for (const path of stale) await handle.sync(path);
       places = merge(await keep(await ask()));
@@ -295,8 +378,16 @@ export const definitionTool: ToolSpec = {
               : []),
             ...extras.notes,
           ],
-          warmingMs,
+          projects ? undefined : found.server.warmingMs,
           ctx.oneShot,
+        ).concat(
+          projects
+            ? gapNotes(
+                await projects.gaps(lost),
+                (p) => displayPath(ctx.base(handle.root), p),
+                ctx.oneShot,
+              )
+            : [],
         ),
       }),
       data: { places } satisfies DefinitionData,

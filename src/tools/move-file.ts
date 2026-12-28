@@ -1,14 +1,12 @@
 import type { ArgSpec } from "../core/args";
 import { fileArg } from "../core/args";
-import { escapeRegExp, type UnsearchedFile, wordRegex } from "../core/dependents";
-import { ignoredSegment } from "../core/ignored";
+import { type DependentsResult, escapeRegExp, wordRegex } from "../core/dependents";
 import type { EditRange, Mention, MentionPattern } from "../core/mentions";
 import {
-  filesUnreadNote,
+  gapNotes,
   filesUnreadRefusal,
   loadingRefusal,
   notScannedNote,
-  unsearchedNotes,
   unsearchedRefusal,
 } from "../core/notes";
 import { basename, dirname, extname, isInside, resolve } from "../core/paths";
@@ -26,7 +24,7 @@ import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import { formatMove } from "./format/move-file";
 import { plural, type RenameFile } from "./format/rename";
-import { displayPath, showPaths, trailer } from "./format/shared";
+import { displayPath, showPaths } from "./format/shared";
 
 const moveArgs: readonly ArgSpec[] = [
   fileArg,
@@ -38,15 +36,10 @@ const moveArgs: readonly ArgSpec[] = [
   { name: "dryRun", type: "boolean", default: false },
 ];
 
-const CAPPED_NOTE =
-  "(not every dependent project was loaded, imports there may be missed — check with groot check)";
 const SYNC_NOTE = "(the server was not told of every change; run groot check on the changed files)";
 
 const droppedNote = (edits: number, files: number) =>
   `(${plural(edits, "edit")} in ${plural(files, "file")} not applied: the server also rewrote paths that do not name the moved file)`;
-
-/** Directories whose files are never edited, whatever the provider says. */
-const ALWAYS_PROTECTED = [".git"];
 
 const err = (text: string): ToolResult => ({ text, isError: true });
 const message = (e: unknown) =>
@@ -157,27 +150,26 @@ export const moveFileTool: ToolSpec = {
 
     const oneShot = ctx.oneShot;
     let warmingMs = server.warmingMs;
-    const notes: string[] = [];
+    let deps: DependentsResult | undefined;
     const name = stem(from);
     if (warmingMs === undefined) {
+      const module = await ctx.moduleUses(handle, from);
+      const uses = { names: [name], modules: module ? [module] : [] };
       // One step opens at most 12 projects; a move must not stop for that, so go on while
       // each round opens files. The open-file limit ends it (a round then opens nothing); a round
       // that is not ready ends it too, and the call then says the server is still warming.
-      let deps = await ctx.openDependents(handle, name);
+      deps = await ctx.openDependents(handle, uses);
       let waited = deps.ms;
       while (deps.unsearched.length > 0 && !deps.tooMany && deps.opened > 0 && deps.ready) {
-        deps = await ctx.openDependents(handle, name);
+        deps = await ctx.openDependents(handle, uses);
         waited += deps.ms;
       }
       if (!deps.ready) warmingMs = waited;
-      if (deps.walkCapped || (deps.capped && deps.unsearched.length === 0)) notes.push(CAPPED_NOTE);
-      const unsearched: readonly UnsearchedFile[] = deps.unsearched.map((f) => ({
-        ...f,
-        path: displayPath(ctx.base(handle.root), f.path),
-      }));
-      if (unsearched.length > 0 && !dryRun)
-        return err(unsearchedRefusal(unsearched, name, deps.tooMany, oneShot, "move"));
-      notes.push(...unsearchedNotes(unsearched, deps.tooMany, oneShot));
+      if (deps.unsearched.length > 0 && !dryRun) {
+        const base = ctx.base(handle.root);
+        const files = deps.unsearched.map((f) => ({ ...f, path: displayPath(base, f.path) }));
+        return err(unsearchedRefusal(files, name, deps.tooMany, oneShot, "move"));
+      }
     }
     if (warmingMs !== undefined && !dryRun) return err(loadingRefusal("move", warmingMs, oneShot));
 
@@ -198,7 +190,7 @@ export const moveFileTool: ToolSpec = {
       });
     }
     try {
-      const result = await planAndWrite(ctx, handle, { from, to, dryRun, notes, warmingMs });
+      const result = await planAndWrite(ctx, handle, { from, to, dryRun, deps, warmingMs });
       if (result.isError) await undoDirs();
       return result;
     } catch (e) {
@@ -222,9 +214,9 @@ async function checkInput(
   if (to === from)
     return `the target is the file itself (${displayPath(base, from)}); nothing to do`;
   if (!isInside(to, root)) return `the target is outside the workspace root: ${given}`;
-  const protectedDirs = [...ALWAYS_PROTECTED, ...handle.provider.ignoredDirs];
+  const leftOut = await ctx.leftOut(handle);
   for (const p of [from, to]) {
-    const bad = ignoredSegment(root, p, protectedDirs);
+    const bad = leftOut(p);
     if (bad !== undefined) return `groot does not move files under ${bad}: ${displayPath(base, p)}`;
   }
   if (handle.provider.languageIdFor(to) === undefined) {
@@ -251,7 +243,7 @@ interface MoveRun {
   from: string;
   to: string;
   dryRun: boolean;
-  notes: string[];
+  deps: DependentsResult | undefined;
   warmingMs: number | undefined;
 }
 
@@ -263,7 +255,6 @@ async function planAndWrite(
   const { from, to, dryRun } = run;
   const root = handle.root;
   const base = ctx.base(root);
-  const protectedDirs = [...ALWAYS_PROTECTED, ...handle.provider.ignoredDirs];
   const versions = handle.openVersions();
 
   /**
@@ -295,7 +286,7 @@ async function planAndWrite(
   const parsed = await parseWorkspaceEdit(edit ?? {}, {
     root,
     shown: (p) => displayPath(base, p),
-    protectedDirs,
+    leftOut: await ctx.leftOut(handle),
     fromFileUri: (u) => ctx.fromFileUri(u),
     realpath: (p) => ctx.realpath(p),
     clientMove: { from, to },
@@ -314,7 +305,7 @@ async function planAndWrite(
   });
   if (!parsed.ok) return err(asMove(parsed.error));
   const { dropped } = parsed;
-  const notes = [...run.notes];
+  const notes: string[] = [];
   if (dropped) notes.push(droppedNote(dropped.edits, dropped.files));
 
   // The moved file is always written (at its new path), with or without edits.
@@ -402,12 +393,23 @@ async function planAndWrite(
   const mentions = near
     ? { ...found, lines: found.lines.filter((m) => m.also || near.keep(m)) }
     : found;
+  // First in the list: a package or a project that loses a file fails as a whole.
+  const inConfigs = (await ctx.configLines(handle, from))
+    .map((l) => ({ ...l, path: `${root}/${l.path}` }))
+    .filter((l) => !ranges.get(l.path)?.some((r) => r.start.line === l.line));
   const shown = (paths: readonly string[]) => paths.map((p) => displayPath(base, p));
-  if (found.failed.length > 0) {
-    if (!dryRun) return err(filesUnreadRefusal("move", shown(found.failed), stem(from)));
-    notes.push(filesUnreadNote(shown(found.failed), stem(from)));
-  }
+  if (found.failed.length > 0 && !dryRun)
+    return err(filesUnreadRefusal("move", shown(found.failed), stem(from)));
   if (found.tooLarge.length > 0) notes.push(notScannedNote(shown(found.tooLarge)));
+  const gaps = {
+    ...(await ctx.fileGaps(handle, stem(from))),
+    unread: found.failed,
+    unsearched: run.deps?.unsearched ?? [],
+    tooMany: run.deps?.tooMany ?? false,
+    lost: [],
+    warmingMs: run.warmingMs,
+  };
+  notes.push(...gapNotes(gaps, (p) => displayPath(base, p), ctx.oneShot));
 
   // No edit while other files still name the old path: the server may be behind (just
   // after a move) or blind to those files. Writing would leave them broken, so stop.
@@ -497,9 +499,9 @@ async function planAndWrite(
       to,
       files: listed,
       applied: !dryRun,
-      mentions,
+      mentions: { ...mentions, lines: [...inConfigs, ...mentions.lines] },
       mentionText: pattern.contains,
-      notes: trailer(notes, run.warmingMs, ctx.oneShot),
+      notes,
     }),
   };
 }

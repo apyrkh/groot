@@ -1,5 +1,6 @@
 // Pure formatters of `groot grep`. Locked by golden tests.
 
+import { firstOf } from "../core/notes";
 import { LONG_LINE_CHARS } from "../core/text-files";
 import { headOf, symbolText as text } from "../tools/format/shared";
 import type { AtSymbol } from "./format";
@@ -58,6 +59,8 @@ export interface GrepNotes {
   binary?: readonly string[] | undefined;
   /** Files over the size bound, as shown: not searched. */
   large?: { files: readonly string[]; mb: number } | undefined;
+  /** Files and folders that are there but cannot be read, as shown. */
+  unread?: readonly string[] | undefined;
   /** The file walk stopped at this many files. */
   walkCapped?: number | undefined;
 }
@@ -159,6 +162,8 @@ function noteLines(notes: GrepNotes): string[] {
     out.push(
       `(${plural(notes.large.files.length, "file")} over ${notes.large.mb} MB not searched: ${pathList(notes.large.files)})`,
     );
+  if (notes.unread && notes.unread.length > 0)
+    out.push(`(could not read ${firstOf(notes.unread, NOTE_PATHS)})`);
   if (notes.walkCapped)
     out.push(
       `(the file listing stopped at ${notes.walkCapped} files, so later files were not searched)`,
@@ -243,6 +248,7 @@ export function formatGrepFiles(input: GrepFilesInput): string {
 /** An invalid pattern: the engine's reason and how the flavor differs from ripgrep's. */
 export const invalidPattern = (pattern: string, reason: string) =>
   `invalid pattern ${JSON.stringify(pattern)}: ${reason}; groot grep takes a JavaScript regex (no (?i): use -i; no \\A or \\z: use ^ and $; -F for a literal)`;
+export const couldNotRead = (path: string) => `could not read ${path}`;
 export const nothingToSearch = (path: string) => `no file to search under ${path}`;
 export const outsideWorkspace = (path: string) =>
   `${path} is outside the workspace; give a folder inside it, or a file`;

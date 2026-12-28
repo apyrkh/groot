@@ -1,0 +1,21 @@
+3 hits in 2 files
+src/a.ts
+  property a (lines 1-1) in interface Widget (lines 1-1)
+    1: export interface Widget { a: number }
+src/b.ts
+  top level
+    1: import type { Widget } from "./a";
+  property a (lines 2-2) in class W (lines 2-2)
+    2: export class W implements Widget { a = 1; }
+(could not read src/closed.ts, src/sub)
+---
+no hits
+(could not read src/closed.ts, src/sub)
+---
+2 hits in 1 file
+src/b.ts
+  top level
+    1: import type { Widget } from "./a";
+  property a (lines 2-2) in class W (lines 2-2)
+    2: export class W implements Widget { a = 1; }
+

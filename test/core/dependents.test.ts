@@ -81,6 +81,7 @@ describe("openDependents", () => {
     const r = await openDependents(env.runtime, h, "Widget");
     expect(r).toEqual({
       opened: 0,
+      allLoaded: true,
       capped: false,
       walkCapped: false,
       unsearched: [],
@@ -277,6 +278,20 @@ describe("openDependents: isolated files and the open-file limit", () => {
     expect(r.opened).toBe(30);
     expect(r.unsearched).toEqual([]);
     expect(r.capped).toBe(false);
+  });
+
+  test("every file isolated: a later step has the places that are free, not fewer", async () => {
+    await start();
+    many(26);
+    for (let i = 0; i < 20; i++) env.file(`t/o${i}.fake`, "use Other");
+    const h = await bootIsolated();
+    const first = await openDependents(env.runtime, h, "Widget");
+    expect(first.opened).toBe(26);
+    const uses = { names: ["Widget", "Other"] };
+    const next = await openDependents(env.runtime, h, uses, undefined, 12, first.opened);
+    expect(next.opened).toBe(20);
+    expect(next.unsearched).toEqual([]);
+    expect(await openDocs(h)).toHaveLength(46);
   });
 
   test("every file isolated, more users than can stay open: the rest is named, and tooMany", async () => {

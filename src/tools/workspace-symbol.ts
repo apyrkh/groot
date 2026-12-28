@@ -1,4 +1,5 @@
-import { ignoredSegment } from "../core/ignored";
+import type { FileGaps } from "../core/gaps";
+import { gapNotes } from "../core/notes";
 import { isInside, join, relative } from "../core/paths";
 import { resolvePosition, splitLines } from "../core/position";
 import type { ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
@@ -71,11 +72,16 @@ export interface SymbolSearch {
    * exactly the query, not cut to the limit. For a front end that needs the full set of one name.
    */
   exact: SymbolMatch[];
+  /** Notes for files that were not searched and may hold the name; part of `notes` too. */
+  fileNotes: string[];
+  /** Set when the server was still loading: elapsed ms. `exact` may then be incomplete. */
+  warmingMs?: number;
   /**
    * True when `exact` may be incomplete: the server's answer was cut inside the exact matches
    * (a ranked answer lists them first, so a cut that ends on one may have dropped more), or
    * more matches came than this tool looks at, files that hold the query stayed closed in a
-   * root with no project config, or a per-project engine had projects the warm-up left unloaded.
+   * root with no project config, a per-project engine had projects the warm-up left unloaded, or the
+   * server was still loading.
    */
   exactCut: boolean;
   /**
@@ -243,10 +249,15 @@ export async function searchWorkspaceSymbols(
   const servers = new Map<string, ServerHandle>();
   let total = 0;
   const notes: string[] = [];
+  const fileNotes: string[] = [];
   let warmingMs: number | undefined;
   const seen = new Set<string>();
   for (const space of usable) {
     const { handle, provider } = space;
+    const files: Promise<FileGaps> = ctx.fileGaps(handle, query);
+    // Awaited after the request, which may fail first.
+    files.catch(() => {});
+    const leftOut = await ctx.leftOut(handle);
     const raw = (await handle.workspaceSymbols(query, ctx.signal)) as WorkspaceSymbol[] | null;
     // Per file: its lines, and the same lines as the label rules see them.
     const texts = new Map<string, { lines: readonly string[]; rule: readonly string[] }>();
@@ -273,7 +284,7 @@ export async function searchWorkspaceSymbols(
       } catch {
         continue; // not a file: URI
       }
-      if (ignoredSegment(handle.root, path, provider.ignoredDirs) !== undefined) continue;
+      if (leftOut(path) !== undefined) continue;
       const index = s.location.range?.start.line;
       const key = `${path}:${index}:${s.name}`;
       if (seen.has(key)) continue;
@@ -341,6 +352,9 @@ export async function searchWorkspaceSymbols(
     const note = warmupNote(space.warm, ctx.oneShot);
     if (note) notes.push(note);
     if (space.warmingMs !== undefined) warmingMs = Math.max(warmingMs ?? 0, space.warmingMs);
+    // The scan limit has its own note, and cuts the search.
+    const gaps = { ...(await files), walkCapped: false, unsearched: [], tooMany: false, lost: [] };
+    fileNotes.push(...gapNotes(gaps, (p) => displayPath(ctx.base(handle.root), p), ctx.oneShot));
   }
   const found = { entries, total, exact };
   const twins = await dropMainCopies(ctx, found);
@@ -351,7 +365,14 @@ export async function searchWorkspaceSymbols(
         handle,
         found.exact.filter((m) => servers.get(m.file) === handle),
       );
-  return { ...found, notes: trailer(notes, warmingMs, ctx.oneShot), exactCut, twins };
+  return {
+    ...found,
+    notes: trailer([...notes, ...fileNotes], warmingMs, ctx.oneShot),
+    fileNotes,
+    exactCut: exactCut || warmingMs !== undefined,
+    ...(warmingMs === undefined ? {} : { warmingMs }),
+    twins,
+  };
 }
 
 export const workspaceSymbolTool: ToolSpec = {

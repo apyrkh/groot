@@ -5,8 +5,10 @@ import { tsOutlineExports } from "./exports";
 import { TS_TEXT_ONLY_EXTENSIONS, tsNamelessImplementations } from "./implementations";
 import { extensionOf, LANGUAGE_IDS } from "./language";
 import { tsRelativePaths } from "./module-paths";
+import { tsExportedAs, tsModuleUses } from "./other-names";
 import { tsImportLine, tsInterfaceHead, tsOutlineLabel, tsOutlineLocal } from "./outline";
-import { unownedTsFiles } from "./owners";
+import { tsBuildFiles, unownedTsFiles } from "./owners";
+import { tsConfigLines } from "./project-configs";
 import { tsSignatureLines } from "./signature";
 import { tsOutlineTestCalls, tsTestCallback } from "./test-calls";
 import { isolatedTsDirs } from "./test-configs";
@@ -113,7 +115,13 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     textOnlyExtensions: TS_TEXT_ONLY_EXTENSIONS,
     rootMarkers: ["package.json", "tsconfig.json", "jsconfig.json"],
     projectMarkers: ["package.json", "tsconfig.json", "jsconfig.json"],
-    ignoredDirs: ["node_modules", ".git", "dist", "build", "coverage"],
+    ignoredDirs: ["node_modules", ".git"],
+    buildDirs: ["dist", "build", "coverage"],
+    buildFiles: tsBuildFiles,
+    exportedAs: tsExportedAs,
+    moduleUses: tsModuleUses,
+    configLines: tsConfigLines,
+    declaresType: (lineStart) => /(?:^|\s)(?:class|interface)\s+$/.test(lineStart),
     readiness: { quietMs: 500, capMs: 15_000 },
     languageIdFor: (path) => LANGUAGE_IDS[extensionOf(path)],
     projectKey(relPath, isProjectDir) {

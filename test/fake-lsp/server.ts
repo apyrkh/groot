@@ -68,6 +68,8 @@ export interface Scenario {
    * `line` and `character` (default 0).
    */
   referencesIn?: { file: string; line: number; character?: number }[];
+  /** Answer `textDocument/references` with an error for a file whose URI holds this text. */
+  referencesErrorIn?: string;
   /**
    * Answer `workspace/symbol` with these symbols (`{name, kind, uri?, line?, containerName?}`;
    * a missing `uri` means the first open document, a missing `line` means no range); the
@@ -121,6 +123,8 @@ interface Params {
   capabilities?: unknown;
   contentChanges?: { text: string }[];
   ms?: number;
+  /** `fake/notify`: the notification that the server sends before its answer. */
+  method?: string;
   item: { uri: string };
   id: number | string;
 }
@@ -368,6 +372,13 @@ async function onRequest(id: number | string, method: string, params: Params): P
       });
       break;
     case "textDocument/references":
+      if (
+        scenario.referencesErrorIn &&
+        params.textDocument.uri.includes(scenario.referencesErrorIn)
+      ) {
+        await send({ id, error: { code: -32603, message: "references failed" } });
+        break;
+      }
       if (scenario.referencesIn) {
         await send({
           id,
@@ -416,6 +427,10 @@ async function onRequest(id: number | string, method: string, params: Params): P
           JSON.stringify(scenario.willRenameEdit ?? null).replaceAll("{root}", rootUri),
         ),
       });
+      break;
+    case "fake/notify":
+      await send({ method: params.method as string, params: {} });
+      await send({ id, result: null });
       break;
     case "fake/crash":
       process.exit(1);

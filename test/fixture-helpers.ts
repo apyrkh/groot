@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import {
   cpSync,
   mkdirSync,
@@ -59,13 +60,29 @@ export function copyFixture(
 export const TSCONFIG =
   '{"compilerOptions":{"strict":true,"module":"esnext","moduleResolution":"bundler","target":"es2022","noEmit":true},"include":["src"]}\n';
 
-/** A fresh temp project from `path: text`; `.git` is an empty folder, so it is a workspace root. */
-export function tempProject(files: Record<string, string>): { dir: string; cleanup(): void } {
+export interface TempOptions {
+  /** `folder` (default): `.git` is an empty folder, so the project is a workspace root; `init`: a real repository. */
+  git?: "folder" | "init" | "none";
+  /** Links in `node_modules`, by package name: the folder of the package. */
+  links?: Record<string, string>;
+}
+
+/** A fresh temp project from `path: text`, with `TSCONFIG` in its root unless `files` has a package.json. */
+export function tempProject(
+  files: Record<string, string>,
+  opts: TempOptions = {},
+): { dir: string; cleanup(): void } {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "groot-fx-temp-")));
-  mkdirSync(join(dir, ".git"));
-  for (const [rel, text] of Object.entries({ "tsconfig.json": TSCONFIG, ...files })) {
+  if (opts.git === "init") spawnSync("git", ["init", "-q"], { cwd: dir });
+  else if (opts.git !== "none") mkdirSync(join(dir, ".git"));
+  const base = "package.json" in files ? {} : { "tsconfig.json": TSCONFIG };
+  for (const [rel, text] of Object.entries({ ...base, ...files })) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), text);
+  }
+  for (const [name, target] of Object.entries(opts.links ?? {})) {
+    mkdirSync(dirname(join(dir, "node_modules", name)), { recursive: true });
+    symlinkSync(join(dir, target), join(dir, "node_modules", name), "dir");
   }
   return { dir, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }

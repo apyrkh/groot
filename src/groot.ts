@@ -20,8 +20,10 @@ async function main(): Promise<number> {
   const { core, providers, structures } = bootCore(runtime, logger);
   try {
     const cwd = await runtime.realpath(runtime.cwd()).catch(() => runtime.cwd());
+    const home = runtime.getEnv("HOME");
     const deps = {
       ...shellDeps(runtime, core, providers, cwd, structures),
+      ...(home ? { home: await runtime.realpath(home).catch(() => home) } : {}),
       // Never undone: a signal while the answer is printed must not cut it.
       onSignal: runtime.onSignal,
     };

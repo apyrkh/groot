@@ -1,0 +1,33 @@
+makePlan → src/build/plan.ts:2:17 (lines 2-2)
+  export function makePlan() { return base(); }
+---
+base → src/base.ts:1:17 (lines 1-1)
+  export function base() { return 1; }
+---
+base: 4 refs in 2 files
+packages/build/src/index.ts
+  1:10  import { base } from "../../../src/base";
+  2:19  in pk: export const pk = base();
+src/build/plan.ts
+  1:10  import { base } from "../base";
+  2:37  in makePlan: export function makePlan() { return base(); }
+---
+no references found for both at 2:17
+(1 file under build names "both" and was not searched: groot grep both build)
+---
+both → src/base.ts:2:17 (lines 2-2)
+  export function both() {}
+(1 file under build names "both" and was not searched: groot grep both build)
+---
+Would move src/base.ts → src/lib/base.ts: 2 edits in 2 files (dry run, nothing written)
+packages/build/src/index.ts: 1:23
+src/build/plan.ts: 1:23
+---
+Renamed base → root: 5 edits in 3 files (applied)
+packages/build/src/index.ts: 1:10, 2:19
+src/base.ts: 1:17
+src/build/plan.ts: 1:10, 2:37
+text mentions not renamed (2 lines in 2 files):
+packages/build/src/index.ts:1: import { root } from "../../../src/base";
+src/build/plan.ts:1: import { root } from "../base";
+

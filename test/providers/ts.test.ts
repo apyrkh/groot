@@ -120,7 +120,8 @@ describe("TS provider: files", () => {
   });
 
   test("ignored dirs and readiness config", () => {
-    expect(p.ignoredDirs).toEqual(["node_modules", ".git", "dist", "build", "coverage"]);
+    expect(p.ignoredDirs).toEqual(["node_modules", ".git"]);
+    expect(p.buildDirs).toEqual(["dist", "build", "coverage"]);
     expect(p.readiness).toEqual({ quietMs: 500, capMs: 15_000 });
   });
 

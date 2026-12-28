@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -120,6 +121,37 @@ describe("TS rule 2: files that no config owns are isolated", () => {
     ).toEqual({ "a.ts": "-" });
   });
 
+  test("an extended config that can be read counts, with paths of its own folder", async () => {
+    const child = { extends: "../base" };
+    expect(
+      await scopes({
+        "base.json": { include: ["a/src"], compilerOptions: { allowJs: true } },
+        "a/tsconfig.json": child,
+        "a/src/x.js": "",
+        "a/test/x.ts": "",
+        "b/tsconfig.json": { ...child, include: ["${configDir}/src"] },
+        "b/src/x.ts": "",
+        "b/test/x.ts": "",
+      }),
+    ).toEqual({
+      "a/src/x.js": "-",
+      "a/test/x.ts": "isolated",
+      "b/src/x.ts": "-",
+      "b/test/x.ts": "isolated",
+    });
+  });
+
+  test("configs that extend each other are unclear, not endless", async () => {
+    expect(
+      await scopes({
+        "tsconfig.json": { extends: "./a/tsconfig.json" },
+        "a/tsconfig.json": { extends: "../tsconfig.json" },
+        "x.ts": "",
+        "a/y.ts": "",
+      }),
+    ).toEqual({ "a/y.ts": "-", "x.ts": "-" });
+  });
+
   test("review: a file that only an ancestor config owns is isolated", async () => {
     // Opening another file of its group loads the nearest project, not the ancestor's.
     expect(
@@ -167,6 +199,75 @@ describe("TS rule 2: files that no config owns are isolated", () => {
   test("an unreadable include entry (above the root) counts as owning", async () => {
     expect(await scopes({ "tsconfig.json": { include: ["../../x"] }, "a.ts": "" })).toEqual({
       "a.ts": "-",
+    });
+  });
+});
+
+describe("files in build folders", () => {
+  /** What the scan makes of each file under a build folder, in a git work tree. */
+  async function built(tree: Record<string, string | object>) {
+    const root = join(base, `r${n++}`);
+    for (const [rel, text] of Object.entries(tree)) {
+      mkdirSync(dirname(join(root, rel)), { recursive: true });
+      writeFileSync(join(root, rel), typeof text === "string" ? text : JSON.stringify(text));
+    }
+    spawnSync("git", ["init", "-q"], { cwd: root });
+    const scan = await scanTree(runtime, p, root);
+    return {
+      source: [...scan.buildSources].sort(),
+      unknown: scan.unknown.map((f) => `${f.path} in ${f.dir}`).sort(),
+      projects: [...scan.projectDirs].sort(),
+    };
+  }
+
+  test("source by the nearest config, output by outDir, unknown in no config", async () => {
+    expect(
+      await built({
+        "tsconfig.json": { include: ["src"], compilerOptions: { outDir: "dist" } },
+        "src/build/plan.ts": "",
+        "dist/base.js": "",
+        "dist/base.d.ts": "",
+        "dist/package.json": "{}",
+        "build/gen.js": "",
+        "packages/build/tsconfig.json": {},
+        "packages/build/x.ts": "",
+        "node_modules/build/y.ts": "",
+      }),
+    ).toEqual({
+      source: ["packages/build/x.ts", "src/build/plan.ts"],
+      unknown: ["build/gen.js in build"],
+      projects: ["", "packages/build"],
+    });
+  });
+
+  test("no include and no exclude: outDir and declarationDir are left out", async () => {
+    expect(
+      await built({
+        "tsconfig.json": { compilerOptions: { outDir: "./dist", declarationDir: "build/types" } },
+        "dist/a.d.ts": "",
+        "build/types/a.d.ts": "",
+        "build/tool.ts": "",
+      }),
+    ).toMatchObject({ source: ["build/tool.ts"], unknown: [] });
+  });
+
+  test("outDir of a build config of its own, and of an extended one", async () => {
+    expect(
+      await built({
+        "tsconfig.json": {},
+        "tsconfig.build.json": { extends: "./tsconfig.json", compilerOptions: { outDir: "dist" } },
+        "dist/a.d.ts": "",
+        "base.json": { compilerOptions: { outDir: "${configDir}/dist" } },
+        "p/tsconfig.json": { extends: "../base.json" },
+        "p/dist/a.d.ts": "",
+      }),
+    ).toMatchObject({ source: [], unknown: [] });
+  });
+
+  test("no config at all: unknown", async () => {
+    expect(await built({ "a.js": "", "build/b.js": "" })).toMatchObject({
+      source: [],
+      unknown: ["build/b.js in build"],
     });
   });
 });

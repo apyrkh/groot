@@ -1,14 +1,20 @@
-import { join } from "../../core/paths";
 import type { Runtime } from "../../runtime";
-import { caseInsensitivePlatform, configGlob, parseJsonc, stringList } from "../config-files";
-import type { ScanView } from "../types";
+import { caseInsensitivePlatform, configGlob } from "../config-files";
+import type { BuildFile, ScanView } from "../types";
+import {
+  configFiles,
+  configReader,
+  holds,
+  type ProjectConfig,
+  parentOf,
+  resolveIn,
+} from "./project-configs";
 
-const BATCH = 64;
 const JS_FILE = /\.(?:js|jsx|mjs|cjs)$/i;
 /** tsserver looks for these in each folder, in this order. */
 const CONFIG_NAMES = ["tsconfig.json", "jsconfig.json"];
 
-/** One config file, read once per step. */
+/** The ownership rule of one config. */
 interface Config {
   /** Folder of the config, relative to the root ("" is the root). */
   dir: string;
@@ -18,70 +24,34 @@ interface Config {
   refs: string[];
 }
 
-const parentOf = (rel: string) => (rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "");
-const holds = (dir: string, relPath: string) => dir === "" || relPath.startsWith(`${dir}/`);
-
-/** Root-relative form of a path written in a config of `dir`, or undefined above the root. */
-function resolve(dir: string, path: string): string | undefined {
-  const parts = dir === "" ? [] : dir.split("/");
-  for (const p of path.replace(/\\/g, "/").split("/")) {
-    if (p === "" || p === ".") continue;
-    if (p === "..") {
-      if (parts.pop() === undefined) return undefined;
-    } else parts.push(p);
-  }
-  return parts.join("/");
-}
-
-/** The config file a `references` path names: the file itself, or the folder's tsconfig.json. */
-function linkTarget(dir: string, link: string): string | undefined {
-  const path = resolve(dir, link);
-  if (path === undefined) return undefined;
-  return /\.json$/i.test(path) ? path : path === "" ? "tsconfig.json" : `${path}/tsconfig.json`;
-}
-
 /**
- * Ownership rules of one config, for clear cases only: every unclear case (an unreadable config,
- * an `extends` with no local `include`, an entry that cannot be read) counts as owning the file,
- * so a wrong guess never isolates a whole package.
+ * Ownership rules of one config, for clear cases only: every unclear case (an unreadable config or
+ * one it extends, an entry that cannot be read) counts as owning the file, so a wrong guess never
+ * isolates a whole package.
  */
-function compile(path: string, data: unknown, ignoreCase: boolean): Config {
-  const dir = parentOf(path);
-  if (data === null || typeof data !== "object" || Array.isArray(data)) {
-    return { dir, owns: () => true, refs: [] };
-  }
-  const cfg = data as Record<string, unknown>;
-  const refs: string[] = [];
-  if (Array.isArray(cfg.references)) {
-    for (const r of cfg.references) {
-      const link = (r as { path?: unknown } | null)?.path;
-      const target = typeof link === "string" ? linkTarget(dir, link) : undefined;
-      if (target !== undefined) refs.push(target);
-    }
-  }
-  const extended = cfg.extends !== undefined;
+function compile(cfg: ProjectConfig, ignoreCase: boolean): Config {
+  const { dir, refs, unclear } = cfg;
   const fold = (p: string) => (ignoreCase ? p.toLowerCase() : p);
-  const files = Array.isArray(cfg.files)
-    ? new Set(stringList(cfg.files).map((f) => fold(resolve(dir, f) ?? "")))
-    : undefined;
+  const files =
+    cfg.files &&
+    new Set(cfg.files.entries.map((f) => fold(resolveIn(cfg.files?.base ?? dir, f) ?? "")));
   // In an `include`, a last part with a wildcard names files only (`src/*`: not `src/a/x.ts`).
-  const include = Array.isArray(cfg.include)
-    ? stringList(cfg.include).map((e) =>
-        configGlob(dir, e, { wildcardLeafIsFile: true, ignoreCase }),
-      )
-    : undefined;
+  const include = cfg.include?.entries.map((e) =>
+    configGlob(cfg.include?.base ?? dir, e, { wildcardLeafIsFile: true, ignoreCase }),
+  );
   // An entry that cannot be read makes the whole include unclear: it then owns every file.
   const known = include?.every((g) => g !== undefined) ? (include as RegExp[]) : undefined;
-  const exclude = stringList(cfg.exclude)
-    .map((e) => configGlob(dir, e, { ignoreCase }))
+  // Without `exclude`, TypeScript leaves out what the compiler writes.
+  const { base, entries } = cfg.exclude ?? { base: "", entries: cfg.outputs };
+  const exclude = entries
+    .map((e) => configGlob(base, e, { ignoreCase }))
     .filter((g): g is RegExp => g !== undefined);
-  const options = (cfg.compilerOptions ?? {}) as Record<string, unknown>;
-  const noJs = !path.endsWith("jsconfig.json") && !extended && !options.allowJs && !options.checkJs;
+  const noJs = !cfg.path.endsWith("jsconfig.json") && !unclear && !cfg.allowJs && !cfg.checkJs;
 
   const owns = (rel: string): boolean => {
     if (files?.has(fold(rel))) return true;
     // A file list with nothing that adds files: a solution config (`files: []`) owns none.
-    if (files !== undefined && include === undefined && !extended) return false;
+    if (files !== undefined && include === undefined && !unclear) return false;
     if (known && !known.some((g) => g.test(rel))) return false;
     if (exclude.some((g) => g.test(rel))) return false;
     if (noJs && JS_FILE.test(rel)) return false;
@@ -104,6 +74,7 @@ export async function unownedTsFiles(
   runtime: Runtime,
   root: string,
   scan: ScanView,
+  readConfigs = configReader(runtime, root),
 ): Promise<(relPath: string) => boolean> {
   // The config tsserver picks in each folder: tsconfig.json, else jsconfig.json.
   const primary = new Map<string, string>();
@@ -118,23 +89,12 @@ export async function unownedTsFiles(
   const configs = new Map<string, Config>();
   let level = [...new Set(primary.values())];
   while (level.length > 0) {
-    const next: string[] = [];
-    for (let i = 0; i < level.length; i += BATCH) {
-      await Promise.all(
-        level.slice(i, i + BATCH).map(async (path) => {
-          let data: unknown;
-          try {
-            data = parseJsonc(await runtime.readFile(join(root, path)));
-          } catch {
-            // Missing or broken: owns everything under its folder.
-          }
-          const cfg = compile(path, data, ignoreCase);
-          configs.set(path, cfg);
-          for (const r of cfg.refs) if (!configs.has(r) && !next.includes(r)) next.push(r);
-        }),
-      );
+    const next = new Set<string>();
+    for (const cfg of await readConfigs(level)) {
+      configs.set(cfg.path, compile(cfg, ignoreCase));
+      for (const r of cfg.refs) next.add(r);
     }
-    level = next.filter((p) => !configs.has(p));
+    level = [...next].filter((p) => !configs.has(p));
   }
 
   // Per folder: the configs that may own its files (the nearest folder config, and the configs
@@ -179,21 +139,33 @@ export async function configOwns(
   relPath: string,
 ): Promise<boolean> {
   const ignoreCase = caseInsensitivePlatform(runtime.platform);
+  const readConfigs = configReader(runtime, root);
   const seen = new Set<string>();
   const todo = [configRel];
   for (let path = todo.pop(); path !== undefined; path = todo.pop()) {
     if (seen.has(path)) continue;
     seen.add(path);
-    let data: unknown;
-    try {
-      data = parseJsonc(await runtime.readFile(join(root, path)));
-    } catch {
-      // Missing or broken: owns everything under its folder.
-    }
-    const cfg = compile(path, data, ignoreCase);
+    const [read] = await readConfigs([path]);
+    if (!read) continue;
+    const cfg = compile(read, ignoreCase);
     if (!holds(cfg.dir, relPath)) continue;
     if (cfg.owns(relPath)) return true;
     todo.push(...cfg.refs);
   }
   return false;
+}
+
+/** See `LanguageProvider.buildFiles`. */
+export async function tsBuildFiles(
+  runtime: Runtime,
+  root: string,
+  scan: ScanView,
+): Promise<(relPath: string) => BuildFile> {
+  const readConfigs = configReader(runtime, root);
+  const unowned = await unownedTsFiles(runtime, root, scan, readConfigs);
+  // Every config of a project folder counts here: the one for the build often has a name of its own.
+  const configs = await readConfigs(configFiles(scan.listings));
+  const outputs = configs.flatMap((c) => c.outputs);
+  return (rel) =>
+    outputs.some((dir) => holds(dir, rel)) ? "output" : unowned(rel) ? "unknown" : "source";
 }

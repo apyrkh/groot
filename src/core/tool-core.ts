@@ -4,19 +4,30 @@ import { MissingFileError } from "../lsp/document-store";
 import { type Clock, systemClock } from "../lsp/readiness";
 import type { HandleTimeouts, ServerHandle } from "../lsp/server-handle";
 import type {
+  ConfigLine,
   Engine,
   EngineLocation,
   ExtraRequest,
   ExtraServer,
   LanguageProvider,
+  ModuleUses,
   StructureOutline,
   StructureProvider,
 } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { type ArgSpec, validateArgs } from "./args";
 import { type LoadBudget, SERVER_LOAD, SHELL_LOAD } from "./budget";
-import { type DependentsResult, openDependents, scanTree } from "./dependents";
+import {
+  type CallRuntime,
+  type DependentsResult,
+  openDependents,
+  projectGroups,
+  scanSources,
+  type Uses,
+} from "./dependents";
 import { type ExtraAnswers, extraEntry, locateExtra, NO_EXTRA, startExtras } from "./extra-servers";
+import { type FileGaps, fileGaps, unreadFiles } from "./gaps";
+import { type LeftOut, leftOutRule } from "./ignored";
 import {
   type EditedText,
   findMentions,
@@ -27,7 +38,7 @@ import {
   type UnreadMentions,
 } from "./mentions";
 import { CANCELLED_TEXT, unknownToolText } from "./notes";
-import { extname, join, type PathBase, resolve, shownPath } from "./paths";
+import { extname, join, type PathBase, relative, resolve, shownPath } from "./paths";
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry, type ServerPurpose } from "./registry";
 import { realFilePath } from "./root-key";
@@ -106,7 +117,7 @@ export interface ToolContext {
    * undefined when a language provider claims the file, or no structure provider does.
    */
   structure(file: string): Promise<StructureAccess | undefined>;
-  /** Reads a UTF-8 file from disk without opening it in a server. Undefined if unreadable. */
+  /** Reads a text file from disk without opening it in a server. Undefined if unreadable. */
   readText(path: string): Promise<string | undefined>;
   /** Decoded absolute path of a `file://` URI (compare paths, never URI strings). */
   fromFileUri(uri: string): string;
@@ -142,8 +153,29 @@ export interface ToolContext {
    * `query` is the text searched for, when the warm-up may open files that hold it.
    */
   workspaces(query?: string): Promise<WorkspaceAccess[]>;
-  /** Opens one file per dependent project of `identifier`, then waits for readiness. */
-  openDependents(handle: ServerHandle, identifier: string): Promise<DependentsResult>;
+  /**
+   * Opens one file per project that uses a symbol (see `Uses`), then waits for readiness. `before`:
+   * the files that earlier steps for the same symbol opened.
+   */
+  openDependents(
+    handle: ServerHandle,
+    uses: string | Uses,
+    before?: number,
+  ): Promise<DependentsResult>;
+  /** See `LanguageProvider.moduleUses`; undefined when the language cannot say. */
+  moduleUses(
+    handle: ServerHandle,
+    path: string,
+    asDefault?: boolean,
+  ): Promise<ModuleUses | undefined>;
+  /** See `LanguageProvider.configLines`: for the file at an absolute path. */
+  configLines(handle: ServerHandle, path: string): Promise<ConfigLine[]>;
+  /** What an answer about `name` may miss for the files alone: not read, or left out unknown. */
+  fileGaps(handle: ServerHandle, name: string): Promise<FileGaps>;
+  /** Which files are no source, for reads and for edits. */
+  leftOut(handle: ServerHandle): Promise<LeftOut>;
+  /** The group of files that the server loads together with an absolute path, as a key. */
+  projectOf(handle: ServerHandle): Promise<(path: string) => string>;
   /** True in a one-shot process (see `ToolCoreDeps.oneShot`). */
   readonly oneShot: boolean;
   /** Where printed paths start, for files of the server rooted at `root` (see `RunOptions.cwd`). */
@@ -422,6 +454,9 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     return out;
   }
 
+  /** Files found readable: a command looks at the same ones in its name lookup and in its answer. */
+  const readable = new Set<string>();
+
   async function run(name: string, rawArgs: unknown, opts: RunOptions): Promise<ToolResult> {
     const signal = opts.signal ?? never;
     const leases: Lease[] = [];
@@ -430,13 +465,33 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     let onAbort: (() => void) | undefined;
     let shielded = 0;
     let madeDirs = false;
+    /** The write phase has started: from here on the call is not repeated. */
+    let writing = false;
+    /** Engine switches of each server when this call got it. */
+    const switches = new Map<ServerHandle, number>();
+    const lend = (lease: Lease) => {
+      leases.push(lease);
+      if (!switches.has(lease.handle)) switches.set(lease.handle, lease.handle.switches);
+    };
     /**
-     * One git listing per root and call: the scans of one call (each provider, the dependents,
-     * the mentions) all run before any write, so they share it.
+     * One git listing per root and call, and one scan of each kind: the scans of one call (each
+     * provider, the dependents, the mentions) all run before any write, so they share them.
      */
     const gitLists = new Map<string, Promise<string[] | undefined>>();
-    const scanRuntime: Runtime = {
+    const scanRuntime: CallRuntime = {
       ...deps.runtime,
+      scans: new Map(),
+      isReadable: async (path) => {
+        if (readable.has(path)) return true;
+        const ok = await deps.runtime.isReadable(path);
+        if (ok) readable.add(path);
+        return ok;
+      },
+      readFile: async (path) => {
+        const text = await deps.runtime.readFile(path);
+        readable.add(path);
+        return text;
+      },
       gitFileList: (root) => {
         let list = gitLists.get(root);
         if (!list) {
@@ -488,6 +543,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         async uncancellable(phase) {
           if (signal.aborted) throw new CancelledError();
           shielded++;
+          writing = true;
           try {
             return await phase();
           } finally {
@@ -495,8 +551,35 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           }
         },
         writeFiles: (files) => writeAll(deps.runtime, files, opts.beforeWrite),
-        openDependents: (handle, identifier) =>
-          openDependents(scanRuntime, handle, identifier, signal, load.dependentFiles),
+        openDependents: (handle, uses, before) =>
+          openDependents(scanRuntime, handle, uses, signal, load.dependentFiles, before),
+        moduleUses: async ({ provider, root }, path, asDefault) =>
+          provider.moduleUses?.(
+            scanRuntime,
+            root,
+            await scanSources(scanRuntime, provider, root),
+            relative(root, path),
+            asDefault,
+          ),
+        configLines: async ({ provider, root }, path) =>
+          (await provider.configLines?.(
+            scanRuntime,
+            root,
+            await scanSources(scanRuntime, provider, root),
+            relative(root, path),
+          )) ?? [],
+        fileGaps: ({ provider, root }, name) => fileGaps(scanRuntime, provider, root, name, signal),
+        leftOut: async ({ provider, root }) =>
+          leftOutRule(
+            root,
+            provider,
+            (await scanSources(scanRuntime, provider, root)).buildSources,
+          ),
+        projectOf: async ({ provider, root }) => {
+          const scan = await scanSources(scanRuntime, provider, root);
+          const { keyOf } = await projectGroups(scanRuntime, provider, root, scan);
+          return (path) => keyOf(relative(root, path));
+        },
         oneShot,
         base: (root) => (opts.cwd === undefined ? root : { cwd: opts.cwd, root }),
         shown: (path) =>
@@ -516,7 +599,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           let failure: unknown;
           const scans = [];
           for (const provider of deps.providers) {
-            const scan = await scanTree(scanRuntime, provider, realRoot);
+            const scan = await scanSources(scanRuntime, provider, realRoot);
             const anchor = anchorFile(provider, scan);
             if (anchor !== undefined) scans.push({ provider, scan, anchor });
           }
@@ -526,14 +609,16 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           for (const { provider, scan, anchor } of withProject.length > 0 ? withProject : scans) {
             try {
               const lease = await registry.acquire(opts.root, join(realRoot, anchor));
-              leases.push(lease);
+              lend(lease);
               const warm = await warmProjects(
                 lease.handle,
                 scan,
                 signal,
-                query === undefined ? undefined : { runtime: deps.runtime, text: query },
+                query === undefined ? undefined : { runtime: scanRuntime, text: query },
                 load.warmProjects,
               );
+              // For the notes of the answer. After the warm-up, which reads most files itself.
+              if (query !== undefined) unreadFiles(scanRuntime, realRoot, scan).catch(() => {});
               // The warm-up waited already when it opened files; one wait per call is enough.
               const ready = warm.opened > 0 ? warm : await lease.handle.waitReady(signal);
               found.push({
@@ -553,7 +638,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         },
         async server(file, how) {
           const lease = await registry.acquire(opts.root, file, how?.purpose);
-          leases.push(lease);
+          lend(lease);
           // The server is rooted at a realpath, so documents are keyed by realpath too.
           const path = await realFilePath(deps.runtime, resolve(opts.root, file));
           const doc = await lease.handle.sync(path).catch((e: unknown) => {
@@ -605,7 +690,19 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
         };
         signal.addEventListener("abort", onAbort, { once: true });
       });
-      const work = tool.run(ctx, checked.value);
+      const attempt = async (): Promise<ToolResult> => {
+        const first = await tool.run(ctx, checked.value).then(
+          (result) => ({ result }),
+          (error: unknown) => ({ error }),
+        );
+        // Looked at after a success too: a tool may drop the error of a request. Not only the
+        // request is sent again: positions and loaded projects belong to the old server.
+        const switched = [...switches].some(([handle, before]) => handle.switches > before);
+        if (switched && !writing && !signal.aborted) return tool.run(ctx, checked.value);
+        if ("error" in first) throw first.error;
+        return first.result;
+      };
+      const work = attempt();
       work.catch(() => {}); // an aborted run may still fail later; that is not unhandled
       return await Promise.race([work, aborted]);
     } catch (e) {

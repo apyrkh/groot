@@ -22,7 +22,7 @@ const SOURCES_OF: Record<string, readonly string[]> = {
 };
 
 /** The files that the relative module path `path` in `file` can lead to, best first. */
-function targetsOf(file: string, path: string): string[] {
+export function targetsOf(file: string, path: string): string[] {
   const at = join(dirname(file), path);
   const index = IMPLIED.map((ext) => `${at}/index${ext}`);
   // `./x/`, `..`, `./x/..`: a folder only.

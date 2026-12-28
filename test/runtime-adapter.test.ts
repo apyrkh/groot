@@ -39,6 +39,28 @@ describe("runtime adapter: fs", () => {
     expect(names).toEqual(["a.txt:false", "sub:true"]);
   });
 
+  test("readFile decodes by the byte order mark and keeps it", async () => {
+    const file = join(base, "wide.txt");
+    const text = "\uFEFFhéllo 😀";
+    for (const bytes of [
+      Buffer.from(text, "utf8"),
+      Buffer.from(text, "utf16le"),
+      Buffer.from(text, "utf16le").swap16(),
+    ]) {
+      writeFileSync(file, bytes);
+      expect(await rt.readFile(file)).toBe(text);
+    }
+    writeFileSync(file, "");
+    expect(await rt.readFile(file)).toBe("");
+  });
+
+  test.skipIf(process.getuid?.() === 0)("isReadable: false only without permission", async () => {
+    const file = join(base, "closed.txt");
+    writeFileSync(file, "x", { mode: 0 });
+    expect(await rt.isReadable(file)).toBe(false);
+    expect(await rt.isReadable(join(base, "gone.txt"))).toBe(true);
+  });
+
   test("writeFile sets the exact mode, rename replaces, remove ignores a missing file", async () => {
     const dir = join(base, "write");
     mkdirSync(dir, { recursive: true });

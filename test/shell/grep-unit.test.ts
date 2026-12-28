@@ -144,12 +144,10 @@ function stub(opts: {
     isTest: () => false,
     read: async (p) =>
       p.endsWith("bundle.ts")
-        ? `${"x;".repeat(LONG_LINE_CHARS / 2)}hit${"y;".repeat(1000)}\nsecond\n`
+        ? { text: `${"x;".repeat(LONG_LINE_CHARS / 2)}hit${"y;".repeat(1000)}\nsecond\n` }
         : p.endsWith("big.json")
-          ? "large"
-          : p.endsWith(".png")
-            ? "\u0000hit"
-            : "top\nhit here\n}\n",
+          ? { why: "large" }
+          : { text: p.endsWith(".png") ? "\u0000hit" : "top\nhit here\n}\n" },
     walkLimit: 50_000,
     maxMb: 8,
     ...(opts.timeout

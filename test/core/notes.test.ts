@@ -3,8 +3,8 @@
 import { describe, expect, test } from "bun:test";
 import {
   checkNotFinishedNote,
-  filesUnreadNote,
   filesUnreadRefusal,
+  gapNotes,
   loadingRefusal,
   notScannedNote,
   unsearchedNotes,
@@ -51,12 +51,8 @@ describe("notes in a one-shot process", () => {
   });
 
   test("files that were not read: at most 5 paths and a count", () => {
-    const paths = many.map((f) => f.path);
     expect(filesUnreadRefusal("move", ["a.ts"], "x")).toBe(
       'move not started, nothing written: 1 file could not be read and may use "x": a.ts. Use --dry-run for the edits known now',
-    );
-    expect(filesUnreadNote(paths, "x")).toBe(
-      '(14 files could not be read and may use "x": m0.ts, m1.ts, m2.ts, m3.ts, m4.ts and 9 more)',
     );
     expect(notScannedNote(["a.ts", "b.ts"])).toBe(
       "(not scanned for text mentions, over 8 MB: a.ts, b.ts)",
@@ -64,6 +60,35 @@ describe("notes in a one-shot process", () => {
     expect(unsearchedNotes([{ path: "a.ts", mentions: 0 }], false)[0]).toBe(
       "not searched: a.ts — over 8 MB, not read",
     );
+  });
+
+  test("what an answer may miss: every reason, in order", () => {
+    const paths = many.map((f) => f.path);
+    const none = { unsearched: [], tooMany: false, walkCapped: false, unread: [], lost: [] };
+    expect(gapNotes(none, (p) => p)).toEqual([]);
+    expect(
+      gapNotes(
+        {
+          unsearched: [{ path: "a.ts", mentions: 2 }],
+          tooMany: false,
+          walkCapped: true,
+          unread: paths,
+          unknown: { name: "$x", files: ["build/a.js", "dist/b.js"], dirs: ["build", "dist"] },
+          lost: ["the definition", "the main checkout"],
+          warmingMs: 8200,
+        },
+        (p) => `../${p}`,
+      ),
+    ).toEqual([
+      "not searched: ../a.ts — 2 mentions",
+      "(search these files as text)",
+      "(the scan stopped after 50,000 files; uses in the rest may be missing)",
+      "(could not read ../m0.ts, ../m1.ts, ../m2.ts, ../m3.ts, ../m4.ts +9 more; uses there may be missing)",
+      "(2 files under ../build, ../dist name \"$x\" and were not searched: groot grep '$x' ../build ../dist)",
+      "(the language server gave no answer for the definition; the answer may be incomplete)",
+      "(the language server gave no answer for the main checkout; the answer may be incomplete)",
+      "(the language server was still loading after 8.2 s; the answer may be incomplete)",
+    ]);
   });
 
   test("the texts", () => {
@@ -107,6 +132,35 @@ describe("notes in a process that stays alive", () => {
       expect(long.length).toBeGreaterThan((short[i] as string).length);
     }
     expect(differ).toBeGreaterThan(5);
+  });
+
+  test("what an answer may miss: every reason, in order", () => {
+    const paths = many.map((f) => f.path);
+    const none = { unsearched: [], tooMany: false, walkCapped: false, unread: [], lost: [] };
+    expect(gapNotes(none, (p) => p)).toEqual([]);
+    expect(
+      gapNotes(
+        {
+          unsearched: [{ path: "a.ts", mentions: 2 }],
+          tooMany: false,
+          walkCapped: true,
+          unread: paths,
+          unknown: { name: "$x", files: ["build/a.js", "dist/b.js"], dirs: ["build", "dist"] },
+          lost: ["the definition", "the main checkout"],
+          warmingMs: 8200,
+        },
+        (p) => `../${p}`,
+      ),
+    ).toEqual([
+      "not searched: ../a.ts — 2 mentions",
+      "(search these files as text)",
+      "(the scan stopped after 50,000 files; uses in the rest may be missing)",
+      "(could not read ../m0.ts, ../m1.ts, ../m2.ts, ../m3.ts, ../m4.ts +9 more; uses there may be missing)",
+      "(2 files under ../build, ../dist name \"$x\" and were not searched: groot grep '$x' ../build ../dist)",
+      "(the language server gave no answer for the definition; the answer may be incomplete)",
+      "(the language server gave no answer for the main checkout; the answer may be incomplete)",
+      "(the language server was still loading after 8.2 s; the answer may be incomplete)",
+    ]);
   });
 
   test("the texts", () => {

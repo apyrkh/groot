@@ -1,0 +1,7 @@
+text mentions not updated (5 lines in 3 files):
+packages/a/package.json:3: "main": "./src/cli.ts",
+packages/a/package.json:4: "types": "src/cli",
+package.json:1: {"private":true,"bin":{"x":"./packages/a/src/cli.ts"}}
+packages/b/tsconfig.json:3: "paths": { "@a": ["../a/src/cli.ts"] }
+packages/b/tsconfig.json:5: "files": ["../a/src/cli.ts"]
+
