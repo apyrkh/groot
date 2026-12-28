@@ -1,9 +1,9 @@
 import { dirname, isInside, join, relative } from "../../core/paths";
 import type { Runtime } from "../../runtime";
-import { configGlob, parseJsonc, stringList } from "../config-files";
+import { entryParts, parseJsonc, stringList } from "../config-files";
 import type { DirListing } from "../types";
 import { configOwns } from "./owners";
-import { configReader, type ProjectConfig } from "./project-configs";
+import { configReader } from "./project-configs";
 
 /**
  * A sibling config that holds the tests: `tsconfig.test.json`, `tsconfig.lib.node.spec.json`,
@@ -100,16 +100,6 @@ export interface FileOwner {
   above?: boolean;
 }
 
-/** False when only a wildcard could hold a file with a dot name in its path: TypeScript skips those. */
-function namesHidden({ files, include }: ProjectConfig, rel: string): boolean {
-  const written = [...(files?.entries ?? []), ...(include?.entries ?? [])].flatMap((e) =>
-    e.split("/"),
-  );
-  const from = include?.base ?? files?.base ?? "";
-  const inner = from === "" ? rel : rel.slice(from.length + 1);
-  return inner.split("/").every((part) => !part.startsWith(".") || written.includes(part));
-}
-
 /**
  * Who owns a file, by the clear-case rules of `configOwns`. A test config is a sibling of the
  * nearest tsconfig.json whose name marks tests (`TEST_CONFIG`) and which that tsconfig.json does
@@ -162,10 +152,10 @@ export function fileOwners(runtime: Runtime, root: string): (file: string) => Pr
           // every file that tsconfig.json leaves out (an unclear case owns the file).
           const [cfg] = await readConfigs([relative(root, path)]);
           if (!cfg || (cfg.unclear && !cfg.include && !cfg.files)) continue;
-          if (!(await owns(path)) || !namesHidden(cfg, rel)) continue;
+          if (!(await owns(path))) continue;
           tests.push(path);
           const { base = "", entries = [] } = cfg.include ?? {};
-          if (cfg.unclear || !entries.every((e) => configGlob(base, e))) sure = false;
+          if (cfg.unclear || !entries.every((e) => entryParts(base, e))) sure = false;
         }
       }
     } catch {

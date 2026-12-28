@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { scanTree } from "../../src/core/dependents";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
+import { configOwns } from "../../src/providers/ts/owners";
 import { detectRuntime } from "../../src/runtime";
 
 const runtime = detectRuntime();
@@ -200,6 +201,95 @@ describe("TS rule 2: files that no config owns are isolated", () => {
     expect(await scopes({ "tsconfig.json": { include: ["../../x"] }, "a.ts": "" })).toEqual({
       "a.ts": "-",
     });
+  });
+});
+
+describe("include entries, against the compiler", () => {
+  const FILES = [
+    "a.ts",
+    ".rc.ts",
+    "src/a.ts",
+    "src/.hid.ts",
+    "src/.dot/a.ts",
+    "src/x.y/a.ts",
+    "src/lib.js",
+    "src/lib.min.js",
+    "src/bower_components/a.ts",
+    ".sb/a.ts",
+    ".sb/.f.ts",
+    ".sb/sub/a.ts",
+    ".sb/.in/a.ts",
+    "bower_components/a.ts",
+    "p/.sb/a.ts",
+    "x.y/a.ts",
+  ];
+  const root = join(base, "compiler");
+  for (const rel of FILES) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    writeFileSync(join(root, rel), "export {};\n");
+  }
+  const packages = join(import.meta.dir, "../../node_modules");
+  let cases = 0;
+  /** The files that the project's own `tsc` loads, by the TypeScript of that major version. */
+  const loaded = (major: number, dir: string, config: object) => {
+    const file = join(root, dir, `tsconfig.${cases++}.json`);
+    const compilerOptions = { allowJs: true, noEmit: true, types: [] };
+    writeFileSync(file, JSON.stringify({ compilerOptions, ...config }));
+    const tsc = join(packages, `typescript-${major}/bin/tsc`);
+    const { stdout } = spawnSync("node", [tsc, "-p", file, "--listFilesOnly"], {
+      encoding: "utf8",
+    });
+    const lines = stdout.split(/\r?\n/);
+    return FILES.filter((rel) => lines.some((l) => l.endsWith(`/compiler/${rel}`)));
+  };
+
+  const LISTS: [string, object][] = [
+    ["", {}],
+    [".sb", {}],
+    ["x.y", { include: ["."] }],
+    ...[
+      ["**/*"],
+      ["*"],
+      ["."],
+      ["src"],
+      ["src/"],
+      ["src/*"],
+      ["src/**"],
+      ["src/x.y"],
+      ["s*/*"],
+      ["s*"],
+      [".sb"],
+      [".sb/*"],
+      [".sb/**/*"],
+      [".sb/a.ts"],
+      [".*"],
+      [".*/**/*"],
+      ["**/.*/*"],
+      ["**/.sb/*"],
+      ["?sb/*"],
+      ["bower_components"],
+      ["src/*.min.js"],
+    ].map((include): [string, object] => ["", { include }]),
+    ["", { files: [".sb/a.ts"] }],
+    ["", { files: [".sb/a.ts"], include: ["src"] }],
+    ["", { include: ["src", ".sb/**/*"], exclude: [".sb/sub"] }],
+    ["", { include: ["**/*", ".sb/*"], exclude: ["*/a.ts"] }],
+  ];
+  test.each(LISTS)("in %p: %j", async (dir, config) => {
+    const expected = loaded(6, dir, config);
+    expect(loaded(7, dir, config)).toEqual(expected);
+    const name = join(dir, `tsconfig.${cases - 1}.json`);
+    const owned = await Promise.all(FILES.map((rel) => configOwns(runtime, root, name, rel)));
+    expect(FILES.filter((_, i) => owned[i])).toEqual(expected);
+  });
+
+  test("a config that cannot be read in full does not own a dot folder", async () => {
+    const tree = { "a.ts": "", ".sb/a.ts": "" };
+    const known = { ".sb/a.ts": "isolated", "a.ts": "-" };
+    expect(await scopes({ ...tree, "tsconfig.json": { extends: "@tsconfig/none" } })).toEqual(
+      known,
+    );
+    expect(await scopes({ ...tree, "tsconfig.json": { include: ["../../x"] } })).toEqual(known);
   });
 });
 
