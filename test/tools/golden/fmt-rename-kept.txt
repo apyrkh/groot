@@ -1,4 +1,6 @@
 Renamed a → b: 3 edits in 2 files (applied)
 src/barrel.ts: 1:3
 src/obj.ts: 1:3, 2:3
-(old name kept at src/barrel.ts:1:3, src/obj.ts:2:3; code that uses it there is not renamed — rename at that place to go on)
+(old name kept at 2 places; code that uses it there is not renamed; to go on, run one:)
+groot rename a b src/barrel.ts:1:3
+groot rename a b src/obj.ts:2:3

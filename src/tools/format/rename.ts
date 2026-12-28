@@ -1,4 +1,5 @@
 import { type ShownMentions, unreadNote } from "../../core/mentions";
+import { q } from "../../core/notes";
 import { displayPath, joinLines, type PathBase } from "./shared";
 
 export const MAX_FILES = 30;
@@ -12,8 +13,8 @@ export interface RenameFile {
   /** 1-based positions in the text before the rename, in order. */
   positions: readonly { line: number; column: number }[];
   /**
-   * Edits whose text is more than the new name (`new as old`, `old: new`): the old name
-   * stays there, so code that uses that name is not renamed.
+   * Where the old name stays (`new as old`, `old: new`), so code that uses that name is not
+   * renamed: in the text after the rename when it is applied, else before.
    */
   kept?: readonly { line: number; column: number }[];
 }
@@ -59,22 +60,38 @@ export function formatRename(input: RenameInput): string {
     `${verb} ${input.oldName} → ${input.newName}: ${plural(edits, "edit")} in ${plural(files.length, "file")} (${state})`,
   ];
   out.push(...fileLines(root, files));
+  // The last one of a line first: a rename there does not move the columns before it.
   const kept = files.flatMap((f) =>
-    (f.kept ?? []).map((p) => `${displayPath(root, f.path)}:${p.line}:${p.column}`),
+    [...(f.kept ?? [])]
+      .sort((a, b) => a.line - b.line || b.column - a.column)
+      .map((p) => `${displayPath(root, f.path)}:${p.line}:${p.column}`),
   );
-  if (kept.length > 0) {
-    const shown = kept.slice(0, MAX_POSITIONS);
-    const more = kept.length - shown.length;
-    out.push(
-      `(old name kept at ${shown.join(", ")}${more > 0 ? ` +${more} more` : ""}; code that uses it there is not renamed — rename at that place to go on)`,
-    );
-  }
+  if (kept.length > 0) out.push(...keptLines(input, kept));
   if (input.mentions) {
     out.push(...mentionLines(root, input.oldName, input.mentions, "text mentions not renamed"));
   }
-  if (input.mentions?.unread) out.push(unreadNote(input.mentions.unread, "not renamed"));
+  if (input.mentions?.unread)
+    out.push(unreadNote(input.mentions.unread, (p) => displayPath(root, p), "not renamed"));
   out.push(...(input.notes ?? []));
   return joinLines(out);
+}
+
+/** The note for the places that keep the old name, with the commands that go on from there. */
+function keptLines({ oldName, newName, applied }: RenameInput, kept: readonly string[]): string[] {
+  const shown = kept.slice(0, MAX_POSITIONS);
+  const more = kept.length > shown.length ? `+${kept.length - shown.length} more` : "";
+  const rest = "code that uses it there is not renamed";
+  if (!applied)
+    return [`(old name would be kept at ${shown.join(", ")}${more && ` ${more}`}; ${rest})`];
+  const command = (place: string) => `groot rename ${[oldName, newName, place].map(q).join(" ")}`;
+  const [only] = kept;
+  if (kept.length === 1 && only !== undefined)
+    return [`(old name kept at ${only}; ${rest}; to go on: ${command(only)})`];
+  return [
+    `(old name kept at ${kept.length} places; ${rest}; to go on, run one:)`,
+    ...shown.map(command),
+    ...(more ? [more] : []),
+  ];
 }
 
 const fileCount = (lines: readonly { path: string }[]) => new Set(lines.map((m) => m.path)).size;

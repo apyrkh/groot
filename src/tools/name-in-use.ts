@@ -1,8 +1,14 @@
 import { wordRegex } from "../core/dependents";
 import { splitLines } from "../core/position";
 import type { ToolContext } from "../core/tool-core";
-import { type Located as Edit, type LspPos, lineStarts, positionAt } from "../core/workspace-edit";
-import { CancelledError } from "../lsp/client";
+import {
+  applyEdits,
+  type Located as Edit,
+  type LspPos,
+  lineStarts,
+  positionAt,
+} from "../core/workspace-edit";
+import { CancelledError, RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
 import { type Located, type LspLocation, toLocations } from "./common";
 
@@ -100,6 +106,247 @@ function linesOf(refs: readonly Ref[]): { path: string; line: number }[] {
   );
 }
 
+type Maps = ReadonlyMap<string, ReturnType<typeof offsets>>;
+
+/** Asks for the references of declarations, in the texts that the server has now. */
+function asker(ctx: ToolContext, handle: ServerHandle) {
+  const paths = new Map<string, string>();
+  const pathOf = async (uri: string) => {
+    let path = paths.get(uri);
+    if (path === undefined) {
+      path = await ctx.realpath(ctx.fromFileUri(uri));
+      paths.set(uri, path);
+    }
+    return path;
+  };
+  const references = async (at: readonly Position[]) => {
+    const refs = new Map<string, Ref>();
+    for (const params of at) {
+      const raw = await handle.request<LspLocation[] | null>(
+        "textDocument/references",
+        { ...params, context: { includeDeclaration: true } },
+        ctx.signal,
+      );
+      const found = toLocations(raw) as LspLocation[];
+      if (found.length === 0) throw new Error("no references at the declaration");
+      for (const { uri, range } of found) {
+        const path = await pathOf(uri);
+        refs.set(keyOf(path, range.start), { path, ...range });
+      }
+    }
+    return refs;
+  };
+  return { references, pathOf };
+}
+
+/** The declarations at their places after the edit. */
+const movedTo = (
+  declarations: readonly Position[],
+  maps: Maps,
+  pathOf: (uri: string) => Promise<string>,
+): Promise<Position[]> =>
+  Promise.all(
+    declarations.map(async (d) => ({
+      ...d,
+      position: maps.get(await pathOf(d.textDocument.uri))?.moved(d.position) ?? d.position,
+    })),
+  );
+
+/** An edit that leaves the old name beside the new one. */
+export const keepsName = (e: Pick<Edit, "newText">, newName: string) => e.newText !== newName;
+
+/** The parts of an edit that keeps the old name: `new: old`, `old: new`, `new as old`. */
+function pairOf(text: string, oldName: string, newName: string) {
+  // One name can start with the other: `userId: user`.
+  const newFirst = text.startsWith(newName) && text.endsWith(oldName);
+  const [first, last] = newFirst ? [newName, oldName] : [oldName, newName];
+  return { newFirst, between: text.slice(first.length, text.length - last.length) };
+}
+
+/** The place of the old name after the edit, for each edit that keeps it. */
+export function keptPlaces(
+  { after, edits }: Pick<EditedFile, "after" | "edits">,
+  oldName: string,
+  newName: string,
+): Map<Edit, LspPos> {
+  const out = new Map<Edit, LspPos>();
+  const starts = lineStarts(after);
+  let shift = 0;
+  for (const e of edits) {
+    const { newFirst } = pairOf(e.newText, oldName, newName);
+    if (keepsName(e, newName))
+      out.set(
+        e,
+        positionAt(starts, e.start + shift + (newFirst ? e.newText.length - oldName.length : 0)),
+      );
+    shift += e.newText.length - (e.end - e.start);
+  }
+  return out;
+}
+
+/**
+ * The texts before the rename with each shorthand written out (`{ Boom }` as `{ Boom: Boom }`),
+ * and where its two names stand. `declared`: the new place of a place of the old text.
+ */
+function writtenOut(
+  { before, edits }: EditedFile,
+  isKeyed: (between: string) => boolean,
+  oldName: string,
+  newName: string,
+) {
+  const pairs = edits.flatMap((edit) => {
+    if (!keepsName(edit, newName)) return [];
+    const { newFirst, between } = pairOf(edit.newText, oldName, newName);
+    if (!isKeyed(between)) return [];
+    return [{ edit, newFirst, between, both: { ...edit, newText: oldName + between + oldName } }];
+  });
+  const after = applyEdits(
+    before,
+    pairs.map((p) => p.both),
+  );
+  const oldLines = lineStarts(before);
+  const lines = lineStarts(after);
+  let shift = 0;
+  const sides = pairs.map(({ edit, newFirst, between, both }) => {
+    const key = edit.start + shift;
+    const value = key + oldName.length + between.length;
+    shift += both.newText.length - (edit.end - edit.start);
+    return { edit, newFirst, between, key, value, shift };
+  });
+  const starts = pairs.map((p) => p.edit.start);
+  return {
+    after,
+    sides: sides.map((s) => ({
+      ...s,
+      key: positionAt(lines, s.key),
+      value: positionAt(lines, s.value),
+    })),
+    declared(p: LspPos): LspPos {
+      const offset = (oldLines[p.line] ?? 0) + p.character;
+      const side = sides[lastAt(starts, offset)];
+      if (!side) return p;
+      if (offset > side.edit.start) return positionAt(lines, offset + side.shift);
+      // The shorthand declares the symbol: the server puts the new name on that side.
+      return positionAt(lines, side.newFirst ? side.key : side.value);
+    },
+  };
+}
+
+/**
+ * Puts the new name on the right side of each edit that keeps the old name (`new: old`): there it
+ * is a use of the renamed symbol. TypeScript gives the wrong side for a class, and one side where
+ * both are uses (`{ Boom }` typed by the module of `Boom`). The server gets the old texts with
+ * each shorthand written out, without a write, and says which sides are uses. Then it gets the
+ * edited texts. `wrong`: the places where the new name is no use there, or all of them when the
+ * server gives no answer. `foreign`: edits whose old name is of a package
+ * (`import { test as check } from "bun:test"`), so no rename goes on from there. No request without
+ * an edit that keeps the name.
+ */
+export async function rightSides(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  declarations: readonly Position[],
+  files: readonly EditedFile[],
+  oldName: string,
+  newName: string,
+): Promise<{
+  files: readonly EditedFile[];
+  wrong: { path: string; line: number }[];
+  foreign: ReadonlySet<Edit>;
+}> {
+  const placesOf = (edits: readonly { path: string; edit: Edit }[]) =>
+    linesOf(
+      edits.map(({ path, edit }) => {
+        const before = files.find((f) => f.path === path)?.before ?? "";
+        const start = positionAt(lineStarts(before), edit.start);
+        return { path, start, end: start };
+      }),
+    );
+  const kept = files.flatMap(({ path, edits }) =>
+    edits.filter((e) => keepsName(e, newName)).map((edit) => ({ path, edit })),
+  );
+  if (kept.length === 0) return { files, wrong: [], foreign: new Set() };
+  const { references, pathOf } = asker(ctx, handle);
+  const isKeyed = (between: string) => handle.provider.isKeyed?.(between) ?? false;
+  try {
+    return await handle.withTexts(new Map(files.map((f) => [f.path, f.before])), async (show) => {
+      const sided = async (): Promise<readonly EditedFile[]> => {
+        const out = new Map(
+          files.map((f) => [f.path, writtenOut(f, isKeyed, oldName, newName)] as const),
+        );
+        if ([...out.values()].every((o) => o.sides.length === 0)) return files;
+        show(new Map([...out].map(([path, o]) => [path, o.after])));
+        const at = await Promise.all(
+          declarations.map(async (d) => ({
+            ...d,
+            position: out.get(await pathOf(d.textDocument.uri))?.declared(d.position) ?? d.position,
+          })),
+        );
+        const uses = await references(at);
+        return files.map((f) => {
+          const texts = new Map(
+            out.get(f.path)?.sides.flatMap(({ edit, between, key, value }) => {
+              const [k, v] = [key, value].map((p) => uses.has(keyOf(f.path, p)));
+              // Neither: the check of the edited text says so.
+              if (!k && !v) return [];
+              const text =
+                k && v ? newName : k ? newName + between + oldName : oldName + between + newName;
+              return [[edit, text] as const];
+            }),
+          );
+          if (texts.size === 0) return f;
+          const edits = f.edits.map((e) => ({ ...e, newText: texts.get(e) ?? e.newText }));
+          return { ...f, edits, after: applyEdits(f.before, edits) };
+        });
+      };
+      /** The edits whose new name is no use of the symbol. */
+      const misses = async (now: readonly EditedFile[]) => {
+        const maps = new Map(now.map((f) => [f.path, offsets(f, newName)]));
+        const uses = await references(await movedTo(declarations, maps, pathOf));
+        return now.flatMap(({ path, before, edits }) => {
+          const lines = lineStarts(before);
+          return edits.flatMap((edit) => {
+            if (!keepsName(edit, newName)) return [];
+            const at = maps.get(path)?.moved(positionAt(lines, edit.start));
+            return at && uses.has(keyOf(path, at)) ? [] : [{ path, edit }];
+          });
+        });
+      };
+      /** Asked in the edited texts, where the command of the answer will run. */
+      const foreignIn = async (now: readonly EditedFile[]) => {
+        const out = new Set<Edit>();
+        if (!handle.caps.prepareRename) return out;
+        const places = now.flatMap((f) =>
+          [...keptPlaces(f, oldName, newName)].map(([edit, position]) => ({
+            edit,
+            params: { textDocument: { uri: ctx.toFileUri(f.path) }, position },
+          })),
+        );
+        await Promise.all(
+          places.map(async ({ edit, params }) => {
+            const can = await handle
+              .request("textDocument/prepareRename", params, ctx.signal)
+              .catch((e: unknown) => {
+                if (ctx.signal.aborted || e instanceof RequestTimeoutError) throw e;
+                return null; // the server says why it cannot rename there
+              });
+            if (!can) out.add(edit);
+          }),
+        );
+        return out;
+      };
+      const now = await sided();
+      show(new Map(now.map((f) => [f.path, f.after])));
+      const wrong = placesOf(await misses(now));
+      return { files: now, wrong, foreign: await foreignIn(now) };
+    });
+  } catch (e) {
+    if (e instanceof CancelledError || ctx.signal.aborted) throw e;
+    ctx.logger.warn(`rename: the check of the kept names failed: ${e}`);
+    return { files, wrong: placesOf(kept), foreign: new Set() };
+  }
+}
+
 /**
  * The places where an edited file has an error at the new name that it did not have before: two
  * declarations of one name in a scope, which share no use. `show` gives the server other texts.
@@ -108,7 +355,7 @@ async function newErrors(
   ctx: ToolContext,
   handle: ServerHandle,
   files: readonly EditedFile[],
-  maps: ReadonlyMap<string, ReturnType<typeof offsets>>,
+  maps: Maps,
   show: (texts: ReadonlyMap<string, string>) => void,
 ): Promise<Ref[]> {
   const errorsIn = async (path: string) =>
@@ -146,51 +393,49 @@ export async function changedMeanings(
   handle: ServerHandle,
   declarations: readonly Position[],
   files: readonly EditedFile[],
+  oldName: string,
   newName: string,
 ): Promise<{ path: string; line: number }[] | undefined> {
   const maps = new Map(files.map((f) => [f.path, offsets(f, newName)]));
-  const paths = new Map<string, string>();
-  const pathOf = async (uri: string) => {
-    let path = paths.get(uri);
-    if (path === undefined) {
-      path = await ctx.realpath(ctx.fromFileUri(uri));
-      paths.set(uri, path);
-    }
-    return path;
-  };
-  const references = async (at: readonly Position[]) => {
-    const refs = new Map<string, Ref>();
-    for (const params of at) {
-      const raw = await handle.request<LspLocation[] | null>(
-        "textDocument/references",
-        { ...params, context: { includeDeclaration: true } },
-        ctx.signal,
-      );
-      const found = toLocations(raw) as LspLocation[];
-      if (found.length === 0) throw new Error("no references at the declaration");
-      for (const { uri, range } of found) {
-        const path = await pathOf(uri);
-        refs.set(keyOf(path, range.start), { path, ...range });
-      }
-    }
-    return refs;
-  };
+  const { references, pathOf } = asker(ctx, handle);
   try {
     return await handle.withTexts(new Map(files.map((f) => [f.path, f.before])), async (show) => {
+      /** The uses of what the declarations stand for, at their places after the edit. */
+      const aliased = async () => {
+        const targets: Position[] = [];
+        for (const params of declarations)
+          for (const loc of toLocations(
+            await handle.request("textDocument/definition", params, ctx.signal),
+          )) {
+            const [uri, range] =
+              "targetUri" in loc ? [loc.targetUri, loc.targetSelectionRange] : [loc.uri, loc.range];
+            targets.push({ textDocument: { uri }, position: range.start });
+          }
+        const uses = await references(targets);
+        return new Set(
+          [...uses.values()].map((r) => keyOf(r.path, maps.get(r.path)?.moved(r.start) ?? r.start)),
+        );
+      };
       const expected = new Map<string, Ref>();
       for (const ref of (await references(declarations)).values()) {
         const start = maps.get(ref.path)?.moved(ref.start) ?? ref.start;
         expected.set(keyOf(ref.path, start), { ...ref, start });
       }
-      const moved = await Promise.all(
-        declarations.map(async (d) => ({
-          ...d,
-          position: maps.get(await pathOf(d.textDocument.uri))?.moved(d.position) ?? d.position,
-        })),
-      );
+      const moved = await movedTo(declarations, maps, pathOf);
       show(new Map(files.map((f) => [f.path, f.after])));
       const now = await references(moved);
-      const changed = [...expected].flatMap(([key, ref]) => (now.has(key) ? [] : [ref]));
+      const changed: Ref[] = [];
+      for (const [key, ref] of expected) {
+        if (now.has(key)) continue;
+        // `{ old }` to `{ old: new }` parts the variable from the property: the uses of the
+        // property keep the old name and their meaning.
+        const map = maps.get(ref.path);
+        const { line, character } = ref.start;
+        const end = { line, character: character + oldName.length };
+        const text = map ? map.textAt({ start: ref.start, end }) : await textIn(ctx, ref);
+        if (text !== oldName) changed.push(ref);
+      }
+      const taken: Ref[] = [];
       for (const [key, ref] of now) {
         if (expected.has(key)) continue;
         const map = maps.get(ref.path);
@@ -198,7 +443,15 @@ export async function changedMeanings(
         // Only a place that has the new name can be taken over. Others are uses that the
         // server knows only now (it loaded one more project for a file opened here).
         const text = map ? map.textAt(ref) : await textIn(ctx, ref);
-        if (text.includes(newName)) changed.push(ref);
+        if (text.includes(newName)) taken.push(ref);
+      }
+      if (taken.length > 0) {
+        // `export { New as Old }` to `New as New`: the server now also gives the uses of what
+        // the alias stands for. They meant it before, so they do not change.
+        show(new Map(files.map((f) => [f.path, f.before])));
+        const same = await aliased();
+        changed.push(...taken.filter((r) => !same.has(keyOf(r.path, r.start))));
+        show(new Map(files.map((f) => [f.path, f.after])));
       }
       if (changed.length === 0) changed.push(...(await newErrors(ctx, handle, files, maps, show)));
       return linesOf(changed);

@@ -2,6 +2,8 @@ import { type Body, bodyLines, bodySpan, type NoBody, noBodyNote } from "./body"
 import { clip, displayPath, forSymbol, joinLines, type PathBase } from "./shared";
 
 export const BRIEF_CALLERS = 5;
+/** Uses that are not calls, named after the callers. */
+const BRIEF_OTHER_USES = 3;
 const SIGNATURE_MAX = 200;
 const DOC_MAX = 120;
 /** A markdown thematic break: `---`, `***`, `___`, spaces allowed between the marks. */
@@ -72,6 +74,8 @@ export interface BriefInput {
   via: "callers" | "uses";
   /** All of them, sorted; the formatter shows the first BRIEF_CALLERS. */
   callers: readonly BriefCaller[];
+  /** With `callers`: the references that are no calls (a function given as an argument). */
+  others?: readonly BriefPlace[];
   /** The symbol's source (`body: true`), printed instead of the signature. */
   body?: Body | undefined;
   /** `body: true` found no body. */
@@ -113,6 +117,12 @@ export function formatBrief(input: BriefInput): string {
       );
       const left = input.callers.length - shown.length;
       last += ` · ${label}: ${items.join(", ")}${left > 0 ? ` (+${left})` : ""}`;
+    }
+    const others = input.others ?? [];
+    if (others.length > 0) {
+      const items = others.slice(0, BRIEF_OTHER_USES);
+      const left = others.length - items.length;
+      last += ` · other uses: ${items.map((o) => `${displayPath(root, o.path)}:${o.line}`).join(", ")}${left > 0 ? ` (+${left})` : ""}`;
     }
   }
   out.push(last);

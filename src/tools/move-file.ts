@@ -1,6 +1,6 @@
 import type { ArgSpec } from "../core/args";
 import { fileArg } from "../core/args";
-import { type DependentsResult, escapeRegExp, wordRegex } from "../core/dependents";
+import { type DependentsResult, escapeRegExp } from "../core/dependents";
 import type { EditRange, Mention, MentionPattern } from "../core/mentions";
 import {
   gapNotes,
@@ -37,9 +37,6 @@ const moveArgs: readonly ArgSpec[] = [
   { name: "dryRun", type: "boolean", default: false },
 ];
 
-const droppedNote = (edits: number, files: number) =>
-  `(${plural(edits, "edit")} in ${plural(files, "file")} not applied: the server also rewrote paths that do not name the moved file)`;
-
 const err = (text: string): ToolResult => ({ text, isError: true });
 const message = (e: unknown) =>
   (e instanceof Error ? e.message : String(e)).replace(/^Request \S+ failed with message: /, "");
@@ -51,19 +48,53 @@ const stem = (path: string) => {
   return name.slice(0, name.length - extname(name).length);
 };
 
-/**
- * What still names the old module after the edit: `<parent>/<stem>` or `<parent>.<stem>` on a
- * pure move (`util/math`, `app.util.MathX`); the old name alone when the name changes or the
- * file sits at the root. `/` and `.` are the module path separators of every language here.
- */
-export function mentionPattern(root: string, from: string, to: string): MentionPattern {
-  const name = stem(from);
+/** Not followed by more of the path: `util/math-x`, `util/math/x` and `util/math.test` name others. */
+const END = "(?![\\w$/-]|\\.[\\w$])";
+
+/** The old name as the end of a path in text, with or without one of the source `extensions`. */
+function pathForms(
+  root: string,
+  from: string,
+  extensions: readonly string[],
+  names: readonly string[],
+) {
+  const name = escapeRegExp(stem(from));
+  const ext = `(?:${extensions.map(escapeRegExp).join("|")})`;
   const parent = dirname(from);
-  const word = (body: string) => new RegExp(`(?<![\\w$])${body}(?![\\w$])`, "g");
-  if (!isPureMove(root, from, to)) return { regex: word(escapeRegExp(name)), contains: name };
+  const inFolder = parent !== root && isInside(parent, root);
   return {
-    regex: word(`${escapeRegExp(basename(parent))}[./]${escapeRegExp(name)}`),
-    contains: name,
+    folder: [
+      // `util/math`, `$util/math`; none for a file at the root.
+      ...(inFolder ? [`(?<![\\w-])${escapeRegExp(basename(parent))}/${name}${ext}?${END}`] : []),
+      // `@app/core/math`: a name that a package or a config gives the file.
+      ...names
+        .filter((n) => /^[^.].*\//.test(n) && n.endsWith(stem(from)))
+        .map((n) => `(?<![\\w$@~#./-])${escapeRegExp(n)}${END}`),
+    ],
+    /** `./math`, `../math`, `@/math`, `$lib/math`: the text does not say in which folder. */
+    open: `(?<![\\w$.@~#-])(?:\\.\\.?|[@~#$][\\w$-]*)/${name}${ext}?${END}`,
+    /** `math.ts`, `/math.ts` */
+    file: `(?<![\\w$./@~#-])/?${name}${ext}${END}`,
+  };
+}
+
+const anyOf = (forms: readonly string[]) => new RegExp(forms.join("|"), "g");
+
+/**
+ * Text that can be a path to the file and is wrong after the move. On a pure move the old folder
+ * with the name; when the name changes, each form of `pathForms`. The plain word is no path.
+ */
+export function mentionPattern(
+  root: string,
+  from: string,
+  to: string,
+  extensions: readonly string[],
+  names: readonly string[] = [],
+): MentionPattern {
+  const { folder, open, file } = pathForms(root, from, extensions, names);
+  return {
+    regex: anyOf(isPureMove(root, from, to) ? folder : [...folder, open, file]),
+    contains: stem(from),
   };
 }
 
@@ -72,22 +103,72 @@ const isPureMove = (root: string, from: string, to: string) =>
 
 /**
  * When the server returned no edit on a pure move: what to search, and which lines count. An
- * import can skip the old folder name only from inside that folder (`./math`, `../math`,
- * `from . import math`, a same-package class), so there the old name alone counts; elsewhere
- * the `mentionPattern` form. Undefined when `mentionPattern` already searches the name alone.
+ * import can skip the old folder name only from inside that folder (`./math`, `../math`), so there
+ * these forms count too; elsewhere only that of `mentionPattern`. Undefined when `mentionPattern`
+ * already searches them.
  */
 export function noEditSearch(
   root: string,
   from: string,
   to: string,
+  extensions: readonly string[],
+  names: readonly string[] = [],
 ): { pattern: MentionPattern; keep: (m: Mention) => boolean } | undefined {
   if (!isPureMove(root, from, to)) return undefined;
-  const name = stem(from);
+  const { folder, open } = pathForms(root, from, extensions, names);
   const dir = dirname(from);
-  const named = new RegExp(mentionPattern(root, from, to).regex.source);
+  const named = new RegExp(anyOf(folder).source);
   return {
-    pattern: { regex: wordRegex(name), contains: name },
+    pattern: { regex: anyOf([...folder, open]), contains: stem(from) },
     keep: (m) => (m.path !== from && isInside(m.path, dir)) || named.test(m.text),
+  };
+}
+
+/**
+ * Judges the relative paths in strings: a mention when the first file that the path leads to is the
+ * moved one, or the path is in the moved file, and it no longer leads there after the move.
+ */
+async function judgePaths(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  from: string,
+  to: string,
+  text: string,
+): Promise<NonNullable<MentionPattern["also"]> | undefined> {
+  const { relativePaths } = handle.provider;
+  if (!relativePaths) return undefined;
+  /** What the paths of the moved file lead to besides sources: a stylesheet, a folder. */
+  const others = new Map<string, "file" | "dir">();
+  /** The folder of a path with more than dots. */
+  const folderOf = (file: string, path: string) =>
+    /[^./]/.test(path) ? [resolve(dirname(file), path)] : [];
+  const near = relativePaths(text, from).flatMap(({ start, end, targets }) => [
+    ...targets,
+    ...folderOf(from, text.slice(start, end)),
+  ]);
+  await Promise.all(
+    [...new Set(near)].map(async (path) => {
+      const kind = await ctx.pathKind(path);
+      if (kind) others.set(path, kind);
+    }),
+  );
+  return (line, file, isSource) => {
+    const own = file === from;
+    const after = own ? relativePaths(line, to) : [];
+    return relativePaths(line, file).flatMap(({ start, end, targets }, i) => {
+      const path = line.slice(start, end);
+      const target = targets.find(
+        (p) => p === from || isSource(p) || (own && others.get(p) === "file"),
+      );
+      if (target !== undefined) {
+        const now = own ? (after[i]?.targets ?? []) : targets;
+        const counts = (own || target === from) && !now.includes(target === from ? to : target);
+        return [{ start, end, counts }];
+      }
+      const [folder] = own ? folderOf(from, path) : [];
+      if (folder === undefined || others.get(folder) !== "dir") return [];
+      return [{ start, end, counts: !folderOf(to, path).includes(folder) }];
+    });
   };
 }
 
@@ -149,9 +230,11 @@ export const moveFileTool: ToolSpec = {
 
     let warmingMs = server.warmingMs;
     let deps: DependentsResult | undefined;
+    let names: readonly string[] = [];
     const name = stem(from);
     if (warmingMs === undefined) {
       const module = await ctx.moduleUses(handle, from);
+      names = module?.names ?? [];
       const uses = { names: [name], modules: module ? [module] : [] };
       // One step opens at most `LOAD.dependentFiles` projects; a move must not stop for that, so go
       // on while each round opens files. The open-file limit ends it (a round then opens nothing);
@@ -183,7 +266,14 @@ export const moveFileTool: ToolSpec = {
       });
     }
     try {
-      const result = await planAndWrite(ctx, handle, { from, to, dryRun, deps, warmingMs });
+      const result = await planAndWrite(ctx, handle, {
+        from,
+        to,
+        dryRun,
+        deps,
+        warmingMs,
+        names,
+      });
       if (result.isError) await undoDirs();
       return result;
     } catch (e) {
@@ -238,6 +328,8 @@ interface MoveRun {
   dryRun: boolean;
   deps: DependentsResult | undefined;
   warmingMs: number | undefined;
+  /** See `ModuleUses.names`. */
+  names: readonly string[];
 }
 
 async function planAndWrite(
@@ -296,9 +388,7 @@ async function planAndWrite(
       : {}),
   });
   if (!parsed.ok) return err(asMove(parsed.error));
-  const { dropped } = parsed;
   const notes: string[] = [];
-  if (dropped) notes.push(droppedNote(dropped.edits, dropped.files));
 
   // The moved file is always written (at its new path), with or without edits.
   const files: FileEdits[] = parsed.files.some((f) => f.path === from)
@@ -352,23 +442,20 @@ async function planAndWrite(
   }
 
   const noEdits = listed.every((f) => f.positions.length === 0);
-  const pattern = mentionPattern(root, from, to);
+  const { extensions } = handle.provider;
+  const inConfigs = (await ctx.configLines(handle, from))
+    .map((l) => ({ ...l, path: `${root}/${l.path}` }))
+    .filter((l) => !ranges.get(l.path)?.some((r) => r.start.line === l.line));
+  // A name that a config line gives stays right when that line, which is listed, is changed.
+  const names = inConfigs.length > 0 ? [] : run.names;
+  const pattern = mentionPattern(root, from, to, extensions, names);
   // On a pure move no server edits the files it does not read, so their imports from inside the
   // old folder (`./math`) count too: those files are searched as `near` searches.
-  const wide = noEditSearch(root, from, to);
+  const wide = noEditSearch(root, from, to, extensions, names);
   const near = noEdits ? wide : undefined;
   const wanted = near?.pattern ?? pattern;
-  const { relativePaths } = handle.provider;
-  // Strings that the server does not take for a path (`vi.mock("./math")`): those that lead to
-  // the moved file, and in the moved file those that led to any source file from the old folder.
-  const also: MentionPattern["also"] =
-    relativePaths &&
-    ((text, file, isSource) =>
-      relativePaths(text, file).filter(({ targets }) => {
-        const target = targets.find((p) => p === from || isSource(p));
-        const leaves = file === from && dirname(from) !== dirname(to);
-        return target === from || (leaves && target !== undefined);
-      }));
+  const moved = writes.find((w) => w.path === from)?.oldText ?? "";
+  const also = await judgePaths(ctx, handle, from, to, moved);
   const found = await ctx.findMentions(
     handle,
     also ? { ...wanted, also } : wanted,
@@ -384,10 +471,6 @@ async function planAndWrite(
   const mentions = near
     ? { ...found, lines: found.lines.filter((m) => m.also || near.keep(m)) }
     : found;
-  // First in the list: a package or a project that loses a file fails as a whole.
-  const inConfigs = (await ctx.configLines(handle, from))
-    .map((l) => ({ ...l, path: `${root}/${l.path}` }))
-    .filter((l) => !ranges.get(l.path)?.some((r) => r.start.line === l.line));
   const shown = (paths: readonly string[]) => paths.map((p) => displayPath(base, p));
   if (found.failed.length > 0 && !dryRun)
     return err(filesUnreadRefusal("move", shown(found.failed), stem(from)));
@@ -404,8 +487,8 @@ async function planAndWrite(
   // No edit while other files still name the old path: the server may be blind to those files.
   // Writing would leave them broken, so stop.
   // The moved file's own lines (its exports, comments) do not count: they move with it.
-  // A string alone does not count either: no server edits those.
-  const old = new RegExp(wanted.regex.source);
+  // A string alone does not count either, nor a path with a query: no server edits those.
+  const old = new RegExp(`(?:${wanted.regex.source})(?![?#])`);
   const elsewhere = mentions.lines.filter(
     (m) => m.path !== from && m.path !== to && old.test(m.text) && (!near || near.keep(m)),
   );
@@ -426,7 +509,6 @@ async function planAndWrite(
       [
         `move not done, nothing written: the server returned no import edits, but ${plural(elsewhere.length, "line")} in ${plural(files, "file")} still name the old path. The server does not see them as imports of this file: move it by hand and fix these lines`,
         ...lines,
-        ...(dropped ? [droppedNote(dropped.edits, dropped.files)] : []),
       ].join("\n"),
     );
   }
@@ -454,6 +536,7 @@ async function planAndWrite(
       to,
       files: listed,
       applied: !dryRun,
+      // The configs first: a package or a project that loses a file fails as a whole.
       mentions: { ...mentions, lines: [...inConfigs, ...mentions.lines] },
       mentionText: pattern.contains,
       notes,

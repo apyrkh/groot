@@ -2,10 +2,11 @@ import { dirname, join } from "../../core/paths";
 
 /**
  * A string that starts with `./` or `../`, on one line, with any quotes; also `"."` and `".."`, but
- * only as the argument of a mock or `require` call: `split(".")` is no path.
+ * only as the argument of a mock or `require` call: `split(".")` is no path. A query or a hash
+ * (`./main.tsx?page=1`) is left out of the path.
  */
 const RELATIVE_STRING =
-  /(["'`])(\.\.?\/[^"'`\s]*|(?<=(?:[mM]ock|Actual|require|require\.resolve)\(\s*["'`])\.\.?)\1/g;
+  /(["'`])(\.\.?\/[^"'`\s?#]*|(?<=(?:[mM]ock|Actual|require|require\.resolve)\(\s*["'`])\.\.?)(?:[?#].*?)?\1/g;
 
 /**
  * What a path without an extension may be, best first: as TS, then as the test runners do. Types

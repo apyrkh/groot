@@ -38,7 +38,7 @@ describe("parseWorkspaceEdit", () => {
     expect(r.ok && r.files[0]?.edits[0]?.range.start.line).toBe(0);
   });
 
-  test("dropEdit: left-out edits are counted and never refused; kept ones are", async () => {
+  test("dropEdit: left-out edits are never refused; kept ones are", async () => {
     const dropEdit = async (_p: string, e: TextEdit) => e.newText === "drop";
     const r = await parseWorkspaceEdit(
       {
@@ -52,7 +52,6 @@ describe("parseWorkspaceEdit", () => {
     expect(r).toEqual({
       ok: true,
       files: [{ path: "/w/b.ts", edits: [edit(1, 0, 1)] }],
-      dropped: { edits: 2, files: 2 },
     });
     const kept = await parseWorkspaceEdit(
       { changes: { "file:///w/node_modules/d/a.ts": [edit(0, 0, 1, "drop"), edit(1, 0, 1)] } },

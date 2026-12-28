@@ -30,7 +30,11 @@ export type BuildFile = "source" | "output" | "unknown";
 export type ExportedAs = { name: string } | "module";
 
 /** How many strings in the text of `file` (an absolute path) can name one module. */
-export type ModuleUses = (text: string, file: string) => number;
+export interface ModuleUses {
+  (text: string, file: string): number;
+  /** The names that lead to the module without a relative path: `@app/core/inbox`, `#db`. */
+  names?: readonly string[];
+}
 
 /** One line of a config file (a path relative to the root, a 1-based line). */
 export interface ConfigLine {
@@ -494,6 +498,11 @@ export interface LanguageProvider {
     needsRanges(lines: readonly string[], index: number, column: number): boolean;
   };
   /**
+   * True for an implementation target (as in `namelessImplementations`) that is a value whose type
+   * only holds the type `name` (`const all: Tool[] = []`): servers list it, and it is none.
+   */
+  onlyHoldsType?(lines: readonly string[], index: number, column: number, name: string): boolean;
+  /**
    * True when a symbol inside a function body (`parent` is the final label of its direct
    * container) is part of the `outline`; `label` is its own final label. The body's other
    * symbols are left out with everything below them. Without this hook, named inner functions
@@ -534,6 +543,16 @@ export interface LanguageProvider {
    * shows a later use of the file instead of its import.
    */
   importLine?(lines: readonly string[], index: number): boolean;
+  /**
+   * True when the name that starts after `before` (the text of its line up to there) only closes
+   * an element (`</Card>`): no use of its own.
+   */
+  closesElement?(before: string): boolean;
+  /**
+   * True when `between`, the text between the two names of a rename edit, makes the first a key and
+   * the second its value or its variable (`a: b`), not an alias (`a as b`).
+   */
+  isKeyed?(between: string): boolean;
   /**
    * The relative module paths in the strings of a source text of `file` (an absolute path), as
    * 0-based ranges, each with the absolute paths it can lead to, best first. No disk is asked:

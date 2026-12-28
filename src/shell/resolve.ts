@@ -5,10 +5,11 @@ import { fromCwd, resolve } from "../core/paths";
 import type { ToolResult } from "../core/tool-core";
 import type { SymbolTier } from "../providers/types";
 import type { DefinitionData } from "../tools/definition";
-import type { SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
+import type { ClosestNames, SymbolMatch, SymbolSearch } from "../tools/workspace-symbol";
 import {
   alsoMembers,
   checkedOnly,
+  closestNames,
   cutInFile,
   fileNotFound,
   formatList,
@@ -344,6 +345,12 @@ export async function resolveName(r: Resolver, where: string | undefined): Promi
       r.fileHint === true &&
       !r.name.includes("/") &&
       (await (r.deps.isFile ? r.deps.isFile(here) : r.deps.exists(here)));
+    const near = isFile
+      ? undefined
+      : await r.run("symbols", { query: lastSegment(r.name), closest: true });
+    // A failed look for other names leaves the plain error.
+    const { closest = [] } = (near?.isError ? {} : (near?.data ?? {})) as Partial<ClosestNames>;
+    if (closest.length > 0) return none(closestNames(r.name, closest));
     return none(noSymbol(r.name, lastSegment(r.name), isFile ? q(r.name) : undefined));
   }
   // A cut list is never a complete answer: it is listed, so no command (a rename too) runs from it.

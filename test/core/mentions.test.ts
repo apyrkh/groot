@@ -174,7 +174,13 @@ describe("files no server reads", () => {
     env.file("node_modules/x/b.vue", "Widget\n");
     env.file("README.md", "Widget\n");
     const r = await findUnreadMentions(env.runtime, provider(), env.root, "Widget");
-    expect(r).toEqual({ lines: 3, files: 2, exts: [".astro", ".vue"], walkCapped: false });
+    expect(r).toEqual({
+      lines: 3,
+      files: 2,
+      exts: [".astro", ".vue"],
+      paths: [`${env.root}/src/App.vue`, `${env.root}/src/pages/x.astro`],
+      walkCapped: false,
+    });
   });
 
   test("no list, or no match: nothing", async () => {
@@ -190,15 +196,26 @@ describe("files no server reads", () => {
     env.file("src/App.vue", "<Widget />\n");
     const r = await findMentions(env.runtime, provider(), env.root, "Widget", []);
     expect(r.lines.map((m) => m.path.slice(env.root.length + 1))).toEqual(["src/b.fake"]);
-    expect(r.unread).toEqual({ lines: 1, files: 1, exts: [".vue"], walkCapped: false });
+    expect(r.unread).toMatchObject({ lines: 1, files: 1, exts: [".vue"], walkCapped: false });
   });
 
   test("note wording", () => {
-    const one = { lines: 1, files: 1, exts: [".vue"], walkCapped: false };
-    expect(unreadNote(one)).toBe("(also 1 text mention in 1 .vue file, not checked)");
+    const shown = (p: string) => p.slice("/w/".length);
+    const one = {
+      lines: 1,
+      files: 1,
+      exts: [".vue"],
+      paths: ["/w/src/App.vue"],
+      walkCapped: false,
+    };
+    expect(unreadNote(one, shown)).toBe("(also 1 text mention in src/App.vue, not checked)");
+    expect(unreadNote({ ...one, lines: 3, files: 2, paths: ["/w/a.vue", "/w/b.vue"] }, shown)).toBe(
+      "(also 3 text mentions in a.vue, b.vue, not checked)",
+    );
     expect(
       unreadNote(
         { lines: 12, files: 8, exts: [".astro", ".mdx"], walkCapped: true },
+        shown,
         "not renamed",
       ),
     ).toBe("(also at least 12 text mentions in 8 .astro/.mdx files, not checked, not renamed)");

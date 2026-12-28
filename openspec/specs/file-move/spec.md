@@ -6,7 +6,7 @@
 ## Requirements
 
 ### Requirement: Input
-`mv` SHALL take `file` (the file to move, absolute or relative to the root), `newPath` (its new path, absolute or relative to the root) and `dryRun` (default false). Before anything is sent to the server, the tool SHALL refuse with an input error and no write when:
+`mv` SHALL take `file` (the file to move, absolute or relative to the root), `newPath` (its new path, absolute or relative to the root; in the shell, an existing folder or a path that ends in `/` means the same file name in that folder) and `dryRun` (default false). Before anything is sent to the server, the tool SHALL refuse with an input error and no write when:
 - `file` is not an existing file, or is a folder (folder moves are not supported);
 - `file` is a symbolic link (the write would move its target);
 - a folder of `newPath` is an existing file;
@@ -26,6 +26,10 @@
 #### Scenario: Other language
 - **WHEN** `file` is `src/a.ts` and `newPath` is `src/a.py`
 - **THEN** the result is an input error, and nothing is sent to the server
+
+#### Scenario: A folder as the target
+- **WHEN** `groot mv src/x.ts src/sim/` or `groot mv src/x.ts src/sim` runs and `src/sim` is a folder
+- **THEN** the file moves to `src/sim/x.ts`
 
 ### Requirement: Edit request and checks
 The tool SHALL open the dependent projects of the file and wait for readiness the same way `rename` does, using the old file name without extension as the name to look for. It SHALL repeat that step in the same call while the last round opened files and projects are still unloaded (more than 100), so a normal move needs one call; it SHALL stop when no round opens a file or the open-file limit is reached. Files in projects that are still not loaded then SHALL make a real move refuse and a `dryRun` list them as `not searched:`, as in `rename`. It SHALL then send `workspace/willRenameFiles` with the one old and new URI. A `null` answer or an edit with no text edits SHALL mean "no import to update"; but when a real move gets no edit while the text mentions scan finds lines outside the moved file that still name the old path, the tool SHALL write nothing and return an error that lists those lines, which the server does not see as imports (a `dryRun` shows them as usual). The edit SHALL pass the same checks as a `rename` edit (root, ignored directories, overlaps, `documentChanges` wins over `changes`), and any file operation in it (create, rename, delete) SHALL refuse the whole move. Text edits of the moved file MAY name its old or its new path; both SHALL apply to its content. Unlike `rename`, an edit SHALL NOT have to replace one identifier: import paths change in many forms.
@@ -94,7 +98,7 @@ Errors of `mv` SHALL speak of a move, a file or the old path, and SHALL NOT say 
 - **THEN** the error starts with `move refused, nothing written:` and does not contain the word `rename`
 
 ### Requirement: Edits unrelated to the move
-The engine MAY name text edits it is known to add to a move answer that are not part of the move (`EngineSetup.unrelatedMoveEdit`). The tool SHALL ask it for every edit outside the moved file, with the real path of the edited file and the text the edit replaces, before the path checks. It SHALL NOT apply an edit the engine names, wherever the file is, and SHALL add the note `(N edit(s) in M file(s) not applied: the server also rewrote paths that do not name the moved file)` after the other output, in a real move and in a dry run. A file whose edits are all named SHALL NOT be checked, listed or written. Every edit the engine does not name SHALL pass the checks of "Edit request and checks" as before, so an edit under `node_modules` that the engine does not name still refuses the whole move. Edit paths are real paths, so a workspace package linked into `node_modules` is edited at its real path inside the workspace. An engine without the hook SHALL behave as before. `rename` SHALL NOT use this rule.
+The engine MAY name text edits it is known to add to a move answer that are not part of the move (`EngineSetup.unrelatedMoveEdit`). The tool SHALL ask it for every edit outside the moved file, with the real path of the edited file and the text the edit replaces, before the path checks. It SHALL NOT apply an edit the engine names, wherever the file is, and SHALL NOT mention it: the path means the same with and without the edit. A file whose edits are all named SHALL NOT be checked, listed or written. Every edit the engine does not name SHALL pass the checks of "Edit request and checks" as before, so an edit under `node_modules` that the engine does not name still refuses the whole move. Edit paths are real paths, so a workspace package linked into `node_modules` is edited at its real path inside the workspace. An engine without the hook SHALL behave as before. `rename` SHALL NOT use this rule.
 
 #### Scenario: Unrelated edit in a dependency
 - **WHEN** with tsgo, `src/math.ts` moves to `src/lib/math.ts`, two files import it, and a dependency's `node_modules/dep/internal/types.d.mts` has `import("../../../node_modules/undici-types/index.d.ts.mjs")`, which does not resolve
@@ -103,13 +107,11 @@ The engine MAY name text edits it is known to add to a move answer that are not 
   Moved src/math.ts → src/lib/math.ts: 2 edits in 2 files (applied)
   src/index.ts: 1:22
   src/other.ts: 1:28
-  (2 edits in 2 files not applied: the server also rewrote paths that do not name the moved file)
   ```
-  (the second dropped edit is `../src/missing.js` → `./missing.js` in a project file)
 
 #### Scenario: Dry run
 - **WHEN** the same move is a dry run
-- **THEN** the output starts with `Would move`, has the same note, and nothing is written
+- **THEN** the output starts with `Would move`, has the same lines, and nothing is written
 
 #### Scenario: A dependency imports the moved file
 - **WHEN** a file under `node_modules` imports `src/math.ts` by a relative path and the server edits that import
@@ -121,18 +123,18 @@ The engine MAY name text edits it is known to add to a move answer that are not 
 
 #### Scenario: ts-ls
 - **WHEN** the move of the first scenario runs with ts-ls
-- **THEN** the output has no such note and the same two importer edits
+- **THEN** the output is the same
 
 ### Requirement: Text mentions in files no server reads
-`mv` (applied or `dryRun`) SHALL add the note of read-tools "Text mentions in files no server reads" for the pattern of "Text mentions not updated" (the old module path; on a pure move also the old name alone in files inside the old folder, as the search after a move with no edits does, since no server edits these files), scanned before the write, with the wording `(also <N> text mentions in <M> <exts> files, not checked, not updated)`, after the `text mentions not updated` block and before the other notes. It SHALL NOT edit those files and SHALL NOT refuse because of them.
+`mv` (applied or `dryRun`) SHALL add the note of read-tools "Text mentions in files no server reads" for the pattern of "Text mentions not updated" (the old module path; on a pure move also the old name alone in files inside the old folder, as the search after a move with no edits does, since no server edits these files), scanned before the write, with `, not updated` after `not checked`, after the `text mentions not updated` block and before the other notes. It SHALL NOT edit those files and SHALL NOT refuse because of them.
 
 #### Scenario: Importers in Astro files
 - **WHEN** `src/lib/date.ts` is imported by 2 TS files and 2 `.astro` files, and `groot mv src/lib/date.ts src/util/date.ts --dry-run` runs
-- **THEN** the 2 TS importers are listed as edits and the output ends with `(also 2 text mentions in 2 .astro files, not checked, not updated)`
+- **THEN** the 2 TS importers are listed as edits and the output ends with `(also 2 text mentions in <file>, <file>, not checked, not updated)`
 
 #### Scenario: A sibling Vue file
 - **WHEN** `src/store.ts` is imported as `./store` by `src/App.vue`, and `groot mv src/store.ts src/lib/store.ts` runs
-- **THEN** the output ends with `(also 1 text mention in 1 .vue file, not checked, not updated)` and `src/App.vue` is not edited
+- **THEN** the output ends with `(also 1 text mention in src/App.vue, not checked, not updated)` and `src/App.vue` is not edited
 
 ### Requirement: Support check (TS)
 The tool SHALL use the server only when it declared `workspace/willRenameFiles` support in its capabilities. Otherwise it SHALL return a one-line error that names the engine, says that it cannot update imports for a file move, and advises to move the file by hand and run `groot check` on the importers; nothing SHALL be written. The tool itself SHALL hold no language rules for this.
@@ -142,7 +144,7 @@ The tool SHALL use the server only when it declared `workspace/willRenameFiles` 
 - **THEN** the result is an error that names the engine and says the move is not supported, and no file changes
 
 ### Requirement: Text mentions not updated (TS)
-After the edit is planned, the tool SHALL scan the files the provider claims, with the scan rules of the `rename` mentions list (ignored directories, size limit, before the write, no new dependency, language-neutral). It SHALL look for the old module path as a whole word: the old parent folder name and the old file name without extension, joined by `/` or `.` (so `util/math`, `util.mathx`). When the file name without extension changes, it SHALL look for that name alone instead. When the server returned no edit and the name stays the same, it SHALL also look for the old name alone, as a whole word, in files under the old parent folder (that folder and its subfolders): an import path can skip the folder name only from inside it (`./math`, `../math`). A match inside an edit range SHALL be skipped. The list SHALL use the `rename` format and caps, with the header `text mentions not updated (N lines in M files):`. A file at the root (no parent folder in the root) SHALL use the name alone. Nothing SHALL be printed when there is no mention.
+After the edit is planned, the tool SHALL scan the files the provider claims, with the scan rules of the `rename` mentions list (ignored directories, size limit, before the write, no new dependency, language-neutral). It SHALL list a line with text that can be a path to the file, with or without a source extension, and that ends there: the old parent folder and the old name joined by `/` (`util/math`), or a name with a `/` that a package or a config gives the file by a pattern (`@app/core/math`; none when a config line names the file, which is listed). When the name changes, or the file is at the root, also the old name after `./`, `../` or an alias (`@/math`, `$lib/math`), and the name with its extension (`math.ts`, `/math.ts`). The plain word, a member (`util.math`) and a path through another folder (`/api/math`) SHALL NOT be listed. When the server returned no edit and the name stays the same, `./math` and `../math` in files under the old parent folder count too. A string that is a relative path to another existing file SHALL NOT be listed. A match inside an edit range SHALL be skipped. The list SHALL use the `rename` format and caps, with the header `text mentions not updated (N lines in M files):`. Nothing SHALL be printed when there is no mention.
 
 #### Scenario: Comment left
 - **WHEN** `src/app.ts` has the comment `// see util/math for add` and `src/util/math.ts` is moved
@@ -160,8 +162,12 @@ After the edit is planned, the tool SHALL scan the files the provider claims, wi
 - **WHEN** the server answers `null` for that move and `src/other/c.ts` has the word `math` but not `util/math`
 - **THEN** that line is not listed and does not block the move
 
+#### Scenario: A file with a common name
+- **WHEN** `src/state/inbox.ts` is renamed to `src/state/mail.ts`, and other files have a variable `inbox`, the string `"inbox"`, the route `"/inbox"`, `"./inbox"` for their own neighbour, and a comment `see state/inbox.ts`
+- **THEN** only the comment is listed
+
 ### Requirement: Relative paths in strings
-After the edit is planned, `mv` SHALL also look for strings that start with `./` or `../` (`"."` and `".."` only as the argument of a mock or `require` call) and lead to the moved file from the file they are in, by the module path rules of the language. Each line with such a string that the edit does not change SHALL be in the list `text mentions not updated`, once. groot SHALL NOT edit it.
+After the edit is planned, `mv` SHALL also look for strings that start with `./` or `../` (`"."` and `".."` only as the argument of a mock or `require` call) and lead to the moved file from the file they are in, by the module path rules of the language; a query or a hash (`./main.tsx?page=1`) is not a part of the path. Each line with such a string that the edit does not change SHALL be in the list `text mentions not updated`, once. groot SHALL NOT edit it. A string that leads to the file at its new path too SHALL NOT be listed.
 
 #### Scenario: Mock of the moved file
 - **WHEN** `src/util/math.test.ts` imports `./math` and has `vi.mock("./math")`, `jest.mock("./math.js")` and `require.resolve("./math")`, and `src/util/math.ts` moves to `src/lib/math.ts`
@@ -183,12 +189,24 @@ After the edit is planned, `mv` SHALL also look for strings that start with `./`
 - **WHEN** `src/other/x.test.ts` has `vi.mock("./math")` for its own neighbour `src/other/math.ts`, and `src/util/math.ts` moves
 - **THEN** that line is not listed
 
+#### Scenario: Import with a query
+- **WHEN** `src/app.ts` has ``import(`./main.tsx?page=${x}`)`` and `src/main.tsx` moves to `src/ui/main.tsx`
+- **THEN** the output lists that line
+
 ### Requirement: Relative paths in the moved file
-When a move changes the folder, `mv` SHALL list the same way each line of the moved file with a `./` or `../` string that led to a source file from the old folder and that the edit does not change.
+When a move changes the folder, `mv` SHALL list the same way each line of the moved file with a `./` or `../` string that led to a file of any kind, or to a folder by more than dots, from the old folder, no longer leads there from the new one, and is not changed by the edit.
 
 #### Scenario: Mock in the moved test file
 - **WHEN** `src/util/math.test.ts` with `vi.mock("./dep")` moves to `src/lib/math.test.ts`
 - **THEN** the output lists that line, with the new path of the file
+
+#### Scenario: Stylesheet beside the moved file
+- **WHEN** `src/ui/chart.ts` with `new URL("./chart.css", import.meta.url)` moves to `src/sim/chart.ts`
+- **THEN** the output lists that line
+
+#### Scenario: A folder of the same depth
+- **WHEN** `src/a/x.ts` with `import { d } from "../dep/dep"` moves to `src/b/x.ts`
+- **THEN** that line is not listed
 
 ### Requirement: Unread files stop a move
 `mv` SHALL follow the rules of `rename` for large files and for files that cannot be read, with `move` in the texts: a real move is refused, a dry run adds a note.

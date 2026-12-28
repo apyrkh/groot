@@ -1,0 +1,7 @@
+Renamed Boom → Crash: 2 edits in 2 files (applied)
+src/lib.ts: 1:14
+src/one.ts: 1:9
+(old name kept at src/one.ts:1:16; code that uses it there is not renamed; to go on: groot rename Boom Crash src/one.ts:1:16)
+text mentions not renamed (1 line in 1 file):
+src/one.ts:2: throw new Boom();
+

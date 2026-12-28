@@ -31,7 +31,8 @@ export function formatMove(input: MoveInput): string {
   if (input.mentions) {
     out.push(...mentionLines(root, input.mentionText, input.mentions, "text mentions not updated"));
   }
-  if (input.mentions?.unread) out.push(unreadNote(input.mentions.unread, "not updated"));
+  if (input.mentions?.unread)
+    out.push(unreadNote(input.mentions.unread, (p) => displayPath(root, p), "not updated"));
   out.push(...(input.notes ?? []));
   return joinLines(out);
 }

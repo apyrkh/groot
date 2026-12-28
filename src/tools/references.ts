@@ -60,7 +60,7 @@ export const referencesTool: ToolSpec = {
     const base = ctx.base(handle.root);
     const notes = [
       ...found.notes,
-      ...(search.unread ? [unreadNote(search.unread)] : []),
+      ...(search.unread ? [unreadNote(search.unread, (p) => displayPath(base, p))] : []),
       ...gapNotes(search.gaps, (p) => displayPath(base, p)),
     ];
     const texts = new Map<string, string>();

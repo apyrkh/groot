@@ -251,7 +251,7 @@ describe("groot grep", () => {
     expect((await grep("x", "empty")).stderr).toBe("no file to search under empty");
     const outside = fromCwd(fx.dir, repo);
     expect((await grep("x", outside)).stderr).toBe(
-      `${outside} is outside the workspace; give a folder inside it, or a file`,
+      `${outside} is outside this workspace (${fx.dir}); run it there: cd ${repo} && groot grep x .`,
     );
   });
 

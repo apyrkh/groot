@@ -193,6 +193,7 @@ export const definitionTool: ToolSpec = {
     if (isResult(found)) return found;
     // Asked in parallel with the language server; nothing when no extra server was started.
     const extra = found.server.askExtra(found.params);
+    const { symbol } = found;
     const { handle } = found.server;
     if (kind === "type" && !handle.caps.typeDefinition)
       return { text: NO_SUPPORT.type as string, isError: true };
@@ -254,14 +255,18 @@ export const definitionTool: ToolSpec = {
     // Targets without a name (a TS `return {`) are not implementations an agent looks for.
     let nameless = 0;
     const rule = handle.provider.namelessImplementations;
-    const keep = async (all: Place[]): Promise<Place[]> => {
-      if (kind !== "implementation" || !rule) return all;
+    const keep = async (found: Place[]): Promise<Place[]> => {
+      if (kind !== "implementation" || !rule) return found;
       const lines = new Map<string, readonly string[] | undefined>();
-      for (const p of all) {
+      for (const p of found) {
         if (p.external || lines.has(p.path)) continue;
         const text = await ctx.readText(p.path);
         lines.set(p.path, text === undefined ? undefined : splitLines(text));
       }
+      const all = found.filter((p) => {
+        const src = lines.get(p.path);
+        return !(src && handle.provider.onlyHoldsType?.(src, p.line - 1, p.column - 1, symbol));
+      });
       const members = all.filter((p) => {
         const src = lines.get(p.path);
         return src !== undefined && rule.needsRanges(src, p.line - 1, p.column - 1);

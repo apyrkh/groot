@@ -289,7 +289,7 @@ describe("mv refusals", () => {
       },
     });
 
-    test("unrelated edits are not applied, the move goes on, a note says so", async () => {
+    test("unrelated edits are not applied and not mentioned, the move goes on", async () => {
       const asked: string[] = [];
       const { env, run, read } = setup({ willRenameEdit: depEdit() }, marking(asked));
       env.file("node_modules/dep/t.fake", 'import "../../x";\n');
@@ -400,43 +400,55 @@ describe("mv refusals", () => {
   });
 });
 
+const EXT = [".ts", ".tsx", ".js"];
+const hits = (p: { regex: RegExp } | undefined, text: string) =>
+  [...text.matchAll(p?.regex ?? /x/g)].map((m) => m[0]);
+
 describe("mentionPattern", () => {
-  const hits = (p: { regex: RegExp }, text: string) => [...text.matchAll(p.regex)].map((m) => m[0]);
-  test("pure move: parent and name with / or .", () => {
-    const p = mentionPattern("/w", "/w/src/util/math.ts", "/w/src/lib/math.ts");
-    expect(hits(p, "./util/math pkg.util.math math util/mathx")).toEqual([
+  test("pure move: the old folder and the name, with or without an extension", () => {
+    const p = mentionPattern("/w", "/w/src/util/math.ts", "/w/src/lib/math.ts", EXT);
+    expect(hits(p, "./util/math util/math.ts?raw 'util/math.js'")).toEqual([
       "util/math",
-      "util.math",
+      "util/math.ts",
+      "util/math.js",
     ]);
+    expect(
+      hits(p, "math util.math util/mathx util/math-x util/math/x util/math.test.ts my-util/math"),
+    ).toEqual([]);
     expect(p.contains).toBe("math");
   });
-  test("a new name: the old name alone", () => {
-    const p = mentionPattern("/w", "/w/src/util/math.ts", "/w/src/util/sum.ts");
-    expect(hits(p, "from .math import x; mathx")).toEqual(["math"]);
+  test("a new name: also a path that ends in the old one, and the file name; no plain word", () => {
+    const p = mentionPattern("/w", "/w/src/util/math.ts", "/w/src/util/sum.ts", EXT);
+    expect(hits(p, "../../math @/math ~lib/math.ts math.ts util/math")).toEqual([
+      "../math",
+      "@/math",
+      "~lib/math.ts",
+      "math.ts",
+      "util/math",
+    ]);
+    expect(hits(p, "math 'math' x.math /math /api/math other/math.ts math.test.ts")).toEqual([]);
   });
-  test("a file at the root: the name alone", () => {
-    const p = mentionPattern("/w", "/w/math.py", "/w/lib/math.py");
-    expect(hits(p, "import math")).toEqual(["math"]);
+  test("a file at the root has no folder form", () => {
+    const p = mentionPattern("/w", "/w/math.ts", "/w/lib/math.ts", EXT);
+    expect(hits(p, "./math w/math math.ts")).toEqual(["./math", "math.ts"]);
   });
 });
 
 describe("noEditSearch", () => {
   const m = (path: string, text: string) => ({ path, line: 1, text });
-  test("pure move: the name alone under the old folder, the folder form elsewhere", () => {
-    const s = noEditSearch("/w", "/w/src/util/math.ts", "/w/src/lib/math.ts");
+  test("pure move: ./math under the old folder, the folder form elsewhere", () => {
+    const s = noEditSearch("/w", "/w/src/util/math.ts", "/w/src/lib/math.ts", EXT);
     expect(s?.pattern.contains).toBe("math");
-    expect(
-      [..."./math ../math .math mathx".matchAll(s?.pattern.regex ?? /x/g)].map((x) => x[0]),
-    ).toEqual(["math", "math", "math"]);
+    expect(hits(s?.pattern, "./math ../math .math math math.ts")).toEqual(["./math", "../math"]);
     expect(s?.keep(m("/w/src/util/a.ts", 'from "./math"'))).toBe(true);
     expect(s?.keep(m("/w/src/util/sub/b.ts", 'from "../math"'))).toBe(true);
-    expect(s?.keep(m("/w/src/other/c.ts", "const math = 1"))).toBe(false);
+    expect(s?.keep(m("/w/src/other/c.ts", 'from "./math"'))).toBe(false);
     expect(s?.keep(m("/w/src/other/c.ts", 'from "../util/math"'))).toBe(true);
     // The moved file's own lines: the folder form only.
     expect(s?.keep(m("/w/src/util/math.ts", "// math"))).toBe(false);
   });
-  test("a new name or a root file: none (mentionPattern already uses the name alone)", () => {
-    expect(noEditSearch("/w", "/w/src/util/math.ts", "/w/src/util/sum.ts")).toBeUndefined();
-    expect(noEditSearch("/w", "/w/math.py", "/w/lib/math.py")).toBeUndefined();
+  test("a new name or a root file: none (mentionPattern already has these forms)", () => {
+    expect(noEditSearch("/w", "/w/src/util/math.ts", "/w/src/util/sum.ts", EXT)).toBeUndefined();
+    expect(noEditSearch("/w", "/w/math.ts", "/w/lib/math.ts", EXT)).toBeUndefined();
   });
 });
