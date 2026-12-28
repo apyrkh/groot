@@ -6,7 +6,7 @@ Language servers start on demand, are really ready before they answer, recover f
 ## Requirements
 
 ### Requirement: Registry key
-Servers SHALL be keyed by `(realpath of the workspace root, languageId)`. A file outside the given root SHALL get its own key: its git top-level directory, or else the nearest directory with one of the provider's root markers. A file whose extension no provider claims SHALL give `no provider for .<ext> (supported: <list>)`.
+Servers SHALL be keyed by the real path of the workspace root and the provider. A file outside the given root SHALL get its own key: its git top-level directory, or else the nearest directory with one of the provider's root markers. A file whose extension no provider claims SHALL give `no provider for .<ext> (supported: <list>)`.
 
 #### Scenario: Symlinked root
 - **WHEN** two calls use a root and a symlink to the same root
@@ -32,7 +32,7 @@ No server SHALL start at process start or core creation. A server SHALL start on
 - **THEN** exactly one child process is spawned
 
 ### Requirement: Initialize handshake and capabilities
-Start SHALL send `initialize` with the root as `rootUri` and the only workspace folder, the provider's `initializationOptions`, and client capabilities that include `window.workDoneProgress`, UTF-16 positions, `workspace.fileOperations` with `willRename` and `didRename` (no dynamic registration). Then it SHALL send `initialized`. Server capabilities SHALL be parsed into plain values, accepting both number and object forms where LSP allows both; this includes whether the server declared `workspace.fileOperations.willRename` and `didRename`. Server-to-client requests (`window/workDoneProgress/create`, `workspace/configuration`, `client/registerCapability`, `workspace/workspaceFolders`) SHALL get valid answers; unknown ones SHALL get a "method not found" error.
+Start SHALL send `initialize` with the root as `rootUri` and the only workspace folder, the provider's `initializationOptions`, and client capabilities that include `window.workDoneProgress`, UTF-16 positions, `workspace.fileOperations` with `willRename` (no dynamic registration). Then it SHALL send `initialized`. Server capabilities SHALL be parsed into plain values, accepting both number and object forms where LSP allows both; this includes whether the server declared `workspace.fileOperations.willRename`. Server-to-client requests (`window/workDoneProgress/create`, `workspace/configuration`, `client/registerCapability`, `workspace/workspaceFolders`) SHALL get valid answers; unknown ones SHALL get a "method not found" error.
 
 #### Scenario: Object-form sync capability
 - **WHEN** the server returns `textDocumentSync` as an object
@@ -44,10 +44,10 @@ Start SHALL send `initialize` with the root as `rootUri` and the only workspace 
 
 #### Scenario: File operations
 - **WHEN** the server declares `workspace.fileOperations.willRename` with filters
-- **THEN** the parsed capabilities say `willRename` is supported, and `didRename` is not unless the server declared it
+- **THEN** the parsed capabilities say `willRename` is supported
 
 ### Requirement: Open dependent projects
-Before a cross-project query, the core SHALL offer one step that scans the server's root for a whole-word identifier in the provider's file types (skipping the provider's ignored directories), groups the matching files by the provider's project key, opens one file per group that has no open document yet (capped at 12), and then waits for readiness again. It SHALL report how many files it opened and whether the cap cut the list. A provider MAY mark files as isolated (a file the server sees only while it is open). Each isolated file SHALL be a group of its own, for any provider; the core SHALL NOT know why a file is isolated. The cap, the open-file limit and the `not searched` list SHALL treat isolated files the same way for every provider. When the provider marks every source file of the root as isolated (for TS: no project config at all), there is no project to load, so the 12-file cap SHALL NOT apply: the step SHALL open every file that uses the name, bounded only by the open-file limit; the rest SHALL be named as not searched, with the "too many" way on.
+Before a cross-project query, the core SHALL offer one step that scans the server's root for a whole-word identifier in the provider's file types (skipping the provider's ignored directories), groups the matching files by the provider's project key, opens one file per group that has no open document yet (capped at 100), and then waits for readiness again. It SHALL report how many files it opened and whether the cap cut the list. A provider MAY mark files as isolated (a file the server sees only while it is open). Each isolated file SHALL be a group of its own, for any provider; the core SHALL NOT know why a file is isolated. The cap, the open-file limit and the `not searched` list SHALL treat isolated files the same way for every provider. When the provider marks every source file of the root as isolated (for TS: no project config at all), there is no project to load, so that cap SHALL NOT apply: the step SHALL open every file that uses the name, bounded only by the open-file limit; the rest SHALL be named as not searched, with the "too many" way on.
 
 #### Scenario: Monorepo references
 - **WHEN** a symbol in one package of the monorepo fixture is used in two other packages and the step runs before `references`
@@ -58,8 +58,8 @@ Before a cross-project query, the core SHALL offer one step that scans the serve
 - **THEN** no file is opened and no extra readiness wait happens
 
 #### Scenario: Cap
-- **WHEN** more than 12 projects match
-- **THEN** 12 files are opened and the result says the list was capped
+- **WHEN** more than 100 projects match
+- **THEN** 100 files are opened and the result says the list was capped
 
 #### Scenario: Isolated files of a one-group provider
 - **WHEN** a provider puts every file in one group and marks 3 files as isolated, and 2 of them use the name
@@ -70,18 +70,11 @@ Before a cross-project query, the core SHALL offer one step that scans the serve
 - **THEN** all 30 files are opened and none is named as not searched
 
 #### Scenario: Every file isolated, past the open-file limit
-- **WHEN** the provider isolates every file and 55 files use the name, with none open
-- **THEN** 48 files are opened, the other 7 are named as not searched, and the result says they cannot all stay loaded at once
-
-### Requirement: Idle shutdown
-A server with no call for 10 minutes SHALL be shut down. A server with a call in flight SHALL NOT be shut down. The next call after an idle shutdown SHALL start a new server.
-
-#### Scenario: Idle
-- **WHEN** no call uses a server for the idle time
-- **THEN** it gets `shutdown` and `exit` and its process ends
+- **WHEN** the provider isolates every file and 205 files use the name, with none open
+- **THEN** 198 files are opened, the other 7 are named as not searched, and the result says they cannot all stay loaded at once
 
 ### Requirement: Shutdown and dispose
-`dispose()` SHALL send `shutdown`, then `exit`, to every server, wait up to 3 s, then kill what is left. It SHALL be safe to call twice. After dispose, no server process and no child of one SHALL be left running, and new calls SHALL get an error.
+`dispose()` SHALL send `shutdown`, then `exit`, to every server and kill a server that did not answer `shutdown` in 250 ms or did not exit in 350 ms in total. The answer is printed and the files are written by then, so a longer wait only costs time. It SHALL be safe to call twice. After dispose, no server process and no child of one SHALL be left running, and new calls SHALL get an error.
 
 #### Scenario: Clean exit
 - **WHEN** dispose runs with a running `typescript-language-server`
@@ -89,40 +82,13 @@ A server with no call for 10 minutes SHALL be shut down. A server with a call in
 
 #### Scenario: Hung server
 - **WHEN** a server ignores `shutdown`
-- **THEN** it is killed after 3 s and dispose still completes
-
-### Requirement: Crash restart
-When a server exits without being asked, it SHALL be restarted once, re-initialized, its tracked open documents re-opened, and readiness waited for again. Requests in flight at the crash SHALL fail with a short error that says the server restarted. On a second crash close together (less than 5 minutes after the first) the server SHALL be failed, and each call on it SHALL return an error with the last stderr lines (at most 10). A crash after a healthy period of 5 minutes SHALL count as a first crash. Once a call got that error, the next call SHALL replace the failed server with a new start, unless its last process (the first start or the restart) was spawned less than 10 s before: then the call returns the error again, and says when a new start is tried. A failed start SHALL not be tried again for 10 s: a call in that time returns the start error and says when a new start is tried.
-
-#### Scenario: First crash
-- **WHEN** the server process is killed after it opened a document
-- **THEN** a new server starts, the document is opened again, and the next call succeeds
-
-#### Scenario: Second crash
-- **WHEN** the restarted server also exits on its own
-- **THEN** the next call returns an error with the server's last stderr lines and no new process starts
-
-#### Scenario: Crash after a healthy period
-- **WHEN** a restarted server ran for 5 minutes and then crashes
-- **THEN** it is restarted again
-
-#### Scenario: Call after a failure
-- **WHEN** a call already got the failure error, the last process of the failed server was spawned more than 10 s before, and a call comes in
-- **THEN** the failed server is shut down and a new one starts
-
-#### Scenario: Failure between calls
-- **WHEN** the second crash happens with no call in flight
-- **THEN** the next call returns the error with the last stderr lines, and the call after it starts a new server
-
-#### Scenario: Call soon after a failed start
-- **WHEN** a start failed less than 10 s ago and a call comes in
-- **THEN** the call returns the start error with no new start
+- **THEN** it is killed after the 350 ms and dispose completes
 
 ### Requirement: Server output hygiene
-Server stderr SHALL always be read, logged to groot's stderr with an `[lsp:<id>]` prefix, and kept as the last 50 lines for crash errors. Nothing from a server SHALL reach groot's stdout.
+Server stderr SHALL always be read, given to the logger with an `[lsp:<id>]` prefix (printed only with `GROOT_LOG`, see shell-command "Logs"), and kept as the last 50 lines for crash errors. Nothing from a server SHALL reach groot's stdout.
 
 #### Scenario: Chatty server
-- **WHEN** a server writes megabytes to stderr
+- **WHEN** a server writes megabytes to stderr and `GROOT_LOG` is set
 - **THEN** it does not block, the lines appear on groot's stderr with the prefix, and stdout stays pure
 
 ### Requirement: URI comparison
@@ -162,11 +128,11 @@ When the provider gives more than one engine for a root, a start that fails with
 - **THEN** the `shutdown` and `exit` messages on the wire have no `params` key
 
 ### Requirement: Request timeout
-Every LSP request sent through the handle SHALL have a timeout (`HandleTimeouts.requestMs`, default 40 s, so that with the 15 s readiness cap it ends before the 60 s tool-call limit of many MCP clients). The timer SHALL start when the request is sent, so server start and readiness waits do not count. On timeout groot SHALL send `$/cancelRequest` and fail the request with a one-line error that names the method and the time, which the tool returns as its answer; a tool SHALL NOT swallow it into a fallback or a partial answer. `requestMs: 0` turns the timeout off. A caller's own abort SHALL stay a cancel, not a timeout. The timeout SHALL NOT apply to the disk write of a rename. A readiness pull that gets no answer SHALL be cancelled at the readiness cap.
+Every LSP request sent through the handle SHALL have a timeout (`HandleTimeouts.requestMs`, default 40 s, so that with the 15 s readiness cap it ends within a minute). The timer SHALL start when the request is sent, so server start and readiness waits do not count. On timeout groot SHALL send `$/cancelRequest` and fail the request with a one-line error that names the method and the time, which the tool returns as its answer; a tool SHALL NOT swallow it into a fallback or a partial answer. `requestMs: 0` turns the timeout off. A caller's own abort SHALL stay a cancel, not a timeout. The timeout SHALL NOT apply to the disk write of a rename. A readiness pull that gets no answer SHALL be cancelled at the readiness cap.
 
 #### Scenario: Hung method
 - **WHEN** the server never answers one method
-- **THEN** that request fails with "<method> timed out after <time>", the server gets `$/cancelRequest`, and later requests still work
+- **THEN** that request fails with "<method> timed out after <time>", the error says that a new command starts from nothing, the server gets `$/cancelRequest`, and later requests still work
 
 #### Scenario: Unanswered readiness pull
 - **WHEN** the server never answers the `textDocument/diagnostic` pull sent after an open
@@ -245,49 +211,20 @@ For every strategy the wait SHALL be capped at the provider's cap (15 s for TS);
 - **WHEN** tsgo loads a project of 3,000 files and the readiness wait ends before the pull is answered
 - **THEN** `groot refs` lists all uses, with no note, and `groot rename` is not refused
 
-### Requirement: Server limits
-groot SHALL have two limits per process: a server cap (`GROOT_MAX_SERVERS`, default 8) and a memory budget (`GROOT_MEMORY_MB`, default a quarter of the machine's physical memory). `0` SHALL turn a limit off. A value that is not a whole number of 0 or more SHALL log a warning and use the default.
+### Requirement: A failed server stays failed
+On a second crash the server SHALL stay failed until the command ends: every use of it SHALL return an error with the last stderr lines (at most 10), and no new process SHALL start. The same holds for a start that failed on every engine: a later name of the same command gets the same error. No text SHALL promise a new start.
 
-Each time a new server has started (its start succeeded), groot SHALL stop other servers, least recently used first, while the number of servers (the new one counted, a crashed server not counted) is above the cap, or while the process-tree RSS of the other running servers, summed, is above the budget. The check SHALL NOT delay or refuse the call that starts the new server.
+#### Scenario: Second crash
+- **WHEN** the restarted server also exits on its own
+- **THEN** the next use returns an error with the server's last stderr lines and no new process starts
 
-A server SHALL NOT be stopped by this check when it is the new server, when it is still starting, when a call is using it, or when its last use was less than 2 minutes ago. When no server can be stopped, the new server SHALL still start, and the limit is exceeded until a later check.
+#### Scenario: Several names with a broken server
+- **WHEN** no engine can start and `groot def A B` runs
+- **THEN** stderr has the start error for `A` and for `B`, the server was started once per engine, and no line says that groot tries again
 
-When the RSS cannot be measured (Windows, or `ps` fails), the memory budget SHALL be skipped for that check; the server cap SHALL still apply.
+### Requirement: One restart after a crash
+When a server exits without being asked, it SHALL be restarted once, re-initialized, its tracked open documents re-opened, and readiness waited for again. Requests in flight at the crash SHALL fail with a short error that says the server restarted.
 
-A server stopped by this check SHALL be shut down like an idle server. The next call that needs it SHALL start it again and answer as on a first start (readiness wait or warming note).
-
-#### Scenario: Server cap
-- **WHEN** the cap is 2, servers for roots `/a` (last used 5 minutes ago) and `/b` (3 minutes ago) run with no call, and a call starts a server for `/c`
-- **THEN** the `/a` server gets `shutdown` and `exit`, `/b` and `/c` keep running, and the `/c` call answers normally
-
-#### Scenario: Memory budget
-- **WHEN** the budget is 2 GB, servers for `/a` (1.5 GB, last used 6 minutes ago) and `/b` (1.0 GB, 3 minutes ago) run with no call, and a call starts a server for `/c`
-- **THEN** only the `/a` server is stopped, because the remaining 1.0 GB is within the budget
-
-#### Scenario: Recently used server is kept
-- **WHEN** the cap is 1, the `/a` server was last used 30 seconds ago, and a call starts a server for `/b`
-- **THEN** the `/a` server keeps running, both servers run, and the `/b` call answers normally
-
-#### Scenario: Busy server is kept
-- **WHEN** the cap is 1 and the only other server has a call in flight
-- **THEN** it keeps running and the new server starts
-
-#### Scenario: Limits off
-- **WHEN** `GROOT_MAX_SERVERS=0` and `GROOT_MEMORY_MB=0`
-- **THEN** no server is stopped by the check, as before this change
-
-#### Scenario: Invalid value
-- **WHEN** `GROOT_MEMORY_MB=lots`
-- **THEN** a warning is logged and the default budget is used
-
-#### Scenario: RSS not available
-- **WHEN** the RSS cannot be measured and the cap is not reached
-- **THEN** no server is stopped
-
-#### Scenario: Failed start
-- **WHEN** the cap is 1, the `/a` server is idle for 5 minutes, and the start of a server for `/b` fails
-- **THEN** the `/a` server keeps running and nothing is recorded as stopped
-
-#### Scenario: Call to a stopped root
-- **WHEN** the `/a` server was stopped by the check and a call for a file in `/a` comes later
-- **THEN** a new server process starts for `/a`, the call waits for readiness as on a first start, and its answer has the normal shape
+#### Scenario: First crash
+- **WHEN** the server process is killed after it opened a document
+- **THEN** a new server starts, the document is opened again, and the next request succeeds

@@ -28,7 +28,7 @@
 - **THEN** the result is an input error, and nothing is sent to the server
 
 ### Requirement: Edit request and checks
-The tool SHALL open the dependent projects of the file and wait for readiness the same way `lsp_rename` does, using the old file name without extension as the name to look for. It SHALL repeat that step in the same call while the last round opened files and projects are still unloaded (more than 12 projects), so a normal move needs one call; it SHALL stop when no round opens a file or the open-file limit is reached. Files in projects that are still not loaded then SHALL make a real move refuse and a `dryRun` list them as `not searched:`, as in `lsp_rename`. It SHALL then send `workspace/willRenameFiles` with the one old and new URI. A `null` answer or an edit with no text edits SHALL mean "no import to update"; but when a real move gets no edit while the text mentions scan finds lines outside the moved file that still name the old path, the tool SHALL write nothing and return an error that says the server may not be up to date and lists those lines (a `dryRun` shows them as usual). The edit SHALL pass the same checks as an `lsp_rename` edit (root, ignored directories, overlaps, `documentChanges` wins over `changes`), and any file operation in it (create, rename, delete) SHALL refuse the whole move. Text edits of the moved file MAY name its old or its new path; both SHALL apply to its content. Unlike `lsp_rename`, an edit SHALL NOT have to replace one identifier: import paths change in many forms.
+The tool SHALL open the dependent projects of the file and wait for readiness the same way `lsp_rename` does, using the old file name without extension as the name to look for. It SHALL repeat that step in the same call while the last round opened files and projects are still unloaded (more than 100), so a normal move needs one call; it SHALL stop when no round opens a file or the open-file limit is reached. Files in projects that are still not loaded then SHALL make a real move refuse and a `dryRun` list them as `not searched:`, as in `lsp_rename`. It SHALL then send `workspace/willRenameFiles` with the one old and new URI. A `null` answer or an edit with no text edits SHALL mean "no import to update"; but when a real move gets no edit while the text mentions scan finds lines outside the moved file that still name the old path, the tool SHALL write nothing and return an error that lists those lines, which the server does not see as imports (a `dryRun` shows them as usual). The edit SHALL pass the same checks as an `lsp_rename` edit (root, ignored directories, overlaps, `documentChanges` wins over `changes`), and any file operation in it (create, rename, delete) SHALL refuse the whole move. Text edits of the moved file MAY name its old or its new path; both SHALL apply to its content. Unlike `lsp_rename`, an edit SHALL NOT have to replace one identifier: import paths change in many forms.
 
 #### Scenario: Importers updated
 - **WHEN** `src/util/math.ts`, imported as `./util/math` and `../util/math` and re-exported by `src/index.ts`, is moved to `src/lib/sum.ts`
@@ -40,19 +40,19 @@ The tool SHALL open the dependent projects of the file and wait for readiness th
 
 #### Scenario: No edit but importers left
 - **WHEN** the server answers `null` and two files still import the old path
-- **THEN** nothing is written, and the error lists the two import lines
+- **THEN** nothing is written, and the error lists the two import lines and says to move the file by hand, not to run the command again
 
 #### Scenario: File operation in the edit
 - **WHEN** the server's edit holds a file create
 - **THEN** the result is an error naming the operation, and no file changes
 
 #### Scenario: More dependent projects than one step opens
-- **WHEN** 19 projects use the file name and a real move is called once
-- **THEN** all 19 are loaded in that call and the file is moved, with no `not started` error
+- **WHEN** more projects use the file name than one step opens, and all fit the open-file limit
+- **THEN** all of them are loaded in that call and the file is moved, with no `not started` error
 
 #### Scenario: Too many projects to keep loaded
 - **WHEN** more projects use the name than the open-file limit allows
-- **THEN** a real move refuses with the `not started` error and says that repeating does not help
+- **THEN** a real move refuses with the `not started` error that says that they cannot all stay loaded at once
 
 ### Requirement: Write order and rollback
 A real move SHALL create the missing folders of `newPath` and announce them to the server (`workspace/didChangeWatchedFiles`, created) before it asks for the edit, since some servers compute the edit only for a folder they know. Then it SHALL write in this order: check every file against its snapshot (the pre-write guard of `lsp_rename`, the moved file included); write each edited file and the moved file (at `newPath`, with its edits) atomically; remove the old path last. If any step fails, or the move is refused after the folders were made, the files already replaced SHALL be restored, `newPath` and the folders the tool created SHALL be removed (and announced as deleted), the old path SHALL keep its content, and the result SHALL be an error that names the failing file. The old folder SHALL stay, even when it becomes empty. The write phase SHALL NOT be cancellable, as in `lsp_rename`. BOM, line endings and file mode SHALL be kept.
@@ -140,13 +140,6 @@ The tool SHALL use the server only when it declared `workspace/willRenameFiles` 
 #### Scenario: Server without support
 - **WHEN** the server of the root has no `willRenameFiles` capability
 - **THEN** the result is an error that names the engine and says the move is not supported, and no file changes
-
-### Requirement: Sync after the move (TS)
-After a real move, the server SHALL hear of it: the old path closed, a `workspace/didChangeWatchedFiles` with the old path deleted, the new path created and every edited file changed (as a client file watcher would send), a `workspace/didRenameFiles` when the server declared it, the new path opened, and every edited file synced (`didChange`). A failure in this step SHALL NOT undo the write: the answer SHALL say the move was applied and add one note to run `groot check`, and one warning line SHALL be logged to stderr.
-
-#### Scenario: Follow-up call
-- **WHEN** `groot check` runs on an importer after a move
-- **THEN** it reports no "cannot find module" error for the moved file
 
 ### Requirement: Text mentions not updated (TS)
 After the edit is planned, the tool SHALL scan the files the provider claims, with the scan rules of the `lsp_rename` mentions list (ignored directories, size limit, before the write, no new dependency, language-neutral). It SHALL look for the old module path as a whole word: the old parent folder name and the old file name without extension, joined by `/` or `.` (so `util/math`, `util.mathx`). When the file name without extension changes, it SHALL look for that name alone instead. When the server returned no edit and the name stays the same, it SHALL also look for the old name alone, as a whole word, in files under the old parent folder (that folder and its subfolders): an import path can skip the folder name only from inside it (`./math`, `../math`). A match inside an edit range SHALL be skipped. The list SHALL use the `lsp_rename` format and caps, with the header `text mentions not updated (N lines in M files):`. A file at the root (no parent folder in the root) SHALL use the name alone. Nothing SHALL be printed when there is no mention.
