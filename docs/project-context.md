@@ -1,6 +1,6 @@
 # groot — Project Context
 
-> **Status:** 0.15.0 is published (2026-12-28), and D12 is done. D13 is planned and approved; next is item 1, `faster-flow`. Item 5 (`rescan`) waits for at least 3 working days of real use.
+> **Status:** 0.15.0 is published (2026-12-28), and D12 is done. 0.15.1 (two fixes for renames that missed files) is built; the owner publishes it. D13 is planned and approved; next is item 1, `faster-flow`. Item 5 (`rescan`) waits for at least 3 working days of real use.
 > This file is the single source of project context for humans and agents: the vision, the locked decisions, the current build order and the roadmap. Finished plans and spike results are in [history](history/README.md), release notes in [CHANGELOG.md](../CHANGELOG.md).
 > **Current build order: D13.** Part B is the roadmap after it: a proposed order, nothing in it is locked.
 > A name such as A5, C8, D9 or S16 that is not in this file is a section in [history](history/README.md).
