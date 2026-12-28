@@ -5,16 +5,10 @@ import { tsOutlineExports } from "./exports";
 import { TS_TEXT_ONLY_EXTENSIONS, tsNamelessImplementations } from "./implementations";
 import { extensionOf, LANGUAGE_IDS } from "./language";
 import { tsRelativePaths } from "./module-paths";
-import {
-  tsImportLine,
-  tsInterfaceHead,
-  tsOutlineLabel,
-  tsOutlineLocal,
-  tsOutlineTest,
-  tsOutlineTestCalls,
-} from "./outline";
+import { tsImportLine, tsInterfaceHead, tsOutlineLabel, tsOutlineLocal } from "./outline";
 import { unownedTsFiles } from "./owners";
 import { tsSignatureLines } from "./signature";
+import { tsOutlineTestCalls, tsTestCallback } from "./test-calls";
 import { isolatedTsDirs } from "./test-configs";
 import { majorOf, workspaceTypeScript } from "./typescript";
 
@@ -148,7 +142,7 @@ export function createTsProvider(opts: TsProviderOptions): LanguageProvider {
     auxiliaryFile: (relPath) => AUXILIARY_FILE.test(relPath),
     outlineLabel: tsOutlineLabel,
     outlineLocal: tsOutlineLocal,
-    outlineTest: tsOutlineTest,
+    testCallback: tsTestCallback,
     outlineTestCalls: tsOutlineTestCalls,
     outlineExports: tsOutlineExports,
     importLine: tsImportLine,

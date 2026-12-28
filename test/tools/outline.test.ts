@@ -3,12 +3,7 @@ import { writeFileSync } from "node:fs";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
-import {
-  tsOutlineLabel,
-  tsOutlineLocal,
-  tsOutlineTest,
-  tsOutlineTestCalls,
-} from "../../src/providers/ts/outline";
+import { tsOutlineLabel, tsOutlineLocal } from "../../src/providers/ts/outline";
 import { detectRuntime } from "../../src/runtime";
 import { enclosingSymbol } from "../../src/shell/at";
 import { readTools } from "../../src/tools";
@@ -190,63 +185,6 @@ describe("test entries", () => {
     expect(deep).toContain('\n      17-19  it("works")');
     // A local of a test follows the depth.
     expect(deep).toContain("+1 nested → --depth 3");
-  });
-
-  test("tsOutlineTestCalls: places by text, names from the call's text", () => {
-    const { find, name } = tsOutlineTestCalls;
-    expect(
-      find(["it.only.each([1])", "x.test.each([1])", "test.eachRow()", "  latest.each(1)"]),
-    ).toEqual([{ line: 0, character: 0 }]);
-    const named = (callee: string, args: string) => name(callee, `${callee}${args}`);
-    expect(named("test.each([1, 2])", '("n, %d", (n) => {})')).toBe('test.each("n, %d")');
-    expect(named("test.each`a\n${1}`", '("t", fn)')).toBe('test.each("t")');
-    expect(named("it.for<{ a: 1 }>(rows)", "(\n  'own line',\n  fn,\n)")).toBe(
-      "it.for('own line')",
-    );
-    expect(named("describe.skipIf(ci)", '(name + " x", fn)')).toBe('describe.skipIf(name + " x")');
-    expect(named("test.if(a)", '(\n  "a" +\n  b, fn)')).toBe("test.if(…)");
-    // The callee may be split over lines; comments, nested templates and quotes are read.
-    expect(find(["x;", "  test", "    .each([1])"])).toEqual([{ line: 1, character: 2 }]);
-    expect(named("test\n  .each([1])", '("split", fn)')).toBe('test.each("split")');
-    expect(named("test.each([1])", "(\n  // don't run\n  /* it's */ 'c', fn)")).toBe(
-      "test.each('c')",
-    );
-    const nested = "`tbl ${a ? `x, z` : `y`} end`";
-    expect(named("test.each([1])", `(${nested}, fn)`)).toBe(`test.each(${nested})`);
-    expect(named("test.each([1])", "(/it's/.source, fn)")).toBe("test.each(/it's/.source)");
-    // The call that makes the test function is not a test.
-    expect(named("test.each", "([1, 2])")).toBeUndefined();
-  });
-
-  test("tsOutlineTest: the shown name from the server's callback name, the same for both engines", () => {
-    const sym = (name: string, line = "") => ({ kind: 12, name, line, lines: [line], index: 0 });
-    expect(tsOutlineTest(sym('it("adds an item") callback'))).toBe('it("adds an item")');
-    expect(tsOutlineTest(sym('test.describe.only("x") callback'))).toBe('test.describe.only("x")');
-    expect(tsOutlineTest(sym('test.step("open") callback'))).toBe('test.step("open")');
-    expect(tsOutlineTest(sym("beforeEach() callback"))).toBe("beforeEach()");
-    expect(tsOutlineTest(sym("it() callback", '  it(name + " computed", () => {'))).toBe(
-      'it(name + " computed")',
-    );
-    expect(tsOutlineTest(sym("describe() callback", "  describe("))).toBe("describe(…)");
-    // A comma inside a string is not the end of the first argument.
-    expect(tsOutlineTest(sym("it() callback", '  it("x, " + y, () => {'))).toBe('it("x, " + y)');
-    const title = `"${"t".repeat(158)}"`;
-    const source = `  it(${title}, () => {`;
-    // tsgo cuts the name and drops its end; typescript-language-server keeps `) callback`.
-    expect(tsOutlineTest(sym(`it(${title.slice(0, 140)}...`, source))).toBe(`it(${title})`);
-    expect(tsOutlineTest(sym(`it(${title.slice(0, 140)}...) callback`, source))).toBe(
-      `it(${title})`,
-    );
-    expect(tsOutlineTest(sym(`it(${title}) ca...`))).toBe(`it(${title})`);
-    // A title is whole when the server did not cut it, also with a template in a template.
-    const nested = "`nested ${a ? `x` : `y`} end`";
-    expect(tsOutlineTest(sym(`it(${nested}) callback`))).toBe(`it(${nested})`);
-    // Not found in the source: the server's part of it, marked as cut.
-    expect(tsOutlineTest(sym('it("abc...'))).toBe('it("abc…)');
-    const long = `"${"t".repeat(338)}"`;
-    expect(tsOutlineTest(sym(`it(${long}) callback`))).toBe(`it(${long.slice(0, 300)}…)`);
-    for (const other of ["<function>", "items.map() callback", "useEffect() callback", "iterate"])
-      expect(tsOutlineTest(sym(other))).toBeUndefined();
   });
 });
 
@@ -694,7 +632,11 @@ describe("outline with the fake server", () => {
             ...env.provider,
             outlineTestCalls: {
               find: () => Array.from({ length: places }, () => ({ line: 1, character: 0 })),
-              name: (callee, call) => `T(${callee}|${call.replace("\n", "/")})`,
+              read: (_, places) =>
+                places.flatMap(({ ranges }) => {
+                  const [callee, range] = ranges ?? [];
+                  return callee && range ? [{ kind: "test", name: "T(x)", range, callee }] : [];
+                }),
             },
           },
         ],
@@ -705,7 +647,7 @@ describe("outline with the fake server", () => {
       return res.text;
     };
     expect(await outline({ selectionRange })).toBe(
-      "a.fake — 3 symbols\n  1-4  function group\n    2-3  T(call|call(x)/})\n      3  function kept",
+      "a.fake — 3 symbols\n  1-4  function group\n    2-3  T(x)\n      3  function kept",
     );
     // No place in the text: the ranges are not asked for (this answer would add an entry).
     const plain = await outline({ selectionRange }, 0);
@@ -732,7 +674,7 @@ describe("outline with the fake server", () => {
           {
             ...env.provider,
             // The second place of the one request is the export's.
-            outlineTestCalls: { find: () => [word.start], name: () => undefined },
+            outlineTestCalls: { find: () => [word.start], read: () => [] },
             outlineExports: {
               find: () => places,
               read: (_, statements) => ({

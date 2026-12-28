@@ -3,7 +3,7 @@ import { splitLines } from "../core/position";
 import type { ToolContext } from "../core/tool-core";
 import { RequestTimeoutError } from "../lsp/client";
 import type { ServerHandle } from "../lsp/server-handle";
-import type { StructureNode } from "../providers/types";
+import type { OutlineTestCall, StructureNode } from "../providers/types";
 import {
   type DocumentSymbol,
   type LspPosition,
@@ -16,6 +16,7 @@ import type { Body } from "./format/body";
 import type { OutlineNode } from "./format/outline";
 import { HAS_LOCALS, SYMBOL_KINDS, toNodes } from "./outline";
 import { type RangeChain, rangesAt } from "./ranges";
+import { isTestFile } from "./test-calls";
 
 export type RawSymbol = DocumentSymbol | SymbolInformation;
 
@@ -86,6 +87,32 @@ export async function placeRanges(
     const at = here.map((p) => ({ line: p.line - 1, character: p.column - 1 }));
     const chains = await borrowed(ctx, handle, path, (uri) => rangesAt(ctx, handle, uri, at));
     for (const [i, p] of here.entries()) out.set(placeKey(p), chains?.[i]);
+  });
+  return out;
+}
+
+/**
+ * The test calls of the files (see `borrowed`), in source order, one request per file. A file
+ * with no answer, or without the ranges of a possible call, is missing. A timeout ends the looks.
+ */
+export async function testCallsOf(
+  ctx: ToolContext,
+  handle: ServerHandle,
+  paths: Iterable<string>,
+): Promise<Map<string, OutlineTestCall[]>> {
+  const out = new Map<string, OutlineTestCall[]>();
+  const { provider, root } = handle;
+  const rules = provider.outlineTestCalls;
+  await untilTimeout(ctx, paths, async (path) => {
+    const calls = await borrowed(ctx, handle, path, async (uri, text) => {
+      const lines = splitLines(text);
+      const at = rules?.find(lines) ?? [];
+      const chains = await rangesAt(ctx, handle, uri, at);
+      if (chains.includes(undefined)) return undefined;
+      const places = at.map((p, i) => ({ at: p, ranges: chains[i] }));
+      return rules?.read(lines, places, isTestFile(provider, root, path)) ?? [];
+    });
+    if (calls) out.set(path, calls);
   });
   return out;
 }
@@ -202,7 +229,8 @@ export async function enclosingNames(
   return out;
 }
 
-const holdsPos = (r: LspRange, p: LspPosition) =>
+/** True when the range holds the place; its end counts too. */
+export const holdsPos = (r: LspRange, p: LspPosition) =>
   (r.start.line < p.line || (r.start.line === p.line && r.start.character <= p.character)) &&
   (p.line < r.end.line || (p.line === r.end.line && p.character <= r.end.character));
 

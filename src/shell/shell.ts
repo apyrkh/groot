@@ -199,8 +199,8 @@ export const COMMANDS: Record<string, CommandSpec> = {
     required: 1,
     optional: Number.POSITIVE_INFINITY,
     usage:
-      "groot refs <name> [<place>] [<name> [<place>] …] [--offset N] [--limit N] [--snippets | --no-snippets] [--declaration]",
-    flags: ["offset", "limit", "snippets", "no-snippets", "declaration"],
+      "groot refs <name> [<place>] [<name> [<place>] …] [--offset N] [--limit N] [--tests | --snippets | --no-snippets] [--declaration]",
+    flags: ["offset", "limit", "tests", "snippets", "no-snippets", "declaration"],
   },
   hover: {
     required: 1,
@@ -783,8 +783,8 @@ async function atCommand(
         ? parseErrorNote(data.errorLine)
         : undefined;
     if (!found) {
-      const top = atTopLevel(q(typed), line);
-      items.push(fail(parseNote ? `${top}\n${parseNote}` : top));
+      const top = atTopLevel(q(typed), line, data.lines[line - 1] ?? "");
+      items.push(answer(parseNote ? `${top}\n${parseNote}` : top));
       continue;
     }
     const { symbol, parent } = found;
@@ -970,6 +970,9 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     ["body", "no-body"],
     ["tests", "no-tests"],
     ["exports", "depth"],
+    // The answer of `refs --tests` has its own form.
+    ["tests", "snippets"],
+    ["tests", "declaration"],
   ] as const)
     if (p.flags.has(a) && p.flags.has(b)) return fail(notBoth(a, b));
   if (cmd === "instructions") return answer(renderInstructions());
@@ -1107,6 +1110,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
         ...(limit ? { limit } : {}),
         ...(snippets === null ? {} : { snippets }),
         ...(p.flags.has("declaration") ? { includeDeclaration: true } : {}),
+        ...(p.flags.has("tests") ? { tests: true } : {}),
       };
       return reading(
         (g, t) =>

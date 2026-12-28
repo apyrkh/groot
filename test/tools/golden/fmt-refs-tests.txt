@@ -1,0 +1,28 @@
+add: 6 uses in 2 test files
+src/a.test.ts
+  5-8  test("adds")
+  outside every test: make 12:1 13:4 · 20:1
+src/b.test.ts
+  tests not read: 3:1
+only imported in src/i0.test.ts, src/i1.test.ts, src/i2.test.ts, src/i3.test.ts, src/i4.test.ts and 2 more
+(direct uses only: a test that reaches it through another function is not listed)
+(a note)
+---
+add: 6 uses in 2 test files (showing 3-4)
+src/a.test.ts
+  outside every test: make 12:1 13:4
++2 more → --offset 4
+(direct uses only: a test that reaches it through another function is not listed)
+---
+add: 6 uses in tests, --offset 6 is past the end (use --offset 0)
+(direct uses only: a test that reaches it through another function is not listed)
+---
+add: no test uses it directly; 3 uses in 1 test file
+src/a.test.ts
+  outside every test: make 12:1 13:4 · 20:1
+(direct uses only: a test that reaches it through another function is not listed)
+---
+add: no test uses it directly (9 refs in all)
+(direct uses only: a test that reaches it through another function is not listed)
+---
+no references found for add

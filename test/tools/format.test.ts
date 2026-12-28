@@ -19,6 +19,11 @@ import {
   stripMarkdownFences,
 } from "../../src/tools/format/hover";
 import { formatReferences, type RefItem } from "../../src/tools/format/references";
+import {
+  formatTestReferences,
+  type TestReferencesInput,
+  type TestUse,
+} from "../../src/tools/format/test-references";
 import { clip, identifierAt } from "../../src/tools/format/shared";
 import { formatStatus } from "../../src/tools/format/status";
 import { hoverText } from "../../src/tools/hover";
@@ -896,4 +901,33 @@ describe("formatStatus", () => {
       "fmt-status-all-stopped",
       formatStatus({ ...snap(), stopped: [stopped({ ageMs: 12 * 60_000 })] }),
     ));
+});
+
+describe("formatTestReferences", () => {
+  const path = "/w/src/a.test.ts";
+  const adds = { name: 'test("adds")', startLine: 5, endLine: 8 };
+  const uses: TestUse[] = [
+    { path, line: 6, column: 3, test: adds },
+    { path, line: 7, column: 3, test: adds },
+    { path, line: 12, column: 1, name: "make" },
+    { path, line: 13, column: 4, name: "make" },
+    { path, line: 20, column: 1 },
+    { path: "/w/src/b.test.ts", line: 3, column: 1, unread: true },
+  ];
+  const base = { root, symbol: "add", uses, refs: 9, limit: 100, offset: 0 };
+  const text = (more: Partial<TestReferencesInput>) => formatTestReferences({ ...base, ...more });
+  test("tests, helpers, files that only import; pages; none", () => {
+    const onlyImport = Array.from({ length: 7 }, (_, i) => `/w/src/i${i}.test.ts`);
+    expectGolden(
+      "fmt-refs-tests",
+      [
+        text({ onlyImport, notes: ["(a note)"] }),
+        text({ limit: 2, offset: 2, onlyImport }),
+        text({ offset: 6 }),
+        text({ uses: uses.slice(2, 5) }),
+        text({ uses: [] }),
+        text({ uses: [], refs: 0 }),
+      ].join("\n---\n"),
+    );
+  });
 });
