@@ -56,7 +56,6 @@ export function extraEntry(
     projectMarkers: [],
     ignoredDirs: [],
     readiness: { quietMs: 0, capMs: 0 },
-    engineLinks: [],
     languageIdFor: (path) =>
       decl.extensions.includes(extname(path)) ? languageIdOf(path) : undefined,
     projectKey: () => "",

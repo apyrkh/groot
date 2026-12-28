@@ -4,7 +4,7 @@ import { acquireWriteLock } from "../core/write-lock";
 import type { LanguageProvider, StructureProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import { grepFiles } from "./grep";
-import type { ShellDeps } from "./shell";
+import type { ShellDeps } from "./host";
 
 /** The provider whose files get symbols in `groot grep`. */
 const STRUCTURE_PROVIDER = "ts";

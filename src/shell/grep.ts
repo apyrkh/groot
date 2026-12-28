@@ -4,7 +4,7 @@
 import { LOAD } from "../core/budget";
 import { escapeRegExp, MAX_WALKED_FILES } from "../core/dependents";
 import { extname, fromCwd, isInside, relative, resolve } from "../core/paths";
-import { MAX_TEXT_FILE_BYTES, readSource, type SourceText } from "../core/source-text";
+import { MAX_TEXT_FILE_BYTES, readSource } from "../core/source-text";
 import { hasLongLine, listTextFiles } from "../core/text-files";
 import type { LanguageProvider, StructureProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
@@ -24,7 +24,8 @@ import {
   outsideWorkspace,
   searchStopped,
 } from "./grep-format";
-import type { ShellDeps, ShellOutput } from "./shell";
+import type { GrepFiles, Matcher, SearchInput, Searcher, SearchResult } from "./grep-host";
+import { fail, type ShellDeps, type ShellOutput } from "./host";
 
 /** Hits (or files with `--files`) shown when `--limit` is not given. */
 export const GREP_LIMIT = 50;
@@ -48,58 +49,11 @@ export const SEARCH_TIMEOUT_MS = 10_000;
  */
 export const SKIPPED_READ_MAX = 1000;
 
-/** Searches texts, see `searchTexts`; `timeout` when it ran past `timeoutMs` and was stopped. */
-export interface Searcher {
-  run(input: SearchInput, timeoutMs: number): Promise<SearchResult[] | "timeout">;
-  close(): void;
-}
-
 /** A searcher on the main thread, with no time bound: for tests. */
 export const inProcessSearcher: Searcher = {
   run: async (input) => searchTexts(input),
   close: () => {},
 };
-
-/** What `groot grep` needs from the host: the files of the root, and how to read them. */
-export interface GrepFiles {
-  /** The files of the root (see `listTextFiles`), relative to the root. */
-  list(root: string): Promise<{
-    code: readonly string[];
-    other: readonly string[];
-    skipped?: readonly { path: string; dir: string }[];
-    unread?: readonly string[];
-    walkCapped: boolean;
-  }>;
-  /**
-   * The files under a folder of the root that the listing of `list` leaves out (under
-   * `node_modules`, a gitignored folder), walked on their own without skipping any folder:
-   * relative to that folder.
-   * Missing: such a folder has nothing to search.
-   */
-  listFolder?(dir: string): Promise<{
-    code: readonly string[];
-    other: readonly string[];
-    unread?: readonly string[];
-    walkCapped: boolean;
-  }>;
-  /** True for a file whose hits get symbols (the structure provider claims it). */
-  isCode(path: string): boolean;
-  /**
-   * True for a file that is not code but has a structure from groot's own parse (CSS, HTML,
-   * JSON): its hits get symbols too, outside the bound of code files. Missing: none.
-   */
-  isStructured?(path: string): boolean;
-  /** True for a test file, by its path relative to the root. */
-  isTest(relPath: string): boolean;
-  /** See `readSource`. */
-  read(path: string): Promise<SourceText>;
-  /** The walk limit, for the note when it was reached. */
-  walkLimit: number;
-  /** The size bound of `read`, in MB, for the note. */
-  maxMb: number;
-  /** A searcher for one call, closed after it. Missing: `inProcessSearcher`. */
-  searcher?(): Searcher;
-}
 
 /**
  * The provider with no ignored folders but `.git`, for the walk of a folder named as an
@@ -152,18 +106,6 @@ export interface GrepFlags {
   alternation?: string | undefined;
 }
 
-/** The pattern, ready for `searchTexts`: plain data, so it can go to a worker. */
-export interface Matcher {
-  /** Source and flags of the regex matched against each line. */
-  source: string;
-  flags: string;
-  /**
-   * True when a whole-text test of the same regex with the `m` flag may skip a text with no
-   * match; false for a pattern that looks around (a line edge may differ).
-   */
-  precheck: boolean;
-}
-
 /** Letters, digits and `_` in any script: what `-w` takes as a word character, as ripgrep. */
 const WORD_CHAR = "[\\p{L}\\p{N}_]";
 
@@ -190,15 +132,6 @@ export function compilePattern(
     return { error: invalidPattern(pattern, reason) };
   }
 }
-
-/** Texts to search with one matcher. */
-export interface SearchInput {
-  matcher: Matcher;
-  texts: readonly string[];
-}
-
-/** The hits of one text, in line order, or `binary` for a text with a NUL byte and a match. */
-export type SearchResult = GrepHit[] | "binary";
 
 /**
  * The lines of each text with a match, the first match of each line. Lines end at `\r\n`,
@@ -305,8 +238,6 @@ interface Searched {
   longLine?: boolean;
   hits: GrepHit[];
 }
-
-const fail = (stderr: string): ShellOutput => ({ stdout: "", stderr, code: 1 });
 
 /** Display order: TS/JS before other files, non-test before test files, then by path. */
 function order(a: Searched, b: Searched): number {

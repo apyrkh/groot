@@ -8,9 +8,9 @@ Start after `one-shot-cleanup` is merged. Each numbered group is one commit, and
 
 ## 2. Files of the shell
 
-- [ ] 2.1 Move `ShellOutput`, `ShellDeps` and `fail` to one small file. Verify: no import cycle, also of types, between `shell.ts` and `grep.ts`.
-- [ ] 2.2 Move name lookup to `shell/resolve.ts`, with no other edit. Verify: `git diff --color-moved` shows only moved lines and imports.
-- [ ] 2.3 Remove `engineLinks` and `EngineLink`. Verify: type check.
+- [x] 2.1 Move `ShellOutput`, `ShellDeps` and `fail` to one small file. Verify: no import cycle, also of types, between `shell.ts` and `grep.ts`.
+- [x] 2.2 Move name lookup to `shell/resolve.ts`, with no other edit. Verify: `git diff --color-moved` shows only moved lines and imports.
+- [x] 2.3 Remove `engineLinks` and `EngineLink`. Verify: type check.
 
 ## 3. Spikes and benchmark
 

@@ -6,12 +6,12 @@ import { hasLongLine, LONG_LINE_CHARS } from "../../src/core/text-files";
 import type { ToolResult } from "../../src/core/tool-core";
 import {
   compilePattern,
-  type GrepFiles,
   SEARCH_TIMEOUT_MS,
   SKIPPED_READ_MAX,
   STRUCTURE_FILES,
   searchText,
 } from "../../src/shell/grep";
+import type { GrepFiles } from "../../src/shell/grep-host";
 import { HIT_TEXT_MAX, hitText } from "../../src/shell/grep-format";
 import { runShell, type ShellDeps } from "../../src/shell/shell";
 import type { OutlineData } from "../../src/tools/outline";

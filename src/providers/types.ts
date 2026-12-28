@@ -284,13 +284,6 @@ export interface SymbolTierInput {
   lineText: string;
 }
 
-/** Name and official page of a language server, for the server instructions. */
-export interface EngineLink {
-  name: string;
-  /** One stable official URL (the repository). */
-  url: string;
-}
-
 /** One place of a file's structure, from groot's own parse (see `StructureProvider`). */
 export interface StructureNode {
   /** The whole entry as shown (`.btn`, `@media (min-width: 640px)`, `main#app`, `scripts`). */
@@ -422,10 +415,8 @@ export interface LanguageProvider {
   /** True when the name after this start of a line declares a type that others can implement. */
   declaresType?(lineStart: string): boolean;
   readonly readiness: ReadinessConfig;
-  /** Name shown in the instructions, for example `TypeScript`. */
+  /** Name shown by `groot status`, for example `TypeScript`. */
   readonly label: string;
-  /** The servers that may serve this language, with their official links. */
-  readonly engineLinks: readonly EngineLink[];
   /** Settings from the environment that change the engine choice, as `NAME=value`, for `groot status`. */
   readonly envSettings?: readonly string[];
   /** LSP languageId for a file path, or undefined if the provider does not claim it. */
