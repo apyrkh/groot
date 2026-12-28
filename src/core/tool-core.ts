@@ -42,13 +42,7 @@ import { extname, join, type PathBase, relative, resolve, shownPath } from "./pa
 import { type PositionInput, type Resolution, resolvePosition } from "./position";
 import { type Lease, ProviderRegistry, type ServerPurpose } from "./registry";
 import { realFilePath } from "./root-key";
-import type {
-  EngineFound,
-  ProviderFound,
-  ServerStatus,
-  StatusSnapshot,
-  StoppedStatus,
-} from "./status";
+import type { EngineFound, ProviderFound, StatusSnapshot } from "./status";
 import { hasLongLine, STRUCTURE_MAX_BYTES } from "./text-files";
 import { anchorFile, type WarmResult, warmProjects } from "./workspace";
 import { type FileWrite, type WriteResult, writeAll } from "./write-files";
@@ -143,10 +137,8 @@ export interface ToolContext {
   removeDir(path: string): Promise<void>;
   /** Replaces files all-or-nothing, after checking each against its snapshot. */
   writeFiles(files: readonly FileWrite[]): Promise<WriteResult>;
-  /** Read-only view of this process and its servers. Starts nothing and is not a use. */
+  /** This process, and the engines of each language found on disk for the root. Starts nothing. */
   status(): Promise<StatusSnapshot>;
-  /** The engines of each language for the root, found on disk. Starts nothing. */
-  found(): Promise<ProviderFound[]>;
   /**
    * One server per language that has source files in the root. Each has the files open that
    * a workspace-wide query needs (see `warmProjects`) and is ready, or warming at the cap.
@@ -256,7 +248,7 @@ export interface ToolCoreDeps {
   oneShot?: boolean;
   /** Overrides the open documents per server of the load budget; for tests. */
   maxDocs?: number;
-  /** The groot version shown by `groot_status`. Default `?`. */
+  /** The groot version shown by `groot status`. Default `?`. */
   version?: string;
 }
 
@@ -327,58 +319,15 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
     extraEntry(d, languageIdOf),
   );
 
-  async function status(): Promise<StatusSnapshot> {
-    const now = registry.now();
-    const entries = registry.snapshot();
-    const infos = entries.map((e) => e.handle?.statusInfo());
-    const pids = infos.flatMap((i) => (i?.pid !== undefined ? [i.pid] : []));
-    const rss = await deps.runtime.processTreeRss(pids);
-    const servers = entries.map((e, n): ServerStatus => {
-      const info = infos[n];
-      const base = {
-        language: e.provider.id,
-        root: e.keyRoot,
-        ...(e.purpose ? { purpose: e.purpose } : {}),
-      };
-      if (!info) return { ...base, engine: e.engine, state: "starting", openDocs: 0 };
-      const warmingMs = Math.max(0, Math.round(now - info.busySince));
-      const state =
-        info.state === "restarting"
-          ? "restarting"
-          : info.state === "running"
-            ? info.ready || info.openDocs === 0
-              ? "ready"
-              : "warming"
-            : "failed";
-      const bytes = info.pid === undefined ? undefined : rss.get(info.pid);
-      return {
-        ...base,
-        engine: info.engine,
-        ...(info.detail ? { detail: info.detail } : {}),
-        state,
-        ...(state === "warming" ? { warmingMs } : {}),
-        ...(bytes !== undefined ? { rssBytes: bytes } : {}),
-        openDocs: info.openDocs,
-        ...(e.inFlight === 0 ? { idleMs: Math.max(0, Math.round(now - e.lastUsedAt)) } : {}),
-      };
-    });
-    const stopped = registry.stopped().map((r): StoppedStatus => ({
-      language: r.provider.id,
-      root: r.keyRoot,
-      ...(r.purpose ? { purpose: r.purpose } : {}),
-      engine: r.engine,
-      ageMs: Math.max(0, Math.round(now - r.at)),
-      reason: r.reason,
-    }));
+  async function status(root: string): Promise<StatusSnapshot> {
     const home = deps.runtime.getEnv("HOME");
     return {
       version: deps.version ?? "?",
-      pid: deps.runtime.pid,
       runtime: deps.runtime.name,
       runtimeVersion: deps.runtime.version,
       ...(home ? { home } : {}),
-      servers,
-      ...(stopped.length > 0 ? { stopped } : {}),
+      root,
+      found: await foundEngines(root),
     };
   }
 
@@ -538,8 +487,7 @@ export function createToolCore(deps: ToolCoreDeps): ToolCore {
           const st = await deps.runtime.stat(path).catch(() => null);
           return st?.isDirectory ? "dir" : st ? "file" : undefined;
         },
-        status,
-        found: () => foundEngines(opts.root),
+        status: () => status(opts.root),
         async uncancellable(phase) {
           if (signal.aborted) throw new CancelledError();
           shielded++;

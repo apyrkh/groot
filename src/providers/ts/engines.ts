@@ -263,7 +263,6 @@ function tsLs(override: string | undefined): Engine {
       const bin = await findBinary(def, ctx, override);
       const ts = await pickTypeScript(ctx);
       return {
-        statusDetail: `TS ${ts.version} (${ts.source})`,
         command: bin.command,
         args: [...bin.prefix, "--stdio"],
         initializationOptions: {
@@ -314,7 +313,6 @@ function vtsls(override: string | undefined): Engine {
         javascript: {},
       };
       return {
-        statusDetail: `TS ${ts.version} (${ts.source})`,
         command: bin.command,
         args: [...bin.prefix, "--stdio"],
         configuration: (section) => getSection(settings, section),
@@ -482,7 +480,6 @@ function tsgo(override: string | undefined): Engine {
       return {
         onNotification: guard.notice,
         checkStart: guard.checkStart,
-        statusDetail: `TS ${bin.version ?? "?"} (${bin.source})`,
         command: bin.command,
         args: [...bin.prefix, "--lsp", "--stdio"],
         configuration: () => null,

@@ -94,8 +94,6 @@ export interface EngineSetup {
   diagnosticsCheck?(input: DiagnosticsPullInput): Promise<NotChecked | undefined>;
   /** Wait between those pulls when the server's file watcher is slower than the default. */
   diagnosticsSettleMs?: number;
-  /** Short detail for `groot_status` (for example the TypeScript version and source). */
-  statusDetail?: string;
   /**
    * Readiness strategy. Missing: progress, else the first push. `pull-diagnostics`:
    * ready when the server answered `textDocument/diagnostic` for every document groot opened
@@ -203,7 +201,7 @@ export type EngineLocation =
 
 export interface Engine {
   readonly id: string;
-  /** Display name for `groot_status`; the id is shown when missing. */
+  /** Display name for `groot status` and logs; the id is shown when missing. */
   readonly name?: string;
   /** Finds the binary like `prepare` does, but starts nothing and never throws. */
   locate?(ctx: EngineContext): Promise<EngineLocation>;

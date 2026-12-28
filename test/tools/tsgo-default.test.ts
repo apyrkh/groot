@@ -7,11 +7,11 @@ import { join } from "node:path";
 import { createToolCore } from "../../src/core/tool-core";
 import { createLogger } from "../../src/logger";
 import { createTsProvider } from "../../src/providers/ts";
-import { detectRuntime, type Runtime } from "../../src/runtime";
+import { detectRuntime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
 import { copyFixture } from "../fixture-helpers";
+import { recordEngines } from "../started-engines";
 import { expectGolden } from "./golden";
-import { runningServersTool } from "./running-servers";
 
 const cleanups: (() => void | Promise<void>)[] = [];
 afterEach(async () => {
@@ -21,80 +21,61 @@ afterEach(async () => {
 function setup(engine?: string) {
   const fx = copyFixture("single");
   const logs: string[] = [];
-  const runtime: Runtime = {
+  const { runtime, started } = recordEngines({
     ...detectRuntime(),
     writeStderr: (t) => void logs.push(t),
     // `bun run` puts the repo's own TS 7 `tsc` on PATH; the bundled one is under test here.
     which: async () => undefined,
-  };
+  });
   const logger = createLogger(runtime, "info");
   const core = createToolCore({
     runtime,
     logger,
     providers: [createTsProvider({ logger, engine })],
-    tools: [...allTools, runningServersTool],
+    tools: allTools,
   });
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => core.dispose());
   const call = (tool: string, args: Record<string, unknown>) =>
     core.run(tool, args, { root: fx.dir });
-  /** The server lines, without the root (a temp dir). */
-  const servers = async () =>
-    (await call(runningServersTool.name, {})).text
-      .split("\n")
-      .filter((l) => l.startsWith("ts  "))
-      .map(
-        (l) =>
-          l
-            .replace(/^ts {2}\S+ {2}/, "")
-            .replace(/ · \d+(\.\d)? (MB|GB)/, "")
-            .split(" · idle")[0],
-      );
   const warnings = () => logs.filter((l) => l.includes("] warn:") || l.includes("] error:"));
-  return { fx, call, servers, logs, warnings };
+  return { fx, call, started, logs, warnings };
 }
 
 const BAD = `export const n: number = "x";\nexport function f() {\n  const unused = 1;\n  return missing;\n}\n`;
 
 describe("tsgo by default on a TS 6 workspace", () => {
   test("navigation through tsgo; diagnostics through a ts-ls server started on the first call", async () => {
-    const { fx, call, servers, warnings } = setup();
+    const { fx, call, started, logs, warnings } = setup();
     const refs = await call("lsp_references", { file: "src/math.ts", line: 1, symbol: "add" });
     expect(refs.isError).toBeUndefined();
     expectGolden("tsgo-single-references", refs.text);
-    expect(await servers()).toEqual([
-      expect.stringMatching(/^tsgo · TS 7\.\d+\.\d+ \(bundled\) · ready · \d+ open$/),
-    ]);
+    expect(started).toEqual(["tsgo"]);
+    expect(logs.join("")).toMatch(/typescript 7\.\d+\.\d+ \(bundled\) for tsgo/);
     writeFileSync(join(fx.dir, "src/bad.ts"), BAD);
     const diag = await call("lsp_diagnostics", { files: ["src/bad.ts"] });
     // The ts-ls answer, byte for byte: TS 6 decides what is an error.
     expectGolden("diag-single-errors", diag.text);
-    expect(await servers()).toEqual([
-      expect.stringMatching(/^tsgo · TS 7\.\d+\.\d+ \(bundled\) · ready/),
-      expect.stringMatching(
-        /^typescript-language-server · diagnostics · TS 6\.\d+\.\d+ \(bundled\) · ready · 1 open$/,
-      ),
-    ]);
+    expect(started).toEqual(["tsgo", "ts-ls"]);
+    expect(logs.join("")).toMatch(/typescript 6\.\d+\.\d+ \(bundled\)/);
     expect(warnings()).toEqual([]);
   });
 
   test("GROOT_TS_ENGINE=ts-ls: one ts-ls server answers everything", async () => {
-    const { fx, call, servers } = setup("ts-ls");
+    const { fx, call, started } = setup("ts-ls");
     writeFileSync(join(fx.dir, "src/bad.ts"), BAD);
     await call("lsp_references", { file: "src/math.ts", line: 1, symbol: "add" });
     expectGolden(
       "diag-single-errors",
       (await call("lsp_diagnostics", { files: ["src/bad.ts"] })).text,
     );
-    const lines = await servers();
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toStartWith("typescript-language-server · TS 6.");
+    expect(started).toEqual(["ts-ls"]);
   });
 });
 
 describe("config guard", () => {
   test("a TS 6 config with baseUrl (removed in TS 7): ts-ls serves the root from the first call", async () => {
-    const { fx, call, servers, warnings } = setup();
+    const { fx, call, started, warnings } = setup();
     writeFileSync(
       join(fx.dir, "tsconfig.json"),
       JSON.stringify({
@@ -117,9 +98,8 @@ describe("config guard", () => {
     const refs = await call("lsp_references", { file: "src/math.ts", line: 1, symbol: "add" });
     // The bare import through baseUrl counts (tsgo found no use there in S9).
     expect(refs.text).toContain("src/a.ts");
-    const lines = await servers();
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toStartWith("typescript-language-server · ");
+    // tsgo is tried and refused; the last one started answers.
+    expect(started).toEqual(["tsgo", "ts-ls"]);
     const w = warnings();
     expect(w).toHaveLength(1);
     expect(w[0]).toContain("tsgo could not start: tsconfig.json: TS5102");

@@ -1,39 +1,3 @@
-export type ServerState = "ready" | "warming" | "starting" | "restarting" | "failed";
-
-/** What `groot_status` shows for one language server. Neutral: no language details. */
-export interface ServerStatus {
-  /** Provider id. */
-  language: string;
-  root: string;
-  /** Set for a server with a purpose (for example `diagnostics`), shown after the engine. */
-  purpose?: string;
-  engine: string;
-  detail?: string;
-  state: ServerState;
-  /** Set when `state` is `warming`: ms since the server last became busy. */
-  warmingMs?: number;
-  /** Process-tree RSS in bytes; missing when it cannot be measured. */
-  rssBytes?: number;
-  openDocs: number;
-  /** Ms since the last use; missing while a call uses the server. */
-  idleMs?: number;
-}
-
-/** Why a server was stopped (dispose and a replaced failed server are not recorded). */
-export type StopReason =
-  { kind: "idle" } | { kind: "memory"; budgetBytes: number } | { kind: "cap"; limit: number };
-
-/** A server stopped for idle time or by the server budget. */
-export interface StoppedStatus {
-  language: string;
-  root: string;
-  purpose?: string;
-  engine: string;
-  /** Ms since the stop. */
-  ageMs: number;
-  reason: StopReason;
-}
-
 /** One engine of a provider as `groot status` shows it: found where, or not found. */
 /** `parser`: the grammar of a structure-only language (no server). */
 export type EngineFound = { name: string; role?: "first" | "fallback" | "parser" } & (
@@ -60,20 +24,15 @@ export interface ProviderFound {
   extra?: { requests: string[]; off: boolean };
 }
 
+/** What `groot status` shows; nothing is started for it. */
 export interface StatusSnapshot {
   version: string;
-  pid: number;
   runtime: string;
   runtimeVersion: string;
-  /** Home directory, shown as `~` in roots. */
+  /** Home directory, shown as `~` in paths. */
   home?: string;
-  servers: ServerStatus[];
-  /** The last stopped servers, newest first. */
-  stopped?: StoppedStatus[];
-  /** True in a one-shot process (the shell): no session facts, no pid. */
-  oneShot?: boolean;
-  /** The workspace root the engines below were looked up for. */
-  root?: string;
-  /** The language servers found for `root`; nothing was started to find them. */
-  found?: ProviderFound[];
+  /** The workspace root the engines were looked up for. */
+  root: string;
+  /** The language servers found for `root`. */
+  found: ProviderFound[];
 }

@@ -8,7 +8,6 @@ import type { Engine, EngineSetup, LanguageProvider } from "../../src/providers/
 import type { Runtime } from "../../src/runtime";
 import { makeEnv, pidAlive, sleep, type TestEnv, waitFor } from "../fake-lsp/helpers";
 import type { Scenario } from "../fake-lsp/server";
-import { FakeClock } from "../lsp/fake-clock";
 
 let env: TestEnv;
 let reg: ProviderRegistry | undefined;
@@ -226,18 +225,6 @@ describe("failed handle", () => {
     lease2.release();
   });
 
-  test("a replaced failed server is not recorded as stopped", async () => {
-    const s = setup({}, { restartBackoffMs: 0 });
-    const lease = await s.reg.acquire(env.root, env.file("a.fake"));
-    lease.release();
-    await crashTwice(lease.handle);
-    await s.reg.acquire(env.root, "a.fake").catch(() => {});
-    const again = await s.reg.acquire(env.root, "a.fake");
-    expect(again.handle).not.toBe(lease.handle);
-    again.release();
-    expect(s.reg.stopped()).toEqual([]);
-  });
-
   test("a lease held on the replaced server keeps the failure text until its release", async () => {
     const s = setup({ stderrLines: ["boom line"] }, { restartBackoffMs: 0 });
     const lease = await s.reg.acquire(env.root, env.file("a.fake"));
@@ -337,69 +324,6 @@ describe("failed start backoff", () => {
   });
 });
 
-describe("registry snapshot", () => {
-  test("a starting entry has no handle; a started one has", async () => {
-    const s = setup();
-    const [engine] = await env.provider.engines({} as never);
-    if (!engine) throw new Error("no engine");
-    const slowProvider = {
-      ...env.provider,
-      engines: async () => [
-        {
-          ...engine,
-          prepare: async (c: Parameters<typeof engine.prepare>[0]) => {
-            await sleep(300);
-            return engine.prepare(c);
-          },
-        },
-      ],
-    };
-    reg = new ProviderRegistry({
-      runtime: env.runtime,
-      logger: env.logger,
-      providers: [slowProvider],
-    });
-    const p = reg.acquire(env.root, env.file("a.fake"));
-    await waitFor(() => (reg?.snapshot().length ?? 0) === 1, 2000, "entry");
-    const early = reg.snapshot()[0];
-    expect(early?.handle).toBeUndefined();
-    expect(early?.inFlight).toBe(1);
-    // The engine being tried is known while starting.
-    expect(early?.engine).toBe("fake-engine");
-    const lease = await p;
-    const late = reg.snapshot()[0];
-    expect(late?.handle).toBe(lease.handle);
-    lease.release();
-    expect(reg.snapshot()[0]?.inFlight).toBe(0);
-    expect(s.spawns()).toBe(0);
-  });
-
-  test("lastUsedAt follows release; snapshot has no side effects on idle shutdown", async () => {
-    env = makeEnv();
-    const clock = new FakeClock();
-    reg = new ProviderRegistry({
-      runtime: env.runtime,
-      logger: env.logger,
-      providers: [env.provider],
-      idleMs: 1000,
-      clock,
-    });
-    const lease = await reg.acquire(env.root, env.file("a.fake"));
-    expect(reg.snapshot()[0]?.lastUsedAt).toBe(0);
-    await clock.advance(300);
-    lease.release();
-    expect(reg.snapshot()[0]?.lastUsedAt).toBe(300);
-    await clock.advance(500);
-    const before = reg.snapshot();
-    expect(reg.snapshot()).toEqual(before);
-    expect(before[0]?.lastUsedAt).toBe(300);
-    expect(reg.size).toBe(1);
-    await clock.advance(500); // 1000 ms after the release: the idle shutdown fires on time
-    expect(reg.size).toBe(0);
-    expect(reg.snapshot()).toEqual([]);
-  });
-});
-
 describe("diagnostics server (provider purpose)", () => {
   /** The fake provider with a diagnostics server: a second fake engine named `diag-engine`. */
   function withDiagnostics(answer: boolean, over: { idleMs?: number } = {}) {
@@ -443,8 +367,7 @@ describe("diagnostics server (provider purpose)", () => {
     const again = await s.reg.acquire(env.root, f, "diagnostics");
     expect(again.handle).toBe(d.handle);
     expect(s.spawns()).toBe(2);
-    const snap = s.reg.snapshot();
-    expect(snap.map((e) => e.purpose)).toEqual([undefined, "diagnostics"]);
+    expect(s.reg.size).toBe(2);
     for (const l of [main, d, again]) l.release();
   });
 
@@ -465,6 +388,5 @@ describe("diagnostics server (provider purpose)", () => {
     const pid = d.handle.pid;
     d.release();
     await waitFor(() => !pidAlive(pid), 3000, "idle exit");
-    expect(s.reg.stopped().some((r) => r.purpose === "diagnostics")).toBe(true);
   });
 });

@@ -208,9 +208,7 @@ describe("real engine: tsgo on a TS 7 workspace", () => {
     const ready = await lease.handle.waitReady();
     expect(ready.ready).toBe(true);
     expect(Date.now() - t).toBeLessThan(5000);
-    const info = lease.handle.statusInfo();
-    expect(info.engine).toBe("tsgo");
-    expect(info.detail).toMatch(/^TS 7\.\d+\.\d+ \(workspace\)$/);
+    expect(lease.handle.engineName).toBe("tsgo");
     expect(lease.handle.caps.pullDiagnostics).toBe(true);
     const defs = await lease.handle.request<Loc[]>("textDocument/definition", defParams(file));
     expect(sorted(fx.dir, defs)).toEqual(["src/math.ts:0"]);
@@ -262,7 +260,7 @@ describe("real engine: tsgo on a TS 7 workspace", () => {
     expect((await lease.handle.waitReady()).ready).toBe(true);
     defs = await lease.handle.request<Loc[]>("textDocument/definition", defParams(file));
     expect(sorted(fx.dir, defs)).toEqual(["src/math.ts:0"]);
-    expect(lease.handle.statusInfo().engine).toBe("tsgo");
+    expect(lease.handle.engineName).toBe("tsgo");
     lease.release();
   });
 

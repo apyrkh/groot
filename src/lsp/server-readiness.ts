@@ -57,7 +57,7 @@ export class ServerReadiness {
       this.pullReadiness = new PullReadiness(this.clock);
       this._tracker = this.pullReadiness;
     } else if (setup.readiness === "initialize") {
-      this._tracker = new InitializedReadiness(this.clock.now());
+      this._tracker = new InitializedReadiness();
     }
   }
 
@@ -143,10 +143,6 @@ export class ServerReadiness {
 
 /** Ready once `initialize` returned: a server that sends neither progress nor diagnostics. */
 class InitializedReadiness implements ReadinessTracker {
-  constructor(private readonly since: number) {}
-  busySince(): number {
-    return this.since;
-  }
   reset(): void {}
   onProgress(): void {}
   onDiagnostics(): void {}

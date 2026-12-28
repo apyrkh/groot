@@ -20,21 +20,13 @@ export class PullReadiness implements ReadinessTracker {
   private nextToken = 1;
   private answered = false;
   private waiters = new Set<Waiter>();
-  private busyFrom: number;
 
-  constructor(private readonly clock: Clock) {
-    this.busyFrom = clock.now();
-  }
-
-  busySince(): number {
-    return this.busyFrom;
-  }
+  constructor(private readonly clock: Clock) {}
 
   /** Forget everything, for example after a restart: answers to older pulls do not count. */
   reset(): void {
     this.pending.clear();
     this.answered = false;
-    this.busyFrom = this.clock.now();
   }
 
   onProgress(_token: string | number, _kind: "begin" | "report" | "end"): void {}
@@ -46,7 +38,6 @@ export class PullReadiness implements ReadinessTracker {
 
   /** Call when a pull for an opened document is sent. Returns the token for `endPull`. */
   beginPull(): number {
-    if (this.isReady()) this.busyFrom = this.clock.now();
     const token = this.nextToken++;
     this.pending.add(token);
     return token;

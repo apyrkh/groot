@@ -49,21 +49,8 @@ export interface ServerHandleDeps {
   signal?: AbortSignal;
   /** Open-document limit of this server; default `MAX_OPEN_DOCS`. */
   maxDocs?: number;
-  /** Called with the display name of each engine the start tries, in order. */
-  onEngine?: (name: string) => void;
   /** The engines to try instead of `provider.engines` (a server with a purpose). */
   engines?: (ctx: EngineContext) => Promise<Engine[]>;
-}
-
-export interface ServerStatusInfo {
-  state: ServerState;
-  ready: boolean;
-  /** Clock time (the handle's clock) when it last became busy. */
-  busySince: number;
-  openDocs: number;
-  pid: number | undefined;
-  engine: string;
-  detail?: string;
 }
 
 /** One running language server: process, JSON-RPC client, readiness, open documents. */
@@ -99,7 +86,6 @@ export class ServerHandle {
         ...(deps.startFile ? { startFile: deps.startFile } : {}),
         clock: this.clock,
         timeouts: this.timeouts,
-        ...(deps.onEngine ? { onEngine: deps.onEngine } : {}),
         ...(deps.engines ? { engines: deps.engines } : {}),
       },
       {
@@ -219,21 +205,6 @@ export class ServerHandle {
   get engineName(): string {
     const engine = this.sup.engine;
     return engine ? engineName(engine) : "";
-  }
-
-  /** Read-only view for `groot_status`. */
-  statusInfo(): ServerStatusInfo {
-    const { state, engine, setup } = this.sup;
-    return {
-      state,
-      ready: this.ready.tracker.isReady(),
-      busySince: this.ready.tracker.busySince(),
-      openDocs: this.docs.paths().length,
-      // A dead process's pid may be reused by another process: no RSS then.
-      pid: state === "running" ? this.sup.pid : undefined,
-      engine: engine ? engineName(engine) : "",
-      ...(setup?.statusDetail ? { detail: setup.statusDetail } : {}),
-    };
   }
 
   /** See `EngineSetup.callHierarchyPerProject`. */

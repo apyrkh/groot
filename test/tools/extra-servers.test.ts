@@ -141,6 +141,15 @@ describe("extra servers: merged answers", () => {
     expectGolden("extra-hover-merged", (await s.run("lsp_hover", at())).text);
   });
 
+  test("the first call asks it right after initialize: no wait, no loading note", async () => {
+    // It sends neither progress nor diagnostics, so any readiness wait would end in the note.
+    const s = setup("ok");
+    const r = await s.run("lsp_hover", at());
+    expect(r.text).toContain("fake-extra");
+    expect(r.text).not.toContain("still loading");
+    expect(s.methods().slice(0, 2)).toEqual(["initialize", "initialized"]);
+  });
+
   test("an empty answer of the extra server leaves the output as it is", async () => {
     const s = setup("empty");
     const def = (await s.run("lsp_definition", at())).text;
@@ -229,8 +238,6 @@ describe("extra servers: deadline, kill, failure", () => {
     await s.run("lsp_definition", at());
     // The budget check of a server runs before the call asks it, so before this answer.
     expect(s.env.logs.join("")).not.toContain("server cap");
-    const status = (await s.run("groot_status", {})).text;
-    expect(status.split("\n").some((l) => l.startsWith("fake-extra "))).toBe(true);
   });
 
   test("a server that never answers initialize is killed at the deadline", async () => {
@@ -275,14 +282,6 @@ describe("extra servers: status", () => {
     expect(b).toContain(
       "  fake-extra  not found · checked node_modules/.bin, PATH · get it: npm i -D fake-extra",
     );
-  });
-
-  test("a running extra server is ready at once in a long-lived process", async () => {
-    const s = setup("ok", { core: { oneShot: false } });
-    await s.run("lsp_hover", at());
-    const status = (await s.run("groot_status", {})).text;
-    const line = status.split("\n").find((l) => l.startsWith("fake-extra "));
-    expect(line).toContain("· ready ·");
   });
 });
 

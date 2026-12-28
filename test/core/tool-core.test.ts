@@ -11,7 +11,6 @@ import { statusTool } from "../../src/tools/status";
 import { makeEnv, pidAlive, sleep, type TestEnv, waitFor } from "../fake-lsp/helpers";
 import type { FakeOptions } from "../fake-lsp/provider";
 import type { Scenario } from "../fake-lsp/server";
-import { WatchedClock } from "../lsp/fake-clock";
 
 let env: TestEnv;
 const cores: ToolCore[] = [];
@@ -448,20 +447,6 @@ describe("tool context helpers", () => {
 });
 
 describe("ToolCore status", () => {
-  const stat: ToolSpec = {
-    name: "stat",
-    args: [],
-    run: async (ctx) => ({ text: JSON.stringify(await ctx.status()) }),
-  };
-  const snap = async (core: ToolCore) =>
-    JSON.parse((await core.run("stat", {}, { root: env.root })).text) as {
-      version: string;
-      pid: number;
-      runtime: string;
-      servers: { language: string; state: string; openDocs: number; idleMs?: number }[];
-      stopped?: { language: string; root: string; ageMs: number; reason: { kind: string } }[];
-    };
-
   test("a fresh core starts nothing", async () => {
     let spawns = 0;
     env = makeEnv();
@@ -476,54 +461,13 @@ describe("ToolCore status", () => {
       runtime,
       logger: env.logger,
       providers: [env.provider],
-      tools: [stat],
+      tools: [statusTool],
       version: "9.9.9",
     });
     cores.push(core);
-    const s = await snap(core);
-    expect(s.servers).toEqual([]);
-    expect(s.version).toBe("9.9.9");
-    expect(s.pid).toBe(runtime.pid);
-    expect(s.runtime).toBe(runtime.name);
+    const { text } = await core.run("groot_status", {}, { root: env.root });
+    expect(text.split("\n")[0]).toBe(`groot 9.9.9 · ${runtime.name} ${runtime.version}`);
     expect(spawns).toBe(0);
-  });
-
-  test("long-lived: shows a used server, and a status call does not delay the idle shutdown", async () => {
-    const IDLE_MS = 500;
-    const clock = new WatchedClock(IDLE_MS, true);
-    env = makeEnv({ diagnosticsMs: 20 }, { quietMs: 50 });
-    const core = createToolCore({
-      runtime: env.runtime,
-      logger: env.logger,
-      providers: [env.provider],
-      tools: [stat, probe],
-      oneShot: false,
-      idleMs: IDLE_MS,
-      clock,
-    });
-    cores.push(core);
-    await core.run("probe", { file: env.file("a.fake") }, { root: env.root });
-    expect((await snap(core)).version).toBe("?");
-    await sleep(100);
-    const mid = await snap(core);
-    expect(mid.servers).toHaveLength(1);
-    expect(mid.servers[0]).toMatchObject({ language: "fake", openDocs: 1 });
-    expect(mid.servers[0]?.idleMs).toBeGreaterThanOrEqual(80);
-    // One idle timer, set by the probe: status set no new one.
-    expect(clock.started).toBe(1);
-    expect(clock.pending).toBe(1);
-    const stoppedAt = clock.now();
-    clock.fire();
-    const after = await snap(core);
-    expect(after.servers).toEqual([]);
-    // The idle stop is listed.
-    expect(after.stopped).toHaveLength(1);
-    expect(after.stopped?.[0]).toMatchObject({
-      language: "fake",
-      root: env.root,
-      reason: { kind: "idle" },
-    });
-    expect(after.stopped?.[0]?.ageMs).toBeLessThanOrEqual(clock.now() - stoppedAt + 1);
   });
 });
 

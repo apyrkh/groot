@@ -41,8 +41,6 @@ export interface SupervisorDeps {
   startFile?: string;
   clock: Clock;
   timeouts: SupervisorTimeouts;
-  /** Called with the display name of each engine the start tries, in order. */
-  onEngine?: (name: string) => void;
   /** The engines to try instead of `provider.engines` (a server with a purpose). */
   engines?: (ctx: EngineContext) => Promise<Engine[]>;
 }
@@ -66,7 +64,7 @@ const STDERR_KEEP = 50;
 const STDERR_SHOWN = 10;
 const MAX_PARTIAL_LINE = 8192;
 
-/** Display name of an engine for status and logs. */
+/** Display name of an engine. */
 export function engineName(engine: Engine): string {
   return engine.name ?? engine.id;
 }
@@ -114,7 +112,6 @@ export class ServerSupervisor {
   private readonly logger: Logger;
   private readonly clock: Clock;
   private readonly timeouts: SupervisorTimeouts;
-  private readonly onEngine: ((name: string) => void) | undefined;
   private readonly enginesOf: ((ctx: EngineContext) => Promise<Engine[]>) | undefined;
   /** Engines after the one that runs, for a switch (see `EngineSetup.onNotification`). */
   private remaining: Engine[] = [];
@@ -151,7 +148,6 @@ export class ServerSupervisor {
     this.logger = deps.logger;
     this.clock = deps.clock;
     this.timeouts = deps.timeouts;
-    this.onEngine = deps.onEngine;
     this.enginesOf = deps.engines;
     this.hooks = hooks;
   }
@@ -342,7 +338,6 @@ export class ServerSupervisor {
       const next = engines[i + 1];
       this._engine = engine;
       this.fallbackLeft = next !== undefined;
-      this.onEngine?.(engineName(engine));
       try {
         if (signal?.aborted) throw new Error("groot is shutting down");
         this._setup = await engine.prepare(ctx);
@@ -421,7 +416,6 @@ export class ServerSupervisor {
     const ctx = { root, runtime, logger, ...(startFile ? { startFile } : {}) };
     // Set before the first await: a caller that reads the engine meanwhile sees the next one.
     this._engine = next;
-    this.onEngine?.(engineName(next));
     this.restartPromise = (async () => {
       await this.discardAttempt();
       try {

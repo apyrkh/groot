@@ -94,7 +94,7 @@ const targets: Target[] = [
     provider: createTsProvider({ logger }),
     root: fixture7,
     file: `${fixture7}/src/index.ts`,
-    probe: async (h) => h.statusInfo().engine === "tsgo" && (await definitionProbe(fixture7)(h)),
+    probe: async (h) => h.engineName === "tsgo" && (await definitionProbe(fixture7)(h)),
   },
 ];
 

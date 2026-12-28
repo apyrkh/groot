@@ -55,7 +55,6 @@ describe("PullReadiness", () => {
     await s.clock.advance(1000);
     const tokens = [s.r.beginPull(), s.r.beginPull(), s.r.beginPull()];
     expect(s.r.isReady()).toBe(false);
-    expect(s.r.busySince()).toBe(1000);
     s.wait();
     await s.clock.advance(100);
     s.r.endPull(tokens[0] as number);
@@ -74,7 +73,6 @@ describe("PullReadiness", () => {
     s.wait();
     await s.clock.advance(100);
     s.r.reset();
-    expect(s.r.busySince()).toBe(100);
     s.r.endPull(old);
     await s.clock.advance(0);
     expect(s.result).toBeUndefined();

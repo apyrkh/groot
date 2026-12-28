@@ -4,8 +4,8 @@ Each numbered group is one commit, and `bun run verify` is green after each. The
 
 ## 1. Status shows only what it prints
 
-- [ ] 1.1 A test helper that records the commands started by the runtime adapter, in place of the tool `running_servers` in the tsgo tests. Verify: the tests fail when the engine is set to the other one.
-- [ ] 1.2 Remove the list of running and stopped servers: `statusInfo`, `busySince`, `statusDetail`, `onEngine`, the registry snapshot, the pid, their formats and goldens. Verify: the goldens `fmt-status-found*` do not change; `groot status` prints the same bytes as before.
+- [x] 1.1 A test helper that records the commands started by the runtime adapter, in place of the tool `running_servers` in the tsgo tests. Verify: the tests fail when the engine is set to the other one.
+- [x] 1.2 Remove the list of running and stopped servers: `statusInfo`, `busySince`, `statusDetail`, `onEngine`, the registry snapshot, the pid, their formats and goldens. Verify: the goldens `fmt-status-found*` do not change; `groot status` prints the same bytes as before.
 
 ## 2. Servers live until the command ends
 

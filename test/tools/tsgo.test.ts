@@ -9,8 +9,8 @@ import { createTsProvider, type TsProviderOptions } from "../../src/providers/ts
 import { detectRuntime, type Runtime } from "../../src/runtime";
 import { allTools } from "../../src/tools";
 import { copyFixture } from "../fixture-helpers";
+import { recordEngines } from "../started-engines";
 import { expectGolden } from "./golden";
-import { runningServersTool } from "./running-servers";
 import { SHAPES } from "./outline-shapes";
 
 const quiet: Runtime = { ...detectRuntime(), writeStderr: () => {} };
@@ -26,13 +26,15 @@ function setup(
   logs?: string[],
 ) {
   const fx = copyFixture(name, { ts7: true });
-  const runtime: Runtime = logs ? { ...quiet, writeStderr: (t) => void logs.push(t) } : quiet;
+  const { runtime, started } = recordEngines(
+    logs ? { ...quiet, writeStderr: (t) => void logs.push(t) } : quiet,
+  );
   const logger = createLogger(runtime, logs ? "info" : "error");
   const core = createToolCore({
     runtime,
     logger,
     providers: [createTsProvider({ logger, ...opts })],
-    tools: [...allTools, runningServersTool],
+    tools: allTools,
     version: "0.2.0-test",
   });
   cleanups.push(() => fx.cleanup());
@@ -41,7 +43,7 @@ function setup(
     core.run(tool, args, { root: fx.dir });
   const path = (rel: string) => join(fx.dir, rel);
   const read = (rel: string) => readFileSync(path(rel), "utf8");
-  return { fx, call, path, read };
+  return { fx, call, path, read, started };
 }
 
 type Call = ReturnType<typeof setup>["call"];
@@ -279,17 +281,15 @@ describe("tsgo: rename", () => {
   });
 });
 
-describe("tsgo: status and fallback", () => {
-  test("the running server is tsgo with the workspace TypeScript 7", async () => {
-    const { call } = setup("single");
+describe("tsgo: the engine and its fallback", () => {
+  test("tsgo serves a TS 7 workspace, with the workspace TypeScript", async () => {
+    const logs: string[] = [];
+    const { call, started } = setup("single", {}, logs);
     expect(
       (await call("lsp_definition", { file: "src/index.ts", line: 3, symbol: "add" })).isError,
     ).toBeUndefined();
-    // Header and server.
-    const lines = (await call(runningServersTool.name, {})).text.split("\n").slice(0, 2);
-    expect(lines[1]).toMatch(
-      /^ts {2}\S+ {2}tsgo · TS 7\.\d+\.\d+ \(workspace\) · ready · \d+(\.\d)? (MB|GB) · 1 open · idle \d+s$/,
-    );
+    expect(started).toEqual(["tsgo"]);
+    expect(logs.join("")).toMatch(/typescript 7\.\d+\.\d+ \(workspace\) for tsgo/);
   });
 
   test("a broken tsgo binary: ts-ls answers, exactly one warning line", async () => {
@@ -298,7 +298,7 @@ describe("tsgo: status and fallback", () => {
     cleanups.push(() => scratch.cleanup());
     const broken = join(scratch.dir, "broken-tsc");
     writeFileSync(broken, "#!/bin/sh\necho 'tsc: cannot start' >&2\nexit 1\n", { mode: 0o755 });
-    const { call } = setup("single", { engine: "tsgo", serverPath: broken }, logs);
+    const { call, started } = setup("single", { engine: "tsgo", serverPath: broken }, logs);
     const def = await call("lsp_definition", { file: "src/index.ts", line: 3, symbol: "add" });
     expect(def.isError).toBeUndefined();
     expect(def.text).toContain("add → src/math.ts:1:17");
@@ -306,9 +306,8 @@ describe("tsgo: status and fallback", () => {
     expect(loud).toHaveLength(1);
     expect(loud[0]).toContain("tsgo could not start");
     expect(loud[0]).toContain("using typescript-language-server");
-    const status = (await call(runningServersTool.name, {})).text.split("\n")[1] ?? "";
-    expect(status).toContain("  typescript-language-server · TS ");
-    expect(status).toContain("(bundled)");
+    expect(started).toEqual(["tsgo", "ts-ls"]);
+    expect(logs.join("")).toMatch(/typescript 6\.\d+\.\d+ \(bundled\)/);
   });
 });
 

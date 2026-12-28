@@ -5,7 +5,6 @@ import type { Engine, LanguageProvider, StructureProvider } from "../providers/t
 import type { Runtime } from "../runtime";
 import { extname, resolve } from "./paths";
 import { resolveKey } from "./root-key";
-import type { StopReason } from "./status";
 
 export const DEFAULT_IDLE_MS = 600_000;
 /**
@@ -56,7 +55,6 @@ interface Entry {
   key: string;
   provider: LanguageProvider;
   keyRoot: string;
-  purpose: ServerPurpose | undefined;
   start: Promise<ServerHandle>;
   inFlight: number;
   idleTimer: unknown;
@@ -64,8 +62,6 @@ interface Entry {
   handle: ServerHandle | undefined;
   /** Clock time of the creation or the last release. */
   lastUsedAt: number;
-  /** Display name of the engine that runs or is being tried; "" before the first try. */
-  engine: string;
   /** Set when `acquire` threw the failure error of the failed handle. */
   failureReturned: boolean;
   /** Kills the process while it starts (`kill`). */
@@ -74,39 +70,14 @@ interface Entry {
   extra: boolean;
 }
 
-/** A server the registry stopped, for `groot_status`. */
-export interface StoppedServer {
-  provider: LanguageProvider;
-  keyRoot: string;
-  purpose?: ServerPurpose;
-  engine: string;
-  /** Clock time of the stop. */
-  at: number;
-  reason: StopReason;
-}
-
-/** How many stops `groot_status` remembers. */
-const STOPPED_KEPT = 5;
-
-/** A read-only view of one entry, for `groot_status`. */
-export interface EntrySnapshot {
-  provider: LanguageProvider;
-  keyRoot: string;
-  purpose?: ServerPurpose;
-  inFlight: number;
-  lastUsedAt: number;
-  /** Missing while the server is still starting. */
-  handle: ServerHandle | undefined;
-  /** Display name of the engine being tried while starting; "" before the first try. */
-  engine: string;
-}
+/** Why a server was stopped before the command ended. */
+type StopReason =
+  { kind: "idle" } | { kind: "memory"; budgetBytes: number } | { kind: "cap"; limit: number };
 
 export class ProviderRegistry {
   private readonly entries = new Map<string, Entry>();
   /** The last failed start per key: its clock time and error text. */
   private readonly failedStarts = new Map<string, { at: number; message: string }>();
-  /** The last stops, newest first, with their keys. */
-  private stops: (StoppedServer & { key: string })[] = [];
   private readonly idleMs: number;
   private readonly backoffMs: number;
   private readonly clock: Clock;
@@ -143,29 +114,6 @@ export class ProviderRegistry {
 
   get size(): number {
     return this.entries.size;
-  }
-
-  /** The entries now, with no side effects: nothing starts and no timer changes. */
-  snapshot(): EntrySnapshot[] {
-    return [...this.entries.values()].map((e) => ({
-      provider: e.provider,
-      keyRoot: e.keyRoot,
-      ...(e.purpose ? { purpose: e.purpose } : {}),
-      inFlight: e.inFlight,
-      lastUsedAt: e.lastUsedAt,
-      handle: e.handle,
-      engine: e.engine,
-    }));
-  }
-
-  /** The last servers stopped for idle time or the budget, newest first. */
-  stopped(): StoppedServer[] {
-    return this.stops.map(({ key: _, ...rest }) => rest);
-  }
-
-  /** Clock time now (same clock as `lastUsedAt` and the readiness times). */
-  now(): number {
-    return this.clock.now();
   }
 
   /**
@@ -276,8 +224,6 @@ export class ProviderRegistry {
         }
         this.failedStarts.delete(key);
       }
-      // Started again: its stop is old news.
-      this.stops = this.stops.filter((r) => r.key !== key);
       const abort = new AbortController();
       const start = ServerHandle.start({
         ...this.deps,
@@ -286,29 +232,22 @@ export class ProviderRegistry {
         startFile,
         signal: AbortSignal.any([this.disposing.signal, abort.signal]),
         ...(extra ? { engines: extra.engines } : {}),
-        // Called after an await inside start, so `made` is set by then.
-        onEngine: (name) => {
-          made.engine = name;
-        },
       });
-      const made: Entry = {
+      const created: Entry = {
         key,
         provider,
         keyRoot,
-        purpose: extra?.purpose,
         start,
         inFlight: 0,
         idleTimer: undefined,
         handle: undefined,
         lastUsedAt: this.clock.now(),
-        engine: "",
         failureReturned: false,
         abort,
         extra: extraServer,
       };
-      entry = made;
-      this.entries.set(key, entry);
-      const created = entry;
+      entry = created;
+      this.entries.set(key, created);
       created.start.then(
         (h) => {
           created.handle = h;
@@ -471,19 +410,6 @@ export class ProviderRegistry {
           ? `server cap ${reason.limit}`
           : `memory budget ${Math.round(reason.budgetBytes / 1048576)} MB`;
     this.deps.logger.info(`[lsp:${e.provider.id}] ${why}, shutting down ${e.keyRoot}`);
-    const record = {
-      key: e.key,
-      provider: e.provider,
-      keyRoot: e.keyRoot,
-      ...(e.purpose ? { purpose: e.purpose } : {}),
-      engine: e.handle?.engineName || e.engine,
-      at: this.clock.now(),
-      reason,
-    };
-    // A crashed server is not an idle or budget stop: its failure stays the story.
-    if (e.handle?.status !== "failed") {
-      this.stops = [record, ...this.stops.filter((r) => r.key !== e.key)].slice(0, STOPPED_KEPT);
-    }
     e.start.then(
       (h) => h.shutdown(),
       () => {},
