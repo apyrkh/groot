@@ -86,6 +86,13 @@ The output SHALL start with `Moved <old> → <new>: N edit(s) in M file(s) (appl
 - **WHEN** `dryRun` is true
 - **THEN** the first line starts with `Would move`, the file lines are the same as for a real run, and no file, folder or mtime changes
 
+### Requirement: Files of the same name (TS)
+When source files that an import of the moved file can also mean stand next to it (see rename "Files of the same name (TS)"), the answer, also of a `dryRun`, SHALL have the note `(<files> do not move: an import of <file> can also mean them. Move them too, or build again if it is compiler output)`.
+
+#### Scenario: Compiler output kept in git
+- **WHEN** git keeps `src/lib.ts`, `src/lib.js` and `src/lib.d.ts`, and `src/lib.ts` is moved
+- **THEN** the imports are updated and the note names `src/lib.d.ts` and `src/lib.js`
+
 ### Requirement: Error texts name a move
 Errors of `mv` SHALL speak of a move, a file or the old path, and SHALL NOT say "rename" or "symbol". This covers the shared edit checks and the write step.
 

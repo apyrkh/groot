@@ -139,7 +139,6 @@ Feedback from agents that use groot: it saves few tokens, but it helps them to k
 1. The usage day and the rescan (D10 item 8). Done by the usage scan of 2026-12-10; it continues as the D11 rescan. Original text: after the scope is built, with groot offered to the agents. Subagents make 85% of the calls, so the instructions must reach subagents.
 2. Adoption and trust: no model was asked "what makes you call `groot` instead of `grep`?" and "when do you check a tool's answer again?".
 3. Custom servers by config (`groot server add`) would change the locked decision "No config file. Only env vars." ([history/v0.1.md](history/v0.1.md)). Not in step 6; it needs a real case first.
-4. A known bug, reproduced on 0.15.0 (2026-12-28): with two files of one name in a folder (`t2.ts` and `t2.js` under `allowJs`), TypeScript loads only the `.ts` file, but groot counts both as loaded. A `rename` leaves the uses in `t2.js` and exits with 0; the answer lists the lines as "text mentions not renamed". It needs a small fix, not in D13: the owner decides when.
 
 ---
 

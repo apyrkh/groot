@@ -6,6 +6,8 @@ Release notes, newest first. Notes before 0.7.0 are in the version files in [doc
 
 - `rename`, `refs`, `mv` and `check` handle files in dot folders (`.storybook/preview.ts`) and dot files (`.eslintrc.ts`) that `tsconfig.json` does not load. TypeScript skips them unless `include` or `files` names them. Before, `rename` missed uses there and exited with 0.
 - `rename` and `mv` are no longer refused for a file outside `include` that uses a `paths` key, when a file of the project imports it and the server resolves the key to the right file: it has the settings then.
+- `rename`, `refs` and `mv` handle a file next to one of the same name that TypeScript loads in its place: `used.js` or `used.d.ts` next to `used.ts`. Before, `rename` missed uses there and exited with 0. When such a file imports through a `paths` key that the server cannot resolve there, `rename` and `mv` are refused, as for any file outside the project.
+- `rename` and `mv` name the files that an import of the changed file can also mean and that stay as they are: `lib.js` and `lib.d.ts` next to `lib.ts`. When git keeps compiler output next to its sources, build again after the change.
 
 ## 0.15.0
 

@@ -103,11 +103,12 @@ The provider SHALL mark a file as isolated (see lsp-lifecycle) in two cases. Rea
    - it has `files` and no `include` and no `extends`, and `files` does not list the file (for example a solution config with `files: []`);
    - no entry of its `include` matches the file; with no `include` (and no `files`) the entry is `**/*`. Entries match as in the compiler. An entry is a folder with all its files only when its last name has no dot and no wildcard (`.` stands for the name of the config's folder); any other entry names files only, so `src/*` does not match `src/util/x.ts`, and `.storybook` matches nothing. A wildcard (`*`, `**` or `?`) at the start of a name does not match a dot, so `**/*` leaves out `.storybook/preview.ts` and `.lint.ts`; `.storybook/*` matches the first. A wildcard does not enter `node_modules`, `bower_components` or `jspm_packages`, and `*` does not match a `.min.js` ending;
    - an `exclude` entry matches the file;
+   - `files` does not list the file, and the config also loads a file of the same folder and name with an extension of higher priority, as in the compiler. The order is `.ts`, `.tsx`, `.d.ts`, `.js`, `.jsx`; `.mts`, `.d.mts`, `.mjs`; and `.cts`, `.d.cts`, `.cjs`. Of `.d.ts` with `.js` or `.jsx`, `.mts` with `.d.mts`, and `.cts` with `.d.cts` the compiler loads both, unless the lower one comes first, by the order of the `include` entries and then by name. A file that git ignores hides others too. In a build folder such a hidden file is still source (see "Source in build folders");
    - the file is JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`), the config is a `tsconfig.json` with no `extends`, and `compilerOptions` sets neither `allowJs` nor `checkJs`.
 
    A config that cannot be read, an `extends` that cannot be read with no local `include`, or an entry that cannot be parsed counts as `**/*`, so a wrong guess never isolates a whole package: such a config owns every file under it but those with a name in their path that starts with a dot. A file with no config above it is isolated. When the root holds no `tsconfig.json` or `jsconfig.json` at all, every file is isolated by this rule: both engines (tsgo and typescript-language-server) then build one inferred project from the open files and what they import, so a file that uses the name is seen only once it is open.
 
-The rules read only config files of folders found by the tree scan (`tsconfig.json`, `jsconfig.json` and their test configs and linked configs), once per step. On macOS and Windows, config paths match without case, as tsserver does there.
+The rules read only the file names that the tree scan found and the config files of its folders (`tsconfig.json`, `jsconfig.json` and their test configs and linked configs), once per step. On macOS and Windows, config paths match without case, as tsserver does there.
 
 #### Scenario: Spec and build in one package
 - **WHEN** a package has `src/a.ts` and `src/a.test.ts` that both use the identifier
@@ -128,6 +129,10 @@ The rules read only config files of folders found by the tree scan (`tsconfig.js
 #### Scenario: File in a dot folder
 - **WHEN** the root `tsconfig.json` has no `include`, and `.storybook/preview.ts` imports and uses the symbol by a relative path
 - **THEN** the file is isolated, `refs` lists it, and `rename` edits it, on tsgo and on ts-ls
+
+#### Scenario: Files of one name
+- **WHEN** `tsconfig.json` has `allowJs` and includes `src`, and `src/used.ts` and `src/used.js` both import and use the symbol
+- **THEN** `src/used.js` is isolated, `refs` lists it, and `rename` edits it, on tsgo and on ts-ls
 
 #### Scenario: Plain JavaScript with no config
 - **WHEN** the root has a `package.json` and `.js`, `.mjs` and `.jsx` files and no `tsconfig.json` or `jsconfig.json`, and three files import `joinPath` from `src/path.js`

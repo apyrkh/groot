@@ -4,6 +4,7 @@ import { type DependentsResult, escapeRegExp } from "../core/dependents";
 import type { Gaps } from "../core/gaps";
 import type { EditRange, Mention, MentionPattern } from "../core/mentions";
 import {
+  besideMoveNote,
   gapNotes,
   filesUnreadRefusal,
   loadingRefusal,
@@ -507,6 +508,8 @@ async function planAndWrite(
   if (gaps.partly.length > 0 && !dryRun)
     return err(partlyRefusal("move", gaps.partly, stem(from), (p) => displayPath(base, p)));
   notes.push(...gapNotes(gaps, (p) => displayPath(base, p)));
+  const beside = await ctx.sameModule(handle, from);
+  if (beside.length > 0) notes.push(besideMoveNote(shown(beside), displayPath(base, from)));
   if (!dryRun && noEdits && elsewhere.length > 0) {
     const files = new Set(elsewhere.map((m) => m.path)).size;
     const lines = formatMove({

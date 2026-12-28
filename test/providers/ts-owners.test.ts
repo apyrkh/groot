@@ -283,6 +283,61 @@ describe("include entries, against the compiler", () => {
     expect(FILES.filter((_, i) => owned[i])).toEqual(expected);
   });
 
+  const ALL = ["ts", "tsx", "d.ts", "js", "jsx", "mts", "d.mts", "mjs", "cts", "d.cts", "cjs"];
+  const off = { compilerOptions: { noEmit: true, types: [] } };
+  const src = { include: ["src"] };
+  // The files are `src/a.<extension>`.
+  const SAME: [string[], object][] = [
+    [ALL, src],
+    [ALL, { ...src, ...off }],
+    ...ALL.slice(0, 5).flatMap((high, i) =>
+      ALL.slice(i + 1, 5).map((low): [string[], object] => [[high, low], src]),
+    ),
+    [["d.ts", "js", "jsx"], src],
+    [["mts", "d.mts"], src],
+    [["d.mts", "mjs"], src],
+    [["cts", "d.cts"], src],
+    [["d.cts", "cjs"], src],
+    [["ts", "js"], { ...src, files: ["src/a.js"] }],
+    [["ts", "js"], { files: ["src/a.js"] }],
+    [["ts", "js"], { files: ["src/a.ts"], include: ["src/*.js"] }],
+    [["ts", "js"], { include: ["src/*.js"] }],
+    [["ts", "js"], { include: ["src/*.js", "src/*.ts"] }],
+    [["ts", "js"], { ...src, exclude: ["src/*.ts"] }],
+    [["d.ts", "js"], { include: ["src/*.js", "src"] }],
+    [["d.ts", "js"], { include: ["src/*.ts", "src/*.js"] }],
+    [["d.ts", "js"], { files: ["src/a.d.ts"], include: ["src/*.js"] }],
+    [["d.ts", "js"], { files: ["src/a.d.ts"], include: ["src/*.js", "src"] }],
+    [["mts", "d.mts"], { include: ["src/a.mts", "src"] }],
+    [["cts", "d.cts"], { include: ["src/a.d.cts", "src"] }],
+    [["d.mts", "mjs"], { files: ["src/a.d.mts"], include: ["src/*.mjs"] }],
+  ];
+  test.each(SAME)("files of one name %j: %j", async (extensions, config) => {
+    const dir = join(base, `same${cases++}`);
+    mkdirSync(join(dir, "src"), { recursive: true });
+    const files = extensions.map((e) => `src/a.${e}`);
+    for (const rel of files) writeFileSync(join(dir, rel), "export {};\n");
+    const compilerOptions = { allowJs: true, noEmit: true, types: [] };
+    writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ compilerOptions, ...config }));
+    const [six, seven] = [6, 7].map((major) => {
+      const tsc = join(packages, `typescript-${major}/bin/tsc`);
+      const { stdout } = spawnSync("node", [tsc, "-p", dir, "--listFilesOnly"], {
+        encoding: "utf8",
+      });
+      const lines = stdout.split(/\r?\n/);
+      return files.filter((rel) => lines.some((l) => l.endsWith(`/${rel}`)));
+    });
+    expect(six).not.toEqual([]);
+    expect(seven).toEqual(six);
+    const owned = await Promise.all(
+      files.map((rel) => configOwns(runtime, dir, "tsconfig.json", rel)),
+    );
+    expect(files.filter((_, i) => owned[i])).toEqual(six as string[]);
+    const scan = await scanTree(runtime, p, dir);
+    const scope = await p.fileScope?.(runtime, dir, scan);
+    expect(files.filter((rel) => scope?.(rel) === undefined)).toEqual(six as string[]);
+  });
+
   test("`.` is a folder only when the name of that folder has no dot", async () => {
     const config = { include: ["."], compilerOptions: { noEmit: true, types: [] } };
     for (const name of ["plain", "app.js"]) {
@@ -331,6 +386,7 @@ describe("files in build folders", () => {
       await built({
         "tsconfig.json": { include: ["src"], compilerOptions: { outDir: "dist" } },
         "src/build/plan.ts": "",
+        "src/build/plan.d.ts": "",
         "dist/base.js": "",
         "dist/base.d.ts": "",
         "dist/package.json": "{}",
@@ -340,7 +396,7 @@ describe("files in build folders", () => {
         "node_modules/build/y.ts": "",
       }),
     ).toEqual({
-      source: ["packages/build/x.ts", "src/build/plan.ts"],
+      source: ["packages/build/x.ts", "src/build/plan.d.ts", "src/build/plan.ts"],
       unknown: ["build/gen.js in build"],
       projects: ["", "packages/build"],
     });

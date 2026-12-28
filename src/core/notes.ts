@@ -148,6 +148,18 @@ export function gapNotes(gaps: Gaps, shown: (path: string) => string): string[] 
 export const notScannedNote = (paths: readonly string[]) =>
   `(not scanned for text mentions, over ${MAX_MB} MB: ${someOf(paths)})`;
 
+/** Files that an import of the changed `file` can also mean, and that a rename leaves as they are. */
+export const besideRenameNote = (paths: readonly string[], file: string, name: string) =>
+  `(${someOf(paths)} still ${paths.length === 1 ? "uses" : "use"} "${name}": ${alsoMeans(paths, file)}. Rename there too, or build again if it is compiler output)`;
+
+/** The same for a move, which leaves them in the old folder. */
+export const besideMoveNote = (paths: readonly string[], file: string) =>
+  `(${someOf(paths)} ${paths.length === 1 ? "does" : "do"} not move: ${alsoMeans(paths, file)}. Move ${them(paths)} too, or build again if it is compiler output)`;
+
+const them = (paths: readonly string[]) => (paths.length === 1 ? "it" : "them");
+const alsoMeans = (paths: readonly string[], file: string) =>
+  `an import of ${file} can also mean ${them(paths)}`;
+
 /** What a rename to a name in use would do; no places when the server could not tell. */
 const inUse = (places: readonly string[] | undefined) =>
   places
