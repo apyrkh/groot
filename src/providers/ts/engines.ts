@@ -225,7 +225,7 @@ function tsLs(override: string | undefined): Engine {
           hostInfo: "groot",
           tsserver: { path: ts.tsserverPath },
           // Keeps `{ x }` shorthand and re-export names valid on rename (`{ x: y }`).
-          // lsp_rename starts at the declaration, so imports are renamed, not aliased.
+          // rename starts at the declaration, so imports are renamed, not aliased.
           preferences: { providePrefixAndSuffixTextForRename: true },
         },
         configuration: () => null,

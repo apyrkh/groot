@@ -130,7 +130,7 @@ describe("shell fixture: several matches list, never a choice", () => {
   test("file:line gives the tool text and a newline", async () => {
     const out = await sh("refs", "greet", "src/lib/greet.ts:1");
     const tool = await core.run(
-      "lsp_references",
+      "refs",
       { file: join(fx.dir, "src/lib/greet.ts"), line: 1, symbol: "greet" },
       { root: fx.dir },
     );

@@ -30,8 +30,7 @@ function setup(name: "single" | "monorepo", maxDocs?: number) {
   );
   cleanups.push(() => fx.cleanup());
   cleanups.push(() => core.dispose());
-  const call = (args: Record<string, unknown>) =>
-    core.run("lsp_diagnostics", args, { root: fx.dir });
+  const call = (args: Record<string, unknown>) => core.run("check", args, { root: fx.dir });
   const path = (rel: string) => `${fx.dir}/${rel}`;
   return { fx, call, path, renew: core.renew };
 }

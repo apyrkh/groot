@@ -139,7 +139,7 @@ describe("splitHover", () => {
   });
 });
 
-describe("symbol_brief on the TS fixtures", () => {
+describe("brief on the TS fixtures", () => {
   function setup(name: "single" | "monorepo") {
     const fx = copyFixture(name);
     const core = createToolCore({
@@ -150,7 +150,7 @@ describe("symbol_brief on the TS fixtures", () => {
     });
     cleanups.push(() => fx.cleanup());
     cleanups.push(() => core.dispose());
-    return (args: Record<string, unknown>) => core.run("symbol_brief", args, { root: fx.dir });
+    return (args: Record<string, unknown>) => core.run("brief", args, { root: fx.dir });
   }
 
   test("single package: same answer from the declaration, a use site and an import", async () => {
@@ -197,7 +197,7 @@ describe("symbol_brief on the TS fixtures", () => {
   });
 });
 
-describe("symbol_brief with the fake server", () => {
+describe("brief with the fake server", () => {
   let env: TestEnv;
   afterEach(() => env?.cleanup());
 
@@ -212,7 +212,7 @@ describe("symbol_brief with the fake server", () => {
       tools: [symbolBriefTool],
     });
     cleanups.push(() => core.dispose());
-    return core.run("symbol_brief", { file: "a.fake", line: 1, symbol: "one" }, { root: env.root });
+    return core.run("brief", { file: "a.fake", line: 1, symbol: "one" }, { root: env.root });
   }
 
   test("no call hierarchy: uses, and the source line when hover fails", async () => {

@@ -451,7 +451,7 @@ interface Named {
 
 async function symbolsNamed(r: Resolver): Promise<Named | ShellOutput> {
   // The tool keeps every exact match of the query outside its own limit; the limit is only for the text.
-  const res = await r.run("lsp_workspace_symbol", {
+  const res = await r.run("symbols", {
     query: lastSegment(r.name),
     limit: 1,
     group: true,
@@ -562,7 +562,7 @@ async function resolveInFile(r: Resolver, file: string, typed: string): Promise<
   const { found: places, more } = wordMatches(text, symbol, chars, MAX_WORD_MATCHES);
   const byDefinition = new Map<string, { at: Target; def: Candidate }>();
   for (const m of places) {
-    const res = await r.run("lsp_definition", {
+    const res = await r.run("def", {
       file,
       line: m.line,
       column: m.column,
@@ -1147,7 +1147,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       };
       return reading(
         (g, t) =>
-          near("lsp_references", g.name, t, {
+          near("refs", g.name, t, {
             ...args,
             ...(t.twin !== undefined ? { twin: t.twin } : {}),
           }),
@@ -1156,7 +1156,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     }
     case "impl":
       return reading((g, t) =>
-        near("lsp_definition", g.name, t, {
+        near("def", g.name, t, {
           kind: "implementation",
           ...(offset ? { offset } : {}),
         }),
@@ -1164,9 +1164,9 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
     case "hover":
       return reading(async (g, t) => {
         // A place the agent gave: the extra servers are asked too (they have no name search).
-        if (g.where !== undefined) return near("lsp_hover", g.name, t, { extra: true });
+        if (g.where !== undefined) return near("hover", g.name, t, { extra: true });
         // Found by name: the answer says where, as `def --no-body` does.
-        const out = await near("lsp_hover", g.name, t, {});
+        const out = await near("hover", g.name, t, {});
         if (out.code !== 0 || t.halves) return out;
         const where = `${fromCwd(deps.cwd, t.file)}:${t.line}${t.column === undefined ? "" : `:${t.column}`}`;
         return { ...out, stdout: `${namePlace(g.name, where)}\n${out.stdout}` };
@@ -1175,7 +1175,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       const body = p.flags.has("body");
       return reading(
         (g, t) =>
-          near("symbol_brief", g.name, t, {
+          near("brief", g.name, t, {
             body,
             ...(t.twin !== undefined ? { twin: t.twin } : {}),
           }),
@@ -1186,7 +1186,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       const body = !p.flags.has("no-body");
       const kind = p.flags.has("type") ? { kind: "type" } : {};
       return reading((g, t) =>
-        near("lsp_definition", g.name, t, {
+        near("def", g.name, t, {
           body,
           ...kind,
           ...(offset ? { offset } : {}),
@@ -1220,11 +1220,11 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       return outlineCommand(deps, call, rest, num("depth"), p.flags.has("exports"));
     case "symbols": {
       const limit = num("limit");
-      return run("lsp_workspace_symbol", { query: rest[0], ...(limit ? { limit } : {}) });
+      return run("symbols", { query: rest[0], ...(limit ? { limit } : {}) });
     }
     case "check": {
       const severity = p.flags.get("severity");
-      const res = await call("lsp_diagnostics", {
+      const res = await call("check", {
         files: rest.map((f) => resolve(deps.cwd, f)),
         ...(typeof severity === "string" ? { severity } : {}),
       });
@@ -1246,7 +1246,7 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
         const target = where === undefined ? r.target : await placeTwin(resolver, r.target);
         if (target.twin !== undefined)
           return fail(renameMissesTwin(q(fromCwd(deps.cwd, target.twin))));
-        const out = await run("lsp_rename", {
+        const out = await run("rename", {
           ...at(target, lastSegment(from)),
           newName: to,
           dryRun: p.flags.has("dry-run"),
@@ -1255,13 +1255,13 @@ export async function runShell(deps: ShellDeps, argv: readonly string[]): Promis
       });
     }
     case "status":
-      return run("groot_status", {});
+      return run("status", {});
     case "mv": {
       const [from, to] = rest as [string, string];
       return write("mv", async () => {
         const f = await file(from);
         if (typeof f !== "string") return f;
-        const out = await run("lsp_move_file", {
+        const out = await run("mv", {
           file: f,
           newPath: resolve(deps.cwd, to),
           dryRun: p.flags.has("dry-run"),

@@ -89,26 +89,26 @@ export interface EngineSetup {
   readiness?: "pull-diagnostics" | "initialize";
   /**
    * True when the server finds implementations in other projects only when asked from a file
-   * that uses the symbol. `lsp_definition` with `kind: implementation` then also asks from the
+   * that uses the symbol. `def` with `kind: implementation` then also asks from the
    * first use in other files (bounded).
    */
   implementationFromUseSites?: boolean;
   /**
    * True when `callHierarchy/incomingCalls` sees only callers in the project of the declaration.
-   * `symbol_brief` then lists the first reference sites (`uses`) when a reference lies in
+   * `brief` then lists the first reference sites (`uses`) when a reference lies in
    * another project, instead of an incomplete caller list.
    */
   callHierarchyPerProject?: boolean;
   /**
    * True when `workspace/symbol` searches only the projects the server has loaded, so it finds
-   * a symbol of a package only after a file of that package is open. `lsp_workspace_symbol`
+   * a symbol of a package only after a file of that package is open. `symbols`
    * then opens one file per project first (bounded). Missing: one open file is enough.
    */
   workspaceSymbolPerProject?: boolean;
   /**
    * True when `workspace/symbol` searches only the projects the server has loaded, and the
    * server also loads projects on its own (those a root config references), so groot cannot
-   * tell which ones are loaded. `lsp_workspace_symbol` then opens one file of each project whose
+   * tell which ones are loaded. `symbols` then opens one file of each project whose
    * files hold the query (any case) first, the only projects that can hold its exact name
    * (bounded, as `workspaceSymbolPerProject`); such a project left unloaded cuts the search.
    */
@@ -131,7 +131,7 @@ export interface EngineSetup {
   /**
    * True for a text edit in a file move's answer that has nothing to do with the move, which
    * the server is known to add (for example a rewrite of a path into another form of the same
-   * path). `lsp_move_file` does not apply it and says how many it left out. It is never asked
+   * path). `mv` does not apply it and says how many it left out. It is never asked
    * about edits of the moved file itself. `path` is the absolute real path of the edited file;
    * `oldText` is the text the edit replaces.
    */
@@ -539,7 +539,7 @@ export interface LanguageProvider {
     read(lines: readonly string[], places: readonly SourcePlace[]): OutlineExports;
   };
   /**
-   * True when the 0-based line `index` is part of an import statement. `symbol_brief` then
+   * True when the 0-based line `index` is part of an import statement. `brief` then
    * shows a later use of the file instead of its import.
    */
   importLine?(lines: readonly string[], index: number): boolean;

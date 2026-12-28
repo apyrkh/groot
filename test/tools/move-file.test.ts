@@ -68,15 +68,15 @@ function setup(scenario: Scenario, wrap?: (s: EngineSetup) => EngineSetup) {
 
 const move = { file: "src/util/math.fake", newPath: "src/lib/sum.fake" };
 
-describe("lsp_move_file", () => {
+describe("mv", () => {
   test("dry run writes nothing; a real move edits importers, moves the file", async () => {
     const { env, run, read } = setup({ willRenameEdit: importEdit });
-    const dry = await run("lsp_move_file", { ...move, dryRun: true });
+    const dry = await run("mv", { ...move, dryRun: true });
     expectGolden("move-dry", dry.text);
     expect(existsSync(`${env.root}/src/lib`)).toBe(false);
     expect(read("src/app.fake")).toContain("./util/math");
 
-    const r = await run("lsp_move_file", move);
+    const r = await run("mv", move);
     expect(r.isError).toBeUndefined();
     expectGolden("move-applied", r.text);
     expect(existsSync(`${env.root}/src/util/math.fake`)).toBe(false);
@@ -97,20 +97,20 @@ describe("lsp_move_file", () => {
 
   test("a null answer moves the file with 0 edits", async () => {
     const { env, run } = setup({ willRenameEdit: null });
-    const r = await run("lsp_move_file", { file: "src/deep/x.fake", newPath: "src/deep/y.fake" });
+    const r = await run("mv", { file: "src/deep/x.fake", newPath: "src/deep/y.fake" });
     expect(r.text).toBe("Moved src/deep/x.fake → src/deep/y.fake: 0 edits (applied)");
     expect(existsSync(`${env.root}/src/deep/y.fake`)).toBe(true);
   });
 
   test("no edit while another file names the old path: refused, nothing written", async () => {
     const { env, run, read } = setup({ willRenameEdit: null });
-    const r = await run("lsp_move_file", move);
+    const r = await run("mv", move);
     expect(r.isError).toBe(true);
     expectGolden("move-no-edit-refused", r.text);
     expect(read("src/util/math.fake")).toBe("export add\n");
     expect(existsSync(`${env.root}/src/lib`)).toBe(false);
     // A dry run shows the same lines, as a preview.
-    const dry = await run("lsp_move_file", { ...move, dryRun: true });
+    const dry = await run("mv", { ...move, dryRun: true });
     expect(dry.isError).toBeUndefined();
     expect(dry.text.split("\n")[0]).toBe(
       "Would move src/util/math.fake → src/lib/sum.fake: 0 edits (dry run, nothing written)",
@@ -124,12 +124,12 @@ describe("lsp_move_file", () => {
     env.file("src/util/sib.fake", 'import { add } from "./math";\n');
     env.file("src/util/sub/n.fake", 'import { add } from "../math";\n');
     const pure = { file: "src/util/math.fake", newPath: "src/lib/math.fake" };
-    const r = await run("lsp_move_file", pure);
+    const r = await run("mv", pure);
     expect(r.isError).toBe(true);
     expectGolden("move-no-edit-sibling-refused", r.text);
     expect(read("src/util/math.fake")).toBe("export add\n");
     expect(existsSync(`${env.root}/src/lib`)).toBe(false);
-    const dry = await run("lsp_move_file", { ...pure, dryRun: true });
+    const dry = await run("mv", { ...pure, dryRun: true });
     expect(dry.isError).toBeUndefined();
     expect(dry.text).toContain('src/util/sib.fake:1: import { add } from "./math";');
     expect(dry.text).toContain('src/util/sub/n.fake:1: import { add } from "../math";');
@@ -146,7 +146,7 @@ describe("lsp_move_file", () => {
       },
     });
     env.file("src/util/sib.fake", 'import { add } from "./math";\nmath.add(1);\n');
-    const r = await run("lsp_move_file", {
+    const r = await run("mv", {
       file: "src/util/math.fake",
       newPath: "src/lib/math.fake",
     });
@@ -157,7 +157,7 @@ describe("lsp_move_file", () => {
   test("no edit: the moved file's own lines do not block the move", async () => {
     const { env, run } = setup({ willRenameEdit: null });
     env.file("src/deep/solo.fake", "export solo // solo\n");
-    const r = await run("lsp_move_file", {
+    const r = await run("mv", {
       file: "src/deep/solo.fake",
       newPath: "src/deep/single.fake",
     });
@@ -169,13 +169,13 @@ describe("lsp_move_file", () => {
     const { read, run } = setup({
       willRenameEdit: { changes: { "{root}/src/lib/sum.fake": [replace(0, 7, 10, "sum")] } },
     });
-    const r = await run("lsp_move_file", move);
+    const r = await run("mv", move);
     expect(r.text.split("\n")[1]).toBe("src/util/math.fake: 1:8");
     expect(read("src/lib/sum.fake")).toBe("export sum\n");
   });
 });
 
-describe("lsp_move_file refusals", () => {
+describe("mv refusals", () => {
   const cases: [string, Record<string, unknown>, string][] = [
     ["a folder", { file: "src/util", newPath: "src/lib" }, "is a folder"],
     [
@@ -217,7 +217,7 @@ describe("lsp_move_file refusals", () => {
   for (const [what, args, text] of cases) {
     test(what, async () => {
       const { read, run } = setup({ willRenameEdit: importEdit });
-      const r = await run("lsp_move_file", args);
+      const r = await run("mv", args);
       expect(r.isError).toBe(true);
       expect(r.text).toContain(text);
       expect(read("src/util/math.fake")).toBe("export add\n");
@@ -229,7 +229,7 @@ describe("lsp_move_file refusals", () => {
     const other = makeEnv();
     cleanups.push(() => other.cleanup());
     other.file("src/x.fake", "export x\n");
-    const r = await run("lsp_move_file", {
+    const r = await run("mv", {
       file: `${other.root}/src/x.fake`,
       newPath: "src/x.fake",
     });
@@ -246,7 +246,7 @@ describe("lsp_move_file refusals", () => {
     const other = makeEnv();
     cleanups.push(() => other.cleanup());
     symlinkSync(env.root, `${other.root}/alias`);
-    const r = await run("lsp_move_file", {
+    const r = await run("mv", {
       file: `${other.root}/alias/src/util/math.fake`,
       newPath: "src/lib/sum.fake",
       dryRun: true,
@@ -258,7 +258,7 @@ describe("lsp_move_file refusals", () => {
   test("a symbolic link", async () => {
     const { env, run } = setup({ willRenameEdit: importEdit });
     symlinkSync(`${env.root}/src/util/math.fake`, `${env.root}/src/link.fake`);
-    const r = await run("lsp_move_file", { file: "src/link.fake", newPath: "src/moved.fake" });
+    const r = await run("mv", { file: "src/link.fake", newPath: "src/moved.fake" });
     expect(r.isError).toBe(true);
     expect(r.text).toContain("does not move a symbolic link");
     expect(existsSync(`${env.root}/src/util/math.fake`)).toBe(true);
@@ -266,7 +266,7 @@ describe("lsp_move_file refusals", () => {
 
   test("a server without willRenameFiles", async () => {
     const { run } = setup({});
-    const r = await run("lsp_move_file", move);
+    const r = await run("mv", move);
     expect(r.isError).toBe(true);
     expect(r.text).toContain("cannot update imports for a file move");
   });
@@ -293,10 +293,10 @@ describe("lsp_move_file refusals", () => {
       const asked: string[] = [];
       const { env, run, read } = setup({ willRenameEdit: depEdit() }, marking(asked));
       env.file("node_modules/dep/t.fake", 'import "../../x";\n');
-      const dry = await run("lsp_move_file", { ...move, dryRun: true });
+      const dry = await run("mv", { ...move, dryRun: true });
       expect(dry.isError).toBeUndefined();
       expectGolden("move-unrelated-dry", dry.text);
-      const r = await run("lsp_move_file", move);
+      const r = await run("mv", move);
       expect(r.isError).toBeUndefined();
       expectGolden("move-unrelated", r.text);
       expect(read("node_modules/dep/t.fake")).toBe('import "../../x";\n');
@@ -309,7 +309,7 @@ describe("lsp_move_file refusals", () => {
     test("an edit the engine does not mark still refuses the move", async () => {
       const { env, run, read } = setup({ willRenameEdit: depEdit() }, marking([]));
       env.file("node_modules/dep/t.fake", 'import "../../y";\n');
-      const r = await run("lsp_move_file", move);
+      const r = await run("mv", move);
       expect(r).toEqual({
         text: "move refused: the file is used in node_modules/dep/t.fake (under node_modules); groot does not edit that",
         isError: true,
@@ -326,7 +326,7 @@ describe("lsp_move_file refusals", () => {
       env.file("node_modules/dep/t.fake", 'import "../../x";\n');
       env.file("packages/linked/y.fake", 'import { add } from "../src/util/math";\n');
       symlinkSync(`${env.root}/packages/linked`, `${env.root}/node_modules/linked`, "dir");
-      const r = await run("lsp_move_file", move);
+      const r = await run("mv", move);
       expect(r.isError).toBeUndefined();
       expect(r.text).toContain("packages/linked/y.fake: 1:22");
       expect(read("packages/linked/y.fake")).toBe('import { add } from "../src/lib/sum";\n');
@@ -337,7 +337,7 @@ describe("lsp_move_file refusals", () => {
     const { env, run } = setup({
       willRenameEdit: { documentChanges: [{ kind: "create", uri: "{root}/src/new.fake" }] },
     });
-    const r = await run("lsp_move_file", move);
+    const r = await run("mv", move);
     expect(r.isError).toBe(true);
     expect(r.text).toContain("create of");
     expect(existsSync(`${env.root}/src/lib`)).toBe(false);
@@ -347,7 +347,7 @@ describe("lsp_move_file refusals", () => {
     const { env, run, read } = setup({ willRenameEdit: importEdit });
     // A read-only importer: the guard refuses before any write.
     chmodSync(`${env.root}/src/deep/x.fake`, 0o444);
-    const r = await run("lsp_move_file", move);
+    const r = await run("mv", move);
     chmodSync(`${env.root}/src/deep/x.fake`, 0o644);
     expect(r.isError).toBe(true);
     expect(r.text).toContain("read-only");
@@ -367,7 +367,7 @@ describe("lsp_move_file refusals", () => {
       return made;
     };
     const target = { ...move, newPath: "src/new/deep/sum.fake" };
-    const r = await run("lsp_move_file", target, ac.signal);
+    const r = await run("mv", target, ac.signal);
     expect(r).toEqual({ text: "cancelled", isError: true });
     expect(made).toHaveLength(2);
     expect(existsSync(`${env.root}/src/new`)).toBe(false);
@@ -382,7 +382,7 @@ describe("lsp_move_file refusals", () => {
       ac.abort();
       return rename(from, to);
     };
-    const r = await run("lsp_move_file", move, ac.signal);
+    const r = await run("mv", move, ac.signal);
     expect(r.isError).toBeUndefined();
     expect(r.text).toEndWith("(interrupted during the write; the move was applied)");
     expect(read("src/lib/sum.fake")).toBe("export add\n");
@@ -394,7 +394,7 @@ describe("lsp_move_file refusals", () => {
     mkdirSync(`${env.root}/src/lib`);
     writeFileSync(`${env.root}/src/lib/keep.fake`, "x\n");
     chmodSync(`${env.root}/src/deep/x.fake`, 0o444);
-    await run("lsp_move_file", move);
+    await run("mv", move);
     chmodSync(`${env.root}/src/deep/x.fake`, 0o644);
     expect(existsSync(`${env.root}/src/lib/keep.fake`)).toBe(true);
   });

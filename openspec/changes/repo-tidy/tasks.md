@@ -4,7 +4,7 @@ Start after `one-shot-cleanup` is merged. Each numbered group is one commit, and
 
 ## 1. Names
 
-- [ ] 1.1 Rename the operations by a script in `src/` and `test/` (not `test/bench/`), and the old names in `openspec/specs/`, also in Purpose and titles. Not in the lines of `shell-command` that forbid the old names, and not in `bench/`. Verify: a test fails on an old name in `src/`; no shell golden changed.
+- [x] 1.1 Rename the operations by a script in `src/` and `test/` (not `test/bench/`), and the old names in `openspec/specs/`, also in Purpose and titles. Not in the lines of `shell-command` that forbid the old names, and not in `bench/`. Verify: a test fails on an old name in `src/`; no shell golden changed.
 
 ## 2. Files of the shell
 

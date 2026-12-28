@@ -1,6 +1,6 @@
 import type { ToolCore } from "../src/core/tool-core";
 
-const WRITES = new Set(["lsp_rename", "lsp_move_file"]);
+const WRITES = new Set(["rename", "mv"]);
 
 /**
  * A core for a test with several commands on one project. In the `groot` bin each command has its

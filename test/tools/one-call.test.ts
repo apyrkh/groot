@@ -90,9 +90,9 @@ describe("body with the fake server", () => {
       clock,
     );
     const args = { file: "a.fake", line: 1, symbol: "one" };
-    await call("lsp_definition", args); // starts the server
+    await call("def", args); // starts the server
     const before = clock.started;
-    const res = await call("lsp_definition", { ...args, body: true });
+    const res = await call("def", { ...args, body: true });
     expect(clock.started - before).toBe(1);
     expect(res.text.split("\n").slice(0, 4)).toEqual([
       "one → b.fake:4:5 (lines 4-6)",
@@ -107,16 +107,14 @@ describe("body with the fake server", () => {
     const note = "(no body: the server has no symbol at the definition)";
     const other = setup({ definitionUri: "{root}/b.fake", documentSymbol: [] }, files);
     const args = { file: "a.fake", line: 1, symbol: "one", body: true };
-    expect((await other.call("lsp_definition", args)).text).toBe(
-      `one → b.fake:4:5\n  def target():\n${note}`,
-    );
+    expect((await other.call("def", args)).text).toBe(`one → b.fake:4:5\n  def target():\n${note}`);
     const none = setup({ definitionUri: "{root}/b.fake" }, files);
-    expect((await none.call("lsp_definition", args)).text.split("\n").at(-1)).toBe(note);
+    expect((await none.call("def", args)).text.split("\n").at(-1)).toBe(note);
   });
 
   test("a library target", async () => {
     const { call } = setup({ definitionUri: "jdt://contents/List.class" }, { "a.fake": "one\n" });
-    const res = await call("lsp_definition", {
+    const res = await call("def", {
       file: "a.fake",
       line: 1,
       symbol: "one",
@@ -125,12 +123,12 @@ describe("body with the fake server", () => {
     expect(res.text.split("\n").at(-1)).toBe("(no body: library source)");
   });
 
-  test("symbol_brief: the body in place of the signature", async () => {
+  test("brief: the body in place of the signature", async () => {
     const { call } = setup(
       { definitionUri: "{root}/b.fake", documentSymbolByFile: bSymbols },
       { "a.fake": "one two\n", "b.fake": B_TEXT },
     );
-    const res = await call("symbol_brief", { file: "a.fake", line: 1, symbol: "one", body: true });
+    const res = await call("brief", { file: "a.fake", line: 1, symbol: "one", body: true });
     expect(res.text.split("\n").slice(0, 4)).toEqual([
       "one — b.fake:4:5 (lines 4-6)",
       "      def target():",
@@ -163,7 +161,7 @@ describe("enclosing names with the fake server", () => {
       files,
       { importLine: true },
     );
-    const res = await call("lsp_references", args);
+    const res = await call("refs", args);
     expect(res.text).toBe(
       "one: 3 refs in 3 files (showing 1-2)\nb.fake  1:8\nc.fake  fn 3:3\n+1 more → --offset 2",
     );
@@ -176,7 +174,7 @@ describe("enclosing names with the fake server", () => {
     const { call } = setup({ referencesIn, documentSymbolError: true }, files, {
       importLine: true,
     });
-    const res = await call("lsp_references", args);
+    const res = await call("refs", args);
     expect(res.isError).toBeUndefined();
     expect(res.text.split("\n")[2]).toBe("c.fake  3:3");
   });
@@ -188,7 +186,7 @@ describe("enclosing names with the fake server", () => {
       { importLine: false },
       300,
     );
-    const res = await call("lsp_references", { ...args, limit: 3 });
+    const res = await call("refs", { ...args, limit: 3 });
     expect(res.isError).toBeUndefined();
     expect(res.text.split("\n").slice(1, 4)).toEqual(["b.fake  1:8", "c.fake  3:3", "d.fake  1:1"]);
     expect(await symbolFiles()).toEqual(["b.fake"]);
@@ -204,7 +202,7 @@ describe("enclosing names with the fake server", () => {
     const { runtime, logger } = env;
     const core = createToolCore({ runtime, logger, providers: [provider], tools: allTools });
     cleanups.push(() => core.dispose());
-    const res = await core.run("lsp_references", { ...args, tests: true }, { root: env.root });
+    const res = await core.run("refs", { ...args, tests: true }, { root: env.root });
     expect(res.text.split("\n")).toEqual([
       "one: 2 uses in 2 test files",
       "c.fake",
@@ -216,13 +214,13 @@ describe("enclosing names with the fake server", () => {
     ]);
   });
 
-  test("symbol_brief uses: the enclosing name, not the import line", async () => {
+  test("brief uses: the enclosing name, not the import line", async () => {
     const { call } = setup(
       { referencesIn, documentSymbolByFile: { "c.fake": [sym("fn", 12, 1, 1, 2)] } },
       files,
       { importLine: true },
     );
-    const res = await call("symbol_brief", { file: "a.fake", line: 1, symbol: "one" });
+    const res = await call("brief", { file: "a.fake", line: 1, symbol: "one" });
     expect(res.text.split("\n").at(-1)).toBe(
       "3 refs in 3 files · uses: b.fake:1, c.fake:3 fn, d.fake:1",
     );
@@ -233,7 +231,7 @@ test("default page: 69 refs fit on one page", async () => {
   const many = "one\n".repeat(69);
   const referencesIn = Array.from({ length: 69 }, (_, line) => ({ file: "m.fake", line }));
   const { call } = setup({ referencesIn }, { "a.fake": "one\n", "m.fake": many });
-  const res = await call("lsp_references", { file: "a.fake", line: 1, symbol: "one" });
+  const res = await call("refs", { file: "a.fake", line: 1, symbol: "one" });
   const lines = res.text.split("\n");
   expect(lines[0]).toBe("one: 69 refs in 1 file");
   expect(lines).toHaveLength(3);

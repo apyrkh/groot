@@ -43,7 +43,7 @@ const referenceArgs: readonly ArgSpec[] = [
 ];
 
 export const referencesTool: ToolSpec = {
-  name: "lsp_references",
+  name: "refs",
   args: [...positionArgs, ...referenceArgs, twinArg],
   async run(ctx, args) {
     const found = await locate(ctx, args);

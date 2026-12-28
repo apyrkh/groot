@@ -21,10 +21,6 @@ test("a target that is not a file: URI is shown as the URI, with no source line"
     tools: allTools,
   });
   cleanups.push(() => core.dispose());
-  const r = await core.run(
-    "lsp_definition",
-    { file: "a.fake", line: 1, symbol: "List" },
-    { root: env.root },
-  );
+  const r = await core.run("def", { file: "a.fake", line: 1, symbol: "List" }, { root: env.root });
   expect(r.text).toBe(`List → ${URI}:4:5`);
 });

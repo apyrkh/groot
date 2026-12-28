@@ -95,7 +95,7 @@ describe("formatWorkspaceSymbol", () => {
   });
 });
 
-describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
+describe("symbols on the TS fixtures (ts-ls)", () => {
   function setup(name: "single" | "monorepo" | "members", ts7 = false) {
     const fx = copyFixture(name, ts7 ? { ts7: true } : {});
     const core = createToolCore({
@@ -108,8 +108,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
     cleanups.push(() => core.dispose());
     return {
       fx,
-      call: (args: Record<string, unknown>) =>
-        core.run("lsp_workspace_symbol", args, { root: fx.dir }),
+      call: (args: Record<string, unknown>) => core.run("symbols", args, { root: fx.dir }),
       outline: (file: string) => core.run("outline", { file }, { root: fx.dir }),
     };
   }
@@ -199,7 +198,7 @@ describe("lsp_workspace_symbol on the TS fixtures (ts-ls)", () => {
   }
 });
 
-describe("lsp_workspace_symbol with the fake server", () => {
+describe("symbols with the fake server", () => {
   let env: TestEnv;
   afterEach(() => env?.cleanup());
 
@@ -273,7 +272,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
     return {
       root,
       ask: (query = "Thing", limit?: number) =>
-        core.run("lsp_workspace_symbol", { query, ...(limit ? { limit } : {}) }, { root }),
+        core.run("symbols", { query, ...(limit ? { limit } : {}) }, { root }),
       open: async () => JSON.parse((await core.run("state", {}, { root })).text) as string[],
     };
   }
@@ -422,7 +421,7 @@ describe("lsp_workspace_symbol with the fake server", () => {
         tools: [workspaceSymbolTool],
       });
       cleanups.push(() => core.dispose());
-      return core.run("lsp_workspace_symbol", { query: "Thing" }, { root: env.root });
+      return core.run("symbols", { query: "Thing" }, { root: env.root });
     };
     // Only stray files: that language is searched.
     expect((await ask()).isError).toBe(true);

@@ -67,11 +67,11 @@ function snapshot(dir: string): Record<string, string> {
   return out;
 }
 
-describe("lsp_rename on the single-package fixture", () => {
+describe("rename on the single-package fixture", () => {
   test("rename applies, dryRun does not, follow-up calls see it", async () => {
     const { fx, call, read } = setup("single");
     const before = snapshot(fx.dir);
-    const dry = await call("lsp_rename", {
+    const dry = await call("rename", {
       file: "src/math.ts",
       line: 1,
       symbol: "add",
@@ -82,7 +82,7 @@ describe("lsp_rename on the single-package fixture", () => {
     expectGolden("rename-single-dry", dry.text);
     expect(snapshot(fx.dir)).toEqual(before);
 
-    const real = await call("lsp_rename", {
+    const real = await call("rename", {
       file: "src/math.ts",
       line: 1,
       symbol: "add",
@@ -97,9 +97,9 @@ describe("lsp_rename on the single-package fixture", () => {
     expect(read("src/other.ts")).toContain("import { plus, ZERO }");
     expect(Object.keys(snapshot(fx.dir))).toEqual(Object.keys(before));
 
-    const refs = await call("lsp_references", { file: "src/math.ts", line: 1, symbol: "plus" });
+    const refs = await call("refs", { file: "src/math.ts", line: 1, symbol: "plus" });
     expect(refs.text).toContain("plus: 4 refs in 2 files");
-    const diag = await call("lsp_diagnostics", {
+    const diag = await call("check", {
       files: ["src/index.ts", "src/other.ts", "src/math.ts"],
     });
     expectGolden("rename-single-diag", diag.text);
@@ -109,7 +109,7 @@ describe("lsp_rename on the single-package fixture", () => {
     const { fx, call } = setup("single");
     const before = snapshot(fx.dir);
     const g = async (name: string, args: Record<string, unknown>) => {
-      const r = await call("lsp_rename", args);
+      const r = await call("rename", args);
       expect(r.isError).toBe(true);
       expectGolden(name, r.text);
     };
@@ -144,7 +144,7 @@ describe("lsp_rename on the single-package fixture", () => {
       "﻿export function add(a: number, b: number): number {\r\n  return a + b; // é𝒳 add\r\n}\r\n";
     writeFileSync(mathPath, crlf);
     chmodSync(mathPath, 0o754);
-    const r = await call("lsp_rename", {
+    const r = await call("rename", {
       file: "src/index.ts",
       line: 3,
       symbol: "add",
@@ -164,7 +164,7 @@ describe("lsp_rename on the single-package fixture", () => {
       'import { add as sum } from "./math";\n\nexport function make() {\n  const label = sum(1, 2);\n  return { label };\n}\nexport const v = make().label;\n',
     );
     symlinkSync("obj.ts", join(fx.dir, "src/obj-link.ts"));
-    const short = await call("lsp_rename", {
+    const short = await call("rename", {
       file: "src/obj-link.ts",
       line: 4,
       symbol: "label",
@@ -173,7 +173,7 @@ describe("lsp_rename on the single-package fixture", () => {
     expect(short.isError).toBeUndefined();
     expect(read("src/obj.ts")).toContain("return { label: title };");
     expect(lstatSync(join(fx.dir, "src/obj-link.ts")).isSymbolicLink()).toBe(true);
-    const alias = await call("lsp_rename", {
+    const alias = await call("rename", {
       file: "src/obj.ts",
       line: 4,
       symbol: "sum",
@@ -182,7 +182,7 @@ describe("lsp_rename on the single-package fixture", () => {
     expect(alias.isError).toBeUndefined();
     expect(read("src/obj.ts")).toContain('import { add as total } from "./math";');
     expect(read("src/math.ts")).toContain("export function add(");
-    const diag = await call("lsp_diagnostics", { files: ["src/obj.ts"] });
+    const diag = await call("check", { files: ["src/obj.ts"] });
     expect(diag.text).toContain("clean");
   });
 
@@ -197,10 +197,10 @@ describe("lsp_rename on the single-package fixture", () => {
       'export const cases = [["add returns the sum", 3]];\n',
     );
     const args = { file: "src/math.ts", line: 2, symbol: "add", newName: "plus" };
-    const dry = await call("lsp_rename", { ...args, dryRun: true });
+    const dry = await call("rename", { ...args, dryRun: true });
     expect(dry.isError).toBeUndefined();
     expectGolden("rename-leftovers-dry", dry.text);
-    const real = await call("lsp_rename", args);
+    const real = await call("rename", args);
     expect(real.isError).toBeUndefined();
     expectGolden("rename-leftovers", real.text);
     expect(read("src/math.ts")).toStartWith("// add sums two numbers\nexport function plus(");
@@ -214,7 +214,7 @@ describe("lsp_rename on the single-package fixture", () => {
       join(fx.dir, "src/user.ts"),
       'import { add } from "./barrel";\nexport const u = add(1, 2);\n',
     );
-    const r = await call("lsp_rename", {
+    const r = await call("rename", {
       file: "src/math.ts",
       line: 1,
       symbol: "add",
@@ -232,7 +232,7 @@ describe("lsp_rename on the single-package fixture", () => {
       join(fx.dir, "src/counter.ts"),
       "export class C {\n  #count = 0;\n  inc() {\n    return ++this.#count;\n  }\n}\n",
     );
-    const bad = await call("lsp_rename", {
+    const bad = await call("rename", {
       file: "src/counter.ts",
       line: 2,
       column: 3,
@@ -240,7 +240,7 @@ describe("lsp_rename on the single-package fixture", () => {
     });
     expect(bad.isError).toBe(true);
     expect(bad.text).toContain('must be a private name like "#total"');
-    const ok = await call("lsp_rename", {
+    const ok = await call("rename", {
       file: "src/counter.ts",
       line: 2,
       column: 3,
@@ -251,10 +251,10 @@ describe("lsp_rename on the single-package fixture", () => {
   });
 });
 
-describe("lsp_rename across packages", () => {
+describe("rename across packages", () => {
   test("monorepo rename changes every package and the spec project", async () => {
     const { fx, call, read } = setup("monorepo");
-    const dry = await call("lsp_rename", {
+    const dry = await call("rename", {
       file: "packages/core/src/index.ts",
       line: 1,
       symbol: "computeTotal",
@@ -263,7 +263,7 @@ describe("lsp_rename across packages", () => {
     });
     expect(dry.isError).toBeUndefined();
     expectGolden("rename-mono-dry", dry.text);
-    const real = await call("lsp_rename", {
+    const real = await call("rename", {
       file: "packages/core/src/index.ts",
       line: 1,
       symbol: "computeTotal",
@@ -281,14 +281,14 @@ describe("lsp_rename across packages", () => {
       expect(text).not.toContain("computeTotal");
     }
     for (const v of Object.values(snapshot(fx.dir))) expect(v).not.toContain("computeTotal");
-    const diag = await call("lsp_diagnostics", {
+    const diag = await call("check", {
       files: ["packages/app-a/src/index.ts", "packages/app-b/src/index.test.ts"],
     });
     expectGolden("rename-mono-diag", diag.text);
   }, 120_000);
 });
 
-describe("lsp_rename safety", () => {
+describe("rename safety", () => {
   /** A runtime that runs `hook` once, on the first stat after the edit URIs were parsed. */
   function racing(hook: () => void) {
     return (rt: Runtime): Runtime => {
@@ -320,7 +320,7 @@ describe("lsp_rename safety", () => {
     );
     dir = fx.dir;
     const before = snapshot(fx.dir);
-    const r = await call("lsp_rename", {
+    const r = await call("rename", {
       file: "src/math.ts",
       line: 1,
       symbol: "add",
@@ -343,7 +343,7 @@ describe("lsp_rename safety", () => {
     );
     dir = fx.dir;
     const before = snapshot(fx.dir);
-    const r = await call("lsp_rename", {
+    const r = await call("rename", {
       file: "src/math.ts",
       line: 1,
       symbol: "add",
@@ -360,7 +360,7 @@ describe("lsp_rename safety", () => {
     cleanups.push(() => other.cleanup());
     const before = snapshot(other.dir);
     for (const dryRun of [false, true]) {
-      const r = await call("lsp_rename", {
+      const r = await call("rename", {
         file: join(other.dir, "src/math.ts"),
         line: 1,
         symbol: "add",
@@ -382,7 +382,7 @@ describe("lsp_rename safety", () => {
     cleanups.push(() => other.cleanup());
     symlinkSync(join(other.dir, "src/math.ts"), join(fx.dir, "src/link.ts"));
     const before = snapshot(other.dir);
-    const r = await call("lsp_rename", {
+    const r = await call("rename", {
       file: "src/link.ts",
       line: 1,
       symbol: "add",
@@ -406,7 +406,7 @@ describe("lsp_rename safety", () => {
       },
     }));
     const before = snapshot(fx.dir);
-    const r = await call("lsp_rename", {
+    const r = await call("rename", {
       file: "src/math.ts",
       line: 1,
       symbol: "add",
@@ -432,7 +432,7 @@ describe("lsp_rename safety", () => {
       },
     }));
     const r = await core.run(
-      "lsp_rename",
+      "rename",
       { file: "src/math.ts", line: 1, symbol: "add", newName: "plus" },
       { root: fx.dir, signal: ac.signal },
     );
@@ -468,15 +468,15 @@ describe("lsp_rename safety", () => {
     const args = { file: "src/math.ts", line: 1, symbol: "add", newName: "plus" };
     // Warm dry runs count the realpath calls of one rename. The last one is in the edit
     // parse, after the server answered; only the plan runs between it and the write.
-    await core.run("lsp_rename", { ...args, dryRun: true }, { root: fx.dir });
+    await core.run("rename", { ...args, dryRun: true }, { root: fx.dir });
     calls = 0;
-    await core.run("lsp_rename", { ...args, dryRun: true }, { root: fx.dir });
+    await core.run("rename", { ...args, dryRun: true }, { root: fx.dir });
     const perRun = calls;
     expect(perRun).toBeGreaterThan(0);
     calls = 0;
     abortAt = perRun;
     const before = snapshot(fx.dir);
-    const r = await core.run("lsp_rename", args, { root: fx.dir, signal: ac.signal });
+    const r = await core.run("rename", args, { root: fx.dir, signal: ac.signal });
     expect(r).toEqual({ text: "cancelled", isError: true });
     expect(ac.signal.aborted).toBe(true);
     await sleep(500); // the cancelled run goes on in the background up to the write phase
@@ -487,17 +487,17 @@ describe("lsp_rename safety", () => {
   });
 });
 
-describe("lsp_move_file on the single-package fixture (ts-ls)", () => {
+describe("mv on the single-package fixture (ts-ls)", () => {
   test("a move to a new folder updates both importers; diagnostics stay clean", async () => {
     const { fx, call, read } = setup("single");
-    const r = await call("lsp_move_file", { file: "src/math.ts", newPath: "src/lib/math.ts" });
+    const r = await call("mv", { file: "src/math.ts", newPath: "src/lib/math.ts" });
     expect(r.isError).toBeUndefined();
     expectGolden("move-ts-single", r.text);
     expect(read("src/index.ts")).toContain('from "./lib/math"');
     expect(read("src/other.ts")).toContain('from "./lib/math"');
     expect(read("src/lib/math.ts")).toContain("export function add");
     expect(leftovers(fx.dir)).toEqual([]);
-    const d = await call("lsp_diagnostics", { files: ["src/index.ts", "src/other.ts"] });
+    const d = await call("check", { files: ["src/index.ts", "src/other.ts"] });
     expect(d.text).toBe(
       "clean: src/index.ts, src/other.ts\n(files that import these were not checked: after a change of an export, run the project's type check)",
     );

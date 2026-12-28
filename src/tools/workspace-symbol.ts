@@ -29,7 +29,7 @@ interface WorkspaceSymbol {
 /** Matches looked at before the limit; the server ranks, so the tail is not worth the reads. */
 const MAX_CONSIDERED = 500;
 
-/** One match of the search, as data (`ToolResult.data` of `lsp_workspace_symbol`). */
+/** One match of the search, as data (`ToolResult.data` of `symbols`). */
 export interface SymbolMatch extends WorkspaceSymbolEntry {
   /** Absolute path. */
   file: string;
@@ -376,7 +376,7 @@ export async function searchWorkspaceSymbols(
 }
 
 export const workspaceSymbolTool: ToolSpec = {
-  name: "lsp_workspace_symbol",
+  name: "symbols",
   args: [
     { name: "query", type: "string", required: true },
     {

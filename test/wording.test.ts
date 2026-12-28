@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { allTools } from "../src/tools/index";
 import { root } from "./helpers";
 
 /** Words of the old API, and `retry` (the one wording says `run the command again`). */
@@ -61,6 +62,23 @@ describe("one wording", () => {
       hits(f, readFileSync(join(root, f), "utf8").split("\n"), /\brepeat|\bretry/i),
     );
     expect(found).toEqual([]);
+  });
+});
+
+describe("one name per operation", () => {
+  const OLD_NAMES = /lsp_|symbol_brief|groot_status/;
+
+  test("no file in src/ holds an old name", () => {
+    const found = filesIn("src", ".ts").flatMap((f) =>
+      hits(f, readFileSync(join(root, f), "utf8").split("\n"), OLD_NAMES),
+    );
+    expect(found).toEqual([]);
+  });
+
+  test("the operations have the names of the commands", () => {
+    expect(allTools.map((t) => t.name).sort()).toEqual(
+      "brief check def hover mv outline refs rename status symbols".split(" "),
+    );
   });
 });
 

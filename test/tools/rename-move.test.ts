@@ -70,7 +70,7 @@ const args = { file: "Base.fake", line: 1, symbol: "Base", newName: "Root" };
 
 test("a file rename from the server is refused and nothing is written", async () => {
   const { env, run } = setup();
-  const r = await run("lsp_rename", args);
+  const r = await run("rename", args);
   expect(r.isError).toBe(true);
   expect(r.text).toContain("file operation (rename of");
   expect(readFileSync(`${env.root}/Base.fake`, "utf8")).toBe("class Base {}\n");
@@ -90,7 +90,7 @@ const textOnly = {
 
 test("nothing is sent to the server after the write", async () => {
   const { run } = setup(textOnly);
-  const r = await run("lsp_rename", args);
+  const r = await run("rename", args);
   expect(r.isError).toBeUndefined();
   const received = JSON.parse((await run("received", {})).text) as string[];
   expect(received).toContain("textDocument/rename");
@@ -105,23 +105,23 @@ test("a new name that no file holds costs no request; one in a comment is checke
     (JSON.parse((await run("received", {})).text) as string[]).filter(
       (m) => m === "textDocument/references",
     ).length;
-  expect((await run("lsp_rename", { ...args, dryRun: true })).isError).toBeUndefined();
+  expect((await run("rename", { ...args, dryRun: true })).isError).toBeUndefined();
   expect(await asked()).toBe(0);
   env.file("Note.fake", "// Root\n");
-  await run("lsp_rename", { ...args, dryRun: true });
+  await run("rename", { ...args, dryRun: true });
   expect(await asked()).toBe(2);
 });
 
 test("a name in use and no answer of the server: refused, a dry run says it", async () => {
   const { env, run } = setup(textOnly, { referencesIn: [] });
   env.file("Note.fake", "// Root\n");
-  const real = await run("lsp_rename", args);
+  const real = await run("rename", args);
   expect(real).toEqual({
     isError: true,
     text: 'rename not started, nothing written: "Root" is already used here, and the language server could not check that every place keeps its meaning. Use another name, or --dry-run for the edits and make them by hand',
   });
   expect(readFileSync(`${env.root}/Base.fake`, "utf8")).toBe("class Base {}\n");
-  const dry = await run("lsp_rename", { ...args, dryRun: true });
+  const dry = await run("rename", { ...args, dryRun: true });
   expect(dry.isError).toBeUndefined();
   expect(dry.text).toEndWith(
     '("Root" is already used here: the language server could not check that every place keeps its meaning; without --dry-run this rename is refused)',

@@ -89,30 +89,30 @@ async function answers(engine: "ts-ls" | "tsgo") {
   };
   const date = { file: "src/lib/date.ts", line: 1, symbol: "formatDate" };
   return [
-    await call("lsp_definition", {
+    await call("def", {
       file: "src/store.ts",
       line: 1,
       symbol: "Store",
       kind: "implementation",
     }),
-    await call("lsp_definition", {
+    await call("def", {
       file: "src/store.ts",
       line: 2,
       symbol: "get",
       kind: "implementation",
     }),
-    await call("lsp_references", date),
-    await call("symbol_brief", date),
-    await call("lsp_rename", { ...date, newName: "formatDay", dryRun: true }),
-    await call("lsp_references", { file: "src/clock.ts", line: 2, symbol: "today" }),
-    await call("lsp_rename", {
+    await call("refs", date),
+    await call("brief", date),
+    await call("rename", { ...date, newName: "formatDay", dryRun: true }),
+    await call("refs", { file: "src/clock.ts", line: 2, symbol: "today" }),
+    await call("rename", {
       file: "src/clock.ts",
       line: 2,
       symbol: "today",
       newName: "now",
       dryRun: true,
     }),
-    await call("lsp_move_file", {
+    await call("mv", {
       file: "src/lib/date.ts",
       newPath: "src/util/date.ts",
       dryRun: true,

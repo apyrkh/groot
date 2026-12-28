@@ -154,7 +154,7 @@ for (const engine of ["tsgo", "ts-ls"] as const)
 
     test("def --no-body, labels and an interface head: brackets in literals do not count", async () => {
       const file = "src/signatures.ts";
-      const def = await call("lsp_definition", { file, line: 1, symbol: "parse" });
+      const def = await call("def", { file, line: 1, symbol: "parse" });
       expect(def.text).toContain("export default function parse(re = /[(]/, n = 1) {");
       expect(def.text).not.toContain("return re");
       const { text } = await call("outline", { file });
@@ -163,13 +163,13 @@ for (const engine of ["tsgo", "ts-ls"] as const)
       expect((await call("outline", { file, depth: 3 })).text).toContain(
         "15-18  export interface Foo\n    17  property x\n",
       );
-      const hover = await call("lsp_hover", { file, line: 19, symbol: "f" });
+      const hover = await call("hover", { file, line: 19, symbol: "f" });
       expect(hover.text).toContain('Foo<T = "{"> extends Bar<{ a: T }>');
       expect(hover.text).toContain("src/signatures.ts:15\n  17  x: number;\n");
     });
 
     test("impl of a member below JSX text", async () => {
-      const { text } = await call("lsp_definition", {
+      const { text } = await call("def", {
         file: "src/shapes.tsx",
         line: 2,
         symbol: "area",
@@ -191,13 +191,13 @@ for (const engine of ["tsgo", "ts-ls"] as const)
         "    4  property b",
         "  7-9  export function run",
       ]);
-      const def = await call("lsp_definition", { file, line: 7, symbol: "run" });
+      const def = await call("def", { file, line: 7, symbol: "run" });
       expect(def.text).toContain("export function run(foo: Foo) {");
       expect(def.text).not.toContain("return foo");
     });
 
     test("impl of a member of an interface in an ambient module", async () => {
-      const { text } = await call("lsp_definition", {
+      const { text } = await call("def", {
         file: "src/ambient.d.ts",
         line: 3,
         symbol: "size",

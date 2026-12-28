@@ -54,21 +54,21 @@ const at = { file: "src/lib.ts", line: 1, symbol: "computeTotal" };
 describe("a test config that tsconfig.json does not reference", () => {
   test("references find every test file", async () => {
     const { call } = setup();
-    const r = await call("lsp_references", at);
+    const r = await call("refs", at);
     expect(r.isError).toBeUndefined();
     expectGolden("refs-septests", r.text);
   });
 
   test("references from a test file find the others", async () => {
     const { call } = setup();
-    const r = await call("lsp_references", { ...at, file: "test/a.test.ts" });
+    const r = await call("refs", { ...at, file: "test/a.test.ts" });
     expect(r.text).toContain("computeTotal: 8 refs in 4 files");
     expect(r.text).toContain("test/sub/b.test.ts");
   });
 
   test("TypeScript 7 (tsgo): references find every test file", async () => {
     const { call } = setup({ ts7: true });
-    const r = await call("lsp_references", at);
+    const r = await call("refs", at);
     expect(r.text).toContain("computeTotal: 8 refs in 4 files");
     expect(r.text).toContain("test/sub/b.test.ts");
   });
@@ -76,9 +76,9 @@ describe("a test config that tsconfig.json does not reference", () => {
   test("rename dry run and rename cover every test file", async () => {
     const { call, read } = setup();
     const args = { ...at, newName: "sumUp" };
-    const dry = await call("lsp_rename", { ...args, dryRun: true });
+    const dry = await call("rename", { ...args, dryRun: true });
     expectGolden("rename-septests-dry", dry.text);
-    const real = await call("lsp_rename", args);
+    const real = await call("rename", args);
     expect(real.isError).toBeUndefined();
     for (const f of ["test/a.test.ts", "test/sub/b.test.ts", "src/c.spec.ts"]) {
       expect(read(f)).not.toContain("computeTotal");
@@ -88,13 +88,13 @@ describe("a test config that tsconfig.json does not reference", () => {
 
   test("past the dependents cap the rest is named as not searched", async () => {
     const { call } = setup({ extraTests: OVER_CAP });
-    const refs = await call("lsp_references", { ...at, limit: 1 });
+    const refs = await call("refs", { ...at, limit: 1 });
     expectGolden("refs-septests-unsearched", refs.text);
   }, 90_000);
 
   test("past the cap a dry run shows the note", async () => {
     const { call } = setup({ extraTests: OVER_CAP });
-    const dry = await call("lsp_rename", { ...at, newName: "sumUp", dryRun: true });
+    const dry = await call("rename", { ...at, newName: "sumUp", dryRun: true });
     expect(dry.isError).toBeUndefined();
     expect(dry.text).toContain(`not searched: test/sub/m${LAST}.test.ts — 2 mentions`);
   }, 90_000);
@@ -103,7 +103,7 @@ describe("a test config that tsconfig.json does not reference", () => {
     const { call, read } = setup({ extraTests: OVER_CAP });
     const args = { ...at, newName: "sumUp" };
     const before = read("src/lib.ts");
-    const first = await call("lsp_rename", args);
+    const first = await call("rename", args);
     expect(first.isError).toBe(true);
     expectGolden("rename-septests-refused", first.text);
     expect(read("src/lib.ts")).toBe(before);
@@ -113,7 +113,7 @@ describe("a test config that tsconfig.json does not reference", () => {
 describe("a file move past the dependents cap", () => {
   test("one real call loads every project and moves the file", async () => {
     const { call, read } = setup({ extraTests: OVER_CAP });
-    const r = await call("lsp_move_file", { file: "src/lib.ts", newPath: "src/core/lib.ts" });
+    const r = await call("mv", { file: "src/lib.ts", newPath: "src/core/lib.ts" });
     expect(r.isError).toBeUndefined();
     expect(r.text).not.toContain("not started");
     expect(read(`test/sub/m${LAST}.test.ts`)).toContain("src/core/lib");
@@ -125,7 +125,7 @@ describe("more isolated test files than can stay open", () => {
     const { call, read } = setup({ extraTests: LOAD.maxDocs + 10 });
     const args = { ...at, newName: "sumUp" };
     const before = read("src/lib.ts");
-    const real = await call("lsp_rename", args);
+    const real = await call("rename", args);
     expect(real.isError).toBe(true);
     expect(real.text).toContain("in more separate projects than can stay loaded at once");
     expect(real.text).toEndWith(
@@ -133,7 +133,7 @@ describe("more isolated test files than can stay open", () => {
     );
     expect(real.text).not.toMatch(/repeat/i);
     expect(read("src/lib.ts")).toBe(before);
-    const refs = await call("lsp_references", { ...at, limit: 1 });
+    const refs = await call("refs", { ...at, limit: 1 });
     expect(refs.text).toContain("not searched: ");
     expect(refs.text).toContain("more not searched; search these files as text)");
     expect(refs.text).not.toMatch(/repeat/i);
@@ -147,7 +147,7 @@ describe("a file in another git worktree", () => {
     const main = setup();
     const other = copyFixture("sep-tests");
     cleanups.push(() => other.cleanup());
-    const r = await main.call("lsp_references", at);
+    const r = await main.call("refs", at);
     expect(r.text).not.toContain(other.dir);
     expect(r.text).not.toContain("not searched");
     // Asked on the worktree's own root, it is a separate server with its own answer.
@@ -158,7 +158,7 @@ describe("a file in another git worktree", () => {
       tools: allTools,
     });
     cleanups.push(() => core.dispose());
-    const wt = await core.run("lsp_references", at, { root: other.dir });
+    const wt = await core.run("refs", at, { root: other.dir });
     expect(wt.text).toContain("computeTotal: 8 refs in 4 files");
   }, 90_000);
 });
@@ -210,7 +210,7 @@ describe("root folders that no package config owns", () => {
 
   test("references list the e2e file and the plain scripts", async () => {
     const call = setupRootLayouts();
-    const r = await call("lsp_references", core);
+    const r = await call("refs", core);
     expect(r.text).toContain("e2e/total.e2e.ts");
     expect(r.text).toContain("scripts/check.mjs");
     expect(r.text).toContain("tools/report.ts");

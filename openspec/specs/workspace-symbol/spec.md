@@ -1,12 +1,12 @@
 # workspace-symbol Specification
 
 ## Purpose
-The `lsp_workspace_symbol` tool finds a symbol by name across the workspace when the agent has no file yet, after loading one file per project so packages with no open file are searched too.
+The `symbols` tool finds a symbol by name across the workspace when the agent has no file yet, after loading one file per project so packages with no open file are searched too.
 
 ## Requirements
 
 ### Requirement: Workspace symbol tool
-The server SHALL offer `lsp_workspace_symbol` with `query` (string, required, not empty after trimming) and `limit` (integer, default 20, 1 to 100). It SHALL take no file: it searches the workspace root of the call, in every language that has source files there. The answer SHALL be plain text, one line per match in the server's order: `<name>  <label>  <path>:<line>`, with the path relative to the root and the 1-based line of the symbol. A symbol with a container SHALL be shown as `<container>.<name>`; a match without a range SHALL have no `:<line>`. Matches that lie in an ignored directory of the provider (for example `node_modules`) and duplicates SHALL be left out. So SHALL matches in a build folder (`dist`), unless the file counts as source (see ts-provider "Source in build folders").
+The server SHALL offer `symbols` with `query` (string, required, not empty after trimming) and `limit` (integer, default 20, 1 to 100). It SHALL take no file: it searches the workspace root of the call, in every language that has source files there. The answer SHALL be plain text, one line per match in the server's order: `<name>  <label>  <path>:<line>`, with the path relative to the root and the 1-based line of the symbol. A symbol with a container SHALL be shown as `<container>.<name>`; a match without a range SHALL have no `:<line>`. Matches that lie in an ignored directory of the provider (for example `node_modules`) and duplicates SHALL be left out. So SHALL matches in a build folder (`dist`), unless the file counts as source (see ts-provider "Source in build folders").
 
 #### Scenario: Symbol in a package with no open file
 - **WHEN** the monorepo fixture has no open document and the query is `lookupToken`
@@ -109,7 +109,7 @@ When several languages have source files in the root, a workspace-wide search SH
 
 #### Scenario: Script in another language's repo
 - **WHEN** the root has a project of one language and a single file of a second language with no project marker
-- **THEN** `lsp_workspace_symbol` starts no server for the second language
+- **THEN** `symbols` starts no server for the second language
 
 #### Scenario: Both have projects
 - **WHEN** the second language gets a project marker too

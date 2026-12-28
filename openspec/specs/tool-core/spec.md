@@ -43,7 +43,7 @@ The workspace root SHALL be passed on every `run` call. The core SHALL NOT read 
 - **THEN** a test fails if core, LSP or provider source reads the working directory
 
 ### Requirement: Cancellation
-When the caller's `signal` aborts, the core SHALL stop waiting, send `$/cancelRequest` for any LSP request in flight, and resolve to `isError: true` with a short "cancelled" text. A tool MAY mark a phase as uncancellable (`ctx.uncancellable`, used for the disk write of `lsp_rename`). A cancel before that phase SHALL still cancel. A cancel during it SHALL wait for the phase to end, and `run` SHALL resolve to the tool's own result. The shield is per call: it never holds back the cancel of another call.
+When the caller's `signal` aborts, the core SHALL stop waiting, send `$/cancelRequest` for any LSP request in flight, and resolve to `isError: true` with a short "cancelled" text. A tool MAY mark a phase as uncancellable (`ctx.uncancellable`, used for the disk write of `rename`). A cancel before that phase SHALL still cancel. A cancel during it SHALL wait for the phase to end, and `run` SHALL resolve to the tool's own result. The shield is per call: it never holds back the cancel of another call.
 
 #### Scenario: Abort during a request
 - **WHEN** the signal aborts while an LSP request is pending
@@ -88,7 +88,7 @@ Each tool SHALL have a readiness level: `project` (the default) or `file`. A too
 - **THEN** the server gets the `documentSymbol` request right after the open, and the answer comes with no wait and no warming note
 
 #### Scenario: Definition on a loading server
-- **WHEN** `lsp_definition` is called on the same server
+- **WHEN** `def` is called on the same server
 - **THEN** it waits for readiness up to the cap, as before
 
 ### Requirement: Repeat after an engine switch

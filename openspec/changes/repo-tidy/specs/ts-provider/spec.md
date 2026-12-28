@@ -28,7 +28,7 @@ The rules read only config files of folders found by the tree scan (`tsconfig.js
 
 #### Scenario: Script that no config owns
 - **WHEN** the root `tsconfig.json` has `files: []` and `references` to packages only, and `scripts/check.mjs` imports and calls the symbol
-- **THEN** `lsp_references` lists `scripts/check.mjs`, or names it as `not searched` when the cap cuts it
+- **THEN** `refs` lists `scripts/check.mjs`, or names it as `not searched` when the cap cuts it
 
 #### Scenario: Unknown include
 - **WHEN** a package `tsconfig.json` has `extends` and no local `include`
@@ -36,4 +36,4 @@ The rules read only config files of folders found by the tree scan (`tsconfig.js
 
 #### Scenario: Plain JavaScript with no config
 - **WHEN** the root has a `package.json` and `.js`, `.mjs` and `.jsx` files and no `tsconfig.json` or `jsconfig.json`, and three files import `joinPath` from `src/path.js`
-- **THEN** `lsp_references` from the declaration lists all three files and `lsp_rename` edits all of them, on tsgo and on ts-ls
+- **THEN** `refs` from the declaration lists all three files and `rename` edits all of them, on tsgo and on ts-ls

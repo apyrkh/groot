@@ -72,9 +72,9 @@ The token numbers of the tasks SHALL be measured again on the command API and co
 ### Requirement: One-call tasks
 The benchmark SHALL include tasks for the one-call options, on the pinned hono clone:
 
-- 33: body of `compose` from its call site in `src/hono-base.ts` (`lsp_definition` with `body`);
-- 34: body and users of `mergePath` in `src/utils/url.ts` (`symbol_brief` with `body`);
-- 37: the functions that use `mergePath` (`lsp_references`).
+- 33: body of `compose` from its call site in `src/hono-base.ts` (`def` with `body`);
+- 34: body and users of `mergePath` in `src/utils/url.ts` (`brief` with `body`);
+- 37: the functions that use `mergePath` (`refs`).
 
 Tasks 33-34 SHALL have a `groot-before` flow with the calls the agent needs without this change (the same groot call without `body`, plus a Read of the body's lines). Their baseline SHALL be `rg -n -w` and a Read by the bench's read rule. The baseline of task 37 SHALL be `git grep -n -p -w <name>`, which prints the enclosing function line of each hit. The tokens of these tasks SHALL be summed in a new summary key only. The stored rows of the removed click tasks 35 and 38 stay in the results as history.
 

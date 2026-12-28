@@ -436,8 +436,8 @@ describe("outline on the TS fixtures", () => {
     const first = await call("outline", { file });
     expect(first.isError).toBeUndefined();
     expect(first.text).not.toContain("warming");
-    // lsp_definition waits for readiness: the project is loaded after it.
-    const def = await call("lsp_definition", { file, line: 1, symbol: "sumAll" });
+    // def waits for readiness: the project is loaded after it.
+    const def = await call("def", { file, line: 1, symbol: "sumAll" });
     expect(def.isError).toBeUndefined();
     expect(await call("outline", { file })).toEqual(first);
   });
@@ -472,11 +472,11 @@ describe("outline on the TS fixtures", () => {
       texts[engine] = [
         await call("outline", { file }),
         await call("outline", { file, depth: 3 }),
-        await call("lsp_hover", { file, line: 9, symbol: "TodoListProps" }),
-        await call("lsp_hover", { file, line: 59, symbol: "props" }),
-        await call("lsp_hover", { file, line: 19, symbol: "FilterProps" }),
-        await call("lsp_hover", { file, line: 3, symbol: "Todo" }),
-        await call("lsp_hover", { file: "src/card.ts", line: 8, symbol: "props" }),
+        await call("hover", { file, line: 9, symbol: "TodoListProps" }),
+        await call("hover", { file, line: 59, symbol: "props" }),
+        await call("hover", { file, line: 19, symbol: "FilterProps" }),
+        await call("hover", { file, line: 3, symbol: "Todo" }),
+        await call("hover", { file: "src/card.ts", line: 8, symbol: "props" }),
       ];
     }
     const [outline, depth3, hoverName, hoverParam, hoverAlias, hoverTodo, hoverCard] =

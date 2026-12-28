@@ -129,7 +129,7 @@ async function checkFiles(
 }
 
 export const diagnosticsTool: ToolSpec = {
-  name: "lsp_diagnostics",
+  name: "check",
   args: [...diagnosticsArgs],
   // `checkFiles` waits once per batch of opened files.
   readiness: "file",
