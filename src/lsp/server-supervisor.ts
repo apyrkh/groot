@@ -45,8 +45,8 @@ export interface SupervisorHooks {
   reset(): void;
   /** A restart's `initialize` is done: re-open the documents. */
   restarted(): void;
-  /** The running server switched to another engine; called before `restarted`. */
-  switched(setup: EngineSetup, caps: ServerCaps): void;
+  /** The running server switched to another engine; called and awaited before `restarted`. */
+  switched(setup: EngineSetup, caps: ServerCaps): Promise<void>;
 }
 
 /** How long `EngineSetup.checkStart` may take before the start goes on without it. */
@@ -385,7 +385,7 @@ export class ServerSupervisor {
       try {
         this._setup = await next.prepare(ctx);
         await this.launch();
-        this.hooks.switched(this._setup, this._caps);
+        await this.hooks.switched(this._setup, this._caps);
         this.hooks.restarted();
         if (!this.stopping) this._state = "running";
       } catch (e) {

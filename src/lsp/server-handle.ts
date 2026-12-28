@@ -100,9 +100,10 @@ export class ServerHandle {
           this.ready.reset();
           this.diags.clear();
         },
-        switched: (setup, caps) => {
+        switched: async (setup, caps) => {
           this.beside.clear();
           this.ready.choose(setup, caps, true);
+          for (const path of this.docs.paths()) await this.runBeforeOpen(setup, path);
         },
         restarted: () => {
           for (const [path, doc] of this.beside) this.sendDidOpen(path, doc);
@@ -286,7 +287,6 @@ export class ServerHandle {
    * Returns the text and version the server now has.
    */
   async sync(path: string): Promise<SyncedDoc> {
-    await this.sup.usable();
     await this.prepareOpen(path);
     const languageId = this.provider.languageIdFor(path) ?? this.provider.id;
     return this.docs.sync(path, languageId);
@@ -309,7 +309,6 @@ export class ServerHandle {
     texts: ReadonlyMap<string, string>,
     body: (show: (texts: ReadonlyMap<string, string>) => void) => Promise<T>,
   ): Promise<T> {
-    await this.sup.usable();
     for (const path of texts.keys()) await this.prepareOpen(path);
     const docs = new Map(
       [...texts].map(([path, text]) => [
@@ -357,11 +356,18 @@ export class ServerHandle {
     return this.sup.kill();
   }
 
-  /** Runs `EngineSetup.beforeOpen` of the running engine. */
+  /** Waits for a usable server and has its engine prepare the file, again after a switch. */
   private async prepareOpen(path: string): Promise<void> {
-    const setup = this.sup.setup;
-    await setup?.beforeOpen?.(path, {
-      request: (method, params) => this.request(method, params),
+    let setup: EngineSetup | undefined;
+    do {
+      await this.sup.usable();
+      setup = this.sup.setup;
+      if (setup) await this.runBeforeOpen(setup, path);
+    } while (this.sup.setup !== setup);
+  }
+
+  private async runBeforeOpen(setup: EngineSetup, path: string): Promise<void> {
+    await setup.beforeOpen?.(path, {
       show: (file, languageId, text) => {
         // The server was switched meanwhile: the new engine prepares the file itself.
         if (this.sup.setup !== setup) return;
@@ -369,6 +375,8 @@ export class ServerHandle {
         if (known?.text === text) return;
         const doc = { languageId, version: (known?.version ?? 0) + 1, text, bom: false };
         this.beside.set(file, doc);
+        // The end of the restart opens all of them.
+        if (this.sup.state === "restarting") return;
         if (known) this.sendDidChange(file, doc);
         else this.sendDidOpen(file, doc);
       },

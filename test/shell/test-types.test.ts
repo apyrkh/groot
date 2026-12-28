@@ -278,7 +278,7 @@ describe.each([...ENGINES])("%s", (engine) => {
     });
     afterAll(() => shell.cleanup());
     const NOTE =
-      "(the language server did not load tsconfig.test.json, whose `paths` are used in tests/model.test.ts; uses there may be missing)";
+      "(the language server did not load tsconfig.test.json, whose `paths` or `baseUrl` are used in tests/model.test.ts; uses there may be missing)";
 
     test("complete, or one line says what is missing", async () => {
       const at = "src/model.ts:1:25";
@@ -298,10 +298,64 @@ describe.each([...ENGINES])("%s", (engine) => {
       }
     });
 
+    test("a real rename or move that would miss them writes nothing", async () => {
+      if (engine === "tsgo") return;
+      const files = ["src/model.ts", "src/model.test.ts", "tests/model.test.ts"];
+      const texts = () => files.map((f) => readFileSync(shell.path(f), "utf8"));
+      const before = texts();
+      const rename = await shell.sh("rename", "state", "status", "src/model.ts:1:25");
+      expect(rename).toMatchObject({ code: 1, stdout: "" });
+      expect(rename.stderr).toBe(
+        'rename not started, nothing written: the language server did not load tsconfig.test.json, whose `paths` or `baseUrl` are used in tests/model.test.ts, so uses of "state" there may be missed. Use --dry-run for the edits known now and change the rest by hand',
+      );
+      const mv = await shell.sh("mv", "src/model.ts", "src/core/model.ts");
+      expect(mv).toMatchObject({ code: 1, stdout: "" });
+      expect(mv.stderr).toStartWith(
+        "move not started, nothing written: the language server did not load tsconfig.test.json,",
+      );
+      expect(existsSync(shell.path("src/core"))).toBe(false);
+      expect(texts()).toEqual(before);
+    });
+
     test("a file whose uses are all found is not named", async () => {
       const { stdout } = await shell.sh("refs", "make", "src/model.ts");
       expect(stdout).toContain("tests/plain.test.ts");
       expect(stdout.includes(NOTE)).toBe(engine === "ts-ls");
+    });
+  });
+
+  // tsgo cannot serve these configs, so the call ends on typescript-language-server.
+  describe("a test config with an option that TypeScript 7 removed", () => {
+    const project = (model: string) => ({
+      ...SINGLE,
+      "tests/model.test.ts": suite(BUN, model),
+      "tsconfig.test.json": testConfig("bun").replace(
+        '"types":["bun"]',
+        '"types":["bun"],"baseUrl":".","ignoreDeprecations":"6.0"',
+      ),
+      ...typesPackage("node_modules/@types/bun", "bun", BUN_TYPES),
+    });
+    const plain = tempShell(engine, project("../src/model"));
+    const byBase = tempShell(engine, project("src/model"));
+    afterAll(async () => {
+      await plain.cleanup();
+      await byBase.cleanup();
+    });
+    const at = "src/model.ts:1:25";
+
+    test("a real rename writes every place", async () => {
+      const { stdout } = await plain.sh("rename", "state", "status", at);
+      expect(count(stdout)).toBe(TWO_SUITES);
+      expect(stdout).toContain("(applied)");
+    });
+
+    test("an import through its `baseUrl`: a note, and no write", async () => {
+      const refs = await byBase.sh("refs", "state", at);
+      expect(count(refs.stdout)).toBe(TWO_SUITES - 1 - USES_PER_SUITE);
+      expect(refs.stdout).toContain("did not load tsconfig.test.json");
+      const { code, stderr } = await byBase.sh("rename", "state", "status", at);
+      expect([code, stderr]).toEqual([1, expect.stringContaining("nothing written")]);
+      expect(readFileSync(byBase.path("src/model.ts"), "utf8")).toBe(MODEL);
     });
   });
 

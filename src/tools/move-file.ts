@@ -1,15 +1,17 @@
 import type { ArgSpec } from "../core/args";
 import { fileArg } from "../core/args";
 import { type DependentsResult, escapeRegExp } from "../core/dependents";
+import type { Gaps } from "../core/gaps";
 import type { EditRange, Mention, MentionPattern } from "../core/mentions";
 import {
   gapNotes,
   filesUnreadRefusal,
   loadingRefusal,
   notScannedNote,
+  partlyRefusal,
   unsearchedRefusal,
 } from "../core/notes";
-import { basename, dirname, extname, isInside, resolve } from "../core/paths";
+import { basename, dirname, extname, isInside, relative, resolve } from "../core/paths";
 import type { ServerAccess, ToolContext, ToolResult, ToolSpec } from "../core/tool-core";
 import {
   applyEdits,
@@ -475,15 +477,13 @@ async function planAndWrite(
   if (found.failed.length > 0 && !dryRun)
     return err(filesUnreadRefusal("move", shown(found.failed), stem(from)));
   if (found.tooLarge.length > 0) notes.push(notScannedNote(shown(found.tooLarge)));
-  const gaps = {
+  const gaps: Gaps = {
     ...(await ctx.fileGaps(handle, stem(from))),
     unread: found.failed,
     unsearched: run.deps?.unsearched ?? [],
     lost: [],
     warmingMs: run.warmingMs,
   };
-  notes.push(...gapNotes(gaps, (p) => displayPath(base, p)));
-
   // No edit while other files still name the old path: the server may be blind to those files.
   // Writing would leave them broken, so stop.
   // The moved file's own lines (its exports, comments) do not count: they move with it.
@@ -492,6 +492,11 @@ async function planAndWrite(
   const elsewhere = mentions.lines.filter(
     (m) => m.path !== from && m.path !== to && old.test(m.text) && (!near || near.keep(m)),
   );
+  const missed = new Set(elsewhere.map((m) => relative(root, m.path)));
+  gaps.partly = (run.deps?.partly ?? []).filter((f) => missed.has(f.path));
+  if (gaps.partly.length > 0 && !dryRun)
+    return err(partlyRefusal("move", gaps.partly, stem(from), (p) => displayPath(base, p)));
+  notes.push(...gapNotes(gaps, (p) => displayPath(base, p)));
   if (!dryRun && noEdits && elsewhere.length > 0) {
     const files = new Set(elsewhere.map((m) => m.path)).size;
     const lines = formatMove({

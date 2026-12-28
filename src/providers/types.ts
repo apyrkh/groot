@@ -67,7 +67,6 @@ export interface DiagnosticsPullInput {
 
 /** What `EngineSetup.beforeOpen` gets. */
 export interface BeforeOpenInput {
-  request(method: string, params: unknown): Promise<unknown>;
   /**
    * Opens a document that is not on the disk with this text, or shows a file that is with another
    * text; again with a new text changes it. groot never opens the file itself.
@@ -90,7 +89,7 @@ export interface EngineSetup {
   pullDiagnostics?(input: DiagnosticsPullInput): Promise<LspDiagnostic[]>;
   /**
    * Prepares the server for a file, before the file is opened (each time it is synced, so do the
-   * work once): requests, and documents that the server needs beside it.
+   * work once): the documents that the server needs beside it.
    */
   beforeOpen?(path: string, io: BeforeOpenInput): Promise<void>;
   /**

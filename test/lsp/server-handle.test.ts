@@ -883,6 +883,37 @@ describe("engine hooks (start check, switch, file style)", () => {
     expect(lines[0]).toContain("guarded-engine could not start: fake server exited during start");
   });
 
+  test("after a switch the next engine prepares the open files before they are opened again", async () => {
+    const scenario: Scenario = {
+      notifications: [{ method: "fake/refuse", params: {}, ms: 300 }],
+    };
+    const beside = (name: string): Partial<EngineSetup> => ({
+      async beforeOpen(_path, io) {
+        io.show(join(env.root, `${name}.d.ts`), "fake", name);
+      },
+    });
+    const first = guarded(
+      {
+        ...beside("first"),
+        onNotification: (method) => (method === "fake/refuse" ? "removed" : undefined),
+      },
+      scenario,
+    );
+    env = makeEnv(scenario, { before: [first, guarded(beside("second"))] });
+    const h = await ServerHandle.start({
+      runtime: env.runtime,
+      logger: env.logger,
+      provider: env.provider,
+      root: env.root,
+      maxDocs: LOAD.maxDocs,
+    });
+    handles.push(h);
+    await h.open(env.file("a.fake"));
+    await waitFor(() => h.switches === 1 && h.status === "running", 5000, "switch");
+    const uris = ["second.d.ts", "a.fake"].map((n) => env.runtime.toFileUri(join(env.root, n)));
+    expect((await state(h)).openDocs).toEqual(uris);
+  });
+
   test("a notice with a reason later: the server switches to the next engine and reopens files", async () => {
     const scenario: Scenario = {
       diag: { mode: "push" },

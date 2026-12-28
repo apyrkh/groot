@@ -13,6 +13,8 @@ import { type FileOwner, fileOwners } from "./test-configs";
 const RUNTIME_TYPES = ["node", "bun"];
 /** Test runners with global names, for test files. */
 const RUNNER_TYPES = ["jest", "mocha", "jasmine", "vitest/globals"];
+/** The path of an import, a `require` or a mock (`vi.mock("x")`) that is not relative. */
+const MODULE_PATH = /\b(?:from|import|require|mock)\w*\s*\(?\s*["']([^"'\n.][^"'\n]*)["']/g;
 /** What an import path may leave out; `.js` stands for `.ts` too. */
 const ENDINGS = ["", ".ts", ".tsx", ".d.ts", ".js", ".jsx", "/index.ts", "/index.tsx", "/index.js"];
 
@@ -106,10 +108,10 @@ export function outsideFiles(
       const config = inferred.get(path);
       if (!config) return undefined;
       const [cfg] = await readConfigs([relative(root, config)]);
-      for (const { key, target } of cfg?.paths ?? []) {
+      const base = cfg?.baseUrl === undefined ? [] : [{ key: "*", target: `${cfg.baseUrl}/*` }];
+      for (const { key, target } of [...(cfg?.paths ?? []), ...base]) {
         const [start = "", end] = key.split("*");
-        // A relative path needs no config.
-        for (const [, name = ""] of text.matchAll(/["']([^"'\n.][^"'\n]*)["']/g)) {
+        for (const [, name = ""] of text.matchAll(MODULE_PATH)) {
           if (end === undefined ? name !== key : !name.startsWith(start) || !name.endsWith(end))
             continue;
           const rest = end === undefined ? "" : name.slice(start.length, name.length - end.length);
