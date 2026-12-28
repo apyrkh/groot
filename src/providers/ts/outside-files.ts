@@ -2,11 +2,17 @@
 // servers put them in one inferred project per root, which has no `types`: `bun:test` or a
 // global `expect` do not resolve there, and the names in their arguments are no references.
 
-import { dirname, join, relative } from "../../core/paths";
+import { dirname, isInside, join, relative } from "../../core/paths";
 import { parseJsonc } from "../config-files";
-import type { BeforeOpenInput, DiagnosticsPullInput, EngineContext, EngineSetup } from "../types";
+import type {
+  BeforeOpenInput,
+  DiagnosticsPullInput,
+  EngineContext,
+  EngineSetup,
+  OpenDocument,
+} from "../types";
 import { isTestPath } from "./language";
-import { configReader, resolveIn } from "./project-configs";
+import { configReader, packagesOf, type ProjectConfig, resolveIn } from "./project-configs";
 import { type FileOwner, fileOwners } from "./test-configs";
 import { couldNotLoad } from "./test-project";
 
@@ -94,6 +100,70 @@ export function outsideFiles(
     }
   };
 
+  /**
+   * True when a package.json above the file may name the module without the config: by `imports`,
+   * or as the package itself. That may be the build output, and a declaration map then makes the
+   * server show the source as the definition, so its answer proves nothing.
+   */
+  const inPackage = async (file: string, name: string): Promise<boolean> =>
+    (await packagesOf(runtime, root, relative(root, file))).some((p) =>
+      name.startsWith("#")
+        ? p.data.imports !== undefined
+        : p.name !== undefined && `${name}/`.startsWith(`${p.name}/`),
+    );
+
+  /**
+   * The files that an import path may mean by the `paths` and `baseUrl` of a config: those of the
+   * first target that exists, of the closest key. Empty when the config does not name the path.
+   */
+  const targetsOf = async (cfg: ProjectConfig, name: string): Promise<string[]> => {
+    const base = cfg.baseUrl === undefined ? [] : [{ key: "*", target: `${cfg.baseUrl}/*` }];
+    const matches = [...cfg.paths, ...base].flatMap(({ key, target }) => {
+      const [start = "", end] = key.split("*");
+      if (end === undefined) return name === key ? [{ rank: Infinity, target }] : [];
+      if (!name.startsWith(start) || !name.endsWith(end)) return [];
+      const rest = name.slice(start.length, name.length - end.length);
+      return [{ rank: start.length, target: target.replace("*", () => rest) }];
+    });
+    matches.sort((a, b) => (a.rank === b.rank ? 0 : b.rank - a.rank));
+    for (const { target } of matches) {
+      const to = join(root, target).replace(/\.[cm]?js$/, "");
+      const found = await Promise.all(ENDINGS.map((e) => runtime.exists(to + e)));
+      if (found.includes(true)) return ENDINGS.filter((_, i) => found[i]).map((e) => to + e);
+    }
+    return [];
+  };
+
+  /**
+   * True when the server finds one of `targets` for the import path at `offset`: a file that no
+   * `include` names is still in the project of a config when a file of that project imports it.
+   * Another file is not enough: it may be a `declare module`, or come from another config.
+   */
+  const resolved = async (
+    doc: OpenDocument,
+    text: string,
+    offset: number,
+    targets: readonly string[],
+  ): Promise<boolean> => {
+    const before = text.slice(0, offset).split(/\r\n|\r|\n/);
+    const position = { line: before.length - 1, character: (before.at(-1) ?? "").length };
+    const params = { textDocument: { uri: doc.uri }, position };
+    const answer = await doc.request("textDocument/definition", params);
+    // A target that cannot be read is no match.
+    const real = (path: string) => runtime.realpath(path).catch(() => undefined);
+    const wanted = await Promise.all(targets.map(real));
+    for (const at of [answer ?? []].flat() as { uri?: string; targetUri?: string }[]) {
+      const uri = at.targetUri ?? at.uri;
+      const path = uri?.startsWith("file:") ? await real(runtime.fromFileUri(uri)) : undefined;
+      if (path === undefined) continue;
+      if (wanted.includes(path)) return true;
+      // Only a folder: its package.json names the file.
+      const [folder] = wanted;
+      if (wanted.length === 1 && folder !== undefined && isInside(path, folder)) return true;
+    }
+    return false;
+  };
+
   return {
     beforeOpen(path, io) {
       let pending = done.get(path);
@@ -114,21 +184,24 @@ export function outsideFiles(
         return config && !projects.loaded(owner) ? couldNotLoad(config) : undefined;
       },
     }),
-    async partlyRead(path, text) {
+    async partlyRead(doc, text) {
+      const { path } = doc;
       const config = inferred.get(path);
       if (!config) return undefined;
       const [cfg] = await readConfigs([relative(root, config)]);
-      const base = cfg?.baseUrl === undefined ? [] : [{ key: "*", target: `${cfg.baseUrl}/*` }];
-      for (const { key, target } of [...(cfg?.paths ?? []), ...base]) {
-        const [start = "", end] = key.split("*");
-        for (const [, name = ""] of text.matchAll(MODULE_PATH)) {
-          if (end === undefined ? name !== key : !name.startsWith(start) || !name.endsWith(end))
-            continue;
-          const rest = end === undefined ? "" : name.slice(start.length, name.length - end.length);
-          const to = join(root, target.replace("*", rest)).replace(/\.[cm]?js$/, "");
-          const found = await Promise.all(ENDINGS.map((e) => runtime.exists(to + e)));
-          if (found.includes(true) && !(await installed(path, name))) return config;
-        }
+      if (!cfg) return undefined;
+      const places = new Map<string, number[]>();
+      for (const { 0: all, 1: name = "", index } of text.matchAll(MODULE_PATH))
+        // One character before the closing quote: inside the path.
+        places.set(name, [...(places.get(name) ?? []), index + all.length - 2]);
+      for (const [name, offsets] of places) {
+        const targets = await targetsOf(cfg, name);
+        if (targets.length === 0 || (await installed(path, name))) continue;
+        if (await inPackage(path, name)) return config;
+        // One place is enough: the others may be in a comment or a mock.
+        let found = false;
+        for (const at of offsets) found ||= await resolved(doc, text, at, targets);
+        if (!found) return config;
       }
       return undefined;
     },

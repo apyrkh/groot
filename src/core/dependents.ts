@@ -508,7 +508,7 @@ export async function openDependents(
   const allLoaded = lost.length === 0 && todo.every((c) => loaded.has(c.key));
   const partly: (UnsearchedFile & { config: string })[] = [];
   for (const { path, mentions } of [...keep, ...chosen.filter((p) => solo(p.rel))]) {
-    const config = await handle.partlyRead(join(root, path));
+    const config = await handle.partlyRead(join(root, path), signal);
     if (config) partly.push({ path, mentions, config: relative(root, config) });
   }
   const base = { capped, walkCapped, unsearched, tooMany, partly, allLoaded };

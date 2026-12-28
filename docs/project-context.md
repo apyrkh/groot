@@ -1,6 +1,6 @@
 # groot — Project Context
 
-> **Status:** 0.14.0 is published (2026-12-27). D12 items 1-7 are built (2026-12-28) as 0.15.0, which is not published yet: the owner publishes it. Then item 8.
+> **Status:** 0.15.0 is published (2026-12-28), and D12 items 1-7 are done. Item 8 (`rescan`) waits for at least 3 working days of real use.
 > This file is the single source of project context for humans and agents: the vision, the locked decisions, the current build order and the roadmap. Finished plans and spike results are in [history](history/README.md), release notes in [CHANGELOG.md](../CHANGELOG.md).
 > **Current build order: D12.** Part B is the roadmap after it: a proposed order, nothing in it is locked.
 > A name such as A5, C8, D9 or S16 that is not in this file is a section in [history](history/README.md).
@@ -114,8 +114,8 @@ The evidence and the steps built as D10 are in [history/v0.8.md](history/v0.8.md
 
 Feedback from agents that use groot: it saves few tokens, but it helps them to know the code. So the next steps are about mistakes, not tokens. Each step that changes groot still gets its own proposal and "go".
 
-1. Publish 0.15.0.
-2. Use it in real work and count mistakes: missed uses, broken callers, tests not updated. This goes together with `rescan` (D12 item 8).
+1. Done (2026-12-28): 0.15.0 is published.
+2. Use it in real work and count mistakes: missed uses, broken callers, tests not updated. This goes together with `rescan` (D12 item 8), after at least 3 working days of real use.
 3. Try a reminder hook: it suggests `groot refs` before an agent changes or deletes a function.
 4. Try the command for tests: which tests reach a function, and by which path. Needs a spike first.
 

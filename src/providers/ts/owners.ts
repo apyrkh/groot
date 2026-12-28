@@ -1,5 +1,6 @@
+import { basename } from "../../core/paths";
 import type { Runtime } from "../../runtime";
-import { caseInsensitivePlatform, configGlob } from "../config-files";
+import { caseInsensitivePlatform, configGlob, entryParts, globRegex } from "../config-files";
 import type { BuildFile, ScanView } from "../types";
 import {
   configFiles,
@@ -24,35 +25,70 @@ interface Config {
   refs: string[];
 }
 
+/** Folders that no wildcard of an `include` enters. */
+const NO_PACKAGES = "(?!(?:node_modules|bower_components|jspm_packages)(?:/|$))";
+/** `*` in an `include`: any characters, but not the end of a `.min.js` name. */
+const STAR = "(?:[^./]|\\.(?!min\\.js$))*";
+
+/**
+ * Compiles one `include` entry into a test of root-relative file paths, by the rule of the compiler:
+ * - a wildcard at the start of a name (`*`, `?`, `**`) does not match a dot: `.storybook` must be
+ *   written, or start with one (`.*`);
+ * - a last name with no dot and no wildcard is a folder with all its files; any other names files
+ *   only, so `.storybook` alone holds nothing;
+ * - an entry that ends in `**` holds nothing.
+ * `root` is the absolute path of the root. Undefined when the entry cannot be read (see `entryParts`).
+ */
+export function includeGlob(
+  root: string,
+  base: string,
+  entry: string,
+  ignoreCase = false,
+): RegExp | undefined {
+  const parts = entryParts(base, entry);
+  if (!parts) return undefined;
+  // `.` in the root itself: the name of the root decides.
+  const last = parts.at(-1) ?? basename(root);
+  if (last === "**") return /(?!)/;
+  if (!/[.*?]/.test(last)) parts.push("**", "*");
+  const re = parts.map((part, i) => {
+    if (part === "**") return `(?:${NO_PACKAGES}[^./][^/]*/)*`;
+    const start = part.startsWith("*") ? `[^./]${STAR}` : part.startsWith("?") ? "[^./]" : "";
+    const name = start + globRegex(start === "" ? part : part.slice(1), STAR);
+    return (/[*?]/.test(part) ? NO_PACKAGES : "") + name + (i === parts.length - 1 ? "" : "/");
+  });
+  return new RegExp(`^${re.join("")}$`, ignoreCase ? "i" : "");
+}
+
 /**
  * Ownership rules of one config, for clear cases only: every unclear case (an unreadable config or
  * one it extends, an entry that cannot be read) counts as owning the file, so a wrong guess never
  * isolates a whole package.
  */
-function compile(cfg: ProjectConfig, ignoreCase: boolean): Config {
+function compile(root: string, cfg: ProjectConfig, ignoreCase: boolean): Config {
   const { dir, refs, unclear } = cfg;
   const fold = (p: string) => (ignoreCase ? p.toLowerCase() : p);
   const files =
     cfg.files &&
     new Set(cfg.files.entries.map((f) => fold(resolveIn(cfg.files?.base ?? dir, f) ?? "")));
-  // In an `include`, a last part with a wildcard names files only (`src/*`: not `src/a/x.ts`).
-  const include = cfg.include?.entries.map((e) =>
-    configGlob(cfg.include?.base ?? dir, e, { wildcardLeafIsFile: true, ignoreCase }),
-  );
-  // An entry that cannot be read makes the whole include unclear: it then owns every file.
-  const known = include?.every((g) => g !== undefined) ? (include as RegExp[]) : undefined;
+  // The default `include`. It also stands for one that cannot be read: a file that it leaves out
+  // (a dot folder) is then opened itself, which is right in both cases.
+  const all = includeGlob(root, dir, "**/*", ignoreCase) as RegExp;
+  const include = cfg.include?.entries.map(
+    (e) => includeGlob(root, cfg.include?.base ?? dir, e, ignoreCase) ?? all,
+  ) ?? [all];
   // Without `exclude`, TypeScript leaves out what the compiler writes.
   const { base, entries } = cfg.exclude ?? { base: "", entries: cfg.outputs };
   const exclude = entries
-    .map((e) => configGlob(base, e, { ignoreCase }))
+    .map((e) => configGlob(base, e, ignoreCase))
     .filter((g): g is RegExp => g !== undefined);
   const noJs = !cfg.path.endsWith("jsconfig.json") && !unclear && !cfg.allowJs && !cfg.checkJs;
 
   const owns = (rel: string): boolean => {
     if (files?.has(fold(rel))) return true;
     // A file list with nothing that adds files: a solution config (`files: []`) owns none.
-    if (files !== undefined && include === undefined && !unclear) return false;
-    if (known && !known.some((g) => g.test(rel))) return false;
+    if (files !== undefined && cfg.include === undefined && !unclear) return false;
+    if (!include.some((g) => g.test(rel))) return false;
     if (exclude.some((g) => g.test(rel))) return false;
     if (noJs && JS_FILE.test(rel)) return false;
     return true;
@@ -91,7 +127,7 @@ export async function unownedTsFiles(
   while (level.length > 0) {
     const next = new Set<string>();
     for (const cfg of await readConfigs(level)) {
-      configs.set(cfg.path, compile(cfg, ignoreCase));
+      configs.set(cfg.path, compile(root, cfg, ignoreCase));
       for (const r of cfg.refs) next.add(r);
     }
     level = [...next].filter((p) => !configs.has(p));
@@ -147,7 +183,7 @@ export async function configOwns(
     seen.add(path);
     const [read] = await readConfigs([path]);
     if (!read) continue;
-    const cfg = compile(read, ignoreCase);
+    const cfg = compile(root, read, ignoreCase);
     if (!holds(cfg.dir, relPath)) continue;
     if (cfg.owns(relPath)) return true;
     todo.push(...cfg.refs);

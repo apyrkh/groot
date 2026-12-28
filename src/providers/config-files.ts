@@ -52,40 +52,22 @@ export function parseJsonc(raw: string): unknown {
 export const stringList = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((s): s is string => typeof s === "string") : [];
 
-const segment = (part: string) =>
-  part
-    .split("")
-    .map((ch) =>
-      ch === "*" ? "[^/]*" : ch === "?" ? "[^/]" : ch.replace(/[.+^${}()|[\]\\]/g, "\\$&"),
-    )
-    .join("");
-
-export interface GlobOptions {
-  /**
-   * A last part with a wildcard names files only (a tsconfig `include`: `src/*` holds the files
-   * of `src`, not those of its sub-folders). Default: it may name a folder too.
-   */
-  wildcardLeafIsFile?: boolean;
-  /** Match without case, as the servers do on a case-insensitive file system. */
-  ignoreCase?: boolean;
-}
+/** One name of a glob as a regex, with `star` for `*`. */
+export const globRegex = (part: string, star = "[^/]*") =>
+  part.replace(/[.*+?^${}()|[\]\\]/g, (ch) =>
+    ch === "*" ? star : ch === "?" ? "[^/]" : `\\${ch}`,
+  );
 
 /** True on the platforms whose default file system ignores case (macOS, Windows). */
 export const caseInsensitivePlatform = (platform: string) =>
   platform === "darwin" || platform === "win32";
 
 /**
- * Compiles one `include` / `exclude` entry of a config in the folder `base` (relative to the
- * root, "" is the root) into a test of root-relative paths. The entry may be a path or a glob
- * (`*` and `?` within one folder name, `**` for any folders). It matches a path when it names
- * the path or a folder above it (see `wildcardLeafIsFile`). Undefined when the entry cannot be
- * read: empty, absolute, or above the root.
+ * The folder and file names of one `include` / `exclude` entry of a config in the folder `base`
+ * (relative to the root, "" is the root), from the root. Undefined when the entry cannot be read:
+ * empty, absolute, or above the root.
  */
-export function configGlob(
-  base: string,
-  entry: string,
-  opts: GlobOptions = {},
-): RegExp | undefined {
+export function entryParts(base: string, entry: string): string[] | undefined {
   const raw = entry.replace(/\\/g, "/").trim();
   if (raw === "" || raw.startsWith("/") || /^[a-z]:/i.test(raw)) return undefined;
   const parts: string[] = base === "" ? [] : base.split("/");
@@ -98,16 +80,27 @@ export function configGlob(
     }
     parts.push(part);
   }
-  const flags = opts.ignoreCase ? "i" : "";
+  return parts;
+}
+
+/**
+ * Compiles one `exclude` entry (see `entryParts`) into a test of root-relative paths. The entry may
+ * be a path or a glob (`*` and `?` within one folder name, `**` for any folders). It matches a path
+ * when it names the path or a folder above it. `ignoreCase`: match without case, as the servers do
+ * on a case-insensitive file system.
+ */
+export function configGlob(base: string, entry: string, ignoreCase = false): RegExp | undefined {
+  const parts = entryParts(base, entry);
+  if (!parts) return undefined;
+  const flags = ignoreCase ? "i" : "";
   if (parts.length === 0) return new RegExp("^", flags);
   let re = "^";
   parts.forEach((part, i) => {
     const last = i === parts.length - 1;
     if (part === "**") re += last ? ".*" : "(?:[^/]+/)*";
-    else re += segment(part) + (last ? "" : "/");
+    else re += globRegex(part) + (last ? "" : "/");
   });
-  const leafIsFile = opts.wildcardLeafIsFile && /[*?]/.test(parts[parts.length - 1] as string);
-  return new RegExp(`${re}${leafIsFile ? "" : "(?:/.*)?"}$`, flags);
+  return new RegExp(`${re}(?:/.*)?$`, flags);
 }
 
 /** Reads `a.b.c` from a nested settings object (a `workspace/configuration` answer). */

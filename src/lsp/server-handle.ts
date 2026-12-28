@@ -2,7 +2,7 @@ import type { Logger } from "../logger";
 import type { Engine, EngineContext, EngineSetup, LanguageProvider } from "../providers/types";
 import type { Runtime } from "../runtime";
 import type { ServerCaps } from "./caps";
-import { CancelledError, RequestTimeoutError } from "./client";
+import { CancelledError, LspError, RequestTimeoutError } from "./client";
 import { DIAGNOSTICS_CAP_MS, DIAGNOSTICS_QUIET_MS, type DiagnosticsResult } from "./diagnostics";
 import { DocumentStore, type SyncedDoc } from "./document-store";
 import { type Clock, type ReadinessResult, type ReadinessTracker, systemClock } from "./readiness";
@@ -260,9 +260,17 @@ export class ServerHandle {
   }
 
   /** See `EngineSetup.partlyRead`; asked with the text that the server has. */
-  async partlyRead(path: string): Promise<string | undefined> {
+  async partlyRead(path: string, signal?: AbortSignal): Promise<string | undefined> {
     const doc = this.docs.peek(path);
-    return doc && (await this.sup.setup?.partlyRead?.(path, doc.text));
+    if (!doc) return undefined;
+    const request = (method: string, params: unknown) =>
+      this.request(method, params, signal).catch((e: unknown) => {
+        // An error answer is no answer: the import then counts as not found.
+        if (e instanceof LspError) return null;
+        throw e;
+      });
+    const uri = this.runtime.toFileUri(path);
+    return this.sup.setup?.partlyRead?.({ request, path, uri }, doc.text);
   }
 
   openPaths(): string[] {
