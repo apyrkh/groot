@@ -202,8 +202,8 @@ When refs remain, a line SHALL say `+K more → --offset <next>`. When auto turn
 - **WHEN** `snippets` is `true` on a page of 30 refs
 - **THEN** every reference has its source line
 
-#### Scenario: Schema shows auto
-- **WHEN** `groot --help` is read (no tool schema shows `snippets` any more)
+#### Scenario: Help shows auto
+- **WHEN** `groot --help` is read
 - **THEN** the `refs` line shows `--snippets` and `--no-snippets`, and neither is the default
 
 #### Scenario: Enclosing names in the compact form
@@ -350,7 +350,7 @@ When `refs`, `brief`, `impl`, or a `rename` or `mv` that is not refused, may mis
 
 #### Scenario: Complete answer
 - **WHEN** every project that uses the name is loaded and every file was read
-- **THEN** the text is the one of 0.14.0, with no note
+- **THEN** the answer has no note
 
 ### Requirement: Texts of the notes
 The notes SHALL be:

@@ -10,7 +10,7 @@ groot SHALL have one instructions block, with one source in the code: a header, 
 
 There SHALL be one form of the block and no other guide text: no MCP form, no server instructions, no prompt, no resource and no skill file.
 
-#### Scenario: Same lines in both forms
+#### Scenario: No MCP form
 - **WHEN** `groot instructions --mcp` runs
 - **THEN** it is the error `groot: unknown flag "--mcp"; run groot --help` with exit code 1: there is one form, and `groot instructions` prints it
 

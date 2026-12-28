@@ -176,7 +176,7 @@ The ts-ls and vtsls engines SHALL set `workspaceSymbolPerProject`, because tsser
 - **THEN** the match is named `lookupToken`
 
 ### Requirement: Diagnostics on a TS 6 workspace
-When tsgo serves a root whose workspace TypeScript is below 7 (or the root has none), `check`, and any tool whose answer holds diagnostics, SHALL NOT use tsgo. It SHALL use a separate `typescript-language-server` server for that root with the TypeScript chosen by the TypeScript resolution rule. That server SHALL start at the first such call of a command and open only the files those calls need. When the engine that serves the root is not tsgo, or the workspace TypeScript is 7 or later, the serving server SHALL answer diagnostics as today and no second server SHALL start.
+When tsgo serves a root whose workspace TypeScript is below 7 (or the root has none), `check`, and any tool whose answer holds diagnostics, SHALL NOT use tsgo. It SHALL use a separate `typescript-language-server` server for that root with the TypeScript chosen by the TypeScript resolution rule. That server SHALL start at the first such call of a command and open only the files those calls need. When the engine that serves the root is not tsgo, or the workspace TypeScript is 7 or later, the serving server SHALL answer diagnostics itself and no second server SHALL start.
 
 #### Scenario: Error only TS 7 reports
 - **WHEN** a file of a TS 6 workspace has code that TS 7 reports as an error and TS 6 does not, and the agent calls `check` on it

@@ -4,64 +4,62 @@ Release notes, newest first. Notes before 0.7.0 are in the version files in [doc
 
 ## 0.15.0
 
-Trust: fixes from three reviews of 0.14.0 (D12). Not published yet; this section grows with each item.
+Answers you can trust: `rename` and `mv` never leave a half-written tree, and an answer that may miss something says so.
+Also new: every form of test is found, `groot refs <name> --tests` lists the tests that use a name, and writes are faster.
 
-Changed in `rename` and `mv` (D12 item 2):
-- One write at a time in a workspace root: a second `rename` or `mv` waits up to 30 s for the first. The lock is a file in the git folder, so git never shows it.
-- SIGINT, SIGTERM or SIGHUP before the write: nothing is written. During the write: all files are written, and the answer says so. The exit code is 130, 143 or 129. After SIGKILL, the next `rename` or `mv` removes the temp files and says that the tree may be mixed.
-- A rename to a name that is in use is refused when a place would change its meaning (`limit` → `max` where a parameter `max` exists). The error names the places.
-- A write is refused when a source file or folder cannot be read; the error names it.
-- Files up to 8 MB are searched for the name (before: 1 MB). A larger one counts as a possible use, so its project is loaded.
-- `mv` lists the relative paths in strings that it does not update, such as `vi.mock("./math")`, also in the moved file.
-- `rename` with 16,000 uses in one file takes about 3 s, not 36 s.
+Safer `rename` and `mv`:
+- One write at a time in a workspace: a second `rename` or `mv` waits up to 30 s for the first.
+- Ctrl-C, SIGTERM or a closed terminal before the write: nothing is written. During the write: all files are written, and the answer says so. After SIGKILL, the next `rename` or `mv` removes the temp files and says that the tree may be mixed.
+- A rename to a name that is already in use is refused when a place would change its meaning (`limit` → `max` where a parameter `max` exists). The error names the places.
+- A write is refused when a source file or folder cannot be read. The error names it.
+- `mv` is refused when another process changes an importer while the edit is computed. Before, the new path could land at a wrong place in that file.
+- Files up to 8 MB are searched for the name (before: 1 MB). A larger file counts as a possible use.
+- `mv` updates imports by package name, by a `paths` key and by folder (`../ui` for `ui/index.ts`), also in other packages. Before, it could leave them.
+- `mv` lists what it does not update: relative paths in strings, such as `vi.mock("./math")`, and the lines of `package.json` and tsconfig files that name the moved file.
 
-Changed in every command with a name:
+Honest answers:
+- `refs`, `brief` and `impl` find uses under another name in other packages: default exports, `export { a as b }`, an import that is exported again, `module.exports =`. `impl` also follows types in between (`class C implements Sub`, where `Sub extends Shape`).
+- `refs`, `brief`, `impl`, `rename` and `mv` end with the same notes when something may be missing: projects not searched, the limit of 50,000 files, files that could not be read, a failed request, a server that is still loading. No note means that groot knows of nothing missing.
 - Two symbols of one name in one file (two local `setup` functions, a static and an instance method) are listed. Before, groot took the first.
-- A type and a value of one name (`const User` + `type User`) are one match. `refs`, `brief`, `hover` and `impl` now answer for both, each with its place. Before, they answered for the first only.
-
-Changed in how one file is read (D12 item 3, first part):
-- `outline` takes the start and end of an export statement from the language server. A regex literal or JSX text with a quote no longer hides the exports below it, and text in JSX is no export.
-- `outline` also marks: `export` on a line of its own, two statements on one line, a decorator before `export` on the same line, every name of `export const a = 1,` / `b = 2`, the names of a list with a comment in it, and an alias in quotes (`a as "b-c"`).
-- `export = x`, `export import a = b` and `export as namespace X` are export entries.
+- A type and a value of one name (`const User` and `type User`) are one match, and `refs`, `brief`, `hover` and `impl` answer for both, each with its place.
+- A repo that mixes TypeScript 6 and 7 configs works. Before, commands failed with "run the command again".
+- Source in a folder named `build`, `dist` or `coverage` is searched and edited when git keeps it and a project config includes it. Build output stays out. A note counts other files there that hold the name.
+- Without git, the root is the workspace (`workspaces` or `pnpm-workspace.yaml`) that holds the package. Without one, a note says when the folder is only a part of a project.
+- UTF-16 files are read, and `grep` names files that it could not read.
+- `outline` finds every export: after a regex or JSX text with a quote, with `export` on its own line, two statements on one line, a decorator on the same line, lists with comments, `export =`. When it cannot tell, it says so, and not `no exports`.
 - An export inside `declare module "x" { … }` or a namespace is no longer listed as an export of the file.
-- When the language server gives no ranges for an export, `outline` ends with a note that names the lines, and `--exports` says `exports not read`, not `no exports`.
-- `def --no-body` and the `function` label read regex literals: `parse(re = /[(]/)` no longer prints the body.
-- `outline` and `hover` leave out the members of a type literal in the head of an interface (`extends Base<{ a: T }>`).
-- `impl` of a method finds the object literal around it with the server's ranges, so a regex literal or JSX text above no longer changes the answer.
+- `def --no-body` no longer prints the body after a regex such as `re = /[(]/`. `outline` and `hover` leave out the members of a type literal in the head of an interface. `impl` of a method is right below a regex or JSX text.
 
-Changed in what is searched (D12 item 3, second part):
-- `refs`, `brief` and `impl` find uses under another name in packages that are not loaded: default exports, `export { a as b }`, an import that is exported again, `module.exports =`. `impl` also follows types in between (`class C implements Sub`, where `Sub extends Shape`).
-- `mv` updates imports by package name, by a `paths` key and by folder (`../ui` for `ui/index.ts`) in packages that are not loaded. Before, it left them. It lists the lines of `package.json` and tsconfig files that name the moved file; it does not edit them.
-- `refs`, `brief`, `impl`, `rename` and `mv` print the same notes when something may be missing: projects not searched, the 50,000-file limit, files that could not be read, a failed request, a server that is still loading. No note means that nothing is known to be missing.
-- A repo that mixes TypeScript 6 and 7 configs works: the command repeats itself on the other engine. Before, it failed with "run the command again".
-- Source in a folder named `build`, `dist` or `coverage` is searched and edited when git keeps it and a project config includes it. Output (`outDir`) stays out. Other files there are not searched; a note counts those that hold the name.
-- Without git, the root is the folder with `workspaces` or `pnpm-workspace.yaml` that holds the package. Without one, a note says when the folder is only a part of a project.
-- UTF-16 files are read. `grep` names files that it could not read.
-- While `typescript-language-server` is still loading, a name lookup lists its match (exit 2) or says `no symbol named "x" yet`.
-
-Changed for tests (D12 item 4):
-- `outline`, `at` and `grep` know every test call and hook, whatever its callback: wrapped (`test("x", wrap(() => {}))`), named (`test("x", check)`, `beforeEach(reset)`) or missing (`it.todo("x")`). Also `xit`, `fit`, `xtest`, `xdescribe`, `fdescribe`, `test.failing`, `test.beforeEach(…)` and Mocha's `before` and `after`. Before, these tests were missing with no note.
-- The range of a test is the whole call, also when the title or the callback is on a line of its own.
-- Tests inside `rows.forEach(…)` in a `describe` are listed.
-- A call without a title (`test(() => {})`) is no test entry, and neither is a call of a helper or a parameter with a runner's name (`const context = (id) => …`), unless it has a literal title and a function written in the call.
+Tests:
 - New: `groot refs <name> --tests` lists the tests that use a name directly, each with its title and range. Uses in helpers and files that only import the name are named apart.
-- `groot at` for a line outside every symbol prints that line, with exit code 0. A missing line or file is still an error.
+- `outline`, `at` and `grep` know every test and hook, whatever its callback: wrapped (`test("x", wrap(() => {}))`), named (`test("x", check)`) or missing (`it.todo("x")`), also `xit`, `fit`, `xtest`, `xdescribe`, `fdescribe`, `test.failing`, `test.beforeEach(…)`, `before`, `after`, and tests inside `rows.forEach(…)`. Before, these were missing with no note.
+- The range of a test is the whole call, also when its title is on a line of its own.
+- A call without a title, or of your own helper with a runner's name (`const context = (id) => …`), is not listed as a test.
 
-Changed in speed and life of a server (D12 item 5):
-- `rename` and `mv` end after the write, and do not check all open files each time they open one. With 300 files to change they take about 0.4 s, not 2.5 s.
-- `check` in a project over 5,000 files takes about 0.2 s, not 0.4 s: it no longer scans the project for late edits, and checks each file once.
-- `mv` stops with nothing written when another process changes an importer while the edit is computed. Before, the new path could land at a wrong place in that file.
-- When a server fails, each later name of the same command gets the same error. The line `groot tries a new start in 10 s` is gone: it never did.
-- When an extra server is late twice, the note says `this command does not ask it again`.
-- `refs`, `def` and `brief` stop with `changed while the command ran` when another process moves the asked line meanwhile. Before, they could answer for another symbol.
-- The errors of a request that takes over 40 s, and of a `mv` with no import edits, no longer say to run the same command again.
+Faster:
+- `rename` and `mv` with 300 files to change take about 0.4 s, not 2.5 s.
+- `rename` of a name with 16,000 uses in one file takes a few seconds, not more than 30 s.
+- `check` in a project over 5,000 files takes about 0.2 s, not 0.4 s.
+
+Changed texts and options:
+- `groot at` for a line outside every symbol prints `top level, outside every symbol` and the line, with exit code 0 (before: an error, exit code 1). A missing line or file is still an error.
+- `refs`, `def` and `brief` stop with `changed while the command ran` when another process moves the asked line. Before, they could answer for another symbol.
+- While `typescript-language-server` is still loading, a name lookup lists its match (exit code 2) or says `no symbol named "x" yet`.
+- When the language server fails, each later name of the same command gets the same error. The line `groot tries a new start in 10 s` is gone: groot never did.
+- The note of an extra server that is late twice says `this command does not ask it again`.
+- The errors of a request over 40 s, and of a `mv` with no import edits, no longer say to run the same command again.
+
+Removed:
 - `GROOT_MAX_SERVERS` and `GROOT_MEMORY_MB` are no longer read. They had no effect on a command.
 
 How to move (**breaking**):
-- A `rename` that worked may now be refused, or print a list with exit code 2. Follow the error: use another name, or run a listed command. `--dry-run` still shows the edits.
-- Exit codes 129, 130 and 143 are new, for `rename` and `mv` stopped by a signal.
-- A script that takes exit code 1 of `groot at` as "top level" reads the text `top level, outside every symbol` now.
-- A script that reads the outline of `.d.ts` files with `declare module` sees fewer entries.
+- A `rename` or `mv` that worked may now be refused (exit code 1). Follow the error: use another name, fix the file it names, or make the edit by hand. `--dry-run` still shows the edits.
+- A name that worked may now print a list (exit code 2), when one file has two symbols of that name. Run one of the listed commands.
+- `rename` and `mv` stopped by a signal exit with 129 (SIGHUP), 130 (SIGINT) or 143 (SIGTERM).
+- `groot at` outside every symbol exits with 0. A script that used exit code 1 for this reads the text now.
+- Remove `GROOT_MAX_SERVERS` and `GROOT_MEMORY_MB` from your settings.
+- The instructions block changed. Replace the copy in your `AGENTS.md` or `CLAUDE.md` with the output of `groot instructions`.
+- `outline` of `.d.ts` files with `declare module` has fewer entries.
 
 ## 0.14.0
 

@@ -135,7 +135,7 @@ When the workspace root is a linked git worktree (its `.git` is a file that name
 
 #### Scenario: Plain checkout
 - **WHEN** the same query runs in the main checkout
-- **THEN** the answer is the same one line as before this change
+- **THEN** the answer is the same one line
 
 ### Requirement: Member and top-level data
 Each match in the search data SHALL say whether it is a member (its symbol kind is method, property, field or enum member) and whether it is top level (not a member and without a container). The text of the answer SHALL not change.

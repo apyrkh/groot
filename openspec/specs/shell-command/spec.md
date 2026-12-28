@@ -89,8 +89,8 @@ stdout SHALL carry the answer only. An error SHALL go to stderr, as every line o
 - **THEN** the answer names the files as `greet.ts` and `../app.ts`
 
 #### Scenario: Rename with more importing packages than one run loads
-- **WHEN** 14 packages import a function of `pkg-00`, the root has no tsconfig, and `groot rename makeThing makeStuff packages/pkg-00/src/index.ts:1` runs
-- **THEN** stderr is one line that starts `groot: rename not started, nothing written:`, names the 2 files left out and `--dry-run`, and names neither a repeat nor an MCP tool; the exit code is 1, and no file changed
+- **WHEN** 106 packages import a function of `pkg-000`, the root has no tsconfig, and `groot rename makeThing makeStuff packages/pkg-000/src/index.ts:1` runs
+- **THEN** stderr is one line that starts `groot: rename not started, nothing written:`, gives the count of the files left out, names up to 5 of them and `--dry-run`, and does not say to repeat the command; the exit code is 1, and no file changed
 
 #### Scenario: Several targets, one failed
 - **WHEN** `groot at src/store.ts:19 nope.ts:1 src/store.ts:1 --no-body` runs and line 1 is an import
@@ -105,7 +105,7 @@ stdout SHALL carry the answer only. An error SHALL go to stderr, as every line o
 - **THEN** stdout lists the error, stderr is one line `groot: src/nope.ts — file not found`, and the exit code is 1
 
 ### Requirement: Flags
-Every argument that starts with `-` and is longer than one character SHALL be read as a flag, except after `--`: every later argument SHALL be positional (a `grep` pattern may start with `-`). Known flags: `-h`, `--help`, `--version`, `--no-body`, `--body`, `--type`, `--dry-run`, `--snippets`, `--no-snippets`, `--declaration`, `--exports`, `--depth N`, `--limit N`, `--offset N`, `--severity <error|warning|all>`, and for `grep` only `-F`/`--fixed`, `-i`/`--ignore-case`, `-w`/`--word`, `-n`/`--line-number` (accepted, no effect: lines are always numbered), `--tests`, `--files` (a value also as `--flag=value`). A short flag of `grep` given to another command SHALL be `unknown flag "<flag>"`, as typed. `--offset` takes an integer of 0 or more (0 is the first page, as no offset); the other integer flags take a positive one. A value outside the range a command allows (`--depth`, `--limit`) SHALL be an error that names the flag as typed and the range, for example `--depth: must be from 1 to 6`. A flag that the command does not take, an unknown flag, a missing or invalid value, `--snippets` together with `--no-snippets`, or `--exports` together with `--depth` SHALL be an error (exit 1), so a typo never turns a dry run into a write.
+Every argument that starts with `-` and is longer than one character SHALL be read as a flag, except after `--`: every later argument SHALL be positional (a `grep` pattern may start with `-`). Known flags: `-h`, `--help`, `--version`, `--no-body`, `--body`, `--type`, `--dry-run`, `--snippets`, `--no-snippets`, `--declaration`, `--exports`, `--depth N`, `--limit N`, `--offset N`, `--severity <error|warning|all>`, and for `grep` only `-F`/`--fixed`, `-i`/`--ignore-case`, `-w`/`--word`, `-n`/`--line-number` (accepted, no effect: lines are always numbered), `--files`; `--tests` for `grep` and `refs` (a value also as `--flag=value`). A short flag of `grep` given to another command SHALL be `unknown flag "<flag>"`, as typed. `--offset` takes an integer of 0 or more (0 is the first page, as no offset); the other integer flags take a positive one. A value outside the range a command allows (`--depth`, `--limit`) SHALL be an error that names the flag as typed and the range, for example `--depth: must be from 1 to 6`. A flag that the command does not take, an unknown flag, a missing or invalid value, `--snippets` together with `--no-snippets`, or `--exports` together with `--depth` SHALL be an error (exit 1), so a typo never turns a dry run into a write.
 
 #### Scenario: Short flag is not a name
 - **WHEN** `groot refs -n mergePath` runs
@@ -226,7 +226,7 @@ groot SHALL never choose among several matches, for any command (`refs`, `def`, 
 - **THEN** the printed block is within the token budget of agent-guide ("Block budget")
 
 ### Requirement: Installation
-The package SHALL be `@apyrkh/groot`. A global install (`npm i -g @apyrkh/groot` or `bun add -g @apyrkh/groot`) SHALL put `groot` on PATH, and no other command. `npx -y @apyrkh/groot <command>` and `bunx @apyrkh/groot <command>` SHALL run a command with no install. The README SHALL show the global install, the `npx` and `bunx` forms with their measured cost per call, and the instructions block.
+The package SHALL be `@apyrkh/groot`. A global install (`npm i -g @apyrkh/groot` or `bun add -g @apyrkh/groot`) SHALL put `groot` on PATH, and no other command. `npx -y @apyrkh/groot <command>` and `bunx @apyrkh/groot <command>` SHALL run a command with no install. The README SHALL show the global install, the `npx` and `bunx` forms, and the instructions block.
 
 #### Scenario: Packed bins
 - **WHEN** the package is packed and installed globally into an empty prefix
@@ -371,7 +371,7 @@ The shell command serves one call and exits, so it SHALL load per call up to 100
 
 #### Scenario: No repeat advice in a one-shot process
 - **WHEN** the tests run
-- **THEN** a test renders every note and refusal in the one-shot form and fails when one holds `repeat` or `retry`
+- **THEN** a test renders the notes and refusals and fails when one holds `repeat` or `retry`
 
 ### Requirement: Text search
 `groot grep <pattern> [path …]` SHALL search the text of files inside groot, with no external search tool.
@@ -481,7 +481,7 @@ A command that takes a `<name>` SHALL take an optional `<place>` after it: `<fil
 - **WHEN** `groot check src/a.ts --severity error` runs on a file with one error and two warnings
 - **THEN** only the error is listed
 
-#### Scenario: Too many files
+#### Scenario: More than 20 files
 - **WHEN** `groot check` gets 21 files
 - **THEN** all 21 files are checked; there is no usage error
 
@@ -508,9 +508,9 @@ Every hint, note and error that groot prints SHALL use the words of the command 
 - **WHEN** the tests run
 - **THEN** a test scans every golden file and every formatter and note source and fails on `lsp_`, `symbol_brief`, `dryRun`, `offset=`, `limit=`, `depth=`, `snippets=` or `retry` in printed text
 
-#### Scenario: The same note in both transports
+#### Scenario: No repeat clause
 - **WHEN** a symbol search in the shell leaves projects unloaded
-- **THEN** the note is `(searched <n> of <m> projects; use a longer query, or rg for the rest)`, with no `repeat the command` clause: there is one transport and one text
+- **THEN** the note is `(searched <n> of <m> projects; use a longer query, or rg for the rest)`, with no `repeat the command` clause
 
 ### Requirement: Status command
 `groot status` SHALL print which language servers groot finds for the workspace root of the call and where each comes from (see server-status "Found language servers" and "One-shot header"). It SHALL take no argument and no flag, SHALL start no language server, and SHALL exit 0. `groot --help` SHALL list it with its own line; the instructions block SHALL NOT.
@@ -523,7 +523,7 @@ Every hint, note and error that groot prints SHALL use the words of the command 
 - **WHEN** `groot status src` runs
 - **THEN** the result is a usage error with exit code 1, and no server process was started
 
-#### Scenario: Same text over MCP
+#### Scenario: The one way to see it
 - **WHEN** the package is installed
 - **THEN** it has no MCP server and no `groot_status` tool; `groot status` is the one way to see the found block
 

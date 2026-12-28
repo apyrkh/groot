@@ -16,7 +16,7 @@ Each benchmark task SHALL hold one or more named flows. Every task SHALL have a 
 For each flow the benchmark SHALL report `requests`, the number of steps, and `turns`, the highest turn number. A step SHALL start a new turn only when its input depends on an earlier output (a position or file list from `rg`, a total from a page header, a file that an Edit must have read first). Steps that do not depend on each other SHALL share a turn. Every page of a paged answer SHALL count as a request. The benchmark SHALL print requests and turns per side for every task, and totals per side for the C7 task set (tasks 1-26) and for all tasks.
 
 #### Scenario: Paged references
-- **WHEN** a references answer says `(showing 1-30)` of 69 refs
+- **WHEN** a references answer says `(showing 1-100)` of 269 refs
 - **THEN** the groot flow has 3 requests in 2 turns: the first page, then the other two pages together
 
 #### Scenario: Rename baseline
@@ -287,7 +287,7 @@ A list SHALL be found by the text of the shell answer (`N matches for "<name>"; 
 - **THEN** no path, prompt or command text appears in the output
 
 ### Requirement: Usage scan project filter
-`--project <text>` SHALL select the project folders whose name contains the text. The filters `groot` and `groot-mcp` SHALL select the folders whose name ends in `-groot` or `-groot-mcp` (the repository is renamed during D11), and no other folder, such as one that ends in `-groot-foo`.
+`--project <text>` SHALL select the project folders whose name contains the text. The filters `groot` and `groot-mcp` SHALL select the folders whose name ends in `-groot` or `-groot-mcp` (the repository was renamed in D11), and no other folder, such as one that ends in `-groot-foo`.
 
 #### Scenario: Both folder keys
 - **WHEN** the root holds `-a-b-groot-mcp` and `-a-b-groot` and `--project groot-mcp` is given

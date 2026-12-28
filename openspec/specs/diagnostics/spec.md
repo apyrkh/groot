@@ -12,7 +12,7 @@
 - **WHEN** `severity` is omitted
 - **THEN** errors and warnings are listed and info and hints are not
 
-#### Scenario: Too many files
+#### Scenario: More than 20 files
 - **WHEN** `files` has 21 entries
 - **THEN** all 21 are checked (there is no upper limit); it is not an input error
 
@@ -115,7 +115,7 @@ Every other file SHALL be checked as before.
 
 #### Scenario: Test file with its own types
 - **WHEN** `tsconfig.json` sets `types: []` and excludes `test`, `tsconfig.test.json` extends it, adds the types of a test runner and includes `test`, and `groot check test/a.test.ts` runs on a workspace below TypeScript 7
-- **THEN** stdout is `clean: test/a.test.ts` and the exit code is 0 (today: `TS2304` for the runner's global, `TS2307` for an import through the test config's `paths`, and `TS7006`)
+- **THEN** stdout is `clean: test/a.test.ts` and the exit code is 0
 
 #### Scenario: Real error in a test file
 - **WHEN** the same test file also assigns a string to a `number` constant

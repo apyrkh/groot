@@ -1,6 +1,6 @@
 # groot — Project Context
 
-> **Status:** 0.14.0 is published (2026-12-27). D12 is in work.
+> **Status:** 0.14.0 is published (2026-12-27). D12 items 1-5 are built (2026-12-28) as 0.15.0, which is not published yet: the owner publishes it. Then item 6.
 > This file is the single source of project context for humans and agents: the vision, the locked decisions, the current build order and the roadmap. Finished plans and spike results are in [history](history/README.md), release notes in [CHANGELOG.md](../CHANGELOG.md).
 > **Current build order: D12.** Part B is the roadmap after it: a proposed order, nothing in it is locked.
 > A name such as A5, C8, D9 or S16 that is not in this file is a section in [history](history/README.md).
@@ -129,7 +129,7 @@ The evidence and the steps built as D10 are in [history/v0.8.md](history/v0.8.md
 
 1. The usage day and the rescan (D10 item 8). Done by the usage scan of 2026-12-10; it continues as the D11 rescan. Original text: after the scope is built, with groot offered to the agents. Subagents make 85% of the calls, so the instructions must reach subagents.
 2. Adoption and trust: no model was asked "what makes you call `groot` instead of `grep`?" and "when do you check a tool's answer again?".
-3. Custom servers by config (`groot server add`) would change the locked decision in §1 ("No config file. Only env vars."). Not in step 6; it needs a real case first.
+3. Custom servers by config (`groot server add`) would change the locked decision "No config file. Only env vars." ([history/v0.1.md](history/v0.1.md)). Not in step 6; it needs a real case first.
 
 ---
 

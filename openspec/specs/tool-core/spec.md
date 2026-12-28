@@ -23,9 +23,9 @@ The core SHALL expose `run(name, args, { root, signal })` that resolves to `{ te
 ### Requirement: Neutral argument spec
 Each tool SHALL declare its arguments once, in one table: name, type (`string`, `number`, `boolean`, `string[]`), required flag, default, and limits. Arguments SHALL be validated against the table before the tool runs. The table SHALL hold no description text and no JSON schema SHALL be derived from it: an agent never sees these arguments, only the command line (see shell-command).
 
-#### Scenario: Schema derived from the table
+#### Scenario: Defaults from the table
 - **WHEN** a tool declares a required `file: string` and an optional `limit: number` with default 30
-- **THEN** validation requires `file`, fills `limit` with 30 when it is not given, and no JSON schema of the tool is built or sent to a client
+- **THEN** validation requires `file`, fills `limit` with 30 when it is not given, and no JSON schema of the tool is built
 
 #### Scenario: Invalid arguments
 - **WHEN** `run` gets a missing required argument or a value of the wrong type
@@ -43,7 +43,7 @@ The workspace root SHALL be passed on every `run` call. The core SHALL NOT read 
 - **THEN** a test fails if core, LSP or provider source reads the working directory
 
 ### Requirement: Cancellation
-When the caller's `signal` aborts, the core SHALL stop waiting, send `$/cancelRequest` for any LSP request in flight, and resolve to `isError: true` with a short "cancelled" text. A tool MAY mark a phase as uncancellable (`ctx.uncancellable`, used for the disk write of `rename`). A cancel before that phase SHALL still cancel. A cancel during it SHALL wait for the phase to end, and `run` SHALL resolve to the tool's own result. The shield is per call: it never holds back the cancel of another call.
+When the caller's `signal` aborts, the core SHALL stop waiting, send `$/cancelRequest` for any LSP request in flight, and resolve to `isError: true` with a short "cancelled" text. A tool MAY mark a phase as uncancellable (`ctx.uncancellable`, used for the disk write of `rename` and `mv`). A cancel before that phase SHALL still cancel. A cancel during it SHALL wait for the phase to end, and `run` SHALL resolve to the tool's own result. The shield is per call: it never holds back the cancel of another call.
 
 #### Scenario: Abort during a request
 - **WHEN** the signal aborts while an LSP request is pending
